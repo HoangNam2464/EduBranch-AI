@@ -1,25 +1,25 @@
 # EduBranch-AI — Team Capability Matrix
 
-> - **Document Class**: `[HISTORICAL SNAPSHOT]` (Assignments & Evidence Snapshot, `2026-11-21/22`)
+> - **Document Class**: `[LIVING RECONCILIATION RECORD]` (Reconciled `2026-11-29` against `origin/develop` `59a9aa3`, PRs `#1`–`#105`, `origin/feature/material-backend` `13a99f9`, and corrective tickets `EBA-112`–`EBA-121`; Jira `EBA` assignments preserved verbatim)
 
-> **Status**: Reference (evidence-based snapshot) · **Read on**: 2026-11-21 (Hướng's row updated 2026-11-22 after PRs #68–#75 merged) · **Owner**: PO · **Used by**: `CLAUDE.md` §19.
-> **Sources**: Jira EBA assignees (105 issues, `docs/04_JIRA/JIRA-KEY-MAP.md`), `git log` on `develop` and remote branches, GitHub PRs #1–#78, `docs/02_SPRINT-TASKS.md` role groups (DES/FE/BE/OPS/QA).
-> **Rules**: assignments are facts from Jira; who wrote the code is a fact from git; everything else is labelled. Never change an assignee, reporter or attribution from this file; Jira is the source of the current assignment. This file is not a performance review.
-> **GitHub evidence per member and task** (PRs, own commits on `develop`, local test runs): `docs/team/MEMBER-CONTRIBUTION-EVIDENCE.md`.
+> **Status**: Living reconciliation record (`2026-11-29`; replaces `2026-11-21/22` historical snapshot) · **Owner**: PO · **Used by**: `CLAUDE.md`, `AGENTS.md`, Wave 2 planning.
+> **Sources**: Jira `EBA` assignees (105 baseline + 10 corrective issues, `docs/04_JIRA/JIRA-KEY-MAP.md`), `git log` on `origin/develop` (`59a9aa3`) and `origin/feature/material-backend` (`13a99f9`), GitHub PRs `#1`–`#105` (specifically open Wave 1 PRs `#99`–`#105`), `docs/02_SPRINT-TASKS.md`.
+> **Rules**: Assignments are facts from Jira; git authorship is a fact from git; proposed Wave 2 ownership in §3 is `[PROPOSED — WAITING PO]` and never alters Jira Assignee or `.github/CODEOWNERS`. Never attribute `THT154` (`thangth.23ns@…`) or assign new work to `Ngoc Duc` without PO confirmation.
+> **GitHub & test evidence per member and task**: [`docs/team/MEMBER-CONTRIBUTION-EVIDENCE.md`](MEMBER-CONTRIBUTION-EVIDENCE.md).
 
 ## 1. Members and evidence
 
-| Member (Jira) | GitHub / git identity | Jira scope (count · SP) | Code that reached `develop` (git author) | Open work |
+| Member (Jira) | GitHub / git identity | Jira scope (count · SP) | Reconciled code & test evidence (`2026-11-29`) | Open / superseded work |
 |---|---|---|---|---|
-| **Nam Hoàng** | `HoangNam2464` (git: HoangNam2464 / Nguyễn Hoàng Nam) — PO, sole Code Owner (`.github/CODEOWNERS`) | DES-001…015, QA-001…016, QA-018, QA-020…023, BE-007…010, BE-012, BE-014, BE-015, BE-027, BE-033 (45 · 176 SP) | 171 commits: governance/docs, RAG pipeline, case generation, FE rebuild (FE-025), most Sprint 3–4 BE (BE-017, BE-025/026/028, BE-027, BE-029), QA suites | PRs #77 (reasoning access, BE-024), #79 (fluid app layout, FE-025), #80 (BE-030…BE-033, Claude), #81 (docs) |
-| **Đức Anh Nguyễn** | `DucAnh1906` (git on PR branch: "Nguyen Duc Anh" `<EMAIL_GITHUB_CUA_BAN>` — identity not configured) | BE-001…003, BE-005, BE-013, BE-016…026, BE-028…032, BE-034, OPS-001…003 (25 · 106 SP) | No commit under this identity on `develop` [FACT]; BE-016…BE-023 commits sit on open PR #59 | PR #59 (material-backend, overlaps code already on `develop`) |
-| **Baohy Nguyenduc** | `Baohy-14` (git: `nguyenducbaohy22`) | FE-001, FE-008, FE-010, FE-012…017, FE-021, FE-023, FE-025, FE-028, FE-030, FE-031 (15 · 65 SP) | FE-001 (PR #7), FE-021 (PR #64), FE-030 (PR #66), FE-031 (PR #67); PRs #33–#37, #41–#47, #56, #57 closed without merge | — |
-| **Hướng Nguyễn** | `Myth28-De` (git: "Nguyen Duc Huong") | FE-002…007, FE-009, FE-011, FE-018…020, FE-022, FE-024, FE-026, FE-027, FE-029, FE-032 (17 · 65 SP) | FE-002 (PR #20), FE-018 (PR #63), FE-024 (PR #71); merged 2026-11-22: FE-019 (#68), FE-020 (#69), FE-022 (#70), FE-026 (#72), FE-027 (#73), FE-032 (#75) — in Jira review, not Done | PR #74 FE-029 |
-| **Ngoc Duc** | UNKNOWN (no GitHub/git identity matched) | QA-017 UAT, QA-019 release readiness, QA-024 test-case docs & user guide (3 · 11 SP) | none found | — |
+| **Nam Hoàng** | `HoangNam2464` (git: `HoangNam2464` / `Nguyễn Hoàng Nam`) — PO, sole Code Owner (`.github/CODEOWNERS`) | DES-001…015, QA-001…016, QA-018, QA-020…023, BE-007…010, BE-012, BE-014, BE-015, BE-027, BE-033 (45 · 176 SP) | Baseline architecture, governance/docs, RAG pipeline, case generation, FE rebuild (`FE-025`), Sprint 3–4 BE (`BE-017`, `BE-025/026/028`, `BE-027`, `BE-029`), QA suites, and recovery Wave 1 PRs `#99`–`#105` (`BE-006`, `QA-005`, `BE-015`, `BE-016..034` recovery, FE quality/responsive, docs/l10n sync) | PRs `#99`–`#105` OPEN (awaiting Code Owner review & PO merge order; `#77`, `#79`–`#81` already merged into `develop`) |
+| **Đức Anh Nguyễn** | `DucAnh1906` (git on `feature/material-backend`: `Nguyen Duc Anh <EMAIL_GITHUB_CUA_BAN>` — identity not configured) | BE-001…003, BE-005, BE-013, BE-016…026, BE-028…032, BE-034, OPS-001…003 (25 · 106 SP) | `QA-016` commit `13a99f9` (2026-11-28) on `origin/feature/material-backend`: 7 non-overlapping files (load test `50` concurrent students / `12,523` functional requests / `0.00%` unexpected error rate + `22/22` auth/RBAC/ownership probes; `AI calls = 0`, `LLM token/cost = NOT MEASURED` → `PASS WITH CONDITIONS`). Earlier commits on `origin/feature/material-backend` (`8c2a131` `BE-024`, `c1e64d3` `BE-025`) are `SUPERSEDED` on `develop` | PR `#59` CLOSED without merge; `origin/feature/material-backend` (`13a99f9`) has no PR (`SUPERSEDED` overall — DO NOT merge whole branch; cherry-pick only the 7 `QA-016` files after Wave 1 merges) |
+| **Baohy Nguyenduc** | `Baohy-14` (git: `nguyenducbaohy22`) | FE-001, FE-008, FE-010, FE-012…017, FE-021, FE-023, FE-025, FE-028, FE-030, FE-031 (15 · 65 SP) | `FE-001` (`#7`), `FE-021` (`#64`), `FE-030` (`#66`), `FE-031` (`#67`) merged on `develop` (plus `FE-025` rebuilt & recovered in PR `#101`/`#104`) | PRs `#33`–`#37`, `#41`–`#47`, `#56`, `#57` CLOSED without merge (`SUPERSEDED`) |
+| **Hướng Nguyễn** | `Myth28-De` (git: `Nguyen Duc Huong`) | FE-002…007, FE-009, FE-011, FE-018…020, FE-022, FE-024, FE-026, FE-027, FE-029, FE-032 (17 · 65 SP) | `FE-002` (`#20`), `FE-018` (`#63`), `FE-024` (`#71`), `FE-019` (`#68`), `FE-020` (`#69`), `FE-022` (`#70`), `FE-026` (`#72`), `FE-027` (`#73`), `FE-032` (`#75`), `FE-029` (`#89`) merged on `develop`; responsive/Figma quality stabilized in PR `#101`/`#104` | PR `#74` CLOSED/SUPERSEDED by `#89`; `FE-029`/`FE-019`/`FE-020`/`FE-024`/`FE-032` Visual QA + data verification remain open until `#101`/`#104` merge + Wave 2 |
+| **Ngoc Duc** | `UNKNOWN` (no GitHub/git identity matched) | QA-017 UAT, QA-019 release readiness, QA-024 test-case docs & user guide (3 · 11 SP) | No verified commit or PR found on `develop` or remote branches (`2026-11-29`) | No Wave 2 code/QA implementation assigned without PO confirmation |
 
-Also seen: git identity `THT154` (`thangth.23ns@…`) authored one merged commit (`f6436a8`, material CRUD ownership gates, BE-005 scope). Which member it belongs to is UNKNOWN; do not attribute it without the PO.
+Also seen: git identity `THT154` (`thangth.23ns@…`) authored one merged commit (`f6436a8`, material CRUD ownership gates, `BE-005` scope). Which Jira member it belongs to remains `UNKNOWN`; do not attribute or assign tasks to it without explicit PO confirmation.
 
-**INFERENCE (needs PO confirmation)**: the five delivery roles are Product/Design + QA lead (Nam), Backend (Đức Anh), Frontend A — app shell, student flows, admin (Baohy), Frontend B — public/auth, lecturer screens, feedback/statistics (Hướng), QA/Docs/UAT (Ngoc Duc). Jira assignment and git authorship differ for many Sprint 3–4 BE tasks; this file reports both and changes neither.
+**INFERENCE (needs PO confirmation)**: the active delivery roles remain Product/Design + Architecture/AI/QA lead (Nam), Backend/Load QA (Đức Anh — `QA-016` verified, proposed Wave 2 BE/OPS owner once unlocked), Frontend A — app shell, student flows, admin (Baohy), Frontend B — public/auth, lecturer screens, feedback/statistics (Hướng). Jira assignment and git authorship differ for many Sprint 3–4 BE tasks; this file reports both and changes neither.
 
 ## 2. Role playbooks (what Claude does when a task needs the role)
 
@@ -69,7 +69,20 @@ Each playbook lists scope, task groups, tools, domain knowledge, workflow, files
 - **Tools**: Jest/supertest, pytest, Playwright (visual + e2e), local Postgres/Redis (cloud sessions) or Docker compose.
 - **Mistakes**: counting skipped live suites as passed; Visual QA budgets measured on one OS only; Done without QG7.
 
-## 3. Dependencies between members (current)
-- FE screens wait on BE APIs: FE-027 → BE-030; FE-029 → BE-033; FE-031/FE-032 → BE-032; FE-030 profile edit → BE-031; Google/Microsoft sign-in → BE-034 (+ provider credentials).
-- QA-021 → BE-029/FE-028/BE-031; QA-022 → BE-032; QA-023 → BE-034; QA-017/019/024 → Sprint 4 PRs merged.
-- Every merge needs the PO as Code Owner (single owner; admin-merge only per PR on the PO's order).
+## 3. Dependencies & Proposed Wave 2 Ownership (`PROPOSED — WAITING PO`)
+
+- **Wave 1 Gate (`#99–#105`)**: Every merge needs `@HoangNam2464` Code Owner resolution (`OPS-DEC-01`) under Ruleset `#25134486`.
+- **FE dependencies**: `FE-006` chunk viewer → `BE-PROP-1` (`DEC-06`); `FE-031` weekly activity chart → `BE-032` weekly series (`DEC-06`); `FE-007` empty-materials choice → `DEC-01`; Wave 2 overlapping FE responsive fixes (`BranchingCasePlayerPage`, `StudentAttemptsHistoryPage`, `ProfileEditPage`, `LecturerDashboardPage`, `HeroSection`, `AuthLayout`, `AdminLogsPage`, `/admin/403`) & `EBA-118` l10n merge → **PR #101 merge**.
+- **QA dependencies**: `QA-016` cherry-pick (`13a99f9`, 7 files only) + AI-flow re-run → Wave 1 integration + `DEC-04`; `QA-018` / `FE-021` real-session test → Wave 2; `QA-017`, `QA-019`, `QA-024` → Wave 2 completion + `--release` l10n `APPROVED`.
+
+### Proposed Ownership Adjustment for Wave 2 & Phase 3 (`PROPOSED`, does NOT change Jira until PO approves)
+
+| Workstream / Task | Current Jira Assignee | Actual Recent Implementer / Observed Evidence | Proposed Owner (`PROPOSED — WAITING PO`) | Independent Reviewer |
+|---|---|---|---|---|
+| **FE Wave 2 — Lecturer, Review, Admin `/admin/403`, Auth/Landing** (`FE-024`, `FE-027`, `EBA-114` FE, `FE-007` post-`DEC-01`) | `Hướng Nguyễn` | `Hướng Nguyễn` + PO/Claude (`PR #101`, `#104`) | **`Hướng Nguyễn`** *(Antigravity-assisted execution, single-writer per file)* | `Claude` / `Nam Hoàng` |
+| **FE Wave 2 — Student Flows & Profiles** (`FE-012/013/016`, `FE-030`, `FE-021` seeded verification) | `Baohy Nguyenduc` | `Baohy Nguyenduc` + PO/Claude (`PR #104`) | **`Baohy Nguyenduc`** *(Antigravity-assisted execution)* | `Claude` / `Nam Hoàng` |
+| **`QA-016` (`EBA-81`) Cherry-pick, Integrated Load Re-run & AI Telemetry** | `Nam Hoàng` *(In Progress)* | `Đức Anh Nguyễn` (`13a99f9`, load PASS WITH CONDITIONS) | **`Đức Anh Nguyễn`** *(cherry-pick 7 files post-Wave 1 after configuring real git email)* | `Nam Hoàng` / `Claude` |
+| **BE Wave 2 APIs & Fixes** (`BE-PROP-1`, `BE-032` weekly series, `D5 REVIEW_STUDY`, `DEC-02 V9` if approved) | `Đức Anh Nguyễn` (`BE-032` / `BE-018`) | `PO` / `Claude` (`PR #95`, `#102`, `#103`) | **`Đức Anh Nguyễn`** + `Claude` review *(blocked on `DEC-02`/`DEC-06`)* | `Nam Hoàng` / `Claude` |
+| **AI/RAG `BE-009` (`DEC-03`), Live Gemini (`DEC-04`), `EBA-119` & L10n (`EBA-118`)** | `Nam Hoàng` | `Nam Hoàng` / `Claude` (`PR #100`, `#102`, `#105`) | **`Nam Hoàng`** / `Claude` | Cross-check `Đức Anh Nguyễn` |
+| **Phase 3 UAT & Final Release Docs** (`QA-017`, `QA-019`, `QA-024`) | `Ngoc Duc` (`To Do`) | No GitHub activity observed | Retain **`Ngoc Duc`** pending evidence check; PO decides reassignment only if unavailable at Phase 3 | `Nam Hoàng` |
+| **GitHub Ruleset Code Owner Bottleneck** | `@HoangNam2464` (sole) | All `#99–#105` blocked on self-PR | PO evaluates adding second reviewer in `CODEOWNERS` or issuing per-PR `admin-merge` | PO Decision `OPS-DEC-01` |
