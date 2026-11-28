@@ -1,74 +1,39 @@
 # Member contribution evidence (GitHub vs Jira)
 
-> - **Document Class**: `[HISTORICAL SNAPSHOT]` (GitHub vs Jira Contribution Snapshot, `2026-11-22`)
+> - **Document Class**: `[LIVING RECONCILIATION RECORD]` (GitHub vs Jira Contribution Evidence — Updated `2026-11-29`)
+> - **Status**: Reconciled `2026-11-29` against `origin/develop` (`d03e369`: PR `#100`, `#101`, `#99` **MERGED**), GitHub PRs `#1–#105` (`#102–#105` `OPEN`), remote branch `origin/feature/material-backend` (`13a99f9`), worktrees, and live Jira `EBA` (`105` canonical issues `EBA-1`–`EBA-106` after consolidating/deleting `EBA-107`–`EBA-121` onto canonical QA tasks).
+> - **Rules**: This file records verified evidence only. It distinguishes Jira Assignee vs actual implementer, never rewrites Git history/authorship, and never marks tasks `Done` without verified evidence.
 
-> **Status**: snapshot 2026-11-22, `develop` at `bc6bf3a` (first written 2026-11-21 at `6f903f2`). Sources:
-> - `git log` of every remote branch;
-> - the GitHub PR list (state, author);
-> - Jira assignee/status from `docs/04_JIRA/JIRA-KEY-MAP.md`;
-> - local runs in a clean worktree (commands and results in §3).
->
-> This file only records what exists. It never assigns work to a member who did not do it. Jira assignees are unchanged.
+## 1. Summary per member (`2026-11-29`)
 
-## 1. Summary per member
+| Member (Jira) | GitHub / git identity | Jira scope & current state | Own PRs (`#1–#105`) | Commits on `develop` (`d03e369`) & recent unintegrated evidence | Reconciliation notes (`DONE – VERIFIED` / `DONE – NOT VERIFIED` / `PASS WITH CONDITIONS` / `SUPERSEDED`) |
+|---|---|---|---|---|---|
+| **Nam Hoàng** (`PO`) | `HoangNam2464` (git: `HoangNam2464`, `Nguyễn Hoàng Nam`, agent `Claude`) | `DES-001..015`, `BE-007..010`, `BE-012`, `BE-014`, `BE-015`, `BE-027`, `BE-033`, `QA-001..016`, `QA-018`, `QA-020..023` | PR `#76–#101` merged; **PR `#102–#105` OPEN** | `207 + 73` (+`16 Claude`) + `#99–#101` (`62821c4`, `832daba`, `d03e369`) on `develop`; leads DES, AI/RAG, QA suites, case/learning-flow hardening, and Recovery Wave 1 (`#99–#105`) | Sole Code Owner (`* @HoangNam2464` in `.github/CODEOWNERS`), requiring PO `OPS-DEC-01` controlled admin-merge on `#100/#101/#99` and remaining `#102–#105`. `EBA-81` (`QA-016`) remains `In Progress` under Nam Hoàng in Jira while load-test execution was done by Đức Anh (`13a99f9`). |
+| **Hướng Nguyễn** | `Myth28-De` (git: `Nguyen Duc Huong`) | `17` Jira tasks (`FE-002..007`, `009`, `011`, `018..020`, `022`, `024`, `026`, `027`, `029`, `032`); Jira has `FE-019/020/022/026/029/032` `In Progress` & `FE-027` `review` | `9` merged (`#20`, `#63`, `#68–#73`, `#75`) + `#89`/`#101` merged; `#74` **CLOSED (SUPERSEDED)** | `9` original feature commits on `develop` (`f619fa6`, `2e95b4c`, `1a91080`, `f15d2a2`, `e3542fc`, `f3ea433`, `c75e31c`, `8d6c547`, `5b65714`) | Commit count ≠ full AC completion: `FE-019/020/022/026/032` quality remediation is now **MERGED** via **PR #101** (`832daba`, `NOT VERIFIED` `test:visual`/EN `PROPOSED`); `FE-006` responsive fix is in **PR #104** (`OPEN`, still missing `BE-PROP-1`); `FE-024/027` & `/admin/403` still have `1024px`/copy conditions for Wave 2; closed PR #74 (`FE-029`) **SUPERSEDED** by merged PR #89; `FE-007` is **`BLOCKED`** (`DEC-01`). |
+| **Baohy Nguyenduc** | `Baohy-14` (git: `Baohy-14`) | `15` Jira tasks (`FE-001`, `008`, `010`, `012..017`, `021`, `023`, `025`, `028`, `030`, `031`); Jira lists `15 Done` | `4` merged (`#7`, `#64`, `#66`, `#67`); `13` closed (`#33–#47`, `#56`, `#57`) **SUPERSEDED** | `4` commits on `develop` (`FE-001`, `FE-021`, `FE-030`, `FE-031`) | `FE-023` is `DONE – VERIFIED`; `FE-008/010/012..017/028` code on `develop` came from `FE-025`/PO PRs (Baohy's `#33–#47/#56/#57` **SUPERSEDED**). `FE-014/015/017` responsive fix is in **PR #104** (`OPEN`); `FE-031` real-data fix is now **MERGED** via **PR #101** (`832daba`); `FE-021` `challenge/:sid` real data is **`NOT VERIFIED`**; `FE-012/013/016/030` remain for Wave 2 (`DONE – NOT VERIFIED` in Jira). |
+| **Đức Anh Nguyễn** | `DucAnh1906` (git: `Nguyen Duc Anh`, `<EMAIL_GITHUB_CUA_BAN>`) | `25` Jira tasks (`BE-001..003`, `005`, `013`, `016..026`, `028..032`, `034`, `OPS-001..003`) | `#59` **CLOSED (SUPERSEDED)** | **`0` commits under this identity on `develop`**; `origin/feature/material-backend` has `8` old commits + `8c2a131` (`BE-024`, **SUPERSEDED**), `c1e64d3` (`BE-025`, **SUPERSEDED**), and **`13a99f9` (`QA-016`, `2026-11-28`, UNINTEGRATED)** | **New verified work found**: `13a99f9` (`QA-016` load test: 50 students, `12,523` functional reqs, `0.00%` unexpected errors, `195.73 req/s`, `22/22` auth/RBAC/ownership probes PASS, `AI calls = 0`, `LLM token/cost = NOT MEASURED`) → **`PASS WITH CONDITIONS` (UNINTEGRATED)**. Must NOT merge `feature/material-backend` (`V6__review_submission_lifecycle_guard.sql` conflicts with merged `V6`); cherry-pick only the 7 `QA-016` files after Wave 1. `BE-017`/`BE-032`/`OPS-001` fixes are in **PR #103** (`OPEN`); `BE-034` OAuth is **`BLOCKED`**. |
+| **Ngoc Duc** | Identity **UNKNOWN** (`0` commits / `0` PRs found) | `3` tasks (`QA-017`/`EBA-82`, `QA-019`/`EBA-84`, `QA-024`/`EBA-106`), Jira `To Do` | `0` | `0` | Jira `To Do`; do **not** infer non-working solely from missing GitHub data — require direct evidence before changing ownership (`§4` PO approval required). All 3 tasks remain `BLOCKED` pending Wave 1 + Wave 2 stabilization. |
+| **THT154** | `THT154` (identity **UNKNOWN**) | — | `0` | `1` historical commit (`f6436a8`, `2026-11-06`, material CRUD ownership gates, `BE-005` scope) | Author identity still unmapped to Jira roster. Do **not** assign new tasks until PO confirms identity. |
 
-| Member (GitHub) | Jira tasks | Own PRs | Own commits on `develop` | Evidence state |
-|---|---|---|---|---|
-| Hướng Nguyễn (`Myth28-De`, commits as "Nguyen Duc Huong") | 17 (10 Done, 6 review, 1 In Progress) | 10: **9 merged** (#20, #63, #71, and on 2026-11-22 #72, #73, #69, #70, #75, #68), 1 open (#74) | **9** (FE-002 `f619fa6`, FE-018 `2e95b4c`, FE-024 `1a91080`, FE-026 `f15d2a2`, FE-027 `e3542fc`, FE-020 `f3ea433`, FE-022 `c75e31c`, FE-032 `8d6c547`, FE-019 `5b65714`) | The six PRs merged on 2026-11-22 kept Hướng's original commits (merge commits, no squash or rebase); the PO's earlier fix commits and Claude's develop-merge commits on those branches stay separate. The six tasks are in Jira `review`, not Done: Visual QA and some flows are still open (§3) |
-| Baohy Nguyenduc (`Baohy-14`) | 15 (all Done) | 17: 4 merged (#7, #64, #66, #67), 12 closed without merge, 1 earlier closed duplicate | 4 (session auth, FE-021, FE-030, FE-031) | FE-008…FE-017 and FE-028 exist only on closed PRs #33–#47 and #57. The branches still exist (stacked: each holds the earlier ones); the code on `develop` for these tasks is not Baohy's |
-| Đức Anh Nguyễn (`DucAnh1906`, commits as "Nguyen Duc Anh") | 25 (19 Done, 1 In Progress, 4 review, 1 To Do) | 1: #59, open, review "Request changes" (18/11) still unresolved; `develop` merged into it on 2026-11-21 (`92a676f`) | **0** | 8 real commits (BE-016…BE-018, BE-021…BE-023, EBA-315, EBA-418) exist only on PR #59. The commit e-mail is the placeholder `EMAIL_GITHUB_CUA_BAN`, so GitHub does not link them to the account |
-| Ngoc Duc (identity UNKNOWN) | 3 (To Do: QA-017, QA-019, QA-024) | 0 | 0 | No GitHub activity found |
-| THT154 (identity UNKNOWN) | — | 0 | 1 (material CRUD ownership gates, 2026-11-06) | Not mapped to a Jira member |
-| Nam Hoàng (PO, `HoangNam2464`) | 45 | many | 127 (123 as `HoangNam2464`, 4 as "Nguyễn Hoàng Nam") | Includes Claude/agent work on PO-owned branches and the PO's fix commits on member branches |
+---
 
-## 2. Jira "Done" tasks with no code by the assignee on any branch
+## 2. Jira `Done` Reconciliation (`DONE – VERIFIED` vs `DONE – NOT VERIFIED` vs `SUPERSEDED`)
 
-FACT: for these tasks no commit by the assignee mentions the task ID on any remote branch. In most cases the code that exists was written under the PO account. Two caveats:
-- A member may have worked without tagging the ID.
-- Tasks that are only design or document work may not need a commit.
+- **`DONE – VERIFIED`** (merged on `develop` with passing automated + behavioral evidence, no blocking PO defect): `DES-001`, `DES-002`, `DES-007..013`, `DES-015`, `FE-023`, `BE-002`, `BE-003`, `BE-007`, `BE-008`, `BE-012..014`, `BE-016`, `BE-019..026`, `BE-029`, `BE-030`, `BE-031`, `OPS-002`, `QA-001..004`, `QA-009`, `QA-010`, `QA-013`, `QA-020` *(partial: `EBA-119` CI Postgres noted in QA-020 comment)*.
+- **`DONE – NOT VERIFIED` / `PASS WITH CONDITIONS` / `BLOCKED` despite historical Jira `Done`** (must NOT treat Jira `Done` as closed):
+  - **Blocked on PO / Broken AC**: `BE-009` (`800 chars` vs `512/500–1000 tokens`, `DEC-03`), `FE-007` (`materialIds: []` UI vs DTO, `DEC-01`).
+  - **Not Verified (Real Data / Live Keys / Visual)**: `BE-010` (live Gemini embeddings), `FE-021` (`/student/cases/:id/challenge/:sid` real seeded session), `QA-018` (`WCAG 2.1 AA` + `test:visual`).
+  - **Merged in Wave 1 (`#100`, `#101`, `#99`), retaining `PASS WITH CONDITIONS` / `NOT VERIFIED` gates**: `BE-028` (**PR #99** `d03e369` `MERGED`, `EBA-119` CI Postgres tracked on `QA-020`), `BE-005`/`OPS-003`/`QA-005` (**PR #100** `62821c4` `MERGED`, Gemini live `NOT VERIFIED`), `FE-003..005`/`FE-019`/`FE-020`/`FE-022`/`FE-026`/`FE-031`/`FE-032` (**PR #101** `832daba` `MERGED`, `test:visual` & EN `PROPOSED` remain).
+  - **Open Remediation in PR `#102–#105` (not yet on `develop`)**: `BE-015`/`QA-007` (**PR #102**), `OPS-001`/`BE-017`/`QA-008`/`BE-032` (**PR #103**), `FE-006`/`FE-014`/`FE-015`/`FE-017` (**PR #104**), `specs/001,002,007,013` & l10n inventory (**PR #105**).
+  - **Wave 2 Remaining (`1024px` / Missing APIs / `PROPOSED` EN copy)**: `FE-001`, `FE-002`, `FE-008..013`, `FE-016`, `FE-018`, `FE-024`, `FE-025`, `FE-027`, `FE-028`, `FE-029`, `FE-030`, `BE-001`, `BE-018` (`D5 REVIEW_STUDY`), `BE-027`, `BE-033`.
+- **`SUPERSEDED` Member Branches / PRs / WIP**:
+  - `origin/feature/material-backend` old PR `#59` + commits `8c2a131` (`BE-024`) & `c1e64d3` (`BE-025` + `V6__review_submission_lifecycle_guard.sql`) → **SUPERSEDED** by merged PR `#76`, `#77`, `#80`, `#87`, `#98` *(exception: only commit `13a99f9` `QA-016`'s 7 files are valid unintegrated work to cherry-pick)*.
+  - Closed PR `#74` (`Myth28-De` `FE-029`) → **SUPERSEDED** by merged PR `#89`.
+  - Closed PRs `#33–#47`, `#56–#57` (`Baohy-14`) → **SUPERSEDED** by PR `#51`, `#64`, `#65`, `#88`, `#95`, `#98`, `#104`.
+  - Local WIP worktree `EduBranch-AI-cm` (`fix/courses-materials`, `2026-11-23`, old `specs/011-courses-materials` draft) → **SUPERSEDED** by PR `#97` (`specs/011-case-access-hardening`), **PR #101**, and **PR #104**.
 
-The PO decides how to record this; Claude did not change any Jira field.
+---
 
-| Assignee | Tasks |
-|---|---|
-| Hướng | FE-003, FE-004, FE-005, FE-006 (FE-007, FE-009 and FE-011 carry Baohy's commits on closed PRs) |
-| Baohy | FE-001, FE-023, FE-025 |
-| Đức Anh | BE-001, BE-002, BE-003, BE-005, BE-013, BE-019, BE-020, BE-025, BE-026, BE-028, OPS-001, OPS-002, OPS-003 (BE-025/026/028 were merged by the PO in PR #76) |
-| Đức Anh (in review) | BE-029 (PO PR #62); BE-030, BE-031, BE-032 (Claude, PR #80, on the PO's assignment 2026-11-21). This is not Đức Anh's work, and it must not be presented as such |
+## 3. Historical Snapshot Archive (Preserved from `2026-11-22`)
 
-## 3. Member PRs — verification and current state (updated 2026-11-22)
-
-**Merged on 2026-11-22** (admin-merge on the PO's direct chat order naming #68–#75 of Hướng; #74 was not included). For each PR:
-- the branch was tested locally after merging the current `develop`; when that merge conflicted, Claude merged `develop` into the branch, and the conflicts were only the test list, the l10n registry and one barrel file, resolved by keeping both sides;
-- CI was green on the exact head that was merged.
-
-| PR | Task | Hướng's commit | Merge commit | Merged-tree check | Jira | Still open before Done |
-|---|---|---|---|---|---|---|
-| #72 | FE-026 | `f15d2a2` | `a635d6f` | lint 0, test 169/169, build 0 | review | Material upload not testable without MinIO; Visual QA 02.1–02.7 |
-| #73 | FE-027 | `e3542fc` | `617473d` | lint 0, test 183/183, build 0 | review | AC "data from BE-030 API" not met: it computes on the client; the API is in PR #80. Visual QA 07.1 |
-| #69 | FE-020 | `f3ea433` | `a128477` | lint 0, test 206/206, build 0 | review | Full flow feedback → reflection not run; Visual QA 06.3 |
-| #70 | FE-022 | `c75e31c` | `dea3e6c` | lint 0, test 225/225, build 0 | review | No Branching attempt data to check the charts; Visual QA 04.3 |
-| #75 | FE-032 | `8d6c547` | `8e13e57` | lint 0, test 237/237, build 0 | review | `/admin/*` backend is in PR #80, so on `develop` the screens show their error states; Visual QA 10.3–10.10 |
-| #68 | FE-019 | `5b65714` | `bc6bf3a` | lint 0, test 275/275, build 0 | review | Sending feedback not run in the UI; Visual QA 04.1 |
-
-QG7 checks on `develop` `bc6bf3a`:
-- frontend lint 0, test 275/275, build 0; the backend is unchanged by these PRs;
-- live smoke run with develop's backend on a fresh database: six screens with no console errors; the feedback queue shows a real student submission.
-
-**Still open**
-
-| PR | Task | Commits | State |
-|---|---|---|---|
-| #74 | FE-029 | `74b003b` by Hướng; `a0a7124` fix and `68c39be` develop merge by Claude | CI green, mergeable; needs BE-033 from PR #80 to work end to end (verified live against the PR #80 backend on 2026-11-21) |
-| #59 | BE-016…BE-023 | 8 by Đức Anh; develop merge `92a676f` by Claude | CI green on `92a676f`. The 18/11 "Request changes" review is not resolved: lecturer ownership on attempt/reasoning reads (Medium); BE-017's REVIEWED-state rule now follows develop. It will conflict with PR #77 and PR #80, whichever merges second |
-
-## 4. Options for the PO (open, no interim choice)
-
-1. **Hướng's PRs.** Six merged on 2026-11-22; #74 is open (fixed by Claude on 2026-11-21 at the PO's choice; Hướng's commit stays his).
-2. **Đức Anh's PR #59.** The PO chose option (B) on 2026-11-21: Claude merged `develop` into the branch. His 8 commits keep their authorship; the merge commit is Claude's. The PO decides the merge order relative to #77 and #80.
-3. **Baohy's closed PRs #33–#47, #57.** They remain on GitHub as evidence, with their branches. Reopening them would conflict with the code now on `develop`.
-4. **Jira "Done" tasks without assignee code (§2).**
-   - (A) Keep as is.
-   - (B) Add a note on each issue saying who implemented it.
-   - (C) Reassign to the real implementer.
-   Members must not be credited for code they did not write (project rule: keep attribution, never impersonate).
+> On `2026-11-22`, PRs `#68`, `#69`, `#70`, `#72`, `#73`, `#75` (`Myth28-De`) were merged via PO-ordered admin-merge (`bc6bf3a`, keeping Hướng's commits); PR `#59` and `#74` were later closed without merge and replaced by `#76–#98`. Git history and original commit authorships remain untouched.
