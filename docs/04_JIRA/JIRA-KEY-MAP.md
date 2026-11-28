@@ -1,11 +1,11 @@
 # Jira EBA — Key Map & Audit Snapshot
 
-> - **Document Class**: `[LIVING RECONCILIATION RECORD]` (Baseline Jira `EBA` Snapshot + Verified GitHub/PR/Evidence Overlay, Updated `2026-11-29`)
-> - **Status**: Jira fields (`Assignee`, `Jira status`) preserve the last verified Jira snapshot (`2026-11-21/22`) plus PO-confirmed states in the `2026-11-29` directive (`EBA-81` `In Progress` / `Nam Hoàng`; `EBA-82/84/106` `To Do` / `Ngoc Duc`; `EBA-112..121` corrective tickets). Live Jira API/MCP is unavailable in this environment — **no Jira status or assignee was mutated**.
-> - **Why it exists**: Jira keys (`EBA-1`…`EBA-121`) are not Master Task IDs (`EBA-101`…`EBA-435`). Always cite Group ID + Jira key together.
+> - **Document Class**: `[LIVING RECONCILIATION RECORD]` (Live Jira `EBA` + GitHub PR/Evidence Overlay, Reconciled `2026-11-29` against `origin/develop` `d03e369`)
+> - **Status**: Live Jira synced via `twg` (`2026-11-29`): temporary corrective tickets `EBA-107`–`EBA-121` were consolidated as comments onto canonical QA issues (`EBA-29, 30, 46, 47, 49, 76, 90, 104, 106`) and deleted on Jira per PO directive (`105` canonical issues `EBA-1`–`EBA-106`, skipping `EBA-13`). **No Jira task was prematurely closed to `Done`.**
+> - **Why it exists**: Jira keys (`EBA-1`…`EBA-106`) are not Master Task IDs (`EBA-101`…`EBA-435`). Always cite Group ID + Jira key together.
 > - **Evidence Labels (`2026-11-29`)**: `DONE – VERIFIED` (merged + all AC verified) · `DONE – NOT VERIFIED` (Jira Done but missing live/visual/PO/PR merge verification) · `PASS WITH CONDITIONS` · `SUPERSEDED` · `IN PROGRESS` · `BLOCKED`. For full task-by-task matrix see `D:\CAPSTONE_2026\EduBranch-AI-evidence\2026-11-28\independent-review\WORKSTREAM-C-FULL-TASK-AUDIT-MATRIX.md`.
 
-Totals: `105` core issues (`EBA-1`…`EBA-106`, skipping `EBA-13` = `84` baseline + `21` post-baseline) + `10` post-baseline corrective/audit tickets (`EBA-112`…`EBA-121`).
+Totals: `105` canonical issues on live Jira (`EBA-1`…`EBA-106`, skipping `EBA-13` = `84` baseline + `21` post-baseline). *(Historical commit tags `[EBA-107]`–`[EBA-121]` in earlier `develop` commits/open PRs `#103`/`#105` map to QA tasks in §A below.)*
 
 | Jira | Group ID | Master Task ID | Summary | Assignee | Sprint | SP | Jira status | Dependencies (Master) | Audit | Evidence / next action |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -117,29 +117,31 @@ Totals: `105` core issues (`EBA-1`…`EBA-106`, skipping `EBA-13` = `84` baselin
 
 ---
 
-## Corrective, Audit & Superseded Reconciliation Overlay (`2026-11-29`)
+## Consolidated Defect History & Open PR Reconciliation (`2026-11-29`)
 
-### A. Corrective / Audit Tickets (`EBA-112`–`EBA-121`)
+### A. Consolidated Corrective / Defect History (`EBA-107`–`EBA-121` → Deleted on Jira `2026-11-29`)
 
-| Corrective Key | Linked Original Task(s) | Scope Summary | Recovery PR / Branch & Evidence | Current Status (`2026-11-29`) |
-|---|---|---|---|---|
-| **EBA-112** | `BE-019` (`EBA-45`), `BE-020` (`EBA-67`) | Published-only DB gate (`INV-01`) & course read ownership | **PR #88** (`MERGED` onto `develop`) | `DONE – VERIFIED` |
-| **EBA-113** | `BE-018` (`EBA-44`), `BE-020` (`EBA-67`) | Publish lock once branching attempts exist (`D5`, `specs/013`) | **PR #95** (`373c8a4`, `MERGED` onto `develop`); `REVIEW_STUDY` extension waiting PO `DEC-06` | `PASS WITH CONDITIONS` |
-| **EBA-114** | `BE-032` (`EBA-99`), `FE-032` (`EBA-96`) | Admin audit logs: VI/EN event-label search (`admin-format.ts`) & `10.9` date-cell 2-line wrap | Backend search fixed in **PR #103** (`e985dcd`, `OPEN`, `Backend CI PASS` + Independent Review `PASS`); `10.9` UI cell wrap stays in **Wave 2** (after **PR #101**) | `PASS WITH CONDITIONS` *(BE PR OPEN; FE Wave 2)* |
-| **EBA-115** | `OPS-001` (`EBA-85`) | `MigrationRunner` `PoolClient` `'error'` listener during startup migrations | Fixed in **PR #103** (`e985dcd`, `OPEN`, `Backend CI PASS`, unit test added) | `PASS WITH CONDITIONS` *(PR #103 OPEN)* |
-| **EBA-116** | `QA-005` (`EBA-29`), `OPS-003` (`EBA-24`), `BE-005` (`EBA-18`) | Stale `document_chunks` cleanup + `chunk_count = 0` on failed re-ingest (PO Option 1) | Fixed in **PR #100** (`3139614`, `OPEN`, `AI CI PASS` + `Backend CI PASS`) | `PASS WITH CONDITIONS` *(PR #100 OPEN; live Gemini `NOT VERIFIED`)* |
-| **EBA-117** | `BE-017` (`EBA-43`), `FE-009/010` (`EBA-37/38`), `QA-008` (`EBA-47`) | Null-target terminal option edge (`nextNodeId: null`), `updateCaseStatus` terminal check & Gateway AI tree validator | Fixed in **PR #103** (`e985dcd`, `OPEN`, `Backend CI PASS` + real Postgres E2E PASS + Independent Review `PASS`) | `PASS WITH CONDITIONS` *(PR #103 OPEN)* |
-| **EBA-118** | `FE-026` (`EBA-89`), all `FE-*` EN copy | L10n registry completeness & `PROPOSED -> APPROVED` governance | Inventory recorded in **PR #105** (`cfe92d1`, `OPEN`: `1999` keys, `676 PROPOSED`, `30 STALE`, `1323 UNREGISTERED`, `0 APPROVED`); `26/26` script tests PASS; registry merge scheduled for **Wave 2** after **PR #101** | `PASS WITH CONDITIONS` *(Waiting PR #101 + PO `OPS-DEC-02`)* |
-| **EBA-119** | `QA-007..014`, `BE-028` (`EBA-75`) | Backend CI runner lacks PostgreSQL; `itDb` tests early-skip in GitHub CI | Local Docker Postgres verification ran on **PR #99** (`3/3`), **PR #102** (`38/38`), **PR #103** (`14/19` suites / `398` tests); CI workflow Postgres addition awaits CI/PO authorization | `BLOCKED` *(needs CI Postgres service decision)* |
-| **EBA-120** | `QA-007..010` (`EBA-46..49`), `BE-015/016` (`EBA-41/42`) | Nodes-before-options persistence & AI 502/504 error boundary | **PR #97** (`cb68817`, `MERGED` onto `develop`) | `DONE – VERIFIED` |
-| **EBA-121** | `BE-015` (`EBA-41`), `QA-007` (`EBA-46`) | Gateway `GenerateCaseDto` array validation, in-process idempotency cache + singleflight, `V9` decision | Fixed in **PR #102** (`bbb1ada`, `OPEN`, `Backend CI PASS` + live `QA-003`/`QA-004`/`QA-005 AC-2` PASS); `V9` DB persistence & `materialIds >= 1` await PO `DEC-01`/`DEC-02` | `PASS WITH CONDITIONS` *(PR #102 OPEN; Waiting PO)* |
+Per PO directive (`2026-11-29`), EduBranch-AI maintains strictly `105` canonical Jira issues (`EBA-1`–`EBA-106`, feature + QA tasks only). All `15` corrective/backlog tickets (`EBA-107`–`EBA-121`) created on `2026-11-27` were consolidated as structured comments onto their canonical QA issues and **deleted from Jira** (historical commit/PR tags remain intact without rewriting git history):
 
-### B. Superseded Work & Open PR Summary (`2026-11-29`)
+| Target Canonical QA Issue | Absorbed Former Keys | Consolidated Fix / Open Gate Summary (`2026-11-29`) |
+|---|---|---|
+| **EBA-29** (`QA-005`) | `EBA-116` | Stale `document_chunks` cleanup + `chunk_count = 0` (**PR `#100` `62821c4` MERGED**); Gemini live / `AC-1` still `NOT VERIFIED` |
+| **EBA-30** (`QA-006`) | `EBA-111` | `F-07` `<sources>` boundary mock fix (**PR `#92` `19a1a2b` MERGED**); Gemini live retrieval still `NOT VERIFIED` |
+| **EBA-46** (`QA-007`) | `EBA-120`, `EBA-121` | `nodes-before-options` FK fix (**PR `#97` `cb68817` MERGED**); `GenerateCaseDto` + Gateway idempotency + 3-tier timeout (**PR `#102` `bbb1ada` OPEN**, waiting `DEC-01`/`DEC-02`) |
+| **EBA-47** (`QA-008`) | `EBA-117` | Null-target terminal edge (`next_node_id = null`) + Gateway AI tree validation (**PR `#103` `e985dcd` OPEN**) |
+| **EBA-49** (`QA-010`) | `EBA-112` | `BE-019` SQL read ownership H1–H3 + `ParseUUIDPipe` (**PR `#88` `c94c954` MERGED**, `specs/011`) |
+| **EBA-76** (`QA-011`) | `EBA-113` | `BE-020` `D5` attempt publish-lock + `INV-01` (**PR `#95` `373c8a4` MERGED**, `specs/013`); `REVIEW_STUDY` `D5` waiting `DEC-06` |
+| **EBA-90** (`QA-020`) | `EBA-107`, `EBA-108`, `EBA-109`, `EBA-115`, `EBA-119` | `dist/main.js` + CRLF checksum (**PR `#90` MERGED**), `pool.on('error')` + Kho Case Study (**PR `#91` MERGED**), `MigrationRunner` listener (**PR `#103` OPEN**), FE quality (**PR `#101` `832daba` MERGED**, **PR `#104` OPEN**); CI `itDb` Postgres gate (`EBA-119`) remains `OPEN` / waiting PO |
+| **EBA-104** (`QA-022`) | `EBA-110`, `EBA-114` | Admin 10.6/10.9 fixes (**PR `#91` MERGED**), `FE-031/032` (**PR `#101` `832daba` MERGED**), `10.9` label search (**PR `#103` OPEN**); `10.9` date-cell wrap (`1024px`), `/admin/403` copy & `AUDIT_EVENT_TYPES` sync test queued for **Wave 2** |
+| **EBA-106** (`QA-024`) | `EBA-118` | L10n registry gap (`1319–1326 UNREGISTERED` + `30 STALE`) + `PROPOSED -> APPROVED` release gate (inventory in **PR `#105` `cfe92d1` OPEN**; consolidation in **Wave 2**) |
 
-- **PRs currently `OPEN` on `develop` (`59a9aa3`, awaiting `OPS-DEC-01`)**: **PR #99** (`BE-028`), **PR #100** (`QA-005`/`EBA-116`), **PR #101** (`9 FE tasks`), **PR #102** (`BE-015`/`EBA-121`), **PR #103** (`EBA-114/115/117`/`QA-008`), **PR #104** (`FE-006/014/015/017` responsive), **PR #105** (`specs/001,002,007,013` + `EBA-118` inventory).
+### B. Superseded Work & Integration Status Summary (`2026-11-29`, `develop` = `d03e369`)
+
+- **Merged into `develop` (`d03e369`)**: **PR `#100`** (`62821c4`, `QA-005`), **PR `#101`** (`832daba`, `9` FE tasks), **PR `#99`** (`d03e369`, `BE-028` stats E2E).
+- **Still `OPEN` on `develop` (`d03e369`, awaiting PO `OPS-DEC-01` / decisions)**: **PR `#102`** (`BE-015` / `QA-007`), **PR `#103`** (`OPS-001` / `BE-017` / `QA-008` / `BE-032`), **PR `#104`** (`FE-006/014/015/017` responsive), **PR `#105`** (`specs/001,002,007,013` + l10n inventory).
 - **Explicitly `SUPERSEDED`**:
   - `origin/feature/material-backend` closed PR `#59` + `8c2a131` (`BE-024`) + `c1e64d3` (`BE-025` + `V6__review_submission_lifecycle_guard.sql`) → **SUPERSEDED** by PRs `#76`, `#77`, `#80`, `#87`, `#98` *(keep ONLY 7 `QA-016` files from `13a99f9`)*.
   - Closed PR `#74` (`FE-029`, `Myth28-De`) → **SUPERSEDED** by PR `#89` (`MERGED`).
   - Closed PRs `#33–#47`, `#56–#57` (`Baohy-14`) → **SUPERSEDED** by PRs `#51`, `#64`, `#65`, `#88`, `#95`, `#98`, `#104`.
-  - Worktree `EduBranch-AI-cm` (`fix/courses-materials`, `2026-11-23`) → **SUPERSEDED** by PR `#97` (`specs/011`), **PR #101**, and **PR #104**.
+  - Worktree `EduBranch-AI-cm` (`fix/courses-materials`, `2026-11-23`) → **SUPERSEDED** by PR `#97` (`specs/011`), **PR `#101`**, and **PR `#104`**.
 - **Jira Done Verification Rule**: Historical Jira `Done` entries (`EBA-3..7`, `12`, `15..18`, `22..24`, `29`, `30`, `35..45`, `56..62`, `65`, `67..73`, `75`, `85`, `87`, `88`, `94`, `95`) remain **`DONE – NOT VERIFIED`** / **`PASS WITH CONDITIONS`** / **`BLOCKED`** wherever open Wave 1 PRs, Wave 2 responsive items, missing APIs, or `NOT VERIFIED` live/visual gates remain (never mark Jira `Done` prematurely).

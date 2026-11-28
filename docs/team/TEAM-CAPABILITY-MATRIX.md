@@ -1,9 +1,9 @@
 # EduBranch-AI — Team Capability Matrix
 
-> - **Document Class**: `[LIVING RECONCILIATION RECORD]` (Reconciled `2026-11-29` against `origin/develop` `59a9aa3`, PRs `#1`–`#105`, `origin/feature/material-backend` `13a99f9`, and corrective tickets `EBA-112`–`EBA-121`; Jira `EBA` assignments preserved verbatim)
+> - **Document Class**: `[LIVING RECONCILIATION RECORD]` (Reconciled `2026-11-29` against `origin/develop` `d03e369`, PRs `#1`–`#105`, `origin/feature/material-backend` `13a99f9`, and live Jira `EBA` `105` canonical issues after consolidating/deleting `EBA-107`–`EBA-121`; Jira `EBA` assignments preserved verbatim)
 
 > **Status**: Living reconciliation record (`2026-11-29`; replaces `2026-11-21/22` historical snapshot) · **Owner**: PO · **Used by**: `CLAUDE.md`, `AGENTS.md`, Wave 2 planning.
-> **Sources**: Jira `EBA` assignees (105 baseline + 10 corrective issues, `docs/04_JIRA/JIRA-KEY-MAP.md`), `git log` on `origin/develop` (`59a9aa3`) and `origin/feature/material-backend` (`13a99f9`), GitHub PRs `#1`–`#105` (specifically open Wave 1 PRs `#99`–`#105`), `docs/02_SPRINT-TASKS.md`.
+> **Sources**: Live Jira `EBA` assignees (105 canonical issues `EBA-1`–`EBA-106`, `docs/04_JIRA/JIRA-KEY-MAP.md`), `git log` on `origin/develop` (`d03e369`) and `origin/feature/material-backend` (`13a99f9`), GitHub PRs `#1`–`#105` (`#100`, `#101`, `#99` merged; `#102`–`#105` open), `docs/02_SPRINT-TASKS.md`.
 > **Rules**: Assignments are facts from Jira; git authorship is a fact from git; proposed Wave 2 ownership in §3 is `[PROPOSED — WAITING PO]` and never alters Jira Assignee or `.github/CODEOWNERS`. Never attribute `THT154` (`thangth.23ns@…`) or assign new work to `Ngoc Duc` without PO confirmation.
 > **GitHub & test evidence per member and task**: [`docs/team/MEMBER-CONTRIBUTION-EVIDENCE.md`](MEMBER-CONTRIBUTION-EVIDENCE.md).
 
@@ -71,18 +71,18 @@ Each playbook lists scope, task groups, tools, domain knowledge, workflow, files
 
 ## 3. Dependencies & Proposed Wave 2 Ownership (`PROPOSED — WAITING PO`)
 
-- **Wave 1 Gate (`#99–#105`)**: Every merge needs `@HoangNam2464` Code Owner resolution (`OPS-DEC-01`) under Ruleset `#25134486`.
-- **FE dependencies**: `FE-006` chunk viewer → `BE-PROP-1` (`DEC-06`); `FE-031` weekly activity chart → `BE-032` weekly series (`DEC-06`); `FE-007` empty-materials choice → `DEC-01`; Wave 2 overlapping FE responsive fixes (`BranchingCasePlayerPage`, `StudentAttemptsHistoryPage`, `ProfileEditPage`, `LecturerDashboardPage`, `HeroSection`, `AuthLayout`, `AdminLogsPage`, `/admin/403`) & `EBA-118` l10n merge → **PR #101 merge**.
+- **Wave 1 Gate (`#102–#105` remaining)**: `#100`, `#101`, `#99` are merged (`d03e369`); `#102`–`#105` await `@HoangNam2464` Code Owner resolution (`OPS-DEC-01`) under Ruleset `#25134486`.
+- **FE dependencies**: `FE-006` chunk viewer → `BE-PROP-1` (`DEC-06`); `FE-031` weekly activity chart → `BE-032` weekly series (`DEC-06`); `FE-007` empty-materials choice → `DEC-01`; Wave 2 FE responsive fixes (`BranchingCasePlayerPage`, `StudentAttemptsHistoryPage`, `ProfileEditPage`, `LecturerDashboardPage`, `HeroSection`, `AuthLayout`, `AdminLogsPage`, `/admin/403`) & l10n merge (`QA-024`) → after **PR #104** / **PR #105**.
 - **QA dependencies**: `QA-016` cherry-pick (`13a99f9`, 7 files only) + AI-flow re-run → Wave 1 integration + `DEC-04`; `QA-018` / `FE-021` real-session test → Wave 2; `QA-017`, `QA-019`, `QA-024` → Wave 2 completion + `--release` l10n `APPROVED`.
 
 ### Proposed Ownership Adjustment for Wave 2 & Phase 3 (`PROPOSED`, does NOT change Jira until PO approves)
 
 | Workstream / Task | Current Jira Assignee | Actual Recent Implementer / Observed Evidence | Proposed Owner (`PROPOSED — WAITING PO`) | Independent Reviewer |
 |---|---|---|---|---|
-| **FE Wave 2 — Lecturer, Review, Admin `/admin/403`, Auth/Landing** (`FE-024`, `FE-027`, `EBA-114` FE, `FE-007` post-`DEC-01`) | `Hướng Nguyễn` | `Hướng Nguyễn` + PO/Claude (`PR #101`, `#104`) | **`Hướng Nguyễn`** *(Antigravity-assisted execution, single-writer per file)* | `Claude` / `Nam Hoàng` |
+| **FE Wave 2 — Lecturer, Review, Admin `/admin/403`, Auth/Landing** (`FE-024`, `FE-027`, `FE-032`/`QA-022` UI, `FE-007` post-`DEC-01`) | `Hướng Nguyễn` | `Hướng Nguyễn` + PO/Claude (`PR #101`, `#104`) | **`Hướng Nguyễn`** *(Antigravity-assisted execution, single-writer per file)* | `Claude` / `Nam Hoàng` |
 | **FE Wave 2 — Student Flows & Profiles** (`FE-012/013/016`, `FE-030`, `FE-021` seeded verification) | `Baohy Nguyenduc` | `Baohy Nguyenduc` + PO/Claude (`PR #104`) | **`Baohy Nguyenduc`** *(Antigravity-assisted execution)* | `Claude` / `Nam Hoàng` |
 | **`QA-016` (`EBA-81`) Cherry-pick, Integrated Load Re-run & AI Telemetry** | `Nam Hoàng` *(In Progress)* | `Đức Anh Nguyễn` (`13a99f9`, load PASS WITH CONDITIONS) | **`Đức Anh Nguyễn`** *(cherry-pick 7 files post-Wave 1 after configuring real git email)* | `Nam Hoàng` / `Claude` |
 | **BE Wave 2 APIs & Fixes** (`BE-PROP-1`, `BE-032` weekly series, `D5 REVIEW_STUDY`, `DEC-02 V9` if approved) | `Đức Anh Nguyễn` (`BE-032` / `BE-018`) | `PO` / `Claude` (`PR #95`, `#102`, `#103`) | **`Đức Anh Nguyễn`** + `Claude` review *(blocked on `DEC-02`/`DEC-06`)* | `Nam Hoàng` / `Claude` |
-| **AI/RAG `BE-009` (`DEC-03`), Live Gemini (`DEC-04`), `EBA-119` & L10n (`EBA-118`)** | `Nam Hoàng` | `Nam Hoàng` / `Claude` (`PR #100`, `#102`, `#105`) | **`Nam Hoàng`** / `Claude` | Cross-check `Đức Anh Nguyễn` |
+| **AI/RAG `BE-009` (`DEC-03`), Live Gemini (`DEC-04`), `QA-020` CI `itDb` & L10n (`QA-024`)** | `Nam Hoàng` | `Nam Hoàng` / `Claude` (`PR #100`, `#102`, `#105`) | **`Nam Hoàng`** / `Claude` | Cross-check `Đức Anh Nguyễn` |
 | **Phase 3 UAT & Final Release Docs** (`QA-017`, `QA-019`, `QA-024`) | `Ngoc Duc` (`To Do`) | No GitHub activity observed | Retain **`Ngoc Duc`** pending evidence check; PO decides reassignment only if unavailable at Phase 3 | `Nam Hoàng` |
-| **GitHub Ruleset Code Owner Bottleneck** | `@HoangNam2464` (sole) | All `#99–#105` blocked on self-PR | PO evaluates adding second reviewer in `CODEOWNERS` or issuing per-PR `admin-merge` | PO Decision `OPS-DEC-01` |
+| **GitHub Ruleset Code Owner Bottleneck** | `@HoangNam2464` (sole) | `#100/#101/#99` admin-merged; `#102–#105` blocked on self-PR | PO evaluates adding second reviewer in `CODEOWNERS` or issuing per-PR `admin-merge` | PO Decision `OPS-DEC-01` |
