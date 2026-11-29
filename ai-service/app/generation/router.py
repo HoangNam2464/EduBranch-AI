@@ -17,6 +17,9 @@ from app.core.exceptions import (
     GenerationRetryExhaustedError,
     GenerationTimeoutError,
     GenerationValidationError,
+    GenerationProviderUnavailableError,
+    GroundingRetrievalUnavailableError,
+    InsufficientGroundingContextError,
     IdempotencyConflictError,
     NonRetryableProviderError,
 )
@@ -42,6 +45,31 @@ async def generate_case_endpoint(request: CaseGenerationRequest):
     """
     try:
         return await generate_case(request)
+    except InsufficientGroundingContextError:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "INSUFFICIENT_SOURCE_CONTEXT",
+                "message": "No usable course material was found for this request.",
+            },
+        )
+    except GroundingRetrievalUnavailableError:
+        logger.error("generation_stopped_retrieval_unavailable", course_id=str(request.course_id))
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "SOURCE_RETRIEVAL_UNAVAILABLE",
+                "message": "Course materials could not be retrieved. Please retry.",
+            },
+        )
+    except GenerationProviderUnavailableError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "AI_PROVIDER_UNAVAILABLE",
+                "message": "Case generation is temporarily unavailable. Please retry later.",
+            },
+        )
     except GenerationTimeoutError as e:
         logger.error("generation_api_timeout", error=str(e), course_id=str(request.course_id))
         raise HTTPException(
