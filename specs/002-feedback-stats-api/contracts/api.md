@@ -147,7 +147,7 @@ Trường không áp dụng cho loại mục: không có mặt trong JSON.
 ## C. Statistics (BE-028)
 
 ### E8 — `GET /cases/:caseId/statistics` — LECTURER (chủ khóa) — FR-14..18
-Route: `DATA-FLOW.md` Flow 7, `FEATURE-BASIC-STATISTICS.md` §5, `FEATURE_HIERARCHY_AND_BACKLOG_MAPPING.md:74` (thống nhất, không mâu thuẫn). Read-only; mọi case status (giảng viên xem cả case đã gỡ publish).
+Route: `DATA-FLOW.md` Flow 7, `FEATURE-BASIC-STATISTICS.md` §5, `FEATURE-BACKLOG-MAP.md:74` (thống nhất, không mâu thuẫn). Read-only; mọi case status (giảng viên xem cả case đã gỡ publish).
 | Mã | Khi |
 |---|---|
 | 200 | `CaseStatisticsDto` |

@@ -104,10 +104,10 @@ Because the Sprint Backlog tasks focus on core functional workflows, the Figma M
 |---|---|---|
 | **1. Material Ingestion** | Upload PDF/DOCX → MinIO → FastAPI parse & chunk → pgvector `vector(768)` | [`FEATURE-COURSE-AND-MATERIALS`](../features/FEATURE-COURSE-AND-MATERIALS.md), [`RAG-PIPELINE`](../ai/RAG-PIPELINE.md) |
 | **2. AI Case Generation** | RAG `<sources>` retrieval → LLM structured JSON (`DRAFT`) | [`FEATURE-CASE-GENERATION`](../features/FEATURE-CASE-GENERATION.md) |
-| **3. Human Review & Publish** | Edit Branching DAG / Review form → `REVIEWED → APPROVED → PUBLISHED` (`INV-01`) | [`FEATURE-CASE-REVIEW-AND-PUBLISHING`](../features/FEATURE-CASE-REVIEW-AND-PUBLISHING.md) |
+| **3. Human Review & Publish** | Edit Branching DAG / Review form → `REVIEWED → APPROVED → PUBLISHED` (`INV-01`) | [`FEATURE-CASE-REVIEW`](../features/FEATURE-CASE-REVIEW.md) |
 | **4. Branching Study (3-Phase)** | Phase 1 Experience (no consequences mid-flow) → Phase 2 Journey Review (consequences + reasoning) → Phase 3 Reflection & Retry | [`FEATURE-BRANCHING-STUDY`](../features/FEATURE-BRANCHING-STUDY.md) |
 | **5. Review Study** | Context/Problem → single submission (`student_analysis` optional `D4-13`) → Lecturer Feedback → Reflection | [`FEATURE-REVIEW-STUDY`](../features/FEATURE-REVIEW-STUDY.md) |
-| **6. AI Challenge Support** | Cross-mode Socratic counter-questions (`<=2` rounds, zero grading; modal vs page `OPD-005` open) | [`FEATURE-AI-REASONING-CHALLENGE-SUPPORT`](../features/FEATURE-AI-REASONING-CHALLENGE-SUPPORT.md) |
+| **6. AI Challenge Support** | Cross-mode Socratic counter-questions (`<=2` rounds, zero grading; modal vs page `OPD-005` open) | [`FEATURE-CHALLENGE-SUPPORT`](../features/FEATURE-CHALLENGE-SUPPORT.md) |
 
 ---
 

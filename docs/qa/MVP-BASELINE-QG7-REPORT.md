@@ -1,6 +1,6 @@
 # MVP Baseline — QG7 trên `develop` `cf3a6a5`
 
-> - **Document Class**: `[HISTORICAL SNAPSHOT]`. Bằng chứng tại một thời điểm (2026-11-27). Trạng thái task hiện hành xem Jira `EBA`; quyết định PO xem [`PRODUCT_OWNER_SCOPE_DECISIONS.md`](../mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md).
+> - **Document Class**: `[HISTORICAL SNAPSHOT]`. Bằng chứng tại một thời điểm (2026-11-27). Trạng thái task hiện hành xem Jira `EBA`; quyết định PO xem [`PO-SCOPE-DECISIONS.md`](../mvp-scope/PO-SCOPE-DECISIONS.md).
 > - **Baseline code**: `develop` `cf3a6a5cc36d07fdfc55313129d13117cef1c816` (merge PR #91, 2026-11-27). QG7 chạy trên commit này.
 > - **`develop` hiện tại**: `12c01f5` (merge PR #93, chỉ sửa tài liệu). `git diff --name-only cf3a6a5 12c01f5` không có file nào ngoài `docs/` và `specs/`, nên kết quả QG7 vẫn đúng cho code trên `develop`.
 > - **Kết luận**: giai đoạn hoàn thiện MVP khép lại với QG7 **PASS** trên `cf3a6a5`, cùng các ngoại lệ có tên ở §4 và các quyết định PO còn mở ở §5.
@@ -39,7 +39,7 @@ Chạy ngày 2026-11-27 trên bản clone sạch từ GitHub (Windows, Node 20, 
 | CI trên `develop` | GitHub Actions | — | Backend CI và Frontend CI success tại `cf3a6a5`; AI Service CI success tại `19a1a2b` |
 
 ## 3. Quyết định PO áp dụng trong giai đoạn này
-Ghi đầy đủ trong `PRODUCT_OWNER_SCOPE_DECISIONS.md` §0.A:
+Ghi đầy đủ trong `PO-SCOPE-DECISIONS.md` §0.A:
 - D3a–D3d (luồng Rubric);
 - D6 (không thêm giới hạn độ dài khi không có nguồn);
 - D7 (ghi nhận bằng task corrective, không mở lại BE-016…BE-023);
@@ -48,7 +48,9 @@ Ghi đầy đủ trong `PRODUCT_OWNER_SCOPE_DECISIONS.md` §0.A:
 - KPI "Lượt đăng nhập" chỉ đếm `LOGIN_SUCCEEDED`;
 - chấp nhận N1.
 
-## 4. Ngoại lệ còn lại trên baseline (đã vào backlog Jira, không sửa trong giai đoạn này)
+## 4. Ngoại lệ còn lại trên baseline (chụp tại `cf3a6a5`, 2026-11-27)
+
+> *(Lưu ý đồng bộ 2026-11-29: các ticket phụ `EBA-107`–`EBA-121` trong bảng lịch sử dưới đây đã được gộp thành comment vào 9 task QA chuẩn `EBA-29, 30, 46, 47, 49, 76, 90, 104, 106` và xóa khỏi Jira; riêng `EBA-113` đã merge PR `#95` và `EBA-116` đã merge PR `#100`.)*
 
 | Jira | Mức | Nội dung |
 |---|---|---|
@@ -66,7 +68,7 @@ Chưa có trên `develop`, nằm ngoài các ngoại lệ trên:
 - module Notification (chỉ là khung, Phase 2).
 
 ## 5. Quyết định PO còn mở liên quan trực tiếp tới baseline
-- **D5** (mới, 2026-11-26): attempt khi case rời `PUBLISHED`. Đi cùng **OPD-003** (tiếp tục hay hủy lượt làm dở) và **OPD-007** (sửa hoặc phiên bản hóa case sau khi xuất bản). Tóm tắt và các lựa chọn: `PRODUCT_OWNER_SCOPE_DECISIONS.md` §0.B và PSD-11.
+- **D5** (mới, 2026-11-26): attempt khi case rời `PUBLISHED`. Đi cùng **OPD-003** (tiếp tục hay hủy lượt làm dở) và **OPD-007** (sửa hoặc phiên bản hóa case sau khi xuất bản). Tóm tắt và các lựa chọn: `PO-SCOPE-DECISIONS.md` §0.B và PSD-11.
 - Các mục `OPEN` khác giữ nguyên trong §0.B của ledger.
 
 ## 6. Tái lập

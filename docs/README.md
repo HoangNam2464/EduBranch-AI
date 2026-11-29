@@ -21,11 +21,13 @@ Every document under this repository belongs to one of six strictly separated au
 | **`[HISTORICAL SNAPSHOT]`** | Point-in-time audits, QA test reports, contribution snapshots & early gap analyses | **Historical Evidence Only** | Preserve point-in-time facts verbatim; never treat snapshots as live Jira/code status |
 
 ### Precedence Order on Conflict
-1. Proposal V1.2 (`C1SE_65-EduBranch-AI-Proposal_V1.2.docx`) + Confirmed PO Decisions (`docs/mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md`)
+1. Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`, kept offline by PO and not tracked in Git) + Confirmed PO Decisions (`docs/mvp-scope/PO-SCOPE-DECISIONS.md`)
 2. Normative Rules (`AGENTS.md`, `00-project-foundation.md`, `01-ui-design-standards.md`, `02-agent-operating-policy.md`, `03-engineering-and-task-standards.md`, `.agents/rules/feature-*.md`, `docs/workflows/FEATURE-DELIVERY-WORKFLOW.md`)
 3. Active Feature Specs & Contracts (`specs/NNN-*/`, `docs/features/FEATURE-*.md`)
 4. Living Architecture, Data, AI & UI Design Specs (`docs/architecture/`, `docs/database/`, `docs/ai/`, `docs/design/`, `docs/05_FIGMA.md`)
-5. Immutable Baselines & Historical Snapshots (never override levels 1–4)
+5. Living Reconciliation Records (`JIRA-KEY-MAP.md`, `TEAM-CAPABILITY-MATRIX.md`, `MEMBER-CONTRIBUTION-EVIDENCE.md`) followed by Immutable Baselines & Historical Snapshots (never override levels 1–4)
+
+> **Mandatory Evidence Distinctions**: Never equate `Planned/Spec` with `Implemented`, `Open PR` with `Merged on develop`, `Mocked/Offline Test` with `Live/Visual Verified`, `Historical Snapshot` with `Current Status`, or `Pending PO Open Decision` with `Decided`.
 
 ---
 
@@ -40,7 +42,7 @@ Every document under this repository belongs to one of six strictly separated au
 | **AI service / RAG / LLM prompting** | [`03-engineering-and-task-standards.md §4`](../.agents/rules/03-engineering-and-task-standards.md) + [`RAG-PIPELINE.md`](ai/RAG-PIPELINE.md) + [`REASONING-CHALLENGE-SUPPORT.md`](ai/REASONING-CHALLENGE-SUPPORT.md) |
 | **Decision tree schema & graph checks** | [`DECISION-TREE-MODEL.md`](architecture/DECISION-TREE-MODEL.md) + [`FEATURE-DECISION-TREE.md`](features/FEATURE-DECISION-TREE.md) |
 | **Sprint tasks, Jira IDs & QA verification** | Live Jira (`EBA`) + [`JIRA-KEY-MAP.md`](04_JIRA/JIRA-KEY-MAP.md) + [`TESTING-STRATEGY.md`](qa/TESTING-STRATEGY.md) + [`03-engineering-and-task-standards.md §1`](../.agents/rules/03-engineering-and-task-standards.md) |
-| **Product scope & open PO questions** | [`PRODUCT_OWNER_SCOPE_DECISIONS.md`](mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md) + [`MVP_SCOPE_AND_FIGMA_FRAME_REGISTER.md`](mvp-scope/MVP_SCOPE_AND_FIGMA_FRAME_REGISTER.md) |
+| **Product scope & open PO questions** | [`PO-SCOPE-DECISIONS.md`](mvp-scope/PO-SCOPE-DECISIONS.md) + [`PO-OPEN-DECISIONS-2026-11-28.md`](qa/PO-OPEN-DECISIONS-2026-11-28.md) + [`MVP-FIGMA-REGISTER.md`](mvp-scope/MVP-FIGMA-REGISTER.md) |
 
 ---
 
@@ -58,10 +60,11 @@ Every document under this repository belongs to one of six strictly separated au
 - [`.specify/memory/constitution.md`](../.specify/memory/constitution.md) — Spec Kit constitution pointer
 
 ### 3.2 Product Authority, Overview & Open PO Decisions `[PO SCOPE / DECISION]`
-- [`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`](C1SE_65-EduBranch-AI-Proposal_V1.2.docx) — Proposal V1.2 (Immutable Product Baseline)
+- `docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx` — Proposal V1.2 (Immutable Product Baseline; kept offline by PO, not tracked in Git)
 - [`docs/PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) — Executive summary, core value proposition, live `develop` implementation matrix
-- [`docs/mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md`](mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md) — **Canonical PO Decision & Open-Question Ledger** (separates Decided vs `OPEN PO DECISION`)
-- [`docs/mvp-scope/MVP_SCOPE_AND_FIGMA_FRAME_REGISTER.md`](mvp-scope/MVP_SCOPE_AND_FIGMA_FRAME_REGISTER.md) — Frame-level MVP / HOLD / Phase 2 classification register
+- [`docs/mvp-scope/PO-SCOPE-DECISIONS.md`](mvp-scope/PO-SCOPE-DECISIONS.md) — **Canonical PO Decision & Open-Question Ledger** (separates Decided vs `OPEN PO DECISION`)
+- [`docs/qa/PO-OPEN-DECISIONS-2026-11-28.md`](qa/PO-OPEN-DECISIONS-2026-11-28.md) — Open technical/product decision summary (`DEC-01` zero-material case generation, `BE-009` chunk unit/size) awaiting PO
+- [`docs/mvp-scope/MVP-FIGMA-REGISTER.md`](mvp-scope/MVP-FIGMA-REGISTER.md) — Frame-level MVP / HOLD / Phase 2 classification register
 - [`docs/requirements/REQUIREMENT-TRACEABILITY.md`](requirements/REQUIREMENT-TRACEABILITY.md) — 30 Proposal requirements mapped to specs & implementation status
 
 ### 3.3 Architecture, Database & AI Technical Specs `[LIVING ARCHITECTURE / OPS SPEC]`
@@ -71,7 +74,7 @@ Every document under this repository belongs to one of six strictly separated au
 - [`docs/architecture/DECISION-TREE-MODEL.md`](architecture/DECISION-TREE-MODEL.md) — **Tree Model SSOT**: `Case`/`CaseNode`/`CaseOption` schema, structural invariants & AI JSON format
 - [`docs/architecture/ADR-001-TECHNOLOGY-STACK.md`](architecture/ADR-001-TECHNOLOGY-STACK.md) — Ratified technology stack selections & Gemini model pins
 - [`docs/architecture/ADR-002-FRAMER-MOTION.md`](architecture/ADR-002-FRAMER-MOTION.md) — Approved Framer Motion dependency & reduced-motion constraints
-- [`docs/database/DATA-MODEL.md`](database/DATA-MODEL.md) — **DB Schema SSOT**: tables, constraints, ER diagram & `V1`–`V5` migrations
+- [`docs/database/DATA-MODEL.md`](database/DATA-MODEL.md) — **DB Schema SSOT**: tables, constraints, ER diagram & `V1`–`V8` migrations
 - [`docs/database/OPERATIONAL-BASELINE-GUIDE.md`](database/OPERATIONAL-BASELINE-GUIDE.md) — Legacy Postgres baseline & transactional DDL rules
 - [`docs/ai/RAG-PIPELINE.md`](ai/RAG-PIPELINE.md) — **RAG SSOT**: PDF/DOCX ingestion, `vector(768)` retrieval & `<sources>` safety pipeline
 - [`docs/ai/REASONING-CHALLENGE-SUPPORT.md`](ai/REASONING-CHALLENGE-SUPPORT.md) — **Challenge Support SSOT**: 2-round Socratic cap & zero-grading enforcement
@@ -90,23 +93,24 @@ Every document under this repository belongs to one of six strictly separated au
 
 ### 3.5 Canonical Feature Specifications (`docs/features/` & `specs/`) `[LIVING FEATURE SPEC]`
 - [`FEATURE-AUTH-AND-ROLES.md`](features/FEATURE-AUTH-AND-ROLES.md) · [`FEATURE-COURSE-AND-MATERIALS.md`](features/FEATURE-COURSE-AND-MATERIALS.md) · [`FEATURE-DOCUMENT-PROCESSING-AND-RAG.md`](features/FEATURE-DOCUMENT-PROCESSING-AND-RAG.md)
-- [`FEATURE-CASE-GENERATION.md`](features/FEATURE-CASE-GENERATION.md) · [`FEATURE-DECISION-TREE.md`](features/FEATURE-DECISION-TREE.md) · [`FEATURE-CASE-REVIEW-AND-PUBLISHING.md`](features/FEATURE-CASE-REVIEW-AND-PUBLISHING.md)
+- [`FEATURE-CASE-GENERATION.md`](features/FEATURE-CASE-GENERATION.md) · [`FEATURE-DECISION-TREE.md`](features/FEATURE-DECISION-TREE.md) · [`FEATURE-CASE-REVIEW.md`](features/FEATURE-CASE-REVIEW.md)
 - [`FEATURE-BRANCHING-STUDY.md`](features/FEATURE-BRANCHING-STUDY.md) · [`FEATURE-BRANCHING-ATTEMPT.md`](features/FEATURE-BRANCHING-ATTEMPT.md) · [`FEATURE-REVIEW-STUDY.md`](features/FEATURE-REVIEW-STUDY.md)
-- [`FEATURE-REFLECTION.md`](features/FEATURE-REFLECTION.md) · [`FEATURE-AI-REASONING-CHALLENGE-SUPPORT.md`](features/FEATURE-AI-REASONING-CHALLENGE-SUPPORT.md) · [`FEATURE-LECTURER-FEEDBACK.md`](features/FEATURE-LECTURER-FEEDBACK.md)
-- [`FEATURE-BASIC-STATISTICS.md`](features/FEATURE-BASIC-STATISTICS.md) · [`FEATURE-EVALUATION-AND-RESEARCH.md`](features/FEATURE-EVALUATION-AND-RESEARCH.md) · [`FEATURE-NOTIFICATIONS.md`](features/FEATURE-NOTIFICATIONS.md)
-- Active Spec Kit feature records: [`specs/001-fe026-courses-materials/`](../specs/001-fe026-courses-materials/), [`specs/002-feedback-stats-api/`](../specs/002-feedback-stats-api/), [`specs/006`](../specs/006-app-fluid-layout/), [`specs/008`](../specs/008-ui-foundations/), [`specs/009`](../specs/009-public-landing-fixes/), [`specs/010`](../specs/010-ds-components/).
+- [`FEATURE-REFLECTION.md`](features/FEATURE-REFLECTION.md) · [`FEATURE-CHALLENGE-SUPPORT.md`](features/FEATURE-CHALLENGE-SUPPORT.md) · [`FEATURE-LECTURER-FEEDBACK.md`](features/FEATURE-LECTURER-FEEDBACK.md)
+- [`FEATURE-BASIC-STATISTICS.md`](features/FEATURE-BASIC-STATISTICS.md) · [`FEATURE-EVALUATION.md`](features/FEATURE-EVALUATION.md) · [`FEATURE-NOTIFICATIONS.md`](features/FEATURE-NOTIFICATIONS.md)
+- Active Spec Kit feature records: [`specs/001-fe026-courses-materials/`](../specs/001-fe026-courses-materials/), [`specs/002-feedback-stats-api/`](../specs/002-feedback-stats-api/), [`specs/003-reasoning-access/`](../specs/003-reasoning-access/), [`specs/006`](../specs/006-app-fluid-layout/), [`specs/007`](../specs/007-mvp-completion-backend/), [`specs/008`](../specs/008-ui-foundations/), [`specs/009`](../specs/009-public-landing-fixes/), [`specs/010`](../specs/010-ds-components/), [`specs/011`](../specs/011-case-access-hardening/), [`specs/012`](../specs/012-case-rubric-ui/), [`specs/013`](../specs/013-attempt-publish-lock/).
 
 ### 3.6 Testing, Research & Service Guides `[SUPPORTING GUIDE]`
 - [`docs/qa/TESTING-STRATEGY.md`](qa/TESTING-STRATEGY.md) — Living multi-tier verification & CI strategy
-- [`docs/research/EVALUATION-DESIGN.md`](research/EVALUATION-DESIGN.md) — Classroom trial & comparative research methodology (subordinate to `FEATURE-EVALUATION-AND-RESEARCH.md`)
+- [`docs/research/EVALUATION-DESIGN.md`](research/EVALUATION-DESIGN.md) — Classroom trial & comparative research methodology (subordinate to `FEATURE-EVALUATION.md`)
 - Service guides: [`backend/README.md`](../backend/README.md) · [`ai-service/README.md`](../ai-service/README.md) · [`frontend/README.md`](../frontend/README.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md) · [`SECURITY.md`](../SECURITY.md)
 
-### 3.7 Immutable Baselines & Historical Snapshots `[IMMUTABLE BASELINE]` / `[HISTORICAL SNAPSHOT]`
-> **Important**: Preserve these files untouched in substance for audit traceability. Always verify live task/test status against current Jira (`EBA`) and CI rather than snapshot tables below. Local untracked workspace files (`.agent-handoff/`, `scratch/`, `*.zip`, ad-hoc `scripts/*.py`) are ignored non-canonical scratch/reference artifacts and must never be force-committed into Git.
+### 3.7 Living Reconciliation Records `[LIVING RECONCILIATION RECORD]`
+- [`docs/04_JIRA/JIRA-KEY-MAP.md`](04_JIRA/JIRA-KEY-MAP.md) — Live Jira `EBA-1`–`EBA-106` (`105` canonical issues) reconciliation, consolidated `EBA-107`–`EBA-121` history & PR/evidence status
+- [`docs/team/TEAM-CAPABILITY-MATRIX.md`](team/TEAM-CAPABILITY-MATRIX.md) · [`MEMBER-CONTRIBUTION-EVIDENCE.md`](team/MEMBER-CONTRIBUTION-EVIDENCE.md) — GitHub vs Jira verified contribution & capacity matrix (Jira assignees preserved)
 
-- **Initial 84-Task Baseline**: [`docs/5.Sprint_Backlog/SPRINT-BACKLOG.md`](5.Sprint_Backlog/SPRINT-BACKLOG.md) *(branch naming section superseded by `FND §7.2`)* · [`01_MASTER-TASKS.md`](01_MASTER-TASKS.md) · [`02_SPRINT-TASKS.md`](02_SPRINT-TASKS.md) · [`03_TASK-DETAILS.md`](03_TASK-DETAILS.md) · [`06_QA.md`](06_QA.md)
-- **Early Gap Snapshot (2026-11-01)**: [`docs/mvp-scope/FEATURE_HIERARCHY_AND_BACKLOG_MAPPING.md`](mvp-scope/FEATURE_HIERARCHY_AND_BACKLOG_MAPPING.md)
-- **Jira & Audit Snapshots**: [`docs/04_JIRA/JIRA-KEY-MAP.md`](04_JIRA/JIRA-KEY-MAP.md) · [`JIRA-BACKLOG-REFERENCE.md`](04_JIRA/JIRA-BACKLOG-REFERENCE.md) · [`docs/audits/PROJECT-AUDIT-2026-11-21.md`](audits/PROJECT-AUDIT-2026-11-21.md)
-- **Team Snapshots**: [`docs/team/TEAM-CAPABILITY-MATRIX.md`](team/TEAM-CAPABILITY-MATRIX.md) · [`MEMBER-CONTRIBUTION-EVIDENCE.md`](team/MEMBER-CONTRIBUTION-EVIDENCE.md)
-- **Design Audit & Inspiration Snapshots (2026-11-21)**: [`docs/design/audit/UI-AUDIT.md`](design/audit/UI-AUDIT.md) · [`docs/design/research/DESIGN-INSPIRATION.md`](design/research/DESIGN-INSPIRATION.md)
-- **Point-in-Time QA Verification Reports**: [`OPS-001-VERIFICATION-REPORT.md`](qa/OPS-001-VERIFICATION-REPORT.md) · [`QA-001-TEST-MATRIX-REPORT.md`](qa/QA-001-TEST-MATRIX-REPORT.md) · [`QA-002-REGRESSION-REPORT.md`](qa/QA-002-REGRESSION-REPORT.md) · [`QA-003-UPLOAD-VALIDATION-REPORT.md`](qa/QA-003-UPLOAD-VALIDATION-REPORT.md) · [`MVP-BASELINE-QG7-REPORT.md`](qa/MVP-BASELINE-QG7-REPORT.md) (MVP baseline `develop` `cf3a6a5`, 2026-11-27)
+### 3.8 Immutable Baselines & Historical Snapshots `[IMMUTABLE BASELINE]` / `[HISTORICAL SNAPSHOT]`
+> **Important**: Preserve these files untouched in substance for audit traceability. Never treat point-in-time QA reports or early baselines as live Jira status or current overall completion. Local untracked workspace files (`.agent-handoff/`, `scratch/`, `*.zip`, ad-hoc `scripts/*.py`) are ignored scratch/reference artifacts and must never be force-committed into Git.
+
+- **Initial 84-Task Baseline**: [`docs/5.Sprint_Backlog/SPRINT-BACKLOG.md`](5.Sprint_Backlog/SPRINT-BACKLOG.md) *(branch naming section superseded by `FND §7.2`)* · [`01_MASTER-TASKS.md`](01_MASTER-TASKS.md) · [`02_SPRINT-TASKS.md`](02_SPRINT-TASKS.md) · [`03_TASK-DETAILS.md`](03_TASK-DETAILS.md) · [`06_QA.md`](06_QA.md) · [`JIRA-BACKLOG-REFERENCE.md`](04_JIRA/JIRA-BACKLOG-REFERENCE.md)
+- **Early Gap & Audit Snapshots**: [`FEATURE-BACKLOG-MAP.md`](mvp-scope/FEATURE-BACKLOG-MAP.md) · [`PROJECT-AUDIT-2026-11-21.md`](audits/PROJECT-AUDIT-2026-11-21.md) · [`UI-AUDIT.md`](design/audit/UI-AUDIT.md) · [`DESIGN-INSPIRATION.md`](design/research/DESIGN-INSPIRATION.md)
+- **Point-in-Time QA Verification Reports**: [`OPS-001-REPORT.md`](qa/OPS-001-REPORT.md) · [`QA-001-TEST-MATRIX-REPORT.md`](qa/QA-001-TEST-MATRIX-REPORT.md) · [`QA-002-REGRESSION-REPORT.md`](qa/QA-002-REGRESSION-REPORT.md) · [`QA-003-REPORT.md`](qa/QA-003-REPORT.md) · [`QA-005-REPORT.md`](qa/QA-005-REPORT.md) · [`QA-007-010-REPORT.md`](qa/QA-007-010-REPORT.md) · [`QA-011-015-REPORT.md`](qa/QA-011-015-REPORT.md) · [`FE-QUALITY-REPORT.md`](qa/FE-QUALITY-REPORT.md) · [`OUT-OF-BATCH-UI-DEFECTS.md`](qa/OUT-OF-BATCH-UI-DEFECTS.md) · [`MVP-BASELINE-QG7-REPORT.md`](qa/MVP-BASELINE-QG7-REPORT.md) (MVP baseline `develop` `cf3a6a5`, 2026-11-27)

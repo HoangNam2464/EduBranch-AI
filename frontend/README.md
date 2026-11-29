@@ -2,7 +2,7 @@
 
 > **Document Class**: `[SUPPORTING GUIDE]` · **Visual & UI Governance SSOT**: [`.agents/rules/01-ui-design-standards.md`](../.agents/rules/01-ui-design-standards.md) (`R01`) & [`.agents/rules/03-engineering-and-task-standards.md §5`](../.agents/rules/03-engineering-and-task-standards.md)
 
-React 19 + Vite + TypeScript + TailwindCSS v4 SPA for the **EduBranch AI** platform. Connects to the NestJS Backend Gateway (`/api/v1/*`) across Lecturer, Student, Admin, and Public flows (with Forgot/Reset Password UI, Lecturer Dashboard, Rubric, and Admin UI implemented in frontend; pending backend endpoints in PR #80 / backlog).
+React 19 + Vite + TypeScript + TailwindCSS v4 SPA for the **EduBranch AI** platform. Connects to the NestJS Backend Gateway (`/api/v1/*`) across Lecturer, Student, Admin, and Public flows (`BE-030`–`BE-033` are integrated on `develop`; Forgot/Reset Password backend APIs, `BE-034` OAuth, `BE-PROP-1` chunk viewer API, `BE-032` weekly chart series, and Wave 2 responsive/l10n items remain open — see `docs/PROJECT_OVERVIEW.md` & `docs/04_JIRA/JIRA-KEY-MAP.md`).
 
 ---
 
@@ -11,7 +11,7 @@ React 19 + Vite + TypeScript + TailwindCSS v4 SPA for the **EduBranch AI** platf
 - **Public & Auth (`PublicLayout`)**: Scrolling landing page (`/`), Login (`/login` with `rememberMe` UI + Google/Microsoft placeholder buttons), Register (`/register`), Forgot & Reset Password MVP UI (`/forgot-password`, `/reset-password` — backend API pending).
 - **Lecturer (`LecturerLayout`)**: Dashboard, Courses (create/edit/soft-archive + invite code), Materials (PDF/DOCX upload + RAG source inspector), 3-step AI Studio, Case Library, interactive ReactFlow / Review Study Case Review & Publishing, Feedback (overview & case-scoped), Statistics, Case Quality Rubric, and Profile.
 - **Student (`StudentLayout`)**: Student Desk, My Courses & Join Class by Invite Code, Branching Study (Experience-first Player → Journey Review + retrospective reasoning → Reflection & Retry), Review Study (Context/Problem → Submission → Feedback/Reflection), AI Challenge Support (1–2 Socratic rounds, zero grading), Attempt History, Profile.
-- **Admin (`AdminLayout`)**: Admin Login, Dashboard, Users, Courses, Cases, AI Service (view-only), Research & Rubric, Logs, Settings (`BE-032` APIs pending in PR #80).
+- **Admin (`AdminLayout`)**: Admin Login, Dashboard, Users, Courses, Cases, AI Service (view-only), Research & Rubric, Logs, Settings (`BE-032` core APIs on `develop`; `10.2` weekly activity chart series awaits PO decision).
 
 ---
 
