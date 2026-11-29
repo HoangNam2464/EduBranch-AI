@@ -36,7 +36,7 @@
 ### 1.3. Canonical Sources & Governance Documents
 - **Foundation**: `.agents/rules/00-project-foundation.md` (§1 Pedagogy & Terminology, §3 Architecture Boundaries, §4 Publication Gate, §6 AI Safety & Zero Fake Data, §7 Git Workflow).
 - **Feature Rules**: `.agents/rules/feature-course.md`, `.agents/rules/feature-material.md`, `.agents/rules/feature-rag.md`.
-- **UI System**: `.agents/rules/01-ui-design-standards.md`, `docs/design/GLOBAL-DESIGN-SYSTEM.md`.
+- **UI System**: `.agents/rules/01-ui-design-standards.md` *(đã hợp nhất tài liệu nháp `docs/design/GLOBAL-DESIGN-SYSTEM.md` trước đây vào `R01`)*.
 - **Figma Reference**: `docs/05_FIGMA.md` (§0.1 DES → frame map), `docs/design/screens/P1-LECTURER-CORE.md`, `docs/features/FEATURE-COURSE-AND-MATERIALS.md`.
 
 ### 1.4. Figma Canvas & Frames Inventory
@@ -179,3 +179,23 @@ Order convention: A = keep the approved Figma as drawn; B = follow the earlier P
 | **QG5** | PR checks | Every GitHub Actions run on the PR is green, plus manual test of the PR head. | Downstream |
 | **QG6** | Merge | Valid Code Owner/PO approval; merge by approved method; no bypass. | Downstream |
 | **QG7** | Post-merge | QG1 + QG3 re-run on `develop` at the merge SHA. | Downstream |
+
+---
+
+## 5. Sync Reality Check (2026-11-29, Đồng bộ sau Wave 1)
+
+> Đối chiếu thực tế với `origin/develop` (`d03e369` — **PR `#101` đã MERGED** tại `832daba`, **PR `#100` đã MERGED** tại `62821c4`) và **PR `#104`** (`fix/responsive-layouts`, **OPEN**). Jira `EBA-89` (`FE-026`) và `EBA-12/15/16` đã chuyển `review` chờ `test:visual` & EN `APPROVED`; `FE-006` (`EBA-17`) chuyển `In Progress`. Không đánh dấu `Done` hoặc `APPROVED` khi PO chưa chốt mục mở.
+
+1. **Những phần đã hợp nhất trên `develop` (`d03e369`)**:
+   - `FE-023` (`src/components/ds/`, `src/components/feedback/`, `src/routes/paths.ts`, `src/lib/i18n.ts`, `frontend/tests/visual/`) & `BE-PROP-2` (`PATCH /courses/:courseId/archive`, C1-B / OPD-014) đã có trên `develop`.
+   - `CoursesPage.tsx` (`02.1–02.3`), `MaterialsPage.tsx` (`02.4–02.6` — bỏ fake files, sửa `DELETE /materials/:id`, bộ lọc & toast theo Q3), `RagSourceInspectorPage.tsx` (`02.7` — bỏ mock chunks) và toàn bộ bản sửa VQA Round 4 của `FE-003..005` & `FE-026` đã **MERGED** qua **PR `#101`** (`832daba`).
+2. **Khoảng trống & sai lệch còn lại (chưa đạt QG4 / QG7)**:
+   - **`BE-PROP-1` (`GET /materials/:id/chunks`)**: Backend chưa triển khai (`WAITING PO`) → `RagSourceInspectorPage.tsx` giữ trạng thái chưa khả dụng.
+   - **Kiểm kê L10n Registry (`QA-024` `EBA-106`, hợp nhất từ mã cũ `EBA-118` đã gộp/xóa trên Jira 2026-11-29; đo nền tại `59a9aa3`, `PR #101` giữ nguyên trạng thái `PROPOSED` chưa duyệt `APPROVED`)**:
+     - Tổng hợp `node scripts/l10n-approval-check.mjs`: **`1999` en keys**, **`706` registered** (**`676 PROPOSED`** khớp với `en.json` + **`30 STALE`**), **`0 APPROVED`**, **`1323 UNREGISTERED`**.
+     - **`30 STALE`** (toàn bộ nằm ở `specs/001-fe026-courses-materials/l10n-copy-review.md`): `courses.*` (`14`) và `materials.*` (`16`) vì triển khai thực tế dùng namespace `g2.*` trong `frontend/src/locales/{vi,en}.json`.
+     - **Phân bổ `676 PROPOSED`**: `g6` (`222`), `g4` (`184`), `g5` (`84`), `rubric` (`67`), `caseReview` (`46`), `g1` (`32`), `g2` (`23`), `g3` (`9`), `common` (`3`), `shell` (`3`), `nav` (`2`), `states` (`1`).
+     - **Phân bổ `1323 UNREGISTERED`**: `g5` (`265`), `g1` (`225`), `g3` (`211`), `g2` (`166`), `caseReview` (`115`), `g4` (`91`), `g6` (`70`), `shell` (`52`), `states` (`44`), `ragInspector` (`38`), `nav` (`20`), `authRecovery` (`14`), `errors` (`10`), `common` (`2`).
+     - Kiểm thử công cụ `node --test scripts/l10n-approval-check.test.mjs`: **`26/26 PASS`**; chế độ `--release` chưa thể pass cho tới khi gộp đủ key chưa đăng ký/stale (Wave 2, `QA-024`) và PO duyệt `APPROVED`.
+   - **Responsive ngoài batch PR #101**: `RagSourceInspectorPage.tsx` phụ đề KPI bị cắt ~44px tại 1024px (`FE-006` / **PR `#104` `OPEN`**) và `npm run test:visual` 1440px chưa chạy lại trên bản mới.
+   - **Quyết định PO mở giữ nguyên**: `C1-F1`, `C2`, `C3` (chưa chốt; giữ `BLOCKED-ON-C2` / `BLOCKED-ON-C3` trên phần phụ thuộc).

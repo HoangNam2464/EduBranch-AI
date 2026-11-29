@@ -1,8 +1,8 @@
 # Feature Hierarchy & Backlog Mapping
 
 > - **Document Class**: `[HISTORICAL SNAPSHOT — 2026-11-01 Baseline Analysis]` (Bản đối soát trước đợt chốt PO ngày 2026-11-12/16/25).
-> - **Tra cứu hiện hành**: Dùng [`PRODUCT_OWNER_SCOPE_DECISIONS.md`](PRODUCT_OWNER_SCOPE_DECISIONS.md), [`docs/README.md`](../README.md), và [`JIRA-KEY-MAP.md`](../04_JIRA/JIRA-KEY-MAP.md) cho phạm vi MVP, route và trạng thái thực thi hiện tại (`15 routes cũ` và bảng Mâu thuẫn §4 bên dưới là ảnh chụp thời điểm 2026-11-01).
-> - **Cập nhật 2026-11-12 (quyết định PO):** OPD-001 → A (mã mời + Bàn học, Khóa học của tôi, Tham gia lớp), OPD-006 → wizard 3 bước (AI Studio), OPD-011 → A (rubric trong nền tảng, gồm Admin 10.8), D-05 → có dashboard giảng viên; Hồ sơ tài khoản 09.1/09.2 thuộc MVP; Admin `OPD-015 → B` thuộc MVP. Các frame này không còn HOLD (`EduBranch AI – Screens` section 07, 09, 10). Phân loại hiện hành xem `MVP_SCOPE_AND_FIGMA_FRAME_REGISTER.md`.
+> - **Tra cứu hiện hành**: Dùng [`PO-SCOPE-DECISIONS.md`](PO-SCOPE-DECISIONS.md), [`docs/README.md`](../README.md), và [`JIRA-KEY-MAP.md`](../04_JIRA/JIRA-KEY-MAP.md) cho phạm vi MVP, route và trạng thái thực thi hiện tại (`15 routes cũ` và bảng Mâu thuẫn §4 bên dưới là ảnh chụp thời điểm 2026-11-01).
+> - **Cập nhật 2026-11-12 (quyết định PO):** OPD-001 → A (mã mời + Bàn học, Khóa học của tôi, Tham gia lớp), OPD-006 → wizard 3 bước (AI Studio), OPD-011 → A (rubric trong nền tảng, gồm Admin 10.8), D-05 → có dashboard giảng viên; Hồ sơ tài khoản 09.1/09.2 thuộc MVP; Admin `OPD-015 → B` thuộc MVP. Các frame này không còn HOLD (`EduBranch AI – Screens` section 07, 09, 10). Phân loại hiện hành xem `MVP-FIGMA-REGISTER.md`.
 > - **Nguyên tắc**: Không tạo task hay Story Points mới. Chỗ thiếu phân rã được ghi là **"Đề xuất task con — cần xác nhận"** và không gán SP. Endpoint chỉ ghi khi đã có trong tài liệu dự án. Endpoint chưa có ghi `UNKNOWN`.
 
 ---

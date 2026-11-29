@@ -27,7 +27,7 @@ Single-column reading + writing flow (`65–75ch` readable measure per `R01 §3.
 - Optional: open Challenge Support on the submitted `proposed_solution`/`reasoning_text` (`P2-STUDENT-CORE.md §3`, targeting `review_submission_id` instead of `reasoning_id`; modal vs page `OPD-005` open).
 
 ### States
-- **Submitted / Awaiting Feedback (`06.2`)**: read-only view of the submitted analysis, attached metrics stacked vertically, and status indicator — **no retry/resubmit affordance** (`FEATURE-REVIEW-STUDY.md §3`). *(Figma check note: `MVP_SCOPE_AND_FIGMA_FRAME_REGISTER` line 124 flags verifying the waiting status badge copy on `06.2` vs `"Đã có phản hồi"` instance name).*
+- **Submitted / Awaiting Feedback (`06.2`)**: read-only view of the submitted analysis, attached metrics stacked vertically, and status indicator — **no retry/resubmit affordance** (`FEATURE-REVIEW-STUDY.md §3`). *(Figma check note: `MVP-FIGMA-REGISTER` line 124 flags verifying the waiting status badge copy on `06.2` vs `"Đã có phản hồi"` instance name).*
 
 ### Boundary
 Do **not** pre-compute derived ratios, percentages, or cost-per-activation columns inside the attached-data block (students must analyze raw figures themselves — `UX-SCREEN-NOTES.md §06`). No AI grading of `proposed_solution` or `reasoning_text`. No "correct answer" framing anywhere (`FEATURE-REVIEW-STUDY.md §1`).

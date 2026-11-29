@@ -13,7 +13,7 @@
 | QG2 | Xem §4 | Review độc lập. |
 | QG3 | Không áp dụng | Không đổi frontend. |
 | QG4 | PASS | Không đổi chuỗi i18n; không có secret trong diff. |
-| QG5–QG7 | Chờ | CI trên PR, lệnh merge của PO, rồi kiểm tra lại trên `develop`. |
+| QG5–QG7 | PASS (PR #95) | Đã merge PR #95 vào `develop` (`373c8a4`, `2026-11-27`) trước baseline `59a9aa3`; riêng câu hỏi §5 về `REVIEW_STUDY` vẫn giữ mở chờ PO. |
 
 ## 2. Thay đổi
 - **`backend/src/modules/case/case.service.ts` (`updateCaseStatus`):** phần ghi trạng thái chạy trong một transaction:
@@ -56,7 +56,7 @@ Reviewer là Claude subagent chỉ đọc, review commit `c4ddf03`.
 |---|---|---|---|
 | 1 | Medium | Challenge Support đọc nội dung case qua attempt mà không kiểm tra `PUBLISHED` | **Đã sửa** (§2): 403 trước khi gọi AI; unit 24/24, có kiểm tra với DB thật |
 | 2 | Medium | OPD-003 bị đánh dấu đã chốt mà không có nguồn | **Không phải lỗi:** PO viết rõ tiêu đề "D5 / OPD-003:" trong chat ngày 2026-11-27. Đã trích dẫn nguyên văn trong `spec.md` |
-| 3 | Low | `itDb` cho "pass" khi không có PostgreSQL | Giữ quy ước hiện có của các suite DB thật; đã có backlog EBA-119. Bằng chứng chạy thật nằm ở §3 |
+| 3 | Low | `itDb` cho "pass" khi không có PostgreSQL | Giữ quy ước hiện có của các suite DB thật; lịch sử backlog `EBA-119` (đã gộp về `QA-020` `EBA-90`). Bằng chứng chạy thật nằm ở §3 |
 | 4 | Low | Suite tạo/xóa DB qua `edubranch_ai` khi thiếu `POSTGRES_DB` | **Đã sửa:** suite mới dùng DB quản trị `postgres` |
 | 5 | Low | Các kiểm tra trước khi xuất bản đọc dữ liệu chưa khóa; trạng thái đổi A→B→A trong lúc chạy thì không bị phát hiện | Ghi nhận; thực tế gần như không xảy ra. Không mở rộng phạm vi |
 | 6 | Low | `FOR SHARE` làm các bước của sinh viên chờ `startAttempt` trên cùng case | Chấp nhận: thời gian giữ khóa ngắn, và cần cho tính đúng với dữ liệu cũ |

@@ -1,6 +1,6 @@
 # EduBranch AI — Data Model
 
-> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V5` executed by Backend Gateway `MigrationRunner`)
+> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V8` active, executed by Backend Gateway `MigrationRunner`)
 
 ---
 
@@ -53,6 +53,10 @@ erDiagram
 | Table | Description |
 |---|---|
 | `document_chunks` | Parsed text chunks with pgvector embeddings (`vector(768)` per V4 `gemini-embedding-001`), linked to `material_id` and `course_id` |
+
+### `teaching_materials.chunk_count` Definition (PO Option 1, 2026-11-28)
+- `teaching_materials.chunk_count` stores the **current number of chunk rows existing in `document_chunks`** for that material (not a historical peak).
+- Any transition to `FAILED` (both `ai-service` `_mark_failed` and Backend `MaterialService.uploadMaterial` fallback) atomically removes that material's `document_chunks` rows and resets `chunk_count = 0`.
 
 ---
 
@@ -118,7 +122,7 @@ erDiagram
 
 Migrations are maintained in SQL files executed against PostgreSQL:
 - Backend migrations directory: `backend/migrations/` — the only directory the migration runner reads (`backend/src/common/database/migration-runner.ts`, advisory lock, on backend start when `AUTO_MIGRATE` is not false).
-- `infrastructure/postgres/migrations/` is a stale copy (V1–V4, no V5) that nothing executes; do not edit it as a source. Compose mounts only `infrastructure/postgres/init/` (extensions).
+- `infrastructure/postgres/migrations/` is a stale copy (V1–V4, no V5–V8) that nothing executes; do not edit it as a source. Compose mounts only `infrastructure/postgres/init/` (extensions).
 - **V1__init_schema.sql**: Initial baseline schema
 - **V2__new_flow_schema.sql**: Proposal V1.2 flow schema (cases extensions, branching_attempts, student_reasoning, review_study_submissions, challenge_support_sessions, challenge_messages, lecturer_feedback)
 - **V3__add_admin_role.sql**: Updates `users.role` check constraint to support `ADMIN` (matches Proposal V1.2 System Context Diagram)

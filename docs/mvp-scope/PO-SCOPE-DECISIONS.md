@@ -20,13 +20,13 @@
 | **Gỡ `(LATER)` P3/P4** | Xác nhận **Statistics, Lecturer Feedback (`P3`) và Review Study (`P4`) thuộc phạm vi MVP hiện tại**; gỡ nhãn `(LATER)` khỏi `P3`/`P4` | 2026-11-25 | **Phân biệt phạm vi MVP vs triển khai thực tế** (chưa coi là hoàn thành 100%); **`D-04`**, **`OPD-010`**, **`D4-13`** và route Feedback giữ **`OPEN`** ở mục B |
 | **D3a–D3d** (Rubric FE-029) | **D3a**: vào Rubric từ sidebar khi chưa chọn case thì hiện danh sách phiếu người dùng được xem (không có form chấm) kèm hướng dẫn chọn case. **D3b**: danh sách gồm mọi phiếu người dùng được xem (giảng viên: khóa của mình; admin: tất cả), mỗi thẻ có tên case. **D3c**: "Xem" ở `10.6` mở rubric của case đó; màn review case của giảng viên có nút "Rubric nghiên cứu" (`/lecturer/cases/:caseId/rubric`). **D3d**: ba tiêu chí ban đầu để trống; nút Lưu khóa đến khi chấm đủ 3 tiêu chí | 2026-11-26 | Triển khai trong `specs/012-case-rubric-ui/` (PR #89) |
 | **D6** | Không thêm giới hạn độ dài mới (ví dụ 10–2000 ký tự) khi không có nguồn; dùng ràng buộc đã chốt và giới hạn sẵn có của DB | 2026-11-26 | Áp dụng trong spec 011 (AC-J) |
-| **D7** | Không mở lại hay đánh dấu lại BE-016…BE-023; ghi nhận công việc bổ sung bằng task corrective liên kết với task cũ | 2026-11-26 | Task corrective EBA-107…EBA-112 (2026-11-27) |
+| **D7** | Không mở lại hay đánh dấu lại BE-016…BE-023; ghi nhận công việc bổ sung bằng task corrective liên kết với task cũ | 2026-11-26 | Khởi tạo EBA-107…EBA-112 (2026-11-27); ngày **2026-11-29** đã gộp comment về QA task gốc (`EBA-30, 49, 90, 104`) & xóa ticket phụ trên Jira |
 | **D8** | "PR3 API Integration" không phải deliverable riêng; phần tích hợp nằm trong PR của feature (ví dụ FE-029 tự tích hợp BE-033) | 2026-11-26 | — |
-| **Bộ lọc `10.9`** | "Đăng nhập" lọc cả `LOGIN_SUCCEEDED` và `LOGIN_FAILED`; không hiện lựa chọn "Nộp bài" khi backend chưa có sự kiện tương ứng; phân trang và tổng số kết quả phải chính xác; nhãn sự kiện VI/EN | 2026-11-27 | Triển khai trong PR #91 (EBA-110) |
+| **Bộ lọc `10.9`** | "Đăng nhập" lọc cả `LOGIN_SUCCEEDED` và `LOGIN_FAILED`; không hiện lựa chọn "Nộp bài" khi backend chưa có sự kiện tương ứng; phân trang và tổng số kết quả phải chính xác; nhãn sự kiện VI/EN | 2026-11-27 | Triển khai trong PR #91 (lịch sử `EBA-110` → đã gộp về `QA-022` `EBA-104`) |
 | **Cột "Mã" `10.9`** | Chấp nhận ẩn cột "Mã" dưới 1280px (mã vẫn hiện trong tiêu đề hộp thoại chi tiết) | 2026-11-27 | — |
 | **KPI "Lượt đăng nhập" `10.9`** | KPI chỉ đếm `LOGIN_SUCCEEDED`; bộ lọc "Đăng nhập" gồm cả thành công và thất bại | 2026-11-27 | — |
-| **N1** | Chấp nhận ô thời gian trên `10.9` xuống 2 dòng ở 1024px; ghi nhận lỗi Low, không chặn MVP | 2026-11-27 | Backlog EBA-114 |
-| **D5 + OPD-003** | Case đã có ít nhất một attempt không được chuyển `PUBLISHED` → `DRAFT`; case chưa có attempt vẫn chỉnh sửa như hiện tại. Attempt đang làm dở được tiếp tục đến terminal; attempt đã hoàn thành và reflection vẫn xem lại được | 2026-11-27 | Triển khai `specs/013-attempt-publish-lock/` (EBA-113); chi tiết PSD-11 |
+| **N1** | Chấp nhận ô thời gian trên `10.9` xuống 2 dòng ở 1024px; ghi nhận lỗi Low, không chặn MVP | 2026-11-27 | Lịch sử `EBA-114` → đã gộp về `QA-022` `EBA-104` |
+| **D5 + OPD-003** | Case đã có ít nhất một attempt không được chuyển `PUBLISHED` → `DRAFT`; case chưa có attempt vẫn chỉnh sửa như hiện tại. Attempt đang làm dở được tiếp tục đến terminal; attempt đã hoàn thành và reflection vẫn xem lại được | 2026-11-27 | Triển khai `specs/013-attempt-publish-lock/` (PR `#95`, lịch sử `EBA-113` → gộp về `QA-011` `EBA-76`); chi tiết PSD-11 |
 | **OPD-007** | Chức năng versioning case sau khi xuất bản để **Post-MVP**. Trong MVP, case đã có attempt bị khóa theo D5 (không về `DRAFT`, nên không sửa được) | 2026-11-27 | — |
 
 ### B. Đang chờ PO quyết định (`[OPEN PO DECISION]` / `[UNRESOLVED]`)
@@ -44,7 +44,7 @@
 | **PSD-07** | Bố cục màn quyết định sinh viên `05.2` (hai cột vs một cột `768px`) | `05.2`, `P2-STUDENT-CORE` |
 | **PSD-08** | Có bước xác nhận phương án (`05.2`) hay chọn xong chuyển ngay (`FND §6.2`) | `05.2`, `BranchingCasePlayerPage` |
 | **PSD-09 (chi tiết)** | Quy tắc chọn role khi login Google/MS lần đầu, liên kết trùng email, giới hạn domain trường | `00.3–00.5`, `BE-034` |
-| **ROLE_HOME.LECTURER** | Màn mặc định sau đăng nhập của Giảng viên: `/lecturer/dashboard` (frame `07.1` thuộc MVP theo `D-05` 2026-11-12; API `BE-030` còn ở PR #80) vs `/lecturer/courses` (`frontend/src/routes/paths.ts:78` hiện hành trên `develop`). *(`OPD-006` chỉ quyết định wizard AI Studio `07.5–07.7`, không phải căn cứ cho route dashboard)* | `07.1`, `00.3`, `SITE-ARCHITECTURE`, `P0`, `P1`, `paths.ts` |
+| **ROLE_HOME.LECTURER** | Màn mặc định sau đăng nhập của Giảng viên: `/lecturer/dashboard` (frame `07.1` thuộc MVP theo `D-05` 2026-11-12; API `BE-030` đã merge PR `#80`) vs `/lecturer/courses` (`frontend/src/routes/paths.ts:78` hiện hành trên `develop`). *(`OPD-006` chỉ quyết định wizard AI Studio `07.5–07.7`, không phải căn cứ cho route dashboard)* | `07.1`, `00.3`, `SITE-ARCHITECTURE`, `P0`, `P1`, `paths.ts` |
 | **Lecturer Feedback Routes** | Giữ song song overview (`/lecturer/feedback`, `/lecturer/feedback/:submissionId`) và theo Case (`/lecturer/cases/:caseId/feedback`) hay chọn một tuyến chuẩn duy nhất | `04.1`, `04.2`, `SITE-ARCHITECTURE`, `P3-SUPPORT-AND-STATISTICS` |
 
 ---
@@ -132,7 +132,7 @@ Vì vậy tài liệu dừng ở bước phân loại và chờ PO.
 | Phạm vi responsive | Tất cả | PO quyết |
 
 ### PSD-11 — D5: attempt khi case rời `PUBLISHED` (ĐÃ QUYẾT ĐỊNH 2026-11-27)
-**ĐÃ QUYẾT ĐỊNH 2026-11-27 (PO):** Case đã có ít nhất một attempt không được chuyển `PUBLISHED` → `DRAFT`; case chưa có attempt vẫn chỉnh sửa như hiện tại. Attempt đang làm dở được tiếp tục đến terminal; attempt đã hoàn thành và reflection vẫn xem lại được. OPD-007 (versioning) để Post-MVP. Triển khai: `specs/013-attempt-publish-lock/`, Jira EBA-113. Phần dưới là bản tóm tắt trình PO ngày 2026-11-27, giữ lại để truy nguyên.
+**ĐÃ QUYẾT ĐỊNH 2026-11-27 (PO):** Case đã có ít nhất một attempt không được chuyển `PUBLISHED` → `DRAFT`; case chưa có attempt vẫn chỉnh sửa như hiện tại. Attempt đang làm dở được tiếp tục đến terminal; attempt đã hoàn thành và reflection vẫn xem lại được. OPD-007 (versioning) để Post-MVP. Triển khai: `specs/013-attempt-publish-lock/`, PR `#95` (lịch sử `EBA-113`, đã gộp về `QA-011` `EBA-76` ngày 2026-11-29). Phần dưới là bản tóm tắt trình PO ngày 2026-11-27, giữ lại để truy nguyên.
 Mục này chỉ tóm tắt dữ kiện và các lựa chọn để PO quyết. **Không có lựa chọn tạm thời nào được triển khai** (AGENTS rule 5; policy 02 §5).
 
 **Hiện trạng trên `develop` `cf3a6a5`:**
@@ -155,7 +155,7 @@ Mục này chỉ tóm tắt dữ kiện và các lựa chọn để PO quyết. 
 
 **Câu hỏi phụ cần PO xác nhận:** có giữ khả năng `PUBLISHED → DRAFT` ở API hay không. Đây là phạm vi OPD-007. Trên `develop`, đây là đường duy nhất trong `ALLOWED_TRANSITIONS` làm case rời `PUBLISHED`.
 
-**Phụ thuộc (lịch sử):** EBA-113 chờ D5; D5 đã chốt ngày 2026-11-27, EBA-113 được triển khai trong spec 013.
+**Phụ thuộc (lịch sử):** mã tạm `EBA-113` (đã gộp về `QA-011` `EBA-76`) chờ D5; D5 đã chốt ngày 2026-11-27, triển khai xong trong `specs/013` (PR `#95`).
 
 ## 3. Thứ tự đề xuất
 1. PSD-01 (OPD-001), PSD-04 (OPD-015 + OPD-008) — khung điều hướng.

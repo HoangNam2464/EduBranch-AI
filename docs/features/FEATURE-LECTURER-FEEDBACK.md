@@ -46,10 +46,10 @@ CONSTRAINT chk_feedback_one_target CHECK (
 2. **No AI Grading**: AI is strictly prohibited from generating grade values, pass/fail marks, or automatic feedback evaluations.
 3. **Trigger for Reflection**: In Review Study, submitting lecturer feedback transitions the submission status from `SUBMITTED` to `REVIEWED`, enabling the student to write their reflection.
 
-> **Open PO Decision (`OPD-010`)**: Optional AI-assisted feedback suggestion button shown in Figma `04.2` awaits PO decision in [`PRODUCT_OWNER_SCOPE_DECISIONS.md`](../mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md) (no AI suggestion generation implemented).
+> **Open PO Decision (`OPD-010`)**: Optional AI-assisted feedback suggestion button shown in Figma `04.2` awaits PO decision in [`PO-SCOPE-DECISIONS.md`](../mvp-scope/PO-SCOPE-DECISIONS.md) (no AI suggestion generation implemented).
 
 ---
 
 ## 4. Implementation Status
-**Implemented**
-*(Backend `lecturer-feedback/` `BE-026` merged in PR #76 and frontend feedback queue/detail screens merged in PR #68 / #69 on `develop`; MVP scope does not imply complete sign-off — route convention between `/lecturer/feedback` overview and `/lecturer/cases/:caseId/feedback` plus open elements `D-04` and `OPD-010` remain `OPEN PO DECISION / UNRESOLVED`.)*
+**Implemented** *(PR `#76` `BE-026`, PR `#68`/`#69` và PR `#101` `832daba` VQA Round 4 đã **MERGED** trên `develop`)*
+*(Backend `lecturer-feedback/` `BE-026` và frontend `FE-019` PASS Visual QA Round 4 đã hợp nhất trên `develop` tại `832daba`: bộ lọc chế độ học, bảng hàng đợi ở `1024–1920px`, dòng phụ `#attempt · date`, nút gửi 1 dòng và pill không rớt dòng. Còn chờ `npm run test:visual` và duyệt copy EN `APPROVED`. Các mục mở `D-04`, `OPD-010` và quy ước route `/lecturer/feedback` vs `/lecturer/cases/:caseId/feedback` vẫn giữ `OPEN PO DECISION / UNRESOLVED`.)*
