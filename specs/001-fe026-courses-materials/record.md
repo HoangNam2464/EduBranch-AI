@@ -36,7 +36,7 @@
 ### 1.3. Canonical Sources & Governance Documents
 - **Foundation**: `.agents/rules/00-project-foundation.md` (§1 Pedagogy & Terminology, §3 Architecture Boundaries, §4 Publication Gate, §6 AI Safety & Zero Fake Data, §7 Git Workflow).
 - **Feature Rules**: `.agents/rules/feature-course.md`, `.agents/rules/feature-material.md`, `.agents/rules/feature-rag.md`.
-- **UI System**: `.agents/rules/01-ui-design-standards.md`, `docs/design/GLOBAL-DESIGN-SYSTEM.md`.
+- **UI System**: `.agents/rules/01-ui-design-standards.md` *(đã hợp nhất tài liệu nháp `docs/design/GLOBAL-DESIGN-SYSTEM.md` trước đây vào `R01`)*.
 - **Figma Reference**: `docs/05_FIGMA.md` (§0.1 DES → frame map), `docs/design/screens/P1-LECTURER-CORE.md`, `docs/features/FEATURE-COURSE-AND-MATERIALS.md`.
 
 ### 1.4. Figma Canvas & Frames Inventory

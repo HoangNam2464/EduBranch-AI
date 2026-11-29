@@ -44,7 +44,7 @@
 | **PSD-07** | Bố cục màn quyết định sinh viên `05.2` (hai cột vs một cột `768px`) | `05.2`, `P2-STUDENT-CORE` |
 | **PSD-08** | Có bước xác nhận phương án (`05.2`) hay chọn xong chuyển ngay (`FND §6.2`) | `05.2`, `BranchingCasePlayerPage` |
 | **PSD-09 (chi tiết)** | Quy tắc chọn role khi login Google/MS lần đầu, liên kết trùng email, giới hạn domain trường | `00.3–00.5`, `BE-034` |
-| **ROLE_HOME.LECTURER** | Màn mặc định sau đăng nhập của Giảng viên: `/lecturer/dashboard` (frame `07.1` thuộc MVP theo `D-05` 2026-11-12; API `BE-030` còn ở PR #80) vs `/lecturer/courses` (`frontend/src/routes/paths.ts:78` hiện hành trên `develop`). *(`OPD-006` chỉ quyết định wizard AI Studio `07.5–07.7`, không phải căn cứ cho route dashboard)* | `07.1`, `00.3`, `SITE-ARCHITECTURE`, `P0`, `P1`, `paths.ts` |
+| **ROLE_HOME.LECTURER** | Màn mặc định sau đăng nhập của Giảng viên: `/lecturer/dashboard` (frame `07.1` thuộc MVP theo `D-05` 2026-11-12; API `BE-030` đã merge PR `#80`) vs `/lecturer/courses` (`frontend/src/routes/paths.ts:78` hiện hành trên `develop`). *(`OPD-006` chỉ quyết định wizard AI Studio `07.5–07.7`, không phải căn cứ cho route dashboard)* | `07.1`, `00.3`, `SITE-ARCHITECTURE`, `P0`, `P1`, `paths.ts` |
 | **Lecturer Feedback Routes** | Giữ song song overview (`/lecturer/feedback`, `/lecturer/feedback/:submissionId`) và theo Case (`/lecturer/cases/:caseId/feedback`) hay chọn một tuyến chuẩn duy nhất | `04.1`, `04.2`, `SITE-ARCHITECTURE`, `P3-SUPPORT-AND-STATISTICS` |
 
 ---

@@ -10,11 +10,11 @@
 ## 0. Lecturer Dashboard (`/lecturer/dashboard` — Figma `07.1`, `D-05`)
 
 ### Purpose & Function
-Summary workspace added to MVP by PO decision **`D-05` (`2026-11-12`)** ([`MVP_SCOPE_AND_FIGMA_FRAME_REGISTER.md`](../../mvp-scope/MVP_SCOPE_AND_FIGMA_FRAME_REGISTER.md#L139)). *(Post-login landing route `ROLE_HOME.LECTURER` — `/lecturer/courses` currently in `frontend/src/routes/paths.ts` vs `/lecturer/dashboard` here — remains **`OPEN PO DECISION`**).*
+Summary workspace added to MVP by PO decision **`D-05` (`2026-11-12`)** ([`MVP-FIGMA-REGISTER.md`](../../mvp-scope/MVP-FIGMA-REGISTER.md#L139)). *(Post-login landing route `ROLE_HOME.LECTURER` — `/lecturer/courses` currently in `frontend/src/routes/paths.ts` vs `/lecturer/dashboard` here — remains **`OPEN PO DECISION`**).*
 
 ### Layout & Components
 - Greeting header + primary `"Tạo Case mới bằng AI"` CTA (links to `/lecturer/ai-studio`, rendered as a proper `Button` instance — fix Revision `01` regression `34:3183`).
-- 4 KPI `MetricCard`s (published cases, drafts, pending reviews/feedback, tabular numerals; display honest `"—"` with context until `BE-030` aggregation API lands from PR #80 — never fake numbers or grading wording like `"chấm"` per `R01 §7`).
+- 4 KPI `MetricCard`s (published cases, drafts, pending reviews/feedback, tabular numerals; backed by `BE-030` PR `#80`; display honest `"—"` with context if a value is unavailable — never fake numbers or grading wording like `"chấm"` per `R01 §7`).
 - Pending submissions queue snippet + Recent Case Studies + compact schedule/to-do panel (avoid an oversized empty calendar dominating the first viewport per `UI-AUDIT.md` §2).
 
 ---
@@ -103,7 +103,7 @@ Generation is Lecturer-only (`FR-GEN-01`/§9 permissions) — never expose a "Ge
 Replaced the earlier modal (`DES-006`) per PO decision **`OPD-006` (`2026-11-12`)** (`OPD-006` strictly governs this wizard, not Dashboard routing).
 
 ### Layout & Flow
-- **Step 1 (`07.6`)**: Select Course + Learning Mode (`BRANCHING_STUDY` / `REVIEW_STUDY`). *(Open item `D-07`: `"Tạo thủ công từ đầu"` button remains `OPEN PO DECISION`; restore active mode-card selection marker per `MVP_SCOPE_AND_FIGMA_FRAME_REGISTER` line 195).*
+- **Step 1 (`07.6`)**: Select Course + Learning Mode (`BRANCHING_STUDY` / `REVIEW_STUDY`). *(Open item `D-07`: `"Tạo thủ công từ đầu"` button remains `OPEN PO DECISION`; restore active mode-card selection marker per `MVP-FIGMA-REGISTER` line 195).*
 - **Step 2 (`07.5`)**: Topic prompt (`10–500` chars) + multi-select `COMPLETED` materials from the selected course + optional `targetNodeCount`.
 - **Step 3 (`07.7`)**: Configuration summary + confirm generation → routes to `/lecturer/cases/:caseId/review` on draft creation.
 - **Footer bar**: Left step context (`"Bước x trên 3: …"`), right paired secondary + primary buttons (`UX-SCREEN-NOTES.md §1.2`).
@@ -112,7 +112,7 @@ Replaced the earlier modal (`DES-006`) per PO decision **`OPD-006` (`2026-11-12`
 
 ## 4. Case Review — Decision Tree Editor (`/lecturer/cases/:caseId/review`)
 
-> This is the single most business-critical screen in the product (Proposal V1.2, Discovery Plan §C footnote) — it is the mandatory Human-in-the-Loop gate (`FEATURE-CASE-REVIEW-AND-PUBLISHING.md` BR-REV-01). Give it the deepest spec.
+> This is the single most business-critical screen in the product (Proposal V1.2, Discovery Plan §C footnote) — it is the mandatory Human-in-the-Loop gate (`FEATURE-CASE-REVIEW.md` BR-REV-01). Give it the deepest spec.
 
 ### Purpose & Function
 Lets the Lecturer inspect, edit, approve, and publish an AI-generated (or lecturer-authored) case. For `BRANCHING_STUDY` cases: a ReactFlow tree canvas + node-edit side panel. For `REVIEW_STUDY` cases: a simpler form editor (context/problem text) — **no tree**, since Review Study cases have no `case_nodes` (`FEATURE-REVIEW-STUDY.md §4`: "No Decision Tree").
@@ -139,9 +139,9 @@ Branching: `title`, `description`, `root_node_id`, per-node `situation`/`is_term
 - Add/remove/re-link nodes and options directly on the canvas (drag a new edge to re-link `next_node_id`; delete a node prompts re-linking per `BR-REV-03` edge case).
 
 ### States
-- **Graph validation error** (cycle or orphan introduced by an edit): block save, highlight the offending edge/node in `semantic-error`, inline message ("Cannot save: loop detected" / "This node has no incoming path from the start"). Matches `FEATURE-CASE-REVIEW-AND-PUBLISHING.md §12` exactly — do not invent different wording.
+- **Graph validation error** (cycle or orphan introduced by an edit): block save, highlight the offending edge/node in `semantic-error`, inline message ("Cannot save: loop detected" / "This node has no incoming path from the start"). Matches `FEATURE-CASE-REVIEW.md §12` exactly — do not invent different wording.
 - **Delete-blocked**: deleting a node that other options still point to shows the exact prompt from the feature doc: "Options in Node X point to this node. Please re-link them before deleting."
-- **Publish disabled**: if invariants aren't met yet (Branching: no `root_node_id`; Review: empty `context_text`/`problem_text`) the Publish button stays disabled with a tooltip explaining what's missing (`FEATURE-CASE-REVIEW-AND-PUBLISHING.md §11` publication invariants INV-02/INV-03).
+- **Publish disabled**: if invariants aren't met yet (Branching: no `root_node_id`; Review: empty `context_text`/`problem_text`) the Publish button stays disabled with a tooltip explaining what's missing (`FEATURE-CASE-REVIEW.md §11` publication invariants INV-02/INV-03).
 - **Read-only awareness for published+active cases**: if a `PUBLISHED` case already has active student attempts, structural edits should surface a warning that this may create a new version rather than silently mutating history (`BR-REV-04`) — exact versioning UX is a backend-driven detail, but the warning itself is a required state.
 
 ### Boundary
@@ -151,7 +151,7 @@ No collaborative multi-lecturer real-time editing (no presence cursors, no locki
 
 ## 5. Case-Quality Evaluation Rubric (`/lecturer/cases/:caseId/rubric`, `/lecturer/rubric` — Figma `07.8`, `OPD-011`)
 
-Per PO decision **`OPD-011 → Option A` (`2026-11-12`)**, Lecturers rate case quality (NOT students) across 3 criteria (`Realism`, `Difficulty`, `Course Alignment`, 1–5 Likert scale) + optional notes, inspect saved rubric records alongside `"Điểm trung bình x / 5"`, and export anonymized evaluation data (`FEATURE-EVALUATION-AND-RESEARCH.md`, `BE-033` pending in PR #80).
+Per PO decision **`OPD-011 → Option A` (`2026-11-12`)**, Lecturers rate case quality (NOT students) across 3 criteria (`Realism`, `Difficulty`, `Course Alignment`, 1–5 Likert scale) + optional notes, inspect saved rubric records alongside `"Điểm trung bình x / 5"`, and export anonymized evaluation data (`FEATURE-EVALUATION.md`, `BE-033` PR `#80` merged).
 
 ---
 

@@ -3,7 +3,7 @@
 > Theo `docs/workflows/FEATURE-DELIVERY-WORKFLOW.md` §4. **Created**: 2026-11-22.
 
 ## 1. Discover
-- Workspace: worktree `D:\CAPSTONE_2026\EduBranch-AI-ui`, nhánh `fix/ui-foundations`, tạo từ `origin/develop` `7725b85`.
+- Workspace: git worktree cục bộ (`local PO worktree`), nhánh `fix/ui-foundations`, tạo từ `origin/develop` `7725b85`.
 - Nguồn đã đọc: R01 §0, §2, §5; `docs/design/DESIGN-DIRECTION.md` §3 bước 1; `docs/design/audit/UI-AUDIT.md` X7.
 - Code: kết quả `git grep -i "theme|dark"` trong `frontend/src` và `frontend/tests` (liệt kê trong `spec.md` §1); kiểm tra class `.btn-primary`/`.btn-secondary`/`.card`: 0 file dùng.
 

@@ -4,7 +4,7 @@
 
 > **Cập nhật**: 2026-11-25 · **Nguồn thiết kế**: **Figma file `6CtSgJPKo4jCIbB7WwCaWw`, page `EduBranch AI – Screens` được PO phê duyệt là căn cứ thiết kế chính thức cho từng màn hình** (PO 2026-11-25); kiểu chữ `Plus Jakarta Sans` + `Inter` và các chuẩn chất lượng chung theo `R01` (không tự ý ghi đè Figma; khi code lệch Figma phải sửa code theo Figma).
 > **Mục đích**: thay cho các lớp ghi chú `_note / …` đã xóa khỏi canvas. Người làm UX/FE đọc file này để biết mỗi màn dùng để làm gì, có những hành động và trạng thái nào, và các quy tắc chung phải giữ.
-> **Quan hệ với tài liệu khác**: phạm vi MVP/HOLD theo `docs/mvp-scope/MVP_SCOPE_AND_FIGMA_FRAME_REGISTER.md`; thiết kế màn hình cụ thể theo **Figma được PO phê duyệt**; quy chuẩn chung, token và trạng thái theo `R01` (`.agents/rules/01-ui-design-standards.md`, không ghi đè thiết kế Figma đã duyệt); trang công khai theo `docs/design/screens/P0-FOUNDATION.md §0`. Khi mâu thuẫn phạm vi, register quyết định; khi có mâu thuẫn giữa Figma được duyệt và `R01` hoặc tính năng chưa chốt, báo cáo và giữ trạng thái `UNRESOLVED` chờ PO quyết định.
+> **Quan hệ với tài liệu khác**: phạm vi MVP/HOLD theo `docs/mvp-scope/MVP-FIGMA-REGISTER.md`; thiết kế màn hình cụ thể theo **Figma được PO phê duyệt**; quy chuẩn chung, token và trạng thái theo `R01` (`.agents/rules/01-ui-design-standards.md`, không ghi đè thiết kế Figma đã duyệt); trang công khai theo `docs/design/screens/P0-FOUNDATION.md §0`. Khi mâu thuẫn phạm vi, register quyết định; khi có mâu thuẫn giữa Figma được duyệt và `R01` hoặc tính năng chưa chốt, báo cáo và giữ trạng thái `UNRESOLVED` chờ PO quyết định.
 > **Ghi chú hành vi trong Figma**: một số hành vi được gắn thẳng vào node dưới dạng *annotation* (xem ở Dev Mode). File này chép lại toàn bộ các annotation đó ở mục tương ứng.
 
 ---
@@ -134,7 +134,7 @@ Xem mục 1.3. Các màn 01.1–01.3 và 01.8 dựng trên màn Quản lý khóa
 
 ### 07 · Màn bổ sung (đã chốt, không còn HOLD — PO 12/11/2026)
 
-- **07.1 Bảng điều khiển giảng viên** (D-05 → có): lịch hạn nộp, bài nộp chờ phản hồi, việc cần làm (`LecturerDashboardPage.tsx` đã có ở FE; API tổng hợp `BE-030` đang ở PR #80).
+- **07.1 Bảng điều khiển giảng viên** (D-05 → có): lịch hạn nộp, bài nộp chờ phản hồi, việc cần làm (`LecturerDashboardPage.tsx` và API tổng hợp `BE-030` PR `#80` đã có trên `develop`; riêng `ROLE_HOME.LECTURER` & mục `1024px` Wave 2 vẫn mở).
 - **07.2 Bàn học / 07.3 Khóa học của tôi / 07.4 Tham gia lớp học** (OPD-001 → A): sinh viên tham gia lớp bằng mã mời; bảng `course_enrollments` (`V5`) và API ghi danh (`BE-029`) + UI đã triển khai trên `develop`.
 - **07.5–07.7 AI Studio** (OPD-006 → wizard 3 bước): 07.6 Bước 1 Khóa học và chế độ → 07.5 Bước 2 Chủ đề và tài liệu → 07.7 Bước 3 Xác nhận cấu hình. Thanh nút cuối: trái "Bước x trên 3: …", phải nút phụ (Hủy / Quay lại) cạnh nút chính (Tiếp tục / Sinh bản nháp). Nút "Tạo thủ công từ đầu" còn chờ **D-07**.
 - **07.8 Rubric nghiên cứu chất lượng tình huống** (OPD-011 → A):

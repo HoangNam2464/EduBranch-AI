@@ -3,7 +3,7 @@
 > - **Document Class**: `[HISTORICAL SNAPSHOT]` (Bằng chứng kiểm chứng trên nhánh `fix/fe-screen-quality` `174e69b` — sau đó đã hợp nhất vào `develop` qua **PR `#101` `832daba`** ngày 2026-11-29; trạng thái Jira của 9 task này giữ ở `review` do còn chờ `npm run test:visual` & EN `APPROVED`).
 > - **Branch**: `fix/fe-screen-quality` (base `origin/develop` `59a9aa3`, code HEAD `174e69b` → merged `832daba`).
 > - **Phạm vi (9 mã task FE)**: `FE-003` (`EBA-12` / Master `EBA-204`), `FE-004` (`EBA-15` / Master `EBA-205`), `FE-005` (`EBA-16` / Master `EBA-206`), `FE-019` (`EBA-63` / Master `EBA-414`), `FE-020` (`EBA-64` / Master `EBA-415`), `FE-022` (`EBA-66` / Master `EBA-417`), `FE-026` (`EBA-89`), `FE-031` (`EBA-95`), `FE-032` (`EBA-96`).
-> - **Kho lưu bằng chứng thô (ngoài Git, đã loại `tokens.json`)**: `D:\CAPSTONE_2026\EduBranch-AI-evidence\2026-11-28\visual-qa\` (852 ảnh PNG, JSON `r3_*` / `r4_*`, log lint/test/build).
+> - **Kho lưu bằng chứng thô (lưu cục bộ ngoài Git trên máy PO ngày 2026-11-28, đã loại `tokens.json`)**: thư mục `visual-qa/` (852 ảnh PNG, JSON `r3_*` / `r4_*`, log lint/test/build).
 
 ## 1. Bảng kết quả từng task (9 mã task FE)
 
@@ -29,4 +29,4 @@
 | **QG1 l10n (`l10n-approval-check.mjs`)** | **PASS WITH CONDITIONS** | 66/66 khóa `en.json` thêm/sửa trên `59a9aa3..174e69b` đã đăng ký `PROPOSED` trong `docs/l10n/shared-copy-review.md` (`missing: []`, `approved: []`). Chế độ `--release` (QG4) chưa thể pass cho tới khi PO duyệt `APPROVED` cho toàn bộ copy tiếng Anh. *(Ghi chú: `l10n-approval-check.test.mjs` pass 25/26 với lỗi có sẵn ở test #16 trên `develop`.)* |
 | **QG3 Visual QA Round 4** | **PASS** (trong batch) | Đã đối chiếu DOM audit + ảnh chụp ở 1024/1280/1440/1920 × VI/EN cho toàn bộ màn trong phạm vi 9 task. |
 | **Pixel Visual Diff (`npm run test:visual`)** | **NOT VERIFIED** | Bị lỗi/skip một phần ở Round 3 do DB seed thiếu fixture `Runbook_ung_cuu_su_co_DDoS.pdf` và màn hình đã điều chỉnh bố cục/nội dung theo quyết định sửa lỗi mới. |
-| **Màn hình ngoài batch & dữ liệu thật Challenge Support** | **NOT VERIFIED / OUT OF BATCH** | Xem danh sách tách riêng tại [`OUT-OF-BATCH-RESPONSIVE-DEFECTS.md`](OUT-OF-BATCH-RESPONSIVE-DEFECTS.md). |
+| **Màn hình ngoài batch & dữ liệu thật Challenge Support** | **NOT VERIFIED / OUT OF BATCH** | Xem danh sách tách riêng tại [`OUT-OF-BATCH-UI-DEFECTS.md`](OUT-OF-BATCH-UI-DEFECTS.md). |

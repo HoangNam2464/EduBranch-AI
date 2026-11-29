@@ -2,7 +2,7 @@
 
 > **Nguồn**:
 > - Quyết định PO ngày 2026-11-27 trong chat, mục có tiêu đề "**D5 / OPD-003:**": "Case đã có ít nhất một attempt thì không được chuyển từ `PUBLISHED` về `DRAFT`. Case chưa có attempt vẫn được chỉnh sửa như hiện tại. Attempt đang làm dở được tiếp tục đến terminal; attempt hoàn thành và reflection vẫn được xem lại." và "OPD-007: Chức năng versioning case để Post-MVP."
-> - `docs/mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md` §0.A, PSD-11.
+> - `docs/mvp-scope/PO-SCOPE-DECISIONS.md` §0.A, PSD-11.
 > - FND §4–§6 (INV-01).
 > - `specs/011-case-access-hardening/spec.md` §4 (`BLOCKED-ON-D5`).
 >

@@ -54,7 +54,7 @@ flowchart TD
 3. **Lecturer Authority**: Academic review and feedback belong entirely to the course lecturer.
 4. **Publication Guard**: Students cannot access Review Study cases that are not in `PUBLISHED` status.
 
-> **Open PO Item (`D4-13`)**: Database schema (`V2__new_flow_schema.sql`) keeps `student_analysis` nullable; final UI enforcement (`required` vs optional in Figma `06.1`) remains tracked in [`PRODUCT_OWNER_SCOPE_DECISIONS.md`](../mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md).
+> **Open PO Item (`D4-13`)**: Database schema (`V2__new_flow_schema.sql`) keeps `student_analysis` nullable; final UI enforcement (`required` vs optional in Figma `06.1`) remains tracked in [`PO-SCOPE-DECISIONS.md`](../mvp-scope/PO-SCOPE-DECISIONS.md).
 
 ---
 

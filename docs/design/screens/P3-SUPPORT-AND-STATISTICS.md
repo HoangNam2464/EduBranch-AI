@@ -1,7 +1,7 @@
 # P3 — Support & Statistics
 
 > - **Document Class**: `[LIVING FEATURE / DESIGN SPEC]`
-> - **Priority / MVP Scope**: **MVP Scope** (`(LATER)` label removed by PO decision `2026-11-25`; Figma frames `04.1`, `04.2`, `04.2b`, `04.3` synchronized). **Distinction from implementation**: MVP scope inclusion does not mark full feature completion — open UI element decisions (**`D-04`**, **`OPD-010`**), Lecturer Feedback route convention (`/lecturer/feedback` vs `/lecturer/cases/:caseId/feedback`), `BE-033` CSV export backend (PR #80), and Visual/E2E acceptance remain in progress or `OPEN PO DECISION`.
+> - **Priority / MVP Scope**: **MVP Scope** (`(LATER)` label removed by PO decision `2026-11-25`; Figma frames `04.1`, `04.2`, `04.2b`, `04.3` synchronized). **Distinction from implementation**: MVP scope inclusion does not mark full feature completion — open UI element decisions (**`D-04`**, **`OPD-010`**), Lecturer Feedback route convention (`/lecturer/feedback` vs `/lecturer/cases/:caseId/feedback`), and `test:visual` / EN `APPROVED` acceptance remain open (`BE-033` CSV backend merged in PR `#80`, `FE-019`/`FE-022` VQA R4 merged in PR `#101`).
 > - **Visual system**: PO-approved Figma governs per-screen design (`docs/05_FIGMA.md`); `R01` (`.agents/rules/01-ui-design-standards.md`) sets general UI/UX quality rules without overriding approved Figma; token values in `frontend/src/index.css` (target modular stylesheets in `frontend/src/styles/`).
 > - **Covers**: `/lecturer/statistics`, and Lecturer Feedback (`/lecturer/feedback`, `/lecturer/feedback/:submissionId` in `SITE-ARCHITECTURE.md` / `paths.ts` vs `/lecturer/cases/:caseId/feedback` here — route convention **`OPEN PO DECISION / UNRESOLVED`**).
 
@@ -19,7 +19,7 @@ Lecturer only. Entered from the top-level nav or a "View Statistics" link on a s
 Case selector (if not arriving scoped to one case) → summary number cards (completion rate, total attempts, single-attempt vs. retry split, using tabular numerals) → branch-selection-distribution breakdown per Decision Point → learning-flow status breakdown (in-progress / completed / reflected for Branching; submitted / reviewed / reflected for Review Study) → `"Xuất dữ liệu CSV"` action (`OPD-011`, anonymized export only).
 
 ### Data
-Sourced from `branching_attempts` (`is_completed`, `attempt_number`, `outcome_node_id`, `reflection_status`), `student_reasoning` (`selected_option_id`, `node_id`), `review_study_submissions` (`submission_status`, `reflection_status`). CSV export strips all PII (`FEATURE-EVALUATION-AND-RESEARCH.md` FR-EVAL-05).
+Sourced from `branching_attempts` (`is_completed`, `attempt_number`, `outcome_node_id`, `reflection_status`), `student_reasoning` (`selected_option_id`, `node_id`), `review_study_submissions` (`submission_status`, `reflection_status`). CSV export strips all PII (`FEATURE-EVALUATION.md` FR-EVAL-05).
 
 ### States
 - **Empty**: one page-level empty state (`"Chưa có dữ liệu thống kê"`) rather than repeating identical empty messages inside every widget card (`UI-AUDIT` X5).
