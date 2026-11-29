@@ -51,5 +51,5 @@ CONSTRAINT chk_feedback_one_target CHECK (
 ---
 
 ## 4. Implementation Status
-**Implemented** *(nhánh `fix/fe-screen-quality`, chưa merge `develop`)*
-*(Backend `lecturer-feedback/` `BE-026` merged in PR #76 and frontend feedback queue/detail screens merged in PR #68 / #69 on `develop`; trên nhánh cục bộ `fix/fe-screen-quality` (`174e69b`), `FE-019` đã PASS Visual QA Round 4 cho bộ lọc chế độ học, bảng hàng đợi ở 1024–1920px, dòng phụ `#attempt · date`, nút gửi 1 dòng và pill không rớt dòng. Các mục mở `D-04`, `OPD-010` và quy ước route `/lecturer/feedback` vs `/lecturer/cases/:caseId/feedback` vẫn giữ `OPEN PO DECISION / UNRESOLVED`.)*
+**Implemented** *(PR `#76` `BE-026`, PR `#68`/`#69` và PR `#101` `832daba` VQA Round 4 đã **MERGED** trên `develop`)*
+*(Backend `lecturer-feedback/` `BE-026` và frontend `FE-019` PASS Visual QA Round 4 đã hợp nhất trên `develop` tại `832daba`: bộ lọc chế độ học, bảng hàng đợi ở `1024–1920px`, dòng phụ `#attempt · date`, nút gửi 1 dòng và pill không rớt dòng. Còn chờ `npm run test:visual` và duyệt copy EN `APPROVED`. Các mục mở `D-04`, `OPD-010` và quy ước route `/lecturer/feedback` vs `/lecturer/cases/:caseId/feedback` vẫn giữ `OPEN PO DECISION / UNRESOLVED`.)*

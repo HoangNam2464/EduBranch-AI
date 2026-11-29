@@ -132,5 +132,5 @@ erDiagram
 ---
 
 ## 15. Implementation Status
-**Implemented**
-*(Backend `backend/src/modules/case/` with `CaseTreeValidator`, schema tables `cases`, `case_nodes`, `case_options`, AI Service 3-color DFS validator `decision_tree.py` / `tree_validator.py`, and frontend ReactFlow editor are implemented on `develop`.)*
+**Implemented** *(bản sửa đối chiếu cạnh `null` / `BE-017` đang **OPEN** tại PR `#103`)*
+*(Backend `backend/src/modules/case/` with `CaseTreeValidator`, schema tables `cases`, `case_nodes`, `case_options`, AI Service 3-color DFS validator `decision_tree.py` / `tree_validator.py`, và frontend ReactFlow editor đã có trên `develop`. Bản sửa đồng bộ quy tắc cạnh đích `null` giữa `findTreeViolation` (`BE-017`) và hợp đồng AI đang **OPEN** tại PR `#103` — trước đó theo dõi tại ticket phụ nay đã gộp về `QA-008` `EBA-47`; quy tắc mở nếu còn vướng phạm vi vẫn chờ PO chốt.)*

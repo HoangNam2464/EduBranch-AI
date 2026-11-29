@@ -48,7 +48,9 @@ Ghi đầy đủ trong `PRODUCT_OWNER_SCOPE_DECISIONS.md` §0.A:
 - KPI "Lượt đăng nhập" chỉ đếm `LOGIN_SUCCEEDED`;
 - chấp nhận N1.
 
-## 4. Ngoại lệ còn lại trên baseline (đã vào backlog Jira, không sửa trong giai đoạn này)
+## 4. Ngoại lệ còn lại trên baseline (chụp tại `cf3a6a5`, 2026-11-27)
+
+> *(Lưu ý đồng bộ 2026-11-29: các ticket phụ `EBA-107`–`EBA-121` trong bảng lịch sử dưới đây đã được gộp thành comment vào 9 task QA chuẩn `EBA-29, 30, 46, 47, 49, 76, 90, 104, 106` và xóa khỏi Jira; riêng `EBA-113` đã merge PR `#95` và `EBA-116` đã merge PR `#100`.)*
 
 | Jira | Mức | Nội dung |
 |---|---|---|

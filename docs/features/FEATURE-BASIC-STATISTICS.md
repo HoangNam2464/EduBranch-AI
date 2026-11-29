@@ -52,5 +52,5 @@ Provides university lecturers with clear, foundational **Learning-Flow Statistic
 ---
 
 ## 6. Implementation Status
-**Implemented** *(nhánh `fix/fe-screen-quality`, chưa merge `develop`)*
-*(Backend `statistics/` `BE-028` merged in PR #76 and frontend `StatisticsPage.tsx` + `BranchStatsChart.tsx` merged in PR #70 on `develop`. Trên nhánh cục bộ `fix/fe-screen-quality` (`174e69b`), `FE-022` đã PASS Visual QA Round 4: bỏ emoji ở select, sửa % làm lại, xếp cột lịch dưới 1280px, KPI 2×2 dưới 1920px, tiêu đề điểm quyết định không cắt ellipsis, và trạng thái 403/500/empty khi tải danh sách khóa học.)*
+**Implemented** *(PR `#76` `BE-028`, PR `#70` `FE-022`, PR `#99` `d03e369` stats E2E, và PR `#101` `832daba` VQA Round 4 đã **MERGED** trên `develop`)*
+*(Backend `statistics/` `BE-028` và real-HTTP aggregation tests `statistics-aggregation.integration` `3/3` PASS PG16 đã hợp nhất trên `develop` tại `d03e369`; frontend `FE-022` PASS Visual QA Round 4 ở `PR #101` `832daba` — bỏ emoji ở select, sửa % làm lại, xếp cột lịch dưới 1280px, KPI 2×2 dưới 1920px, tiêu đề điểm quyết định không cắt ellipsis, trạng thái 403/500/empty — còn chờ `npm run test:visual` và duyệt copy EN `APPROVED` cho `FE-022` `EBA-66`.)*
