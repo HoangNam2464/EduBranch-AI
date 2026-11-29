@@ -107,9 +107,10 @@ export class CourseService {
       `SELECT c.id, c.name, c.description, c.course_code, c.is_active AS active, c.is_active, c.created_at, c.updated_at
        FROM courses c
        WHERE c.id = $1
-         AND (
-           EXISTS (SELECT 1 FROM course_enrollments ce WHERE ce.course_id = c.id AND ce.student_id = $2)
-           OR EXISTS (SELECT 1 FROM cases cs WHERE cs.course_id = c.id AND cs.status = 'PUBLISHED')
+         AND EXISTS (
+           SELECT 1
+           FROM course_enrollments ce
+           WHERE ce.course_id = c.id AND ce.student_id = $2
          )`,
       [courseId, userId],
     );
