@@ -71,7 +71,7 @@ EduBranch-AI/
     ├── PROJECT_OVERVIEW.md     ← Executive product & live develop status summary
     ├── C1SE_65-EduBranch-AI-Proposal_V1.2.docx ← Proposal V1.2 (Product Baseline, kept offline by PO)
     ├── workflows/              ← FEATURE-DELIVERY-WORKFLOW.md (Spec Kit stages & QG1–QG7)
-    ├── mvp-scope/              ← PO scope ledger & Figma scope register (PRODUCT_OWNER_SCOPE_DECISIONS.md)
+    ├── mvp-scope/              ← PO scope ledger & Figma scope register (PO-SCOPE-DECISIONS.md)
     ├── architecture/           ← ADRs, System Architecture (diagram SSOT), Data Flow, Tree Model
     ├── database/               ← Schema specification (DATA-MODEL.md) & baseline ops guide
     ├── ai/                     ← RAG Pipeline & Challenge Support specs

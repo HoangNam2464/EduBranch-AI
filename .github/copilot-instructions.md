@@ -8,7 +8,7 @@
 ## 1. Authoritative Governance & Precedence
 
 All AI coding agents operating on EduBranch-AI MUST read and obey this core rule hierarchy (in priority order):
-1. **Product Baseline**: Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`, kept offline by PO and not tracked in Git) and approved PO decisions in [`docs/mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md`](../docs/mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md).
+1. **Product Baseline**: Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`, kept offline by PO and not tracked in Git) and approved PO decisions in [`docs/mvp-scope/PO-SCOPE-DECISIONS.md`](../docs/mvp-scope/PO-SCOPE-DECISIONS.md).
 2. **Global Rules**:
    - [`AGENTS.md`](../AGENTS.md) — Shared Rules 1–13, Authority Precedence & Reading Router
    - [`.agents/rules/00-project-foundation.md`](../.agents/rules/00-project-foundation.md) — Domain Terminology, Architecture Boundaries, Lifecycle, DAG Invariants & Git Rules

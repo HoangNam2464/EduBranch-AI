@@ -20,7 +20,7 @@
 - `docs/features/FEATURE-AUTH-AND-ROLES.md` §9
 - `docs/features/FEATURE-BRANCHING-STUDY.md` (FR-BS-03, FR-BS-06, INV-02)
 - `docs/03_TASK-DETAILS.md` [70], [71]
-- `docs/mvp-scope/MVP_SCOPE_AND_FIGMA_FRAME_REGISTER.md` (trước đây gọi là `FIGMA_TO_DEVELOPMENT_TRACEABILITY.md`, mục M8)
+- `docs/mvp-scope/MVP-FIGMA-REGISTER.md` (trước đây gọi là `FIGMA_TO_DEVELOPMENT_TRACEABILITY.md`, mục M8)
 - `docs/qa/QA-002-REGRESSION-REPORT.md`
 - Code: `backend/src/modules/reasoning/*`, `branching-attempt/*` (`getAttempt` P0-SEC-02, `chooseOption`), `auth/guards/roles.guard.ts`, `case.controller.ts` (`ParseUUIDPipe`)
 - PR #59 `reasoning.service.ts` (head `2382226`)

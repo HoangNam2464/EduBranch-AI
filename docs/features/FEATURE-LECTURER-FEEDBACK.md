@@ -46,7 +46,7 @@ CONSTRAINT chk_feedback_one_target CHECK (
 2. **No AI Grading**: AI is strictly prohibited from generating grade values, pass/fail marks, or automatic feedback evaluations.
 3. **Trigger for Reflection**: In Review Study, submitting lecturer feedback transitions the submission status from `SUBMITTED` to `REVIEWED`, enabling the student to write their reflection.
 
-> **Open PO Decision (`OPD-010`)**: Optional AI-assisted feedback suggestion button shown in Figma `04.2` awaits PO decision in [`PRODUCT_OWNER_SCOPE_DECISIONS.md`](../mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md) (no AI suggestion generation implemented).
+> **Open PO Decision (`OPD-010`)**: Optional AI-assisted feedback suggestion button shown in Figma `04.2` awaits PO decision in [`PO-SCOPE-DECISIONS.md`](../mvp-scope/PO-SCOPE-DECISIONS.md) (no AI suggestion generation implemented).
 
 ---
 

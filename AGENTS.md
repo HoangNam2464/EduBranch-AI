@@ -5,7 +5,7 @@ Read by every agent (Claude Code imports it from `CLAUDE.md`; Antigravity loads 
 ## Authority Precedence & Rule Sources
 
 When sources disagree, follow this strict order:
-1. **Product Baseline & PO Decisions**: Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`) + approved items in `docs/mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md` and `docs/mvp-scope/MVP_SCOPE_AND_FIGMA_FRAME_REGISTER.md`.
+1. **Product Baseline & PO Decisions**: Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`) + approved items in `docs/mvp-scope/PO-SCOPE-DECISIONS.md` and `docs/mvp-scope/MVP-FIGMA-REGISTER.md`.
 2. **Normative Governance & Domain Rules**: `AGENTS.md`, `00-project-foundation.md` (`FND`), `01-ui-design-standards.md` (`R01` — general UI/UX quality standards; PO-approved Figma governs screen designs), `02-agent-operating-policy.md`, `03-engineering-and-task-standards.md`, `.agents/rules/feature-*.md`, and `docs/workflows/FEATURE-DELIVERY-WORKFLOW.md`.
 3. **Feature Specs & Contracts**: `specs/NNN-*/` and `docs/features/FEATURE-*.md`.
 4. **Technical Architecture, Data, AI & UI Design Specs**: `docs/architecture/`, `docs/database/`, `docs/ai/`, `docs/design/` (`UX-SCREEN-NOTES.md`, `P0-FOUNDATION.md`–`P4-REVIEW-STUDY.md`), `docs/05_FIGMA.md`.

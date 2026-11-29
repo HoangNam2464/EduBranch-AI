@@ -19,7 +19,7 @@ Lecturer only. Entered from the top-level nav or a "View Statistics" link on a s
 Case selector (if not arriving scoped to one case) → summary number cards (completion rate, total attempts, single-attempt vs. retry split, using tabular numerals) → branch-selection-distribution breakdown per Decision Point → learning-flow status breakdown (in-progress / completed / reflected for Branching; submitted / reviewed / reflected for Review Study) → `"Xuất dữ liệu CSV"` action (`OPD-011`, anonymized export only).
 
 ### Data
-Sourced from `branching_attempts` (`is_completed`, `attempt_number`, `outcome_node_id`, `reflection_status`), `student_reasoning` (`selected_option_id`, `node_id`), `review_study_submissions` (`submission_status`, `reflection_status`). CSV export strips all PII (`FEATURE-EVALUATION-AND-RESEARCH.md` FR-EVAL-05).
+Sourced from `branching_attempts` (`is_completed`, `attempt_number`, `outcome_node_id`, `reflection_status`), `student_reasoning` (`selected_option_id`, `node_id`), `review_study_submissions` (`submission_status`, `reflection_status`). CSV export strips all PII (`FEATURE-EVALUATION.md` FR-EVAL-05).
 
 ### States
 - **Empty**: one page-level empty state (`"Chưa có dữ liệu thống kê"`) rather than repeating identical empty messages inside every widget card (`UI-AUDIT` X5).

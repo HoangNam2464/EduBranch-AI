@@ -33,9 +33,9 @@ Các dữ kiện dưới đây đều kiểm tra trên `develop` `6f903f2`.
 - [DỮ-KIỆN] Schema không có bảng cho nhật ký hệ thống, cài đặt hệ thống, phiếu rubric hay tùy chọn ngôn ngữ (V1–V5).
 - [DỮ-KIỆN] Các nguồn nghiệp vụ:
   - Jira AC của EBA-98/99/100/102;
-  - `docs/features/FEATURE-EVALUATION-AND-RESEARCH.md` (FR-EVAL-01..05, BR-EVAL-01..02);
+  - `docs/features/FEATURE-EVALUATION.md` (FR-EVAL-01..05, BR-EVAL-01..02);
   - `docs/design/UX-SCREEN-NOTES.md` §07.1, §07.8, §09, §10;
-  - `docs/mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md`: OPD-011 → A (rubric trong nền tảng + CSV ẩn danh), OPD-015 → B (Admin đủ 10 màn), OPD-013 (AI service chỉ xem).
+  - `docs/mvp-scope/PO-SCOPE-DECISIONS.md`: OPD-011 → A (rubric trong nền tảng + CSV ẩn danh), OPD-015 → B (Admin đủ 10 màn), OPD-013 (AI service chỉ xem).
 - [DỮ-KIỆN] Contract mà FE đang gọi (`frontend/src/services/{userService,adminService,rubricService}.ts` trên develop và trên các nhánh PR) chỉ là bằng chứng về code. Đó không phải yêu cầu đã duyệt (AGENTS.md rule 8). Khi contract FE khác nguồn nghiệp vụ, spec đi theo nguồn nghiệp vụ và ghi phần FE cần điều chỉnh (§8).
 
 ## 2. Vai trò

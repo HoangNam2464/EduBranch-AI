@@ -152,7 +152,7 @@ Empowers university lecturers to automatically transform static teaching materia
 - [`docs/requirements/REQUIREMENT-TRACEABILITY.md`](../requirements/REQUIREMENT-TRACEABILITY.md) (Items 9, 10, 11)
 - [`docs/architecture/DECISION-TREE-MODEL.md`](../architecture/DECISION-TREE-MODEL.md)
 - [`docs/features/FEATURE-DECISION-TREE.md`](FEATURE-DECISION-TREE.md)
-- [`docs/features/FEATURE-CASE-REVIEW-AND-PUBLISHING.md`](FEATURE-CASE-REVIEW-AND-PUBLISHING.md)
+- [`docs/features/FEATURE-CASE-REVIEW.md`](FEATURE-CASE-REVIEW.md)
 
 ---
 

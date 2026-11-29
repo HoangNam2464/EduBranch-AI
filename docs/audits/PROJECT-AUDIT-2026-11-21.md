@@ -111,7 +111,7 @@ Origin of the 21 added tasks (all created in Jira on 2026-11-13 by the PO accoun
 | Tasks | Decision found | Source |
 |---|---|---|
 | FE-023, FE-024, FE-025, FE-026, QA-020 | Figma redesign "visual language v2" (PO 2026-11-12) | GDS header banner |
-| FE-024 (social buttons), BE-034, QA-023 | PSD-09: Google and Microsoft sign-in in MVP (PO 2026-11-12) | `docs/mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md` |
+| FE-024 (social buttons), BE-034, QA-023 | PSD-09: Google and Microsoft sign-in in MVP (PO 2026-11-12) | `docs/mvp-scope/PO-SCOPE-DECISIONS.md` |
 | FE-027, BE-030 | PSD-05 / D-05: lecturer dashboard in MVP (PO 2026-11-12) | same file |
 | FE-028, BE-029, QA-021 (enrollment part) | PSD-01 / OPD-001 → A (PO 2026-11-12) | same file |
 | FE-029, BE-033 | PSD-02 / OPD-011 → A: in-platform rubric (PO 2026-11-12) | same file |

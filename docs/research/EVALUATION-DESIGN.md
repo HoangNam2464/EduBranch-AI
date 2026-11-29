@@ -1,7 +1,7 @@
 # EduBranch AI — Evaluation & Classroom Research Methodology
 
 > - **Document Class**: `[SUPPORTING GUIDE]` (Research Trial Methodology)
-> - **Canonical Feature & Rubric SSOT**: [`docs/features/FEATURE-EVALUATION-AND-RESEARCH.md`](../features/FEATURE-EVALUATION-AND-RESEARCH.md) · [`OPD-011`](../mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md)
+> - **Canonical Feature & Rubric SSOT**: [`docs/features/FEATURE-EVALUATION.md`](../features/FEATURE-EVALUATION.md) · [`OPD-011`](../mvp-scope/PO-SCOPE-DECISIONS.md)
 > - **Strict Guardrail**: Academic evaluation assesses **Case Study Quality** (`Realism`, `Difficulty`, `Course Alignment`) — NEVER student grades, scores, or pass/fail rankings.
 
 ---
