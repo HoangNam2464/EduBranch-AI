@@ -53,12 +53,12 @@ EduBranch-AI/
 ├── AGENTS.md                   ← Shared Agent Rules (precedence, task router, rules 1–13)
 ├── CLAUDE.md                   ← Claude Code workspace guide (imports AGENTS.md & .claude/rules/)
 ├── backend/                    ← Node.js (NestJS 10 + TypeScript + raw SQL pg) API Gateway
-│   └── migrations/             ← Active sequential SQL migrations (V1..V5 via MigrationRunner)
+│   └── migrations/             ← Active sequential SQL migrations (V1..V8 via MigrationRunner)
 ├── ai-service/                 ← FastAPI AI / RAG Service (INTERNAL ONLY, Python 3.12)
 ├── frontend/                   ← React 19 + Vite + TypeScript + TailwindCSS v4 SPA
 ├── infrastructure/             ← Docker, Compose, Postgres init, MinIO scripts
 ├── scripts/                    ← Repo setup, verification & l10n-approval-check.mjs
-├── specs/                      ← Active Spec Kit v1.4.0 feature specs & records (001, 002, 006..010)
+├── specs/                      ← Active Spec Kit v1.4.0 feature specs & records (001–003, 006–013)
 ├── .agents/rules/              ← Universal AI Agent Governance (loaded by Antigravity & imported via AGENTS.md)
 │   ├── 00-project-foundation.md        ← FND: domain, terminology, boundaries, lifecycle, Git rules
 │   ├── 01-ui-design-standards.md       ← R01: general UI/UX rules & quality standards
@@ -69,7 +69,7 @@ EduBranch-AI/
 └── docs/                       ← Project Documentation (Entry Hub: docs/README.md)
     ├── README.md               ← Unified index, document taxonomy & open-decision map
     ├── PROJECT_OVERVIEW.md     ← Executive product & live develop status summary
-    ├── C1SE_65-EduBranch-AI-Proposal_V1.2.docx ← Proposal V1.2 (Product Baseline)
+    ├── C1SE_65-EduBranch-AI-Proposal_V1.2.docx ← Proposal V1.2 (Product Baseline, kept offline by PO)
     ├── workflows/              ← FEATURE-DELIVERY-WORKFLOW.md (Spec Kit stages & QG1–QG7)
     ├── mvp-scope/              ← PO scope ledger & Figma scope register (PRODUCT_OWNER_SCOPE_DECISIONS.md)
     ├── architecture/           ← ADRs, System Architecture (diagram SSOT), Data Flow, Tree Model

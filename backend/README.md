@@ -23,7 +23,7 @@ Node.js 20 LTS (NestJS 10 + TypeScript) REST API Gateway for **EduBranch AI**. S
 
 - **Runtime & Framework**: Node.js 20+ · NestJS 10 · TypeScript (strict)
 - **Database**: PostgreSQL 16 + pgvector using **raw parameterized SQL via `pg` Pool** (`src/common/database/database.service.ts`) — no ORM, no TypeORM
-- **Migrations**: Sequential SQL (`backend/migrations/V1`–`V5`) applied by `MigrationRunner` under a PostgreSQL advisory lock (`infrastructure/postgres/migrations/` is an unexecuted stale copy)
+- **Migrations**: Sequential SQL (`backend/migrations/V1`–`V8`) applied by `MigrationRunner` under a PostgreSQL advisory lock (`infrastructure/postgres/migrations/` is an unexecuted stale copy)
 - **Cache & Storage**: Redis 7 · MinIO S3 SDK · `@nestjs/axios` · `class-validator` / `class-transformer`
 
 ---
@@ -34,7 +34,7 @@ Node.js 20 LTS (NestJS 10 + TypeScript) REST API Gateway for **EduBranch AI**. S
 
 ```text
 backend/
-├── migrations/                  ← Active sequential SQL (V1__init_schema.sql .. V5__course_enrollments.sql)
+├── migrations/                  ← Active sequential SQL (V1__init_schema.sql .. V8__case_rubric_evaluations.sql)
 └── src/
     ├── app.module.ts            ← Root NestJS module
     ├── main.ts                  ← Bootstrap (Port 8080, prefix /api/v1, ValidationPipe, JwtAuthGuard, RolesGuard)
@@ -45,7 +45,7 @@ backend/
     │   ├── health/              ← Health probe (/api/v1/health)
     │   ├── minio/               ← Canonical MinIO client (duplicate storage/ queued for removal in PR 2)
     │   └── [PR 2 Target]        ← exception/ (HttpExceptionFilter), security/ (sanitizer + audit), dto/
-    └── modules/                 ← auth, user, course, material, case, branching-attempt, reasoning,
+    └── modules/                 ← admin, auth, user, course, material, case, branching-attempt, reasoning,
                                     challenge-support, review-study, lecturer-feedback, statistics, evaluation, notification
 ```
 

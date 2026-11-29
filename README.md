@@ -58,9 +58,9 @@ The platform includes embedded **AI Reasoning & Challenge Support** (1–2 round
 
 > **Active MVP Build on `develop`** — Core flows are connected end-to-end across Frontend (React 19), Backend Gateway (NestJS 10), and Internal AI Service (FastAPI + PostgreSQL/pgvector):
 > - ✅ **Frontend (`frontend/`)**: Connected to Backend REST API (`/api/v1/*`), Vietnamese-default UI with VI/EN `i18next` switch, Light-only theme, Zustand auth store, and ReactFlow tree editor.
-> - ✅ **Backend Gateway (`backend/`)**: Database migrations `V1`–`V5` active (`V5__course_enrollments.sql`), JWT + RBAC (`LECTURER`, `STUDENT`, `ADMIN`), 11/13 modules implemented (`auth`, `course`, `material`, `case`, `branching-attempt`, `reasoning`, `challenge-support`, `review-study`, `lecturer-feedback`, `statistics`, plus `user` `/users/me`).
+> - ✅ **Backend Gateway (`backend/`)**: Database migrations `V1`–`V8` active (`V1__init_schema.sql`..`V8__case_rubric_evaluations.sql`), JWT + RBAC (`LECTURER`, `STUDENT`, `ADMIN`), 13/14 modules implemented (`auth`, `user`, `admin`, `course`, `material`, `case`, `branching-attempt`, `reasoning`, `challenge-support`, `review-study`, `lecturer-feedback`, `statistics`, `evaluation`).
 > - ✅ **AI Service (`ai-service/`)**: FastAPI internal service implementing PDF/DOCX parsing, chunking, `gemini-embedding-001` (`vector(768)`), pgvector cosine retrieval with `<sources>` boundary, structured case generation (`gemini-3.5-flash`), and 2-round Socratic challenge support.
-> - ⏳ **Remaining gaps / pending PRs**: `notification` and `evaluation` modules remain structural skeletons in `backend/`; admin/profile/rubric endpoints (`BE-030`..`BE-033`) are in PR #80; social OAuth (`BE-034`) and password reset APIs remain pending.
+> - ⏳ **Remaining open items**: `notification` remains a Phase 2 skeleton; Google/Microsoft OAuth (`BE-034`, `In Progress` / `BLOCKED`), backend password-reset / `rememberMe` TTL (rule B4), live Gemini verification, open PRs (`#102`–`#104`), and Wave 2 responsive/l10n items remain open per [`docs/04_JIRA/JIRA-KEY-MAP.md`](docs/04_JIRA/JIRA-KEY-MAP.md).
 >
 > See [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) for full implementation details, and [`docs/README.md`](docs/README.md) as the single master entry point for all rules, architecture, design specs, and open PO decisions.
 
@@ -140,14 +140,15 @@ The system strictly enforces a three-tier architecture:
 ```
 EduBranch-AI/
 ├── backend/                         ← NestJS 10 Backend Gateway (Node.js 20, raw SQL pg)
-│   ├── migrations/                  ← Active SQL migrations (V1__init_schema.sql .. V5__course_enrollments.sql)
+│   ├── migrations/                  ← Active SQL migrations (V1__init_schema.sql .. V8__case_rubric_evaluations.sql)
 │   ├── src/
 │   │   ├── app.module.ts            ← Main application module
 │   │   ├── main.ts                  ← Bootstrap entry point (Port 8080, /api/v1)
-│   │   ├── common/                  ← ai-client, config, database, health, minio/storage
+│   │   ├── common/                  ← ai-client, config, database, health, minio
 │   │   └── modules/                 ← Domain modules
+│   │       ├── admin/               ← Admin users, courses, cases, logs & settings (BE-032)
 │   │       ├── auth/                ← JWT authentication, login/register, rate limiter
-│   │       ├── user/                ← User profile & role management
+│   │       ├── user/                ← User profile & language preference (BE-031)
 │   │       ├── course/              ← Course metadata, invite code, enrollment, archive
 │   │       ├── material/            ← Teaching material files & ingestion dispatch
 │   │       ├── case/                ← Case lifecycle & decision tree graphs
@@ -156,9 +157,9 @@ EduBranch-AI/
 │   │       ├── challenge-support/   ← AI Reasoning/Challenge Support session state
 │   │       ├── review-study/        ← Review Study submissions & workflow
 │   │       ├── lecturer-feedback/   ← Lecturer Review/Feedback on student work
-│   │       ├── statistics/          ← Basic learning-flow statistics
-│   │       ├── notification/        ← Notification extension boundary (Skeleton)
-│   │       └── evaluation/          ← Research rubric & export boundary (Skeleton)
+│   │       ├── statistics/          ← Basic learning-flow statistics & lecturer dashboard
+│   │       ├── evaluation/          ← Case-quality rubric & anonymized CSV export (BE-033)
+│   │       └── notification/        ← Notification extension boundary (Phase 2 Skeleton)
 │   └── package.json
 │
 ├── ai-service/                      ← FastAPI AI Service (Python 3.12 — Internal)
@@ -205,9 +206,10 @@ EduBranch-AI/
 │   ├── design/                      ← UI/UX site map, UX screen notes & P0–P4 specs
 │   └── mvp-scope/ · qa/ · ai/       ← PO decisions, QA strategy/reports & AI specs
 │
-├── .githooks/                       ← Zero-dependency pre-commit safety hooks
-├── scripts/                         ← Infrastructure startup automation scripts
-├── .agents/rules/                   ← AI coding agent rules & governance
+├── .githooks/                       ← Zero-dependency pre-commit, commit-msg & pre-push hooks
+├── scripts/                         ← Infrastructure, l10n & verification scripts
+├── AGENTS.md · CLAUDE.md            ← Root AI instructions & precedence entry points
+├── .agents/ · .claude/              ← Shared AI rules, skills & Claude Code notes
 ├── docker-compose.yml               ← Full local infrastructure stack
 └── .env.example                     ← Master configuration template
 ```

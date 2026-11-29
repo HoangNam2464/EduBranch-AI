@@ -22,7 +22,7 @@ Three distinct identifiers exist in this repository; **never conflate them**:
 **Mandatory Rules**:
 - Always cite both Group ID and explicit label (e.g., `BE-001 / Master Task ID EBA-105 / Jira EBA-5`). Never use a bare `EBA-xxx` ambiguously.
 - Never use any task ID in a Git branch name (`FND §7.2`).
-- Read live task state from Jira + `docs/04_JIRA/JIRA-KEY-MAP.md`, not from baseline backlog snapshot columns.
+- Read live task state from Jira (`105` canonical issues `EBA-1`–`EBA-106`, skipping `EBA-13`, after `EBA-107`–`EBA-121` were consolidated onto canonical QA issues) + `docs/04_JIRA/JIRA-KEY-MAP.md`, not from baseline backlog snapshot columns.
 
 ---
 
@@ -44,10 +44,10 @@ Three distinct identifiers exist in this repository; **never conflate them**:
 
 ## 3. Database & Migration Standards (`backend/migrations/`, `docs/database/`)
 
-- **Authoritative Directory**: `backend/migrations/V<n>__<name>.sql` (`V1`–`V5` active), applied sequentially on startup by `backend/src/common/database/migration-runner.ts` (`AUTO_MIGRATE`) under a PostgreSQL advisory lock — **uses this built-in runner exclusively, never external schema migration CLIs**.
-- **Stale Copy Warning**: `infrastructure/postgres/migrations/` is an unexecuted stale copy lacking `V5`. Never edit it as a migration source; Docker Compose mounts only `infrastructure/postgres/init/`.
+- **Authoritative Directory**: `backend/migrations/V<n>__<name>.sql` (`V1`–`V8` active), applied sequentially on startup by `backend/src/common/database/migration-runner.ts` (`AUTO_MIGRATE`) under a PostgreSQL advisory lock — **uses this built-in runner exclusively, never external schema migration CLIs**.
+- **Stale Copy Warning**: `infrastructure/postgres/migrations/` is an unexecuted stale copy lacking `V5`–`V8`. Never edit it as a migration source; Docker Compose mounts only `infrastructure/postgres/init/`.
 - **Strict Migration Rules**:
-  - Never modify an already-applied migration (`V1`–`V5`); add `V<n+1>__<name>.sql` and update `docs/database/DATA-MODEL.md` in the same change.
+  - Never modify an already-applied migration (`V1`–`V8`); add `V<n+1>__<name>.sql` and update `docs/database/DATA-MODEL.md` in the same change.
   - Naming: plural `snake_case` tables, `id UUID DEFAULT uuid_generate_v4()`, `<entity>_id` foreign keys, `created_at` / `updated_at TIMESTAMPTZ`.
   - Encode core invariants as DB constraints (`CHECK (current_round >= 0 AND current_round <= 2)`, `chk_feedback_one_target`, `chk_challenge_one_target`, `UNIQUE (course_id, student_id)`).
   - Never use non-transactional DDL (`CREATE INDEX CONCURRENTLY`, `VACUUM`) inside migration scripts (`docs/database/OPERATIONAL-BASELINE-GUIDE.md §3.2`).

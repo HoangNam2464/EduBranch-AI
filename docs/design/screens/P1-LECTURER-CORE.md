@@ -14,7 +14,7 @@ Summary workspace added to MVP by PO decision **`D-05` (`2026-11-12`)** ([`MVP_S
 
 ### Layout & Components
 - Greeting header + primary `"Tạo Case mới bằng AI"` CTA (links to `/lecturer/ai-studio`, rendered as a proper `Button` instance — fix Revision `01` regression `34:3183`).
-- 4 KPI `MetricCard`s (published cases, drafts, pending reviews/feedback, tabular numerals; display honest `"—"` with context until `BE-030` aggregation API lands from PR #80 — never fake numbers or grading wording like `"chấm"` per `R01 §7`).
+- 4 KPI `MetricCard`s (published cases, drafts, pending reviews/feedback, tabular numerals; backed by `BE-030` PR `#80`; display honest `"—"` with context if a value is unavailable — never fake numbers or grading wording like `"chấm"` per `R01 §7`).
 - Pending submissions queue snippet + Recent Case Studies + compact schedule/to-do panel (avoid an oversized empty calendar dominating the first viewport per `UI-AUDIT.md` §2).
 
 ---
@@ -151,7 +151,7 @@ No collaborative multi-lecturer real-time editing (no presence cursors, no locki
 
 ## 5. Case-Quality Evaluation Rubric (`/lecturer/cases/:caseId/rubric`, `/lecturer/rubric` — Figma `07.8`, `OPD-011`)
 
-Per PO decision **`OPD-011 → Option A` (`2026-11-12`)**, Lecturers rate case quality (NOT students) across 3 criteria (`Realism`, `Difficulty`, `Course Alignment`, 1–5 Likert scale) + optional notes, inspect saved rubric records alongside `"Điểm trung bình x / 5"`, and export anonymized evaluation data (`FEATURE-EVALUATION-AND-RESEARCH.md`, `BE-033` pending in PR #80).
+Per PO decision **`OPD-011 → Option A` (`2026-11-12`)**, Lecturers rate case quality (NOT students) across 3 criteria (`Realism`, `Difficulty`, `Course Alignment`, 1–5 Likert scale) + optional notes, inspect saved rubric records alongside `"Điểm trung bình x / 5"`, and export anonymized evaluation data (`FEATURE-EVALUATION-AND-RESEARCH.md`, `BE-033` PR `#80` merged).
 
 ---
 

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-How Claude Code works on EduBranch-AI. Stable rules only: no progress, task lists or dated status (those live in Jira and [`docs/04_JIRA/JIRA-KEY-MAP.md`](docs/04_JIRA/JIRA-KEY-MAP.md)). Master doc entry point: [`docs/README.md`](docs/README.md). When sources disagree, follow the strict precedence in `AGENTS.md`: approved PO decisions & Proposal V1.2 → `AGENTS.md` → `00-project-foundation.md` (`FND`) → `01-ui-design-standards.md` (`R01`) → `03-engineering-and-task-standards.md` → `docs/workflows/FEATURE-DELIVERY-WORKFLOW.md` → feature specs → other docs. Existing code shows what exists, not what is approved.
+How Claude Code works on EduBranch-AI. Stable rules only: no progress, task lists or dated status (those live in Jira and [`docs/04_JIRA/JIRA-KEY-MAP.md`](docs/04_JIRA/JIRA-KEY-MAP.md)). Master doc entry point: [`docs/README.md`](docs/README.md). When sources disagree, follow the strict precedence in `AGENTS.md`: approved PO decisions & Proposal V1.2 → `AGENTS.md` → `00-project-foundation.md` (`FND`) → `01-ui-design-standards.md` (`R01`) → `03-engineering-and-task-standards.md` → `docs/workflows/FEATURE-DELIVERY-WORKFLOW.md` → feature specs → other docs. Keep strictly separate: `Planned/Spec ≠ Implemented`, `Open PR ≠ Merged on develop`, `Test/Mocked ≠ Live/Visual Verified`, `Historical Snapshot ≠ Live Status`, and `PO Pending ≠ Decided`. Existing code shows what exists, not what is approved.
 
 @AGENTS.md
 @.agents/rules/02-agent-operating-policy.md

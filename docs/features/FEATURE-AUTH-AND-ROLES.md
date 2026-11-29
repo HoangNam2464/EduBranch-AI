@@ -125,4 +125,4 @@ Provides secure identity management, authentication, and role-based access contr
 
 ## 15. Implementation Status
 **Implemented (Core Email/Password + JWT + RBAC + Rate Limit)**
-*(Implemented across `backend/src/modules/auth/` and `frontend/src/pages/auth/` with role guards and rate limiting. Remaining gaps: Google/Microsoft OAuth `BE-034`, admin user lock/unlock API `BE-032` in PR #80, backend password-reset endpoints for MVP forgot/reset UI (PO 2026-11-25), `rememberMe` TTL + FE persistence, and `ROLE_HOME.LECTURER` open PO decision.)*
+*(Implemented across `backend/src/modules/auth/` and `frontend/src/pages/auth/` with role guards, rate limiting, and `users.is_active` account lock via `BE-032` PR `#80`. Remaining gaps: Google/Microsoft OAuth `BE-034`, backend password-reset endpoints for MVP forgot/reset UI (PO 2026-11-25), `rememberMe` TTL + FE persistence, and `ROLE_HOME.LECTURER` open PO decision.)*

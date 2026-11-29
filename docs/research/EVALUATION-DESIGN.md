@@ -20,7 +20,7 @@ Supports the quantitative Capstone Deliverable 6 evaluation answering the Propos
   1. **Realism** — plausibility of professional situations, options, and consequences.
   2. **Difficulty** — cognitive complexity and authentic trade-off ambiguity.
   3. **Course Alignment** — faithfulness to uploaded course syllabus and materials.
-- **Anonymized Telemetry & CSV/JSON Export (`BE-033` pending in PR #80)**: Exports branch choice counts, attempt depth, reasoning word lengths, challenge-support rounds (`0`, `1`, `2`), and case-quality rubric ratings with **all PII stripped** (zero names, emails, or student IDs).
+- **Anonymized Telemetry & CSV/JSON Export (`BE-033`, PR `#80` merged)**: Exports branch choice counts, attempt depth, reasoning word lengths, challenge-support rounds (`0`, `1`, `2`), and case-quality rubric ratings with **all PII stripped** (zero names, emails, or student IDs; 5 residual linking risks accepted by PO for MVP per `specs/007`).
 
 ### B. Classroom Trial & Offline Analysis Components (Weeks 12–13 Trial / Post-MVP)
 - **Post-Case Student Survey**: Collected externally during classroom trials (standardized Likert survey link post-session) rather than in-platform interactive survey builders.
@@ -41,6 +41,6 @@ Supports the quantitative Capstone Deliverable 6 evaluation answering the Propos
 | Component | Status on `develop` | Source / Gap |
 |---|---|---|
 | Case-Quality Rubric UI (`CaseRubricPage.tsx`, `AdminRubricPage.tsx`) | **Implemented** | Merged (`PR #74` / `#75`) |
-| Backend Rubric Persistence & PII-Stripped Export (`evaluation/`) | **Pending** | Open PR #80 (`BE-033`) |
+| Backend Rubric Persistence & PII-Stripped Export (`evaluation/`) | **Implemented** | Merged (`PR #80`, `BE-033`, `specs/007`; 5 MVP linking risks accepted by PO) |
 | AI Service Evaluation Utilities (`ai-service/app/evaluation/`) | **Skeleton** | Auxiliary metrics boundary |
 | Classroom Student Survey & Offline Stats | **External / Trial** | Collected outside platform during pilot |

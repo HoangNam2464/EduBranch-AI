@@ -2,7 +2,7 @@
 
 > - **Document Class**: `[LIVING FEATURE SPEC]` — **SSOT for Case-Quality Rubric & Research Export**
 > - **Authoritative Traceability**: Items 28, 29, 30 (Proposal Section 2 p. 6, Section 4 p. 7, Section 6 p. 10, Section 10 p. 14) · **`OPD-011 → Option A`** (PO 2026-11-12)
-> - **Target Package / Module**: Backend `evaluation/` (`BE-033` pending in PR #80) · AI Service `evaluation/` · Frontend `pages/rubric/CaseRubricPage.tsx` (`07.8`), `pages/admin/AdminRubricPage.tsx` (`10.8`)
+> - **Target Package / Module**: Backend `evaluation/` (`BE-033`, PR `#80` merged) · AI Service `evaluation/` · Frontend `pages/rubric/CaseRubricPage.tsx` (`07.8`), `pages/admin/AdminRubricPage.tsx` (`10.8`) (`FE-029`, PR `#89` merged)
 > - **MVP Scope Status**: **In-Platform Case-Quality Rubric + Anonymized CSV Export = Confirmed MVP** (`OPD-011 → Option A`); external post-case classroom surveys & statistical hypothesis tests = **Classroom Trial / Post-MVP** (`docs/research/EVALUATION-DESIGN.md`).
 
 ---
@@ -115,5 +115,5 @@ Supports the core empirical research contribution of the Capstone project. Provi
 ---
 
 ## 15. Implementation Status
-**Partial (FE Rubric UI on `develop`; BE `evaluation/` Skeleton / `BE-033` in PR #80)**
-*(Detailed evaluation specification established; frontend `CaseRubricPage.tsx` and `AdminRubricPage.tsx` exist on `develop`, while backend persistence and anonymized export APIs remain pending in PR #80 / PO confirmation.)*
+**Implemented (Core MVP Platform Scope — with PO-accepted export conditions)**
+*(Backend `evaluation/` rubric persistence + anonymized CSV export `BE-033` merged via PR `#80` (`V8__case_rubric_evaluations.sql`, `specs/007` — 5 residual row-linking risks accepted by PO for MVP on `2026-11-26`); frontend `CaseRubricPage.tsx` & `AdminRubricPage.tsx` (`FE-029`) merged via PR `#89` (`specs/012`), awaiting Wave 2 `1024px` / EN `APPROVED` check. Post-platform classroom trial surveys and comparative statistical tests remain offline research activities.)*
