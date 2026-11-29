@@ -1,9 +1,9 @@
 # BE-015 Case Generation Validation, Idempotency & Live E2E Report (2026-11-28)
 
-> - **Document Class**: `[HISTORICAL SNAPSHOT]` (Bằng chứng kiểm chứng trên nhánh cục bộ `fix/case-generate-validation`, chưa merge vào `develop`).
+> - **Document Class**: `[HISTORICAL SNAPSHOT]` (Bằng chứng kiểm chứng cho `BE-015` trong PR `#102`, đang chờ review trên `fix/case-generate-validation`).
 > - **Task**: `BE-015` (`EBA-41` / Master `EBA-311`).
-> - **Branch**: `fix/case-generate-validation` (base `origin/develop` `59a9aa3`).
-> - **Kho lưu log**: `D:\CAPSTONE_2026\EduBranch-AI-evidence\2026-11-28\ci-logs\`.
+> - **Branch**: `fix/case-generate-validation` (tách ban đầu từ `59a9aa3`, đã đồng bộ với `origin/develop` `200441c`).
+> - **Open PO Decisions giữ nguyên**: `DEC-01` (`materialIds >= 1` vs UI copy), `DEC-02` (gateway in-process cache vs migration `V9`).
 
 ## 1. Tóm tắt thay đổi
 - `backend/src/modules/case/dto/generate-case.dto.ts` & `case.controller.ts`: Bổ sung `GenerateCaseDto` khớp `CaseGenerationRequest` (`courseId` UUID, `materialIds` `>= 1` UUID, `numNodes` `2–10`, `topicHint?`, `idempotencyKey?`). Input sai trả `400` trước SQL và AI Service.
@@ -27,3 +27,4 @@
 | Live Stack: `material-upload.spec.ts` (`QA_LIVE=1`) | **PASS (non-Gemini)** | **8 passed, 1 skipped** (`QA_AI_DOWN=1` test chạy riêng với AI down). |
 | Live Gemini (`ingestion-pipeline-integration.spec.ts` `QA_EMBEDDINGS=1`, `test_live_flow2`) | **NOT VERIFIED** | Giữ riêng không gọi Gemini key thật cho đến khi PO cho phép. |
 | Sinh case không có tài liệu nguồn (Phương án A vs B) | **WAITING PO** | Đã đối chiếu FE (`AiStudioPage.tsx:274`), i18n, Spec và Figma `07.5–07.7`; chưa sửa UI/Figma khi chưa có lệnh PO. |
+| Đồng bộ baseline `origin/develop` (`200441c`, 2026-11-29) | **PASS** | `npm run build` exit `0`; `npm test` `42/42` suites (`438/438` PASS); `npm run test:e2e` trên PG16 Docker `15/20` suites (`401 pass, 43 skip`, `case-lifecycle-http` PASS). |
