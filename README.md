@@ -144,7 +144,7 @@ EduBranch-AI/
 │   ├── src/
 │   │   ├── app.module.ts            ← Main application module
 │   │   ├── main.ts                  ← Bootstrap entry point (Port 8080, /api/v1)
-│   │   ├── common/                  ← ai-client, config, database, health, minio
+│   │   ├── common/                  ← ai-client, audit, config, database, health, minio (legacy storage/ queued for removal in PR 2)
 │   │   └── modules/                 ← Domain modules
 │   │       ├── admin/               ← Admin users, courses, cases, logs & settings (BE-032)
 │   │       ├── auth/                ← JWT authentication, login/register, rate limiter

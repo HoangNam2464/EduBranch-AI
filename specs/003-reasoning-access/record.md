@@ -6,7 +6,7 @@
 ## 1. Discover (Stage 0)
 
 ### 1.1 Workspace & Git
-- Workspace: git worktree `D:\CAPSTONE_2026\EduBranch-AI-reasoning-fix`. Đây không phải checkout chính của PO.
+- Workspace: git worktree cục bộ (`local PO worktree`). Đây không phải checkout chính của PO.
 - Nhánh: `fix/reasoning-access`, tạo từ `origin/develop` `55eb9ef` (fetch 2026-11-21). Chưa có commit code.
 - Đồng bộ 2026-11-21: merge `develop` `6f903f2` (PR #78: font hệ thống, sidebar — 4 file frontend/docs, không trùng file nào của PR) vào nhánh bằng merge commit `3499b08`, không rebase và không force-push. Sau merge, diff của PR so với `develop` vẫn đúng 12 file như trước.
 

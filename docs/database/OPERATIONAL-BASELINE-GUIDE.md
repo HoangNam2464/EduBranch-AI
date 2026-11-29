@@ -6,7 +6,7 @@
 Tài liệu này quy định quy trình chuẩn hóa cho Quản trị viên Hệ thống (DevOps / Database Administrator) khi kết nối EduBranch-AI Backend Gateway vào một cơ sở dữ liệu PostgreSQL đã tồn tại bảng từ các phiên bản triển khai trước đó hoặc tạo thủ công.
 
 ### NGUYÊN TẮC CỐT LÕI (IMMUTABLE RULES)
-1. **Tuyệt đối không suy đoán**: Việc bảng `users` hoặc bất kỳ bảng nào khác tồn tại **KHÔNG PHẢI** là bằng chứng chứng minh database đã áp dụng đầy đủ các migration `V1 → V5`.
+1. **Tuyệt đối không suy đoán**: Việc bảng `users` hoặc bất kỳ bảng nào khác tồn tại **KHÔNG PHẢI** là bằng chứng chứng minh database đã áp dụng đầy đủ các migration `V1 → V8`.
 2. **Không tự động dán nhãn (No Auto-Stamping)**: `MigrationRunner` được thiết kế để `SAFE-FAIL` (dừng ngay lập tức và ROLLBACK) nếu phát hiện xung đột bảng mà không tự động chèn bản ghi giả mạo vào `schema_migrations`.
 3. **Phê duyệt có kiểm soát**: Mọi thao tác baseline dữ liệu lịch sử phải được thực hiện thủ công bởi người vận hành sau khi đối soát đầy đủ 5 bước dưới đây.
 
@@ -16,7 +16,7 @@ Tài liệu này quy định quy trình chuẩn hóa cho Quản trị viên Hệ
 
 ```mermaid
 flowchart TD
-    Step1["Bước 1: Kiểm tra Schema Thực tế\n(pg_dump / information_schema)"] --> Step2["Bước 2: Xác định Chính xác Phiên bản Đã áp dụng\n(Đối chiếu DDL với V1..V5)"]
+    Step1["Bước 1: Kiểm tra Schema Thực tế\n(pg_dump / information_schema)"] --> Step2["Bước 2: Xác định Chính xác Phiên bản Đã áp dụng\n(Đối chiếu DDL với V1..V8)"]
     Step2 --> Step3["Bước 3: Xác minh Checksum & Phân loại Lịch sử\n(Tính SHA-256 đối chiếu hoặc đánh dấu unverified)"]
     Step3 --> Step4["Bước 4: Thực thi Lệnh Baseline có Phê duyệt\n(INSERT schema_migrations với thông tin chuẩn xác)"]
     Step4 --> Step5["Bước 5: Kiểm tra Sau Baseline & Khởi động Backend\n(MigrationRunner nhận diện và tiếp tục an toàn)"]
@@ -43,8 +43,11 @@ psql -U <db_user> -d <db_name> -c "SELECT extname, extversion FROM pg_extension;
 | `V3__add_admin_role.sql` | Enum `user_role` có giá trị `'ADMIN'` | `SELECT enumlabel FROM pg_enum WHERE enumtypid = 'user_role'::regtype;` |
 | `V4__document_chunks.sql` | `document_chunks` với vector embedding | `SELECT table_name FROM information_schema.tables WHERE table_name = 'document_chunks';` |
 | `V5__course_enrollments.sql` | `course_enrollments` & cột `courses.invite_code`, `invite_code_active` | `SELECT table_name FROM information_schema.tables WHERE table_name = 'course_enrollments';` |
+| `V6__user_preferred_language.sql` | Cột `users.preferred_language` (`'vi'`/`'en'`) | `SELECT column_name FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'preferred_language';` |
+| `V7__audit_events_and_settings.sql` | Bảng `audit_events` & `system_settings` | `SELECT table_name FROM information_schema.tables WHERE table_name IN ('audit_events', 'system_settings');` |
+| `V8__case_rubric_evaluations.sql` | Bảng `case_rubric_evaluations` (`UNIQUE(case_id, evaluator_id)`) | `SELECT table_name FROM information_schema.tables WHERE table_name = 'case_rubric_evaluations';` |
 
-> **Cảnh báo**: Nếu database mới chỉ có bảng của `V1` mà chưa có bảng của `V2`..`V5`, **tuyệt đối không** đánh dấu các phiên bản sau đã hoàn thành!
+> **Cảnh báo**: Nếu database mới chỉ có bảng của `V1` mà chưa có bảng của `V2`..`V8`, **tuyệt đối không** đánh dấu các phiên bản sau đã hoàn thành!
 
 ### Bước 3: Xác minh Checksum hoặc Ghi nhận Lịch sử Chưa thể Xác minh
 Tính toán SHA-256 checksum của file SQL trên đĩa:
@@ -118,4 +121,4 @@ ON CONFLICT (version) DO NOTHING;
   - ❌ `VACUUM`
   - ❌ `REINDEX CONCURRENTLY`
 - **Hệ quả**: Nếu một file migration chứa các câu lệnh trên, PostgreSQL sẽ báo lỗi `ERROR: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Quá trình migration sẽ rollback, ném exception và dừng toàn bộ tiến trình khởi động của Backend Gateway.
-- **Quy chuẩn**: Toàn bộ index trong hệ thống (bao gồm B-Tree và HNSW index cho `pgvector`) phải được tạo dưới dạng index thông thường (`CREATE INDEX idx_name ON table_name USING ...`). Toàn bộ migration hiện tại (`V1 → V5`) đã tuân thủ nghiêm ngặt quy chuẩn này.
+- **Quy chuẩn**: Toàn bộ index trong hệ thống (bao gồm B-Tree và HNSW index cho `pgvector`) phải được tạo dưới dạng index thông thường (`CREATE INDEX idx_name ON table_name USING ...`). Toàn bộ migration hiện tại (`V1 → V8`) đã tuân thủ nghiêm ngặt quy chuẩn này.

@@ -40,7 +40,7 @@ Supports the quantitative Capstone Deliverable 6 evaluation answering the Propos
 
 | Component | Status on `develop` | Source / Gap |
 |---|---|---|
-| Case-Quality Rubric UI (`CaseRubricPage.tsx`, `AdminRubricPage.tsx`) | **Implemented** | Merged (`PR #74` / `#75`) |
+| Case-Quality Rubric UI (`CaseRubricPage.tsx`, `AdminRubricPage.tsx`) | **Implemented** | Merged (`PR #89` `FE-029` replacing closed `#74`; `PR #75` Admin) |
 | Backend Rubric Persistence & PII-Stripped Export (`evaluation/`) | **Implemented** | Merged (`PR #80`, `BE-033`, `specs/007`; 5 MVP linking risks accepted by PO) |
 | AI Service Evaluation Utilities (`ai-service/app/evaluation/`) | **Skeleton** | Auxiliary metrics boundary |
 | Classroom Student Survey & Offline Stats | **External / Trial** | Collected outside platform during pilot |

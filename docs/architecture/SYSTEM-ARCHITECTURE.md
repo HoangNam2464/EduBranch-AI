@@ -18,7 +18,7 @@ flowchart TD
     end
 
     subgraph Storage ["Persistence, Cache & Object Storage"]
-        PG[("PostgreSQL 16 + pgvector\nRelational Schema V1..V5 & vector(768)")]
+        PG[("PostgreSQL 16 + pgvector\nRelational Schema V1..V8 & vector(768)")]
         REDIS[("Redis 7\nCache & Session Store")]
         MINIO[("MinIO Object Storage\nPDF / DOCX Teaching Materials")]
     end

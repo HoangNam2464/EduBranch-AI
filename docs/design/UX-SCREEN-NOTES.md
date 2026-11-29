@@ -134,7 +134,7 @@ Xem mục 1.3. Các màn 01.1–01.3 và 01.8 dựng trên màn Quản lý khóa
 
 ### 07 · Màn bổ sung (đã chốt, không còn HOLD — PO 12/11/2026)
 
-- **07.1 Bảng điều khiển giảng viên** (D-05 → có): lịch hạn nộp, bài nộp chờ phản hồi, việc cần làm (`LecturerDashboardPage.tsx` đã có ở FE; API tổng hợp `BE-030` đang ở PR #80).
+- **07.1 Bảng điều khiển giảng viên** (D-05 → có): lịch hạn nộp, bài nộp chờ phản hồi, việc cần làm (`LecturerDashboardPage.tsx` và API tổng hợp `BE-030` PR `#80` đã có trên `develop`; riêng `ROLE_HOME.LECTURER` & mục `1024px` Wave 2 vẫn mở).
 - **07.2 Bàn học / 07.3 Khóa học của tôi / 07.4 Tham gia lớp học** (OPD-001 → A): sinh viên tham gia lớp bằng mã mời; bảng `course_enrollments` (`V5`) và API ghi danh (`BE-029`) + UI đã triển khai trên `develop`.
 - **07.5–07.7 AI Studio** (OPD-006 → wizard 3 bước): 07.6 Bước 1 Khóa học và chế độ → 07.5 Bước 2 Chủ đề và tài liệu → 07.7 Bước 3 Xác nhận cấu hình. Thanh nút cuối: trái "Bước x trên 3: …", phải nút phụ (Hủy / Quay lại) cạnh nút chính (Tiếp tục / Sinh bản nháp). Nút "Tạo thủ công từ đầu" còn chờ **D-07**.
 - **07.8 Rubric nghiên cứu chất lượng tình huống** (OPD-011 → A):
