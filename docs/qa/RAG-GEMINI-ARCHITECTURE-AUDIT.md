@@ -66,4 +66,6 @@ docker compose run --rm --no-deps -e DEBUG=false -v 'D:/Capstone1/NDA/EduBranch-
 - Audit was based on freshly fetched `origin/develop`; local `develop` in the user's primary checkout was stale and was not modified.
 - PR #102 was open during audit and concerns Backend case generation; it was not modified. Repo Jira mapping associates it with BE-015/EBA-311. No live Jira session was available; the repository Jira key-map snapshot was checked instead.
 - This report and code changes are on `fix/rag-fail-closed`, isolated from the user's other checkout changes.
-- Commit, push, PR URL, and CI state will be filled in after delivery actions. No Jira issue was created or marked Done.
+- Commit `908df48e45daae6ff23349122c15f3ac9d7861bb` was pushed to `origin/fix/rag-fail-closed`.
+- No PR has been created, so CI status is not available. Open the PR creation page targeting `develop`: <https://github.com/HoangNam2464/EduBranch-AI/compare/develop...fix/rag-fail-closed?expand=1>.
+- No Jira issue was created or marked Done.
