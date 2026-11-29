@@ -5,7 +5,7 @@
 > - **Tài liệu quản trị thực thi chính thức**: EduBranch AI
 > - **Khung quản trị**: Agile / Scrum — 4 Sprints × 10 tuần tổng thể (07/10/2026 – 15/12/2026)
 > - **Đội ngũ dự án**: DES · FE · BE · QA (Nhóm Capstone C1SE.65 — Đại học Duy Tân)
-> - **Source of Truth**: [Proposal V1.2](../C1SE_65-EduBranch-AI-Proposal_V1.2.docx), [PROJECT_OVERVIEW.md](../PROJECT_OVERVIEW.md) và baseline `develop` commit `9dcef22`
+> - **Source of Truth**: Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`, kept offline by PO), [PROJECT_OVERVIEW.md](../PROJECT_OVERVIEW.md) và baseline `develop` commit `9dcef22`
 > - **Phiên bản tài liệu**: Final Jira Readiness Audit (2026-10-07)
 > - **Jira Project Key đề xuất**: `EBA`
 

@@ -102,7 +102,7 @@ Enables university lecturers to organize their teaching domains by establishing 
   - `course_id`: UUID NOT NULL REFERENCES courses(id)
   - `uploaded_by`: UUID NOT NULL REFERENCES users(id)
   - `processing_status`: VARCHAR(50) DEFAULT 'PENDING' (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`)
-  - `chunk_count`: INTEGER
+  - `chunk_count`: INTEGER — current number of rows in `document_chunks` for this material; reset atomically to `0` together with chunk cleanup on any `FAILED` transition (PO Option 1, 2026-11-28)
   - `processing_error`: TEXT
 
 ---
@@ -131,5 +131,5 @@ Enables university lecturers to organize their teaching domains by establishing 
 ---
 
 ## 15. Implementation Status
-**Implemented**
-*(Course CRUD, soft archive `PATCH /courses/:courseId/archive` (`OPD-014`), invite-code student enrollment (`V5__course_enrollments.sql`, `BE-029`), material PDF/DOCX validation, MinIO object upload, RAG source inspector UI, and async AI ingestion trigger are implemented on `develop`.)*
+**Implemented** *(PR `#100` `62821c4` và PR `#101` `832daba` đã **MERGED** trên `develop`)*
+*(Course CRUD, soft archive `PATCH /courses/:courseId/archive` (`OPD-014`), invite-code student enrollment (`V5__course_enrollments.sql`, `BE-029`), material PDF/DOCX validation, MinIO object upload, RAG source inspector UI, và async AI ingestion trigger đã có trên `develop`. `FE-003`/`FE-004`/`FE-005`/`FE-026` PASS Visual QA Round 4 và đã merge qua PR `#101` (`832daba`), còn chờ `npm run test:visual`, duyệt copy EN `APPROVED` (`QA-024`), và chốt `C1–C3` với PO. Riêng `FE-006` (`EBA-17` — sửa responsive `1024px`) đang **OPEN** tại PR `#104`, và đề xuất backend `BE-PROP-1` (`GET /materials/:id/chunks`) vẫn `WAITING PO`; xem [`FE-QUALITY-REPORT.md`](../qa/FE-QUALITY-REPORT.md).)*

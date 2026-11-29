@@ -6,7 +6,7 @@
 ## 1. Discover (Stage 0)
 
 ### 1.1 Workspace & Git
-- Workspace: git worktree `D:\CAPSTONE_2026\EduBranch-AI-reasoning-fix`. Đây không phải checkout chính của PO.
+- Workspace: git worktree cục bộ (`local PO worktree`). Đây không phải checkout chính của PO.
 - Nhánh: `fix/reasoning-access`, tạo từ `origin/develop` `55eb9ef` (fetch 2026-11-21). Chưa có commit code.
 - Đồng bộ 2026-11-21: merge `develop` `6f903f2` (PR #78: font hệ thống, sidebar — 4 file frontend/docs, không trùng file nào của PR) vào nhánh bằng merge commit `3499b08`, không rebase và không force-push. Sau merge, diff của PR so với `develop` vẫn đúng 12 file như trước.
 
@@ -20,7 +20,7 @@
 - `docs/features/FEATURE-AUTH-AND-ROLES.md` §9
 - `docs/features/FEATURE-BRANCHING-STUDY.md` (FR-BS-03, FR-BS-06, INV-02)
 - `docs/03_TASK-DETAILS.md` [70], [71]
-- `docs/mvp-scope/FIGMA_TO_DEVELOPMENT_TRACEABILITY.md` M8
+- `docs/mvp-scope/MVP-FIGMA-REGISTER.md` (trước đây gọi là `FIGMA_TO_DEVELOPMENT_TRACEABILITY.md`, mục M8)
 - `docs/qa/QA-002-REGRESSION-REPORT.md`
 - Code: `backend/src/modules/reasoning/*`, `branching-attempt/*` (`getAttempt` P0-SEC-02, `chooseOption`), `auth/guards/roles.guard.ts`, `case.controller.ts` (`ParseUUIDPipe`)
 - PR #59 `reasoning.service.ts` (head `2382226`)

@@ -54,10 +54,10 @@ flowchart TD
 3. **Lecturer Authority**: Academic review and feedback belong entirely to the course lecturer.
 4. **Publication Guard**: Students cannot access Review Study cases that are not in `PUBLISHED` status.
 
-> **Open PO Item (`D4-13`)**: Database schema (`V2__new_flow_schema.sql`) keeps `student_analysis` nullable; final UI enforcement (`required` vs optional in Figma `06.1`) remains tracked in [`PRODUCT_OWNER_SCOPE_DECISIONS.md`](../mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md).
+> **Open PO Item (`D4-13`)**: Database schema (`V2__new_flow_schema.sql`) keeps `student_analysis` nullable; final UI enforcement (`required` vs optional in Figma `06.1`) remains tracked in [`PO-SCOPE-DECISIONS.md`](../mvp-scope/PO-SCOPE-DECISIONS.md).
 
 ---
 
 ## 5. Implementation Status
-**Implemented**
-*(Backend `review-study/` `BE-025` merged in PR #76 and frontend `ReviewStudyPage.tsx` / `ReviewFeedbackPage.tsx` merged in PR #63 / #69 on `develop`; Visual QA & live E2E suites tracked in Jira.)*
+**Implemented** *(PR `#76` `BE-025`, PR `#63`/`#69` và PR `#101` `832daba` VQA Round 4 đã **MERGED** trên `develop`)*
+*(Backend `review-study/` `BE-025` và frontend `FE-020` (`ReviewStudyPage.tsx` / `ReviewFeedbackPage.tsx`) PASS Visual QA Round 4 đã hợp nhất trên `develop` tại `832daba`: khung `StateCard` 403/404/500, email hỗ trợ dòng lỗi inline, tiêu đề ngôi thứ hai và badge không còn raw enum. Còn chờ `npm run test:visual`, duyệt copy EN `APPROVED`, `D4-13` `OPEN PO DECISION` và câu hỏi `DEC-06` về khóa `PUBLISHED → DRAFT` cho case `REVIEW_STUDY` đã có bài nộp.)*

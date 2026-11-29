@@ -8,14 +8,16 @@
 ## 1. Authoritative Governance & Precedence
 
 All AI coding agents operating on EduBranch-AI MUST read and obey this core rule hierarchy (in priority order):
-1. **Product Baseline**: [`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`](../docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx) and approved PO decisions in [`docs/mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md`](../docs/mvp-scope/PRODUCT_OWNER_SCOPE_DECISIONS.md).
+1. **Product Baseline**: Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`, kept offline by PO and not tracked in Git) and approved PO decisions in [`docs/mvp-scope/PO-SCOPE-DECISIONS.md`](../docs/mvp-scope/PO-SCOPE-DECISIONS.md).
 2. **Global Rules**:
    - [`AGENTS.md`](../AGENTS.md) — Shared Rules 1–13, Authority Precedence & Reading Router
    - [`.agents/rules/00-project-foundation.md`](../.agents/rules/00-project-foundation.md) — Domain Terminology, Architecture Boundaries, Lifecycle, DAG Invariants & Git Rules
    - [`.agents/rules/01-ui-design-standards.md`](../.agents/rules/01-ui-design-standards.md) (`R01`) — General UI/UX Rules & Quality Standards (Light-only Navy `#2A4E7F` / Sky `#00A5F5`, `Plus Jakarta Sans` + `Inter` target, VI/EN; does not override PO-approved Figma per-screen design)
    - [`.agents/rules/02-agent-operating-policy.md`](../.agents/rules/02-agent-operating-policy.md) — Task Ownership, Escalation & Evidence Policy
-   - [`.agents/rules/03-engineering-and-task-standards.md`](../.agents/rules/03-engineering-and-task-standards.md) — Tier Standards (raw `pg` SQL, `V1`–`V5` migrations via built-in runner, pinned AI models, FE Target Architecture & Naming §8, Jira ID disambiguation)
+   - [`.agents/rules/03-engineering-and-task-standards.md`](../.agents/rules/03-engineering-and-task-standards.md) — Tier Standards (raw `pg` SQL, `V1`–`V8` migrations via built-in runner, pinned AI models, FE Target Architecture & Naming §8, Jira ID disambiguation)
    - Applicable `.agents/rules/feature-<domain>.md` + [`docs/workflows/FEATURE-DELIVERY-WORKFLOW.md`](../docs/workflows/FEATURE-DELIVERY-WORKFLOW.md)
+
+Never conflate `Planned/Spec` with `Implemented`, `Open PR` with `Merged on develop`, `Mocked/Offline Test` with `Live/Visual Verified`, or `Pending PO Open Decision` with `Decided`. Never infer current completion from point-in-time historical reports.
 
 ---
 
@@ -35,7 +37,7 @@ All AI coding agents operating on EduBranch-AI MUST read and obey this core rule
 | Concern / Invariant | Enforced Rule |
 |---|---|
 | **Tier Isolation** | Frontend (`React 19`) calls **only** Backend Gateway (`/api/v1/*`). FastAPI AI Service (`/internal/v1/*`, `X-Internal-API-Key`) is strictly internal (`docs/architecture/SYSTEM-ARCHITECTURE.md`). |
-| **Database Ownership** | Backend Gateway owns raw parameterized SQL (`pg` Pool) and `backend/migrations/V1..V5`. AI Service reads/writes `document_chunks` (`vector(768)`). |
+| **Database Ownership** | Backend Gateway owns raw parameterized SQL (`pg` Pool) and `backend/migrations/V1..V8`. AI Service reads/writes `document_chunks` (`vector(768)`). |
 | **Untrusted RAG Boundary (`BR-RAG-01`)** | Wrap all retrieved teaching chunks in `<sources>...</sources>` tags with look-alike neutralization (`app/retrieval/service.py`). |
 | **Mandatory Human-in-the-Loop (`INV-01`)** | AI cases initialize in `DRAFT` (`DRAFT → REVIEWED → APPROVED → PUBLISHED`). Students only ever query `PUBLISHED` cases (enforced in SQL). |
 | **Experience-First Rule (`INV-02`, `INV-03`)** | Never show consequences or reasoning prompts between consecutive Branching Study Decision Points during Phase 1 Experience. |

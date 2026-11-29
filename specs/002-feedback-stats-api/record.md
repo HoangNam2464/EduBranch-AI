@@ -19,7 +19,7 @@
 FE phục vụ: FE-018 EBA-413 (PR #63 đã merge), FE-019 EBA-414 (PR #68), FE-020 EBA-415 (PR #69), FE-022 EBA-417 (PR #70).
 
 ### 1.3 Nguồn đã đọc
-`docs/03_TASK-DETAILS.md` [62]–[66], [69]–[75]; `.agents/rules/feature-review-study.md`, `feature-lecturer-feedback.md`, `feature-statistics.md`, `feature-reflection.md`; FND §3–§8; `docs/architecture/DATA-FLOW.md` Flow 5, 7; `docs/features/FEATURE-{REVIEW-STUDY,LECTURER-FEEDBACK,BASIC-STATISTICS,REFLECTION,AUTH-AND-ROLES}.md`; `docs/05_FIGMA.md` Frame 05.3–05.5; `docs/design/screens/P3-SUPPORT-AND-STATISTICS.md`; `docs/mvp-scope/FEATURE_HIERARCHY_AND_BACKLOG_MAPPING.md:71–74`; OPD-001 (`git show origin/feature/design-system:docs/OPEN_PRODUCT_DECISIONS.md`); migrations V1–V5; code `backend/src/modules/{review-study,lecturer-feedback,statistics,branching-attempt,case}`; `frontend/src/services/reviewStudyService.ts`, `mappers/reviewStudy.ts`, `routes/paths.ts`; service của PR #68/#69/#70 (head `5b65714`, `f3ea433`, `c75e31c`).
+`docs/03_TASK-DETAILS.md` [62]–[66], [69]–[75]; `.agents/rules/feature-review-study.md`, `feature-lecturer-feedback.md`, `feature-statistics.md`, `feature-reflection.md`; FND §3–§8; `docs/architecture/DATA-FLOW.md` Flow 5, 7; `docs/features/FEATURE-{REVIEW-STUDY,LECTURER-FEEDBACK,BASIC-STATISTICS,REFLECTION,AUTH-AND-ROLES}.md`; `docs/05_FIGMA.md` Frame 05.3–05.5; `docs/design/screens/P3-SUPPORT-AND-STATISTICS.md`; `docs/mvp-scope/FEATURE-BACKLOG-MAP.md:71–74`; OPD-001 (`git show origin/feature/design-system:docs/OPEN_PRODUCT_DECISIONS.md`); migrations V1–V5; code `backend/src/modules/{review-study,lecturer-feedback,statistics,branching-attempt,case}`; `frontend/src/services/reviewStudyService.ts`, `mappers/reviewStudy.ts`, `routes/paths.ts`; service của PR #68/#69/#70 (head `5b65714`, `f3ea433`, `c75e31c`).
 
 ### 1.4 T/I/V hiện tại (trước khi làm)
 | AC | T | I | V |
@@ -129,3 +129,11 @@ Merge SHA `55eb9ef` (PR #76), isolated worktree, fresh database `qg7_55eb9ef` (P
 | `QA_LIVE=1 npx jest -c test/jest-e2e.json feedback-stats.live --runInBand` | 0 | 7/7 |
 
 QG3 not applicable (backend). Result: QG7 PASS for BE-025, BE-026, BE-028; Jira EBA-72, EBA-73, EBA-75 moved to Done with this evidence. The FE fixes in PRs #68–#70 are not covered here; their Visual QA (T054) is still required before merge.
+
+---
+
+## 9. Sync Reality Check (2026-11-29, Đồng bộ sau Wave 1)
+
+- **Backend**: `BE-025`, `BE-026`, `BE-028` đã chạy live SQL (`feedback-stats.live.spec.ts` `7/7` PASS) và **PR `#99`** (`d03e369`, `statistics-aggregation.integration` `3/3` PASS PG16) đã **MERGED** vào `develop`.
+- **Frontend (`T050–T053`: `FE-018`, `FE-019`, `FE-020`, `FE-022`)**: Đã hợp nhất trên `develop` cùng bản sửa VQA Round 4 qua **PR `#101`** (`832daba`, **MERGED** — VQA R4 PASS cho `FE-019`, `FE-020`, `FE-022`). Jira `EBA-62/63/64/66` chuyển `review`.
+- **Điều kiện còn mở**: `T054` (`npm run test:visual` 1440px), chuẩn duyệt copy EN `APPROVED`, `D-04`, `OPD-010` và route convention `/lecturer/feedback` vs `/cases/:caseId/feedback` vẫn mở chờ PO.

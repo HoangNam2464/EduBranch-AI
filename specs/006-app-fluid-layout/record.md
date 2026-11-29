@@ -3,7 +3,7 @@
 > Theo `docs/workflows/FEATURE-DELIVERY-WORKFLOW.md` §4. **Created**: 2026-11-21.
 
 ## 1. Discover
-- Workspace: worktree `D:\CAPSTONE_2026\EduBranch-AI-fluid`, nhánh `fix/app-fluid-layout`, tạo từ `origin/develop` `6f903f2`.
+- Workspace: git worktree cục bộ (`local PO worktree`), nhánh `fix/app-fluid-layout`, tạo từ `origin/develop` `6f903f2`.
 - Nguồn đã đọc:
   - Code: `AppShell.tsx:81-83`, `Toast.tsx:69-75`, `ReviewStudyPage.tsx:401,413`, `AdminDashboardPage.tsx:323,544`
   - Tài liệu: GDS §5.9

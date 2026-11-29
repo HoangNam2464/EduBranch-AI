@@ -108,7 +108,7 @@ Ký hiệu: AC gốc giữ ID của `03_TASK-DETAILS.md`; yêu cầu mới là `
 - Màn hình/API Journey Review (BE-023), terminal completion (BE-022, PR #59), reasoning retrospective (BE-024).
 - Cổng ghi danh (enrollment) cho Review Study: OPD-001 đang mở; spec giữ đúng nguồn hiện có (chỉ yêu cầu PUBLISHED), giống `branching-attempt` trên `develop`.
 - Thống kê tổng hợp nhiều khóa/“overview”: `P3-SUPPORT-AND-STATISTICS.md` §1 Boundary cấm "cross-course analytics dashboard".
-- Thay đổi tài liệu: theo C1-A, `DATA-FLOW.md` Flow 5 (route nộp bài `…/review-study/submissions` → `…/review-study/submit`) và `FEATURE_HIERARCHY_AND_BACKLOG_MAPPING.md:71` cần sửa cho khớp; Claude chỉ đề xuất diff (T060), không tự sửa.
+- Thay đổi tài liệu: theo C1-A, `DATA-FLOW.md` Flow 5 (route nộp bài `…/review-study/submissions` → `…/review-study/submit`) và `FEATURE-BACKLOG-MAP.md:71` cần sửa cho khớp; Claude chỉ đề xuất diff (T060), không tự sửa.
 
 ## Clarifications
 
@@ -125,7 +125,7 @@ Các câu đã đối chiếu OPD/PSD/PO-n; không câu nào có quyết định
 - **C1 — Họ route Review Study** (chặn: E1–E5 trong `contracts/api.md`, T010–T016, sửa FE-018/PR #69 service).
   Nguồn mâu thuẫn:
   - `03_TASK-DETAILS.md` BE-025 AC-1 (và `JIRA-BACKLOG-REFERENCE.md:1700`, `SPRINT-BACKLOG.md:244`): `POST /api/v1/cases/:id/review-study/submit`.
-  - `docs/architecture/DATA-FLOW.md` Flow 5 (và `FEATURE_HIERARCHY_AND_BACKLOG_MAPPING.md:71–72`): `POST /api/v1/cases/{caseId}/review-study/submissions`, `POST /api/v1/review-study/submissions/{submissionId}/reflection`.
+  - `docs/architecture/DATA-FLOW.md` Flow 5 (và `FEATURE-BACKLOG-MAP.md:71–72`): `POST /api/v1/cases/{caseId}/review-study/submissions`, `POST /api/v1/review-study/submissions/{submissionId}/reflection`.
   - Code FE-018 đã merge (không phải yêu cầu, AGENTS.md rule 8): `POST /cases/:caseId/review-study`, `GET /cases/:caseId/review-study/my-submission`, `GET /review-study-submissions/:id`, `POST /review-study-submissions/:id/reflection`.
   Phương án: **C1-A** nộp bài theo `03_TASK-DETAILS` (`…/review-study/submit`), các route còn lại theo DATA-FLOW (`/review-study/submissions/:id…`); **C1-B** toàn bộ theo DATA-FLOW (`/cases/:caseId/review-study/submissions`, `/review-study/submissions/:id…`); **C1-C** giữ route của code FE-018 (không phải sửa FE-018). Với A/B, FE-018 service phải sửa; Claude sẽ đề xuất diff cho tài liệu thua.
 - **C2 — Giảng viên gửi nhận xét lần 2 cho cùng mục tiêu** (chặn: nhánh "đã có nhận xét" của E6, T020; trường `existingFeedback` của E7).
