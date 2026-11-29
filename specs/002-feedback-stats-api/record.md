@@ -132,8 +132,8 @@ QG3 not applicable (backend). Result: QG7 PASS for BE-025, BE-026, BE-028; Jira 
 
 ---
 
-## 9. Sync Reality Check (2026-11-28, Recovery Wave 1C)
+## 9. Sync Reality Check (2026-11-29, Đồng bộ sau Wave 1)
 
-- **Backend**: `BE-025`, `BE-026`, `BE-028` đã chạy live SQL (`feedback-stats.live.spec.ts` `7/7` PASS); ngoài ra **PR #99** (`fix/statistics-aggregation-tests` @ `f772068`, **OPEN**) bổ sung real-HTTP aggregation test cho `BRANCHING_STUDY` (`3/3` PASS trên PostgreSQL 16).
-- **Frontend (`T050–T053`: `FE-018`, `FE-019`, `FE-020`, `FE-022`)**: Đã vào `develop` trước đó và được sửa tiếp các lỗi layout/i18n/state trong **PR #101** (`fix/fe-screen-quality` @ `0be0268`, **OPEN** — VQA Round 4 PASS cho `FE-019`, `FE-020`, `FE-022` theo báo cáo kèm điều kiện).
-- **Điều kiện còn mở**: PR #99 & PR #101 chưa merge `develop`; `T054` (`npm run test:visual` 1440px), chuẩn duyệt copy EN `APPROVED`, `D-04`, `OPD-010` và route convention `/lecturer/feedback` vs `/cases/:caseId/feedback` vẫn mở chờ PO.
+- **Backend**: `BE-025`, `BE-026`, `BE-028` đã chạy live SQL (`feedback-stats.live.spec.ts` `7/7` PASS) và **PR `#99`** (`d03e369`, `statistics-aggregation.integration` `3/3` PASS PG16) đã **MERGED** vào `develop`.
+- **Frontend (`T050–T053`: `FE-018`, `FE-019`, `FE-020`, `FE-022`)**: Đã hợp nhất trên `develop` cùng bản sửa VQA Round 4 qua **PR `#101`** (`832daba`, **MERGED** — VQA R4 PASS cho `FE-019`, `FE-020`, `FE-022`). Jira `EBA-62/63/64/66` chuyển `review`.
+- **Điều kiện còn mở**: `T054` (`npm run test:visual` 1440px), chuẩn duyệt copy EN `APPROVED`, `D-04`, `OPD-010` và route convention `/lecturer/feedback` vs `/cases/:caseId/feedback` vẫn mở chờ PO.

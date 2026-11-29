@@ -62,7 +62,7 @@ flowchart TD
 | Layer | Technology | Role |
 |---|---|---|
 | Frontend | React 19 + Vite + TypeScript + TailwindCSS v4 + ReactFlow | Lecturer, Student & Admin UI (`Plus Jakarta Sans` + `Inter` target, Light-only) |
-| Backend Gateway | Node.js (NestJS 10 + TypeScript, raw SQL `pg`) | API Gateway, business state, persistence (`V1`–`V5`) |
+| Backend Gateway | Node.js (NestJS 10 + TypeScript, raw SQL `pg`) | API Gateway, business state, persistence (`V1`–`V8`) |
 | AI Service | FastAPI (Python 3.12) + Pydantic v2 | Document parsing, RAG, case generation, challenge support (Internal) |
 | Vector DB | PostgreSQL 16 + pgvector | Embeddings (`vector(768)`) + relational business data |
 | Cache & Session | Redis 7 | Caching, session store |
@@ -77,9 +77,9 @@ Use [`docs/README.md`](README.md) as the unified Documentation Hub for the full 
 
 ---
 
-## Feature Status (as of 2026-11-27)
+## Feature Status (as of 2026-11-29)
 
-> **Baseline**: code on `develop` `cf3a6a5` (merge PR #91). The MVP completion phase closed with **QG7 PASS** on this commit. The current `develop` HEAD is `12c01f5` (merge PR #93, docs only); it has no code change after `cf3a6a5`. The phase covers PRs #87, #88, #89, #90, #91, #92, #93; PR #59 and #74 were closed and point to their replacement PRs. Evidence, test numbers and remaining exceptions: [`docs/qa/MVP-BASELINE-QG7-REPORT.md`](qa/MVP-BASELINE-QG7-REPORT.md).
+> **Baseline**: `origin/develop` HEAD `d03e369` (post-Wave 1 merges: PR `#99` `d03e369`, PR `#100` `62821c4`, PR `#101` `832daba` **MERGED** after the earlier `cf3a6a5` MVP baseline). Active open PRs on `develop`: `#102` (`BE-015`), `#103` (`OPS-001` / `BE-017` / `BE-032`), `#104` (`FE-006/014/015/017` responsive), `#105` (this docs/specs sync). Live Jira reconciled across `105` canonical issues (`EBA-1`–`EBA-106`, skipping `EBA-13`; `EBA-107`–`EBA-121` consolidated into canonical QA tasks). Historical `cf3a6a5` baseline: [`docs/qa/MVP-BASELINE-QG7-REPORT.md`](qa/MVP-BASELINE-QG7-REPORT.md).
 >
 > Status words:
 > - **Implemented**: code on `develop` with automated tests.
@@ -88,29 +88,26 @@ Use [`docs/README.md`](README.md) as the unified Documentation Hub for the full 
 >
 > Implemented never means PO-accepted or Done in Jira (`AGENTS.md` rule 10).
 >
-> QG7 at `cf3a6a5` (clean clone):
-> - backend unit 410/410; e2e 337 pass, 43 skip (live suites); matrix 26/26; regression 44/44;
-> - frontend lint 0, unit 321/321, build 0;
-> - ai-service 165 passed, 1 xfailed (QA-005);
-> - `start:prod` and Docker image run;
-> - browser checks 84/84;
-> - Backend and Frontend CI success on `develop` at `cf3a6a5`; AI Service CI success at `19a1a2b` (PR #92, the last ai-service change).
+> Live verified baseline on `develop` `d03e369`:
+> - backend unit `430/430` pass; `statistics-aggregation.integration` `3/3` pass (PG16); `migration.integration` `4/4` pass (PG16); `ai-service` ingestion PG16 `14/14` pass;
+> - frontend `npm run lint` 0 errors, `npm run build` exit 0 (`335/335` unit tests verified in PR `#101`);
+> - `Backend CI #46184406481` success on `develop` (`d03e369`). Historical full QG7 run at `cf3a6a5`: [`MVP-BASELINE-QG7-REPORT.md`](qa/MVP-BASELINE-QG7-REPORT.md).
 
 | Feature Area | Status | Evidence / gap |
 |---|---|---|
-| Authentication & Roles | Implemented (email/password, JWT, RBAC, rate limit) | Google/Microsoft sign-in (`BE-034`, EBA-101 In Progress) not on `develop`; forgot/reset password UI is MVP (PO 2026-11-25), backend reset API and `rememberMe` TTL not on `develop` (rule B4) |
-| Course Context & Enrollment | Implemented | Soft archive (`OPD-014`), invite code + student desk (`BE-029`, `V5`); course read ownership in SQL (H3, PR #88) |
-| Teaching Materials & Upload | Implemented | MinIO storage, PDF/DOCX validation, RAG source inspector UI; `FE-003/004/005/026` PASS Visual QA Round 4 on local branch `fix/fe-screen-quality` (pending PR/merge) |
-| Document Processing & RAG | Implemented | parse → chunk → embed (768) → pgvector; `<sources>` boundary tests pass (F-07 fixed in PR #92); a failed ingest or re-ingest removes the material's chunks, resets `chunk_count = 0`, and records FAILED atomically (QA-005, PO Option 1) |
-| AI Case Generation | Implemented | 3-color DFS DAG validation, grounded prompting (`gemini-3.5-flash`) |
-| Decision Tree / Case Editor | Implemented | node save with topology checks (`BE-017`), editor (`FE-009/010`); `findTreeViolation` vs AI terminal-path rule mismatch (EBA-117) |
-| Lecturer Review & Publishing | Implemented | lifecycle state machine; published-only student gate (`INV-01`) for case reads and listings (H1–H2, PR #88) and for existing attempts (spec 013): a `PUBLISHED` case with an attempt cannot return to `DRAFT` (D5, PO 2026-11-27), serialized with attempt creation by a case row lock; case versioning `OPD-007` is Post-MVP |
-| Branching Case Player & Attempts | Implemented | play → review → reflect → retry; attempt creation transactional (PR #88); in-progress attempts continue to terminal (`OPD-003`, PO 2026-11-27); retry limit `OPD-004` open |
-| Review Study | Implemented (core) | BE-025 + FE `ReviewStudyPage` & `ReviewFeedbackPage` (`PR #69`); MVP scope confirmed (`P4` `(LATER)` removed per PO `2026-11-25`); `D4-13` remains `OPEN PO DECISION`; `FE-020` PASS Visual QA Round 4 on local branch `fix/fe-screen-quality` |
-| AI Challenge Support | Implemented | 2-round cap in gateway and AI service (`BE-027`, `FE-021`) |
-| Lecturer Feedback & Statistics | Implemented (core) | `BE-026/028` + `FE-019`/`FE-022` (`PR #68`/`#70`/`#76`); `FE-019`/`FE-022` PASS Visual QA Round 4 on local branch `fix/fe-screen-quality`; route convention `/lecturer/feedback` vs `/lecturer/cases/:caseId/feedback`, `D-04`, `OPD-010` remain `OPEN PO DECISION` |
-| Lecturer Dashboard | Implemented | FE (`PR #73`) + aggregation API `BE-030` (`GET /lecturer/dashboard`, PR #80); default lecturer route after login still an open PO item (`ROLE_HOME.LECTURER`) |
-| Profile | Implemented | view + update (`GET`/`PATCH /users/me`, `BE-031`, PR #80) |
-| Admin Portal | Implemented | admin screens for Figma frames 10.1–10.10 (`FE-031`/`FE-032`) on admin APIs `BE-032` (PR #80); `FE-031`/`FE-032` PASS Visual QA Round 4 on local branch `fix/fe-screen-quality` (real data only, 1024px layout fixed, pending PR/merge) |
-| Evaluation & Rubric | Implemented | rubric storage + anonymized CSV `BE-033` (PR #80); rubric UI `FE-029` (07.8 / 10.8) on that API (PR #89, replaces closed PR #74) |
+| Authentication & Roles | Implemented (email/password, JWT, RBAC, rate limit) | Google/Microsoft sign-in (`BE-034`, `EBA-101` `In Progress`) not on `develop`; forgot/reset password UI is MVP (PO 2026-11-25), backend reset API and `rememberMe` TTL not on `develop` (rule B4); Landing/Auth Wave 2 fixes open (`EBA-87`) |
+| Course Context & Enrollment | Implemented | Soft archive (`OPD-014`), invite code + student desk (`BE-029`, `V5`); course read ownership in SQL (H3, PR #88); `QA-021` (`EBA-103`) `In Progress` |
+| Teaching Materials & Upload | Implemented | MinIO storage, PDF/DOCX validation, RAG source inspector UI; `FE-003/004/005/026` **MERGED** via PR `#101` (`832daba`), awaiting `test:visual`, EN `APPROVED` (`QA-024`), `C1–C3` PO confirmation; `FE-006` `1024px` fix **OPEN** in PR `#104` + `BE-PROP-1` (`GET /materials/:id/chunks`) `WAITING PO` |
+| Document Processing & RAG | Implemented | parse → chunk → embed (768) → pgvector; `<sources>` boundary tests pass (F-07 fixed in PR #92); `QA-005` atomic failed cleanup (`chunk_count = 0`) **MERGED** via PR `#100` (`62821c4`, `69/69` ingestion PG16); live Gemini QA (`QA_LIVE=1` / `test_live_flow2`) still `NOT VERIFIED`; `BE-009` (`DEC-03`) chunk unit `WAITING PO` |
+| AI Case Generation | Implemented | 3-color DFS DAG validation, grounded prompting (`gemini-3.5-flash`); `GenerateCaseDto` + HTTP lifecycle tests **OPEN** in PR `#102`; `DEC-01` (min materials) & `DEC-02` (`V9` idempotency) `WAITING PO` |
+| Decision Tree / Case Editor | Implemented | node save with topology checks (`BE-017`), editor (`FE-009/010`); `findTreeViolation` null-target edge alignment (consolidated into `QA-008` `EBA-47`) **OPEN** in PR `#103` |
+| Lecturer Review & Publishing | Implemented | lifecycle state machine; published-only student gate (`INV-01`) for case reads/listings (H1–H2, PR #88) and existing attempts (`specs/013`, PR #95): `PUBLISHED` case with an attempt cannot return to `DRAFT` (D5, PO 2026-11-27); `REVIEW_STUDY` D5 parity `WAITING PO` (`DEC-06`); `OPD-007` Post-MVP |
+| Branching Case Player & Attempts | Implemented | play → review → reflect → retry; attempt creation transactional (PR #88); in-progress attempts continue to terminal (`OPD-003`, PO 2026-11-27); `FE-014/015/017` `1024px` fixes **OPEN** in PR `#104`; `FE-012/013/016` `1024px` fixes queued for Wave 2; retry limit `OPD-004` open |
+| Review Study | Implemented (core) | `BE-025` + FE `ReviewStudyPage` & `ReviewFeedbackPage` (`PR #69`); `FE-020` **MERGED** via PR `#101` (`832daba`); MVP scope confirmed (`P4` `(LATER)` removed per PO `2026-11-25`); `D4-13` remains `OPEN PO DECISION`; `test:visual` & EN `APPROVED` pending |
+| AI Challenge Support | Implemented | 2-round cap in gateway and AI service (`BE-027`, `FE-021`); real seeded `/challenge/:sid` UI flow `NOT VERIFIED` + Wave 2 responsive fixes pending (`EBA-65`) |
+| Lecturer Feedback & Statistics | Implemented (core) | `BE-026/028` (`PR #76` & stats E2E **PR `#99` `d03e369` MERGED**) + `FE-019`/`FE-022` (**PR `#101` `832daba` MERGED**); route convention `/lecturer/feedback` vs `/lecturer/cases/:caseId/feedback`, `D-04`, `OPD-010` remain `OPEN PO DECISION`; `test:visual` & EN `APPROVED` pending |
+| Lecturer Dashboard | Implemented | FE (`PR #73`) + aggregation API `BE-030` (`GET /lecturer/dashboard`, PR #80); default lecturer route after login still an open PO item (`ROLE_HOME.LECTURER`); `FE-027` Wave 2 `1024px` & VQA pending |
+| Profile | Implemented | view + update (`GET`/`PATCH /users/me`, `BE-031`, PR #80); `FE-030` (`EBA-94`) `1024px` horizontal overflow queued for Wave 2 |
+| Admin Portal | Implemented | admin screens for Figma frames 10.1–10.10 (`FE-031`/`FE-032` **MERGED** via PR `#101` `832daba`, real data only) on admin APIs `BE-032` (PR #80); `10.9` log label search **OPEN** in PR `#103`; `10.2` weekly series (`DEC-06`) `WAITING PO`; `10.9` date-cell wrap (N1) & `/admin/403` queued for Wave 2 |
+| Evaluation & Rubric | Implemented | rubric storage + anonymized CSV `BE-033` (PR #80); rubric UI `FE-029` (07.8 / 10.8) on that API (PR #89); `EBA-93` pending EN `APPROVED` & VQA |
 | Notifications | Documented / Skeleton | `backend/src/modules/notification/` has no endpoints (Phase 2; `PSD-03` open) |

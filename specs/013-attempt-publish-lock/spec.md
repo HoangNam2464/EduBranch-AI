@@ -6,7 +6,7 @@
 > - FND §4–§6 (INV-01).
 > - `specs/011-case-access-hardening/spec.md` §4 (`BLOCKED-ON-D5`).
 >
-> **Jira**: EBA-113 (BE-020 corrective). Nhánh `fix/attempt-publish-lock` tạo từ `develop` `a538afe`.
+> **Jira**: Lịch sử `EBA-113` (`BE-020` corrective; đã gộp về `QA-011` `EBA-76` ngày 2026-11-29). Nhánh `fix/attempt-publish-lock` tạo từ `develop` `a538afe` (PR `#95` đã merge).
 
 ## 1. Vấn đề
 Trên `develop`, backend cho phép `PUBLISHED → DRAFT` bất kể đã có sinh viên làm hay chưa. Sau khi case về `DRAFT`:

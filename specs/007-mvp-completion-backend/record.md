@@ -221,7 +221,7 @@ Môi trường chạy lại sau lần sửa code cuối: Windows, Docker `edubra
 
 ---
 
-## 8. Sync Reality Check (2026-11-28, Recovery Wave 1C)
+## 8. Sync Reality Check (2026-11-29, Đồng bộ sau Wave 1)
 
-- **Admin `10.9` Logs & `10.2` Overview (`BE-032` / `EBA-114`)**: Ghi chú tại §5 (`"/admin/logs tìm theo mã sự kiện, không theo tiêu đề đã dịch"`) được khắc phục ở nhánh Recovery Wave 1A (`admin.service.ts` `listLogs` hỗ trợ tìm theo nhãn sự kiện VI/EN & lý do lỗi đăng nhập). Biểu đồ `ActivityChartPanel` trên `10.2` vẫn giữ trạng thái `unavailable` do Backend chưa có series attempts/Review Study theo tuần (được đưa vào Decision Register trình PO).
-- **`EBA-114` FE (`10.9` cell ngày 2 dòng @ 1024px)** & `FE-030` profile layout ngoài batch PR #101 vẫn mở thuộc Wave 1B / sau PR #101.
+- **Admin `10.9` Logs & `10.2` Overview (`BE-032`, lịch sử `EBA-114` → đã gộp về `QA-022` `EBA-104`)**: Ghi chú tại §5 (`"/admin/logs tìm theo mã sự kiện, không theo tiêu đề đã dịch"`) được khắc phục trong **PR `#103`** (`fix/recovery-backend`, **OPEN** — `admin.service.ts` `listLogs` hỗ trợ tìm theo nhãn sự kiện VI/EN & lý do lỗi đăng nhập). Biểu đồ `ActivityChartPanel` trên `10.2` vẫn giữ trạng thái `unavailable` chờ PO chốt bổ sung series weekly (`DEC-06`).
+- **Phần FE sau PR `#101` (`832daba` MERGED)**: `10.9` ô thời gian 2 dòng ở `1024px` (N1), `/admin/403` và `FE-030` (`EBA-94`) lỗi layout ngang `1024px` được xếp vào **Wave 2**. Jira `EBA-99` (`BE-032`) mở lại `In Progress`; `EBA-95` (`FE-031`) & `EBA-96` (`FE-032`) ở `review` chờ VQA/EN `APPROVED`.

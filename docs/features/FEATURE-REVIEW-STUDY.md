@@ -59,5 +59,5 @@ flowchart TD
 ---
 
 ## 5. Implementation Status
-**Implemented** *(nhánh `fix/fe-screen-quality`, chưa merge `develop`)*
-*(Backend `review-study/` `BE-025` merged in PR #76 and frontend `ReviewStudyPage.tsx` / `ReviewFeedbackPage.tsx` merged in PR #63 / #69 on `develop`; trên nhánh cục bộ `fix/fe-screen-quality` (`174e69b`), `FE-020` đã PASS Visual QA Round 4 cho khung `StateCard` 403/404/500, email hỗ trợ dòng lỗi inline, tiêu đề ngôi thứ hai và badge không còn raw enum.)*
+**Implemented** *(PR `#76` `BE-025`, PR `#63`/`#69` và PR `#101` `832daba` VQA Round 4 đã **MERGED** trên `develop`)*
+*(Backend `review-study/` `BE-025` và frontend `FE-020` (`ReviewStudyPage.tsx` / `ReviewFeedbackPage.tsx`) PASS Visual QA Round 4 đã hợp nhất trên `develop` tại `832daba`: khung `StateCard` 403/404/500, email hỗ trợ dòng lỗi inline, tiêu đề ngôi thứ hai và badge không còn raw enum. Còn chờ `npm run test:visual`, duyệt copy EN `APPROVED`, `D4-13` `OPEN PO DECISION` và câu hỏi `DEC-06` về khóa `PUBLISHED → DRAFT` cho case `REVIEW_STUDY` đã có bài nộp.)*
