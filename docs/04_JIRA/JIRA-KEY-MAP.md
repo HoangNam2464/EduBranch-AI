@@ -133,12 +133,12 @@ Per PO directive (`2026-11-29`), EduBranch-AI maintains strictly `105` canonical
 | **EBA-76** (`QA-011`) | `EBA-113` | `BE-020` `D5` attempt publish-lock + `INV-01` (**PR `#95` `373c8a4` MERGED**, `specs/013`); `REVIEW_STUDY` `D5` waiting `DEC-06` |
 | **EBA-90** (`QA-020`) | `EBA-107`, `EBA-108`, `EBA-109`, `EBA-115`, `EBA-119` | `dist/main.js` + CRLF checksum (**PR `#90` MERGED**), `pool.on('error')` + Kho Case Study (**PR `#91` MERGED**), `MigrationRunner` listener (**PR `#103` OPEN**), FE quality (**PR `#101` `832daba` MERGED**, **PR `#104` OPEN**); CI `itDb` Postgres gate (`EBA-119`) remains `OPEN` / waiting PO |
 | **EBA-104** (`QA-022`) | `EBA-110`, `EBA-114` | Admin 10.6/10.9 fixes (**PR `#91` MERGED**), `FE-031/032` (**PR `#101` `832daba` MERGED**), `10.9` label search (**PR `#103` OPEN**); `10.9` date-cell wrap (`1024px`), `/admin/403` copy & `AUDIT_EVENT_TYPES` sync test queued for **Wave 2** |
-| **EBA-106** (`QA-024`) | `EBA-118` | L10n registry gap (`1319–1326 UNREGISTERED` + `30 STALE`) + `PROPOSED -> APPROVED` release gate (inventory in **PR `#105` `cfe92d1` OPEN**; consolidation in **Wave 2**) |
+| **EBA-106** (`QA-024`) | `EBA-118` | L10n registry gap (`1319–1326 UNREGISTERED` + `30 STALE`) + `PROPOSED -> APPROVED` release gate (inventory in **PR `#105` OPEN**; consolidation in **Wave 2**) |
 
 ### B. Superseded Work & Integration Status Summary (`2026-11-29`, `develop` = `d03e369`)
 
 - **Merged into `develop` (`d03e369`)**: **PR `#100`** (`62821c4`, `QA-005`), **PR `#101`** (`832daba`, `9` FE tasks), **PR `#99`** (`d03e369`, `BE-028` stats E2E).
-- **Still `OPEN` on `develop` (`d03e369`, awaiting PO `OPS-DEC-01` / decisions)**: **PR `#102`** (`BE-015` / `QA-007`), **PR `#103`** (`OPS-001` / `BE-017` / `QA-008` / `BE-032`), **PR `#104`** (`FE-006/014/015/017` responsive), **PR `#105`** (`specs/001,002,007,013` + l10n inventory).
+- **Still `OPEN` on `develop` (`d03e369`, awaiting PO `OPS-DEC-01` / decisions)**: **PR `#102`** (`BE-015` / `QA-007`), **PR `#103`** (`OPS-001` / `BE-017` / `QA-008` / `BE-032`), **PR `#104`** (`FE-006/014/015/017` responsive), **PR `#105`** (unified docs, `FEATURE-*`, `specs/001,002,007,011,013`, `JIRA-KEY-MAP`, `TEAM-*`, QA notes & l10n inventory).
 - **Explicitly `SUPERSEDED`**:
   - `origin/feature/material-backend` closed PR `#59` + `8c2a131` (`BE-024`) + `c1e64d3` (`BE-025` + `V6__review_submission_lifecycle_guard.sql`) → **SUPERSEDED** by PRs `#76`, `#77`, `#80`, `#87`, `#98` *(keep ONLY 7 `QA-016` files from `13a99f9`)*.
   - Closed PR `#74` (`FE-029`, `Myth28-De`) → **SUPERSEDED** by PR `#89` (`MERGED`).
