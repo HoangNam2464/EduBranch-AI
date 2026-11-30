@@ -84,7 +84,7 @@ Breadcrumb (Courses → [Course Name] → Cases). Filter tabs or segmented contr
 Per case (Case Card): `title`, `learning_mode` badge, `status` badge, short `description`, `updatedAt`, AI-origin marker while `status = DRAFT`.
 
 ### Actions
-- **Generate Case** ("Tạo Case mới bằng AI"): opens the **3-step AI Studio wizard** at `/lecturer/ai-studio` (OPD-006 decided 2026-11-12; Figma 07.6 course & mode → 07.5 topic & source documents → 07.7 confirm). The wizard collects `topic` (required text, 10–500 chars per `FR-GEN-01`/inputs table), optional `materialIds` multi-select (sourced from the course's completed materials only), optional `targetNodeCount`. On submit, redirects to `/lecturer/cases/:caseId/review` once the draft is created.
+- **Generate Case** ("Tạo Case mới bằng AI"): opens the **3-step AI Studio wizard** at `/lecturer/ai-studio` (OPD-006 decided 2026-11-12; Figma 07.6 course & mode → 07.5 topic & source documents → 07.7 confirm). The wizard collects `topic` (required text, 10–500 chars per `FR-GEN-01`/inputs table), **required `materialIds` multi-select (`>= 1` `COMPLETED` material with `chunkCount > 0` belonging to the selected course, per `DEC-01 → A` 2026-11-30)**, optional `targetNodeCount`. On submit, redirects to `/lecturer/cases/:caseId/review` once the draft is created.
 - Click a case card → `/lecturer/cases/:caseId/review`.
 
 ### States
@@ -104,8 +104,8 @@ Replaced the earlier modal (`DES-006`) per PO decision **`OPD-006` (`2026-11-12`
 
 ### Layout & Flow
 - **Step 1 (`07.6`)**: Select Course + Learning Mode (`BRANCHING_STUDY` / `REVIEW_STUDY`). *(Open item `D-07`: `"Tạo thủ công từ đầu"` button remains `OPEN PO DECISION`; restore active mode-card selection marker per `MVP-FIGMA-REGISTER` line 195).*
-- **Step 2 (`07.5`)**: Topic prompt (`10–500` chars) + multi-select `COMPLETED` materials from the selected course + optional `targetNodeCount`.
-- **Step 3 (`07.7`)**: Configuration summary + confirm generation → routes to `/lecturer/cases/:caseId/review` on draft creation.
+- **Step 2 (`07.5`)**: Topic prompt (`10–500` chars) + **required** multi-select (`>= 1`) of `COMPLETED` materials with indexed chunks from the selected course (if none ready, show hint/link to course materials and block advancing to Step 3 per `DEC-01 → A`) + optional `targetNodeCount`.
+- **Step 3 (`07.7`)**: Configuration summary + confirm generation (guard `selected.length >= 1` ready materials) → routes to `/lecturer/cases/:caseId/review` on draft creation. *(Pending explicit PO authorization to update Figma `07.5`/`07.7` copy to remove `"(nếu có tài liệu nguồn)"` and add required indicator `*`.)*
 - **Footer bar**: Left step context (`"Bước x trên 3: …"`), right paired secondary + primary buttons (`UX-SCREEN-NOTES.md §1.2`).
 
 ---

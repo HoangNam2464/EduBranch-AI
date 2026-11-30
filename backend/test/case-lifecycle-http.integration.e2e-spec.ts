@@ -65,6 +65,7 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
     stuOut: randomUUID(),
   };
   const courseA = randomUUID();
+  const readyMaterialId = randomUUID();
   const auth: Record<keyof typeof u, string> = { lectA: "", lectB: "", stu: "", admin: "", stuOut: "" };
 
   const q = (t: string, p: unknown[] = []) => pool!.query(t, p);
@@ -169,6 +170,16 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       `INSERT INTO courses (id, name, description, course_code, lecturer_id, invite_code, invite_code_active, is_active)
        VALUES ($1, 'Course A', 'd', 'CRS-A', $2, 'LIFECYC1', TRUE, TRUE)`,
       [courseA, u.lectA],
+    );
+    await q(
+      `INSERT INTO teaching_materials (id, original_filename, stored_object_key, mime_type, size_bytes, course_id, uploaded_by, processing_status, chunk_count)
+       VALUES ($1, 'syllabus.pdf', 'materials/courseA/syllabus.pdf', 'application/pdf', 1024, $2, $3, 'COMPLETED', 1)`,
+      [readyMaterialId, courseA, u.lectA],
+    );
+    await q(
+      `INSERT INTO document_chunks (material_id, course_id, chunk_index, chunk_text, embedding)
+       VALUES ($1, $2, 0, 'Ethical dilemma in university corporate governance.', ('[' || repeat('0.1,', 767) || '0.1]')::vector)`,
+      [readyMaterialId, courseA],
     );
     await q(`INSERT INTO course_enrollments (course_id, student_id) VALUES ($1, $2)`, [courseA, u.stu]);
   }, 60000);
@@ -488,11 +499,11 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
 
   // ---------------------------------------------------------------- QA-007 (gateway part)
   describe("QA-007: case generation never persists a broken case or a non-DRAFT case", () => {
-    const generate = () =>
+    const generate = (materialIds: string[] = [readyMaterialId]) =>
       http()
         .post(`/api/v1/cases/generate`)
         .set("Authorization", auth.lectA)
-        .send({ courseId: courseA, materialIds: [randomUUID()], idempotencyKey: randomUUID() });
+        .send({ courseId: courseA, materialIds, idempotencyKey: randomUUID() });
     const caseCount = async () => (await q(`SELECT COUNT(*)::int AS n FROM cases WHERE course_id = $1`, [courseA])).rows[0].n;
 
     // Root is index 0, so its options point forward: before the fix this failed with a 500
@@ -581,6 +592,105 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
         const nodes = await q(`SELECT COUNT(*)::int AS n FROM case_nodes n JOIN cases c ON c.id = n.case_id WHERE c.title = 'Broken'`);
         expect(nodes.rows[0].n).toBe(0);
       }
+    });
+
+    itDb("an invalid body is refused with 400 before SQL or the AI service; nothing is stored", async () => {
+      const before = await caseCount();
+      for (const body of [
+        { courseId: "not-a-uuid", materialIds: [randomUUID()] },
+        { courseId: courseA, materialIds: [] },
+        { courseId: courseA, materialIds: ["m1"] },
+        { courseId: courseA, materialIds: [randomUUID()], numNodes: 11 },
+        { courseId: courseA, materialIds: [randomUUID()], status: "PUBLISHED" },
+      ]) {
+        const res = await http().post(`/api/v1/cases/generate`).set("Authorization", auth.lectA).send(body);
+        expect(res.status).toBe(400);
+      }
+      expect(aiCalls()).toBe(0);
+      expect(await caseCount()).toBe(before);
+    });
+
+    itDb("BE-015 idempotency: sequential & concurrent retries with same idempotencyKey call AI once and persist one DRAFT case; mismatched payload gets 409", async () => {
+      const before = await caseCount();
+      const key = randomUUID();
+      const body = { courseId: courseA, materialIds: [readyMaterialId], topicHint: "Supply chain", numNodes: 2, idempotencyKey: key };
+
+      aiReturns({
+        title: "Idempotent HTTP Case",
+        description: "desc",
+        root_node_index: 0,
+        nodes: [
+          { situation: "Start", options: [{ text: "A", consequence: "ca", next_node_index: 1 }, { text: "B", consequence: "cb", next_node_index: 1 }] },
+          { situation: "End", options: [] },
+        ],
+      });
+
+      const [r1, r2] = await Promise.all([
+        http().post(`/api/v1/cases/generate`).set("Authorization", auth.lectA).send(body),
+        http().post(`/api/v1/cases/generate`).set("Authorization", auth.lectA).send(body),
+      ]);
+      expect(r1.status).toBe(201);
+      expect(r2.status).toBe(201);
+      expect(r1.body.data.id).toBe(r2.body.data.id);
+      expect(await caseCount()).toBe(before + 1);
+      expect(aiCalls()).toBe(1);
+
+      const r3 = await http().post(`/api/v1/cases/generate`).set("Authorization", auth.lectA).send(body);
+      expect(r3.status).toBe(201);
+      expect(r3.body.data.id).toBe(r1.body.data.id);
+      expect(await caseCount()).toBe(before + 1);
+      expect(aiCalls()).toBe(1);
+
+      const conflict = await http()
+        .post(`/api/v1/cases/generate`)
+        .set("Authorization", auth.lectA)
+        .send({ ...body, topicHint: "Changed topic" });
+      expect(conflict.status).toBe(409);
+      expect(aiCalls()).toBe(1);
+    });
+
+    itDb("DEC-01: refuses missing/unready/chunkless materials before calling AI and forwards upstream 422 clearly", async () => {
+      const before = await caseCount();
+      const pendingMat = randomUUID();
+      const chunklessMat = randomUUID();
+      const foreignCourse = randomUUID();
+      const foreignMat = randomUUID();
+
+      await q(
+        `INSERT INTO courses (id, name, description, course_code, lecturer_id, invite_code, invite_code_active, is_active)
+         VALUES ($1, 'Course B', 'd', 'CRS-B', $2, 'LIFECYC2', TRUE, TRUE)`,
+        [foreignCourse, u.lectB],
+      );
+      await q(
+        `INSERT INTO teaching_materials (id, original_filename, stored_object_key, mime_type, size_bytes, course_id, uploaded_by, processing_status, chunk_count)
+         VALUES
+           ($1, 'pending.pdf', 'materials/courseA/pending.pdf', 'application/pdf', 100, $4, $5, 'PROCESSING', 0),
+           ($2, 'empty.pdf', 'materials/courseA/empty.pdf', 'application/pdf', 100, $4, $5, 'COMPLETED', 0),
+           ($3, 'foreign.pdf', 'materials/courseB/foreign.pdf', 'application/pdf', 100, $6, $7, 'COMPLETED', 1)`,
+        [pendingMat, chunklessMat, foreignMat, courseA, u.lectA, foreignCourse, u.lectB],
+      );
+      await q(
+        `INSERT INTO document_chunks (material_id, course_id, chunk_index, chunk_text, embedding)
+         VALUES ($1, $2, 0, 'Foreign course text', ('[' || repeat('0.1,', 767) || '0.1]')::vector)`,
+        [foreignMat, foreignCourse],
+      );
+
+      expect((await generate([randomUUID()])).status).toBe(400);
+      expect((await generate([foreignMat])).status).toBe(400);
+      expect((await generate([pendingMat])).status).toBe(409);
+      expect((await generate([chunklessMat])).status).toBe(422);
+      expect(aiCalls()).toBe(0);
+
+      fetchStub.mockImplementationOnce(async () => ({
+        ok: false,
+        status: 422,
+        text: async () => JSON.stringify({ detail: { error_code: "INSUFFICIENT_SOURCE_CONTEXT", secret: "raw-ai-trace" } }),
+      }));
+      const res422 = await generate();
+      expect(res422.status).toBe(422);
+      expect(JSON.stringify(res422.body)).not.toContain("raw-ai-trace");
+      expect(aiCalls()).toBe(1);
+      expect(await caseCount()).toBe(before);
     });
 
     itDb("a student or a non-owner lecturer cannot generate (403); the AI service is not called", async () => {

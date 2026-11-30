@@ -1,6 +1,6 @@
 # Product Owner — Quyết định phạm vi MVP & Sổ theo dõi quyết định mở
 
-> - **Document Class**: `[PO SCOPE / DECISION]` — Living Decision Ledger (khởi tạo 2026-11-03, cập nhật theo các quyết định PO ngày **2026-11-12**, **2026-11-16**, **2026-11-22**, **2026-11-25**, **2026-11-26**, **2026-11-27**).
+> - **Document Class**: `[PO SCOPE / DECISION]` — Living Decision Ledger (khởi tạo 2026-11-03, cập nhật theo các quyết định PO ngày **2026-11-12**, **2026-11-16**, **2026-11-22**, **2026-11-25**, **2026-11-26**, **2026-11-27**, **2026-11-30**).
 > - **Quy tắc**: Mọi mục `OPEN PO DECISION` / `UNRESOLVED` không được tự ý chọn phương án thay mặt PO (`.agents/rules/02-agent-operating-policy.md §5`). Nội dung lịch sử bên dưới mỗi mục (đề xuất ngày 2026-11-03) được giữ nguyên để truy nguyên, **không phải hướng dẫn hiệu lực nếu đã có dòng `ĐÃ QUYẾT ĐỊNH`**.
 
 ## 0. Bảng tổng hợp trạng thái Quyết định PO (Tra cứu nhanh)
@@ -28,6 +28,7 @@
 | **N1** | Chấp nhận ô thời gian trên `10.9` xuống 2 dòng ở 1024px; ghi nhận lỗi Low, không chặn MVP | 2026-11-27 | Lịch sử `EBA-114` → đã gộp về `QA-022` `EBA-104` |
 | **D5 + OPD-003** | Case đã có ít nhất một attempt không được chuyển `PUBLISHED` → `DRAFT`; case chưa có attempt vẫn chỉnh sửa như hiện tại. Attempt đang làm dở được tiếp tục đến terminal; attempt đã hoàn thành và reflection vẫn xem lại được | 2026-11-27 | Triển khai `specs/013-attempt-publish-lock/` (PR `#95`, lịch sử `EBA-113` → gộp về `QA-011` `EBA-76`); chi tiết PSD-11 |
 | **OPD-007** | Chức năng versioning case sau khi xuất bản để **Post-MVP**. Trong MVP, case đã có attempt bị khóa theo D5 (không về `DRAFT`, nên không sửa được) | 2026-11-27 | — |
+| **DEC-01 → A** | Sinh Case Study AI **bắt buộc có `>= 1` tài liệu nguồn** thuộc khóa học (`COMPLETED` và có chunks); backend/AI fail closed khi thiếu chunks hoặc retrieval không đủ căn cứ; Gemini chỉ bám `<sources>` nội bộ (cấm kiến thức ngoài / Google Search / Web Grounding / tự suy diễn) | 2026-11-30 | Xem `PO-OPEN-DECISIONS-2026-11-28.md §1`; copy Figma `07.5–07.7` cần bỏ `"(nếu có tài liệu nguồn)"` khi PO cho phép sửa Figma (`DEC-02` `V9` & `BE-009`/`DEC-03` vẫn `OPEN`) |
 
 ### B. Đang chờ PO quyết định (`[OPEN PO DECISION]` / `[UNRESOLVED]`)
 | Mã | Vấn đề còn mở | Màn / Module chịu ảnh hưởng |

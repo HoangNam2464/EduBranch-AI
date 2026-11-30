@@ -72,7 +72,7 @@ Each playbook lists scope, task groups, tools, domain knowledge, workflow, files
 ## 3. Dependencies & Proposed Wave 2 Ownership (`PROPOSED — WAITING PO`)
 
 - **Wave 1 Gate (`#102–#105` remaining)**: `#100`, `#101`, `#99` are merged (`d03e369`); `#102`–`#105` await `@HoangNam2464` Code Owner resolution (`OPS-DEC-01`) under Ruleset `#25134486`.
-- **FE dependencies**: `FE-006` chunk viewer → `BE-PROP-1` (`DEC-06`); `FE-031` weekly activity chart → `BE-032` weekly series (`DEC-06`); `FE-007` empty-materials choice → `DEC-01`; Wave 2 FE responsive fixes (`BranchingCasePlayerPage`, `StudentAttemptsHistoryPage`, `ProfileEditPage`, `LecturerDashboardPage`, `HeroSection`, `AuthLayout`, `AdminLogsPage`, `/admin/403`) & l10n merge (`QA-024`) → after **PR #104** / **PR #105**.
+- **FE dependencies**: `FE-006` chunk viewer → `BE-PROP-1` (`DEC-06`); `FE-031` weekly activity chart → `BE-032` weekly series (`DEC-06`); `FE-007` unblocked by `DEC-01 → A` (`2026-11-30`, requires `>= 1` ready material + Figma `07.5–07.7` copy update); Wave 2 FE responsive fixes (`BranchingCasePlayerPage`, `StudentAttemptsHistoryPage`, `ProfileEditPage`, `LecturerDashboardPage`, `HeroSection`, `AuthLayout`, `AdminLogsPage`, `/admin/403`) & l10n merge (`QA-024`) → after **PR #104** / Wave 1.
 - **QA dependencies**: `QA-016` cherry-pick (`13a99f9`, 7 files only) + AI-flow re-run → Wave 1 integration + `DEC-04`; `QA-018` / `FE-021` real-session test → Wave 2; `QA-017`, `QA-019`, `QA-024` → Wave 2 completion + `--release` l10n `APPROVED`.
 
 ### Proposed Ownership Adjustment for Wave 2 & Phase 3 (`PROPOSED`, does NOT change Jira until PO approves)
