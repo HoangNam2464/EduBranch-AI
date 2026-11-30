@@ -32,7 +32,7 @@ Empowers university lecturers to automatically transform static teaching materia
 ---
 
 ## 4. Functional Requirements
-- **FR-GEN-01**: The system shall allow a lecturer to trigger AI case generation for a selected course with optional topic keywords and material selections.
+- **FR-GEN-01**: The system shall allow a lecturer to trigger AI case generation for an active owned course only when selecting **at least 1 teaching material** belonging to that course with `processing_status = 'COMPLETED'` and available `document_chunks`, along with topic keywords (`DEC-01 → A`, PO 2026-11-30).
 - **FR-GEN-02**: The AI Service shall assemble a prompt including:
   1. System persona (expert case study author for higher education).
   2. Retrieved course context chunks inside `<sources>...</sources>`.
@@ -53,9 +53,9 @@ Empowers university lecturers to automatically transform static teaching materia
 1. Lecturer opens the 3-step **AI Studio** wizard at `/lecturer/ai-studio` (reachable from `/lecturer/dashboard`, `/lecturer/cases`, or `/lecturer/courses/:courseId/cases`; `OPD-006`).
 2. Lecturer enters a topic prompt (e.g., "Ethical dilemmas in international supply chains") and selects source materials.
 3. Frontend sends `POST /api/v1/cases/generate` to Backend Gateway.
-4. Backend validates the body (`GenerateCaseDto`, same limits as the AI `CaseGenerationRequest`: `courseId` UUID, `materialIds` ≥ 1 UUID, `numNodes` 2–10; otherwise `400`), verifies ownership and forwards request to FastAPI AI Service: `POST /internal/v1/generation/generate-case`.
-5. AI Service performs semantic retrieval over `document_chunks` for the topic.
-6. AI Service constructs the prompt with `<sources>` boundary and passes `CaseGenerationOutput` schema to LLM.
+4. Backend validates the body (`GenerateCaseDto`: `courseId` UUID, `materialIds` ≥ 1 UUID, `numNodes` 2–10; otherwise `400`), verifies course ownership/archive state and verifies in DB that every material exists, belongs to `courseId`, has `processing_status = 'COMPLETED'` (`409` if still `PENDING`/`PROCESSING`/`FAILED`), and has indexed `document_chunks` (`422` if empty), then forwards the request to FastAPI AI Service: `POST /internal/v1/generation/generate-case`.
+5. AI Service verifies readiness and performs semantic retrieval over `document_chunks` for the selected materials and topic; if retrieval fails (`503`) or no sufficiently relevant chunks are found (`422`), generation fails closed immediately without invoking the LLM.
+6. AI Service constructs the prompt with strict internal-grounding rules (no external knowledge, no Google Search / Web Grounding, no unsupported fabrication) and `<sources>` boundary, and passes `CaseGenerationOutput` schema to LLM.
 7. LLM returns structured JSON.
 8. AI Service validates JSON against Pydantic schema and runs graph integrity check (`validate_tree_structure`).
 9. AI Service returns validated JSON tree to Backend Gateway.
@@ -67,8 +67,8 @@ Empowers university lecturers to automatically transform static teaching materia
 ## 6. Inputs
 - `courseId`: UUID (required).
 - `topic`: String describing the desired theme or learning objective (required, e.g., 10–500 chars).
-- `materialIds`: Optional list of UUIDs to constrain retrieval to specific uploaded documents.
-- `targetNodeCount`: Optional target size for the tree (default: 3–7 nodes).
+- `materialIds`: Required non-empty list of UUIDs (`>= 1`) referencing `COMPLETED` teaching materials belonging to `courseId` with indexed `document_chunks` (`DEC-01 → A`, PO 2026-11-30).
+- `targetNodeCount`: Optional target size for the tree (default: 3–7 nodes; allowed `2–10`).
 
 ---
 
@@ -108,7 +108,7 @@ Empowers university lecturers to automatically transform static teaching materia
 - **BR-GEN-01**: A generated case is ALWAYS created with status `DRAFT`. It must never be directly published.
 - **BR-GEN-02**: The tree must contain NO infinite decision loops; students must be able to progress to a terminal outcome.
 - **BR-GEN-03**: The AI must produce realistic university-level dilemmas with legitimate trade-offs, not simplistic right/wrong answers.
-- **BR-GEN-04**: Hallucinated content must be minimized by grounding situations in retrieved `<sources>`.
+- **BR-GEN-04**: Strict internal grounding (`DEC-01 → A`, PO 2026-11-30): generated cases must rely exclusively on retrieved internal `<sources>` chunks from the selected course materials. External knowledge, Google Search / Web Grounding, and fabricating unsupported domain facts when `<sources>` lack evidence are strictly forbidden.
 
 ---
 
@@ -137,7 +137,7 @@ Empowers university lecturers to automatically transform static teaching materia
 - LLM returns invalid JSON: AI service retries with error feedback; fails with HTTP 502 if retries exhausted.
 - Cycle detected in output: AI service rejects and retries generation.
 - Disconnected orphan node generated: AI service prunes or regenerates.
-- No relevant material found: Fall back to general domain prompt or prompt user to upload more detailed materials.
+- No ready material / missing chunks / retrieval failure / insufficient relevant content: Fail closed with explicit error (`400` invalid input / foreign material, `409` material still processing or failed, `422` missing chunks or insufficient relevant source context, `503` retrieval unavailable mapped cleanly for lecturer retry) and do NOT invoke Gemini or persist a `DRAFT` case (`DEC-01 → A`).
 
 ---
 
@@ -157,6 +157,6 @@ Empowers university lecturers to automatically transform static teaching materia
 ---
 
 ## 15. Implementation Status
-**Implemented** *(đồng bộ PR `#102` với `origin/develop` `200441c`; đang chờ review)*
-*(AI Case Generation flow (`BE-014`/`BE-015`) is implemented on `develop`. Trong phạm vi PR `#102` (`fix/case-generate-validation`), `POST /api/v1/cases/generate` đã có `GenerateCaseDto` (`400` cho input sai trước SQL/AI), `CaseService.generateCase` bổ sung Gateway in-process idempotency cache + singleflight coalescing (`409 Conflict` khi trùng key khác tham số, chống lưu trùng `cases` khi retry tuần tự/song song), và `AiClientService.resolveTimeoutMs` xử lý an toàn giá trị env. Kết quả sau đồng bộ `200441c`: build exit `0`, unit `438/438`, non-live e2e trên PostgreSQL 16 Docker `401 pass / 43 skip` (`15/20` suites pass). Vẫn `PASS WITH CONDITIONS`: persistence `idempotency_key` qua restart cần migration `V9` (`DEC-02`) được PO duyệt, bài test `GEMINI_API_KEY` thật (`QA_EMBEDDINGS=1`) giữ riêng, và câu hỏi `DEC-01` sinh case không tài liệu nguồn chờ PO.)*
-*(Pydantic schema `CaseGenerationOutput`, `CaseNode`, `CaseOption`, 3-color DFS DAG validator in `ai-service/app/generation/`, LLM generation route, and `POST /api/v1/cases/generate` + 3-step AI Studio wizard `AiStudioPage.tsx` are implemented on `develop`.)*
+**Implemented** *(đồng bộ PR `#102` với `origin/develop` `1c7f735` & chốt **`DEC-01 → A`** ngày `2026-11-30`; chờ review)*
+*(AI Case Generation flow (`BE-014`/`BE-015`) is implemented on `develop`. Theo quyết định **`DEC-01 → A`** (`2026-11-30`), PR `#102` (`fix/case-generate-validation`) xác minh `materialIds >= 1` trên cả DTO và CSDL (`teaching_materials` thuộc `courseId`, `processing_status = 'COMPLETED'`, có `document_chunks`), đồng thời chuyển lỗi `422` thiếu ngữ cảnh từ AI Service rõ ràng cho Frontend. Các ràng buộc persistence `idempotency_key` qua restart (`V9` — `DEC-02`) và live Gemini semantic QA (`QA_EMBEDDINGS=1`) vẫn là điều kiện mở chờ PO.)*
+*(Pydantic schema `CaseGenerationOutput`, `CaseNode`, `CaseOption`, 3-color DFS DAG validator in `ai-service/app/generation/`, LLM generation route, and `POST /api/v1/cases/generate` + 3-step AI Studio wizard `AiStudioPage.tsx` exist in repo; FE `FE-007` & AI `BE-012/BE-015` cập nhật theo `DEC-01 → A` theo dõi tại nhánh riêng.)*

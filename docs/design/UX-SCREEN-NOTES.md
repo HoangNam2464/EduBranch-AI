@@ -136,7 +136,7 @@ Xem mục 1.3. Các màn 01.1–01.3 và 01.8 dựng trên màn Quản lý khóa
 
 - **07.1 Bảng điều khiển giảng viên** (D-05 → có): lịch hạn nộp, bài nộp chờ phản hồi, việc cần làm (`LecturerDashboardPage.tsx` và API tổng hợp `BE-030` PR `#80` đã có trên `develop`; riêng `ROLE_HOME.LECTURER` & mục `1024px` Wave 2 vẫn mở).
 - **07.2 Bàn học / 07.3 Khóa học của tôi / 07.4 Tham gia lớp học** (OPD-001 → A): sinh viên tham gia lớp bằng mã mời; bảng `course_enrollments` (`V5`) và API ghi danh (`BE-029`) + UI đã triển khai trên `develop`.
-- **07.5–07.7 AI Studio** (OPD-006 → wizard 3 bước): 07.6 Bước 1 Khóa học và chế độ → 07.5 Bước 2 Chủ đề và tài liệu → 07.7 Bước 3 Xác nhận cấu hình. Thanh nút cuối: trái "Bước x trên 3: …", phải nút phụ (Hủy / Quay lại) cạnh nút chính (Tiếp tục / Sinh bản nháp). Nút "Tạo thủ công từ đầu" còn chờ **D-07**.
+- **07.5–07.7 AI Studio** (OPD-006 → wizard 3 bước; `DEC-01 → A` 2026-11-30): 07.6 Bước 1 Khóa học và chế độ → 07.5 Bước 2 Chủ đề và tài liệu (bắt buộc chọn `>= 1` tài liệu `COMPLETED` có chunks) → 07.7 Bước 3 Xác nhận cấu hình. Thanh nút cuối: trái "Bước x trên 3: …", phải nút phụ (Hủy / Quay lại) cạnh nút chính (Tiếp tục / Sinh bản nháp). Nút "Tạo thủ công từ đầu" còn chờ **D-07**; cập nhật copy Figma `07.5–07.7` (gỡ `"(nếu có tài liệu nguồn)"` và thêm dấu `*` bắt buộc chọn tài liệu) chờ PO duyệt chỉnh Figma.
 - **07.8 Rubric nghiên cứu chất lượng tình huống** (OPD-011 → A):
   - Dải thông tin case trên cùng: icon, tên case, chế độ học, học phần, bên phải "Điểm trung bình x / 5" (từ 3 tiêu chí).
   - Bên trái phiếu chấm 3 tiêu chí thang 1–5 (Tính thực tế, Độ khó, Phù hợp môn) + ghi chú tùy chọn + "Lưu phiếu đánh giá". Đây là đánh giá chất lượng case phục vụ nghiên cứu, không phải điểm sinh viên.

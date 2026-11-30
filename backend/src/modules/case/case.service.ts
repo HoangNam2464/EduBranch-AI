@@ -5,6 +5,7 @@ import {
   BadRequestException,
   BadGatewayException,
   ConflictException,
+  UnprocessableEntityException,
   Logger,
   Optional,
 } from "@nestjs/common";
@@ -84,9 +85,61 @@ export class CaseService {
       throw new ConflictException("Course is archived");
     }
 
-    const idempotencyKey = dto.idempotencyKey?.trim() || undefined;
+    // DEC-01 -> A: verify >= 1 teaching material exists, belongs to this course,
+    // is COMPLETED, and has indexed chunks in PostgreSQL before calling AI Service.
+    const uniqueMaterialIds = Array.from(
+      new Set((dto.materialIds ?? []).map((id) => id.trim()).filter(Boolean)),
+    );
+    if (uniqueMaterialIds.length === 0) {
+      throw new BadRequestException("At least one source teaching material must be selected");
+    }
+
+    const materialsRes = await this.db.query(
+      `SELECT m.id,
+              m.course_id,
+              m.processing_status,
+              m.chunk_count,
+              COUNT(dc.id)::int AS indexed_chunk_count
+       FROM teaching_materials m
+       LEFT JOIN document_chunks dc
+         ON dc.material_id = m.id
+        AND dc.course_id = m.course_id
+       WHERE m.id = ANY($1::uuid[])
+       GROUP BY m.id, m.course_id, m.processing_status, m.chunk_count`,
+      [uniqueMaterialIds],
+    );
+
+    const foundMaterials = new Map<string, any>(
+      (materialsRes.rows ?? []).map((row: any) => [row.id, row]),
+    );
+    const resolvedMaterials = uniqueMaterialIds.map((matId) => {
+      const mat = foundMaterials.get(matId);
+      if (!mat || mat.course_id !== courseId) {
+        throw new BadRequestException(
+          "One or more selected teaching materials do not exist or do not belong to this course",
+        );
+      }
+      return mat;
+    });
+    for (const mat of resolvedMaterials) {
+      if (mat.processing_status !== "COMPLETED") {
+        throw new ConflictException(
+          "All selected teaching materials must finish processing before generating a case",
+        );
+      }
+    }
+    for (const mat of resolvedMaterials) {
+      if (Number(mat.chunk_count ?? 0) <= 0 || Number(mat.indexed_chunk_count ?? 0) <= 0) {
+        throw new UnprocessableEntityException(
+          "Selected teaching materials have no indexed chunks available for retrieval",
+        );
+      }
+    }
+
+    const normalizedDto = { ...dto, materialIds: uniqueMaterialIds };
+    const idempotencyKey = normalizedDto.idempotencyKey?.trim() || undefined;
     const cacheKey = idempotencyKey ? `${lecturerId}:${idempotencyKey}` : undefined;
-    const fingerprint = this.generationFingerprint(courseId, dto);
+    const fingerprint = this.generationFingerprint(courseId, normalizedDto);
 
     if (cacheKey) {
       const cached = this.generationCache.get(cacheKey);
@@ -119,7 +172,7 @@ export class CaseService {
     }
 
     const upstreamKey = idempotencyKey ?? randomUUID();
-    const run = () => this.executeCaseGeneration(courseId, lecturerId, dto, upstreamKey);
+    const run = () => this.executeCaseGeneration(courseId, lecturerId, normalizedDto, upstreamKey);
 
     if (!cacheKey) {
       return run();

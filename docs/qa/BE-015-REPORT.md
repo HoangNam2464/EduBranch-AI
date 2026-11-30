@@ -2,8 +2,8 @@
 
 > - **Document Class**: `[HISTORICAL SNAPSHOT]` (Bằng chứng kiểm chứng cho `BE-015` trong PR `#102`, đang chờ review trên `fix/case-generate-validation`).
 > - **Task**: `BE-015` (`EBA-41` / Master `EBA-311`).
-> - **Branch**: `fix/case-generate-validation` (tách ban đầu từ `59a9aa3`, đã đồng bộ với `origin/develop` `200441c`).
-> - **Open PO Decisions giữ nguyên**: `DEC-01` (`materialIds >= 1` vs UI copy), `DEC-02` (gateway in-process cache vs migration `V9`).
+> - **Branch**: `fix/case-generate-validation` (tách ban đầu từ `59a9aa3`, đã đồng bộ với `origin/develop` `1c7f735`).
+> - **PO Decisions**: **`DEC-01 → A`** đã chốt `2026-11-30` (bắt buộc `>= 1` tài liệu nguồn `COMPLETED` có chunks); **`DEC-02`** (gateway in-process cache vs migration `V9`) vẫn `OPEN`.
 
 ## 1. Tóm tắt thay đổi
 - `backend/src/modules/case/dto/generate-case.dto.ts` & `case.controller.ts`: Bổ sung `GenerateCaseDto` khớp `CaseGenerationRequest` (`courseId` UUID, `materialIds` `>= 1` UUID, `numNodes` `2–10`, `topicHint?`, `idempotencyKey?`). Input sai trả `400` trước SQL và AI Service.
@@ -26,5 +26,10 @@
 | Live Stack: `material-storage-security.spec.ts` (`QA_LIVE=1`) | **PASS** | Chạy live với Postgres (`edubranch_qa004_it`) + MinIO + HTTP Backend `:18080`. |
 | Live Stack: `material-upload.spec.ts` (`QA_LIVE=1`) | **PASS (non-Gemini)** | **8 passed, 1 skipped** (`QA_AI_DOWN=1` test chạy riêng với AI down). |
 | Live Gemini (`ingestion-pipeline-integration.spec.ts` `QA_EMBEDDINGS=1`, `test_live_flow2`) | **NOT VERIFIED** | Giữ riêng không gọi Gemini key thật cho đến khi PO cho phép. |
-| Sinh case không có tài liệu nguồn (Phương án A vs B) | **WAITING PO** | Đã đối chiếu FE (`AiStudioPage.tsx:274`), i18n, Spec và Figma `07.5–07.7`; chưa sửa UI/Figma khi chưa có lệnh PO. |
+| Sinh case không có tài liệu nguồn (Phương án A vs B) | **DECIDED (2026-11-30)** | PO chốt **`DEC-01 → A`** (bắt buộc `>= 1` tài liệu nguồn thuộc khóa học, `COMPLETED` & có chunks; fail closed; cấm kiến thức ngoài / Google Search). |
 | Đồng bộ baseline `origin/develop` (`200441c`, 2026-11-29) | **PASS** | `npm run build` exit `0`; `npm test` `42/42` suites (`438/438` PASS); `npm run test:e2e` trên PG16 Docker `15/20` suites (`401 pass, 43 skip`, `case-lifecycle-http` PASS). |
+
+## 3. Cập nhật sau quyết định `DEC-01 → A` (2026-11-30)
+- `CaseService.generateCase`: xác minh trực tiếp trong CSDL từng `materialId` (sau loại trùng) tồn tại, thuộc `courseId`, có `processing_status = 'COMPLETED'`, và có `document_chunks` để truy xuất (`chunk_count > 0` và đếm chunks > 0 trong `document_chunks`), nếu không chặn ngay trước khi gọi AI Service (`400` không tồn tại / sai khóa học, `409` chưa xử lý xong hoặc lỗi, `422` không có chunks).
+- `AiClientService.generateCase`: ánh xạ phản hồi `422` từ AI Service sang `UnprocessableEntityException` với thông điệp an toàn, rõ lý do cho giảng viên; giữ nguyên `502` cho lỗi AI Service `5xx` và `504` cho timeout (`QA-007`).
+- Kiểm chứng sau đồng bộ `1c7f735` & `DEC-01 → A`: `npm run build` exit `0`, `npm test -- --runInBand` **42/42 suites, 445/445 tests PASS**, `npm run test:e2e -- --runInBand` trên PostgreSQL 16 Docker **15/20 suites (`402 pass, 43 skip`, `case-lifecycle-http` PASS)**; `DEC-02` (persistence qua restart `V9`) vẫn `OPEN` và live Gemini semantic QA (`QA_EMBEDDINGS=1`) vẫn `NOT VERIFIED`.

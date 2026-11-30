@@ -63,7 +63,7 @@ Every document under this repository belongs to one of six strictly separated au
 - `docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx` — Proposal V1.2 (Immutable Product Baseline; kept offline by PO, not tracked in Git)
 - [`docs/PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) — Executive summary, core value proposition, live `develop` implementation matrix
 - [`docs/mvp-scope/PO-SCOPE-DECISIONS.md`](mvp-scope/PO-SCOPE-DECISIONS.md) — **Canonical PO Decision & Open-Question Ledger** (separates Decided vs `OPEN PO DECISION`)
-- [`docs/qa/PO-OPEN-DECISIONS-2026-11-28.md`](qa/PO-OPEN-DECISIONS-2026-11-28.md) — Open technical/product decision summary (`DEC-01` zero-material case generation, `BE-009` chunk unit/size) awaiting PO
+- [`docs/qa/PO-OPEN-DECISIONS-2026-11-28.md`](qa/PO-OPEN-DECISIONS-2026-11-28.md) — PO decision record: `DEC-01 → A` (`[DECIDED 2026-11-30]`, mandatory ≥ 1 source material) and open `BE-009` (`DEC-03`, chunk unit/size) awaiting PO
 - [`docs/mvp-scope/MVP-FIGMA-REGISTER.md`](mvp-scope/MVP-FIGMA-REGISTER.md) — Frame-level MVP / HOLD / Phase 2 classification register
 - [`docs/requirements/REQUIREMENT-TRACEABILITY.md`](requirements/REQUIREMENT-TRACEABILITY.md) — 30 Proposal requirements mapped to specs & implementation status
 

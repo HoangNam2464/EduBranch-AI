@@ -1,4 +1,11 @@
-import { BadGatewayException, GatewayTimeoutException, HttpException, Injectable, Logger } from "@nestjs/common";
+import {
+  BadGatewayException,
+  GatewayTimeoutException,
+  HttpException,
+  Injectable,
+  Logger,
+  UnprocessableEntityException,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
 export interface ProcessIngestionPayload {
@@ -107,11 +114,16 @@ export class AiClientService {
         signal: controller.signal,
       });
 
-      // QA-007: an AI failure reaches the lecturer as 502 (504 on timeout), never as a 500;
-      // the AI service detail stays in the log, not in the response.
+      // QA-007: upstream 5xx reaches the lecturer as 502 (504 on timeout), never as 500;
+      // 422 (e.g. insufficient RAG context under DEC-01) surfaces as 422 without leaking raw upstream text.
       if (!response.ok) {
         const errText = await response.text();
         this.logger.error(`AI Service generation failed (${response.status}): ${errText}`);
+        if (response.status === 422) {
+          throw new UnprocessableEntityException(
+            "Insufficient relevant content was found in the selected teaching materials to generate this case. Please check the materials or refine the topic.",
+          );
+        }
         throw new BadGatewayException("The AI service could not generate the case");
       }
 
