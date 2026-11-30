@@ -104,7 +104,7 @@
       "attemptHistory": "Lịch sử lần làm bài",
       "case": "Tình huống",
       "journeyReview": "Journey Review — Xem lại hành trình quyết định",
-      "reflection": "Suy ngẫm & đúc kết bài học",
+      "reflection": "Phản tư & đúc kết bài học",
       "reviewStudy": "Review Study",
       "adminDashboard": "Bảng điều khiển",
       "adminUsers": "Quản lý người dùng",
@@ -137,9 +137,9 @@
     },
     "reset": {
       "title": "Thiết lập mật khẩu mới",
-      "subtitle": "Mật khẩu tối thiểu 6 ký tự.",
+      "subtitle": "Mật khẩu tối thiểu 8 ký tự.",
       "passwordLabel": "Mật khẩu mới",
-      "passwordPlaceholder": "Tối thiểu 6 ký tự",
+      "passwordPlaceholder": "Tối thiểu 8 ký tự",
       "confirmLabel": "Xác nhận mật khẩu mới",
       "confirmPlaceholder": "Nhập lại mật khẩu mới",
       "submit": "Lưu mật khẩu mới"
@@ -176,24 +176,24 @@
     "required": "Bắt buộc",
     "branching": {
       "situationCard": "Tình huống",
-      "outcomeCard": "Kết quả",
+      "outcomeCard": "Kết cục",
       "aiDraft": "AI Draft",
       "situationTitle": "Tiêu đề tình huống",
       "promptQuestion": "Câu hỏi gợi ý lựa chọn",
       "keyDecision": "Đánh dấu là quyết định then chốt",
       "keyDecisionHelp": "Quyết định này được làm nổi bật trong Journey Review. Sinh viên được khuyến khích viết lập luận cho bước này; phản biện cùng AI là tùy chọn.",
       "situationContent": "Nội dung tình huống chi tiết",
-      "outcomeContent": "Nội dung kết quả",
+      "outcomeContent": "Nội dung kết cục",
       "optionsTitle": "Các phương án lựa chọn ({{count}})",
-      "optionsHelp": "Mỗi phương án dẫn tới một tình huống tiếp theo và chứa hậu quả tương ứng",
-      "noOptions": "Nút kết quả kết thúc hành trình nên không có phương án lựa chọn.",
+      "optionsHelp": "Mỗi phương án dẫn tới một tình huống tiếp theo và chứa hệ quả tương ứng",
+      "noOptions": "Nút kết cục kết thúc hành trình nên không có phương án lựa chọn.",
       "optionLabel": "Phương án {{n}}",
       "deleteOption": "Xóa phương án",
       "optionText": "Tiêu đề nhãn lựa chọn",
       "optionDescription": "Mô tả hành động của phương án",
       "nextNode": "Tình huống tiếp theo khi chọn phương án này",
       "endsJourney": "Kết thúc hành trình",
-      "consequence": "Hậu quả (do giảng viên xác định)",
+      "consequence": "Hệ quả (do giảng viên xác định)",
       "consequenceHelp": "Chỉ hiển thị cho sinh viên trong Journey Review, không hiển thị khi đang làm bài",
       "addOption": "+ Thêm phương án",
       "selectNextNode": "Chọn tình huống tiếp theo",
@@ -204,13 +204,13 @@
       "branches": "Nhánh đi tiếp:",
       "branchItem": "{{option}} → {{target}}",
       "nodeSituation": "Tình huống {{n}}",
-      "nodeOutcome": "Kết quả {{n}}",
+      "nodeOutcome": "Kết cục {{n}}",
       "nodeLabel": "{{label}}: {{text}}",
       "deleteNode": "Xóa tình huống",
       "addNode": "+ Thêm tình huống",
       "noNodes": "Case chưa có nút nào trong cây quyết định.",
       "treeCheck": "Kiểm tra cây quyết định",
-      "topology": "{{nodes}} nút · {{situations}} tình huống · {{outcomes}} kết quả",
+      "topology": "{{nodes}} nút · {{situations}} tình huống · {{outcomes}} kết cục",
       "treeOk": "Kiểm tra cây: 0 lỗi cấu trúc",
       "treeIssues": "Kiểm tra cây: {{count}} lỗi cấu trúc",
       "issue": {
@@ -219,7 +219,7 @@
         "cycle": "Cây có vòng lặp.",
         "orphan": "Có nút không đi tới được từ nút gốc.",
         "optionCount": "Mỗi tình huống cần 2–4 phương án.",
-        "noTerminal": "Cây chưa có nút kết quả."
+        "noTerminal": "Cây chưa có nút kết cục."
       },
       "treeTitle": "Cây quyết định",
       "nodeCount": "{{count}} nút",
@@ -259,7 +259,7 @@
       "title": "Chưa lưu được",
       "titleRequired": "Tiêu đề case không được để trống.",
       "situationRequired": "Nội dung tình huống không được để trống.",
-      "optionRequired": "Mỗi phương án cần tiêu đề nhãn và hậu quả.",
+      "optionRequired": "Mỗi phương án cần tiêu đề nhãn và hệ quả.",
       "nextRequired": "Mỗi phương án của {{node}} cần chọn tình huống tiếp theo."
     },
     "toast": {
@@ -314,7 +314,7 @@
       "points": "{{count}} điểm quyết định",
       "outcomes": "{{count}} kết cục",
       "checkTree": "Cây quyết định hợp lệ, mọi nhánh đều dẫn tới kết cục",
-      "checkConsequences": "Mọi phương án đều có hậu quả",
+      "checkConsequences": "Mọi phương án đều có hệ quả",
       "checkApproved": "Đã rà soát và phê duyệt",
       "checkContext": "Đã có bối cảnh & số liệu",
       "checkProblem": "Đã có vấn đề cần phân tích",
@@ -346,7 +346,7 @@
     },
     "showcase": {
       "title": "Nền tảng học tập tình huống thực nghiệm",
-      "subtitle": "Giảng viên xây dựng Case Study từ tài liệu môn học; sinh viên ra quyết định, lập luận và suy ngẫm trên từng nhánh tình huống."
+      "subtitle": "Giảng viên xây dựng Case Study từ tài liệu môn học; sinh viên ra quyết định, lập luận và phản tư trên từng nhánh tình huống."
     },
     "form": {
       "email": "Địa chỉ email",
@@ -507,11 +507,11 @@
             "status": "Bước 4 trên 5: sinh viên chọn hướng xử lý hoặc viết bài nộp."
           },
           {
-            "title": "Phản hồi & suy ngẫm",
+            "title": "Phản hồi & phản tư",
             "actor": "Cả hai",
-            "desc": "Giảng viên nhận xét, sinh viên suy ngẫm.",
+            "desc": "Giảng viên nhận xét, sinh viên phản tư.",
             "chip": "Phản hồi",
-            "status": "Bước 5 trên 5: giảng viên nhận xét, sinh viên suy ngẫm."
+            "status": "Bước 5 trên 5: giảng viên nhận xét, sinh viên phản tư."
           }
         ],
         "allDone": "Đủ năm bước: từ tài liệu môn học đến phản hồi cho sinh viên.",
@@ -544,7 +544,7 @@
           ],
           "lecturer": "TS. Nguyễn Văn An",
           "feedback": "“Lập luận tốt, cần nêu rõ giả định chi phí.”",
-          "reflection": "Viết suy ngẫm…"
+          "reflection": "Viết bài phản tư…"
         }
       },
       "modes": {
@@ -556,13 +556,13 @@
           "points": [
             "Tập trung vào lập luận, không chấm điểm tự động",
             "Xem lại toàn bộ hành trình ở Journey Review",
-            "Viết suy ngẫm sau mỗi lượt làm"
+            "Viết bài phản tư sau mỗi lượt làm"
           ],
           "diagram": {
             "init": "Khởi tạo",
             "option1": "Lựa chọn 1",
             "option2": "Lựa chọn 2",
-            "outcome": "Hậu quả (Outcome)"
+            "outcome": "Kết cục"
           }
         },
         "review": {
@@ -570,7 +570,7 @@
           "desc": "Đọc bối cảnh và số liệu đính kèm, đề xuất phương án và lập luận vì sao nó hợp lý. Giảng viên đọc bài và phản hồi trực tiếp.",
           "points": [
             "Một bài nộp gồm phương án và lập luận",
-            "Nhận nhận xét bằng văn bản từ giảng viên",
+            "Nhận xét bằng văn bản từ giảng viên",
             "Bài nộp là bản cuối, không sửa sau khi nộp"
           ],
           "answerLabel": "Phương án giải pháp",
@@ -624,7 +624,7 @@
           "points": [
             "Mở các case giảng viên đã xuất bản",
             "Làm lại để thử một hướng xử lý khác",
-            "Xem lại hành trình và viết suy ngẫm",
+            "Xem lại hành trình và viết bài phản tư",
             "Đọc nhận xét của giảng viên"
           ],
           "action": "Đăng ký sinh viên"
@@ -1017,7 +1017,7 @@
       "title": "Đang sinh case nháp",
       "description": "AI đang dựng tình huống từ tài liệu bạn chọn. Quá trình thường mất 5–15 giây.",
       "stepRetrieve": "Truy xuất đoạn trích liên quan từ {{count}} tài liệu đã chọn",
-      "stepRetrieveNone": "Truy xuất đoạn trích liên quan (không chọn tài liệu nguồn)",
+      "stepRetrieveNone": "Truy xuất đoạn trích liên quan từ tài liệu nguồn hợp lệ của khóa học",
       "stepCompose": "Tổng hợp tình huống và các điểm quyết định",
       "stepValidate": "Kiểm tra cấu trúc cây quyết định (không có vòng lặp, không có tình huống mồ côi)",
       "running": "Đang thực hiện",
@@ -1034,7 +1034,7 @@
       "situationLabel": "Tình huống {{index}}",
       "situationContent": "Nội dung tình huống chi tiết",
       "options": "Các phương án lựa chọn ({{count}})",
-      "optionsHint": "Mỗi phương án dẫn tới một tình huống tiếp theo và chứa hậu quả tương ứng",
+      "optionsHint": "Mỗi phương án dẫn tới một tình huống tiếp theo và chứa hệ quả tương ứng",
       "option": "Phương án {{index}}",
       "optionLabel": "Tiêu đề nhãn lựa chọn",
       "nextNode": "Tình huống tiếp theo khi chọn phương án này",
@@ -1055,7 +1055,7 @@
       "treeEmpty": "Case chưa có nút nào.",
       "check": "Kiểm tra cây quyết định",
       "topology": "Topology:",
-      "topologyValue": "{{nodes}} nút · {{situations}} tình huống · {{outcomes}} kết quả",
+      "topologyValue": "{{nodes}} nút · {{situations}} tình huống · {{outcomes}} kết cục",
       "checkResult": "Kiểm tra cây:",
       "checkErrors": "{{count}} lỗi cấu trúc",
       "issues": {
@@ -1109,7 +1109,7 @@
       "meta": "{{course}} · {{mode}} · {{points}} điểm quyết định · {{outcomes}} kết cục",
       "metaReview": "{{course}} · {{mode}}",
       "checkTree": "Cây quyết định hợp lệ, mọi nhánh đều dẫn tới kết cục",
-      "checkConsequences": "Mọi phương án đều có hậu quả",
+      "checkConsequences": "Mọi phương án đều có hệ quả",
       "checkReviewText": "Đã có bối cảnh và vấn đề cần phân tích",
       "checkApproved": "Đã rà soát và phê duyệt",
       "warning": "Sau khi xuất bản, nội dung case không chỉnh sửa được.",
@@ -1128,7 +1128,7 @@
       "course": "Khóa học",
       "coursePlaceholder": "Chọn khóa học",
       "modeLabel": "Chọn chế độ học tập",
-      "modeBranching": "Branching Study · Cây phân nhánh — Sinh viên đưa ra lựa chọn liên tục, hậu quả được giấu kín cho tới kết cục. Khuyến nghị cho kịch bản sự cố.",
+      "modeBranching": "Branching Study · Cây phân nhánh — Sinh viên đưa ra lựa chọn liên tục, hệ quả được giấu kín cho tới kết cục. Khuyến nghị cho kịch bản sự cố.",
       "modeReview": "Review Study · Phân tích chuyên sâu — Bản đơn giản: bối cảnh, số liệu và vấn đề cần phân tích. Không cần cây phân nhánh.",
       "modeManual": "Tạo thủ công từ đầu — Không dùng AI; giảng viên tự soạn toàn bộ tình huống.",
       "modeUnavailable": "Hệ thống hiện chỉ sinh được case Branching Study.",
@@ -1154,7 +1154,7 @@
       "materialsSummary": "{{count}} tài liệu · {{names}}",
       "noMaterials": "Không chọn",
       "after": "Sau khi bấm tạo",
-      "after1": "AI truy xuất đoạn trích liên quan (nếu có tài liệu nguồn)",
+      "after1": "AI truy xuất đoạn trích liên quan từ tài liệu nguồn đã chọn và đã lập chỉ mục (bắt buộc)",
       "after2": "Tổng hợp tình huống và các điểm quyết định",
       "after3": "Kiểm tra cấu trúc cây: không vòng lặp, không tình huống mồ côi",
       "after4": "Mở trình chỉnh sửa ở trạng thái Bản nháp để rà soát",
@@ -1240,7 +1240,7 @@
         "courses": "Khóa học phụ trách",
         "published": "Case đã xuất bản",
         "drafts": "Bản nháp · chờ duyệt",
-        "pending": "Bài nộp chờ bạn chấm"
+        "pending": "Bài nộp chờ bạn phản hồi"
       },
       "modeFilter": "Lọc theo chế độ học",
       "view": "Chế độ xem lịch",
@@ -1267,7 +1267,7 @@
         "aiStudioBadge": "AI Studio",
         "aiStudio": {
           "title": "Sinh Case bằng AI",
-          "desc": "Tạo kịch bản nhánh hoặc bài phân tích tình huống từ giáo trình."
+          "desc": "Sinh bản nháp case từ tài liệu môn học của bạn."
         },
         "materials": {
           "title": "Kho tài liệu học phần",
@@ -1275,19 +1275,19 @@
         },
         "cases": {
           "title": "Phê duyệt tình huống",
-          "desc": "Rà soát cấu trúc cây quyết định và phát hành kịch bản cho sinh viên."
+          "desc": "Rà soát cây quyết định, phê duyệt và xuất bản case cho lớp."
         },
         "stats": {
           "title": "Báo cáo & Thống kê",
-          "desc": "Theo dõi các nhánh và phản hồi hành vi của người học."
+          "desc": "Theo dõi lựa chọn rẽ nhánh và hành vi của người học."
         }
       },
       "coursesSection": {
-        "title": "Khóa học đang phụ trách",
+        "title": "Khóa học phụ trách",
         "subtitle": "Tổng quan trạng thái học phần, tài liệu và tình huống",
         "viewAll": "Xem tất cả khóa học",
         "noCoursesTitle": "Chưa có khóa học nào",
-        "noCoursesDesc": "Tạo khóa học đầu tiên để tải lên tài liệu và tạo kịch bản học tập thực nghiệm.",
+        "noCoursesDesc": "Tạo khóa học đầu tiên để tải lên tài liệu và tạo case study.",
         "createCourse": "Tạo khóa học mới"
       }
     },
@@ -1315,7 +1315,7 @@
         "pending": "Chờ phản hồi",
         "reviewed": "Đã phản hồi",
         "pendingReview": "Chờ phản hồi",
-        "reflected": "Đã suy ngẫm",
+        "reflected": "Đã phản tư",
         "completed": "Hành trình hoàn thành",
         "reflectionSubmitted": "Đã nộp bài phản tư",
         "reflectionPending": "Chưa nộp bài phản tư"
@@ -1335,14 +1335,14 @@
         "status": "Trạng thái"
       },
       "actions": {
-        "review": "Đánh giá & nhận xét",
+        "review": "Xem & nhận xét",
         "viewFeedback": "Xem phản hồi",
         "viewDetail": "Chi tiết"
       },
       "badges": {
         "pending": "Chờ phản hồi",
         "reviewed": "Đã phản hồi",
-        "reflected": "Đã suy ngẫm",
+        "reflected": "Đã phản tư",
         "completed": "Hoàn thành"
       },
       "pagination": {
@@ -1432,7 +1432,7 @@
         "outcomes": "Kết cục cuối cùng của hành trình",
         "timing": "Thời điểm làm bài",
         "progress": "Tiến độ của sinh viên đã mở case",
-        "popular": "Lựa chọn phổ biến theo điểm"
+        "popular": "Lựa chọn phổ biến theo điểm quyết định"
       },
       "branchChart": {
         "title": "Biểu đồ phân bổ nhánh quyết định sinh viên lựa chọn",
@@ -1587,7 +1587,7 @@
       "submitted": "Đã nộp",
       "newAttempt": "Bắt đầu lượt làm mới",
       "caseCard": "Tình huống",
-      "consequenceInReview": "Hậu quả chi tiết xem trong Journey Review",
+      "consequenceInReview": "Hệ quả chi tiết xem trong Journey Review",
       "phase": {
         "experience": "Trải nghiệm kịch bản",
         "review": "Xem lại & giải trình lập luận",
@@ -1634,14 +1634,14 @@
       "how": {
         "decide": {
           "title": "Ra quyết định",
-          "body": "Chọn hướng xử lý tại mỗi điểm quyết định. Hậu quả chưa hiện ở bước này."
+          "body": "Chọn hướng xử lý tại mỗi điểm quyết định. Hệ quả chưa hiện ở bước này."
         },
         "review": {
           "title": "Journey Review",
-          "body": "Xem hậu quả của từng lựa chọn và viết lập luận cho quyết định then chốt."
+          "body": "Xem hệ quả của từng lựa chọn và viết lập luận cho quyết định then chốt."
         },
         "reflect": {
-          "title": "Suy ngẫm",
+          "title": "Phản tư",
           "body": "Viết điều bạn rút ra sau hành trình."
         }
       },
@@ -1675,12 +1675,12 @@
     },
     "newAttempt": {
       "title": "Bắt đầu lượt làm mới?",
-      "message": "Lượt làm mới bắt đầu lại từ tình huống đầu tiên để bạn thử một hướng đi khác. Lượt trước được giữ nguyên trong lịch sử, kèm lập luận và phần suy ngẫm của bạn.",
+      "message": "Lượt làm mới bắt đầu lại từ tình huống đầu tiên để bạn thử một hướng đi khác. Lượt trước được giữ nguyên trong lịch sử, kèm lập luận và bài phản tư của bạn.",
       "previous": "Lượt {{n}} · {{state}} · {{count}} bước quyết định · {{reflection}}",
       "stateCompleted": "Đã hoàn thành",
       "stateInProgress": "Đang thực hiện",
-      "reflected": "Đã nộp suy ngẫm",
-      "notReflected": "Chưa nộp suy ngẫm",
+      "reflected": "Đã nộp bài phản tư",
+      "notReflected": "Chưa nộp bài phản tư",
       "confirm": "Bắt đầu lượt {{n}}"
     },
     "review": {
@@ -1693,17 +1693,17 @@
       "reasoningWritten": "Lập luận đã viết",
       "finishedAt": "Hoàn tất",
       "outcomeTitle": "Kết cục hành trình",
-      "outcomeNote": "Bảo mật sư phạm đã mở khóa: hậu quả thực tế của từng quyết định được tiết lộ.",
-      "toReflection": "Chuyển sang bước suy ngẫm",
+      "outcomeNote": "Bảo mật sư phạm đã mở khóa: hệ quả thực tế của từng quyết định được tiết lộ.",
+      "toReflection": "Chuyển sang bước phản tư",
       "stepsTitle": "Các bước đã đi qua",
       "stepLabel": "Bước {{n}} · {{situation}}",
       "chose": "Đã chọn: {{option}}",
-      "detailsTitle": "Chi tiết các quyết định & hậu quả thực tế",
+      "detailsTitle": "Chi tiết các quyết định & hệ quả thực tế",
       "hasReasoning": "Đã có lập luận",
       "noReasoning": "Chưa có lập luận",
       "outcomePill": "Kết cục",
       "chosenOption": "Phương án bạn đã chọn",
-      "consequence": "Hậu quả thực tế",
+      "consequence": "Hệ quả thực tế",
       "yourReasoning": "Bản lập luận của bạn",
       "reasoningLabel": "Lập luận hồi cứu (căn cứ số liệu & lý thuyết học phần)",
       "reasoningPlaceholder": "Vì sao bạn chọn phương án này? Nếu làm lại, bạn sẽ thay đổi điều gì?",
@@ -1751,20 +1751,20 @@
       }
     },
     "reflection": {
-      "pageTitle": "Suy ngẫm & đúc kết bài học",
-      "notCompletedTitle": "Chưa thể viết suy ngẫm",
-      "notCompletedDescription": "Phần suy ngẫm chỉ mở sau khi lượt làm đi đến kết cục.",
-      "yourReflection": "Suy ngẫm của bạn *",
-      "yourReflectionPlain": "Suy ngẫm của bạn",
+      "pageTitle": "Phản tư & đúc kết bài học",
+      "notCompletedTitle": "Chưa thể viết bài phản tư",
+      "notCompletedDescription": "Bài phản tư chỉ mở sau khi lượt làm đi đến kết cục.",
+      "yourReflection": "Bài phản tư của bạn *",
+      "yourReflectionPlain": "Bài phản tư của bạn",
       "hint": "Gợi ý: quyết định nào quan trọng nhất và vì sao? Nếu làm lại bạn sẽ thay đổi điều gì? Kiến thức nào trong học phần giúp bạn?",
-      "placeholder": "Viết suy ngẫm của bạn về lượt làm này...",
-      "required": "Vui lòng viết phần suy ngẫm trước khi nộp.",
-      "submitFailed": "Không nộp được phần suy ngẫm (mã lỗi {{code}}). Vui lòng thử lại.",
+      "placeholder": "Viết bài phản tư của bạn về lượt làm này...",
+      "required": "Vui lòng viết bài phản tư trước khi nộp.",
+      "submitFailed": "Không nộp được bài phản tư (mã lỗi {{code}}). Vui lòng thử lại.",
       "attemptCard": "Lượt làm bài",
       "attempt": "Lần làm",
       "decisions": "Bước quyết định",
       "status": "Trạng thái",
-      "awaiting": "Chờ suy ngẫm",
+      "awaiting": "Chờ phản tư",
       "progressCard": "Tiến trình",
       "progress": {
         "experience": "Trải nghiệm kịch bản · Hoàn thành",
@@ -1773,15 +1773,15 @@
         "reflecting": "Phản tư tổng kết · Đang thực hiện"
       },
       "backToReview": "Quay lại Journey Review",
-      "barNote": "Phần suy ngẫm không chấm điểm. Sau khi nộp, giảng viên sẽ xem xét và phản hồi.",
-      "submit": "Nộp suy ngẫm",
+      "barNote": "Bài phản tư không chấm điểm. Sau khi nộp, giảng viên sẽ xem xét và phản hồi.",
+      "submit": "Nộp bài phản tư",
       "doneTitle": "Bạn đã hoàn thành trọn vẹn lần làm bài #{{n}}!",
-      "doneBody": "Toàn bộ đường đi, bản lập luận và phần suy ngẫm của bạn đã được ghi nhận.",
+      "doneBody": "Toàn bộ đường đi, bản lập luận và bài phản tư của bạn đã được ghi nhận.",
       "viewReview": "Xem lại Journey Review",
       "newAttempt": "Bắt đầu lượt làm mới",
-      "submittedTitle": "Phần suy ngẫm đã nộp",
+      "submittedTitle": "Bài phản tư đã nộp",
       "noScoreTitle": "Không xếp hạng điểm số",
-      "noScoreBody": "Mỗi lần thử nghiệm là một cơ hội khám phá. Phần suy ngẫm không chấm điểm; giảng viên phản hồi bằng nhận xét định tính."
+      "noScoreBody": "Mỗi lần thử nghiệm là một cơ hội khám phá. Bài phản tư không chấm điểm; giảng viên phản hồi bằng nhận xét định tính."
     },
     "history": {
       "allTitle": "Chọn một tình huống để xem lịch sử",
@@ -1806,8 +1806,8 @@
       "colSteps": "Số bước",
       "colStatus": "Trạng thái",
       "colActions": "Thao tác",
-      "reflectedSub": "Đã nộp suy ngẫm",
-      "awaitingReflection": "Chờ suy ngẫm",
+      "reflectedSub": "Đã nộp bài phản tư",
+      "awaitingReflection": "Chờ phản tư",
       "processing": "Đang xử lý",
       "viewJourney": "Xem lại hành trình",
       "continue": "Tiếp tục làm",
@@ -1835,7 +1835,7 @@
       "status": "Trạng thái",
       "submittedStatus": "Đã nộp bài",
       "submittedBadge": "Đã nộp",
-      "submittedNotice": "Bài nộp của bạn đã được ghi nhận và đang chờ giảng viên đánh giá. Chế độ Review Study cho phép nộp một lần duy nhất.",
+      "submittedNotice": "Bài nộp của bạn đã được ghi nhận và đang chờ giảng viên nhận xét. Chế độ Review Study cho phép nộp một lần duy nhất.",
       "submittedAt": "Thời gian nộp: {{time}}",
       "submittedAnalysisTitle": "Bài phân tích đã nộp",
       "submittedSolutionTitle": "Phương án giải pháp đã nộp",
@@ -1911,7 +1911,7 @@
     },
     "desk": {
       "title": "Bàn học",
-      "emptyTitle": "Chưa có bài học hoặc khóa học nào",
+      "emptyTitle": "Chưa có khóa học nào",
       "emptyBody": "Tham gia lớp học phần bằng mã mời để bắt đầu giải quyết các tình huống thực tế.",
       "toCourses": "Khám phá khóa học của tôi",
       "stats": {
@@ -1980,7 +1980,7 @@
         "openCourses": "Khóa học đang mở",
         "publishedCases": "Case đã xuất bản",
         "aiGenerations": "Lượt sinh case AI",
-        "growthThisMonth": "+{{count}} trong tháng {{month}}",
+        "growthThisMonth": "+{{count}} trong tháng này",
         "aiErrors": "{{count}} lần sinh lỗi",
         "noAiErrors": "Không có lỗi"
       },
@@ -2099,7 +2099,7 @@
       "dialog": {
         "lockTitle": "Khóa tài khoản {{name}}?",
         "unlockTitle": "Mở khóa tài khoản {{name}}?",
-        "lockDescription": "Người dùng sẽ không đăng nhập được cho tới khi được mở khóa. Lượt làm, bài nộp và suy ngẫm vẫn được giữ nguyên.",
+        "lockDescription": "Người dùng sẽ không đăng nhập được cho tới khi được mở khóa. Lượt làm, bài nộp và bài phản tư vẫn được giữ nguyên.",
         "unlockDescription": "Người dùng sẽ có thể đăng nhập lại và tiếp tục truy cập các học phần bình thường.",
         "lockConfirm": "Khóa tài khoản",
         "unlockConfirm": "Mở khóa",

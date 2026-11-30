@@ -137,9 +137,9 @@
     },
     "reset": {
       "title": "Set a new password",
-      "subtitle": "Passwords must be at least 6 characters.",
+      "subtitle": "Passwords must be at least 8 characters.",
       "passwordLabel": "New password",
-      "passwordPlaceholder": "At least 6 characters",
+      "passwordPlaceholder": "At least 8 characters",
       "confirmLabel": "Confirm new password",
       "confirmPlaceholder": "Re-enter your new password",
       "submit": "Save new password"
@@ -1017,7 +1017,7 @@
       "title": "Generating a draft case",
       "description": "The AI is building the situation from the materials you selected. This usually takes 5–15 seconds.",
       "stepRetrieve": "Retrieving relevant excerpts from {{count}} selected materials",
-      "stepRetrieveNone": "Retrieving relevant excerpts (no source materials selected)",
+      "stepRetrieveNone": "Retrieving relevant excerpts from the course’s valid source materials",
       "stepCompose": "Composing the situation and its decision points",
       "stepValidate": "Checking the decision tree structure (no loops, no orphan situations)",
       "running": "In progress",
@@ -1154,7 +1154,7 @@
       "materialsSummary": "{{count}} materials · {{names}}",
       "noMaterials": "None selected",
       "after": "After you generate",
-      "after1": "The AI retrieves relevant excerpts (if source materials are selected)",
+      "after1": "The AI retrieves relevant excerpts from your selected, indexed source materials (required)",
       "after2": "It composes the situation and its decision points",
       "after3": "It checks the tree structure: no loops, no orphan situations",
       "after4": "The editor opens as a Draft for you to review",
@@ -1267,7 +1267,7 @@
         "aiStudioBadge": "AI Studio",
         "aiStudio": {
           "title": "AI Case Studio",
-          "desc": "Generate branching scenarios or case analyses from syllabus."
+          "desc": "Generate a draft case from your course materials."
         },
         "materials": {
           "title": "Course Materials",
@@ -1275,19 +1275,19 @@
         },
         "cases": {
           "title": "Approve Cases",
-          "desc": "Review decision tree DAG structure and publish to students."
+          "desc": "Review decision trees, approve and publish cases to your class."
         },
         "stats": {
           "title": "Reports & Analytics",
-          "desc": "Track decision path traversal and student reasoning patterns."
+          "desc": "Track branching decisions and learner behavior."
         }
       },
       "coursesSection": {
-        "title": "Active Teaching Courses",
+        "title": "Your courses",
         "subtitle": "Overview of course status, materials and case scenarios",
         "viewAll": "View all courses",
         "noCoursesTitle": "No courses yet",
-        "noCoursesDesc": "Create your first course to upload materials and build experiential cases.",
+        "noCoursesDesc": "Create your first course to upload materials and create cases.",
         "createCourse": "Create new course"
       }
     },
@@ -1335,7 +1335,7 @@
         "status": "Status"
       },
       "actions": {
-        "review": "Assess & review",
+        "review": "Review & comment",
         "viewFeedback": "View feedback",
         "viewDetail": "Details"
       },
@@ -1835,7 +1835,7 @@
       "status": "Status",
       "submittedStatus": "Submitted",
       "submittedBadge": "Submitted",
-      "submittedNotice": "Your submission has been recorded and is awaiting lecturer review. Review Study permits exactly one submission per case.",
+      "submittedNotice": "Your submission has been recorded and is awaiting lecturer feedback. Review Study permits exactly one submission per case.",
       "submittedAt": "Submitted at: {{time}}",
       "submittedAnalysisTitle": "Submitted analysis",
       "submittedSolutionTitle": "Submitted proposed solution",
@@ -1911,7 +1911,7 @@
     },
     "desk": {
       "title": "Student Desk",
-      "emptyTitle": "No courses or lessons yet",
+      "emptyTitle": "No courses yet",
       "emptyBody": "Join a class using an invite code to start solving real-world situations.",
       "toCourses": "Explore my courses",
       "stats": {

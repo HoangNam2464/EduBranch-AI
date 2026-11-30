@@ -107,7 +107,7 @@ describe("resolveTitleKey — header titles match Figma", () => {
     ["/student", "", "Bàn học"],
     ["/student/courses", "", "Khóa học của tôi"],
     ["/student/courses", "?join=true", "Tham gia lớp học"],
-    ["/student/cases/c/attempt/a/reflect", "", "Suy ngẫm & đúc kết bài học"],
+    ["/student/cases/c/attempt/a/reflect", "", "Phản tư & đúc kết bài học"],
     ["/admin/dashboard", "", "Bảng điều khiển"],
     ["/admin/courses", "", "Khóa học toàn hệ thống"],
     ["/admin/cases", "", "Case Study toàn hệ thống"],
