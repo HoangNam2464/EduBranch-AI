@@ -52,3 +52,8 @@
 - **`Implemented` (`27` core Proposal items + post-baseline MVP additions)**: active across tiers on `develop` (`543431d`), noting open VQA/`test:visual`/live-Gemini/Wave 2/PO gates tracked in [`PO-SCOPE-DECISIONS.md`](../mvp-scope/PO-SCOPE-DECISIONS.md), [`docs/PROJECT_OVERVIEW.md`](../PROJECT_OVERVIEW.md), and [`JIRA-KEY-MAP.md`](../04_JIRA/JIRA-KEY-MAP.md).
 - **`Partial / Offline Trial`**: `2` classroom trial / offline research items (`BE-033` in-platform CSV merged PR `#80`; external student survey & statistical comparison run offline).
 - **`Structurally Scaffolded`**: 1 item (Notifications extension boundary, Phase 2; `PSD-03` open).
+
+
+## RCV-03 recovery overlay — 2026-11-30
+
+OPD-001→A/FND §1 → spec015 FR001/002 → enrollment-only course detail/list, unchanged direct PUBLISHED-case access. FR003/004 → explicit isolated target/sentinel, status/shape/content assertions, fail exits and exact-ID cleanup. FR005/006/007 → original candidate provenance and separate current API/browser evidence. Worktree code is not develop verification; no whole QA021/022/UI/time-expiry or current QA016 load Done.

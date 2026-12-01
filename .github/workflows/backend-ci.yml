@@ -8,17 +8,42 @@ on:
       - "fix/**"
     paths:
       - "backend/**"
+      - ".github/workflows/backend-ci.yml"
   pull_request:
     branches:
       - develop
       - main
     paths:
       - "backend/**"
+      - ".github/workflows/backend-ci.yml"
 
 jobs:
   build-and-test:
     name: NestJS Build & Test
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: edubranch_ci_test
+          POSTGRES_USER: edubranch_ci
+          POSTGRES_PASSWORD: ci_ephemeral_pg_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U edubranch_ci -d edubranch_ci_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+          --health-start-period 10s
+
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: edubranch_ci_test
+      POSTGRES_USER: edubranch_ci
+      POSTGRES_PASSWORD: ci_ephemeral_pg_password
 
     steps:
       - name: Checkout
@@ -43,6 +68,60 @@ jobs:
         working-directory: backend
         run: npm test -- --runInBand
 
-      - name: HTTP Security E2E Tests
+      - name: Verify PostgreSQL 16 & pgvector Readiness
         working-directory: backend
-        run: npm run test:e2e -- --runInBand
+        run: |
+          node -e '
+            const { Client } = require("pg");
+            const cfg = {
+              host: process.env.POSTGRES_HOST,
+              port: Number(process.env.POSTGRES_PORT),
+              database: process.env.POSTGRES_DB,
+              user: process.env.POSTGRES_USER,
+              password: process.env.POSTGRES_PASSWORD,
+              connectionTimeoutMillis: 3000,
+            };
+            (async () => {
+              let lastErr;
+              for (let i = 1; i <= 15; i++) {
+                const c = new Client(cfg);
+                try {
+                  await c.connect();
+                  const ver = (await c.query("SELECT version()")).rows[0].version;
+                  if (!/PostgreSQL 16\b/.test(ver)) {
+                    throw new Error("Expected PostgreSQL 16, got: " + ver);
+                  }
+                  await c.query("CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\"");
+                  await c.query("CREATE EXTENSION IF NOT EXISTS vector");
+                  const exts = (await c.query(
+                    "SELECT extname, extversion FROM pg_extension WHERE extname = ANY($1::text[]) ORDER BY extname",
+                    [["vector", "uuid-ossp"]]
+                  )).rows;
+                  if (exts.length !== 2) {
+                    throw new Error("Required PostgreSQL extensions missing: " + JSON.stringify(exts));
+                  }
+                  console.log("PostgreSQL ready:", ver);
+                  console.log("Extensions verified:", exts.map(e => `${e.extname}@${e.extversion}`).join(", "));
+                  await c.end();
+                  return;
+                } catch (err) {
+                  lastErr = err;
+                  await c.end().catch(() => {});
+                  await new Promise(r => setTimeout(r, 1000));
+                }
+              }
+              console.error("PostgreSQL 16 readiness check failed:", lastErr?.message || lastErr);
+              process.exit(1);
+            })();
+          '
+
+      - name: HTTP Security & PostgreSQL E2E Tests
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run test:e2e -- --runInBand 2>&1 | tee /tmp/backend-e2e.log
+          if grep -E "PostgreSQL not available|Live PostgreSQL unavailable|Skipping live database integration tests" /tmp/backend-e2e.log; then
+            echo "::error::One or more PostgreSQL integration E2E suites silently skipped!"
+            exit 1
+          fi

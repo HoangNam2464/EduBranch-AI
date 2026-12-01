@@ -287,7 +287,7 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    itDb("H3: student S sees course A projection without lecturer_id/invite; T sees course B (has pB) but gets 403 on course C (no PUBLISHED)", async () => {
+    itDb("H3: student S sees enrolled course A projection without lecturer_id/invite; unenrolled T gets 403 on course B (even with pB) and course C (no PUBLISHED)", async () => {
       const sCourse = await courseService.getCourseForViewer(id.cA, { id: id.stuS, role: "STUDENT" });
       expect(sCourse.id).toBe(id.cA);
       expect(sCourse.lecturer_id).toBeUndefined();
@@ -297,9 +297,9 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
         ["id", "name", "description", "course_code", "active", "is_active", "created_at", "updated_at"].sort(),
       );
 
-      const tCourseB = await courseService.getCourseForViewer(id.cB, { id: id.stuT, role: "STUDENT" });
-      expect(tCourseB.id).toBe(id.cB);
-      expect(tCourseB.lecturer_id).toBeUndefined();
+      await expect(
+        courseService.getCourseForViewer(id.cB, { id: id.stuT, role: "STUDENT" }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
 
       await expect(
         courseService.getCourseForViewer(id.cC, { id: id.stuT, role: "STUDENT" }),

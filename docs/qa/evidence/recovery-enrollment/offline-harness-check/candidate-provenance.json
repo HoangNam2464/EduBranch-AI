@@ -1,0 +1,150 @@
+{
+  "generatedAtUtc": "2026-11-30T06:38:14.152535+00:00",
+  "head": "1c7f735e5bf011b015a34836f75d98c9dafe6aa8",
+  "purpose": "Selective provenance review; not current test PASS",
+  "candidates": [
+    {
+      "task": "QA021",
+      "originalSHA": "d0ab9ffb94b5f731785b862b3af84b0151a38de5",
+      "originalAuthor": "Nguyen Duc Anh",
+      "originalAuthorEmail": "EMAIL_GITHUB_CUA_BAN",
+      "originalAuthoredAt": "2026-11-29T15:29:28+07:00",
+      "jiraAssignee": "Nam Hoàng (separate from authorship)",
+      "files": [
+        {
+          "path": ".specify/bugs/student-course-id-access/assessment.md",
+          "originalSha256": "0d9d1ea6a18aeae64271bf0e3831502d5755a4d02b5f1a71696479cd74d32da0",
+          "ported": true
+        },
+        {
+          "path": ".specify/bugs/student-course-id-access/fix.md",
+          "originalSha256": "3de27a66df822e20bea11e5f9749f7f7bae32e776984c3fd0f1119163e6b75ce",
+          "ported": true
+        },
+        {
+          "path": ".specify/bugs/student-course-id-access/test.md",
+          "originalSha256": "519e3bf548a618d9c70eb5dd55f982f6a4163b0133ea10de67a2e79e5a2b34cc",
+          "ported": true
+        },
+        {
+          "path": "docs/qa/QA-021-ENROLLMENT-STUDENT-DESK-PROFILE-REPORT.md",
+          "originalSha256": "89d2ce971fd676a36d11f67cbaf0a236bd00299f75683af47c793a1f7d8b26ac",
+          "ported": true
+        },
+        {
+          "path": "docs/qa/evidence/QA-021/http-results-post-fix.json",
+          "originalSha256": "4341e2f0234ff0d08ffc6dcfb480b8eeaf10bbe6c6c2847c41160596ae846542",
+          "ported": true,
+          "historicalBytesPreserved": true
+        },
+        {
+          "path": "docs/qa/evidence/QA-021/http-results-pre-fix.json",
+          "originalSha256": "b8321ddbe96bb20a0d73b0822b428fefeeb5cfaa5869f96490a2b069564f965e",
+          "ported": true,
+          "historicalBytesPreserved": true
+        },
+        {
+          "path": "docs/qa/evidence/QA-021/http-results.json",
+          "originalSha256": "4341e2f0234ff0d08ffc6dcfb480b8eeaf10bbe6c6c2847c41160596ae846542",
+          "ported": true,
+          "historicalBytesPreserved": true
+        },
+        {
+          "path": "docs/qa/evidence/QA-021/post-fix-checks.json",
+          "originalSha256": "013bbfd971791d40833ad7aef4d9de9dd73a4b94c61e688288ed4a5bc7e39b3a",
+          "ported": true,
+          "historicalBytesPreserved": true
+        },
+        {
+          "path": "docs/qa/evidence/QA-021/ui-results.json",
+          "originalSha256": "f744df88779c83bb5bda064a602388fdff7367d1754a4a48961746045c47d92e",
+          "ported": true,
+          "historicalBytesPreserved": true
+        },
+        {
+          "path": "scripts/qa-021/cleanup-fixtures.ps1",
+          "originalSha256": "dbf034d479d00e1182c5b0fa8b1b5ec959f7240865642523f2da7218eeb506b5",
+          "ported": true
+        },
+        {
+          "path": "scripts/qa-021/run-qa021.ps1",
+          "originalSha256": "9cd59fc067ba12f326ce6b263703535a97cb76f7ca3ba8e25a6d46a07625bd29",
+          "ported": true
+        }
+      ]
+    },
+    {
+      "task": "QA022",
+      "originalSHA": "2403aaff2ec927396d19ccad98835d991091c729",
+      "originalAuthor": "Nguyen Duc Anh",
+      "originalAuthorEmail": "EMAIL_GITHUB_CUA_BAN",
+      "originalAuthoredAt": "2026-11-29T16:01:19+07:00",
+      "jiraAssignee": "Nam Hoàng (separate from authorship)",
+      "files": [
+        {
+          "path": "docs/qa/QA-022-ADMIN-PORTAL-ROLE-ISOLATION-REPORT.md",
+          "originalSha256": "ce51371ef668128ec6299a40845d8a292e7091e202c2745f9fd138d6bf9818bf",
+          "ported": true
+        },
+        {
+          "path": "docs/qa/evidence/QA-022/http-evidence.json",
+          "originalSha256": "294746ba5f1974ccb52ce270e8d0ec76c22904e728f6b25ee290f18cdadc0876",
+          "ported": true,
+          "historicalBytesPreserved": true
+        },
+        {
+          "path": "scripts/qa-022/run-qa022.ps1",
+          "originalSha256": "b57619ab99e9994a1b3f6c5ee8ca981103e70f94a87f7c2abe6ee3f9f0531efd",
+          "ported": true
+        }
+      ]
+    },
+    {
+      "task": "QA016",
+      "originalSHA": "13a99f98569588675323f73d3b91fc1e1123c5b5",
+      "originalAuthor": "Nguyen Duc Anh",
+      "originalAuthorEmail": "EMAIL_GITHUB_CUA_BAN",
+      "originalAuthoredAt": "2026-11-28T03:16:44+07:00",
+      "jiraAssignee": "Nam Hoàng (separate from authorship)",
+      "files": [
+        {
+          "path": "docs/qa/QA-016-LOAD-TEST-REPORT.md",
+          "originalSha256": "2363c7c72d17493c1f5c3b812dba0f4ad1d966a1d3898538c812167419de8991",
+          "ported": true
+        },
+        {
+          "path": "docs/qa/evidence/QA-016/container-resource-summary.json",
+          "originalSha256": "becfe07e76e92ddfee29c622a7a01cab80e79ddde81156acfa4352b9f0d9ffc1",
+          "ported": true,
+          "historicalBytesPreserved": true
+        },
+        {
+          "path": "docs/qa/evidence/QA-016/load-results.json",
+          "originalSha256": "4adbcd94db008f259fdcc2c89bf471552c0df3e274404ae85e3614ef8d42387e",
+          "ported": true,
+          "historicalBytesPreserved": true
+        },
+        {
+          "path": "scripts/qa-016/cleanup-load-users.sql",
+          "originalSha256": "e46a95a149fc2ad332693737821bb0b1f924e84b80865211764076008fd496aa",
+          "ported": true
+        },
+        {
+          "path": "scripts/qa-016/load-test.mjs",
+          "originalSha256": "402a9ff3674348633086b3f56d2b45a8e8f2178ca5abc64c02781a6f3467d806",
+          "ported": true
+        },
+        {
+          "path": "scripts/qa-016/seed-load-users.sql",
+          "originalSha256": "90d0fdfc5aaa2830287abbc18c7ad5a4618bbe8863ab7c0533c61b781409c133",
+          "ported": true
+        },
+        {
+          "path": "scripts/qa-016/summarize-results.mjs",
+          "originalSha256": "20090ba947f2b001f64b9574abc32af6ce0fb8a762b4e294be222e193714d754",
+          "ported": true
+        }
+      ]
+    }
+  ]
+}

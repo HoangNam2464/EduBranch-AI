@@ -1,0 +1,37 @@
+{
+  "generatedAtUtc": "2026-11-30T06:44:56.485566+00:00",
+  "correction": "Preserve JSON empty arrays in QA022 empty-page assertions; reject missing/null/wrong/nonempty shapes",
+  "reviewSource": "Root independent live run observed users[] false failure; failed live artifact remains immutable",
+  "tests": [
+    {
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "scripts/qa-022/run-qa022.ps1",
+        "-SelfTest"
+      ],
+      "exit": 0,
+      "expectedExit": 0,
+      "output": "{\n  \"emptyPageRegression\": {\n    \"databaseMutations\": 0,\n    \"networkRequests\": 0,\n    \"missingNullWrongNonemptyRejected\": 8,\n    \"parsedEmptyArraysAccepted\": 2\n  },\n  \"negativeCases\": 4,\n  \"guardMutations\": 0,\n  \"liveApi\": \"NOT VERIFIED\",\n  \"mode\": \"offline-self-test\",\n  \"positiveAssertions\": true,\n  \"deliberateStatusShapeContentFailuresDetected\": true\n}\n",
+      "error": ""
+    },
+    {
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "scripts/qa-022/run-qa022.ps1",
+        "-SelfTest",
+        "-DeliberateFailure"
+      ],
+      "exit": 1,
+      "expectedExit": 1,
+      "output": "",
+      "error": "Write-Error: D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\scripts\\qa-022\\run-qa022.ps1:32\nLine |\n  32 |  â€¦  10;exit 0}catch{Write-Error 'QA022 offline self-test failed';exit 1} â€¦\n     |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n     | QA022 offline self-test failed\n"
+    }
+  ],
+  "qa022Sha256": "577dc156a4bd9dc2aac322086c2581ce5a9583c0232ca9c3b0a7ec0d91c87245",
+  "networkRequests": 0,
+  "databaseMutations": 0
+}

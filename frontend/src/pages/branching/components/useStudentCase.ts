@@ -51,12 +51,17 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): [LoadState<
 /** Published case (student projection) and the course it belongs to. */
 export interface StudentCaseContext {
   caseData: Case;
-  course: Course;
+  course?: Course;
 }
 
 export async function loadStudentCase(caseId: string): Promise<StudentCaseContext> {
   const caseData = await caseService.getCaseById(caseId);
-  const course = await courseService.getCourseById(caseData.courseId);
+  let course: Course | undefined;
+  try {
+    course = await courseService.getCourseById(caseData.courseId);
+  } catch (error) {
+    if (errorCode(error) !== 403) throw error;
+  }
   return { caseData, course };
 }
 

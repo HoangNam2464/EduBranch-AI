@@ -1,0 +1,8 @@
+{
+  "status": "NOT_VERIFIED",
+  "tested": false,
+  "frontend": "http://localhost:5173",
+  "attemptedBrowsers": ["Chrome headless", "Microsoft Edge headed"],
+  "reason": "Chrome headless crashed with 'GPU process isn't usable'. Edge started but its page target timed out at Page.enable. No UI interaction or screenshot was produced.",
+  "screenshots": []
+}

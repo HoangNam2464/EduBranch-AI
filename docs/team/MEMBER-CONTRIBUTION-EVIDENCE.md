@@ -37,3 +37,8 @@
 ## 3. Historical Snapshot Archive (Preserved from `2026-11-22`)
 
 > On `2026-11-22`, PRs `#68`, `#69`, `#70`, `#72`, `#73`, `#75` (`Myth28-De`) were merged via PO-ordered admin-merge (`bc6bf3a`, keeping Hướng's commits); PR `#59` and `#74` were later closed without merge and replaced by `#76–#98`. Git history and original commit authorships remain untouched.
+
+
+## RCV-03 recovery overlay — 2026-11-30
+
+Candidate d0ab9ff (QA021/course fix,2026-11-29), 2403aaf (QA022,2026-11-29), 13a99f9 (QA016,2026-11-28) are authored Nguyen Duc Anh with original placeholder email preserved. Jira QA016/021/022 assignee Nam Hoàng is separate. Codex recovery adds harness fixes/assertions/selective-port review; Antigravity partial product implementation is reviewed separately. No rewritten authorship or fabricated member browser/load execution.

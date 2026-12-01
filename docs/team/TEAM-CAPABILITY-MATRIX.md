@@ -86,3 +86,8 @@ Each playbook lists scope, task groups, tools, domain knowledge, workflow, files
 | **AI/RAG `BE-009` (`DEC-03`), Live Gemini (`DEC-04`), `QA-020` CI `itDb` & L10n (`QA-024`)** | `Nam Hoàng` | `Nam Hoàng` / `Claude` (`PR #100`, `#102`, `#105`) | **`Nam Hoàng`** / `Claude` | Cross-check `Đức Anh Nguyễn` |
 | **Phase 3 UAT & Final Release Docs** (`QA-017`, `QA-019`, `QA-024`) | `Ngoc Duc` (`To Do`) | No GitHub activity observed | Retain **`Ngoc Duc`** pending evidence check; PO decides reassignment only if unavailable at Phase 3 | `Nam Hoàng` |
 | **GitHub Ruleset Code Owner Bottleneck** | `@HoangNam2464` (sole) | `#100/#101/#99` admin-merged; `#102–#105` blocked on self-PR | PO evaluates adding second reviewer in `CODEOWNERS` or issuing per-PR `admin-merge` | PO Decision `OPS-DEC-01` |
+
+
+## RCV-03 recovery overlay — 2026-11-30
+
+Nguyen Duc Anh contributions13a99f9/d0ab9ff/2403aaf are preserved; Nam Hoàng Jira assignment is not authorship. RCV-03 does not infer capability or task Done from historical counts. Codex fallback owns harness/docs changes; independent current API/browser verification is separate.

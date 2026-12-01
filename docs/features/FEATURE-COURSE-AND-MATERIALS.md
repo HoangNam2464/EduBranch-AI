@@ -74,7 +74,7 @@ Enables university lecturers to organize their teaching domains by establishing 
 
 ## 9. Permissions
 - Role `LECTURER`: Full CRUD on courses and materials owned by the lecturer.
-- Role `STUDENT`: Read-only access to published cases within enrolled courses (no direct access to raw teaching materials).
+- Role `STUDENT`: Course details and course case lists require enrollment; student lists include joined courses and PUBLISHED cases only. A direct link to a PUBLISHED case remains accessible without enrollment (OPD-001 → A; FND §1). No direct access to raw teaching materials.
 
 ---
 

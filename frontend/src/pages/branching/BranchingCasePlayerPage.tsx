@@ -144,7 +144,7 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
   const [dialogOpen, setDialogOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const courseLabel = course.courseCode ? `${course.name} (${course.courseCode})` : course.name;
+  const courseLabel = course?.courseCode ? `${(course?.name ?? "—")} (${course?.courseCode})` : (course?.name ?? "—");
 
   async function start() {
     setStarting(true);
@@ -169,7 +169,7 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
           <h2 className="text-[16px] leading-6 font-normal text-ink">{caseData.title}</h2>
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill tone="success">{t("g5.player.open")}</StatusPill>
-            {course.courseCode && <StatusPill tone="info">{course.courseCode}</StatusPill>}
+            {course?.courseCode && <StatusPill tone="info">{course?.courseCode}</StatusPill>}
           </div>
           <InfoPanel
             tone="selected"
@@ -621,7 +621,7 @@ function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: Att
           <ListRow
             tile={<GitBranch aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.5} />}
             title={caseData.title}
-            subtitle={[course.name, course.courseCode].filter(Boolean).join(" · ")}
+            subtitle={[(course?.name ?? "—"), course?.courseCode].filter(Boolean).join(" · ")}
           />
           <div className="flex flex-wrap items-center gap-2">
             <LearningModeBadge mode="branching">{t("g5.common.modeBranching")}</LearningModeBadge>
