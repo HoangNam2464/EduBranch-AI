@@ -1,0 +1,404 @@
+﻿{
+    "task":  "QA-022 Test Suite for Admin Portal \u0026 Role Isolation",
+    "generatedAtUtc":  "2026-11-29T08:37:41.4466290+00:00",
+    "environment":  {
+                        "stack":  "Docker Compose local",
+                        "api":  "http://localhost:8080/api/v1",
+                        "frontend":  "http://localhost:5173"
+                    },
+    "qaUserEmail":  "qa022.1795941459@edubranch.test",
+    "qaUserId":  "564db5a6-77e9-42c5-b0ce-42d3a3842a66",
+    "privacyChecks":  {
+                          "userListHasReasoningText":  false,
+                          "userListHasReflection":  false,
+                          "caseListHasNodeContent":  false,
+                          "caseListHasOnlyNodeCountIndicator":  true
+                      },
+    "requests":  [
+                     {
+                         "name":  "login:admin.demo@edubranch.test",
+                         "method":  "POST",
+                         "path":  "/api/v1/auth/login",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"accessToken\":\"[REDACTED]\",\"tokenType\":\"Bearer\",\"expiresIn\":28800,\"user\":{\"id\":\"10000000-0000-4000-8000-000000000003\",\"email\":\"admin.demo@edubranch.test\",\"fullName\":\"Quản trị viên mẫu\",\"role\":\"ADMIN\"}}}"
+                     },
+                     {
+                         "name":  "login:lecturer.demo@edubranch.test",
+                         "method":  "POST",
+                         "path":  "/api/v1/auth/login",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"accessToken\":\"[REDACTED]\",\"tokenType\":\"Bearer\",\"expiresIn\":28800,\"user\":{\"id\":\"10000000-0000-4000-8000-000000000001\",\"email\":\"lecturer.demo@edubranch.test\",\"fullName\":\"Nguyễn Minh Anh\",\"role\":\"LECTURER\"}}}"
+                     },
+                     {
+                         "name":  "login:student.demo@edubranch.test",
+                         "method":  "POST",
+                         "path":  "/api/v1/auth/login",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"accessToken\":\"[REDACTED]\",\"tokenType\":\"Bearer\",\"expiresIn\":28800,\"user\":{\"id\":\"10000000-0000-4000-8000-000000000002\",\"email\":\"student.demo@edubranch.test\",\"fullName\":\"Trần Gia Bảo\",\"role\":\"STUDENT\"}}}"
+                     },
+                     {
+                         "name":  "rbac:LECTURER:overview",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/overview",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:LECTURER:users-list",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/users?page=1\u0026size=5",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:LECTURER:user-status",
+                         "method":  "PATCH",
+                         "path":  "/api/v1/admin/users/10000000-0000-4000-8000-000000000001/status",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:LECTURER:user-role",
+                         "method":  "PATCH",
+                         "path":  "/api/v1/admin/users/10000000-0000-4000-8000-000000000001/role",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:LECTURER:courses",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/courses?page=1\u0026size=5",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:LECTURER:cases",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/cases?page=1\u0026size=5",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:LECTURER:ai-service",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/ai-service",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:LECTURER:logs",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/logs?page=1\u0026size=5",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:LECTURER:settings-get",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/settings",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:LECTURER:settings-put",
+                         "method":  "PUT",
+                         "path":  "/api/v1/admin/settings",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:STUDENT:overview",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/overview",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:STUDENT:users-list",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/users?page=1\u0026size=5",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:STUDENT:user-status",
+                         "method":  "PATCH",
+                         "path":  "/api/v1/admin/users/10000000-0000-4000-8000-000000000001/status",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:STUDENT:user-role",
+                         "method":  "PATCH",
+                         "path":  "/api/v1/admin/users/10000000-0000-4000-8000-000000000001/role",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:STUDENT:courses",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/courses?page=1\u0026size=5",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:STUDENT:cases",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/cases?page=1\u0026size=5",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:STUDENT:ai-service",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/ai-service",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:STUDENT:logs",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/logs?page=1\u0026size=5",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:STUDENT:settings-get",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/settings",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "rbac:STUDENT:settings-put",
+                         "method":  "PUT",
+                         "path":  "/api/v1/admin/settings",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "admin-users-page-filter",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/users?role=STUDENT\u0026status=ACTIVE\u0026page=1\u0026size=5",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"users\":[{\"id\":\"10000000-0000-4000-8000-000000000002\",\"name\":\"Trần Gia Bảo\",\"email\":\"student.demo@edubranch.test\",\"role\":\"STUDENT\",\"status\":\"ACTIVE\",\"createdAt\":\"2026-11-25T18:29:39.274Z\",\"coursesInfo\":\"1\",\"attemptCount\":2},{\"id\":\"ddbd4299-2951-4713-a321-7a10b4a2f3e3\",\"name\":\"nguyễn đức anh\",\"email\":\"nguyenducanh26@dtu.edu.vn\",\"role\":\"STUDENT\",\"status\":\"ACTIVE\",\"createdAt\":\"2026-11-25T18:23:45.823Z\",\"coursesInfo\":\"0\",\"attemptCount\":0}],\"metrics\":{\"totalUsers\":5,\"lecturers\":2,\"students\":2,\"lockedUsers\":0},\"total\":2,\"page\":1,\"size\":5}}"
+                     },
+                     {
+                         "name":  "admin-users-empty-page",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/users?page=999999\u0026size=5",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"users\":[],\"metrics\":{\"totalUsers\":5,\"lecturers\":2,\"students\":2,\"lockedUsers\":0},\"total\":5,\"page\":999999,\"size\":5}}"
+                     },
+                     {
+                         "name":  "admin-users-invalid-filter",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/users?role=ROOT",
+                         "status":  400,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "admin-courses-page-filter",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/courses?status=ACTIVE\u0026page=1\u0026size=5",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"courses\":[{\"id\":\"20000000-0000-4000-8000-000000000001\",\"name\":\"Quản trị kinh doanh số\",\"courseCode\":\"BUS-DIGI-101\",\"lecturerName\":\"Nguyễn Minh Anh\",\"status\":\"ACTIVE\",\"materialsCount\":0,\"materialsReady\":0,\"errorCount\":0,\"casesCount\":3,\"attemptsCount\":2,\"description\":\"Học phần mẫu để thử Case, Branching Study và Review Study.\",\"createdAt\":\"2026-11-25T18:29:39.274Z\"}],\"total\":1,\"page\":1,\"size\":5}}"
+                     },
+                     {
+                         "name":  "admin-cases-page-filter",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/cases?status=PUBLISHED\u0026page=1\u0026size=5",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"cases\":[{\"id\":\"30000000-0000-4000-8000-000000000001\",\"title\":\"Ứng phó sự cố rò rỉ dữ liệu khách hàng\",\"courseId\":\"20000000-0000-4000-8000-000000000001\",\"courseName\":\"Quản trị kinh doanh số\",\"courseCode\":\"BUS-DIGI-101\",\"learningMode\":\"BRANCHING_STUDY\",\"status\":\"PUBLISHED\",\"nodesCount\":7,\"updatedAt\":\"2026-11-25T18:29:39.274Z\"},{\"id\":\"30000000-0000-4000-8000-000000000002\",\"title\":\"Mở rộng chuỗi cà phê địa phương\",\"courseId\":\"20000000-0000-4000-8000-000000000001\",\"courseName\":\"Quản trị kinh doanh số\",\"courseCode\":\"BUS-DIGI-101\",\"learningMode\":\"REVIEW_STUDY\",\"status\":\"PUBLISHED\",\"nodesCount\":0,\"updatedAt\":\"2026-11-25T18:29:39.274Z\"}],\"analytics\":{\"totalCases\":3,\"byStatus\":{\"draft\":1,\"reviewed\":0,\"approved\":0,\"published\":2},\"byMode\":{\"branching\":1,\"review\":2},\"recentUpdates\":[{\"id\":\"30000000-0000-4000-8000-000000000001\",\"title\":\"Ứng phó sự cố rò rỉ dữ liệu khách hàng\",\"updatedAt\":\"2026-11-25T18:29:39.274Z\",\"learningMode\":\"BRANCHING_STUDY\"},{\"id\":\"30000000-0000-4000-8000-000000000002\",\"title\":\"Mở rộng chuỗi cà phê địa phương\",\"updatedAt\":\"2026-11-25T18:29:39.274Z\",\"learningMode\":\"REVIEW_STUDY\"},{\"id\":\"30000000-0000-4000-8000-000000000003\",\"title\":\"Dự thảo: Chuyển đổi nhà cung cấp logistics\",\"updatedAt\":\"2026-11-25T18:29:39.274Z\",\"learningMode\":\"REVIEW_STUDY\"}]},\"total\":2,\"page\":1,\"size\":5}}"
+                     },
+                     {
+                         "name":  "admin-logs-page-filter",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/logs?timeRange=7d\u0026order=newest\u0026page=1\u0026size=5",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"logs\":[{\"id\":\"1498eb8e-7d2b-4cf4-a1d3-bea4975c7498\",\"code\":\"EV-1498EB8E\",\"actorName\":\"Trần Gia Bảo\",\"actorEmail\":\"student.demo@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:40.376Z\",\"eventTitle\":\"LOGIN_SUCCEEDED\",\"eventMeta\":\"\",\"status\":\"SUCCESS\"},{\"id\":\"0274960c-5fdf-44b2-8af4-8ef5d6f4f8e7\",\"code\":\"EV-0274960C\",\"actorName\":\"Nguyễn Minh Anh\",\"actorEmail\":\"lecturer.demo@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:40.188Z\",\"eventTitle\":\"LOGIN_SUCCEEDED\",\"eventMeta\":\"\",\"status\":\"SUCCESS\"},{\"id\":\"7c9db2dc-d18f-4be6-a3ce-be66446e0e67\",\"code\":\"EV-7C9DB2DC\",\"actorName\":\"Quản trị viên mẫu\",\"actorEmail\":\"admin.demo@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:39.978Z\",\"eventTitle\":\"LOGIN_SUCCEEDED\",\"eventMeta\":\"\",\"status\":\"SUCCESS\"},{\"id\":\"2b3dc059-163a-4d8b-9f38-b91e152e05ba\",\"code\":\"EV-2B3DC059\",\"actorName\":\"Quản trị viên mẫu\",\"actorEmail\":\"admin.demo@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:29.346Z\",\"eventTitle\":\"LOGIN_SUCCEEDED\",\"eventMeta\":\"\",\"status\":\"SUCCESS\"},{\"id\":\"ab5cd2e5-f78b-46c0-b37e-1fbef5ad789f\",\"code\":\"EV-AB5CD2E5\",\"actorName\":\"Trần Gia Bảo\",\"actorEmail\":\"student.demo@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:21.939Z\",\"eventTitle\":\"LOGIN_SUCCEEDED\",\"eventMeta\":\"\",\"status\":\"SUCCESS\"}],\"metrics\":{\"eventsToday\":14,\"loginCount\":14,\"aiGenerationsCount\":0,\"errorsCount\":0},\"total\":176,\"page\":1,\"size\":5}}"
+                     },
+                     {
+                         "name":  "admin-logs-empty-page",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/logs?page=999999\u0026size=5",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"logs\":[],\"metrics\":{\"eventsToday\":14,\"loginCount\":14,\"aiGenerationsCount\":0,\"errorsCount\":0},\"total\":176,\"page\":999999,\"size\":5}}"
+                     },
+                     {
+                         "name":  "qa-user-register",
+                         "method":  "POST",
+                         "path":  "/api/v1/auth/register",
+                         "status":  201,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"accessToken\":\"[REDACTED]\",\"tokenType\":\"Bearer\",\"expiresIn\":28800,\"user\":{\"id\":\"564db5a6-77e9-42c5-b0ce-42d3a3842a66\",\"email\":\"qa022.1795941459@edubranch.test\",\"fullName\":\"QA-022 Temporary User\",\"role\":\"STUDENT\"}}}"
+                     },
+                     {
+                         "name":  "qa-user-lock",
+                         "method":  "PATCH",
+                         "path":  "/api/v1/admin/users/564db5a6-77e9-42c5-b0ce-42d3a3842a66/status",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"id\":\"564db5a6-77e9-42c5-b0ce-42d3a3842a66\",\"status\":\"LOCKED\"}}"
+                     },
+                     {
+                         "name":  "qa-user-login-while-locked",
+                         "method":  "POST",
+                         "path":  "/api/v1/auth/login",
+                         "status":  401,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "qa-user-unlock",
+                         "method":  "PATCH",
+                         "path":  "/api/v1/admin/users/564db5a6-77e9-42c5-b0ce-42d3a3842a66/status",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"id\":\"564db5a6-77e9-42c5-b0ce-42d3a3842a66\",\"status\":\"ACTIVE\"}}"
+                     },
+                     {
+                         "name":  "login:qa022.1795941459@edubranch.test",
+                         "method":  "POST",
+                         "path":  "/api/v1/auth/login",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"accessToken\":\"[REDACTED]\",\"tokenType\":\"Bearer\",\"expiresIn\":28800,\"user\":{\"id\":\"564db5a6-77e9-42c5-b0ce-42d3a3842a66\",\"email\":\"qa022.1795941459@edubranch.test\",\"fullName\":\"QA-022 Temporary User\",\"role\":\"STUDENT\"}}}"
+                     },
+                     {
+                         "name":  "qa-user-role-to-lecturer",
+                         "method":  "PATCH",
+                         "path":  "/api/v1/admin/users/564db5a6-77e9-42c5-b0ce-42d3a3842a66/role",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"id\":\"564db5a6-77e9-42c5-b0ce-42d3a3842a66\",\"role\":\"LECTURER\"}}"
+                     },
+                     {
+                         "name":  "qa-token-role-isolation-after-change",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/overview",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "login:qa022.1795941459@edubranch.test",
+                         "method":  "POST",
+                         "path":  "/api/v1/auth/login",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"accessToken\":\"[REDACTED]\",\"tokenType\":\"Bearer\",\"expiresIn\":28800,\"user\":{\"id\":\"564db5a6-77e9-42c5-b0ce-42d3a3842a66\",\"email\":\"qa022.1795941459@edubranch.test\",\"fullName\":\"QA-022 Temporary User\",\"role\":\"LECTURER\"}}}"
+                     },
+                     {
+                         "name":  "qa-user-role-restore-student",
+                         "method":  "PATCH",
+                         "path":  "/api/v1/admin/users/564db5a6-77e9-42c5-b0ce-42d3a3842a66/role",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"id\":\"564db5a6-77e9-42c5-b0ce-42d3a3842a66\",\"role\":\"STUDENT\"}}"
+                     },
+                     {
+                         "name":  "qa-user-audit-events",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/logs?search=qa022.1795941459@edubranch.test\u0026timeRange=all\u0026page=1\u0026size=20",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"logs\":[{\"id\":\"04305de3-7704-48d1-a4de-b1781914195f\",\"code\":\"EV-04305DE3\",\"actorName\":\"QA-022 Temporary User\",\"actorEmail\":\"qa022.1795941459@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:41.354Z\",\"eventTitle\":\"LOGIN_SUCCEEDED\",\"eventMeta\":\"\",\"status\":\"SUCCESS\"},{\"id\":\"1d380cbc-de93-4c70-b677-577b0ba77e2c\",\"code\":\"EV-1D380CBC\",\"actorName\":\"QA-022 Temporary User\",\"actorEmail\":\"qa022.1795941459@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:41.151Z\",\"eventTitle\":\"LOGIN_SUCCEEDED\",\"eventMeta\":\"\",\"status\":\"SUCCESS\"},{\"id\":\"7e365116-7f7c-4bfb-bcf7-51d8dfbec1d1\",\"code\":\"EV-7E365116\",\"actorName\":\"QA-022 Temporary User\",\"actorEmail\":\"qa022.1795941459@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:40.959Z\",\"eventTitle\":\"LOGIN_FAILED\",\"eventMeta\":\"ACCOUNT_LOCKED\",\"status\":\"WARNING\"}],\"metrics\":{\"eventsToday\":21,\"loginCount\":16,\"aiGenerationsCount\":0,\"errorsCount\":0},\"total\":3,\"page\":1,\"size\":20}}"
+                     },
+                     {
+                         "name":  "admin-direct-attempt-detail",
+                         "method":  "GET",
+                         "path":  "/api/v1/branching-attempts/60000000-0000-4000-8000-000000000001",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "admin-direct-attempt-reasonings",
+                         "method":  "GET",
+                         "path":  "/api/v1/branching-attempts/60000000-0000-4000-8000-000000000001/reasonings",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "admin-direct-reasoning-id",
+                         "method":  "GET",
+                         "path":  "/api/v1/reasoning/60000000-0000-4000-8000-000000000001",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "admin-direct-journey-review",
+                         "method":  "GET",
+                         "path":  "/api/v1/cases/30000000-0000-4000-8000-000000000001/branching-attempts/60000000-0000-4000-8000-000000000001/review",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "qa-user-final-unlock",
+                         "method":  "PATCH",
+                         "path":  "/api/v1/admin/users/564db5a6-77e9-42c5-b0ce-42d3a3842a66/status",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"id\":\"564db5a6-77e9-42c5-b0ce-42d3a3842a66\",\"status\":\"ACTIVE\"}}"
+                     },
+                     {
+                         "name":  "qa-user-final-student-role",
+                         "method":  "PATCH",
+                         "path":  "/api/v1/admin/users/564db5a6-77e9-42c5-b0ce-42d3a3842a66/role",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"id\":\"564db5a6-77e9-42c5-b0ce-42d3a3842a66\",\"role\":\"STUDENT\"}}"
+                     },
+                     {
+                         "name":  "admin-lock-role-audit-events",
+                         "method":  "GET",
+                         "path":  "/api/v1/admin/logs?eventType=USER_LOCKED,USER_UNLOCKED,USER_ROLE_CHANGED\u0026timeRange=today\u0026page=1\u0026size=100",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":{\"logs\":[{\"id\":\"58174cfb-df96-4a16-a0e6-cf5421948a0c\",\"code\":\"EV-58174CFB\",\"actorName\":\"Quản trị viên mẫu\",\"actorEmail\":\"admin.demo@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:41.369Z\",\"eventTitle\":\"USER_ROLE_CHANGED\",\"eventMeta\":\"LECTURER → STUDENT · QA-022 Temporary User\",\"status\":\"SUCCESS\"},{\"id\":\"fc20049a-6851-44ae-bf2a-d6930674cf9c\",\"code\":\"EV-FC20049A\",\"actorName\":\"Quản trị viên mẫu\",\"actorEmail\":\"admin.demo@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:41.169Z\",\"eventTitle\":\"USER_ROLE_CHANGED\",\"eventMeta\":\"STUDENT → LECTURER · QA-022 Temporary User\",\"status\":\"SUCCESS\"},{\"id\":\"1a750c8c-14a6-417a-bd6e-6231764b9208\",\"code\":\"EV-1A750C8C\",\"actorName\":\"Quản trị viên mẫu\",\"actorEmail\":\"admin.demo@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:40.967Z\",\"eventTitle\":\"USER_UNLOCKED\",\"eventMeta\":\"QA-022 Temporary User\",\"status\":\"SUCCESS\"},{\"id\":\"bff7db2a-ffe2-404c-86dd-c8a3bafcf7d1\",\"code\":\"EV-BFF7DB2A\",\"actorName\":\"Quản trị viên mẫu\",\"actorEmail\":\"admin.demo@edubranch.test\",\"timestamp\":\"2026-11-29T08:37:40.774Z\",\"eventTitle\":\"USER_LOCKED\",\"eventMeta\":\"QA-022 Temporary User\",\"status\":\"SUCCESS\"}],\"metrics\":{\"eventsToday\":23,\"loginCount\":18,\"aiGenerationsCount\":0,\"errorsCount\":0},\"total\":4,\"page\":1,\"size\":100}}"
+                     },
+                     {
+                         "name":  "shared-rubrics-admin",
+                         "method":  "GET",
+                         "path":  "/api/v1/evaluation/rubrics?page=1\u0026size=5",
+                         "status":  400,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "shared-rubrics-lecturer",
+                         "method":  "GET",
+                         "path":  "/api/v1/evaluation/rubrics?page=1\u0026size=5",
+                         "status":  400,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "shared-rubrics-student",
+                         "method":  "GET",
+                         "path":  "/api/v1/evaluation/rubrics?page=1\u0026size=5",
+                         "status":  403,
+                         "body":  ""
+                     },
+                     {
+                         "name":  "shared-rubrics-valid-query-admin",
+                         "method":  "GET",
+                         "path":  "/api/v1/evaluation/rubrics",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":[]}"
+                     },
+                     {
+                         "name":  "shared-rubrics-valid-query-lecturer",
+                         "method":  "GET",
+                         "path":  "/api/v1/evaluation/rubrics",
+                         "status":  200,
+                         "body":  "{\"status\":\"SUCCESS\",\"data\":[]}"
+                     },
+                     {
+                         "name":  "shared-rubrics-valid-query-student",
+                         "method":  "GET",
+                         "path":  "/api/v1/evaluation/rubrics",
+                         "status":  403,
+                         "body":  ""
+                     }
+                 ],
+    "auditCheck":  {
+                       "expected":  [
+                                        "USER_LOCKED",
+                                        "USER_UNLOCKED",
+                                        "USER_ROLE_CHANGED"
+                                    ],
+                       "matchedTargetEvents":  [
+                                                   "USER_ROLE_CHANGED",
+                                                   "USER_ROLE_CHANGED",
+                                                   "USER_UNLOCKED",
+                                                   "USER_LOCKED"
+                                               ],
+                       "allPresent":  true
+                   }
+}

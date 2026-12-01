@@ -1,0 +1,333 @@
+{
+  "feature": "RCV-03",
+  "baseline": "1c7f735e5bf011b015a34836f75d98c9dafe6aa8",
+  "branch": "fix/student-course-access-backend",
+  "verifier": "Codex main; product/harness implementers AGY partial + fallback writer; main inspected sources, requested corrections and reran actual commands",
+  "source_fingerprint_sha256": "cf191d36f9b862575119071624ed589a1b4789a1febe16873fbdd8d643071ab0",
+  "source_files_sha256": {
+    "backend/src/modules/course/course.service.ts": "2d5ed60defa48fbe0f19f2e92d7b86ebd362512d746fade71162730191da432b",
+    "backend/src/modules/course/course.service.spec.ts": "135e8248f3c2fdceebab7312c5802e278bfde3da7302a2cafc49529c1e6cc1cc",
+    "backend/test/case-access.integration.e2e-spec.ts": "94ea97f396ef8764c62ec5161f4f3f14927a696ed7ad170b83a3707a03c7ba87",
+    "backend/test/course-enrollment-access-http.integration.e2e-spec.ts": "bb3a52aab3a8927db6bddf7b8bfe714ad226fe9f752bf94b605d530b9ea513b9",
+    "scripts/qa-021/run-qa021.ps1": "5aadf59d3696c071274d708169488dead1ab7737b1c413cfcf11d412de443ae8",
+    "scripts/qa-021/cleanup-fixtures.ps1": "8106856cbf7fb09ff7efefd80a5df5fa878481ca3d50659031322abc236a8574",
+    "scripts/qa-022/run-qa022.ps1": "b1af741822f4c93e1f1386109d086491980a991e5d3974f06df3590c849fd5e4",
+    "scripts/qa-016/load-test.mjs": "945e02b0814999b48091c668e7241fc0303b30985a477267427892be7aebf0bf",
+    "scripts/qa-016/seed-load-users.sql": "2bb1481f8a9857bf2b31a67fc5348496b44f11563e05e192a1e6f9740d781e82",
+    "scripts/qa-016/cleanup-load-users.sql": "b1668dc266197aa2eb8ea8c9e1e988562ab1f0b5bdd9e854493ccfbe9a73b77d",
+    "scripts/qa-016/summarize-results.mjs": "bd201f88164894d81956927d187a5287886b8d1c1c568f185caa50d611a3f764",
+    "frontend/tests/e2e/enrollment-role-isolation.spec.ts": "95f7efaf0427f72d46fc242191dc4f9fa9a369d6b0c5f830d192cba8e6266590"
+  },
+  "backend": {
+    "build": {
+      "exit": 0,
+      "command": "npm run build",
+      "note": "independent standalone rerun exit captured separately; no product changes since full unit/e2e"
+    },
+    "unit": {
+      "exit": 0,
+      "passed": 431,
+      "failed": 0,
+      "pending": 0,
+      "suites": 41
+    },
+    "selected_e2e": {
+      "exit": 0,
+      "passed": 171,
+      "failed": 0,
+      "pending": 0,
+      "suites": [
+        {
+          "file": "learning-flow-http.integration.e2e-spec.ts",
+          "tests": 18,
+          "status": "passed"
+        },
+        {
+          "file": "security-regression.spec.ts",
+          "tests": 44,
+          "status": "passed"
+        },
+        {
+          "file": "case-lifecycle-http.integration.e2e-spec.ts",
+          "tests": 36,
+          "status": "passed"
+        },
+        {
+          "file": "auth-matrix.spec.ts",
+          "tests": 26,
+          "status": "passed"
+        },
+        {
+          "file": "case-access.integration.e2e-spec.ts",
+          "tests": 11,
+          "status": "passed"
+        },
+        {
+          "file": "course-enrollment-access-http.integration.e2e-spec.ts",
+          "tests": 7,
+          "status": "passed"
+        },
+        {
+          "file": "statistics-aggregation.integration.e2e-spec.ts",
+          "tests": 3,
+          "status": "passed"
+        },
+        {
+          "file": "attempt-publish-lock.integration.e2e-spec.ts",
+          "tests": 5,
+          "status": "passed"
+        },
+        {
+          "file": "case-access-http.e2e-spec.ts",
+          "tests": 21,
+          "status": "passed"
+        }
+      ],
+      "note": "Mix of actual PG/HTTP and mocked authorization suites; totals do not mean every test uses PG. New course-enrollment HTTP suite has7 actual DB-backed route tests."
+    },
+    "missing_pg_negative": {
+      "actual_exit": 1,
+      "expected_exit": 1,
+      "failed_tests": 7,
+      "reason": "ECONNREFUSED at127.0.0.1:1; no warn-return PASS; no mutation"
+    },
+    "fixed_test_db_preflight": {
+      "names": [
+        "edubranch_case_access_it",
+        "edubranch_case_lifecycle_it",
+        "edubranch_learning_flow_it",
+        "edubranch_statistics_it",
+        "edubranch_publish_lock_it"
+      ],
+      "all_absent_before_run": true,
+      "pg_ready": true
+    }
+  },
+  "frontend_and_locale_commands": [
+    {
+      "name": "rcv03-fe-lint",
+      "exit": 0,
+      "tail": [
+        "src/pages/branching/BranchingCasePlayerPage.tsx:22:18: warning eslint(no-unused-vars): Identifier 'Dialog' is imported but never used. help: Consider removing this import.",
+        "src/pages/branching/BranchingCasePlayerPage.tsx:59:19: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.",
+        "src/pages/branching/BranchingCasePlayerPage.tsx:415:5: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.",
+        "src/pages/branching/BranchingReviewPage.tsx:240:5: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system."
+      ]
+    },
+    {
+      "name": "rcv03-fe-test",
+      "exit": 0,
+      "tail": [
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 12914.4208"
+      ],
+      "test_passed": 335
+    },
+    {
+      "name": "rcv03-fe-build",
+      "exit": 0,
+      "tail": [
+        "(!) Some chunks are larger than 500 kB after minification. Consider:",
+        "- Using dynamic import() to code-split the application",
+        "- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting",
+        "- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit."
+      ]
+    },
+    {
+      "name": "rcv03-l10n-dev",
+      "exit": 1,
+      "tail": [
+        "STALE materials.validation.size specs/001-fe026-courses-materials/l10n-copy-review.md",
+        "STALE materials.validation.empty specs/001-fe026-courses-materials/l10n-copy-review.md",
+        "STALE materials.rag.emptyTitle specs/001-fe026-courses-materials/l10n-copy-review.md",
+        "l10n-approval: 2041 en keys, 752 registered, 0 approved, 1319 errors, 752 warnings (mode: dev)"
+      ]
+    },
+    {
+      "name": "rcv03-l10n-release",
+      "exit": 1,
+      "tail": [
+        "STALE materials.validation.size specs/001-fe026-courses-materials/l10n-copy-review.md",
+        "STALE materials.validation.empty specs/001-fe026-courses-materials/l10n-copy-review.md",
+        "STALE materials.rag.emptyTitle specs/001-fe026-courses-materials/l10n-copy-review.md",
+        "l10n-approval: 2041 en keys, 752 registered, 0 approved, 2069 errors, 30 warnings (mode: release)"
+      ]
+    }
+  ],
+  "api_harness_runs": [
+    {
+      "file": "docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wwsv8\\QA021-deliberate-results.json",
+      "sha256": "20052fa28d04380016003d35186a3a0849101f7693e74bb8c71921ada1d69f0d",
+      "completed": false,
+      "checks": 56,
+      "failed_checks": [
+        "deliberate-wrong-oracle status 403"
+      ],
+      "http_requests": 28,
+      "expected_exit": 1
+    },
+    {
+      "file": "docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wwsv8\\QA021-results.json",
+      "sha256": "ec00472c5fdf136db3934a1a7b5b20fae49fb0f1ff87d9bc7a4e1d32716a239a",
+      "completed": true,
+      "checks": 55,
+      "failed_checks": [],
+      "http_requests": 28,
+      "expected_exit": 0
+    },
+    {
+      "file": "docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wwsv8\\QA022-deliberate-results.json",
+      "sha256": "68d649ba134d6b1e02b8c1f0ccabdeba400eedbbb6c62ef29e54fef2daeada76",
+      "completed": false,
+      "checks": 102,
+      "failed_checks": [
+        "deliberate-wrong-oracle status 403"
+      ],
+      "http_requests": 58,
+      "expected_exit": 1
+    },
+    {
+      "file": "docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wwsv8\\QA022-results.json",
+      "sha256": "28c165dbc92d94424b4c67cb577a72b68799b4bdc4ee52fef3ec71c685321877",
+      "completed": true,
+      "checks": 101,
+      "failed_checks": [],
+      "http_requests": 58,
+      "expected_exit": 0
+    }
+  ],
+  "browser_review_rounds": [
+    {
+      "round": 1,
+      "run_id": "r03-mx2wftzt",
+      "stats": {
+        "startTime": "2026-11-30T06:44:39.830Z",
+        "duration": 114621.742,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 8,
+        "flaky": 0
+      },
+      "report": "docs\\qa\\evidence\\recovery-enrollment\\main-verification\\browser-round1.json",
+      "note": "round1 failed8 UI tests at invented redirect oracle; source-correct inline403 assertion used in passing rounds2–4"
+    },
+    {
+      "round": 2,
+      "run_id": "r03-mx2wpspe",
+      "stats": {
+        "startTime": "2026-11-30T06:49:23.145Z",
+        "duration": 71663.917,
+        "expected": 9,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "report": "docs\\qa\\evidence\\recovery-enrollment\\main-verification\\browser-round2.json",
+      "note": "8 real-backend UI flows (4widths x VI/EN) plus1 offline manifest guard; not full Figma/pixel/a11y acceptance"
+    },
+    {
+      "round": 3,
+      "run_id": "r03-mx2wwsv8",
+      "stats": {
+        "startTime": "2026-11-30T06:55:02.491Z",
+        "duration": 122552.562,
+        "expected": 9,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "report": "docs\\qa\\evidence\\recovery-enrollment\\main-verification\\browser-round3.json",
+      "note": "8 real-backend UI flows (4widths x VI/EN) plus1 offline manifest guard; not full Figma/pixel/a11y acceptance"
+    },
+    {
+      "round": 4,
+      "run_id": "r03-mx2wwsv8",
+      "stats": {
+        "startTime": "2026-11-30T06:57:32.627Z",
+        "duration": 86970.188,
+        "expected": 9,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "report": "docs\\qa\\evidence\\recovery-enrollment\\main-verification\\browser-round4.json",
+      "note": "8 real-backend UI flows (4widths x VI/EN) plus1 offline manifest guard; not full Figma/pixel/a11y acceptance"
+    }
+  ],
+  "historical_member_json_preserved": [
+    {
+      "commit": "d0ab9ff",
+      "path": "docs/qa/evidence/QA-021/http-results-post-fix.json",
+      "identical_bytes": true,
+      "sha256": "4341e2f0234ff0d08ffc6dcfb480b8eeaf10bbe6c6c2847c41160596ae846542"
+    },
+    {
+      "commit": "d0ab9ff",
+      "path": "docs/qa/evidence/QA-021/http-results-pre-fix.json",
+      "identical_bytes": true,
+      "sha256": "b8321ddbe96bb20a0d73b0822b428fefeeb5cfaa5869f96490a2b069564f965e"
+    },
+    {
+      "commit": "d0ab9ff",
+      "path": "docs/qa/evidence/QA-021/http-results.json",
+      "identical_bytes": true,
+      "sha256": "4341e2f0234ff0d08ffc6dcfb480b8eeaf10bbe6c6c2847c41160596ae846542"
+    },
+    {
+      "commit": "d0ab9ff",
+      "path": "docs/qa/evidence/QA-021/post-fix-checks.json",
+      "identical_bytes": true,
+      "sha256": "013bbfd971791d40833ad7aef4d9de9dd73a4b94c61e688288ed4a5bc7e39b3a"
+    },
+    {
+      "commit": "d0ab9ff",
+      "path": "docs/qa/evidence/QA-021/ui-results.json",
+      "identical_bytes": true,
+      "sha256": "f744df88779c83bb5bda064a602388fdff7367d1754a4a48961746045c47d92e"
+    },
+    {
+      "commit": "2403aaf",
+      "path": "docs/qa/evidence/QA-022/http-evidence.json",
+      "identical_bytes": true,
+      "sha256": "294746ba5f1974ccb52ce270e8d0ec76c22904e728f6b25ee290f18cdadc0876"
+    },
+    {
+      "commit": "13a99f9",
+      "path": "docs/qa/evidence/QA-016/container-resource-summary.json",
+      "identical_bytes": true,
+      "sha256": "becfe07e76e92ddfee29c622a7a01cab80e79ddde81156acfa4352b9f0d9ffc1"
+    },
+    {
+      "commit": "13a99f9",
+      "path": "docs/qa/evidence/QA-016/load-results.json",
+      "identical_bytes": true,
+      "sha256": "4adbcd94db008f259fdcc2c89bf471552c0df3e274404ae85e3614ef8d42387e"
+    }
+  ],
+  "new_out_of_scope_finding": {
+    "id": "R-16",
+    "severity": "Medium",
+    "parent": "FE-032/EBA-96, QA-022/EBA-104",
+    "source": "frontend/src/pages/admin/AdminUsersPage.tsx:118 updates users but not metrics/refetch",
+    "observation": "after successful lock row/Toast show Locked while lockedUsers KPI stays0; observed screenshot round2/1920-en/admin-user-locked.png",
+    "disposition": "not fixed; admin product outside G7RCV03/02; no full Admin UI sign-off"
+  },
+  "quality_gates": {
+    "QG1": "BLOCKED by dev l10n checker exit1 despite backend and frontend code tests passing",
+    "QG2": "independent source/test review and scoped reruns completed; overall gate not passed while mandatory QG1 fails",
+    "QG3": "scoped UI functional flows and sampled screenshots verified in3passing rounds; full Figma/quality sign-off NOT VERIFIED, R16 noted",
+    "QG4": "BLOCKED release l10n exit1 (0approved/2041keys), no waiver",
+    "QG5": "NOT VERIFIED/no PR",
+    "QG6": "NOT VERIFIED/no merge",
+    "QG7": "NOT VERIFIED/no postmerge"
+  },
+  "limits": [
+    "Course fix verified on worktree diff, not merged develop",
+    "No load campaign, real invite time expiry or live-AI cost proof",
+    "No automatic Jira Done/assignee/authorship changes",
+    "Initial failed QA022 and browser evidence kept in prior run directories",
+    "Synthetic fixture DBs retained; no preexisting DB/data/volume removed; credentials held in runtime memory/environment"
+  ]
+}

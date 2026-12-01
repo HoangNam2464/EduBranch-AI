@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "isolated": true,
+  "runId": "r03-mx2wwsv8",
+  "apiBaseUrl": "http://127.0.0.1:18080/api/v1",
+  "frontendBaseUrl": "http://127.0.0.1:15173",
+  "databaseName": "rcv03_415493147aecbf2f",
+  "fixture": {
+    "courseId": "81c5c830-64b7-476e-9507-a441c0854d34",
+    "courseCode": "RCV03-r03-mx2wwsv8",
+    "publishedCaseId": "fc2a8659-aea6-4c63-bb41-ddb9a4bf02f0",
+    "draftCaseId": "a68a7511-7aa5-4900-bc48-3d3f53803ffa",
+    "attemptId": "5affc187-f05a-4c0c-96a9-9b97cf06f79c",
+    "reasoningId": "f0136144-7efb-460f-8aed-cf867e668c03"
+  },
+  "accounts": {
+    "admin": {
+      "id": "3e8b5e69-fb0a-4e3d-b182-bafdcf664ca1",
+      "email": "admin.r03-mx2wwsv8@isolated.edubranch.test"
+    },
+    "lecturer": {
+      "id": "944e3805-3aad-4f7b-bb08-26cf2d2d3110",
+      "email": "lecturer.r03-mx2wwsv8@isolated.edubranch.test"
+    },
+    "student": {
+      "id": "8bce290c-0df4-4000-bcf2-ed6ddce113ae",
+      "email": "student.r03-mx2wwsv8@isolated.edubranch.test"
+    },
+    "outsider": {
+      "id": "a5d5a8f1-ef88-406d-8dad-ec773816531c",
+      "email": "outsider.r03-mx2wwsv8@isolated.edubranch.test"
+    },
+    "foreignLecturer": {
+      "id": "7276d80e-1e7c-425d-98c4-5b189bfbd2c6",
+      "email": "foreignLecturer.r03-mx2wwsv8@isolated.edubranch.test"
+    }
+  }
+}

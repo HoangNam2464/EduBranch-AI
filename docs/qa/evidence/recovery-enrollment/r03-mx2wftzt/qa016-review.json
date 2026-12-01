@@ -1,0 +1,26 @@
+{
+  "task": "QA-016 review/port",
+  "runId": "r03-mx2wftzt",
+  "candidate": "13a99f98569588675323f73d3b91fc1e1123c5b5",
+  "author": "Nguyen Duc Anh",
+  "originalDate": "2026-11-28",
+  "generatedAt": "2026-11-30T06:41:47.530Z",
+  "campaignExecuted": false,
+  "networkRequests": 0,
+  "databaseMutations": 0,
+  "fixtureReadiness": "NOT VERIFIED: 50-account load manifest absent",
+  "currentLoad": "NOT VERIFIED",
+  "llmTokensAndCost": "NOT MEASURED",
+  "historical": {
+    "concurrency": 50,
+    "functionalRequests": 12523,
+    "unexpectedFailures": 0,
+    "aiCalls": 0,
+    "verifiedCurrent": false
+  },
+  "limits": [
+    "No load campaign authorized in RCV-03",
+    "Historical metrics are not a retest",
+    "AI calls=0 is not provider cost proof"
+  ]
+}

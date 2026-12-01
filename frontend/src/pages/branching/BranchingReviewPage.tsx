@@ -63,7 +63,7 @@ export function BranchingReviewPage() {
       />
     );
   }
-  return <ReviewContent caseId={caseId} attempt={attempt} courseCode={course.courseCode} onSaved={reload} />;
+  return <ReviewContent caseId={caseId} attempt={attempt} courseCode={course?.courseCode} onSaved={reload} />;
 }
 
 function ReviewSkeleton() {

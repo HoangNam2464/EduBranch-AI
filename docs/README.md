@@ -114,3 +114,8 @@ Every document under this repository belongs to one of six strictly separated au
 - **Initial 84-Task Baseline**: [`docs/5.Sprint_Backlog/SPRINT-BACKLOG.md`](5.Sprint_Backlog/SPRINT-BACKLOG.md) *(branch naming section superseded by `FND §7.2`)* · [`01_MASTER-TASKS.md`](01_MASTER-TASKS.md) · [`02_SPRINT-TASKS.md`](02_SPRINT-TASKS.md) · [`03_TASK-DETAILS.md`](03_TASK-DETAILS.md) · [`06_QA.md`](06_QA.md) · [`JIRA-BACKLOG-REFERENCE.md`](04_JIRA/JIRA-BACKLOG-REFERENCE.md)
 - **Early Gap & Audit Snapshots**: [`FEATURE-BACKLOG-MAP.md`](mvp-scope/FEATURE-BACKLOG-MAP.md) · [`PROJECT-AUDIT-2026-11-21.md`](audits/PROJECT-AUDIT-2026-11-21.md) · [`UI-AUDIT.md`](design/audit/UI-AUDIT.md) · [`DESIGN-INSPIRATION.md`](design/research/DESIGN-INSPIRATION.md)
 - **Point-in-Time QA Verification Reports**: [`OPS-001-REPORT.md`](qa/OPS-001-REPORT.md) · [`QA-001-TEST-MATRIX-REPORT.md`](qa/QA-001-TEST-MATRIX-REPORT.md) · [`QA-002-REGRESSION-REPORT.md`](qa/QA-002-REGRESSION-REPORT.md) · [`QA-003-REPORT.md`](qa/QA-003-REPORT.md) · [`QA-005-REPORT.md`](qa/QA-005-REPORT.md) · [`QA-007-010-REPORT.md`](qa/QA-007-010-REPORT.md) · [`QA-011-015-REPORT.md`](qa/QA-011-015-REPORT.md) · [`FE-QUALITY-REPORT.md`](qa/FE-QUALITY-REPORT.md) · [`OUT-OF-BATCH-UI-DEFECTS.md`](qa/OUT-OF-BATCH-UI-DEFECTS.md) · [`MVP-BASELINE-QG7-REPORT.md`](qa/MVP-BASELINE-QG7-REPORT.md) (MVP baseline `develop` `cf3a6a5`, 2026-11-27)
+
+
+## RCV-03 recovery overlay — 2026-11-30
+
+RCV-03: [approved spec015](../specs/015-enrollment-access-qa/spec.md), [record](../specs/015-enrollment-access-qa/record.md), [recovery evidence](qa/evidence/recovery-enrollment/). Member QA reports retain historical banners. Current verification must cite exact revision/record. QA016 scope only review/port; no load campaign rerun.

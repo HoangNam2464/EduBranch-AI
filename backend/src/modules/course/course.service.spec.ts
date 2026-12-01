@@ -574,7 +574,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       );
     });
 
-    it("allows STUDENT via enrollment or PUBLISHED case without lecturer_id/invite fields, else 403", async () => {
+    it("allows STUDENT course details only through enrollment", async () => {
       const safeRow = { id: "c-1", name: "C", description: null, course_code: "C1", active: true, is_active: true };
       mockDbService.query.mockResolvedValueOnce({ rows: [safeRow] });
 
@@ -582,17 +582,25 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       expect(result).toEqual(safeRow);
       const sql = mockDbService.query.mock.calls[0][0] as string;
       expect(sql).toContain("course_enrollments");
-      expect(sql).toContain("PUBLISHED");
+      expect(sql).toContain("ce.student_id = $2");
+      expect(sql).not.toContain("PUBLISHED");
+      expect(sql).not.toContain("FROM cases");
       expect(sql).not.toContain("SELECT *");
       expect(sql).not.toMatch(/\bc\.lecturer_id\b/);
       expect(mockDbService.query.mock.calls[0][1]).toEqual(["c-1", "s-1"]);
+    });
 
+    it("denies course details to a non-enrolled STUDENT even when the course has a PUBLISHED case", async () => {
       mockDbService.query
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [{ id: "c-1" }] });
       await expect(service.getCourseForViewer("c-1", { id: "s-2", role: "STUDENT" })).rejects.toThrow(
         ForbiddenException,
       );
+      const sql = mockDbService.query.mock.calls[0][0] as string;
+      expect(sql).toContain("course_enrollments");
+      expect(sql).toContain("ce.student_id = $2");
+      expect(sql).not.toContain("FROM cases");
     });
   });
 });

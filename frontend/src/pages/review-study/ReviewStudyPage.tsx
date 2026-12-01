@@ -29,9 +29,7 @@ import { PATHS, buildPath } from "@/routes/paths";
 import { ActionBar, Card, CardTitle, KeyValueList } from "@/pages/branching/components/parts";
 import { BarButton } from "@/pages/branching/ReflectionPage";
 import { PlayerError } from "@/pages/branching/BranchingCasePlayerPage";
-import { errorMessage, useLoad } from "@/pages/branching/components/useStudentCase";
-import { caseService } from "@/services/caseService";
-import { courseService } from "@/services/courseService";
+import { errorMessage, loadStudentCase, useLoad } from "@/pages/branching/components/useStudentCase";
 import {
   reviewStudyService,
   PROPOSED_SOLUTION_MIN_LENGTH,
@@ -44,13 +42,12 @@ import type { Case, Course, ReviewStudySubmission } from "@/types";
 
 export interface ReviewStudyWorkspaceContext {
   caseData: Case;
-  course: Course;
+  course?: Course;
   initialSubmission: ReviewStudySubmission | null;
 }
 
 async function loadReviewStudyWorkspace(caseId: string): Promise<ReviewStudyWorkspaceContext> {
-  const caseData = await caseService.getCaseById(caseId);
-  const course = await courseService.getCourseById(caseData.courseId);
+  const { caseData, course } = await loadStudentCase(caseId);
   const initialSubmission = await reviewStudyService.getMySubmission(caseId);
   return { caseData, course, initialSubmission };
 }
@@ -360,7 +357,7 @@ function Workspace({
             <KeyValueList
               rows={[
                 { label: t("g5.reviewStudy.mode"), value: t("g5.common.modeReview") },
-                { label: t("g5.common.course"), value: course.name },
+                { label: t("g5.common.course"), value: (course?.name ?? "—") },
                 { label: t("g5.reviewStudy.format"), value: t("g5.reviewStudy.formatValue") },
                 { label: t("g5.common.grading"), value: t("g5.common.notGraded") },
                 ...(isSubmitted

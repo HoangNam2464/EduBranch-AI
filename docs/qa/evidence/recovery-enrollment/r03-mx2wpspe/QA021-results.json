@@ -1,0 +1,710 @@
+{
+  "task": "QA021",
+  "completed": true,
+  "checks": [
+    {
+      "name": "DB sentinel exact target",
+      "passed": true
+    },
+    {
+      "name": "preflight status 200",
+      "passed": true
+    },
+    {
+      "name": "API sentinel exact DB marker",
+      "passed": true
+    },
+    {
+      "name": "login-lecturer status 200",
+      "passed": true
+    },
+    {
+      "name": "login-lecturer identity",
+      "passed": true
+    },
+    {
+      "name": "login-lecturer token usable",
+      "passed": true
+    },
+    {
+      "name": "login-student status 200",
+      "passed": true
+    },
+    {
+      "name": "login-student identity",
+      "passed": true
+    },
+    {
+      "name": "login-student token usable",
+      "passed": true
+    },
+    {
+      "name": "login-outsider status 200",
+      "passed": true
+    },
+    {
+      "name": "login-outsider identity",
+      "passed": true
+    },
+    {
+      "name": "login-outsider token usable",
+      "passed": true
+    },
+    {
+      "name": "student starts unjoined",
+      "passed": true
+    },
+    {
+      "name": "invalid-invite status 404",
+      "passed": true
+    },
+    {
+      "name": "create-course status 201",
+      "passed": true
+    },
+    {
+      "name": "created course has UUID",
+      "passed": true
+    },
+    {
+      "name": "invite status 201",
+      "passed": true
+    },
+    {
+      "name": "invite string",
+      "passed": true
+    },
+    {
+      "name": "disable status 200",
+      "passed": true
+    },
+    {
+      "name": "disabled-invite status 410",
+      "passed": true
+    },
+    {
+      "name": "unenrolled status 403",
+      "passed": true
+    },
+    {
+      "name": "unenrolled status 403",
+      "passed": true
+    },
+    {
+      "name": "direct-published status 200",
+      "passed": true
+    },
+    {
+      "name": "published actual case",
+      "passed": true
+    },
+    {
+      "name": "direct-draft status 403",
+      "passed": true
+    },
+    {
+      "name": "before-courses status 200",
+      "passed": true
+    },
+    {
+      "name": "courses payload array",
+      "passed": true
+    },
+    {
+      "name": "unjoined course absent",
+      "passed": true
+    },
+    {
+      "name": "before-desk status 200",
+      "passed": true
+    },
+    {
+      "name": "desk object",
+      "passed": true
+    },
+    {
+      "name": "desk cases array",
+      "passed": true
+    },
+    {
+      "name": "unjoined case absent",
+      "passed": true
+    },
+    {
+      "name": "active-invite status 200",
+      "passed": true
+    },
+    {
+      "name": "active invite",
+      "passed": true
+    },
+    {
+      "name": "join status 200",
+      "passed": true
+    },
+    {
+      "name": "one new enrollment",
+      "passed": true
+    },
+    {
+      "name": "duplicate status 409",
+      "passed": true
+    },
+    {
+      "name": "enrolled-course status 200",
+      "passed": true
+    },
+    {
+      "name": "safe course projection",
+      "passed": true
+    },
+    {
+      "name": "after-courses status 200",
+      "passed": true
+    },
+    {
+      "name": "joined course once",
+      "passed": true
+    },
+    {
+      "name": "after-desk status 200",
+      "passed": true
+    },
+    {
+      "name": "desk cases array",
+      "passed": true
+    },
+    {
+      "name": "only published",
+      "passed": true
+    },
+    {
+      "name": "published case present",
+      "passed": true
+    },
+    {
+      "name": "profile-before status 200",
+      "passed": true
+    },
+    {
+      "name": "other-before status 200",
+      "passed": true
+    },
+    {
+      "name": "profile-update status 200",
+      "passed": true
+    },
+    {
+      "name": "updated self fields",
+      "passed": true
+    },
+    {
+      "name": "profile-spoof status 400",
+      "passed": true
+    },
+    {
+      "name": "other-after status 200",
+      "passed": true
+    },
+    {
+      "name": "other profile unchanged",
+      "passed": true
+    },
+    {
+      "name": "profile-restore status 200",
+      "passed": true
+    },
+    {
+      "name": "profile restored",
+      "passed": true
+    },
+    {
+      "name": "enrollment restored empty",
+      "passed": true
+    }
+  ],
+  "head": "1c7f735e5bf011b015a34836f75d98c9dafe6aa8",
+  "failure": "",
+  "limits": [
+    "API proof only; UI needs separate browser evidence",
+    "Disabled invite is not time expiry",
+    "QGs and whole QA tasks are not approved by this runner"
+  ],
+  "requests": [
+    {
+      "name": "preflight",
+      "method": "GET",
+      "path": "/courses/ace5bc7c-7d65-4592-99cf-40a4a3ba79b9",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "ace5bc7c-7d65-4592-99cf-40a4a3ba79b9",
+          "name": "RCV03 Access Fixture",
+          "description": "Synthetic QA fixture only",
+          "course_code": "RCV03-r03-mx2wpspe",
+          "lecturer_id": "d05d96c5-2f96-4bd2-9734-25c55e5937f7",
+          "active": true,
+          "is_active": true,
+          "created_at": "2026-11-30T06:48:31.822Z",
+          "updated_at": "2026-11-30T06:48:31.822Z"
+        }
+      }
+    },
+    {
+      "name": "login-lecturer",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "accessToken": "[REDACTED]",
+          "tokenType": "[REDACTED]",
+          "expiresIn": 28800,
+          "user": {
+            "id": "d05d96c5-2f96-4bd2-9734-25c55e5937f7",
+            "email": "lecturer.r03-mx2wpspe@isolated.edubranch.test",
+            "fullName": "RCV03 lecturer",
+            "role": "LECTURER"
+          }
+        }
+      }
+    },
+    {
+      "name": "login-student",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "accessToken": "[REDACTED]",
+          "tokenType": "[REDACTED]",
+          "expiresIn": 28800,
+          "user": {
+            "id": "504e68e5-ef11-4b54-9fd8-e490a21a6b51",
+            "email": "student.r03-mx2wpspe@isolated.edubranch.test",
+            "fullName": "RCV03 student",
+            "role": "STUDENT"
+          }
+        }
+      }
+    },
+    {
+      "name": "login-outsider",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "accessToken": "[REDACTED]",
+          "tokenType": "[REDACTED]",
+          "expiresIn": 28800,
+          "user": {
+            "id": "14cbf57e-fcfa-44cf-84e4-31f8e8ede623",
+            "email": "outsider.r03-mx2wpspe@isolated.edubranch.test",
+            "fullName": "RCV03 outsider",
+            "role": "STUDENT"
+          }
+        }
+      }
+    },
+    {
+      "name": "invalid-invite",
+      "method": "POST",
+      "path": "/courses/enroll",
+      "status": 404,
+      "response": {
+        "message": "Invalid invite code",
+        "error": "Not Found",
+        "statusCode": 404
+      }
+    },
+    {
+      "name": "create-disabled-fixture",
+      "method": "POST",
+      "path": "/courses",
+      "status": 201,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "3f78f80d-7eed-4b75-90f1-9fdfbb02139b",
+          "name": "QA021 r03-mx2wpspe",
+          "description": "Disposable recovery fixture",
+          "course_code": "QA021-9E553B7370AC",
+          "lecturer_id": "d05d96c5-2f96-4bd2-9734-25c55e5937f7",
+          "active": true,
+          "is_active": true,
+          "created_at": "2026-11-30T06:49:04.124Z",
+          "updated_at": "2026-11-30T06:49:04.124Z"
+        }
+      }
+    },
+    {
+      "name": "invite",
+      "method": "POST",
+      "path": "/courses/3f78f80d-7eed-4b75-90f1-9fdfbb02139b/invite-code",
+      "status": 201,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "inviteCode": "8NHCAKYP",
+          "isActive": true
+        }
+      }
+    },
+    {
+      "name": "disable",
+      "method": "DELETE",
+      "path": "/courses/3f78f80d-7eed-4b75-90f1-9fdfbb02139b/invite-code",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "inviteCode": "8NHCAKYP",
+          "isActive": false
+        }
+      }
+    },
+    {
+      "name": "disabled-invite",
+      "method": "POST",
+      "path": "/courses/enroll",
+      "status": 410,
+      "response": {
+        "message": "Invite code has expired or is disabled",
+        "error": "Gone",
+        "statusCode": 410
+      }
+    },
+    {
+      "name": "unenrolled",
+      "method": "GET",
+      "path": "/courses/ace5bc7c-7d65-4592-99cf-40a4a3ba79b9",
+      "status": 403,
+      "response": {
+        "message": "You do not have access to this course",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "unenrolled",
+      "method": "GET",
+      "path": "/courses/ace5bc7c-7d65-4592-99cf-40a4a3ba79b9/cases",
+      "status": 403,
+      "response": {
+        "message": "You are not enrolled in this course",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "direct-published",
+      "method": "GET",
+      "path": "/cases/55a2ec62-b9b4-42ae-8e56-0aed08a14180",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "55a2ec62-b9b4-42ae-8e56-0aed08a14180",
+          "title": "RCV03 PUBLISHED fixture",
+          "description": "Synthetic access test case",
+          "course_id": "ace5bc7c-7d65-4592-99cf-40a4a3ba79b9",
+          "status": "PUBLISHED",
+          "learning_mode": "BRANCHING_STUDY",
+          "context_text": null,
+          "problem_text": null,
+          "created_at": "2026-11-30T06:48:31.826Z",
+          "updated_at": "2026-11-30T06:48:31.826Z"
+        }
+      }
+    },
+    {
+      "name": "direct-draft",
+      "method": "GET",
+      "path": "/cases/ace62132-fa5d-4513-88da-264d5c14209c",
+      "status": 403,
+      "response": {
+        "message": "Students can only access PUBLISHED cases",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "before-courses",
+      "method": "GET",
+      "path": "/student/courses",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": []
+      }
+    },
+    {
+      "name": "before-desk",
+      "method": "GET",
+      "path": "/student/dashboard",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "enrolledCourses": [],
+          "recentCases": [],
+          "activeCases": [],
+          "stats": {
+            "totalEnrolled": 0,
+            "totalActiveCases": 0,
+            "totalPublishedCases": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "active-invite",
+      "method": "GET",
+      "path": "/courses/ace5bc7c-7d65-4592-99cf-40a4a3ba79b9/invite-code",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "inviteCode": "RCV71639876",
+          "isActive": true
+        }
+      }
+    },
+    {
+      "name": "join",
+      "method": "POST",
+      "path": "/courses/enroll",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "ace5bc7c-7d65-4592-99cf-40a4a3ba79b9",
+          "name": "RCV03 Access Fixture",
+          "description": "Synthetic QA fixture only",
+          "course_code": "RCV03-r03-mx2wpspe",
+          "lecturer_id": "d05d96c5-2f96-4bd2-9734-25c55e5937f7",
+          "active": true,
+          "is_active": true,
+          "created_at": "2026-11-30T06:48:31.822Z",
+          "updated_at": "2026-11-30T06:48:31.822Z"
+        }
+      }
+    },
+    {
+      "name": "active-invite",
+      "method": "GET",
+      "path": "/courses/ace5bc7c-7d65-4592-99cf-40a4a3ba79b9/invite-code",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "inviteCode": "RCV71639876",
+          "isActive": true
+        }
+      }
+    },
+    {
+      "name": "duplicate",
+      "method": "POST",
+      "path": "/courses/enroll",
+      "status": 409,
+      "response": {
+        "message": "Already enrolled in this course",
+        "error": "Conflict",
+        "statusCode": 409
+      }
+    },
+    {
+      "name": "enrolled-course",
+      "method": "GET",
+      "path": "/courses/ace5bc7c-7d65-4592-99cf-40a4a3ba79b9",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "ace5bc7c-7d65-4592-99cf-40a4a3ba79b9",
+          "name": "RCV03 Access Fixture",
+          "description": "Synthetic QA fixture only",
+          "course_code": "RCV03-r03-mx2wpspe",
+          "active": true,
+          "is_active": true,
+          "created_at": "2026-11-30T06:48:31.822Z",
+          "updated_at": "2026-11-30T06:48:31.822Z"
+        }
+      }
+    },
+    {
+      "name": "after-courses",
+      "method": "GET",
+      "path": "/student/courses",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": [
+          {
+            "id": "ace5bc7c-7d65-4592-99cf-40a4a3ba79b9",
+            "name": "RCV03 Access Fixture",
+            "description": "Synthetic QA fixture only",
+            "course_code": "RCV03-r03-mx2wpspe",
+            "lecturer_id": "d05d96c5-2f96-4bd2-9734-25c55e5937f7",
+            "active": true,
+            "is_active": true,
+            "created_at": "2026-11-30T06:48:31.822Z",
+            "updated_at": "2026-11-30T06:48:31.822Z",
+            "enrolled_at": "2026-11-30T06:49:04.306Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "after-desk",
+      "method": "GET",
+      "path": "/student/dashboard",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "enrolledCourses": [
+            {
+              "id": "ace5bc7c-7d65-4592-99cf-40a4a3ba79b9",
+              "name": "RCV03 Access Fixture",
+              "description": "Synthetic QA fixture only",
+              "course_code": "RCV03-r03-mx2wpspe",
+              "lecturer_id": "d05d96c5-2f96-4bd2-9734-25c55e5937f7",
+              "active": true,
+              "is_active": true,
+              "created_at": "2026-11-30T06:48:31.822Z",
+              "updated_at": "2026-11-30T06:48:31.822Z",
+              "enrolled_at": "2026-11-30T06:49:04.306Z"
+            }
+          ],
+          "recentCases": [
+            {
+              "id": "55a2ec62-b9b4-42ae-8e56-0aed08a14180",
+              "title": "RCV03 PUBLISHED fixture",
+              "description": "Synthetic access test case",
+              "learning_mode": "BRANCHING_STUDY",
+              "course_id": "ace5bc7c-7d65-4592-99cf-40a4a3ba79b9",
+              "status": "PUBLISHED",
+              "created_at": "2026-11-30T06:48:31.826Z",
+              "updated_at": "2026-11-30T06:48:31.826Z",
+              "course_name": "RCV03 Access Fixture",
+              "course_code": "RCV03-r03-mx2wpspe"
+            }
+          ],
+          "activeCases": [],
+          "stats": {
+            "totalEnrolled": 1,
+            "totalActiveCases": 0,
+            "totalPublishedCases": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "profile-before",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "504e68e5-ef11-4b54-9fd8-e490a21a6b51",
+          "email": "student.r03-mx2wpspe@isolated.edubranch.test",
+          "fullName": "RCV03 student",
+          "role": "STUDENT",
+          "createdAt": "2026-11-30T06:48:31.693Z",
+          "language": "vi"
+        }
+      }
+    },
+    {
+      "name": "other-before",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "14cbf57e-fcfa-44cf-84e4-31f8e8ede623",
+          "email": "outsider.r03-mx2wpspe@isolated.edubranch.test",
+          "fullName": "RCV03 outsider",
+          "role": "STUDENT",
+          "createdAt": "2026-11-30T06:48:31.756Z",
+          "language": "vi"
+        }
+      }
+    },
+    {
+      "name": "profile-update",
+      "method": "PATCH",
+      "path": "/users/me",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "504e68e5-ef11-4b54-9fd8-e490a21a6b51",
+          "email": "student.r03-mx2wpspe@isolated.edubranch.test",
+          "fullName": "QA021 r03-mx2wpspe",
+          "role": "STUDENT",
+          "createdAt": "2026-11-30T06:48:31.693Z",
+          "language": "en"
+        }
+      }
+    },
+    {
+      "name": "profile-spoof",
+      "method": "PATCH",
+      "path": "/users/me",
+      "status": 400,
+      "response": {
+        "message": [
+          "property id should not exist"
+        ],
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    {
+      "name": "other-after",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "14cbf57e-fcfa-44cf-84e4-31f8e8ede623",
+          "email": "outsider.r03-mx2wpspe@isolated.edubranch.test",
+          "fullName": "RCV03 outsider",
+          "role": "STUDENT",
+          "createdAt": "2026-11-30T06:48:31.756Z",
+          "language": "vi"
+        }
+      }
+    },
+    {
+      "name": "profile-restore",
+      "method": "PATCH",
+      "path": "/users/me",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "504e68e5-ef11-4b54-9fd8-e490a21a6b51",
+          "email": "student.r03-mx2wpspe@isolated.edubranch.test",
+          "fullName": "RCV03 student",
+          "role": "STUDENT",
+          "createdAt": "2026-11-30T06:48:31.693Z",
+          "language": "vi"
+        }
+      }
+    }
+  ],
+  "generatedAtUtc": "2026-11-30T06:49:05.4654236+00:00",
+  "runId": "r03-mx2wpspe"
+}

@@ -145,3 +145,8 @@ Per PO directive (`2026-11-29`), EduBranch-AI maintains strictly `105` canonical
   - Closed PRs `#33–#47`, `#56–#57` (`Baohy-14`) → **SUPERSEDED** by PRs `#51`, `#64`, `#65`, `#88`, `#95`, `#98`, `#104`.
   - Worktree `EduBranch-AI-cm` (`fix/courses-materials`, `2026-11-23`) → **SUPERSEDED** by PR `#97` (`specs/011`), **PR `#101`**, and **PR `#104`**.
 - **Jira Status Verification Rule**: Historical Jira `Done` entries (`EBA-3..5`, `12`, `15..17`, `22..23`, `29`, `30`, `35..39`, `41`, `43..44`, `56..62`, `65`, `85`, `87..88`, `92`, `94..95`, `99`) were moved to `review` (`36`) or `In Progress` (`16`) on live Jira (`2026-11-29`) wherever open PRs, Wave 2 responsive items, missing APIs, or `NOT VERIFIED` live/visual gates remain (`47` verified `Done`, `6` `To Do`).
+
+
+## RCV-03 recovery overlay — 2026-11-30
+
+RCV-03 links BE029/EBA-97, FE028/EBA-92, FE030/EBA-94, QA021/EBA-103, QA022/EBA-104, QA016/EBA-81. These are canonical IDs. Selective integration on a recovery worktree is not merged develop, live Jira transition or whole QA Done; no Jira assignment/status changed.

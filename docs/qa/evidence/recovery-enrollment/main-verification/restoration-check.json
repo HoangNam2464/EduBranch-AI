@@ -1,0 +1,21 @@
+{
+  "runId": "r03-mx2wwsv8",
+  "databaseName": "rcv03_415493147aecbf2f",
+  "readonly": true,
+  "all5FixtureAccountsRestored": true,
+  "unexpectedUserIds": 0,
+  "counts": {
+    "courses": 1,
+    "cases": 2,
+    "enrollments": 0,
+    "attempts": 1,
+    "reasonings": 1
+  },
+  "expected": {
+    "courses": 1,
+    "cases": 2,
+    "enrollments": 0,
+    "attempts": 1,
+    "reasonings": 1
+  }
+}

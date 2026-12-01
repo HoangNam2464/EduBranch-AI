@@ -145,7 +145,7 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
             <CardTitle>{t("g5.reflection.attemptCard")}</CardTitle>
             <KeyValueList
               rows={[
-                { label: t("g5.common.course"), value: course.name },
+                { label: t("g5.common.course"), value: (course?.name ?? "—") },
                 { label: t("g5.reflection.attempt"), value: `#${attempt.attemptNumber}` },
                 { label: t("g5.reflection.decisions"), value: t("g5.common.stepsCount", { count: attempt.steps.length }) },
                 { label: t("g5.reflection.status"), value: t("g5.reflection.awaiting") },
@@ -223,12 +223,12 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
           </span>
           <span className="mt-[18px] text-[20px] leading-7 text-ink-inverse">{user?.fullName}</span>
           <span className="mt-2 text-[14px] leading-5 text-ink-inverse">
-            {course.name} {"  •  "} {t("g5.common.attemptN", { n: attempt.attemptNumber })}
+            {(course?.name ?? "—")} {"  •  "} {t("g5.common.attemptN", { n: attempt.attemptNumber })}
           </span>
         </div>
         <dl className="flex flex-col gap-4 rounded-eb-lg bg-surface p-4">
           <Contact icon={<BookOpen aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.7} />} label={t("g5.common.course")}>
-            {course.name}
+            {(course?.name ?? "—")}
           </Contact>
           <Contact icon={<GitBranch aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.5} />} label={t("g5.reflection.attempt")}>
             {`#${attempt.attemptNumber} · ${attempt.caseTitle}`}
