@@ -43,7 +43,8 @@ from app.retrieval.retriever import RetrievedChunk
 def clean_idempotency_cache():
     """Ensure idempotency cache is pristine before every test."""
     idempotency_manager.clear()
-    yield
+    with patch("app.generation.case_generator.retrieve_chunks", new_callable=AsyncMock, return_value=[]):
+        yield
     idempotency_manager.clear()
 
 
@@ -55,36 +56,11 @@ def mock_valid_case_dict():
         "description": "Board-level crisis scenario evaluating fiduciary duties.",
         "root_node_index": 0,
         "nodes": [
-            {
-                "situation": "Whistleblower reports systemic compliance failures in supply chain accounting.",
-                "options": [
-                    {
-                        "text": "Commission an independent forensic audit",
-                        "consequence": "Protects integrity but exposes vulnerabilities publicly.",
-                        "next_node_index": 1,
-                    },
-                    {
-                        "text": "Convene emergency executive committee meeting",
-                        "consequence": "Maintains operational secrecy while assessing liability.",
-                        "next_node_index": None,
-                    },
-                ],
-            },
-            {
-                "situation": "Forensic audit confirms executive knowledge of irregular transactions.",
-                "options": [
-                    {
-                        "text": "Report findings directly to federal regulators",
-                        "consequence": "Terminal outcome with full self-disclosure mitigation.",
-                        "next_node_index": None,
-                    },
-                    {
-                        "text": "Initiate internal remediation and restatement",
-                        "consequence": "Terminal outcome with substantial regulatory penalties.",
-                        "next_node_index": None,
-                    },
-                ],
-            },
+            {"situation": "Whistleblower reports systemic compliance failures in supply chain accounting.",
+             "options": [
+                 {"text": "Commission an independent forensic audit", "consequence": "Protects integrity but exposes vulnerabilities publicly.", "next_node_index": 1},
+                 {"text": "Convene emergency executive committee", "consequence": "Preserves stability while addressing the underlying issue.", "next_node_index": 1}]},
+            {"situation": "The board reviews the final findings and records an authored outcome.", "options": []},
         ],
     }
 
@@ -294,9 +270,10 @@ async def test_generation_retries_on_graph_cycle_and_succeeds(sample_request, mo
                 "situation": "Second dilemma with sufficient characters for schema validation.",
                 "options": [
                     {"text": "Loop back to root node zero", "consequence": "Creates back-edge cycle to node 0.", "next_node_index": 0},
-                    {"text": "Conclude at terminal path", "consequence": "Valid consequence for terminal path.", "next_node_index": None},
+                    {"text": "Conclude at terminal path", "consequence": "Valid consequence for terminal path.", "next_node_index": 2},
                 ],
             },
+            {"situation": "Explicit authored outcome outside the invalid cycle.", "options": []},
         ],
     }
 
@@ -434,3 +411,19 @@ async def test_concurrent_requests_with_same_key_execute_only_once(sample_reques
         assert len(results) == 3
         assert call_count[0] == 1  # Executed exactly once
         assert all(r.title == mock_valid_case_dict["title"] for r in results)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad_options", [None, {}, "omitted"])
+async def test_terminal_a_raw_malformed_output_retries_and_fails_closed(sample_request, mock_valid_case_dict, bad_options):
+    import copy
+    payload = copy.deepcopy(mock_valid_case_dict)
+    if bad_options == "omitted": del payload["nodes"][1]["options"]
+    else: payload["nodes"][1]["options"] = bad_options
+    provider = MagicMock(generate_structured=AsyncMock(return_value=payload))
+    generator = CaseGenerator(provider=provider, max_attempts=2, retry_base_delay=0.001)
+    with pytest.raises(GenerationValidationError):
+        await generator.generate(sample_request)
+    assert provider.generate_structured.await_count == 2
+    feedback = provider.generate_structured.call_args.kwargs["prompt"]
+    assert "Previous Attempt Failed Validation" in feedback

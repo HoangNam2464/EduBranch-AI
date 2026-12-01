@@ -26,12 +26,14 @@ export function analyzeTree(nodes: CaseNode[], rootNodeId?: string): TreeSummary
   const outcomes = nodes.filter((n) => n.isTerminal).length;
 
   if (nodes.length > 0 && (!rootNodeId || !byId.has(rootNodeId))) issues.add("noRoot");
+  if (nodes.length < 2) issues.add("noRoot");
   if (nodes.length > 0 && outcomes === 0) issues.add("noTerminal");
 
   for (const node of nodes) {
     for (const option of node.options) {
-      if (option.nextNodeId && !byId.has(option.nextNodeId)) issues.add("danglingNext");
+      if (!option.nextNodeId || !byId.has(option.nextNodeId)) issues.add("danglingNext");
     }
+    if (node.isTerminal && node.options.length !== 0) issues.add("optionCount");
     if (!node.isTerminal && (node.options.length < 2 || node.options.length > 4)) issues.add("optionCount");
   }
 

@@ -13,7 +13,7 @@ Domain Entities:
 
 Invariants enforced at validation:
   - root_node_index must be a valid 0-based index.
-  - At least one terminal node (len(options)==0) or terminal path (option with next_node_index=None).
+  - At least one explicit terminal node (len(options)==0).
   - No orphan nodes (every non-root node reachable from root_node_index).
   - No cycles or self-loops (enforced by 3-color DFS graph validation).
 """
@@ -46,9 +46,10 @@ class CaseOption(BaseModel):
         description="The consequence associated with this option, revealed retrospectively to the student during Journey Review.",
         min_length=10,
     )
-    next_node_index: Optional[int] = Field(
-        None,
-        description="0-based index into the nodes array for the next node. None represents a terminal path.",
+    next_node_index: int = Field(
+        ...,
+        description="0-based index into the nodes array for the next node. Every option must reference a node; terminal nodes have an explicit empty options array.",
+        strict=True,
         ge=0,
     )
     option_id: Optional[str] = Field(
@@ -72,7 +73,7 @@ class CaseNode(BaseModel):
         min_length=20,
     )
     options: list[CaseOption] = Field(
-        default_factory=list,
+        ...,
         description="List of decision options available at this node. An empty list denotes a terminal outcome node.",
     )
     node_id: Optional[str] = Field(
@@ -125,7 +126,7 @@ class CaseGenerationOutput(BaseModel):
         validate_decision_tree_graph(
             nodes=self.nodes,
             root_node_index=self.root_node_index,
-            strict_option_bounds=False,
+            strict_option_bounds=True,
         )
         return self
 

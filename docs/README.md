@@ -1,5 +1,7 @@
 # EduBranch-AI — Documentation Hub & Governance Catalog
 
+> **RCV-02 update 2026-11-30:** Terminal A implementation and verification are in [spec016](../specs/016-explicit-terminal-consistency/record.md), isolated worktree baseline1c7f735. Original candidates/authors and historical statuses below are preserved; recovery work is separate. No merged/release/JiraDone claim. Scope remains18approvedtasks, no migration/automaticrepair/unrelatedPR103hunks.
+
 > - **Document Class**: `[DOCUMENTATION HUB]` (Master Documentation Index & Governance Router)
 
 > - **Single Entry Point** for all project rules, product scope, architecture, design specs, feature specifications, operations guides, and historical baselines.

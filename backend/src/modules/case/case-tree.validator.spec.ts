@@ -1,4 +1,4 @@
-import { findTreeViolation } from "./case-tree.validator";
+import { findTreeViolation, findGeneratedTreeViolation, findPublishedTreeViolation } from "./case-tree.validator";
 
 const nodes = (...ids: string[]) => ids.map((id) => ({ id }));
 const edges = (entries: Array<[string, string[]]>) => new Map(entries);
@@ -59,5 +59,52 @@ describe("findTreeViolation (FND §5)", () => {
       ["b", ["a", "r"]],
     ]);
     expect(findTreeViolation("r", nodes("r", "a", "b"), tree)).toMatch(/ending node/);
+  });
+});
+
+
+describe("Terminal A boundary validation", () => {
+  const option = (target: unknown) => ({ text: "Choice", consequence: "Authored consequence", next_node_index: target });
+  const graph = () => ({ root_node_index: 1, nodes: [
+    { situation: "Shared outcome", options: [] as any[] },
+    { situation: "Root", options: [option(2), option(0)] },
+    { situation: "Decision", options: [option(0), option(0)] },
+  ] });
+  it("accepts a shared-child DAG with a nonzero root index", () => {
+    expect(findGeneratedTreeViolation(graph())).toBeNull();
+  });
+  it.each([null, undefined, -1, 3, 1.5, "0", true])("rejects invalid target %p even with an explicit terminal", (target) => {
+    const g = graph(); g.nodes[1].options[0] = option(target);
+    expect(findGeneratedTreeViolation(g)).not.toBeNull();
+  });
+  it.each([undefined, null, {}, "", 0])("does not infer an outcome from malformed options %p", (options) => {
+    const g: any = graph();
+    if (options === undefined) delete g.nodes[0].options; else g.nodes[0].options = options;
+    expect(findGeneratedTreeViolation(g)).not.toBeNull();
+  });
+  it.each([1, 5])("rejects a decision with %i options", (count) => {
+    const g = graph(); g.nodes[1].options = Array.from({ length: count }, () => option(0));
+    expect(findGeneratedTreeViolation(g)).not.toBeNull();
+  });
+  it("rejects a singleton terminal root", () => {
+    expect(findGeneratedTreeViolation({ root_node_index: 0, nodes: [{ situation: "Outcome", options: [] }] })).not.toBeNull();
+    expect(findPublishedTreeViolation("r", [{ id: "r", is_terminal: true }], new Map())).not.toBeNull();
+  });
+  it("rejects cycle, orphan and missing root", () => {
+    const cyclic = graph(); cyclic.nodes[2].options[0] = option(1);
+    expect(findGeneratedTreeViolation(cyclic)).toMatch(/loop/);
+    const orphan = graph(); orphan.nodes[1].options = [option(0), option(0)];
+    expect(findGeneratedTreeViolation(orphan)).toMatch(/reachable/);
+    expect(findGeneratedTreeViolation({ ...graph(), root_node_index: 9 })).toMatch(/root/);
+  });
+  it("enforces persisted terminal flags and same-case targets", () => {
+    const nodes = [{ id: "r", is_terminal: false }, { id: "t", is_terminal: true }];
+    const edges = new Map([["r", ["t", "t"]]]);
+    expect(findPublishedTreeViolation("r", nodes, edges)).toBeNull();
+    expect(findPublishedTreeViolation("r", [{ ...nodes[0], is_terminal: true }, nodes[1]], edges)).toMatch(/flags/);
+    expect(findPublishedTreeViolation("r", [nodes[0], { ...nodes[1], is_terminal: false }], edges)).toMatch(/flags/);
+    for (const target of ["", "foreign", "missing"]) {
+      expect(findPublishedTreeViolation("r", nodes, new Map([["r", ["t", target]]]))).toMatch(/this case/);
+    }
   });
 });

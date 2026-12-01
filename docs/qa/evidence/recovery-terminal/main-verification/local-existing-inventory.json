@@ -1,0 +1,22 @@
+{
+  "environment": "PO local existing DB, read-only TerminalA inventory",
+  "host": "127.0.0.1",
+  "port": 5432,
+  "database": "edubranch_ai",
+  "readOnly": "on",
+  "version": "PostgreSQL 16.14 (Debian 16.14-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+  "revision": "1c7f735+uncommitted-terminal-correction",
+  "date": "2026-11-30T13:50:35.545Z",
+  "counts": {
+    "cases": 25,
+    "nodes": 127,
+    "options": 153,
+    "attempts": 33
+  },
+  "statuses": {
+    "DRAFT": 20,
+    "PUBLISHED": 5
+  },
+  "violations": {},
+  "otherEnvironments": "UNKNOWN; only this explicit target was inspected"
+}

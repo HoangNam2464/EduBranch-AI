@@ -1,5 +1,7 @@
 # Jira EBA — Key Map & Audit Snapshot
 
+> **RCV-02 update 2026-11-30:** Terminal A implementation and verification are in [spec016](../../specs/016-explicit-terminal-consistency/record.md), isolated worktree baseline1c7f735. Original candidates/authors and historical statuses below are preserved; recovery work is separate. No merged/release/JiraDone claim. Scope remains18approvedtasks, no migration/automaticrepair/unrelatedPR103hunks.
+
 > - **Document Class**: `[LIVING RECONCILIATION RECORD]` (Live Jira `EBA` + GitHub PR/Evidence Overlay, Reconciled `2026-11-29` against `origin/develop` `d03e369`)
 > - **Status**: Live Jira synced via `twg` (`2026-11-29`): temporary corrective tickets `EBA-107`–`EBA-121` were consolidated as comments onto canonical QA issues (`EBA-29, 30, 46, 47, 49, 76, 90, 104, 106`) and deleted on Jira per PO directive (`105` canonical issues `EBA-1`–`EBA-106`, skipping `EBA-13`). Statuses realigned honestly to verified `develop` truth (`47 Done`, `36 review`, `16 In Progress`, `6 To Do`).
 > - **Why it exists**: Jira keys (`EBA-1`…`EBA-106`) are not Master Task IDs (`EBA-101`…`EBA-435`). Always cite Group ID + Jira key together.

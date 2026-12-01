@@ -40,19 +40,13 @@ def test_valid_case_schema():
                     CaseOption(
                         text="Delay expansion and conduct extensive feasibility study",
                         consequence="The board approves a 6-month research phase; market remains stable.",
-                        next_node_index=None,
+                        next_node_index=1,
                     ),
                 ],
             ),
             CaseNode(
                 situation="Second phase: Local partners in Vietnam request joint-venture governance.",
-                options=[
-                    CaseOption(
-                        text="Accept the joint-venture framework",
-                        consequence="Successful collaboration with shared market risks.",
-                        next_node_index=None,
-                    ),
-                ],
+                options=[],
             ),
         ],
     )
@@ -60,7 +54,7 @@ def test_valid_case_schema():
     assert len(case.nodes) == 2
     assert case.root_node_index == 0
     assert not case.nodes[0].is_terminal
-    assert not case.nodes[1].is_terminal
+    assert case.nodes[1].is_terminal
 
 
 def test_schema_aliases_compatibility():
@@ -71,10 +65,10 @@ def test_schema_aliases_compatibility():
     opt = OptionOutput(
         text="Sample choice text",
         consequence="Detailed outcome consequence text.",
-        next_node_index=None,
+        next_node_index=1,
     )
     assert isinstance(opt, CaseOption)
-    assert opt.next_node_index is None
+    assert opt.next_node_index == 1
 
     node = NodeOutput(
         situation="A dilemma requiring student critical analysis and decision-making.",
@@ -107,7 +101,7 @@ def test_min_length_validation_failures():
                         CaseOption(
                             text="Valid option text",
                             consequence="Valid consequence text for student review.",
-                            next_node_index=None,
+                            next_node_index=1,
                         )
                     ],
                 ),
@@ -128,7 +122,7 @@ def test_min_length_validation_failures():
                         CaseOption(
                             text="Valid option text",
                             consequence="Valid consequence text for student review.",
-                            next_node_index=None,
+                            next_node_index=1,
                         )
                     ],
                 ),
@@ -167,7 +161,7 @@ def test_out_of_bounds_root_node_index():
                         CaseOption(
                             text="Option A choice",
                             consequence="Consequence A outcome text.",
-                            next_node_index=None,
+                            next_node_index=1,
                         )
                     ],
                 ),

@@ -13,6 +13,49 @@ export interface TreeNode {
   id: string;
 }
 
+/** Validate the untrusted AI wire format before deriving flags or inserting any rows. */
+export function findGeneratedTreeViolation(output: unknown): string | null {
+  const raw = output as { nodes?: unknown; root_node_index?: unknown } | null;
+  if (!raw || !Array.isArray(raw.nodes) || raw.nodes.length < 2) return "A branching tree needs at least 2 nodes";
+  const nodes = raw.nodes;
+  if (!Number.isInteger(raw.root_node_index) || (raw.root_node_index as number) < 0 || (raw.root_node_index as number) >= nodes.length) {
+    return "The decision tree has no valid root node";
+  }
+  const edges = new Map<string, string[]>();
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (!node || typeof node !== "object" || typeof node.situation !== "string" || !node.situation.trim() || !Array.isArray(node.options)) {
+      return "Every generated node requires a situation and an explicit options array";
+    }
+    const targets: string[] = [];
+    for (const option of node.options) {
+      if (!option || typeof option !== "object" || typeof option.text !== "string" || !option.text.trim() ||
+          typeof option.consequence !== "string" || !option.consequence.trim() || !Number.isInteger(option.next_node_index) ||
+          option.next_node_index < 0 || option.next_node_index >= nodes.length) {
+        return "Every generated option requires text, consequence and a valid non-null target";
+      }
+      targets.push(String(option.next_node_index));
+    }
+    edges.set(String(i), targets);
+  }
+  return findTreeViolation(String(raw.root_node_index), nodes.map((_, i) => ({ id: String(i) })), edges);
+}
+
+/** Full publish validation; draft edits deliberately retain checked-node compatibility. */
+export function findPublishedTreeViolation(
+  rootNodeId: string | null,
+  nodes: Array<TreeNode & { is_terminal: boolean }>,
+  targetsByNode: Map<string, string[]>,
+): string | null {
+  if (nodes.length < 2) return "A branching tree needs a root and at least one child node";
+  for (const node of nodes) {
+    if (node.is_terminal !== ((targetsByNode.get(node.id) ?? []).length === 0)) {
+      return "Terminal flags must match nodes with zero outgoing options";
+    }
+  }
+  return findTreeViolation(rootNodeId, nodes, targetsByNode);
+}
+
 export function findTreeViolation(
   rootNodeId: string | null,
   nodes: TreeNode[],

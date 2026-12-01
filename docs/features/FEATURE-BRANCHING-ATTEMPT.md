@@ -1,5 +1,7 @@
 # Feature: Branching Study Attempt & Retry Model
 
+> **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
+
 > - **Document Class**: `[LIVING FEATURE SPEC]` · **Authoritative Traceability**: Proposal V1.2 (lines 35, 59, 76)
 > - **Target Package / Module**: Backend `branching-attempt/`, `reasoning/` · Frontend `pages/branching/`
 > - **Related Spec**: [`FEATURE-BRANCHING-STUDY.md`](FEATURE-BRANCHING-STUDY.md) (3-phase end-to-end UX)

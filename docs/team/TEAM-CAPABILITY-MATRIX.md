@@ -1,5 +1,7 @@
 # EduBranch-AI — Team Capability Matrix
 
+> **RCV-02 update 2026-11-30:** Terminal A implementation and verification are in [spec016](../../specs/016-explicit-terminal-consistency/record.md), isolated worktree baseline1c7f735. Original candidates/authors and historical statuses below are preserved; recovery work is separate. No merged/release/JiraDone claim. Scope remains18approvedtasks, no migration/automaticrepair/unrelatedPR103hunks.
+
 > - **Document Class**: `[LIVING RECONCILIATION RECORD]` (Reconciled `2026-11-29` against `origin/develop` `d03e369`, PRs `#1`–`#105`, `origin/feature/material-backend` `13a99f9`, and live Jira `EBA` `105` canonical issues after consolidating/deleting `EBA-107`–`EBA-121`; Jira `EBA` assignments preserved verbatim)
 
 > **Status**: Living reconciliation record (`2026-11-29`; replaces `2026-11-21/22` historical snapshot) · **Owner**: PO · **Used by**: `CLAUDE.md`, `AGENTS.md`, Wave 2 planning.

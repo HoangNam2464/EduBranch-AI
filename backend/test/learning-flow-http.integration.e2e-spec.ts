@@ -1,4 +1,6 @@
 import request from "supertest";
+import { StatisticsController } from "../src/modules/statistics/statistics.controller";
+import { StatisticsService } from "../src/modules/statistics/statistics.service";
 import { Pool } from "pg";
 import { randomUUID } from "crypto";
 import { Test } from "@nestjs/testing";
@@ -134,12 +136,13 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
     const db = { query: (t: string, p?: any[]) => pool!.query(t, p), getClient: () => pool!.connect() };
     const moduleRef = await Test.createTestingModule({
       imports: [PassportModule.register({ defaultStrategy: "jwt" })],
-      controllers: [CaseController, BranchingAttemptController, ReviewStudyController, LecturerFeedbackController, ChallengeSupportController],
+      controllers: [StatisticsController, CaseController, BranchingAttemptController, ReviewStudyController, LecturerFeedbackController, ChallengeSupportController],
       providers: [
         JwtStrategy,
         AuthService,
         AuditService,
         CaseService,
+        StatisticsService,
         BranchingAttemptService,
         ReviewStudyService,
         LecturerFeedbackService,
@@ -612,4 +615,54 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       expect((await as(auth.lect).post(`/challenge-support/sessions`, { reasoningId })).status).toBe(403);
     });
   });
+  it("Terminal A rejects corrupt chosen edges and rolls back reasoning and progress", async () => {
+    expect(reachable).toBe(true);
+    for (const corruption of ["null", "cross-case", "terminal-with-options", "nonterminal-zero-options", "foreign-current"] as const) {
+      const c = await branchingCase();
+      const started = await start(auth.stu, c.id);
+      expect(started.status).toBe(201);
+      const attemptId = started.body.data.id;
+      let nodeId = c.n.root;
+      let optionId = c.o.stop;
+      if (corruption === "null") await q("UPDATE case_options SET next_node_id=NULL WHERE id=$1", [optionId]);
+      if (corruption === "cross-case") { const other = await branchingCase(); await q("UPDATE case_options SET next_node_id=$1 WHERE id=$2", [other.n.endA, optionId]); }
+      if (corruption === "terminal-with-options") await q("INSERT INTO case_options(id,node_id,option_text,consequence,next_node_id) VALUES ($1,$2,'Invalid','Invalid authored edge',$3)", [randomUUID(), c.n.endC, c.n.endA]);
+      if (corruption === "nonterminal-zero-options") await q("UPDATE case_nodes SET is_terminal=FALSE WHERE id=$1", [c.n.endC]);
+      if (corruption === "foreign-current") {
+        const other = await branchingCase(); nodeId=other.n.root; optionId=other.o.stop;
+        await q("UPDATE branching_attempts SET current_node_id=$1 WHERE id=$2", [nodeId, attemptId]);
+      }
+      await q("INSERT INTO student_reasoning(id,attempt_id,node_id,selected_option_id,reasoning_text) VALUES ($1,$2,$3,$4,'Retained historical reasoning')", [randomUUID(),attemptId,c.n.root,c.o.goOn]);
+      const reasoningBefore = (await q("SELECT * FROM student_reasoning WHERE attempt_id=$1", [attemptId])).rows;
+      const before = (await q("SELECT * FROM branching_attempts WHERE id=$1", [attemptId])).rows[0];
+      const rejected = await step(auth.stu, attemptId, nodeId, optionId);
+      expect(rejected.status).toBe(400);
+      expect((await q("SELECT * FROM branching_attempts WHERE id=$1", [attemptId])).rows[0]).toEqual(before);
+      expect((await q("SELECT * FROM student_reasoning WHERE attempt_id=$1", [attemptId])).rows).toEqual(reasoningBefore);
+    }
+  });
+
+  it("Terminal A HTTP journey, review, statistics and retry agree on the same terminal identity", async () => {
+    expect(reachable).toBe(true);
+    const c = await branchingCase();
+    const started = await start(auth.stu, c.id); expect(started.status).toBe(201);
+    const attemptId = started.body.data.id;
+    const first = await step(auth.stu, attemptId, c.n.root, c.o.goOn);
+    expect(first.status).toBe(201); expect(JSON.stringify(first.body)).not.toContain(c.tag);
+    const done = await step(auth.stu, attemptId, c.n.mid, c.o.a);
+    expect(done.status).toBe(201);
+    expect(done.body.data).toMatchObject({ currentNodeId: c.n.endA, outcomeNodeId: c.n.endA, isCompleted: true, outcomeNode: { id: c.n.endA, is_terminal: true } });
+    const review = await as(auth.stu).get(`/branching-attempts/${attemptId}`);
+    expect(review.status).toBe(200); expect(JSON.stringify(review.body)).toContain(c.tag);
+    const history = (await q("SELECT * FROM branching_attempts WHERE id=$1", [attemptId])).rows[0];
+    const retry = await start(auth.stu, c.id); expect(retry.status).toBe(201);
+    expect(retry.body.data.id).not.toBe(attemptId); expect(retry.body.data.attemptNumber).toBe(2);
+    expect((await q("SELECT * FROM branching_attempts WHERE id=$1", [attemptId])).rows[0]).toEqual(history);
+    const statistics = await as(auth.lect).get(`/cases/${c.id}/statistics`);
+    expect(statistics.status).toBe(200);
+    expect(statistics.body.data.branching).toMatchObject({ totalAttempts: 2, completedAttempts: 1, completionRate: 50 });
+    expect(statistics.body.data.branching.outcomes.find((o: any) => o.nodeId === c.n.endA)).toMatchObject({ count: 1, percentage: 100 });
+    expect(statistics.body.data.branching.outcomes.reduce((sum: number, o: any) => sum+o.count,0)).toBe(1);
+  });
+
 });

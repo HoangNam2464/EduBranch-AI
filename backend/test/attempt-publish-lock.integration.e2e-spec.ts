@@ -60,6 +60,7 @@ describe("D5 publish lock + INV-01 for attempts — real PostgreSQL", () => {
       root,
       term,
     ]);
+    await q("INSERT INTO case_options (id,node_id,option_text,consequence,next_node_id) VALUES ($1,$2,'Alternate','Other consequence',$3)", [randomUUID(), root, term]);
     await q(`UPDATE cases SET root_node_id = $1 WHERE id = $2`, [root, caseId]);
     return { caseId, root, term, opt };
   }
@@ -212,4 +213,30 @@ describe("D5 publish lock + INV-01 for attempts — real PostgreSQL", () => {
     },
     60000,
   );
+  it("Terminal A publish validates the current graph after waiting for the case lock", async () => {
+    expect(reachable).toBe(true);
+    const c = await publishedCase("Concurrent full validation", "APPROVED");
+    const editor = await pool!.connect();
+    let publishing: Promise<unknown> | undefined;
+    let firstRead!: () => void;
+    const read = new Promise<void>(resolve => { firstRead = resolve; });
+    const db = {
+      query: async (sql: string, params?: any[]) => { const result = await pool!.query(sql, params); if (sql.startsWith("SELECT c.id")) firstRead(); return result; },
+      getClient: () => pool!.connect(),
+    } as any;
+    try {
+      await editor.query("BEGIN");
+      await editor.query("SELECT id FROM cases WHERE id=$1 FOR UPDATE", [c.caseId]);
+      // Simulate the structural write while the editor owns the same lock; publisher sees the older committed graph first.
+      await editor.query("UPDATE case_options SET next_node_id=NULL WHERE id=$1", [c.opt]);
+      publishing = new CaseService(db, {} as any).updateCaseStatus(c.caseId, lecturer, "PUBLISHED");
+      await read;
+      // The separate transaction must keep publish from committing before the edit snapshot is visible.
+      expect(await statusOf(c.caseId)).toBe("APPROVED");
+      await editor.query("COMMIT");
+      await expect(publishing).rejects.toThrow(/Every option/);
+      expect(await statusOf(c.caseId)).toBe("APPROVED");
+    } finally { await editor.query("ROLLBACK"); editor.release(); await publishing?.catch(() => undefined); }
+  });
+
 });

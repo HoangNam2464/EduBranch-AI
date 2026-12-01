@@ -31,7 +31,7 @@ import { PATHS, buildPath } from "@/routes/paths";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { analyzeTree } from "@/pages/cases/caseTree";
 import { isEditable } from "@/pages/cases/caseUi";
-import { MAX_OPTIONS, NEW_OPTION_PREFIX, changedNodes, toNodeRequest } from "@/pages/cases/caseEdits";
+import { canAddOptionsToDraft, withDerivedTerminal, MAX_OPTIONS, NEW_OPTION_PREFIX, changedNodes, toNodeRequest } from "@/pages/cases/caseEdits";
 import {
   CAPTION,
   CARD_TITLE,
@@ -388,7 +388,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
     setDraft((prev) => (prev ? change(prev) : prev));
   }
   function updateNode(nodeId: string, change: (n: CaseNode) => CaseNode) {
-    updateDraft((c) => ({ ...c, nodes: c.nodes.map((n) => (n.id === nodeId ? change(n) : n)) }));
+    updateDraft((c) => ({ ...c, nodes: c.nodes.map((n) => (n.id === nodeId ? withDerivedTerminal(change(n)) : n)) }));
   }
   function updateOption(nodeId: string, optionId: string, field: "text" | "consequence", value: string) {
     updateNode(nodeId, (n) => ({ ...n, options: n.options.map((o) => (o.id === optionId ? { ...o, [field]: value } : o)) }));
@@ -541,7 +541,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                           />
                         ),
                       )}
-                      {!selectedNode.isTerminal && (
+                      {canAddOptionsToDraft(selectedNode, saved.nodes.find((n) => n.id === selectedNode.id)) && (
                         <Button
                           variant="secondary"
                           size="sm"

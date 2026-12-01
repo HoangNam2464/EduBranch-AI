@@ -31,7 +31,14 @@ describe("analyzeTree (FND §5 display checks)", () => {
     assert.ok(analyzeTree([node("r", ["zz", "t"]), node("t", [])], "r").issues.includes("danglingNext"));
   });
 
-  it("reports an empty tree without issues", () => {
-    assert.deepEqual(analyzeTree([], undefined).issues, []);
+  it("reports an empty tree as missing a valid root", () => {
+    assert.ok(analyzeTree([], undefined).issues.includes("noRoot"));
   });
+});
+
+it("Terminal A rejects null links, singleton and flag/options mismatches", () => {
+  assert.ok(analyzeTree([node("r", [undefined, "t"]), node("t", [])], "r").issues.includes("danglingNext"));
+  assert.ok(analyzeTree([node("t", [])], "t").issues.includes("noRoot"));
+  assert.ok(analyzeTree([node("r", ["t", "t"], true), node("t", [])], "r").issues.includes("optionCount"));
+  assert.ok(analyzeTree([node("r", ["t", "t"]), node("t", [], false)], "r").issues.includes("optionCount"));
 });

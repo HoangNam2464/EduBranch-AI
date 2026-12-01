@@ -52,8 +52,8 @@ def _node(situation: str, options: list[CaseOption] | None = None) -> CaseNode:
 def test_dfs_rejects_self_loop():
     """Verify 3-color DFS immediately rejects self-loop (node pointing to itself)."""
     nodes = [
-        _node("Root node with self loop", [_opt("Self loop option", 0), _opt("Exit option", None)]),
-        _node("Second unreachable node", []),
+        _node("Root node with self loop", [_opt("Self loop option", 0), _opt("Exit option", 1)]),
+        _node("Second terminal node", []),
     ]
     with pytest.raises(TreeValidationError) as exc_info:
         validate_decision_tree_graph(nodes=nodes, root_node_index=0)
@@ -67,8 +67,9 @@ def test_dfs_rejects_self_loop():
 def test_dfs_rejects_two_node_cycle():
     """Verify 3-color DFS rejects 2-node mutual cycle (0 -> 1 -> 0)."""
     nodes = [
-        _node("Root node pointing to node 1", [_opt("To node 1", 1), _opt("Exit path", None)]),
+        _node("Root node pointing to node 1", [_opt("To node 1", 1), _opt("Exit path", 2)]),
         _node("Node 1 pointing back to node 0", [_opt("Back to node 0", 0)]),
+        _node("Explicit terminal outcome", []),
     ]
     with pytest.raises(TreeValidationError) as exc_info:
         validate_decision_tree_graph(nodes=nodes, root_node_index=0)
@@ -83,9 +84,10 @@ def test_dfs_rejects_two_node_cycle():
 def test_dfs_rejects_three_node_cycle():
     """Verify 3-color DFS rejects 3-node cycle (0 -> 1 -> 2 -> 0)."""
     nodes = [
-        _node("Root node 0", [_opt("To node 1", 1), _opt("Terminal exit", None)]),
+        _node("Root node 0", [_opt("To node 1", 1), _opt("Terminal exit", 3)]),
         _node("Node 1", [_opt("To node 2", 2)]),
         _node("Node 2", [_opt("Back to root node 0", 0)]),
+        _node("Explicit terminal outcome", []),
     ]
     with pytest.raises(TreeValidationError) as exc_info:
         validate_decision_tree_graph(nodes=nodes, root_node_index=0)
@@ -98,10 +100,11 @@ def test_dfs_rejects_three_node_cycle():
 def test_dfs_rejects_deep_cycle_in_branch():
     """Verify 3-color DFS rejects cycle deep inside a child branch (0 -> 1 -> 2 -> 3 -> 2)."""
     nodes = [
-        _node("Root node 0", [_opt("To branch 1", 1), _opt("Terminal exit", None)]),
+        _node("Root node 0", [_opt("To branch 1", 1), _opt("Terminal exit", 4)]),
         _node("Branch node 1", [_opt("To node 2", 2)]),
         _node("Cycle node 2", [_opt("To node 3", 3)]),
         _node("Cycle node 3", [_opt("Loop back to node 2", 2)]),
+        _node("Explicit terminal outcome", []),
     ]
     with pytest.raises(TreeValidationError) as exc_info:
         validate_decision_tree_graph(nodes=nodes, root_node_index=0)
@@ -123,7 +126,7 @@ def test_valid_converging_dag_is_accepted():
         _node("Root node 0 branching into 1 and 2", [_opt("Take Path A", 1), _opt("Take Path B", 2)]),
         _node("Node 1 (Path A) converging to 3", [_opt("Converge to 3", 3)]),
         _node("Node 2 (Path B) converging to 3", [_opt("Converge to 3", 3)]),
-        _node("Node 3 terminal synthesis", [_opt("Final outcome", None)]),
+        _node("Node 3 terminal synthesis", []),
     ]
     issues = validate_decision_tree_graph(nodes=nodes, root_node_index=0)
     assert len(issues) == 0
@@ -137,8 +140,8 @@ def test_valid_converging_dag_is_accepted():
 def test_orphan_node_rejected():
     """Verify that any node unreachable from the root is detected as an orphan."""
     nodes = [
-        _node("Root node 0 pointing to terminal directly", [_opt("Complete case", None)]),
-        _node("Orphan node 1 with no incoming edges", [_opt("Isolated choice", None)]),
+        _node("Root node 0 terminal", []),
+        _node("Orphan node 1 with no incoming edges", []),
     ]
     with pytest.raises(TreeValidationError) as exc_info:
         validate_decision_tree_graph(nodes=nodes, root_node_index=0)
@@ -152,9 +155,9 @@ def test_orphan_node_rejected():
 def test_multiple_orphan_nodes_detected():
     """Verify that multiple disconnected nodes are all flagged."""
     nodes = [
-        _node("Root node 0 pointing to terminal", [_opt("Complete case", None)]),
+        _node("Root node 0 terminal", []),
         _node("Orphan 1", [_opt("Orphan edge", 2)]),
-        _node("Orphan 2", [_opt("Orphan terminal", None)]),
+        _node("Orphan 2", []),
     ]
     with pytest.raises(TreeValidationError) as exc_info:
         validate_decision_tree_graph(nodes=nodes, root_node_index=0)
@@ -210,7 +213,7 @@ def test_multiple_terminal_paths_accepted():
     nodes = [
         _node("Root node 0", [_opt("Branch to terminal 1", 1), _opt("Branch to terminal 2", 2)]),
         _node("Terminal Node 1 (no options)", []),
-        _node("Terminal Node 2 (terminal option)", [_opt("Terminal Option Outcome", None)]),
+        _node("Terminal Node 2 explicit", []),
     ]
     issues = validate_decision_tree_graph(nodes=nodes, root_node_index=0)
     assert len(issues) == 0

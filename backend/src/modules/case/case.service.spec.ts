@@ -33,6 +33,9 @@ describe('CaseService', () => {
   };
 
   beforeEach(async () => {
+    mockDbClient.query.mockReset().mockResolvedValue({ rows: [] });
+    mockDbService.query.mockReset();
+    mockAiClientService.generateCase.mockReset();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CaseService,
@@ -62,8 +65,9 @@ describe('CaseService', () => {
         nodes: [
           {
             situation: 'Sit 1',
-            options: [{ text: 'Opt 1', consequence: 'Cons 1', next_node_index: null }],
+            options: [{ text: 'Opt 1', consequence: 'Cons 1', next_node_index: 1 }, { text: 'Opt 2', consequence: 'Cons 2', next_node_index: 1 }],
           },
+          { situation: 'Outcome', options: [] },
         ],
       });
 
@@ -368,6 +372,7 @@ describe('CaseService', () => {
           lecturer_id: 'lecturer-1',
         }],
       });
+      mockDbClient.query.mockResolvedValueOnce({}).mockResolvedValueOnce({ rows: [{ status: 'APPROVED', learning_mode: 'BRANCHING_STUDY', root_node_id: null }] });
       await expect(
         service.updateCaseStatus('case-1', 'lecturer-1', 'PUBLISHED'),
       ).rejects.toThrow(ForbiddenException);
@@ -382,9 +387,9 @@ describe('CaseService', () => {
             root_node_id: 'node-1',
             lecturer_id: 'lecturer-1',
           }],
-        })
-        .mockResolvedValueOnce({ rows: [{ count: '0' }] }); // terminal count = 0
+        });
 
+      mockDbClient.query.mockResolvedValueOnce({}).mockResolvedValueOnce({ rows: [{ status: 'APPROVED', learning_mode: 'BRANCHING_STUDY', root_node_id: 'node-1' }] }).mockResolvedValueOnce({ rows: [{ id: 'node-1', is_terminal: false }, { id: 'node-2', is_terminal: false }] });
       await expect(
         service.updateCaseStatus('case-1', 'lecturer-1', 'PUBLISHED'),
       ).rejects.toThrow(BadRequestException);
@@ -400,17 +405,18 @@ describe('CaseService', () => {
             root_node_id: 'node-1',
             lecturer_id: 'lecturer-1',
           }],
-        })
-        .mockResolvedValueOnce({ rows: [{ count: '2' }] }); // terminal count = 2
+        });
       mockDbClient.query
         .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ status: 'APPROVED' }] }) // case row FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ status: 'APPROVED', learning_mode: 'BRANCHING_STUDY', root_node_id: 'node-1' }] }) // locked snapshot
+        .mockResolvedValueOnce({ rows: [{ id: 'node-1', is_terminal: false }, { id: 'node-2', is_terminal: true }] })
+        .mockResolvedValueOnce({ rows: [{ node_id: 'node-1', next_node_id: 'node-2' }, { node_id: 'node-1', next_node_id: 'node-2' }] })
         .mockResolvedValueOnce({}) // UPDATE
         .mockResolvedValueOnce({}); // COMMIT
 
       const result = await service.updateCaseStatus('case-1', 'lecturer-1', 'PUBLISHED');
       expect(result).toEqual({ id: 'case-1', status: 'PUBLISHED' });
-      expect(mockDbClient.query).toHaveBeenCalledWith('SELECT status FROM cases WHERE id = $1 FOR UPDATE', ['case-1']);
+      expect(mockDbClient.query).toHaveBeenCalledWith(expect.stringContaining('FOR UPDATE'), ['case-1']);
       expect(mockDbClient.query).toHaveBeenCalledWith('COMMIT');
     });
 
@@ -429,7 +435,7 @@ describe('CaseService', () => {
         });
       mockDbClient.query
         .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ status: 'APPROVED' }] }) // case row FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ status: 'APPROVED', learning_mode: 'REVIEW_STUDY', context_text: 'Context', problem_text: 'Problem' }] }) // case row FOR UPDATE
         .mockResolvedValueOnce({}) // UPDATE
         .mockResolvedValueOnce({}); // COMMIT
 
@@ -451,6 +457,7 @@ describe('CaseService', () => {
         }],
       });
 
+      mockDbClient.query.mockResolvedValueOnce({}).mockResolvedValueOnce({ rows: [{ status: 'APPROVED', learning_mode: 'REVIEW_STUDY', context_text: '', problem_text: '' }] });
       await expect(
         service.updateCaseStatus('case-review-1', 'lecturer-1', 'PUBLISHED'),
       ).rejects.toThrow(BadRequestException);
@@ -468,6 +475,7 @@ describe('CaseService', () => {
         }],
       });
 
+      mockDbClient.query.mockResolvedValueOnce({}).mockResolvedValueOnce({ rows: [{ status: 'APPROVED', learning_mode: 'REVIEW_STUDY', context_text: '', problem_text: '' }] });
       await expect(
         service.updateCaseStatus('case-review-1', 'lecturer-1', 'PUBLISHED'),
       ).rejects.toThrow(BadRequestException);

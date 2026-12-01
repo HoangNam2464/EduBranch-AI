@@ -133,17 +133,19 @@ class TreeValidator:
 
         # 3. Reference bounds check on all options
         for u, node in enumerate(self.nodes):
-            opts = getattr(node, "options", [])
+            opts = getattr(node, "options", None)
+            if not isinstance(opts, (list, tuple)):
+                self._add_issue(TreeValidationErrorCode.SCHEMA_VALIDATION_ERROR,
+                                f"Node {u} requires an explicit options array", node_index=u)
+                continue
             for opt in opts:
                 v = getattr(opt, "next_node_index", None)
-                if v is not None:
-                    if v < 0 or v >= self.n:
-                        self._add_issue(
-                            TreeValidationErrorCode.NODE_INDEX_OUT_OF_BOUNDS,
-                            f"Node {u} option references out-of-bounds next_node_index={v} (total nodes={self.n})",
-                            node_index=u,
-                            target_node_index=v,
-                        )
+                if type(v) is not int or v < 0 or v >= self.n:
+                    self._add_issue(
+                        TreeValidationErrorCode.NODE_INDEX_OUT_OF_BOUNDS,
+                        f"Node {u} option references an invalid or out-of-bounds non-null next_node_index (total nodes={self.n})",
+                        node_index=u,
+                    )
 
             # Strict option bounds check if requested (FND §5: 2 to 4 options for non-terminal)
             if self.strict_option_bounds:
@@ -162,17 +164,16 @@ class TreeValidator:
         # 3b. Pre-check: Ensure tree has at least one terminal node or option candidate
         has_terminal_candidate = any(
             len(getattr(node, "options", [])) == 0
-            or any(getattr(opt, "next_node_index", None) is None for opt in getattr(node, "options", []))
             for node in self.nodes
         )
         if not has_terminal_candidate:
             self._add_issue(
                 TreeValidationErrorCode.NO_TERMINAL_PATH,
-                "Decision tree must have at least one terminal path (option with next_node_index=None or node with no options)",
+                "Decision tree must have at least one explicit terminal node (node with no options)",
                 node_index=self.root_node_index,
             )
             raise TreeValidationError(
-                "Decision tree must have at least one terminal path (option with next_node_index=None or node with no options)",
+                "Decision tree must have at least one explicit terminal node (node with no options)",
                 issues=self.issues,
                 code=TreeValidationErrorCode.NO_TERMINAL_PATH,
             )
@@ -205,11 +206,6 @@ class TreeValidator:
 
             for opt in opts:
                 v = getattr(opt, "next_node_index", None)
-                if v is None:
-                    # Option leading to terminal outcome
-                    has_terminal_path = True
-                    continue
-
                 # Check self-loop
                 if v == u:
                     cycle = [u, u]
@@ -278,11 +274,11 @@ class TreeValidator:
         if not has_terminal_path:
             self._add_issue(
                 TreeValidationErrorCode.NO_TERMINAL_PATH,
-                "Decision tree must have at least one terminal path (option with next_node_index=None or node with no options)",
+                "Decision tree must have at least one explicit terminal node (node with no options)",
                 node_index=self.root_node_index,
             )
             raise TreeValidationError(
-                "Decision tree must have at least one terminal path (option with next_node_index=None or node with no options)",
+                "Decision tree must have at least one explicit terminal node (node with no options)",
                 issues=self.issues,
                 code=TreeValidationErrorCode.NO_TERMINAL_PATH,
             )

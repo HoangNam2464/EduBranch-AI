@@ -1,5 +1,7 @@
 # Member contribution evidence (GitHub vs Jira)
 
+> **RCV-02 update 2026-11-30:** Terminal A implementation and verification are in [spec016](../../specs/016-explicit-terminal-consistency/record.md), isolated worktree baseline1c7f735. Original candidates/authors and historical statuses below are preserved; recovery work is separate. No merged/release/JiraDone claim. Scope remains18approvedtasks, no migration/automaticrepair/unrelatedPR103hunks.
+
 > - **Document Class**: `[LIVING RECONCILIATION RECORD]` (GitHub vs Jira Contribution Evidence — Updated `2026-11-29`)
 > - **Status**: Reconciled `2026-11-29` against `origin/develop` (`d03e369`: PR `#100`, `#101`, `#99` **MERGED**), GitHub PRs `#1–#105` (`#102–#105` `OPEN`), remote branch `origin/feature/material-backend` (`13a99f9`), worktrees, and live Jira `EBA` (`105` canonical issues `EBA-1`–`EBA-106` after consolidating/deleting `EBA-107`–`EBA-121` onto canonical QA tasks).
 > - **Rules**: This file records verified evidence only. It distinguishes Jira Assignee vs actual implementer, never rewrites Git history/authorship, and never marks tasks `Done` without verified evidence.
