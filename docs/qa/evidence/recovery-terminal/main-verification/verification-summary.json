@@ -1,0 +1,98 @@
+{
+  "baseline": "1c7f735e5bf011b015a34836f75d98c9dafe6aa8",
+  "date": "2026-11-30",
+  "commands": {
+    "rcv02-unit-final": {
+      "success": true,
+      "numPassedTests": 448,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTotalTestSuites": 41
+    },
+    "rcv02-e2e": {
+      "success": true,
+      "numPassedTests": 169,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTotalTestSuites": 8
+    },
+    "rcv0203-e2e": {
+      "success": true,
+      "numPassedTests": 176,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTotalTestSuites": 9
+    }
+  },
+  "browser": {
+    "2": {
+      "startTime": "2026-11-30T13:49:46.348Z",
+      "duration": 89935.34,
+      "expected": 9,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "3": {
+      "startTime": "2026-11-30T13:51:33.551Z",
+      "duration": 81011.308,
+      "expected": 9,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "4": {
+      "startTime": "2026-11-30T14:00:24.133Z",
+      "duration": 93382.762,
+      "expected": 9,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "integration": {
+    "browser": {
+      "startTime": "2026-11-30T14:01:01.319Z",
+      "duration": 92480.777,
+      "expected": 1,
+      "skipped": 7,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "failed_errors": [
+      {
+        "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m",
+        "stack": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+      }
+    ]
+  },
+  "source_files_sha256": {
+    "ai-service/app/generation/case_generator.py": "643eae6f739d7c936811d8aa839360569a563d4ef4da685533e25109e60214cd",
+    "ai-service/app/generation/schemas/decision_tree.py": "a91d8be273f3df7047a8c21ce1480eb07979e75f2ebb775032469ef5fe699a06",
+    "ai-service/app/generation/tree_validator.py": "ebfbb828f6e9b9b2a4b2deefa846c06e645be7465c5a730b7758b7f9337df9cf",
+    "ai-service/tests/test_case_generation_schema.py": "9df54d009bc54a82edb2530e840494df1890d9347279b0a4c6d9f451f531023e",
+    "ai-service/tests/test_case_generator.py": "03459bd2fc21e91dcd86454a09b17d8af9d798028675735070dc5663d6f1a1e6",
+    "ai-service/tests/test_generation/test_decision_tree.py": "31633503b2105dbd37d2379d9d254f27a99829d22dd4ae7f884631f045860d0d",
+    "ai-service/tests/test_generation/test_generation_api.py": "5505c85f2e581ab173221bd0f33166a674f0e178889dad20a17d8cab01637e45",
+    "ai-service/tests/test_graph_invariants.py": "9f5404894d2c9401a072a039784fdc2e81d99fe9630b444ff2dc383f2898290a",
+    "backend/src/modules/branching-attempt/branching-attempt.service.spec.ts": "09ad682e09d519028a5be010957be0d6443165ede935003c79d193e85436cf14",
+    "backend/src/modules/branching-attempt/branching-attempt.service.ts": "5d6bf4cfc1029be790b0ab0f64eb9df0b244c04ac8bab887150f055054429d40",
+    "backend/src/modules/case/case-tree.validator.spec.ts": "25ef5633b931d91f54607841981643d6ab46d8c5a2220ddbd4da6483bbd073f6",
+    "backend/src/modules/case/case-tree.validator.ts": "6e0ced15347f7a02cb5e1100f427b25f4dfa37d61e5b1ff4a831bada13d4dc56",
+    "backend/src/modules/case/case.service.spec.ts": "aaa48f8e1709d45de900b060a4300fc12966aaee27512432536345da5db54c92",
+    "backend/src/modules/case/case.service.ts": "76b6b8afdb2a2c6f4b56e5a85f46b2d980bb516c30f0c795c4a37a242d7f8764",
+    "backend/test/attempt-publish-lock.integration.e2e-spec.ts": "c4588994baec1da980e45c22dcb92cf3c834c80e3d9064b60116b07f737a0eb1",
+    "backend/test/case-access.integration.e2e-spec.ts": "106cbd28aaa516a5727b6f32ea2a0dca6b3ed80ee87476f4639ecb80e855c7f9",
+    "backend/test/case-lifecycle-http.integration.e2e-spec.ts": "470f5c896d1c5d96c4923b0873c76f209d7b78466f7dbacb6db4433cd90d921e",
+    "backend/test/learning-flow-http.integration.e2e-spec.ts": "b95094ff1d89b5e363b705b31723ba18acad5b6a1ae9ebb6a282c9ed66631ccf",
+    "frontend/src/pages/cases/CaseReviewPage.tsx": "e40b694995c99be5a4eaff5f023fbb250b062c1397b901fdd62d40c0af464b69",
+    "frontend/src/pages/cases/caseEdits.spec.ts": "a770219ceb1869638108980cb7006c1b94f5b77df80d0a99452df155ec4f77f2",
+    "frontend/src/pages/cases/caseEdits.ts": "b4515e67bdf57d94058677c56545861d60eef8b20f70159dd9046a419a58d507",
+    "frontend/src/pages/cases/caseTree.spec.ts": "354a625a8cc04af5ef5d6802eb838f4f72573e4036e44685c763deaf834cf6dd",
+    "frontend/src/pages/cases/caseTree.ts": "7df07ac8d9741dbf54c69f53e9269c5dfd435f22340bec744c44f0ee50de4e23",
+    "frontend/src/services/mappers/case.spec.ts": "b3bf73eabef26dfe963c64fbd9dee86d239c50f0e003f9cbda5b9aa4510cdfcc",
+    "frontend/tests/e2e/branching-terminal-consistency.spec.ts": "a2b2b8d560f161b7972221ff109a79010e8b489e1ff4850f2ef52ee619470af6",
+    "scripts/qa-terminal/inventory-terminal.mjs": "a96ceb3b31220190d4f1dbd9097590db4b5a299f53e2d7704f85057ec75347e3"
+  },
+  "source_fingerprint": "357061f943ffcb796bdebbd003ba83852366710ef90e67b509136d033f5130b1"
+}

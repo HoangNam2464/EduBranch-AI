@@ -13,7 +13,7 @@ import { AuditService } from "../../common/audit/audit.service";
 import { AiClientService } from "../../common/ai-client/ai-client.service";
 import { randomUUID } from "crypto";
 import { UpdateCaseNodeDto } from "./dto/update-case-node.dto";
-import { findTreeViolation } from "./case-tree.validator";
+import { findTreeViolation, findGeneratedTreeViolation, findPublishedTreeViolation } from "./case-tree.validator";
 
 @Injectable()
 export class CaseService {
@@ -82,26 +82,10 @@ export class CaseService {
         throw new ConflictException("Course is archived");
       }
 
-      const nodes = Array.isArray(aiResponse?.nodes) ? aiResponse.nodes : [];
-      const rootIndex = aiResponse?.root_node_index;
-      if (!Number.isInteger(rootIndex) || rootIndex < 0 || rootIndex >= nodes.length) {
-        throw new BadGatewayException("AI generated case has invalid root_node_index");
-      }
-      for (const node of nodes) {
-        if (node.options && Array.isArray(node.options)) {
-          for (const opt of node.options) {
-            if (opt.next_node_index !== null && opt.next_node_index !== undefined) {
-              if (
-                !Number.isInteger(opt.next_node_index) ||
-                opt.next_node_index < 0 ||
-                opt.next_node_index >= nodes.length
-              ) {
-                throw new BadGatewayException("AI generated case has invalid option next_node_index");
-              }
-            }
-          }
-        }
-      }
+      const graphViolation = findGeneratedTreeViolation(aiResponse);
+      if (graphViolation) throw new BadGatewayException(`AI generated case is invalid: ${graphViolation}`);
+      const nodes = aiResponse.nodes;
+      const rootIndex = aiResponse.root_node_index;
 
       const caseId = randomUUID();
       const title = aiResponse.title || "University Case Study";
@@ -597,34 +581,6 @@ export class CaseService {
       }
     }
 
-    // P0-DATA-03: Publishing gates differentiated by learning_mode (Proposal V1.2 & INV-02/INV-03)
-    if (newStatus === "PUBLISHED") {
-      const mode = caseRow.learning_mode || "BRANCHING_STUDY";
-
-      if (mode === "REVIEW_STUDY") {
-        if (!caseRow.context_text || !caseRow.context_text.trim()) {
-          throw new BadRequestException("Cannot publish Review Study case: Context text must be provided");
-        }
-        if (!caseRow.problem_text || !caseRow.problem_text.trim()) {
-          throw new BadRequestException("Cannot publish Review Study case: Problem text must be provided");
-        }
-      } else {
-        // BRANCHING_STUDY requires root node and at least one terminal node
-        if (!caseRow.root_node_id) {
-          throw new ForbiddenException("Cannot publish case without a designated root node");
-        }
-
-        const terminalRes = await this.db.query(
-          "SELECT COUNT(*) as count FROM case_nodes WHERE case_id = $1 AND is_terminal = TRUE",
-          [caseId],
-        );
-        const terminalCount = parseInt(terminalRes.rows[0]?.count || "0", 10);
-        if (terminalCount === 0) {
-          throw new BadRequestException("Cannot publish case: The decision tree must contain at least one terminal node");
-        }
-      }
-    }
-
     // D5 (PO 2026-11-27): a PUBLISHED case that already has a student attempt can no longer go back to
     // DRAFT, so attempts always run on published content (INV-01). The case row is locked FOR UPDATE, the
     // same lock startAttempt takes, so "start attempt" and "revert to DRAFT" are serialized: either the
@@ -633,10 +589,32 @@ export class CaseService {
     const client = await this.db.getClient();
     try {
       await client.query("BEGIN");
-      const locked = await client.query("SELECT status FROM cases WHERE id = $1 FOR UPDATE", [caseId]);
+      const locked = await client.query("SELECT status, learning_mode, root_node_id, context_text, problem_text FROM cases WHERE id = $1 FOR UPDATE", [caseId]);
       if (locked.rows.length === 0) throw new NotFoundException(`Case ${caseId} not found`);
       if (locked.rows[0].status !== currentStatus) {
         throw new ConflictException("The case status changed meanwhile; reload the case and try again");
+      }
+      // Re-read the graph only after taking the same case lock as updateCaseNode/startAttempt.
+      if (newStatus === "PUBLISHED") {
+        const snapshot = locked.rows[0];
+        if ((snapshot.learning_mode || "BRANCHING_STUDY") === "REVIEW_STUDY") {
+          if (!snapshot.context_text?.trim()) throw new BadRequestException("Cannot publish Review Study case: Context text must be provided");
+          if (!snapshot.problem_text?.trim()) throw new BadRequestException("Cannot publish Review Study case: Problem text must be provided");
+        } else {
+          if (!snapshot.root_node_id) throw new ForbiddenException("Cannot publish case without a designated root node");
+          const graphNodes = await client.query("SELECT id, is_terminal FROM case_nodes WHERE case_id = $1", [caseId]);
+          const graphOptions = await client.query(
+            "SELECT o.node_id, o.next_node_id FROM case_options o JOIN case_nodes n ON n.id = o.node_id WHERE n.case_id = $1", [caseId],
+          );
+          const targets = new Map<string, string[]>();
+          for (const option of graphOptions.rows) {
+            const outgoing = targets.get(option.node_id) ?? [];
+            outgoing.push(option.next_node_id ?? "");
+            targets.set(option.node_id, outgoing);
+          }
+          const violation = findPublishedTreeViolation(snapshot.root_node_id, graphNodes.rows, targets);
+          if (violation) throw new BadRequestException(violation);
+        }
       }
       if (currentStatus === "PUBLISHED" && newStatus === "DRAFT") {
         const attempts = await client.query(

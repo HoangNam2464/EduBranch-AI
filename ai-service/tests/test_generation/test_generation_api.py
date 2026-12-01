@@ -55,16 +55,23 @@ def test_generate_case_unauthorized():
 
 def test_generate_case_authorized():
     """Verify valid request returns structured response."""
-    response = client.post(
-        "/internal/v1/generation/generate-case",
-        headers={"X-Internal-API-Key": settings.ai_service_api_key},
-        json={
-            "course_id": str(uuid.uuid4()),
-            "material_ids": [str(uuid.uuid4())],
-            "topic_hint": "Test topic",
-            "num_nodes": 4,
-        },
-    )
+    valid = CaseGenerationResponse(
+        title="Valid university case", description="Explicit terminal case validated by production tests.", root_node_index=0,
+        nodes=[{"situation": "Initial situation with two authored choices.", "options": [
+            {"text": "Choice one", "consequence": "Authored consequence one.", "next_node_index": 1},
+            {"text": "Choice two", "consequence": "Authored consequence two.", "next_node_index": 1}]},
+            {"situation": "Terminal situation with an explicit authored outcome.", "options": []}], source_chunks=[], idempotent_replay=False)
+    with patch("app.generation.router.generate_case", new_callable=AsyncMock, return_value=valid):
+        response = client.post(
+            "/internal/v1/generation/generate-case",
+            headers={"X-Internal-API-Key": settings.ai_service_api_key},
+            json={
+                "course_id": str(uuid.uuid4()),
+                "material_ids": [str(uuid.uuid4())],
+                "topic_hint": "Test topic",
+                "num_nodes": 4,
+            },
+        )
     assert response.status_code == 200, response.text
     data = response.json()
     assert "title" in data

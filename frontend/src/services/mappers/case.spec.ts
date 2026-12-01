@@ -85,3 +85,14 @@ describe("toCaseDetail (lecturer GET /cases/:id)", () => {
     assert.deepEqual(toCaseDetail({ ...row }).nodes, []);
   });
 });
+
+it("Terminal A preserves terminal flags, retained option IDs and shared-child links after reload projection", () => {
+  const detail = toCaseDetail({ ...row, root_node_id: "r", nodes: [
+    { id: "r", case_id: "k1", situation: "Root", is_terminal: false, node_index: 0,
+      options: [{ id: "o1", node_id: "r", option_text: "A", consequence: "CA", next_node_id: "t" },
+        { id: "o2", node_id: "r", option_text: "B", consequence: "CB", next_node_id: "t" }] },
+    { id: "t", case_id: "k1", situation: "Outcome", is_terminal: true, node_index: 1, options: [] }] });
+  assert.equal(detail.nodes[1].isTerminal, true);
+  assert.equal(detail.nodes[1].options.length, 0);
+  assert.deepEqual(detail.nodes[0].options.map(o => [o.id, o.nextNodeId]), [["o1","t"],["o2","t"]]);
+});

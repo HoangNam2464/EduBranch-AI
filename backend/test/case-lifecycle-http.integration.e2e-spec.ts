@@ -592,4 +592,51 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       expect(aiCalls()).toBe(0);
     });
   });
+  it("Terminal A rejects malformed upstream graphs without partial case/node/option rows", async () => {
+    expect(reachable).toBe(true);
+    const valid = () => ({ root_node_index: 0, nodes: [
+      { situation: "Root", options: [{ text: "A", consequence: "c", next_node_index: 1 }, { text: "B", consequence: "c", next_node_index: 1 }] },
+      { situation: "Outcome", options: [] }] });
+    const counts = async () => (await q("SELECT (SELECT COUNT(*)::int FROM cases) AS cases,(SELECT COUNT(*)::int FROM case_nodes) AS nodes,(SELECT COUNT(*)::int FROM case_options) AS options")).rows[0];
+    for (const flaw of ["null-target", "missing-target", "omitted-options", "null-options", "object-options", "singleton", "one-option", "five-options", "cycle", "orphan", "null-node"] as const) {
+      const g: any = valid();
+      if (flaw === "null-target") g.nodes[0].options[0].next_node_index=null;
+      if (flaw === "missing-target") delete g.nodes[0].options[0].next_node_index;
+      if (flaw === "omitted-options") delete g.nodes[1].options;
+      if (flaw === "null-options") g.nodes[1].options=null;
+      if (flaw === "object-options") g.nodes[1].options={};
+      if (flaw === "singleton") g.nodes=[g.nodes[1]];
+      if (flaw === "one-option") g.nodes[0].options.pop();
+      if (flaw === "five-options") g.nodes[0].options=Array.from({ length: 5 },()=>({...g.nodes[0].options[0]}));
+      if (flaw === "cycle") g.nodes[0].options[0].next_node_index=0;
+      if (flaw === "orphan") g.nodes.push({ situation: "Orphan", options: [] });
+      if (flaw === "null-node") g.nodes[1]=null;
+      const before=await counts(); aiReturns({ title: "Bad graph", description: "d", ...g });
+      const rejected=await http().post("/api/v1/cases/generate").set("Authorization",auth.lectA).send({ courseId:courseA,materialIds:[randomUUID()],idempotencyKey:randomUUID() });
+      expect(rejected.status).toBe(502); expect(await counts()).toEqual(before);
+    }
+  });
+
+  it("Terminal A full publish rejects invalid persisted graphs without changing status", async () => {
+    expect(reachable).toBe(true);
+    for (const flaw of ["null-target", "true-with-options", "false-without-options", "one-option", "five-options", "cycle", "orphan", "foreign-root", "singleton"] as const) {
+      const c=await seedCase("APPROVED");
+      if (flaw === "null-target") await q("UPDATE case_options SET next_node_id=NULL WHERE id=$1",[c.o.rootToEnd]);
+      if (flaw === "true-with-options") await q("UPDATE case_nodes SET is_terminal=TRUE WHERE id=$1",[c.n.root]);
+      if (flaw === "false-without-options") await q("UPDATE case_nodes SET is_terminal=FALSE WHERE id=$1",[c.n.end]);
+      if (flaw === "one-option") await q("DELETE FROM case_options WHERE id=$1",[c.o.midToEnd2]);
+      if (flaw === "five-options") for(let i=0;i<3;i++) await q("INSERT INTO case_options(id,node_id,option_text,consequence,next_node_id) VALUES ($1,$2,'Other','Consequence',$3)",[randomUUID(),c.n.mid,c.n.end]);
+      if (flaw === "cycle") await q("UPDATE case_options SET next_node_id=$1 WHERE id=$2",[c.n.root,c.o.rootToMid]);
+      if (flaw === "orphan") await q("UPDATE case_options SET next_node_id=$1 WHERE id=$2",[c.n.end,c.o.rootToMid]);
+      if (flaw === "foreign-root") { const other=await seedCase("DRAFT"); await q("UPDATE cases SET root_node_id=$1 WHERE id=$2",[other.n.root,c.caseId]); }
+      if (flaw === "singleton") {
+        await q("DELETE FROM case_options WHERE node_id=ANY($1::uuid[])",[[c.n.root,c.n.mid,c.n.end]]);
+        await q("DELETE FROM case_nodes WHERE case_id=$1 AND id<>$2",[c.caseId,c.n.root]);
+        await q("UPDATE case_nodes SET is_terminal=TRUE WHERE id=$1",[c.n.root]);
+      }
+      const rejected=await http().patch(`/api/v1/cases/${c.caseId}/status`).set("Authorization",auth.lectA).send({ status:"PUBLISHED" });
+      expect(rejected.status).toBe(400); expect(await statusOf(c.caseId)).toBe("APPROVED");
+    }
+  });
+
 });

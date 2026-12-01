@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { changedNodes, isNewOption, toNodeRequest } from "./caseEdits";
+import { canAddOptionsToDraft, withDerivedTerminal, changedNodes, isNewOption, toNodeRequest } from "./caseEdits";
 import type { CaseDetail, CaseNode } from "@/types";
 
 const node = (id: string, options: Array<{ id: string; next?: string; text?: string }> = []): CaseNode => ({
@@ -50,4 +50,30 @@ describe("caseEdits (FE-009 / FE-010)", () => {
   it("sends an ending node with no options", () => {
     assert.deepEqual(toNodeRequest(node("a")).options, []);
   });
+});
+
+it("derives terminal after an option edit without losing retained option ids or links", () => {
+  const original = node("r", [{ id: "o1", next: "a" }, { id: "o2", next: "a" }]);
+  const terminal = withDerivedTerminal({ ...original, options: [] });
+  assert.equal(terminal.isTerminal, true);
+  const decision = withDerivedTerminal({ ...terminal, options: original.options });
+  assert.equal(decision.isTerminal, false);
+  assert.deepEqual(toNodeRequest(decision).options.map(o => [o.id, o.nextNodeId]), [["o1", "a"], ["o2", "a"]]);
+  assert.equal(original.isTerminal, false);
+});
+
+it("lets a saved decision recover after all local options are removed without enabling saved outcomes", () => {
+  const original = node("r", [{ id: "o1", next: "a" }, { id: "o2", next: "a" }]);
+  let draft = withDerivedTerminal({ ...original, options: [] });
+  assert.equal(draft.isTerminal, true);
+  assert.equal(canAddOptionsToDraft(draft, original), true);
+  for (const option of original.options) {
+    assert.equal(canAddOptionsToDraft(draft, original), true);
+    draft = withDerivedTerminal({ ...draft, options: [...draft.options, option] });
+  }
+  assert.equal(draft.isTerminal, false);
+  assert.deepEqual(toNodeRequest(draft).options, toNodeRequest(original).options);
+  const savedOutcome = node("a");
+  assert.equal(canAddOptionsToDraft(savedOutcome, savedOutcome), false);
+  assert.equal(canAddOptionsToDraft(savedOutcome), false);
 });

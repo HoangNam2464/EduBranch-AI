@@ -1,5 +1,7 @@
 # Feature: AI Case Generator & Structured Output
 
+> **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
+
 > - **Document Class**: `[LIVING FEATURE SPEC]`
 
 > **Authoritative Traceability**: Items 9, 10, 11 (Proposal Section 2 p. 6, Section 4 p. 7, Section 6 p. 10, Section 10 p. 14)
@@ -39,11 +41,11 @@ Empowers university lecturers to automatically transform static teaching materia
   3. Strict structural instructions (situation, options, consequences, next node references).
 - **FR-GEN-03**: The AI Service shall enforce Structured Output using Pydantic v2 schemas (`CaseGenerationOutput`).
 - **FR-GEN-04**: The system shall validate the generated decision tree for structural integrity:
-  - Root node must exist at index 0.
+  - Root node must reference a valid index in the generated nodes array (spec016); no extra universal root-index-zero rule is introduced.
   - Every non-terminal option must reference a valid node index within the case.
   - Cycle detection (3-color DFS) must verify that the tree is an acyclic directed graph (DAG).
   - All non-root nodes must be reachable from the root node (no orphan nodes).
-  - At least one terminal path must exist.
+  - At least one reachable explicit terminal node with `options: []` must exist. Every node requires an explicit options array; each decision has 2–4 options with valid non-null targets. A singleton terminal root is invalid.
 - **FR-GEN-05**: If validation fails, the AI Service shall re-prompt the LLM with the error detail up to 2 times before failing.
 - **FR-GEN-06**: All successfully generated cases shall be saved with status `DRAFT`.
 

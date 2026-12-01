@@ -317,8 +317,8 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
     });
   });
 
-  describe("H: chooseOption cross-case guard & NULL terminal path", () => {
-    itDb("H: cross-case next_node_id returns 400 and leaves attempt unchanged; NULL terminal path completes attempt with outcome = current node", async () => {
+  describe("H: chooseOption cross-case guard & NULL target rejected", () => {
+    itDb("H: cross-case next_node_id returns 400 and leaves attempt unchanged; NULL target rejected without a fake outcome", async () => {
       // 1. Cross-case next_node_id test
       const att1 = await attemptService.startAttempt(id.pA, id.stuT);
       await attemptService.chooseOption(att1.id, id.stuT, {
@@ -348,14 +348,14 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
       );
       expect(midReasoning.rows).toHaveLength(0);
 
-      // 2. NULL terminal path test
+      // 2. NULL target rejected test
       const att2 = await attemptService.startAttempt(id.pA, id.stuT);
-      const completed = await attemptService.chooseOption(att2.id, id.stuT, {
-        nodeId: id.nRoot,
-        selectedOptionId: id.optNullTerm,
-      });
-      expect(completed.isCompleted).toBe(true);
-      expect(completed.outcomeNodeId).toBe(id.nRoot);
+      await expect(attemptService.chooseOption(att2.id, id.stuT, {
+        nodeId: id.nRoot, selectedOptionId: id.optNullTerm,
+      })).rejects.toBeInstanceOf(BadRequestException);
+      const rejected = await pool!.query("SELECT current_node_id, outcome_node_id, is_completed FROM branching_attempts WHERE id = $1", [att2.id]);
+      expect(rejected.rows[0]).toEqual({ current_node_id: id.nRoot, outcome_node_id: null, is_completed: false });
+      expect((await pool!.query("SELECT id FROM student_reasoning WHERE attempt_id = $1", [att2.id])).rows).toHaveLength(0);
     });
   });
 

@@ -39,3 +39,13 @@ export function toNodeRequest(node: CaseNode): UpdateCaseNodeRequest {
     })),
   };
 }
+
+/** Recompute only an edited node; never normalize unrelated saved legacy nodes. */
+export function withDerivedTerminal(node: CaseNode): CaseNode {
+  return { ...node, isTerminal: node.options.length === 0 };
+}
+
+/** Preserve recovery of an unsaved decision without adding conversion of saved outcomes. */
+export function canAddOptionsToDraft(node: CaseNode, savedNode?: CaseNode): boolean {
+  return !node.isTerminal || savedNode?.isTerminal === false;
+}

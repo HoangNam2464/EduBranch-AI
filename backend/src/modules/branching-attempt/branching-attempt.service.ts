@@ -42,6 +42,22 @@ export class BranchingAttemptService {
     return res.rows[0].id;
   }
 
+  private async assertCoherentNode(client: PoolClient, nodeId: string, caseId: string): Promise<{ is_terminal: boolean }> {
+    const result = await client.query(
+      `SELECT n.is_terminal, COUNT(o.id)::int AS option_count
+       FROM case_nodes n LEFT JOIN case_options o ON o.node_id = n.id
+       WHERE n.id = $1 AND n.case_id = $2 GROUP BY n.id, n.is_terminal`,
+      [nodeId, caseId],
+    );
+    const node = result.rows[0];
+    if (!node) throw new BadRequestException("Node does not belong to this case");
+    const count = Number(node.option_count);
+    if (node.is_terminal === true ? count !== 0 : node.is_terminal !== false || count < 2 || count > 4) {
+      throw new BadRequestException("Node terminal flag and option count are inconsistent");
+    }
+    return node;
+  }
+
   /**
    * Flow 4: Start or Retry Branching Attempt
    * - Enforces PUBLISHED status invariant (students cannot start unpublished cases).
@@ -76,6 +92,9 @@ export class BranchingAttemptService {
       if (!caseData.root_node_id) {
         throw new BadRequestException("Case does not have an active root node");
       }
+
+      const root = await this.assertCoherentNode(client, caseData.root_node_id, caseId);
+      if (root.is_terminal) throw new BadRequestException("A branching root must be a decision node");
 
       // Determine attempt number under case row lock
       const prevAttemptsRes = await client.query(
@@ -283,6 +302,9 @@ export class BranchingAttemptService {
         throw new BadRequestException("Submitted node does not match attempt's current node");
       }
 
+      const current = await this.assertCoherentNode(client, dto.nodeId, attempt.case_id);
+      if (current.is_terminal) throw new BadRequestException("Cannot choose an option at a terminal node");
+
       // Validate that option belongs to node
       const optionRes = await client.query(
         "SELECT id, option_text, consequence, next_node_id FROM case_options WHERE id = $1 AND node_id = $2",
@@ -306,28 +328,16 @@ export class BranchingAttemptService {
       const nextNodeId = option.next_node_id;
       let isTerminalTransition = false;
 
-      if (!nextNodeId) {
-        // If next_node_id is null, current node is terminal for this path
-        isTerminalTransition = true;
-      } else {
-        const nextNodeRes = await client.query(
-          "SELECT is_terminal FROM case_nodes WHERE id = $1 AND case_id = $2",
-          [nextNodeId, attempt.case_id],
-        );
-        if (nextNodeRes.rows.length === 0) {
-          throw new BadRequestException("Next node does not belong to this case");
-        }
-        if (nextNodeRes.rows[0].is_terminal) {
-          isTerminalTransition = true;
-        }
-      }
+      if (!nextNodeId) throw new BadRequestException("Every option must lead to a node of this case");
+      const target = await this.assertCoherentNode(client, nextNodeId, attempt.case_id);
+      isTerminalTransition = target.is_terminal;
 
       if (isTerminalTransition) {
         await client.query(
           `UPDATE branching_attempts
            SET current_node_id = $1, outcome_node_id = $1, is_completed = TRUE, completed_at = NOW(), updated_at = NOW()
            WHERE id = $2`,
-          [nextNodeId || dto.nodeId, attemptId],
+          [nextNodeId, attemptId],
         );
       } else {
         await client.query(

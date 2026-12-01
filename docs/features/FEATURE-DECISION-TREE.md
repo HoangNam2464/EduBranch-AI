@@ -1,5 +1,7 @@
 # Feature: Branching Decision Tree Domain Model
 
+> **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
+
 > - **Document Class**: `[LIVING FEATURE SPEC]`
 
 > **Authoritative Traceability**: Items 12, 13, 14, 15, 16 (Proposal Section 2 p. 6, Section 4 p. 7, Section 9 p. 13)
@@ -41,7 +43,7 @@ Defines the mathematical and relational domain structure of the **Branching Deci
 - **FR-TREE-04**: Each `CaseOption` shall contain:
   - Decision text (`option_text: TEXT`) describing the action taken.
   - Consequence (`consequence: TEXT`) describing the pre-authored outcome of choosing that option (withheld during Phase 1 Experience; revealed ONLY in Phase 2 Journey Review per `INV-03`).
-  - Next node pointer (`next_node_id: UUID?`) pointing to the resulting situation (or NULL if terminal).
+  - Next node pointer (`next_node_id: UUID`) to a node in the same case for every valid choice. An explicit terminal node has zero choices; database nullability is retained only for compatibility/inventory.
 - **FR-TREE-05**: A terminal `CaseNode` (`is_terminal = TRUE`) shall have zero outgoing options and represents the conclusion of the case study path.
 - **FR-TREE-06**: The system shall validate graph integrity whenever a tree is generated or modified:
   - **Acyclic Property**: No directed path may loop back to a previously visited node.
@@ -66,7 +68,7 @@ Defines the mathematical and relational domain structure of the **Branching Deci
 
 ## 6. Inputs
 - Case Node Payload: `situation` (string), `is_terminal` (boolean), `options` (array of option objects).
-- Case Option Payload: `text` (string), `consequence` (string), `next_node_id` (UUID or null).
+- Case Option Payload: `text` (string), `consequence` (string), `next_node_id` (required same-case UUID). AI wire nodes require an explicit `options` array; only `options: []` denotes a terminal node.
 
 ---
 
@@ -78,7 +80,7 @@ Defines the mathematical and relational domain structure of the **Branching Deci
 
 ## 8. Business Rules
 - **BR-TREE-01**: The database domain model is the absolute source of truth for the decision tree; visual graph coordinates (x, y) are presentation metadata only.
-- **BR-TREE-02**: `next_node_id = NULL` explicitly denotes a terminal branch transition.
+- **BR-TREE-02**: Terminal A requires an explicit outcome node (`is_terminal = TRUE`, zero options). A NULL/missing option target is invalid and must not complete the attempt or record the decision node as its outcome.
 - **BR-TREE-03**: Orphan nodes (unreachable from the root) are strictly forbidden; if a lecturer deletes an intermediate node, all dangling options must be re-linked or flagged.
 - **BR-TREE-04**: Direct self-loops (`node.option.next_node_id == node.id`) are strictly prohibited.
 

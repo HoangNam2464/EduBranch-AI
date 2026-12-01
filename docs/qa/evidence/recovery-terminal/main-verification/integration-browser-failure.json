@@ -1,0 +1,375 @@
+{
+  "config": {
+    "argv": [
+      "D:\\UngDung\\nodejs\\node.exe",
+      "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "-c",
+      "tests/e2e/playwright.config.ts",
+      "branching-terminal-consistency.spec.ts",
+      "--max-failures=1",
+      "--reporter=json",
+      "--output=D:/CAPSTONE_2026/EduBranch-AI-recovery-integration/docs/qa/evidence/recovery-terminal/r02i-mx3c50kk/round1"
+    ],
+    "configFile": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\tests\\e2e\\playwright.config.ts",
+    "rootDir": "D:/CAPSTONE_2026/EduBranch-AI-recovery-integration/frontend/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 1,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/CAPSTONE_2026/EduBranch-AI-recovery-integration/docs/qa/evidence/recovery-terminal/r02i-mx3c50kk/round1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/CAPSTONE_2026/EduBranch-AI-recovery-integration/frontend/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\docs\\qa\\evidence\\recovery-terminal\\r02i-mx3c50kk\\round1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\tests\\e2e",
+        "snapshotDir": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:15177",
+          "channel": "chrome",
+          "viewport": {
+            "width": 1440,
+            "height": 1024
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "branching-terminal-consistency.spec.ts",
+      "file": "branching-terminal-consistency.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "outbound target guard blocks a wrong backend before any mutation reaches transport",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 446,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:01:02.666Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-1a84f6a3a78684fefae0",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 103,
+          "column": 1
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1024",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 90034,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\tests\\e2e\\branching-terminal-consistency.spec.ts",
+                        "column": 26,
+                        "line": 196
+                      },
+                      "message": "Error: page.waitForResponse: Test timeout of 90000ms exceeded.\n\n  194 |     await login(page, manifest, \"STUDENT\", language);\n  195 |     await page.goto(`${manifest.frontendURL}${buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: fixture.caseId })}`);\n> 196 |     const started = page.waitForResponse(r => r.url().endsWith(`/cases/${fixture.caseId}/branching-attempts`) && r.request().method() === \"POST\");\n      |                          ^\n  197 |     await page.getByRole(\"button\", { name: t(\"g5.player.startFirst\"), exact: true }).click();\n  198 |     const startedResponse = await started; expect(startedResponse.status()).toBe(201);\n  199 |     const attemptId = (await startedResponse.json()).data.id;\n    at D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\tests\\e2e\\branching-terminal-consistency.spec.ts:196:26"
+                    },
+                    {
+                      "location": {
+                        "file": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\tests\\e2e\\branching-terminal-consistency.spec.ts",
+                        "column": 86,
+                        "line": 197
+                      },
+                      "message": "Error: locator.click: Test timeout of 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Bắt đầu lượt làm', exact: true })\u001b[22m\n\n\n  195 |     await page.goto(`${manifest.frontendURL}${buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: fixture.caseId })}`);\n  196 |     const started = page.waitForResponse(r => r.url().endsWith(`/cases/${fixture.caseId}/branching-attempts`) && r.request().method() === \"POST\");\n> 197 |     await page.getByRole(\"button\", { name: t(\"g5.player.startFirst\"), exact: true }).click();\n      |                                                                                      ^\n  198 |     const startedResponse = await started; expect(startedResponse.status()).toBe(201);\n  199 |     const attemptId = (await startedResponse.json()).data.id;\n  200 |     await page.getByRole(\"radio\").first().click();\n    at D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\tests\\e2e\\branching-terminal-consistency.spec.ts:197:86"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:01:03.536Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\integration-screenshot1.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\integration-screenshot2.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\integration-screenshot3.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\integration-screenshot4.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\docs\\qa\\evidence\\recovery-terminal\\r02i-mx3c50kk\\round1\\branching-terminal-consist-b2c09-r-review-statistics-vi-1024\\error-context.md"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-fcfd3bfdb7aa51e24a48",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1280",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-338a443feddefb444b6e",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1440",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-a8cb187c3776227c7c2a",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1920",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-329fe7869d6c84dc2db2",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1024",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-fd3bc62b34636f5dc841",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1280",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-5ff2e90ccd616f136959",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1440",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-238a76c94b043f88739c",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1920",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-aacb45cf05f07cc9fe4b",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "message": "\u001b[31mTesting stopped early after 1 maximum allowed failures.\u001b[39m"
+    }
+  ],
+  "stats": {
+    "startTime": "2026-11-30T14:01:01.319Z",
+    "duration": 92480.777,
+    "expected": 1,
+    "skipped": 7,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
