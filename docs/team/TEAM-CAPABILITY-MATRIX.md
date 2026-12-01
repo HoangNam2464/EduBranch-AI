@@ -93,3 +93,7 @@ Each playbook lists scope, task groups, tools, domain knowledge, workflow, files
 ## RCV-03 recovery overlay — 2026-11-30
 
 Nguyen Duc Anh contributions13a99f9/d0ab9ff/2403aaf are preserved; Nam Hoàng Jira assignment is not authorship. RCV-03 does not infer capability or task Done from historical counts. Codex fallback owns harness/docs changes; independent current API/browser verification is separate.
+
+## RCV-01 recovery overlay — 2026-12-01
+
+Nguyễn Đức Anh contributions `908df48` (RAG fail-closed exceptions, generator & router hardening) and `e9dc9a6` (`docs/qa/RAG-GEMINI-ARCHITECTURE-AUDIT.md`) are selective-ported and preserved with original attribution (`Co-authored-by: Nguyen Duc Anh <EMAIL_GITHUB_CUA_BAN>`) inside `specs/014-grounded-generation` (`fix/grounded-generation-rebased` on `6b007685`). Historical Jira assignees (`FE-007`, `BE-012`, `BE-015`, `QA-007`) and capability records remain untouched; independent QG2/QG3 review and PO QG5–QG7 gates remain separate.

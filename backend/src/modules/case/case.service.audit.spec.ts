@@ -21,9 +21,17 @@ describe("CaseService — activity log (BE-032)", () => {
 
   it("logs CASE_GENERATION_FAILED with duration and HTTP code when the AI call fails, then rethrows", async () => {
     const db = {
-      query: jest.fn(async (sql: string) =>
-        sql.includes("FROM users") ? { rows: [{ id: owner }] } : { rows: [{ id: "c-1", is_active: true }] },
-      ),
+      query: jest.fn(async (sql: string) => {
+        if (sql.includes("FROM users")) return { rows: [{ id: owner }] };
+        if (sql.includes("FROM teaching_materials")) {
+          return {
+            rows: [
+              { id: "m-1", course_id: "c-1", processing_status: "COMPLETED", chunk_count: 2, indexed_chunk_count: 2 },
+            ],
+          };
+        }
+        return { rows: [{ id: "c-1", is_active: true }] };
+      }),
     };
     const err = Object.assign(new Error("upstream"), { getStatus: () => 504 });
     const ai = { generateCase: jest.fn().mockRejectedValue(err) };

@@ -1023,6 +1023,10 @@
       "running": "In progress",
       "failedTitle": "Case generation failed",
       "failedDescription": "The AI could not produce a valid decision tree. Try again or give a more specific topic.",
+      "failedInsufficientContext": "Insufficient relevant content was found in the selected materials to generate a Case Study. Check the source materials or refine the topic.",
+      "failedMaterialNotReady": "Selected source materials are not ready yet or the course is archived. Check the course materials and try again.",
+      "failedInvalidRequest": "The generation request is invalid or the selected materials do not belong to this course.",
+      "failedTimeout": "The AI service timed out while generating the draft. Please try again.",
       "close": "Dismiss message"
     },
     "editor": {
@@ -1138,6 +1142,8 @@
       "materialsSelected": "{{count}} materials selected",
       "materialNotReady": "Processing · cannot be selected yet",
       "materialFailed": "Indexing failed · cannot be selected",
+      "materialNoChunks": "No chunks indexed · cannot be selected",
+      "materialsNeedReady": "Select at least 1 processed material with indexed chunks before generating a Case Study.",
       "materialsEmpty": "This course has no materials yet.",
       "materialsError": "Could not load the course materials",
       "note": "Note: The number of decision points is not fixed; the AI outlines them naturally as the situation unfolds.",

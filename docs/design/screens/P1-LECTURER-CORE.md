@@ -84,13 +84,13 @@ Breadcrumb (Courses → [Course Name] → Cases). Filter tabs or segmented contr
 Per case (Case Card): `title`, `learning_mode` badge, `status` badge, short `description`, `updatedAt`, AI-origin marker while `status = DRAFT`.
 
 ### Actions
-- **Generate Case** ("Tạo Case mới bằng AI"): opens the **3-step AI Studio wizard** at `/lecturer/ai-studio` (OPD-006 decided 2026-11-12; Figma 07.6 course & mode → 07.5 topic & source documents → 07.7 confirm). The wizard collects `topic` (required text, 10–500 chars per `FR-GEN-01`/inputs table), optional `materialIds` multi-select (sourced from the course's completed materials only), optional `targetNodeCount`. On submit, redirects to `/lecturer/cases/:caseId/review` once the draft is created.
+- **Generate Case** ("Tạo Case mới bằng AI"): opens the **3-step AI Studio wizard** at `/lecturer/ai-studio` (OPD-006 decided 2026-11-12; Figma 07.6 course & mode → 07.5 topic & source documents → 07.7 confirm). Per **`DEC-01 → A`** (`2026-11-30`, Spec `014`), the wizard requires a non-blank `topic` and **`>= 1` `COMPLETED` material with `chunkCount > 0`** from the selected course (unready/zero-chunk materials are disabled; courses with zero ready materials disable Next/Generate and link to Manage Materials). On submit, routes through `03.2 GenerationDialog` (`stepRetrieve` with `count >= 1`) and opens `/lecturer/cases/:caseId/review` once the `DRAFT` is created.
 - Click a case card → `/lecturer/cases/:caseId/review`.
 
 ### States
-- **Generation in progress**: after confirming the last wizard step, show a loading state (this can take several seconds — LLM call + validation retries per `FEATURE-CASE-GENERATION.md` FR-GEN-05); do not block the whole screen silently — show a visible "Generating your case…" state, and route to Case Review once ready.
-- **Generation failure**: if the AI service exhausts retries (HTTP 502 per §12), show an error toast: "Case generation failed — please try again, or refine your topic." Do not create a broken/partial case record for the lecturer to see.
-- **Empty (no materials yet)**: if the course has zero completed materials, disable "Generate Case" and show a hint pointing to the Materials screen first — generation quality depends on ingested material (`FEATURE-DOCUMENT-PROCESSING-AND-RAG.md`), and this is a real prerequisite, not an invented restriction.
+- **Generation in progress**: after confirming the last wizard step, show a loading state (this can take several seconds — LLM call + validation retries per `FEATURE-CASE-GENERATION.md` FR-GEN-05); do not block the whole screen silently — show `03.2 GenerationDialog` (`stepRetrieve` `count >= 1`), and route to Case Review once ready.
+- **Generation failure (`03.3`)**: map backend HTTP status (`422` insufficient source context, `409` unready material/archived course, `400` invalid request/foreign material, `504` timeout, `502`/other generation failure) to strictly single-language VI/EN Toast copy (`AGENTS.md` Rule 12). Never persist a broken/partial case record or return a canned fallback.
+- **Empty / unready materials (`07.5`)**: if the course has zero materials or zero `COMPLETED` materials with `chunkCount > 0`, disable checkbox selection and the primary Next/Generate button, and show guidance + a link to the course Materials screen (`DEC-01 → A`).
 
 ### Boundary
 Generation is Lecturer-only (`FR-GEN-01`/§9 permissions) — never expose a "Generate Case" affordance anywhere in the Student shell.
@@ -104,8 +104,8 @@ Replaced the earlier modal (`DES-006`) per PO decision **`OPD-006` (`2026-11-12`
 
 ### Layout & Flow
 - **Step 1 (`07.6`)**: Select Course + Learning Mode (`BRANCHING_STUDY` / `REVIEW_STUDY`). *(Open item `D-07`: `"Tạo thủ công từ đầu"` button remains `OPEN PO DECISION`; restore active mode-card selection marker per `MVP-FIGMA-REGISTER` line 195).*
-- **Step 2 (`07.5`)**: Topic prompt (`10–500` chars) + multi-select `COMPLETED` materials from the selected course + optional `targetNodeCount`.
-- **Step 3 (`07.7`)**: Configuration summary + confirm generation → routes to `/lecturer/cases/:caseId/review` on draft creation.
+- **Step 2 (`07.5`)**: Topic prompt (required, non-blank) + **mandatory** multi-select (`>= 1`) of `COMPLETED` materials with `chunkCount > 0` from the selected course (`DEC-01 → A`); unready/zero-chunk materials are disabled with explicit status labels, and courses without ready materials display a guidance block + link to Manage Materials (`g3.list.manageMaterials`) with Next disabled.
+- **Step 3 (`07.7`)**: Configuration summary (always showing `>= 1` selected ready materials) + confirm generation → routes via `03.2 GenerationDialog` (`stepRetrieve` `count >= 1`) to `/lecturer/cases/:caseId/review` on draft creation, or shows single-language error Toast `03.3` on failure.
 - **Footer bar**: Left step context (`"Bước x trên 3: …"`), right paired secondary + primary buttons (`UX-SCREEN-NOTES.md §1.2`).
 
 ---

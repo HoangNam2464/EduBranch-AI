@@ -1,6 +1,8 @@
 # Feature: AI Case Generator & Structured Output
 
 > **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
+>
+> **Grounded AI Generation (`DEC-01 → A`) — PO 2026-11-30, spec014 G6/G7 approved 2026-12-01.** Case generation MUST select at least one `COMPLETED` teaching material owned by the course with non-blank indexed `document_chunks`. Empty retrieval, retrieval errors, unavailable LLM provider, invalid tree output, or missing/unverified `source_chunks` fail closed (`400`/`409`/`422`/`502`/`503`/`504`) with zero canned fallback and zero external web/search grounding. See [`specs/014-grounded-generation/spec.md`](../../specs/014-grounded-generation/spec.md).
 
 > - **Document Class**: `[LIVING FEATURE SPEC]`
 
@@ -34,11 +36,11 @@ Empowers university lecturers to automatically transform static teaching materia
 ---
 
 ## 4. Functional Requirements
-- **FR-GEN-01**: The system shall allow a lecturer to trigger AI case generation for a selected course with optional topic keywords and material selections.
-- **FR-GEN-02**: The AI Service shall assemble a prompt including:
-  1. System persona (expert case study author for higher education).
-  2. Retrieved course context chunks inside `<sources>...</sources>`.
-  3. Strict structural instructions (situation, options, consequences, next node references).
+- **FR-GEN-01**: The system shall allow a lecturer to trigger AI case generation for a selected active course with a topic hint and **at least one** `COMPLETED` teaching material with indexed non-blank chunks (`DEC-01 → A`).
+- **FR-GEN-02**: The AI Service shall retrieve chunks strictly scoped to `(course_id, selected material_ids, tm.processing_status = 'COMPLETED')`, fail closed before calling any LLM if retrieval fails (`503`) or yields zero non-blank chunks (`422`), and assemble a prompt including:
+  1. System persona (expert case study author for higher education, strict `<sources>`-only factual grounding, no external web/search tools).
+  2. Retrieved course context chunks sanitized via `sanitize_sources_boundary` inside `<sources>...</sources>`.
+  3. Strict structural instructions (situation, options, consequences, next node references under Terminal A).
 - **FR-GEN-03**: The AI Service shall enforce Structured Output using Pydantic v2 schemas (`CaseGenerationOutput`).
 - **FR-GEN-04**: The system shall validate the generated decision tree for structural integrity:
   - Root node must reference a valid index in the generated nodes array (spec016); no extra universal root-index-zero rule is introduced.
@@ -67,10 +69,11 @@ Empowers university lecturers to automatically transform static teaching materia
 ---
 
 ## 6. Inputs
-- `courseId`: UUID (required).
-- `topic`: String describing the desired theme or learning objective (required, e.g., 10–500 chars).
-- `materialIds`: Optional list of UUIDs to constrain retrieval to specific uploaded documents.
-- `targetNodeCount`: Optional target size for the tree (default: 3–7 nodes).
+- `courseId`: UUID (required; must belong to the authenticated lecturer and be active).
+- `materialIds`: **Required** non-empty array of UUIDs (`>= 1` `COMPLETED` teaching materials belonging to `courseId` with non-blank `document_chunks`, per `DEC-01 → A`).
+- `topicHint`: Optional string describing the desired theme or learning objective (AI Studio UI requires non-blank topic at Step 2).
+- `numNodes`: Optional target size for the tree (`2–10`, default `5`).
+- `idempotencyKey`: Optional client correlation key (durable persistence across restarts remains `OPEN` under `DEC-02`).
 
 ---
 

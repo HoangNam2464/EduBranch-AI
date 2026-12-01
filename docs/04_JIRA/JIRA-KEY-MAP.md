@@ -1,6 +1,8 @@
 # Jira EBA — Key Map & Audit Snapshot
 
 > **RCV-02 update 2026-11-30:** Terminal A implementation and verification are in [spec016](../../specs/016-explicit-terminal-consistency/record.md), isolated worktree baseline1c7f735. Original candidates/authors and historical statuses below are preserved; recovery work is separate. No merged/release/JiraDone claim. Scope remains18approvedtasks, no migration/automaticrepair/unrelatedPR103hunks.
+>
+> **RCV-01 update 2026-12-01:** Grounded AI Case Generation (`DEC-01 → A`, PO G6/G7 approved `2026-12-01`) implementation and verification for `FE-007` (`EBA-35`), `BE-015` (`EBA-41`), `BE-012` (`EBA-25`), and `QA-007` (`EBA-46`) are recorded in [`specs/014-grounded-generation/record.md`](../../specs/014-grounded-generation/record.md) (branch `fix/grounded-generation-rebased` on `6b007685`, selective-porting Nguyễn Đức Anh's `908df48`/`e9dc9a6`). `BE-009` (`EBA-22`) stays `BLOCKED-ON-DEC-03` and `DEC-02` stays `OPEN`. Historical rows below are preserved verbatim; no merged/release/Jira Done claim prior to QG5–QG7.
 
 > - **Document Class**: `[LIVING RECONCILIATION RECORD]` (Live Jira `EBA` + GitHub PR/Evidence Overlay, Reconciled `2026-11-29` against `origin/develop` `d03e369`)
 > - **Status**: Live Jira synced via `twg` (`2026-11-29`): temporary corrective tickets `EBA-107`–`EBA-121` were consolidated as comments onto canonical QA issues (`EBA-29, 30, 46, 47, 49, 76, 90, 104, 106`) and deleted on Jira per PO directive (`105` canonical issues `EBA-1`–`EBA-106`, skipping `EBA-13`). Statuses realigned honestly to verified `develop` truth (`47 Done`, `36 review`, `16 In Progress`, `6 To Do`).

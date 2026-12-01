@@ -5,6 +5,7 @@ import {
   BadRequestException,
   BadGatewayException,
   ConflictException,
+  UnprocessableEntityException,
   Logger,
   Optional,
 } from "@nestjs/common";
@@ -52,12 +53,65 @@ export class CaseService {
       throw new ConflictException("Course is archived");
     }
 
+    // DEC-01 -> A: verify >= 1 teaching material exists, belongs to this course,
+    // is COMPLETED, and has non-blank indexed chunks in PostgreSQL before calling AI Service.
+    const uniqueMaterialIds = Array.from(
+      new Set((dto.materialIds ?? []).map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean)),
+    );
+    if (uniqueMaterialIds.length === 0) {
+      throw new BadRequestException("At least one source teaching material must be selected");
+    }
+
+    const materialsRes = await this.db.query(
+      `SELECT m.id,
+              m.course_id,
+              m.processing_status,
+              m.chunk_count,
+              COUNT(dc.id)::int AS indexed_chunk_count
+       FROM teaching_materials m
+       LEFT JOIN document_chunks dc
+         ON dc.material_id = m.id
+        AND dc.course_id = m.course_id
+        AND dc.chunk_text IS NOT NULL
+        AND btrim(dc.chunk_text) <> ''
+       WHERE m.id = ANY($1::uuid[])
+       GROUP BY m.id, m.course_id, m.processing_status, m.chunk_count`,
+      [uniqueMaterialIds],
+    );
+
+    const foundMaterials = new Map<string, any>(
+      (materialsRes.rows ?? []).map((row: any) => [row.id, row]),
+    );
+    const resolvedMaterials = uniqueMaterialIds.map((matId) => {
+      const mat = foundMaterials.get(matId);
+      if (!mat || mat.course_id !== courseId) {
+        throw new BadRequestException(
+          "One or more selected teaching materials do not exist or do not belong to this course",
+        );
+      }
+      return mat;
+    });
+    for (const mat of resolvedMaterials) {
+      if (mat.processing_status !== "COMPLETED") {
+        throw new ConflictException(
+          "All selected teaching materials must finish processing before generating a case",
+        );
+      }
+    }
+    for (const mat of resolvedMaterials) {
+      if (Number(mat.chunk_count ?? 0) <= 0 || Number(mat.indexed_chunk_count ?? 0) <= 0) {
+        throw new UnprocessableEntityException(
+          "Selected teaching materials have no indexed chunks available for retrieval",
+        );
+      }
+    }
+
     // 2. Call AI Service to generate case draft with idempotency support
     const startedAt = Date.now();
     let aiResponse: any;
     try {
       aiResponse = await this.aiClient.generateCase({
-        material_ids: dto.materialIds,
+        material_ids: uniqueMaterialIds,
         course_id: courseId,
         topic_hint: dto.topicHint,
         num_nodes: dto.numNodes,
@@ -84,6 +138,45 @@ export class CaseService {
 
       const graphViolation = findGeneratedTreeViolation(aiResponse);
       if (graphViolation) throw new BadGatewayException(`AI generated case is invalid: ${graphViolation}`);
+
+      // DEC-01 -> A: never persist a generated DRAFT without verified non-empty source_chunks
+      // belonging to the requested course and selected COMPLETED materials.
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const rawSourceChunks: unknown[] = Array.isArray(aiResponse?.source_chunks) ? aiResponse.source_chunks : [];
+      const uniqueSourceChunkIds = Array.from(
+        new Set(
+          rawSourceChunks
+            .filter((id): id is string => typeof id === "string")
+            .map((id) => id.trim())
+            .filter(Boolean),
+        ),
+      );
+      if (
+        rawSourceChunks.length === 0 ||
+        uniqueSourceChunkIds.length === 0 ||
+        uniqueSourceChunkIds.some((id) => !uuidPattern.test(id))
+      ) {
+        throw new BadGatewayException("AI generated case lacks valid source chunk evidence");
+      }
+
+      const verifiedChunksRes = await client.query(
+        `SELECT dc.id::text AS id
+         FROM document_chunks dc
+         JOIN teaching_materials tm
+           ON tm.id = dc.material_id
+          AND tm.course_id = dc.course_id
+         WHERE dc.id = ANY($1::uuid[])
+           AND dc.course_id = $2
+           AND dc.material_id = ANY($3::uuid[])
+           AND tm.processing_status = 'COMPLETED'
+           AND dc.chunk_text IS NOT NULL
+           AND btrim(dc.chunk_text) <> ''`,
+        [uniqueSourceChunkIds, courseId, uniqueMaterialIds],
+      );
+      if ((verifiedChunksRes.rows ?? []).length !== uniqueSourceChunkIds.length) {
+        throw new BadGatewayException("AI generated case references invalid or unauthorized source chunks");
+      }
+
       const nodes = aiResponse.nodes;
       const rootIndex = aiResponse.root_node_index;
 
@@ -148,7 +241,8 @@ export class CaseService {
           caseTitle: title,
           learningMode: "BRANCHING_STUDY",
           decisionsCount: nodes.filter((n: any) => n.options && n.options.length > 0).length,
-          materialsCount: dto.materialIds.length,
+          materialsCount: uniqueMaterialIds.length,
+          sourceChunksCount: uniqueSourceChunkIds.length,
           durationMs: Date.now() - startedAt,
         },
       });

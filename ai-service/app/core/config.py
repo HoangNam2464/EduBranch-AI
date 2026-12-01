@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     rag_chunk_size: int = 800
     rag_chunk_overlap: int = 100
     rag_top_k: int = 5
+    rag_min_similarity: float = 0.0  # Calibrate > 0 via RAG_MIN_SIMILARITY after live embedding eval
 
     # =========================================================================
     # AI Case Generation & Provider Limits [BE-015] (AC-4, AC-5, AC-6)

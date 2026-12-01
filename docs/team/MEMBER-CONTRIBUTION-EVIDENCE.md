@@ -44,3 +44,7 @@
 ## RCV-03 recovery overlay — 2026-11-30
 
 Candidate d0ab9ff (QA021/course fix,2026-11-29), 2403aaf (QA022,2026-11-29), 13a99f9 (QA016,2026-11-28) are authored Nguyen Duc Anh with original placeholder email preserved. Jira QA016/021/022 assignee Nam Hoàng is separate. Codex recovery adds harness fixes/assertions/selective-port review; Antigravity partial product implementation is reviewed separately. No rewritten authorship or fabricated member browser/load execution.
+
+## RCV-01 recovery overlay — 2026-12-01
+
+Candidates `908df48e45daae6ff23349122c15f3ac9d7861bb` (`fix(ai-service): fail closed without RAG evidence [BE-012]`, `2026-11-29`) and `e9dc9a60b54614b11f9e3caad2f2c4eac1e05fac` (`docs(qa): record RAG audit delivery status`, `2026-11-29`) on `fix/rag-fail-closed` are authored by **Nguyễn Đức Anh** (`Nguyen Duc Anh <EMAIL_GITHUB_CUA_BAN>`, original placeholder email preserved verbatim). In RCV-01 (`specs/014-grounded-generation`, branch `fix/grounded-generation-rebased` on `6b007685`), these fail-closed AI Service changes and [`docs/qa/RAG-GEMINI-ARCHITECTURE-AUDIT.md`](../qa/RAG-GEMINI-ARCHITECTURE-AUDIT.md) (preserved as `HISTORICAL SNAPSHOT`) are selective-ported with Terminal A (`PR #109`) and `DEC-01 → A` compatibility and credited via `Co-authored-by: Nguyen Duc Anh <EMAIL_GITHUB_CUA_BAN>`. Jira assignees (`BE-012`, `BE-015`, `FE-007`, `QA-007`) and historical tables remain untouched; no merged/Done claim is made prior to QG5–QG7.

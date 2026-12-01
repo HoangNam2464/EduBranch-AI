@@ -1,0 +1,48 @@
+import type { TeachingMaterial } from "@/types";
+
+export type StudioStep = 1 | 2 | 3;
+
+export type GenerationErrorKey =
+  | "g3.generation.failedInsufficientContext"
+  | "g3.generation.failedMaterialNotReady"
+  | "g3.generation.failedInvalidRequest"
+  | "g3.generation.failedTimeout"
+  | "g3.generation.failedDescription";
+
+export function isMaterialReady(material: Pick<TeachingMaterial, "processingStatus" | "chunkCount">): boolean {
+  return material.processingStatus === "COMPLETED" && (material.chunkCount ?? 0) > 0;
+}
+
+export function canAdvanceStudioStep(params: {
+  step: StudioStep;
+  hasCourse: boolean;
+  topic: string;
+  selectedMaterialIds: string[];
+  readyMaterialIds: string[];
+}): boolean {
+  if (params.step === 1) {
+    return params.hasCourse;
+  }
+  const readySet = new Set(params.readyMaterialIds);
+  const validSelectedCount = params.selectedMaterialIds.filter((id) => readySet.has(id)).length;
+  return params.topic.trim().length > 0 && validSelectedCount >= 1;
+}
+
+/**
+ * Map HTTP status from POST /cases/generate to a strictly localized i18n key
+ * so 03.3 Toast stays single-language in both VI and EN (AGENTS.md Rule 12).
+ */
+export function resolveGenerationErrorKey(status: number): GenerationErrorKey {
+  switch (status) {
+    case 422:
+      return "g3.generation.failedInsufficientContext";
+    case 409:
+      return "g3.generation.failedMaterialNotReady";
+    case 400:
+      return "g3.generation.failedInvalidRequest";
+    case 504:
+      return "g3.generation.failedTimeout";
+    default:
+      return "g3.generation.failedDescription";
+  }
+}
