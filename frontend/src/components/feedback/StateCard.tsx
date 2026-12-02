@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { StateButton, type StateAction, type StateButtonVariant } from "@/components/feedback/StateButton";
 
@@ -44,11 +45,20 @@ export function StateCard({
   className = "",
 }: StateCardProps) {
   const styles = toneStyles[tone];
+  const reduced = useReducedMotion() ?? false;
   return (
-    <div
+    <motion.div
+      initial={reduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className={`flex w-fit min-w-[min(480px,100%)] max-w-full flex-col items-center gap-3 rounded-eb-xl bg-surface p-8 ${className}`}
     >
-      <div className={`flex size-12 shrink-0 items-center justify-center rounded-eb-lg ${styles.box}`}>
+      <motion.div
+        initial={reduced ? false : { scale: 0.82, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 380, damping: 24 }}
+        className={`flex size-12 shrink-0 items-center justify-center rounded-eb-lg ${styles.box}`}
+      >
         <Icon
           aria-hidden="true"
           size={20}
@@ -56,7 +66,7 @@ export function StateCard({
           strokeWidth={iconStrokeWidth}
           className={styles.icon}
         />
-      </div>
+      </motion.div>
       <Title className="max-w-[416px] text-center text-base leading-6 font-normal tracking-normal text-ink">{title}</Title>
       {description && (
         /* Figma lets the description hug its text past the 416px inner width
@@ -68,7 +78,7 @@ export function StateCard({
           <StateButton action={action} variant={actionVariant} size="sm" />
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 

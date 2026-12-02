@@ -314,10 +314,23 @@ export function ChallengeDialog({
               placeholder={t("g5.challenge.replyPlaceholder")}
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
-              helper={t("g5.common.charCount", {
-                count: replyText.length,
-                max: REPLY_MAX,
-              })}
+              helper={
+                <span
+                  className={cx(
+                    "transition-colors duration-200",
+                    replyText.length >= REPLY_MAX
+                      ? "font-medium text-error-text"
+                      : replyText.length >= Math.floor(REPLY_MAX * 0.85)
+                        ? "font-medium text-warning-text"
+                        : "",
+                  )}
+                >
+                  {t("g5.common.charCount", {
+                    count: replyText.length,
+                    max: REPLY_MAX,
+                  })}
+                </span>
+              }
               maxLength={REPLY_MAX}
               disabled={sending}
             />

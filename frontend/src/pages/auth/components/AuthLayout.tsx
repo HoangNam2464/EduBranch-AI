@@ -1,5 +1,6 @@
 import { useId, useState, useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, Eye, EyeOff, Search } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
@@ -24,10 +25,14 @@ const SHOWCASE_GRADIENT = "bg-[linear-gradient(101deg,#2b4f80_0%,#1474c6_43.5%,#
 
 export function AuthSplitLayout({ showcaseImage, children }: { showcaseImage: string; children: ReactNode }) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-surface p-4 sm:p-6 lg:p-8">
       <div className="mx-auto flex w-full max-w-7xl items-center justify-center gap-8 lg:gap-12 xl:gap-16">
-        <aside
+        <motion.aside
+          initial={reduced ? false : { opacity: 0, x: -16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className={cx(
             "relative hidden h-[720px] w-[480px] shrink-0 flex-col items-center justify-between overflow-hidden rounded-[20px] p-6 text-ink-inverse shadow-eb-card xl:flex xl:w-[540px] 2xl:w-[600px]",
             SHOWCASE_GRADIENT,
@@ -60,8 +65,15 @@ export function AuthSplitLayout({ showcaseImage, children }: { showcaseImage: st
               className="max-h-[460px] w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md"
             />
           </div>
-        </aside>
-        <main className="flex min-w-0 flex-1 flex-col items-center justify-center py-6">{children}</main>
+        </motion.aside>
+        <motion.main
+          initial={reduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: reduced ? 0 : 0.06, ease: [0.16, 1, 0.3, 1] }}
+          className="flex min-w-0 flex-1 flex-col items-center justify-center py-6"
+        >
+          {children}
+        </motion.main>
       </div>
     </div>
   );

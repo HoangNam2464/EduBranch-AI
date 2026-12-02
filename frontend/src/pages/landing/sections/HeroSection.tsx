@@ -48,15 +48,20 @@ export function HeroSection() {
             <span>{t("g1.landing.hero.category")}</span>
           </div>
 
-          {/* Heading */}
-          <h1
-            className={cx(
-              "text-[38px] leading-[46px] sm:text-[44px] sm:leading-[52px] lg:text-[48px] lg:leading-[56px] font-semibold text-ink tracking-tight",
-              DISPLAY_FONT,
-            )}
-          >
-            {t("g1.landing.hero.title")}
-          </h1>
+          {/* Heading (#237 mask reveal) */}
+          <div className="overflow-hidden">
+            <motion.h1
+              initial={reducedMotion ? false : { y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={reducedMotion ? { duration: 0 } : { duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className={cx(
+                "text-[38px] leading-[46px] sm:text-[44px] sm:leading-[52px] lg:text-[48px] lg:leading-[56px] font-semibold text-ink tracking-tight",
+                DISPLAY_FONT,
+              )}
+            >
+              {t("g1.landing.hero.title")}
+            </motion.h1>
+          </div>
 
           {/* Subtitle */}
           <p className="max-w-[560px] text-[16px] leading-7 font-normal text-ink-secondary">
@@ -65,10 +70,10 @@ export function HeroSection() {
 
           {/* Action CTAs */}
           <div className="flex flex-wrap items-center gap-4 pt-2">
-            <PublicButton variant="primary" size="md" to={PATHS.AUTH.REGISTER}>
+            <PublicButton variant="primary" size="md" to={PATHS.AUTH.REGISTER} className="group">
               <span className="flex items-center gap-2">
                 <span>{t("g1.landing.hero.register")}</span>
-                <ArrowRight size={16} />
+                <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0" />
               </span>
             </PublicButton>
             <a

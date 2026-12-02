@@ -86,7 +86,7 @@ export function StatusPill({
       icon={icon}
       iconStrokeWidth={iconStrokeWidth}
       iconClassName={iconClassName ?? TONES[tone].icon}
-      className={className}
+      className={cx("transition-colors duration-200", className)}
     >
       {children}
     </BadgeBase>

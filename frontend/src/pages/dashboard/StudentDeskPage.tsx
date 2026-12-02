@@ -143,7 +143,7 @@ export function StudentDeskPage() {
                       key={c.id}
                       to={PATHS.STUDENT.COURSES}
                       className={cx(
-                        "flex items-center justify-between rounded-eb-md border border-line p-3 transition-colors hover:bg-surface-hover",
+                        "group flex items-center justify-between rounded-eb-md border border-line p-3 transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:bg-surface-hover hover:shadow-eb-card motion-reduce:hover:translate-y-0",
                         FOCUS_RING,
                       )}
                     >
@@ -155,7 +155,7 @@ export function StudentDeskPage() {
                           </span>
                         )}
                       </div>
-                      <ChevronRight size={16} className="shrink-0 text-ink-secondary" />
+                      <ChevronRight size={16} className="shrink-0 text-ink-secondary transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0" />
                     </Link>
                   ))}
                 </div>
