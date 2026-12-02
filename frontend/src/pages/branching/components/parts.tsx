@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, ChevronRight, ChevronUp, Flag, type LucideIcon } from "lucide-react";
 import { cx, FOCUS_RING } from "@/components/ds";
 
@@ -160,6 +161,7 @@ export function AccordionSection({
   children?: ReactNode;
   toggleLabel: string;
 }) {
+  const reduced = useReducedMotion() ?? false;
   const chevron = expanded ? (
     <ChevronUp aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.5} className="text-ink" />
   ) : (
@@ -177,25 +179,32 @@ export function AccordionSection({
     </button>
   ) : null;
 
-  if (!expanded) {
-    return (
-      <div className="flex min-h-14 items-center gap-[18px] rounded-eb-lg border border-selected px-4">
-        <h3 className="min-w-0 flex-1 truncate text-[16px] leading-6 font-normal text-ink">{title}</h3>
-        {meta}
-        {actions}
-        {toggle}
-      </div>
-    );
-  }
   return (
-    <div className="flex flex-col gap-4 rounded-eb-lg border border-selected bg-canvas p-4">
-      <div className="flex h-[23px] items-center gap-[18px]">
+    <div
+      className={cx(
+        "flex flex-col rounded-eb-lg border border-selected transition-colors duration-200",
+        expanded ? "bg-canvas p-4" : "min-h-14 justify-center px-4",
+      )}
+    >
+      <div className={cx("flex items-center gap-[18px]", expanded ? "h-[23px]" : "min-h-14")}>
         <h3 className="min-w-0 flex-1 truncate text-[16px] leading-6 font-normal text-ink">{title}</h3>
         {meta}
         {actions}
         {toggle}
       </div>
-      {children}
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            initial={reduced ? false : { height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={reduced ? undefined : { height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-col gap-4 pt-4">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

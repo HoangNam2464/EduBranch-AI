@@ -106,5 +106,9 @@
     font-weight: 600;
     letter-spacing: -0.025em;
   }
+
+  tbody tr {
+    transition: background-color 150ms ease;
+  }
 }
 

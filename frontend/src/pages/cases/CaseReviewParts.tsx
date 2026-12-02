@@ -7,6 +7,7 @@
  *    1.5px curved edges with 20px A/B labels.
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Flag } from "lucide-react";
 import type { CaseNode } from "@/types";
 import { cx, FOCUS_RING } from "@/components/ds";
@@ -129,6 +130,7 @@ export function DecisionTreeCanvas({
 }: TreeCanvasProps) {
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const [heights, setHeights] = useState<Record<string, number>>({});
+  const reduced = useReducedMotion() ?? false;
 
   // Edges start at the real bottom of each card (1 or 2 text lines, 1px or 2px border).
   useLayoutEffect(() => {
@@ -191,16 +193,38 @@ export function DecisionTreeCanvas({
     <div className="overflow-x-auto rounded-eb-md bg-canvas" role="group" aria-label={ariaLabel}>
       <div className="relative" style={{ width: contentWidth, height: canvasHeight }}>
         <svg aria-hidden="true" width={contentWidth} height={canvasHeight} className="absolute inset-0" fill="none">
-          {edges.map((e) => (
-            <path key={e.key} d={e.d} strokeWidth={1.5} className={e.active ? "stroke-primary" : "stroke-primary-disabled"} />
-          ))}
+          {edges.map((e) =>
+            e.active && !reduced ? (
+              <motion.path
+                key={e.key}
+                d={e.d}
+                strokeWidth={2}
+                strokeDasharray="6 4"
+                animate={{ strokeDashoffset: [0, -20] }}
+                transition={{ repeat: Infinity, duration: 1.1, ease: "linear" }}
+                className="stroke-primary"
+              />
+            ) : (
+              <path
+                key={e.key}
+                d={e.d}
+                strokeWidth={e.active ? 2 : 1.5}
+                className={cx("transition-colors duration-200", e.active ? "stroke-primary" : "stroke-primary-disabled")}
+              />
+            ),
+          )}
         </svg>
         {edges.map((e) => (
           <span
             key={`label-${e.key}`}
             aria-hidden="true"
             style={{ left: Math.round(e.mx - 9), top: Math.round(e.my - 9) }}
-            className="absolute flex size-5 items-center justify-center rounded-full border border-line-soft bg-surface text-[12px] leading-4 font-medium text-ink-secondary"
+            className={cx(
+              "absolute flex size-5 items-center justify-center rounded-full border text-[12px] leading-4 font-medium transition-all duration-200",
+              e.active
+                ? "scale-110 border-primary bg-selected text-link"
+                : "border-line-soft bg-surface text-ink-secondary",
+            )}
           >
             {e.letter}
           </span>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { ArrowUp } from "lucide-react";
 import { PublicFooter, PublicNav } from "@/components/ds";
 import { PATHS } from "@/routes/paths";
 import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
@@ -63,10 +64,29 @@ export function LandingPage() {
   const { t } = useTranslation();
   const active = useActiveSection();
   useSmoothAnchorScroll();
+  const reduced = useReducedMotion() ?? false;
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 260, damping: 32, restDelta: 0.001 });
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 420);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   const anchor = (key: AnchorKey) => `#${LANDING_ANCHORS[key]}`;
 
   return (
     <div className="min-h-screen w-full bg-canvas">
+      {!reduced && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX }}
+          className="fixed top-0 right-0 left-0 z-50 h-[2.5px] origin-left bg-accent"
+        />
+      )}
       <PublicNav
         className="sticky top-0 z-40"
         ariaLabel={t("g1.landing.nav.ariaLabel")}
@@ -137,6 +157,22 @@ export function LandingPage() {
           <CtaSection />
         </motion.div>
       </main>
+      <AnimatePresence>
+        {showBackToTop && (
+          <motion.button
+            type="button"
+            aria-label={t("common.backHome")}
+            onClick={() => window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" })}
+            initial={reduced ? false : { opacity: 0, y: 12, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduced ? undefined : { opacity: 0, y: 12, scale: 0.9 }}
+            transition={{ duration: 0.2 }}
+            className="fixed right-6 bottom-6 z-40 flex size-11 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-primary shadow-eb-toast transition-colors hover:bg-selected active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            <ArrowUp size={18} aria-hidden="true" />
+          </motion.button>
+        )}
+      </AnimatePresence>
       <PublicFooter
         brandName={t("g1.brand")}
         homeTo={PATHS.HOME}

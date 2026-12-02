@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { motion, useReducedMotion } from "framer-motion";
 import { Clock3 } from "lucide-react";
 import { BadgeBase, Button, StatusPill, cx } from "@/components/ds";
 import { InstructorLine } from "@/components/ds/courseParts";
@@ -24,6 +25,7 @@ export interface CaseLibraryCardProps {
 
 export function CaseLibraryCard({ item, courseName, instructorInitials, nodeCount }: CaseLibraryCardProps) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const mode = MODE_UI[item.learningMode];
   const Icon = mode.icon;
   const editable = isEditable(item.status);
@@ -35,7 +37,12 @@ export function CaseLibraryCard({ item, courseName, instructorInitials, nodeCoun
         : t("g3.list.nodes", { count: nodeCount });
 
   return (
-    <article className="flex flex-col gap-5 rounded-[14px] bg-canvas p-4">
+    <motion.article
+      initial={reduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      className="flex flex-col gap-5 rounded-[14px] bg-canvas p-4 transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-eb-hover motion-reduce:hover:translate-y-0"
+    >
       <div className="relative h-40">
         <div className={cx("flex h-full items-center justify-center rounded-eb-md px-6 pt-[34px] pb-4", mode.tile)}>
           <Icon aria-hidden="true" size={48} absoluteStrokeWidth strokeWidth={mode.iconStroke} />
@@ -68,6 +75,6 @@ export function CaseLibraryCard({ item, courseName, instructorInitials, nodeCoun
           {editable ? t("g3.list.edit") : t("g3.list.view")}
         </Button>
       </div>
-    </article>
+    </motion.article>
   );
 }

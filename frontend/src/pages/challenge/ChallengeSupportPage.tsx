@@ -14,6 +14,7 @@
  */
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { CircleAlert, Loader2, MessageSquare, X } from "lucide-react";
 import { AiOriginBadge, Button, Dialog, Field, cx, FOCUS_RING } from "@/components/ds";
@@ -66,6 +67,7 @@ export function ChallengeDialog({
   reasoning = "",
 }: ChallengeDialogProps) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const [session, setSession] = useState<ChallengeSession | null>(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -291,14 +293,19 @@ export function ChallengeDialog({
         {session && !isCompleted && !loading && (
           <>
             {q1 && (
-              <div className="flex flex-col gap-1.5 rounded-eb-lg bg-selected px-4 py-3.5">
+              <motion.div
+                initial={reduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                className="flex flex-col gap-1.5 rounded-eb-lg bg-selected px-4 py-3.5"
+              >
                 <span className="text-[12px] font-medium leading-4 text-link">
                   {t("g5.challenge.counterQuestionLabel")}
                 </span>
                 <p className="text-[14px] leading-5 text-ink">
                   "{q1.content}"
                 </p>
-              </div>
+              </motion.div>
             )}
 
             <Field
@@ -307,10 +314,23 @@ export function ChallengeDialog({
               placeholder={t("g5.challenge.replyPlaceholder")}
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
-              helper={t("g5.common.charCount", {
-                count: replyText.length,
-                max: REPLY_MAX,
-              })}
+              helper={
+                <span
+                  className={cx(
+                    "transition-colors duration-200",
+                    replyText.length >= REPLY_MAX
+                      ? "font-medium text-error-text"
+                      : replyText.length >= Math.floor(REPLY_MAX * 0.85)
+                        ? "font-medium text-warning-text"
+                        : "",
+                  )}
+                >
+                  {t("g5.common.charCount", {
+                    count: replyText.length,
+                    max: REPLY_MAX,
+                  })}
+                </span>
+              }
               maxLength={REPLY_MAX}
               disabled={sending}
             />

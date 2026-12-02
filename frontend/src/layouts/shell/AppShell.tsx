@@ -1,4 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
@@ -40,6 +41,7 @@ function ShellFrame({ role }: { role: Role }) {
   const { collapsed, toggle } = useSidebarCollapsed();
   const titleOverride = useShellTitleOverride();
   const headerExtras = useShellHeaderExtras();
+  const reduced = useReducedMotion() ?? false;
 
   const nav = resolveShellNav(role, location);
   const titleKey = resolveTitleKey(location);
@@ -142,7 +144,15 @@ function ShellFrame({ role }: { role: Role }) {
           </header>
 
           <main id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col px-2 sm:px-4 focus:outline-none">
-            <Outlet />
+            <motion.div
+              key={location.pathname}
+              initial={reduced ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="flex min-w-0 flex-1 flex-col"
+            >
+              <Outlet />
+            </motion.div>
           </main>
 
           <AppFooter />

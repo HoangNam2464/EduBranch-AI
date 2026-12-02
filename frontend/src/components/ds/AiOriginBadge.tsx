@@ -10,7 +10,7 @@ export type AiOrigin = "draft" | "assisted";
 
 const DOTS: Record<AiOrigin, string> = {
   draft: "bg-ink-muted",
-  assisted: "bg-accent",
+  assisted: "bg-accent motion-safe:animate-pulse",
 };
 
 export interface AiOriginBadgeProps {

@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { BookOpen, ChevronDown, Database, GraduationCap, Mail, Search, SquarePen, type LucideIcon } from "lucide-react";
 import { cx, FOCUS_RING, publicButtonClassName } from "@/components/ds";
@@ -46,6 +47,7 @@ function normalize(text: string) {
 
 export function FaqSection() {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const searchId = useId();
   const groups = t("g1.landing.faq.groups", { returnObjects: true }) as Group[];
   const topics = t("g1.landing.faq.topics", { returnObjects: true }) as string[];
@@ -155,13 +157,24 @@ export function FaqSection() {
                               size={20}
                               absoluteStrokeWidth
                               strokeWidth={1.7}
-                              className={cx("shrink-0 text-ink-secondary transition-transform", expanded && "rotate-180")}
+                              className={cx("shrink-0 text-ink-secondary transition-transform duration-200", expanded && "rotate-180")}
                             />
                           </button>
                         </h4>
-                        <div id={panelId} hidden={!expanded} className="pr-10">
-                          <p className="text-[15px] leading-6 text-ink-secondary">{item.a}</p>
-                        </div>
+                        <AnimatePresence initial={false}>
+                          {expanded && (
+                            <motion.div
+                              id={panelId}
+                              initial={reduced ? false : { height: 0, opacity: 0 }}
+                              animate={{ height: "auto", opacity: 1 }}
+                              exit={reduced ? undefined : { height: 0, opacity: 0 }}
+                              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                              className="overflow-hidden pr-10"
+                            >
+                              <p className="text-[15px] leading-6 text-ink-secondary">{item.a}</p>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     );
                   })}

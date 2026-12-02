@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { Archive, Ban, BookOpen, Check, ChevronRight, CircleAlert, CircleCheck, Clock, Copy, FileText, GitBranch, Plus, RotateCw, X, type LucideIcon } from "lucide-react";
@@ -227,17 +228,33 @@ function InviteCodeSection({ courseId, active }: { courseId: string; active: boo
                 className={cx("flex items-center gap-1 rounded-eb-xs px-2 py-1 text-[12px] text-link hover:underline", FOCUS_RING)}
                 aria-label={t("g2.courses.details.copyCode")}
               >
-                {copied ? (
-                  <>
-                    <Check size={14} className="text-accent" />
-                    <span>{t("g2.courses.details.codeCopied")}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy size={14} />
-                    <span>{t("g2.courses.details.copyCode")}</span>
-                  </>
-                )}
+                <AnimatePresence mode="wait" initial={false}>
+                  {copied ? (
+                    <motion.span
+                      key="copied"
+                      initial={{ opacity: 0, scale: 0.75 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.75 }}
+                      transition={{ duration: 0.15 }}
+                      className="inline-flex items-center gap-1 text-success-text"
+                    >
+                      <Check size={14} className="text-success" />
+                      <span>{t("g2.courses.details.codeCopied")}</span>
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="copy"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: 0.15 }}
+                      className="inline-flex items-center gap-1"
+                    >
+                      <Copy size={14} />
+                      <span>{t("g2.courses.details.copyCode")}</span>
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
             )}
           </div>

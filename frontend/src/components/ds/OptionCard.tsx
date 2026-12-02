@@ -29,7 +29,7 @@ export function OptionCard({ optionKey, children, selected = false, disabled, on
       disabled={disabled}
       onClick={onSelect}
       className={cx(
-        "group flex w-full cursor-pointer items-center gap-3 rounded-eb-lg border text-left transition-colors disabled:cursor-not-allowed",
+        "group flex w-full cursor-pointer items-center gap-3 rounded-eb-lg border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 enabled:active:scale-[0.99] motion-reduce:active:scale-100 disabled:cursor-not-allowed",
         selected
           ? "border-primary bg-selected p-[16.5px] shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
           : "border-line-strong bg-surface p-4 enabled:hover:bg-canvas",

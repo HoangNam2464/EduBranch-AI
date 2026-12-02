@@ -1,4 +1,5 @@
-import { useRef, type KeyboardEvent } from "react";
+import { useId, useRef, type KeyboardEvent } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
 /**
@@ -44,6 +45,8 @@ export interface StatusTabsProps {
 
 export function StatusTabs({ label, items, value, onChange, panelId, className }: StatusTabsProps) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const indicatorId = useId();
+  const reduced = useReducedMotion() ?? false;
   const current = Math.max(
     0,
     items.findIndex((i) => i.value === value),
@@ -90,13 +93,20 @@ export function StatusTabs({ label, items, value, onChange, panelId, className }
             onClick={() => onChange(item.value)}
             onKeyDown={(e) => onKeyDown(e, index)}
             className={cx(
-              "inline-flex h-[26px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-eb-sm px-2.5 text-[12px] leading-4 font-normal",
+              "relative inline-flex h-[26px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-eb-sm px-2.5 text-[12px] leading-4 font-normal transition-colors duration-150",
               TONES[item.tone ?? "default"],
-              selected && "shadow-[inset_0_0_0_1px_var(--color-primary)]",
               FOCUS_RING,
             )}
           >
-            {item.label}
+            {selected && (
+              <motion.span
+                aria-hidden="true"
+                layoutId={reduced ? undefined : `status-tab-ring-${indicatorId}`}
+                transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                className="pointer-events-none absolute inset-0 rounded-eb-sm shadow-[inset_0_0_0_1px_var(--color-primary)]"
+              />
+            )}
+            <span className="relative z-10">{item.label}</span>
           </button>
         );
       })}
