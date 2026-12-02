@@ -28,6 +28,7 @@
 | **N1** | Chấp nhận ô thời gian trên `10.9` xuống 2 dòng ở 1024px; ghi nhận lỗi Low, không chặn MVP | 2026-11-27 | Lịch sử `EBA-114` → đã gộp về `QA-022` `EBA-104` |
 | **D5 + OPD-003** | Case đã có ít nhất một attempt không được chuyển `PUBLISHED` → `DRAFT`; case chưa có attempt vẫn chỉnh sửa như hiện tại. Attempt đang làm dở được tiếp tục đến terminal; attempt đã hoàn thành và reflection vẫn xem lại được | 2026-11-27 | Triển khai `specs/013-attempt-publish-lock/` (PR `#95`, lịch sử `EBA-113` → gộp về `QA-011` `EBA-76`); chi tiết PSD-11 |
 | **OPD-007** | Chức năng versioning case sau khi xuất bản để **Post-MVP**. Trong MVP, case đã có attempt bị khóa theo D5 (không về `DRAFT`, nên không sửa được) | 2026-11-27 | — |
+| **DEC-01 → A** | Sinh Case Study bằng AI **bắt buộc** chọn `>= 1` tài liệu môn học thuộc khóa học ở trạng thái `COMPLETED` và có `document_chunks` có chữ; fail-closed (`400`/`409`/`422`/`502`/`503`/`504`) khi thiếu nguồn, truy xuất rỗng/lỗi hoặc thiếu provider; cấm kiến thức ngoài/Google Search/canned fallback | 2026-11-30 (xác nhận G6/G7 2026-12-01) | Triển khai trong `specs/014-grounded-generation/` (`RCV-01`, `L10N-A` +6 keys `PROPOSED` chờ PO duyệt); **`DEC-02`** và **`DEC-03`** giữ **`OPEN`** ở mục B |
 
 ### B. Đang chờ PO quyết định (`[OPEN PO DECISION]` / `[UNRESOLVED]`)
 | Mã | Vấn đề còn mở | Màn / Module chịu ảnh hưởng |
@@ -46,6 +47,8 @@
 | **PSD-09 (chi tiết)** | Quy tắc chọn role khi login Google/MS lần đầu, liên kết trùng email, giới hạn domain trường | `00.3–00.5`, `BE-034` |
 | **ROLE_HOME.LECTURER** | Màn mặc định sau đăng nhập của Giảng viên: `/lecturer/dashboard` (frame `07.1` thuộc MVP theo `D-05` 2026-11-12; API `BE-030` đã merge PR `#80`) vs `/lecturer/courses` (`frontend/src/routes/paths.ts:78` hiện hành trên `develop`). *(`OPD-006` chỉ quyết định wizard AI Studio `07.5–07.7`, không phải căn cứ cho route dashboard)* | `07.1`, `00.3`, `SITE-ARCHITECTURE`, `P0`, `P1`, `paths.ts` |
 | **Lecturer Feedback Routes** | Giữ song song overview (`/lecturer/feedback`, `/lecturer/feedback/:submissionId`) và theo Case (`/lecturer/cases/:caseId/feedback`) hay chọn một tuyến chuẩn duy nhất | `04.1`, `04.2`, `SITE-ARCHITECTURE`, `P3-SUPPORT-AND-STATISTICS` |
+| **DEC-02** | Cơ chế idempotency cho `POST /api/v1/cases/generate` (cache in-process vs lưu bền vững qua migration `V9`); không port `bbb1ada` trong `RCV-01` (PO 2026-12-01) | `case.service.ts`, `BE-015`, `V9` |
+| **DEC-03** | Đơn vị và kích thước chunk (`800/100 chars` vs `512/64` hoặc `500–1000/100 tokens` + ADR `tiktoken`); giữ `BLOCKED-ON-DEC-03` tại `BE-009`/`EBA-22`, không sửa `chunker.py` trong `RCV-01` (PO 2026-12-01) | `ai-service/app/ingestion/chunker.py`, `BE-009`, `RAG-PIPELINE.md` |
 
 ---
 

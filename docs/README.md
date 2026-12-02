@@ -1,6 +1,8 @@
 # EduBranch-AI — Documentation Hub & Governance Catalog
 
 > **RCV-02 update 2026-11-30:** Terminal A implementation and verification are in [spec016](../specs/016-explicit-terminal-consistency/record.md), isolated worktree baseline1c7f735. Original candidates/authors and historical statuses below are preserved; recovery work is separate. No merged/release/JiraDone claim. Scope remains18approvedtasks, no migration/automaticrepair/unrelatedPR103hunks.
+>
+> **RCV-01 update 2026-12-01:** Grounded AI Case Generation (`DEC-01 → A`, PO approved G6/G7 `2026-12-01`) implementation and verification record are in [`specs/014-grounded-generation/record.md`](../specs/014-grounded-generation/record.md) (branch `fix/grounded-generation-rebased`, base `6b007685`). Selective-ports Nguyễn Đức Anh's `908df48` / `e9dc9a6` ([`RAG-GEMINI-ARCHITECTURE-AUDIT.md`](qa/RAG-GEMINI-ARCHITECTURE-AUDIT.md), historical snapshot) and [`BE-015-REPORT.md`](qa/BE-015-REPORT.md); preserves Terminal A (`PR #109`) and keeps `DEC-02` / `DEC-03` `OPEN`. No merged/release/Jira Done claim prior to QG5–QG7.
 
 > - **Document Class**: `[DOCUMENTATION HUB]` (Master Documentation Index & Governance Router)
 
@@ -99,7 +101,7 @@ Every document under this repository belongs to one of six strictly separated au
 - [`FEATURE-BRANCHING-STUDY.md`](features/FEATURE-BRANCHING-STUDY.md) · [`FEATURE-BRANCHING-ATTEMPT.md`](features/FEATURE-BRANCHING-ATTEMPT.md) · [`FEATURE-REVIEW-STUDY.md`](features/FEATURE-REVIEW-STUDY.md)
 - [`FEATURE-REFLECTION.md`](features/FEATURE-REFLECTION.md) · [`FEATURE-CHALLENGE-SUPPORT.md`](features/FEATURE-CHALLENGE-SUPPORT.md) · [`FEATURE-LECTURER-FEEDBACK.md`](features/FEATURE-LECTURER-FEEDBACK.md)
 - [`FEATURE-BASIC-STATISTICS.md`](features/FEATURE-BASIC-STATISTICS.md) · [`FEATURE-EVALUATION.md`](features/FEATURE-EVALUATION.md) · [`FEATURE-NOTIFICATIONS.md`](features/FEATURE-NOTIFICATIONS.md)
-- Active Spec Kit feature records: [`specs/001-fe026-courses-materials/`](../specs/001-fe026-courses-materials/), [`specs/002-feedback-stats-api/`](../specs/002-feedback-stats-api/), [`specs/003-reasoning-access/`](../specs/003-reasoning-access/), [`specs/006`](../specs/006-app-fluid-layout/), [`specs/007`](../specs/007-mvp-completion-backend/), [`specs/008`](../specs/008-ui-foundations/), [`specs/009`](../specs/009-public-landing-fixes/), [`specs/010`](../specs/010-ds-components/), [`specs/011`](../specs/011-case-access-hardening/), [`specs/012`](../specs/012-case-rubric-ui/), [`specs/013`](../specs/013-attempt-publish-lock/).
+- Active Spec Kit feature records: [`specs/001-fe026-courses-materials/`](../specs/001-fe026-courses-materials/), [`specs/002-feedback-stats-api/`](../specs/002-feedback-stats-api/), [`specs/003-reasoning-access/`](../specs/003-reasoning-access/), [`specs/006`](../specs/006-app-fluid-layout/), [`specs/007`](../specs/007-mvp-completion-backend/), [`specs/008`](../specs/008-ui-foundations/), [`specs/009`](../specs/009-public-landing-fixes/), [`specs/010`](../specs/010-ds-components/), [`specs/011`](../specs/011-case-access-hardening/), [`specs/012`](../specs/012-case-rubric-ui/), [`specs/013`](../specs/013-attempt-publish-lock/), [`specs/014`](../specs/014-grounded-generation/).
 
 ### 3.6 Testing, Research & Service Guides `[SUPPORTING GUIDE]`
 - [`docs/qa/TESTING-STRATEGY.md`](qa/TESTING-STRATEGY.md) — Living multi-tier verification & CI strategy

@@ -88,7 +88,7 @@ Xem mục 1.3. Các màn 01.1–01.3 và 01.8 dựng trên màn Quản lý khóa
 
 **03.1 Quản lý Case Study** — thống kê theo trạng thái và chế độ học, kho case (ô tìm "Tìm case", lọc theo trạng thái có số đếm, lọc khóa học), nút "Tạo Case mới bằng AI" mở AI Studio (07.6). Case do AI sinh có nhãn AI Draft.
 
-**03.2 Đang sinh case nháp / 03.3 Sinh case thất bại** — hộp thoại tiến trình và thông báo lỗi trên nền 03.1.
+**03.2 Đang sinh case nháp / 03.3 Sinh case thất bại** — hộp thoại tiến trình và thông báo lỗi trên nền 03.1. Theo quyết định **`DEC-01 → A`** (`2026-11-30`, Spec `014`): AI Studio (`07.5–07.7`) bắt buộc chọn `>= 1` tài liệu `COMPLETED` có đoạn trích (`chunkCount > 0`), do đó `03.2` luôn hiển thị `stepRetrieve` với `count >= 1` (`stepRetrieveNone` không thể kích hoạt từ UI); Toast lỗi `03.3` ánh xạ mã HTTP (`400`/`409`/`422`/`504`/khác) sang copy i18n đơn ngữ VI/EN (không lộ chuỗi lỗi tiếng Anh raw từ backend).
 
 **03.4 Trình chỉnh sửa Case Study (Branching)**
 - Cột trái: thông tin tình huống (nhãn AI Draft), câu hỏi gợi ý, ô bật/tắt "Đánh dấu là quyết định then chốt" (ô viền cao 44px như ô nhập), nội dung tình huống, các phương án.

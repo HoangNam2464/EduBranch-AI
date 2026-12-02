@@ -8,19 +8,20 @@
  * POST /cases/generate and opens the editor of the created DRAFT.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BookOpen, Check, FileText, Info } from "lucide-react";
 import { AiOriginBadge, Field, OptionCard, cx } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
-import { PATHS } from "@/routes/paths";
+import { PATHS, buildPath } from "@/routes/paths";
 import type { Course, TeachingMaterial } from "@/types";
 import type { CaseGenerationState } from "@/pages/cases/CasesPage";
 import { ConfigRow, StepRow, StudioCard, WizardActions, type StepState } from "@/pages/cases/components/StudioParts";
+import { canAdvanceStudioStep, isMaterialReady, type StudioStep } from "@/pages/cases/aiStudioValidation";
 
-type Step = 1 | 2 | 3;
+type Step = StudioStep;
 /** Only Branching Study can be generated today: POST /cases/generate always creates BRANCHING_STUDY. */
 type StudioMode = "BRANCHING" | "REVIEW" | "MANUAL";
 
@@ -80,7 +81,16 @@ export function AiStudioPage() {
   }, [courseId]);
 
   const course = courses.find((c) => c.id === courseId);
-  const selectedMaterials = useMemo(() => (materials ?? []).filter((m) => selected.includes(m.id)), [materials, selected]);
+  const readyMaterials = useMemo(() => (materials ?? []).filter(isMaterialReady), [materials]);
+  const readyMaterialIds = useMemo(() => readyMaterials.map((m) => m.id), [readyMaterials]);
+  const selectedReadyIds = useMemo(() => {
+    const readySet = new Set(readyMaterialIds);
+    return selected.filter((id) => readySet.has(id));
+  }, [selected, readyMaterialIds]);
+  const selectedMaterials = useMemo(
+    () => (materials ?? []).filter((m) => selectedReadyIds.includes(m.id)),
+    [materials, selectedReadyIds],
+  );
   const stepLabels = [t("g3.studio.step1"), t("g3.studio.step2"), t("g3.studio.step3")];
 
   function toggle(id: string) {
@@ -88,11 +98,11 @@ export function AiStudioPage() {
   }
 
   function generate() {
-    if (!course) return;
+    if (!course || !topic.trim() || selectedReadyIds.length === 0) return;
     const state: CaseGenerationState = {
       generate: {
-        request: { courseId: course.id, materialIds: selected, topicHint: topic.trim() || undefined },
-        materialCount: selected.length,
+        request: { courseId: course.id, materialIds: selectedReadyIds, topicHint: topic.trim() || undefined },
+        materialCount: selectedReadyIds.length,
       },
     };
     navigate(PATHS.LECTURER.CASES, { state });
@@ -129,7 +139,7 @@ export function AiStudioPage() {
         <ConfigRow label={t("g3.studio.configMode")}>{modeLabel}</ConfigRow>
         <ConfigRow label={t("g3.studio.configTopic")}>{step >= 2 && topicValue ? topicValue : t("g3.studio.notEntered")}</ConfigRow>
         <ConfigRow label={t("g3.studio.configMaterials")}>
-          {selected.length > 0 ? t("g3.studio.materialsSelected", { count: selected.length }) : t("g3.studio.notSelected")}
+          {selectedReadyIds.length > 0 ? t("g3.studio.materialsSelected", { count: selectedReadyIds.length }) : t("g3.studio.notSelected")}
         </ConfigRow>
       </dl>
       <AiDraftNote />
@@ -200,18 +210,41 @@ export function AiStudioPage() {
                   onChange={(e) => setTopic(e.target.value)}
                 />
               </StudioCard>
-              <StudioCard title={t("g3.studio.materials")}>
-                <p className="text-[12px] leading-4 text-ink-secondary">{t("g3.studio.materialsSelected", { count: selected.length })}</p>
+              <StudioCard title={`${t("g3.studio.materials")} *`}>
+                <p className="text-[12px] leading-4 text-ink-secondary">{t("g3.studio.materialsSelected", { count: selectedReadyIds.length })}</p>
                 {materialsError ? (
                   <ErrorState framed={false} className="self-center" title={t("g3.studio.materialsError")} />
                 ) : materials && materials.length === 0 ? (
-                  <p className="text-[14px] leading-5 text-ink-secondary">{t("g3.studio.materialsEmpty")}</p>
+                  <div className="flex flex-col items-start gap-2 rounded-eb-lg bg-canvas p-3">
+                    <p className="text-[14px] leading-5 text-ink-secondary">{t("g3.studio.materialsEmpty")}</p>
+                    {course && (
+                      <Link
+                        to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id })}
+                        className="text-[13px] font-medium text-link underline underline-offset-2"
+                      >
+                        {t("g3.list.manageMaterials")}
+                      </Link>
+                    )}
+                  </div>
                 ) : (
-                  <ul className="flex flex-col gap-[23px]">
-                    {(materials ?? []).map((m) => (
-                      <MaterialRow key={m.id} material={m} checked={selected.includes(m.id)} onToggle={() => toggle(m.id)} />
-                    ))}
-                  </ul>
+                  <>
+                    <ul className="flex flex-col gap-[23px]">
+                      {(materials ?? []).map((m) => (
+                        <MaterialRow key={m.id} material={m} checked={selectedReadyIds.includes(m.id)} onToggle={() => toggle(m.id)} />
+                      ))}
+                    </ul>
+                    {materials !== null && readyMaterials.length === 0 && course && (
+                      <div className="flex flex-col items-start gap-2 rounded-eb-lg bg-canvas p-3">
+                        <p className="text-[13px] leading-5 text-ink-secondary">{t("g3.studio.materialsNeedReady")}</p>
+                        <Link
+                          to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id })}
+                          className="text-[13px] font-medium text-link underline underline-offset-2"
+                        >
+                          {t("g3.list.manageMaterials")}
+                        </Link>
+                      </div>
+                    )}
+                  </>
                 )}
                 <p className="flex gap-2 rounded-eb-lg bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">
                   <Info aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.3} className="shrink-0" />
@@ -271,7 +304,15 @@ export function AiStudioPage() {
         secondaryLabel={step === 1 ? t("g3.studio.cancel") : t("g3.studio.previous")}
         onSecondary={() => (step === 1 ? navigate(PATHS.LECTURER.CASES) : setStep((s) => (s - 1) as Step))}
         primaryLabel={step === 3 ? t("g3.studio.generate") : t("g3.studio.next")}
-        primaryDisabled={(step === 1 && !course) || (step === 2 && topicValue === "")}
+        primaryDisabled={
+          !canAdvanceStudioStep({
+            step,
+            hasCourse: Boolean(course),
+            topic: topicValue,
+            selectedMaterialIds: selectedReadyIds,
+            readyMaterialIds,
+          })
+        }
         onPrimary={() => (step === 3 ? generate() : setStep((s) => (s + 1) as Step))}
       />
     </div>
@@ -297,7 +338,7 @@ function AiDraftNote() {
  */
 function MaterialRow({ material, checked, onToggle }: { material: TeachingMaterial; checked: boolean; onToggle: () => void }) {
   const { t } = useTranslation();
-  const ready = material.processingStatus === "COMPLETED";
+  const ready = isMaterialReady(material);
   const id = useId();
   return (
     <li>
@@ -325,7 +366,11 @@ function MaterialRow({ material, checked, onToggle }: { material: TeachingMateri
         </span>
         {!ready && (
           <span className="shrink-0 text-[12px] leading-4 text-ink-secondary">
-            {material.processingStatus === "FAILED" ? t("g3.studio.materialFailed") : t("g3.studio.materialNotReady")}
+            {material.processingStatus === "FAILED"
+              ? t("g3.studio.materialFailed")
+              : material.processingStatus === "COMPLETED"
+                ? t("g3.studio.materialNoChunks")
+                : t("g3.studio.materialNotReady")}
           </span>
         )}
       </label>

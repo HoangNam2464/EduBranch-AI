@@ -39,6 +39,18 @@ class GenerationValidationError(CaseGenerationException):
     """Raised when generated output repeatedly fails schema or graph validation (AC-3, AC-8)."""
 
 
+class InsufficientGroundingContextError(CaseGenerationException):
+    """Raised when no source chunks are available to ground a generated case."""
+
+
+class GroundingRetrievalUnavailableError(CaseGenerationException):
+    """Raised when source retrieval fails; generation must fail closed."""
+
+
+class GenerationProviderUnavailableError(CaseGenerationException):
+    """Raised when generation would otherwise silently fall back to fabricated output."""
+
+
 class NonRetryableProviderError(CaseGenerationException):
     """Raised when a non-recoverable 4xx or fatal provider error occurs (AC-7)."""
 

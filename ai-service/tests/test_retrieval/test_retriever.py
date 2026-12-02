@@ -103,6 +103,7 @@ class TestVectorRetriever:
         params = call_args[0][1:]
 
         assert "WHERE course_id = $2" in sql_query
+        assert "tm.processing_status = 'COMPLETED'" in sql_query
         assert params[1] == uuid.UUID(course_a)
 
     @pytest.mark.asyncio
@@ -128,6 +129,7 @@ class TestVectorRetriever:
         params = call_args[0][1:]
 
         assert "AND material_id = ANY($3::uuid[])" in sql_query
+        assert "tm.processing_status = 'COMPLETED'" in sql_query
         assert params[1] == uuid.UUID(course_id)
         assert params[2] == [uuid.UUID(mat_1), uuid.UUID(mat_2)]
 

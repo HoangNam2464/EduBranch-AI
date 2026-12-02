@@ -52,8 +52,20 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
   const realFetch = global.fetch;
   const fetchStub = jest.fn();
   const aiCalls = () => fetchStub.mock.calls.filter(([url]) => String(url).endsWith("/internal/v1/generation/generate-case")).length;
-  const aiReturns = (body: unknown) =>
-    fetchStub.mockImplementation(async () => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) }));
+  const readyMaterialId = randomUUID();
+  const readyChunkId = randomUUID();
+  const aiReturns = (body: unknown) => {
+    const payload =
+      body && typeof body === "object" && !Array.isArray(body) && !Object.prototype.hasOwnProperty.call(body, "source_chunks")
+        ? { ...(body as Record<string, unknown>), source_chunks: [readyChunkId] }
+        : body;
+    return fetchStub.mockImplementation(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => payload,
+      text: async () => JSON.stringify(payload),
+    }));
+  };
   const AI_TIMEOUT_MS = 300;
   const jwt = new JwtService({ secret: SECRET });
 
@@ -169,6 +181,16 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       `INSERT INTO courses (id, name, description, course_code, lecturer_id, invite_code, invite_code_active, is_active)
        VALUES ($1, 'Course A', 'd', 'CRS-A', $2, 'LIFECYC1', TRUE, TRUE)`,
       [courseA, u.lectA],
+    );
+    await q(
+      `INSERT INTO teaching_materials (id, original_filename, stored_object_key, mime_type, size_bytes, course_id, uploaded_by, processing_status, chunk_count)
+       VALUES ($1, 'syllabus.pdf', 'materials/courseA/syllabus.pdf', 'application/pdf', 1024, $2, $3, 'COMPLETED', 1)`,
+      [readyMaterialId, courseA, u.lectA],
+    );
+    await q(
+      `INSERT INTO document_chunks (id, material_id, course_id, chunk_index, chunk_text, embedding)
+       VALUES ($1, $2, $3, 0, 'Ethical dilemma in university corporate governance.', ('[' || repeat('0.1,', 767) || '0.1]')::vector)`,
+      [readyChunkId, readyMaterialId, courseA],
     );
     await q(`INSERT INTO course_enrollments (course_id, student_id) VALUES ($1, $2)`, [courseA, u.stu]);
   }, 60000);
@@ -488,11 +510,11 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
 
   // ---------------------------------------------------------------- QA-007 (gateway part)
   describe("QA-007: case generation never persists a broken case or a non-DRAFT case", () => {
-    const generate = () =>
+    const generate = (materialIds: string[] = [readyMaterialId]) =>
       http()
         .post(`/api/v1/cases/generate`)
         .set("Authorization", auth.lectA)
-        .send({ courseId: courseA, materialIds: [randomUUID()], idempotencyKey: randomUUID() });
+        .send({ courseId: courseA, materialIds, idempotencyKey: randomUUID() });
     const caseCount = async () => (await q(`SELECT COUNT(*)::int AS n FROM cases WHERE course_id = $1`, [courseA])).rows[0].n;
 
     // Root is index 0, so its options point forward: before the fix this failed with a 500
@@ -583,11 +605,104 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       }
     });
 
-    itDb("a student or a non-owner lecturer cannot generate (403); the AI service is not called", async () => {
+    itDb("an invalid body is refused with 400 before SQL or the AI service; nothing is stored", async () => {
+      const before = await caseCount();
+      for (const body of [
+        { courseId: "not-a-uuid", materialIds: [readyMaterialId] },
+        { courseId: courseA, materialIds: [] },
+        { courseId: courseA, materialIds: ["m1"] },
+        { courseId: courseA, materialIds: [readyMaterialId], numNodes: 11 },
+        { courseId: courseA, materialIds: [readyMaterialId], status: "PUBLISHED" },
+      ]) {
+        const res = await http().post(`/api/v1/cases/generate`).set("Authorization", auth.lectA).send(body);
+        expect(res.status).toBe(400);
+      }
+      expect(aiCalls()).toBe(0);
+      expect(await caseCount()).toBe(before);
+    });
+
+    itDb("DEC-01: refuses missing/foreign/unready/chunkless/blank-chunk materials before calling AI and forwards upstream 422 clearly", async () => {
+      const before = await caseCount();
+      const pendingMat = randomUUID();
+      const chunklessMat = randomUUID();
+      const blankChunkMat = randomUUID();
+      const foreignCourse = randomUUID();
+      const foreignMat = randomUUID();
+      const foreignChunkId = randomUUID();
+
+      await q(
+        `INSERT INTO courses (id, name, description, course_code, lecturer_id, invite_code, invite_code_active, is_active)
+         VALUES ($1, 'Course B', 'd', 'CRS-B', $2, 'LIFECYC2', TRUE, TRUE)`,
+        [foreignCourse, u.lectB],
+      );
+      await q(
+        `INSERT INTO teaching_materials (id, original_filename, stored_object_key, mime_type, size_bytes, course_id, uploaded_by, processing_status, chunk_count)
+         VALUES
+           ($1, 'pending.pdf', 'materials/courseA/pending.pdf', 'application/pdf', 100, $5, $6, 'PROCESSING', 0),
+           ($2, 'empty.pdf', 'materials/courseA/empty.pdf', 'application/pdf', 100, $5, $6, 'COMPLETED', 0),
+           ($3, 'blank.pdf', 'materials/courseA/blank.pdf', 'application/pdf', 100, $5, $6, 'COMPLETED', 1),
+           ($4, 'foreign.pdf', 'materials/courseB/foreign.pdf', 'application/pdf', 100, $7, $8, 'COMPLETED', 1)`,
+        [pendingMat, chunklessMat, blankChunkMat, foreignMat, courseA, u.lectA, foreignCourse, u.lectB],
+      );
+      await q(
+        `INSERT INTO document_chunks (id, material_id, course_id, chunk_index, chunk_text, embedding)
+         VALUES
+           ($1, $2, $3, 0, '   ', ('[' || repeat('0.1,', 767) || '0.1]')::vector),
+           ($4, $5, $6, 0, 'Foreign course text', ('[' || repeat('0.1,', 767) || '0.1]')::vector)`,
+        [randomUUID(), blankChunkMat, courseA, foreignChunkId, foreignMat, foreignCourse],
+      );
+
+      expect((await generate([randomUUID()])).status).toBe(400);
+      expect((await generate([foreignMat])).status).toBe(400);
+      expect((await generate([readyMaterialId, foreignMat])).status).toBe(400);
+      expect((await generate([pendingMat])).status).toBe(409);
+      expect((await generate([readyMaterialId, pendingMat])).status).toBe(409);
+      expect((await generate([chunklessMat])).status).toBe(422);
+      expect((await generate([blankChunkMat])).status).toBe(422);
+      expect(aiCalls()).toBe(0);
+
+      // Upstream 422 insufficient source context -> sanitized 422, 0 cases saved
+      fetchStub.mockImplementationOnce(async () => ({
+        ok: false,
+        status: 422,
+        text: async () => JSON.stringify({ detail: { code: "INSUFFICIENT_SOURCE_CONTEXT", secret: "raw-ai-trace" } }),
+      }));
+      const res422 = await generate();
+      expect(res422.status).toBe(422);
+      expect(JSON.stringify(res422.body)).not.toContain("raw-ai-trace");
+      expect(aiCalls()).toBe(1);
+      expect(await caseCount()).toBe(before);
+
+      // Upstream 200 with empty or foreign source_chunks -> 502 + rollback, 0 cases saved
+      const validTree = {
+        title: "Ungrounded Tree",
+        description: "d",
+        root_node_index: 0,
+        nodes: [
+          {
+            situation: "Start",
+            options: [
+              { text: "A", consequence: "ca", next_node_index: 1 },
+              { text: "B", consequence: "cb", next_node_index: 1 },
+            ],
+          },
+          { situation: "End", options: [] },
+        ],
+      };
+      for (const badChunks of [[], [foreignChunkId], [randomUUID()]]) {
+        aiReturns({ ...validTree, source_chunks: badChunks });
+        const resBad = await generate();
+        expect(resBad.status).toBe(502);
+        expect(await caseCount()).toBe(before);
+      }
+    });
+
+    itDb("a student, admin, or a non-owner lecturer cannot generate (403/404); the AI service is not called", async () => {
       const send = (who: string) =>
-        http().post(`/api/v1/cases/generate`).set("Authorization", who).send({ courseId: courseA, materialIds: [randomUUID()] });
-      // Student: refused by the role guard. Other lecturer: the course is not theirs and is reported as not found.
+        http().post(`/api/v1/cases/generate`).set("Authorization", who).send({ courseId: courseA, materialIds: [readyMaterialId] });
+      // Student & Admin: refused by the role guard. Other lecturer: the course is not theirs and is reported as not found.
       expect((await send(auth.stu)).status).toBe(403);
+      expect((await send(auth.admin)).status).toBe(403);
       expect((await send(auth.lectB)).status).toBe(404);
       expect(aiCalls()).toBe(0);
     });
@@ -612,7 +727,7 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       if (flaw === "orphan") g.nodes.push({ situation: "Orphan", options: [] });
       if (flaw === "null-node") g.nodes[1]=null;
       const before=await counts(); aiReturns({ title: "Bad graph", description: "d", ...g });
-      const rejected=await http().post("/api/v1/cases/generate").set("Authorization",auth.lectA).send({ courseId:courseA,materialIds:[randomUUID()],idempotencyKey:randomUUID() });
+      const rejected=await http().post("/api/v1/cases/generate").set("Authorization",auth.lectA).send({ courseId:courseA,materialIds:[readyMaterialId],idempotencyKey:randomUUID() });
       expect(rejected.status).toBe(502); expect(await counts()).toEqual(before);
     }
   });

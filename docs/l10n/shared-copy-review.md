@@ -1392,6 +1392,10 @@
 | `g3.generation.running` | Đang thực hiện | In progress | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.generation.failedTitle` | Sinh case thất bại | Case generation failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.generation.failedDescription` | AI chưa tạo được cây quyết định hợp lệ. Hãy thử lại hoặc nêu chủ đề cụ thể hơn. | The AI could not produce a valid decision tree. Try again or give a more specific topic. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.generation.failedInsufficientContext` | Tài liệu đã chọn chưa có đủ nội dung liên quan để sinh Case Study. Hãy kiểm tra tài liệu nguồn hoặc nêu chủ đề cụ thể hơn. | Insufficient relevant content was found in the selected materials to generate a Case Study. Check the source materials or refine the topic. | APPROVED | Nguyễn Hoàng Nam | 2026-12-01 | RCV-01-L10N-A (FE-007 DEC-01 A) |
+| `g3.generation.failedMaterialNotReady` | Tài liệu nguồn chưa xử lý xong hoặc khóa học đã lưu trữ. Hãy kiểm tra lại tài liệu của khóa học. | Selected source materials are not ready yet or the course is archived. Check the course materials and try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-01 | RCV-01-L10N-A (FE-007 DEC-01 A) |
+| `g3.generation.failedInvalidRequest` | Yêu cầu sinh case không hợp lệ hoặc tài liệu nguồn không thuộc khóa học đã chọn. | The generation request is invalid or the selected materials do not belong to this course. | APPROVED | Nguyễn Hoàng Nam | 2026-12-01 | RCV-01-L10N-A (FE-007 DEC-01 A) |
+| `g3.generation.failedTimeout` | Dịch vụ AI phản hồi quá thời gian chờ. Vui lòng thử lại sau. | The AI service timed out while generating the draft. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-01 | RCV-01-L10N-A (FE-007 DEC-01 A) |
 | `g3.generation.close` | Đóng thông báo | Dismiss message | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.breadcrumb` | Đường dẫn | Breadcrumb | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.branchingCrumb` | Trình chỉnh sửa | Editor | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1495,6 +1499,8 @@
 | `g3.studio.materialsSelected` | {{count}} tài liệu đã chọn | {{count}} materials selected | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.materialNotReady` | Đang xử lý · chưa thể chọn | Processing · cannot be selected yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.materialFailed` | Lỗi lập chỉ mục · chưa thể chọn | Indexing failed · cannot be selected | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.studio.materialNoChunks` | Chưa có đoạn trích · chưa thể chọn | No chunks indexed · cannot be selected | APPROVED | Nguyễn Hoàng Nam | 2026-12-01 | RCV-01-L10N-A (FE-007 DEC-01 A) |
+| `g3.studio.materialsNeedReady` | Cần ít nhất 1 tài liệu đã xử lý xong và có đoạn trích để sinh Case Study. | Select at least 1 processed material with indexed chunks before generating a Case Study. | APPROVED | Nguyễn Hoàng Nam | 2026-12-01 | RCV-01-L10N-A (FE-007 DEC-01 A) |
 | `g3.studio.materialsEmpty` | Khóa học này chưa có tài liệu nào. | This course has no materials yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.materialsError` | Không tải được tài liệu của khóa học | Could not load the course materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.note` | Lưu ý: Không cố định số điểm quyết định; AI sẽ phác thảo tự nhiên theo diễn biến tình huống. | Note: The number of decision points is not fixed; the AI outlines them naturally as the situation unfolds. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |

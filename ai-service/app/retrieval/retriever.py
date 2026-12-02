@@ -156,6 +156,13 @@ class VectorRetriever:
                     FROM document_chunks
                     WHERE course_id = $2
                       AND material_id = ANY($3::uuid[])
+                      AND EXISTS (
+                          SELECT 1
+                          FROM teaching_materials tm
+                          WHERE tm.id = document_chunks.material_id
+                            AND tm.course_id = $2
+                            AND tm.processing_status = 'COMPLETED'
+                      )
                     ORDER BY embedding <=> $1::vector
                     LIMIT $4
                     """,
@@ -177,6 +184,13 @@ class VectorRetriever:
                         1 - (embedding <=> $1::vector) AS similarity
                     FROM document_chunks
                     WHERE course_id = $2
+                      AND EXISTS (
+                          SELECT 1
+                          FROM teaching_materials tm
+                          WHERE tm.id = document_chunks.material_id
+                            AND tm.course_id = $2
+                            AND tm.processing_status = 'COMPLETED'
+                      )
                     ORDER BY embedding <=> $1::vector
                     LIMIT $3
                     """,

@@ -172,6 +172,18 @@ describe("AiClientService - case generation errors (QA-007)", () => {
     expect(JSON.stringify(err.getResponse())).not.toContain("provider secret detail");
   });
 
+  it("maps upstream 422 insufficient source context to 422 without leaking raw AI detail", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      text: async () => JSON.stringify({ detail: { code: "INSUFFICIENT_SOURCE_CONTEXT", secret: "internal-trace" } }),
+    }) as any;
+    const err = await new AiClientService(config).generateCase(payload).catch((e) => e);
+    expect(err.getStatus()).toBe(422);
+    expect(JSON.stringify(err.getResponse())).not.toContain("internal-trace");
+    expect(JSON.stringify(err.getResponse())).toContain("Insufficient relevant content");
+  });
+
   it("maps a timeout to 504", async () => {
     global.fetch = jest.fn((_url: string, init: { signal: AbortSignal }) =>
       new Promise((_resolve, reject) =>

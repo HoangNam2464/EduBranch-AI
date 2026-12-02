@@ -69,3 +69,25 @@ async def test_batch_fallback_to_single_items_keeps_768_dims(provider):
         vecs = await provider.generate_embeddings_batch(["a", "b"])
     assert len(vecs) == 2
     assert all(c["output_dimensionality"] == 768 and c["model"] == "models/gemini-embedding-001" for c in calls)
+
+
+@pytest.mark.asyncio
+async def test_gemini_generation_never_enables_search_or_web_grounding(provider):
+    """DEC-01: Gemini generation must use internal RAG context only (zero Google Search / tools)."""
+    created_models: list[dict] = []
+
+    class FakeModel:
+        def __init__(self, **kwargs):
+            created_models.append(kwargs)
+
+        async def generate_content_async(self, _prompt):
+            return type("Resp", (), {"text": '{"title":"T"}'})()
+
+    with patch.object(gemini_provider.genai, "GenerativeModel", side_effect=FakeModel):
+        await provider.generate_text("p", system_prompt="sys")
+        await provider.generate_structured("p", schema={"type": "object", "properties": {}}, system_prompt="sys")
+
+    assert len(created_models) == 2
+    for kwargs in created_models:
+        assert "tools" not in kwargs
+        assert "tool_config" not in kwargs

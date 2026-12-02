@@ -31,6 +31,7 @@ import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { PATHS, buildPath } from "@/routes/paths";
 import type { Case, CaseStatus, Course, TeachingMaterial } from "@/types";
 import { CASE_STATUSES, STATUS_TAB_TONE } from "@/pages/cases/caseUi";
+import { resolveGenerationErrorKey } from "@/pages/cases/aiStudioValidation";
 import { CaseModePanel, CaseStatusPanel } from "@/pages/cases/components/CaseAnalytics";
 import { CaseLibraryCard } from "@/pages/cases/components/CaseLibraryCard";
 import { GenerationDialog } from "@/pages/cases/components/GenerationDialog";
@@ -109,9 +110,7 @@ export function CasesPage() {
       .then((created) => navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id })))
       .catch((error: unknown) => {
         const status = isAxiosError(error) ? error.response?.status ?? 0 : 0;
-        const message = isAxiosError(error) ? (error.response?.data as { message?: unknown } | undefined)?.message : undefined;
-        // 5xx carries no usable reason ("Internal server error"); 4xx messages explain the request problem.
-        setGenerationError(status > 0 && status < 500 && typeof message === "string" ? message : t("g3.generation.failedDescription"));
+        setGenerationError(t(resolveGenerationErrorKey(status)));
       })
       .finally(() => setGenerating(null));
   }, [location.state, location.pathname, navigate, t]);

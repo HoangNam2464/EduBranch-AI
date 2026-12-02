@@ -9,6 +9,7 @@ import {
   BadRequestException,
   BadGatewayException,
   ConflictException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 
 describe('CaseService', () => {
@@ -57,11 +58,14 @@ describe('CaseService', () => {
   });
 
   describe('generateCase', () => {
+    const CHUNK_1 = '11111111-1111-4111-8111-111111111111';
+
     it('should generate case, start tx, insert nodes and options, commit', async () => {
       mockAiClientService.generateCase.mockResolvedValue({
         title: 'Title',
         description: 'Desc',
         root_node_index: 0,
+        source_chunks: [CHUNK_1],
         nodes: [
           {
             situation: 'Sit 1',
@@ -74,13 +78,17 @@ describe('CaseService', () => {
       mockDbService.query
         .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] }) // user check
         .mockResolvedValueOnce({ rows: [{ id: 'course-1' }] }) // course check
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 3, indexed_chunk_count: 3 }],
+        }) // material check
         .mockResolvedValueOnce({ rows: [{ id: 'case-1', status: 'DRAFT', lecturer_id: 'lecturer-1' }] }) // getCaseById caseRes
         .mockResolvedValueOnce({ rows: [{ id: 'node-1', node_index: 0 }] }) // getCaseById nodesRes
         .mockResolvedValueOnce({ rows: [{ id: 'opt-1', node_id: 'node-1' }] }); // getCaseById optionsRes
 
       mockDbClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ is_active: true }] }); // FOR SHARE re-check
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] }) // FOR SHARE re-check
+        .mockResolvedValueOnce({ rows: [{ id: CHUNK_1 }] }); // source_chunks provenance verify
 
       const result = await service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1'] });
 
@@ -89,16 +97,24 @@ describe('CaseService', () => {
         'SELECT is_active FROM courses WHERE id = $1 FOR SHARE',
         ['course-1'],
       );
+      expect(mockDbClient.query).toHaveBeenCalledWith(expect.stringContaining('FROM document_chunks dc'), [[CHUNK_1], 'course-1', ['m1']]);
       expect(mockDbClient.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO cases'), expect.any(Array));
       expect(mockDbClient.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO case_nodes'), expect.any(Array));
       expect(mockDbClient.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE cases SET root_node_id'), expect.any(Array));
       expect(mockDbClient.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO case_options'), expect.any(Array));
       expect(mockDbClient.query).toHaveBeenCalledWith('COMMIT');
+      expect(mockAuditService.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'CASE_GENERATED',
+          meta: expect.objectContaining({ sourceChunksCount: 1, materialsCount: 1 }),
+        }),
+      );
     });
     it('BE-015: inserts every node before any option, so forward links satisfy the next_node_id foreign key', async () => {
       mockAiClientService.generateCase.mockResolvedValue({
         title: 'T',
         root_node_index: 0,
+        source_chunks: [CHUNK_1],
         nodes: [
           { situation: 'Root', options: [{ text: 'a', consequence: 'c', next_node_index: 1 }, { text: 'b', consequence: 'c', next_node_index: 2 }] },
           { situation: 'Mid', options: [{ text: 'a', consequence: 'c', next_node_index: 2 }, { text: 'b', consequence: 'c', next_node_index: 2 }] },
@@ -108,9 +124,15 @@ describe('CaseService', () => {
       mockDbService.query
         .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
         .mockResolvedValueOnce({ rows: [{ id: 'course-1' }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        })
         .mockResolvedValueOnce({ rows: [{ id: 'case-1', status: 'DRAFT', lecturer_id: 'lecturer-1' }] })
         .mockResolvedValueOnce({ rows: [] });
-      mockDbClient.query.mockResolvedValueOnce(undefined).mockResolvedValueOnce({ rows: [{ is_active: true }] });
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] })
+        .mockResolvedValueOnce({ rows: [{ id: CHUNK_1 }] });
 
       await service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1'] });
 
@@ -136,10 +158,13 @@ describe('CaseService', () => {
     });
 
     it('rolls back without inserting when the course is archived during AI generation (C1-B)', async () => {
-      mockAiClientService.generateCase.mockResolvedValue({ title: 'T', root_node_index: 0, nodes: [] });
+      mockAiClientService.generateCase.mockResolvedValue({ title: 'T', root_node_index: 0, source_chunks: [CHUNK_1], nodes: [] });
       mockDbService.query
         .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] }) // user check
-        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] }); // course check (active)
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] }) // course check (active)
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        }); // material check
       mockDbClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
         .mockResolvedValueOnce({ rows: [{ is_active: false }] }); // archived meanwhile
@@ -153,15 +178,16 @@ describe('CaseService', () => {
     });
 
     it.each([
-      ['out-of-bounds root_node_index', { title: 'T', root_node_index: 5, nodes: [{ situation: 'S', options: [] }] }],
-      ['negative root_node_index', { title: 'T', root_node_index: -1, nodes: [{ situation: 'S', options: [] }] }],
-      ['non-integer root_node_index', { title: 'T', root_node_index: 0.5, nodes: [{ situation: 'S', options: [] }] }],
-      ['null root_node_index', { title: 'T', root_node_index: null, nodes: [{ situation: 'S', options: [] }] }],
+      ['out-of-bounds root_node_index', { title: 'T', root_node_index: 5, source_chunks: [CHUNK_1], nodes: [{ situation: 'S', options: [] }] }],
+      ['negative root_node_index', { title: 'T', root_node_index: -1, source_chunks: [CHUNK_1], nodes: [{ situation: 'S', options: [] }] }],
+      ['non-integer root_node_index', { title: 'T', root_node_index: 0.5, source_chunks: [CHUNK_1], nodes: [{ situation: 'S', options: [] }] }],
+      ['null root_node_index', { title: 'T', root_node_index: null, source_chunks: [CHUNK_1], nodes: [{ situation: 'S', options: [] }] }],
       [
         'out-of-bounds option next_node_index',
         {
           title: 'T',
           root_node_index: 0,
+          source_chunks: [CHUNK_1],
           nodes: [{ situation: 'S', options: [{ text: 'Opt', consequence: 'Cons', next_node_index: 9 }] }],
         },
       ],
@@ -170,6 +196,7 @@ describe('CaseService', () => {
         {
           title: 'T',
           root_node_index: 0,
+          source_chunks: [CHUNK_1],
           nodes: [{ situation: 'S', options: [{ text: 'Opt', consequence: 'Cons', next_node_index: 1.2 }] }],
         },
       ],
@@ -177,7 +204,10 @@ describe('CaseService', () => {
       mockAiClientService.generateCase.mockResolvedValue(payload);
       mockDbService.query
         .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
-        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] });
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        });
       mockDbClient.query
         .mockResolvedValueOnce(undefined) // BEGIN
         .mockResolvedValueOnce({ rows: [{ is_active: true }] }); // FOR SHARE
@@ -196,6 +226,140 @@ describe('CaseService', () => {
           meta: expect.objectContaining({ errorCode: 'HTTP_502' }),
         }),
       );
+    });
+
+    it('DEC-01: rejects missing or foreign-course materials with 400 before calling AI service', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'other-course', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        });
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1'] }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockAiClientService.generateCase).not.toHaveBeenCalled();
+    });
+
+    it.each(['PENDING', 'PROCESSING', 'FAILED'])(
+      'DEC-01: rejects %s material with 409 before calling AI service',
+      async (status) => {
+        mockDbService.query
+          .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+          .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+          .mockResolvedValueOnce({
+            rows: [{ id: 'm1', course_id: 'course-1', processing_status: status, chunk_count: 0, indexed_chunk_count: 0 }],
+          });
+
+        await expect(
+          service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1'] }),
+        ).rejects.toThrow(ConflictException);
+        expect(mockAiClientService.generateCase).not.toHaveBeenCalled();
+      },
+    );
+
+    it('DEC-01: rejects COMPLETED material with zero indexed chunks (422) before calling AI service', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 3, indexed_chunk_count: 0 }],
+        });
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1'] }),
+      ).rejects.toThrow(UnprocessableEntityException);
+      expect(mockAiClientService.generateCase).not.toHaveBeenCalled();
+    });
+
+    it('DEC-01: validates missing materials (400) and unready status (409) across mixed batches regardless of order', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 0, indexed_chunk_count: 0 }],
+        });
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1', 'missing-id'] }),
+      ).rejects.toThrow(BadRequestException);
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [
+            { id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 0, indexed_chunk_count: 0 },
+            { id: 'm2', course_id: 'course-1', processing_status: 'PROCESSING', chunk_count: 0, indexed_chunk_count: 0 },
+          ],
+        });
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1', 'm2'] }),
+      ).rejects.toThrow(ConflictException);
+      expect(mockAiClientService.generateCase).not.toHaveBeenCalled();
+    });
+
+    it('DEC-01: rejects upstream response with empty or unauthorized source_chunks with 502 and rolls back before INSERT', async () => {
+      const validNodes = [
+        {
+          situation: 'Root',
+          options: [
+            { text: 'A', consequence: 'ca', next_node_index: 1 },
+            { text: 'B', consequence: 'cb', next_node_index: 1 },
+          ],
+        },
+        { situation: 'End', options: [] },
+      ];
+
+      // 1) Empty source_chunks
+      mockAiClientService.generateCase.mockResolvedValueOnce({
+        title: 'No Evidence',
+        root_node_index: 0,
+        source_chunks: [],
+        nodes: validNodes,
+      });
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        });
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] }); // FOR SHARE
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1'] }),
+      ).rejects.toThrow(BadGatewayException);
+      expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
+      expect(mockDbClient.query).not.toHaveBeenCalledWith(expect.stringContaining('INSERT INTO cases'), expect.anything());
+
+      // 2) Foreign / unauthorized source_chunk UUID not found in selected course materials
+      mockDbClient.query.mockReset().mockResolvedValue({ rows: [] });
+      mockAiClientService.generateCase.mockResolvedValueOnce({
+        title: 'Foreign Evidence',
+        root_node_index: 0,
+        source_chunks: [CHUNK_1],
+        nodes: validNodes,
+      });
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        });
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] }) // FOR SHARE
+        .mockResolvedValueOnce({ rows: [] }); // 0 matching chunks in DB
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1'] }),
+      ).rejects.toThrow(BadGatewayException);
+      expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
+      expect(mockDbClient.query).not.toHaveBeenCalledWith(expect.stringContaining('INSERT INTO cases'), expect.anything());
     });
   });
 

@@ -1023,6 +1023,10 @@
       "running": "Đang thực hiện",
       "failedTitle": "Sinh case thất bại",
       "failedDescription": "AI chưa tạo được cây quyết định hợp lệ. Hãy thử lại hoặc nêu chủ đề cụ thể hơn.",
+      "failedInsufficientContext": "Tài liệu đã chọn chưa có đủ nội dung liên quan để sinh Case Study. Hãy kiểm tra tài liệu nguồn hoặc nêu chủ đề cụ thể hơn.",
+      "failedMaterialNotReady": "Tài liệu nguồn chưa xử lý xong hoặc khóa học đã lưu trữ. Hãy kiểm tra lại tài liệu của khóa học.",
+      "failedInvalidRequest": "Yêu cầu sinh case không hợp lệ hoặc tài liệu nguồn không thuộc khóa học đã chọn.",
+      "failedTimeout": "Dịch vụ AI phản hồi quá thời gian chờ. Vui lòng thử lại sau.",
       "close": "Đóng thông báo"
     },
     "editor": {
@@ -1138,6 +1142,8 @@
       "materialsSelected": "{{count}} tài liệu đã chọn",
       "materialNotReady": "Đang xử lý · chưa thể chọn",
       "materialFailed": "Lỗi lập chỉ mục · chưa thể chọn",
+      "materialNoChunks": "Chưa có đoạn trích · chưa thể chọn",
+      "materialsNeedReady": "Cần ít nhất 1 tài liệu đã xử lý xong và có đoạn trích để sinh Case Study.",
       "materialsEmpty": "Khóa học này chưa có tài liệu nào.",
       "materialsError": "Không tải được tài liệu của khóa học",
       "note": "Lưu ý: Không cố định số điểm quyết định; AI sẽ phác thảo tự nhiên theo diễn biến tình huống.",
