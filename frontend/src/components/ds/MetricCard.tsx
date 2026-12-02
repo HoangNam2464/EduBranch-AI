@@ -1,6 +1,41 @@
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { useReducedMotion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { cx } from "@/components/ds/shared";
+
+/**
+ * Animates numeric metric values on client mount (rolling digits, #098) while
+ * keeping initial/SSR output equal to the target value so static renders stay exact.
+ */
+function useRollingNumber(value: ReactNode, reduced: boolean): ReactNode {
+  const isAnimatable = typeof value === "number" && Number.isFinite(value) && value > 0 && Number.isInteger(value);
+  const [display, setDisplay] = useState<number>(() => (isAnimatable ? value : 0));
+
+  useEffect(() => {
+    if (!isAnimatable || reduced) {
+      if (isAnimatable) setDisplay(value);
+      return;
+    }
+    const target = value;
+    const duration = 480;
+    const start = performance.now();
+    let rafId = 0;
+
+    setDisplay(0);
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(target * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, isAnimatable, reduced]);
+
+  return isAnimatable ? display : value;
+}
 
 /** Pure decision helper for empty metric values (null, undefined, or empty string). */
 export function isEmptyMetricValue(value: ReactNode): boolean {
@@ -77,6 +112,8 @@ export function MetricCard({
   const reasonId = `metric-reason-${autoId}`;
   const isEmpty = isEmptyMetricValue(value);
   const showEmpty = Boolean(emptyReason) && isEmpty;
+  const reduced = useReducedMotion() ?? false;
+  const animatedValue = useRollingNumber(value, reduced);
 
   const renderedValue = showEmpty ? (
     <>
@@ -88,7 +125,7 @@ export function MetricCard({
       </span>
     </>
   ) : (
-    value
+    animatedValue
   );
 
   if (variant === "kpi") {
@@ -119,7 +156,7 @@ export function MetricCard({
 
   if (variant === "compact") {
     return (
-      <div className={cx("flex h-[78px] min-w-0 items-center gap-4 rounded-[16px] bg-surface p-2 shadow-eb-card", className)}>
+      <div className={cx("flex h-[78px] min-w-0 items-center gap-4 rounded-[16px] bg-surface p-2 shadow-eb-card transition-shadow duration-200 hover:shadow-eb-hover", className)}>
         {tile}
         <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           <p className="text-[12px] leading-4 text-ink-secondary">{label}</p>
@@ -131,7 +168,7 @@ export function MetricCard({
 
   if (variant === "tile") {
     return (
-      <div className={cx("flex h-full min-w-0 flex-col justify-between rounded-eb-xl bg-surface p-5 shadow-eb-card", className)}>
+      <div className={cx("flex h-full min-w-0 flex-col justify-between rounded-eb-xl bg-surface p-5 shadow-eb-card transition-shadow duration-200 hover:shadow-eb-hover", className)}>
         {tile}
         <div className="flex items-end justify-between gap-2">
           <p className="text-[14px] leading-5 text-ink-secondary">{label}</p>
@@ -143,7 +180,7 @@ export function MetricCard({
 
   if (variant === "inline") {
     return (
-      <div className={cx("flex h-[76px] min-w-0 items-center gap-3 rounded-eb-xl bg-surface px-5 shadow-eb-card", className)}>
+      <div className={cx("flex h-[76px] min-w-0 items-center gap-3 rounded-eb-xl bg-surface px-5 shadow-eb-card transition-shadow duration-200 hover:shadow-eb-hover", className)}>
         {tile}
         <p className="min-w-0 flex-1 text-[14px] leading-5 text-ink-secondary">{label}</p>
         <p className="shrink-0 text-[20px] leading-7 tabular-nums text-ink">{renderedValue}</p>
@@ -152,7 +189,7 @@ export function MetricCard({
   }
 
   return (
-    <div className={cx("flex min-w-0 flex-col gap-[22px] rounded-eb-xl bg-surface p-5 shadow-eb-card", className)}>
+    <div className={cx("flex min-w-0 flex-col gap-[22px] rounded-eb-xl bg-surface p-5 shadow-eb-card transition-shadow duration-200 hover:shadow-eb-hover", className)}>
       <div className="flex items-center gap-3">
         {tile}
         <p className="text-[15px] leading-[22px] text-ink">{label}</p>

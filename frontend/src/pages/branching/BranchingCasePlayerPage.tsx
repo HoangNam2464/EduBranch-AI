@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
@@ -54,6 +55,7 @@ export function BranchingCasePlayerPage() {
   const { caseId = "" } = useParams();
   const [state, reload] = useLoad(() => loadCaseAttempts(caseId), [caseId]);
   const [stage, setStage] = useState<Stage>({ kind: "overview" });
+  const reduced = useReducedMotion() ?? false;
 
   // A different case resets the flow to its introduction.
   useEffect(() => setStage({ kind: "overview" }), [caseId]);
@@ -66,21 +68,38 @@ export function BranchingCasePlayerPage() {
     return <Navigate to={buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId })} replace />;
   }
 
-  if (stage.kind === "decision") {
-    return (
-      <DecisionStage
-        ctx={ctx}
-        attempt={stage.attempt}
-        onAdvance={(next) => setStage(next.completed ? { kind: "outcome", attempt: next } : { kind: "decision", attempt: next })}
-      />
-    );
-  }
-  if (stage.kind === "outcome") return <OutcomeStage ctx={ctx} attempt={stage.attempt} />;
+  const stageKey =
+    stage.kind === "decision"
+      ? `decision-${stage.attempt.currentNode?.id ?? stage.attempt.steps.length}`
+      : stage.kind === "outcome"
+        ? `outcome-${stage.attempt.id}`
+        : "overview";
+
   return (
-    <OverviewStage
-      ctx={ctx}
-      onPlay={(attempt) => setStage(attempt.completed ? { kind: "outcome", attempt } : { kind: "decision", attempt })}
-    />
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={stageKey}
+        initial={reduced ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={reduced ? undefined : { opacity: 0, y: -6 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {stage.kind === "decision" ? (
+          <DecisionStage
+            ctx={ctx}
+            attempt={stage.attempt}
+            onAdvance={(next) => setStage(next.completed ? { kind: "outcome", attempt: next } : { kind: "decision", attempt: next })}
+          />
+        ) : stage.kind === "outcome" ? (
+          <OutcomeStage ctx={ctx} attempt={stage.attempt} />
+        ) : (
+          <OverviewStage
+            ctx={ctx}
+            onPlay={(attempt) => setStage(attempt.completed ? { kind: "outcome", attempt } : { kind: "decision", attempt })}
+          />
+        )}
+      </motion.div>
+    </AnimatePresence>
   );
 }
 

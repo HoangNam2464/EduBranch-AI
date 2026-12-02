@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
   ChartColumn,
@@ -493,11 +494,13 @@ export function StatisticsPage() {
                 aria-valuemin={0}
                 aria-valuemax={rs.totalSubmissions || 1}
               >
-                <div
+                <motion.div
                   className="h-full rounded-full bg-primary"
-                  style={{
+                  initial={{ width: 0 }}
+                  animate={{
                     width: `${rs.totalSubmissions > 0 ? (rs.flowStatus.submitted / rs.totalSubmissions) * 100 : 0}%`,
                   }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 />
               </div>
             </div>
@@ -514,11 +517,13 @@ export function StatisticsPage() {
                 aria-valuemin={0}
                 aria-valuemax={rs.totalSubmissions || 1}
               >
-                <div
+                <motion.div
                   className="h-full rounded-full bg-primary/75"
-                  style={{
+                  initial={{ width: 0 }}
+                  animate={{
                     width: `${rs.totalSubmissions > 0 ? (rs.flowStatus.reviewed / rs.totalSubmissions) * 100 : 0}%`,
                   }}
+                  transition={{ duration: 0.5, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
                 />
               </div>
             </div>
@@ -535,11 +540,13 @@ export function StatisticsPage() {
                 aria-valuemin={0}
                 aria-valuemax={rs.totalSubmissions || 1}
               >
-                <div
+                <motion.div
                   className="h-full rounded-full bg-accent"
-                  style={{
+                  initial={{ width: 0 }}
+                  animate={{
                     width: `${rs.totalSubmissions > 0 ? (rs.flowStatus.reflected / rs.totalSubmissions) * 100 : 0}%`,
                   }}
+                  transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
                 />
               </div>
             </div>
@@ -708,9 +715,11 @@ export function StatisticsPage() {
                       aria-valuemin={0}
                       aria-valuemax={100}
                     >
-                      <div
+                      <motion.div
                         className="h-full rounded-full bg-primary"
-                        style={{ width: `${Math.round(outcome.percentage)}%` }}
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.round(outcome.percentage)}%` }}
+                        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                       />
                     </div>
                   </div>

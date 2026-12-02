@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Clock, LoaderCircle } from "lucide-react";
+import { cx } from "@/components/ds";
 
 /*
  * 03.2 "Đang sinh case nháp" — progress dialog over 03.1 while POST /cases/generate runs.
@@ -19,6 +21,7 @@ export function GenerationDialog({ open, materialCount }: { open: boolean; mater
   const titleId = useId();
   const descId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion() ?? false;
 
   useEffect(() => {
     if (!open) return;
@@ -30,50 +33,71 @@ export function GenerationDialog({ open, materialCount }: { open: boolean; mater
     };
   }, [open]);
 
-  if (!open) return null;
-
   const steps = [
     materialCount > 0 ? t("g3.generation.stepRetrieve", { count: materialCount }) : t("g3.generation.stepRetrieveNone"),
     t("g3.generation.stepCompose"),
     t("g3.generation.stepValidate"),
   ];
 
+  if (typeof document === "undefined") return null;
+
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
-      <div aria-hidden="true" className="fixed inset-0 bg-ink/45" />
-      <div
-        ref={panelRef}
-        role="alertdialog"
-        aria-modal="true"
-        aria-busy="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        tabIndex={-1}
-        className="relative flex w-[520px] max-w-full flex-col gap-4 rounded-eb-xl bg-surface p-6 shadow-eb-dialog outline-none"
-      >
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="inline-flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-link">
-            <LoaderCircle size={20} absoluteStrokeWidth strokeWidth={1.33} className="motion-safe:animate-spin" />
-          </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <h2 id={titleId} className="text-[20px] leading-7 font-normal text-ink">
-              {t("g3.generation.title")}
-            </h2>
-            <p id={descId} className="text-[14px] leading-5 text-ink-secondary">
-              {t("g3.generation.description")}
-            </p>
-          </div>
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+          <motion.div
+            aria-hidden="true"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 bg-ink/45"
+          />
+          <motion.div
+            ref={panelRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-busy="true"
+            aria-labelledby={titleId}
+            aria-describedby={descId}
+            tabIndex={-1}
+            initial={reduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0, scale: 0.96, y: 6 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="relative flex w-[520px] max-w-full flex-col gap-4 rounded-eb-xl bg-surface p-6 shadow-eb-dialog outline-none"
+          >
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="inline-flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-link">
+                <LoaderCircle size={20} absoluteStrokeWidth strokeWidth={1.33} className="motion-safe:animate-spin" />
+              </span>
+              <div className="flex min-w-0 flex-col gap-1">
+                <h2 id={titleId} className="text-[20px] leading-7 font-normal text-ink">
+                  {t("g3.generation.title")}
+                </h2>
+                <p id={descId} className={cx("text-[14px] leading-5 text-ink-secondary", !reduced && "animate-pulse")}>
+                  {t("g3.generation.description")}
+                </p>
+              </div>
+            </div>
+            <ol className="flex flex-col gap-4">
+              {steps.map((label, idx) => (
+                <motion.li
+                  key={label}
+                  initial={reduced ? false : { opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.24, delay: reduced ? 0 : idx * 0.12 }}
+                  className="flex items-center gap-3 rounded-eb-lg bg-canvas px-3.5 py-3"
+                >
+                  <Clock aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.51} className="shrink-0 text-link" />
+                  <span className="min-w-0 flex-1 text-[14px] leading-5 text-ink">{label}</span>
+                </motion.li>
+              ))}
+            </ol>
+          </motion.div>
         </div>
-        <ol className="flex flex-col gap-4">
-          {steps.map((label) => (
-            <li key={label} className="flex items-center gap-3 rounded-eb-lg bg-canvas px-3.5 py-3">
-              <Clock aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.51} className="shrink-0 text-ink-secondary" />
-              <span className="min-w-0 flex-1 text-[14px] leading-5 text-ink">{label}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </div>,
+      )}
+    </AnimatePresence>,
     document.body,
   );
 }

@@ -9,6 +9,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { BookOpen, CircleCheck, Clock, Eye, GitBranch, PenLine, RotateCcw } from "lucide-react";
 import { Button, StatusPill, cx, FOCUS_RING } from "@/components/ds";
@@ -193,6 +194,7 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
+  const reduced = useReducedMotion() ?? false;
   const { attempt, course, caseData } = ctx;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -239,7 +241,14 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
             {t("g5.reflection.status")}
           </h2>
           <div className="flex flex-col items-center gap-2.5 px-4 py-5 text-center">
-            <CircleCheck aria-hidden="true" size={32} absoluteStrokeWidth strokeWidth={0.85} className="text-success" />
+            <motion.span
+              initial={reduced ? false : { scale: 0.55, rotate: -14, opacity: 0 }}
+              animate={{ scale: 1, rotate: 0, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 380, damping: 18 }}
+              className="inline-flex items-center justify-center rounded-full bg-success-bg p-2"
+            >
+              <CircleCheck aria-hidden="true" size={32} absoluteStrokeWidth strokeWidth={0.85} className="text-success" />
+            </motion.span>
             <p className="text-[14px] leading-5 font-medium text-status-published-text">{t("g5.reflection.doneTitle", { n: attempt.attemptNumber })}</p>
             <p className="text-[14px] leading-5 text-ink">{t("g5.reflection.doneBody")}</p>
           </div>

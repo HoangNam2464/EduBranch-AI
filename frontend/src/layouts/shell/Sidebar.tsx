@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
@@ -27,16 +28,25 @@ interface SidebarProps {
 
 function NavItem({ item, collapsed }: { item: ShellNavItem; collapsed: boolean }) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const Icon = SHELL_ICONS[item.icon];
   const label = t(item.labelKey);
-  const shape = `flex h-11 items-center rounded-r-eb-md ${collapsed ? "w-12 pl-4" : "w-[204px] gap-[14px] px-4"}`;
+  const shape = `relative flex h-11 items-center rounded-r-eb-md ${collapsed ? "w-12 pl-4" : "w-[204px] gap-[14px] px-4"}`;
   const tone = item.active
-    ? "bg-primary text-ink-inverse font-medium"
+    ? "text-ink-inverse font-medium"
     : "bg-surface text-ink-secondary font-normal hover:bg-canvas hover:text-ink";
   const content = (
     <>
-      <Icon size={16} strokeWidth={item.active ? 2.5 : 2} aria-hidden="true" className="shrink-0" />
-      {!collapsed && <span className="truncate text-sm leading-5">{label}</span>}
+      {item.active && (
+        <motion.span
+          aria-hidden="true"
+          layoutId={reduced ? undefined : "sidebar-active-pill"}
+          transition={{ type: "spring", stiffness: 420, damping: 32 }}
+          className="pointer-events-none absolute inset-0 rounded-r-eb-md bg-primary"
+        />
+      )}
+      <Icon size={16} strokeWidth={item.active ? 2.5 : 2} aria-hidden="true" className="relative z-10 shrink-0" />
+      {!collapsed && <span className="relative z-10 truncate text-sm leading-5">{label}</span>}
     </>
   );
 

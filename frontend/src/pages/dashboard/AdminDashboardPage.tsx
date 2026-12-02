@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -370,6 +371,7 @@ function SystemHealthCard({ overview }: { overview?: AdminOverview["systemHealth
 /** Case theo khóa học (Figma 10.2). */
 function CasesByCoursePanel({ courses }: { courses: AdminOverview["casesByCourse"] }) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const sampleCourses = courses;
 
   return (
@@ -417,10 +419,20 @@ function CasesByCoursePanel({ courses }: { courses: AdminOverview["casesByCourse
                   {hasCases ? (
                     <div className="flex h-3 w-full overflow-hidden rounded-full bg-line-soft">
                       {c.publishedCount > 0 && (
-                        <div style={{ width: `${pubPercent}%` }} className="h-full bg-[#2A4E7F]" />
+                        <motion.div
+                          initial={reduced ? false : { width: 0 }}
+                          animate={{ width: `${pubPercent}%` }}
+                          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                          className="h-full bg-[#2A4E7F]"
+                        />
                       )}
                       {c.draftCount > 0 && (
-                        <div style={{ width: `${dftPercent}%` }} className="h-full bg-[#00A5F5]" />
+                        <motion.div
+                          initial={reduced ? false : { width: 0 }}
+                          animate={{ width: `${dftPercent}%` }}
+                          transition={{ duration: 0.5, delay: reduced ? 0 : 0.08, ease: [0.22, 1, 0.36, 1] }}
+                          className="h-full bg-[#00A5F5]"
+                        />
                       )}
                     </div>
                   ) : (

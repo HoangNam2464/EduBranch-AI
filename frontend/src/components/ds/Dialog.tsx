@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ds/Button";
 import { cx } from "@/components/ds/shared";
 
@@ -70,6 +71,7 @@ export function Dialog({
   }, [onClose]);
   const titleId = useId();
   const descId = useId();
+  const reduced = useReducedMotion() ?? false;
 
   useEffect(() => {
     if (!open) return;
@@ -110,8 +112,6 @@ export function Dialog({
     };
   }, [open, initialFocusRef]);
 
-  if (!open) return null;
-
   const actionRow =
     actions ??
     (cancelLabel !== undefined || confirmLabel !== undefined ? (
@@ -129,25 +129,43 @@ export function Dialog({
       </>
     ) : null);
 
+  if (typeof document === "undefined") return null;
+
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
-      <div aria-hidden="true" className="fixed inset-0 bg-ink/45" onClick={closeOnScrim ? onClose : undefined} />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descId : undefined}
-        tabIndex={-1}
-        style={{ width }}
-        className={cx("relative flex max-w-full flex-col gap-2 rounded-eb-xl bg-surface p-6 shadow-eb-dialog outline-none", className)}
-      >
-        <DialogContent titleId={titleId} descId={descId} title={title} description={description}>
-          {children}
-        </DialogContent>
-        {actionRow && <div className="flex items-start justify-end gap-3 pt-4">{actionRow}</div>}
-      </div>
-    </div>,
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+          <motion.div
+            aria-hidden="true"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 bg-ink/45"
+            onClick={closeOnScrim ? onClose : undefined}
+          />
+          <motion.div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            aria-describedby={description ? descId : undefined}
+            tabIndex={-1}
+            style={{ width }}
+            initial={reduced ? false : { opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0, scale: 0.96, y: 6 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className={cx("relative flex max-w-full flex-col gap-2 rounded-eb-xl bg-surface p-6 shadow-eb-dialog outline-none", className)}
+          >
+            <DialogContent titleId={titleId} descId={descId} title={title} description={description}>
+              {children}
+            </DialogContent>
+            {actionRow && <div className="flex items-start justify-end gap-3 pt-4">{actionRow}</div>}
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
     document.body,
   );
 }

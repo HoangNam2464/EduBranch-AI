@@ -96,11 +96,13 @@ export function HeroSection() {
           </div>
         </motion.div>
 
-        {/* Right Column: Studio Mockup Window with Automated Simulation */}
+        {/* Right Column: Studio Mockup Window with Automated Simulation (#231 tilt-to-flat) */}
         <motion.div
-          initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
+          initial={reducedMotion ? false : { opacity: 0, scale: 0.96, rotateY: -5, rotateX: 2 }}
+          animate={{ opacity: 1, scale: 1, rotateY: -2.5, rotateX: 1 }}
+          whileHover={reducedMotion ? undefined : { rotateY: 0, rotateX: 0, scale: 1.01 }}
           transition={reducedMotion ? { duration: 0 } : { duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          style={{ transformPerspective: 1200 }}
           className="shrink-0"
         >
           <StudioMockupWindow />

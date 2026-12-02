@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
 import { cx } from "@/components/ds";
@@ -33,9 +34,13 @@ export function AdminPanel({
 }: AdminPanelProps) {
   const titleId = useId();
   const dashboard = variant === "dashboard";
+  const reduced = useReducedMotion() ?? false;
   return (
-    <section
+    <motion.section
       aria-labelledby={titleId}
+      initial={reduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className={cx(
         "flex min-w-0 flex-col bg-surface shadow-eb-card",
         dashboard ? "rounded-[16px] p-6" : "rounded-eb-xl p-5",
@@ -59,7 +64,7 @@ export function AdminPanel({
         </div>
       )}
       {children}
-    </section>
+    </motion.section>
   );
 }
 
