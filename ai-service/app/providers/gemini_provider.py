@@ -79,12 +79,28 @@ class GeminiProvider(BaseLLMProvider):
             "output_dimensionality": self.embedding_dimension,
         }
 
-    async def generate_text(self, prompt: str, system_prompt: str | None = None, **kwargs) -> str:
+    async def generate_text(
+        self, prompt: str, system_prompt: str | None = None, *, json_mode: bool = False, **kwargs,
+    ) -> str:
         try:
             model = genai.GenerativeModel(
                 model_name=self._model_name,
                 system_instruction=system_prompt,
             )
+            if json_mode:
+                response = await model.generate_content_async(
+                    prompt, generation_config=genai.GenerationConfig(response_mime_type="application/json"),
+                )
+                # An unusable response supplies no JSON text to the caller's validator.
+                candidates = response.candidates
+                if len(candidates) != 1:
+                    return ""
+                parts = candidates[0].content.parts
+                if any("text" not in part for part in parts):
+                    return ""
+                # The SDK's response.text inserts newlines between parts, even
+                # when Gemini splits a JSON key or value at that boundary.
+                return "".join(part.text for part in parts)
             response = await model.generate_content_async(prompt)
             return response.text or ""
         except Exception as e:

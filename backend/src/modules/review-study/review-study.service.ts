@@ -79,28 +79,32 @@ export class ReviewStudyService {
     studentId: string,
     dto: SubmitReviewStudyDto,
   ): Promise<ReviewStudySubmissionDto> {
-    const caseRes = await this.db.query(
-      `SELECT id, status, learning_mode FROM cases WHERE id = $1 AND status = 'PUBLISHED'`,
-      [caseId],
-    );
-
-    if (caseRes.rows.length === 0) {
-      throw new NotFoundException("Case not found");
-    }
-
-    const caseData = caseRes.rows[0];
-    if (caseData.learning_mode !== "REVIEW_STUDY") {
-      throw new BadRequestException("Case is not in REVIEW_STUDY mode");
-    }
-
-    const submissionId = randomUUID();
     const studentAnalysis =
       dto.studentAnalysis && typeof dto.studentAnalysis === "string" && dto.studentAnalysis.trim().length > 0
         ? dto.studentAnalysis.trim()
         : null;
+    const submissionId = randomUUID();
 
+    const client = await this.db.getClient();
     try {
-      const res = await this.db.query<ReviewStudySubmissionRow>(
+      await client.query("BEGIN");
+
+      // ReviewStudy D5 -> A: lock the parent case row in the same order as CaseService.updateCaseStatus
+      // so submit and PUBLISHED -> DRAFT revert serialize cleanly without TOCTOU races.
+      const caseRes = await client.query(
+        `SELECT id, status, learning_mode FROM cases WHERE id = $1 FOR UPDATE`,
+        [caseId],
+      );
+
+      if (caseRes.rows.length === 0 || caseRes.rows[0].status !== "PUBLISHED") {
+        throw new NotFoundException("Case not found");
+      }
+
+      if (caseRes.rows[0].learning_mode !== "REVIEW_STUDY") {
+        throw new BadRequestException("Case is not in REVIEW_STUDY mode");
+      }
+
+      const res = await client.query<ReviewStudySubmissionRow>(
         `INSERT INTO review_study_submissions (
            id, student_id, case_id, student_analysis, proposed_solution, reasoning_text, submission_status
          ) VALUES ($1, $2, $3, $4, $5, $6, 'SUBMITTED')
@@ -115,8 +119,10 @@ export class ReviewStudyService {
         ],
       );
 
+      await client.query("COMMIT");
       return mapReviewStudySubmission(res.rows[0]);
     } catch (err: any) {
+      await client.query("ROLLBACK").catch(() => undefined);
       if (err.code === "23505") {
         throw new ConflictException("You have already submitted a review study for this case");
       }
@@ -124,6 +130,8 @@ export class ReviewStudyService {
         throw new BadRequestException("Submission violates data constraints");
       }
       throw err;
+    } finally {
+      client.release();
     }
   }
 

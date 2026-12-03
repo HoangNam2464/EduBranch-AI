@@ -1,7 +1,8 @@
 /**
  * EduBranch AI — Case Service
- * Case generation, retrieval and lifecycle (backend `CaseController`, backend/src/modules/case).
+ * Case creation, generation, retrieval and lifecycle (backend `CaseController`, backend/src/modules/case).
  *
+ *   POST  /cases                        LECTURER  body { courseId, learningMode: "REVIEW_STUDY", title, ... }
  *   POST  /cases/generate               LECTURER  body { courseId, materialIds, topicHint?, numNodes? }
  *   GET   /courses/:courseId/cases      LECTURER | STUDENT (students: PUBLISHED only)
  *   GET   /cases/:id                    lecturer: full tree · student: published metadata
@@ -17,6 +18,15 @@ import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCou
 
 type Envelope<T> = { status: string; data: T };
 
+export interface CreateCaseRequest {
+  courseId: string;
+  learningMode: "REVIEW_STUDY";
+  title: string;
+  description?: string;
+  contextText?: string;
+  problemText?: string;
+}
+
 export interface GenerateCaseRequest {
   courseId: string;
   materialIds: string[];
@@ -24,10 +34,12 @@ export interface GenerateCaseRequest {
   numNodes?: number;
 }
 
-/** Fields `PUT /cases/:id` actually persists (situation per node, text + consequence per option). */
+/** Fields `PUT /cases/:id` actually persists (case metadata, Review Study texts, or Branching nodes). */
 export interface UpdateCaseRequest {
   title?: string;
   description?: string;
+  contextText?: string;
+  problemText?: string;
   nodes?: Array<{
     id: string;
     situation?: string;
@@ -62,6 +74,12 @@ export const caseService = {
 
   async getCaseById(caseId: string): Promise<CaseDetail> {
     const res = await apiClient.get<Envelope<CaseDetailRow>>(`/cases/${caseId}`);
+    return toCaseDetail(res.data.data);
+  },
+
+  async createCase(data: CreateCaseRequest): Promise<CaseDetail> {
+    const res = await apiClient.post<Envelope<CaseDetailRow>>("/cases", data);
+    invalidateLecturerCourseCases();
     return toCaseDetail(res.data.data);
   },
 

@@ -856,4 +856,180 @@ describe('CaseService', () => {
       expect(mockDbService.query.mock.calls[10][1]).toEqual(['c-1', 'stu-1']);
     });
   });
+
+  describe('Manual REVIEW_STUDY authoring, updateCase & ReviewStudy D5 (RCV-04)', () => {
+    it('createCase creates a DRAFT REVIEW_STUDY case with root_node_id=NULL and zero CASE_GENERATED audit', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] }) // course ownership check
+        .mockResolvedValueOnce({ rows: [{ id: 'case-manual-1', status: 'DRAFT', learning_mode: 'REVIEW_STUDY', root_node_id: null, lecturer_id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [] }); // getCaseById nodes
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] }) // FOR SHARE
+        .mockResolvedValueOnce({}) // INSERT INTO cases
+        .mockResolvedValueOnce({}); // COMMIT
+
+      const result = await service.createCase('lecturer-1', {
+        courseId: 'course-1',
+        learningMode: 'REVIEW_STUDY',
+        title: '  Phân tích chuỗi cung ứng  ',
+        description: 'Mô tả ngắn',
+        contextText: 'Bối cảnh',
+        problemText: 'Vấn đề',
+      });
+
+      expect(result.status).toBe('DRAFT');
+      expect(result.learning_mode).toBe('REVIEW_STUDY');
+      expect(mockDbClient.query).toHaveBeenCalledWith(
+        expect.stringContaining("'REVIEW_STUDY', NULL"),
+        expect.arrayContaining(['  Phân tích chuỗi cung ứng  '.trim(), 'Mô tả ngắn', 'course-1', 'lecturer-1', 'Bối cảnh', 'Vấn đề']),
+      );
+      expect(mockAuditService.record).not.toHaveBeenCalled();
+    });
+
+    it('createCase rejects missing/foreign course (404), archived course (409), and invalid mode (400)', async () => {
+      await expect(
+        service.createCase('lecturer-1', {
+          courseId: 'course-1',
+          learningMode: 'BRANCHING_STUDY' as any,
+          title: 'Invalid mode',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      mockDbService.query.mockResolvedValueOnce({ rows: [] });
+      await expect(
+        service.createCase('lecturer-1', {
+          courseId: 'course-1',
+          learningMode: 'REVIEW_STUDY',
+          title: 'Unknown course',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: false }] });
+      await expect(
+        service.createCase('lecturer-1', {
+          courseId: 'course-1',
+          learningMode: 'REVIEW_STUDY',
+          title: 'Archived course',
+        }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('createCase rejects explicit null or non-string description/contextText/problemText with 400 (R04-QG2-M01)', async () => {
+      for (const field of ['description', 'contextText', 'problemText'] as const) {
+        await expect(
+          service.createCase('lecturer-1', {
+            courseId: 'course-1',
+            learningMode: 'REVIEW_STUDY',
+            title: 'Null optional field',
+            [field]: null as any,
+          }),
+        ).rejects.toThrow(BadRequestException);
+
+        await expect(
+          service.createCase('lecturer-1', {
+            courseId: 'course-1',
+            learningMode: 'REVIEW_STUDY',
+            title: 'Numeric optional field',
+            [field]: 12345 as any,
+          }),
+        ).rejects.toThrow(BadRequestException);
+      }
+
+      await expect(
+        service.createCase('lecturer-1', {
+          courseId: 'course-1',
+          learningMode: 'REVIEW_STUDY',
+          title: 'Overlong description',
+          description: 'x'.repeat(5001),
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('updateCase persists context_text and problem_text for REVIEW_STUDY under FOR UPDATE lock', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lecturer-1', is_active: true }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'case-r1', status: 'DRAFT', learning_mode: 'REVIEW_STUDY', context_text: 'Ctx', problem_text: 'Prob', lecturer_id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [] });
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ status: 'DRAFT', learning_mode: 'REVIEW_STUDY', is_active: true }] }) // FOR UPDATE
+        .mockResolvedValueOnce({}) // UPDATE
+        .mockResolvedValueOnce({}); // COMMIT
+
+      const updated = await service.updateCase('case-r1', 'lecturer-1', {
+        title: 'Updated title',
+        contextText: 'Ctx',
+        problemText: 'Prob',
+      });
+
+      expect(updated.context_text).toBe('Ctx');
+      expect(mockDbClient.query).toHaveBeenCalledWith(expect.stringContaining('FOR UPDATE OF c'), ['case-r1']);
+      expect(mockDbClient.query).toHaveBeenCalledWith(
+        expect.stringContaining('context_text = $2, problem_text = $3'),
+        ['Updated title', 'Ctx', 'Prob', 'case-r1'],
+      );
+      expect(mockDbClient.query).toHaveBeenCalledWith('COMMIT');
+    });
+
+    it('updateCase rejects nodes on REVIEW_STUDY, contextText/problemText on BRANCHING_STUDY, archived course, and locked PUBLISHED status', async () => {
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lecturer-1', is_active: true }] });
+      await expect(service.updateCase('case-r1', 'lecturer-1', { nodes: [] })).rejects.toThrow(BadRequestException);
+
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ status: 'DRAFT', learning_mode: 'BRANCHING_STUDY', lecturer_id: 'lecturer-1', is_active: true }] });
+      await expect(service.updateCase('case-b1', 'lecturer-1', { contextText: 'Nope' })).rejects.toThrow(BadRequestException);
+
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lecturer-1', is_active: false }] });
+      await expect(service.updateCase('case-r1', 'lecturer-1', { title: 'Blocked' })).rejects.toThrow(ConflictException);
+
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lecturer-1', is_active: true }] });
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED', learning_mode: 'REVIEW_STUDY', is_active: true }] }); // locked status changed
+      await expect(service.updateCase('case-r1', 'lecturer-1', { title: 'Race' })).rejects.toThrow(ForbiddenException);
+      expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
+    });
+
+    it.each(['REVIEWED', 'APPROVED', 'PUBLISHED'] as const)(
+      'updateCaseStatus blocks advancing REVIEW_STUDY to %s when context_text or problem_text is blank (400)',
+      async (target) => {
+        const fromStatus = target === 'REVIEWED' ? 'DRAFT' : target === 'APPROVED' ? 'REVIEWED' : 'APPROVED';
+        mockDbService.query.mockResolvedValueOnce({
+          rows: [{ id: 'case-r1', status: fromStatus, learning_mode: 'REVIEW_STUDY', lecturer_id: 'lecturer-1' }],
+        });
+        mockDbClient.query
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({ rows: [{ status: fromStatus, learning_mode: 'REVIEW_STUDY', context_text: '   ', problem_text: 'Problem' }] });
+
+        await expect(service.updateCaseStatus('case-r1', 'lecturer-1', target)).rejects.toThrow(BadRequestException);
+        expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
+      },
+    );
+
+    it('ReviewStudy D5: rejects PUBLISHED -> DRAFT with 409 when review_study_submissions count > 0, allows when 0', async () => {
+      const pubReviewRow = { rows: [{ id: 'case-r1', status: 'PUBLISHED', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lecturer-1' }] };
+      mockDbService.query.mockResolvedValueOnce(pubReviewRow);
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED', learning_mode: 'REVIEW_STUDY' }] }) // FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ count: 1 }] }); // review_study_submissions
+
+      await expect(service.updateCaseStatus('case-r1', 'lecturer-1', 'DRAFT')).rejects.toThrow(ConflictException);
+      expect(mockDbClient.query).toHaveBeenCalledWith(
+        'SELECT COUNT(*)::int AS count FROM review_study_submissions WHERE case_id = $1',
+        ['case-r1'],
+      );
+      expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
+
+      mockDbService.query.mockResolvedValueOnce(pubReviewRow);
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED', learning_mode: 'REVIEW_STUDY' }] }) // FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ count: 0 }] }) // 0 submissions
+        .mockResolvedValueOnce({}) // UPDATE
+        .mockResolvedValueOnce({}); // COMMIT
+
+      await expect(service.updateCaseStatus('case-r1', 'lecturer-1', 'DRAFT')).resolves.toEqual({ id: 'case-r1', status: 'DRAFT' });
+    });
+  });
 });

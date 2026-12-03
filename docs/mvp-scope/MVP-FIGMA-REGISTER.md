@@ -21,6 +21,14 @@
 
 > **Cập nhật 2026-11-25 (quyết định PO):** Tính năng **Quên & đặt lại mật khẩu** (section `08` trên Figma và liên kết `"Quên mật khẩu?"` trên màn đăng nhập `00.3`) chuyển từ PHASE 2 sang **MVP** do đã có trên Figma (`483:20016`, `483:20819`, `483:21621`, `483:22430`) và giao diện FE (`LoginPage.tsx`, `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`); backend API đặt lại mật khẩu vẫn cần triển khai và khung `00.3` trên Figma cần bổ sung link `"Quên mật khẩu?"`.
 
+> **Cập nhật 2026-12-02 (PO Nguyễn Hoàng Nam — `RCV-04`, `OPD-005 → A`, `D-07 → A`, `D4-13 → A`, `R04-DESIGN APPROVED`):**
+> - **`OPD-005 → A`**: Chốt **Dedicated Challenge Page** (`/student/cases/:caseId/challenge/:sessionId`) cho cả `BRANCHING_STUDY` và `REVIEW_STUDY`; hai khung modal `05.5` (`483:12093`) và `05.6` (`483:12250`) **tiếp tục giữ `HOLD`** (không gỡ, không chỉnh sửa trực tiếp trên Figma trong `RCV-04`).
+> - **`D-07 → A` & `D4-13 → A`**: `07.6` mở khóa Manual Draft `REVIEW_STUDY` (`OptionCard C`); `student_analysis` giữ không bắt buộc trên `06.1`.
+> - **`R04-DESIGN APPROVED` — 3 Design Extensions cần đồng bộ Figma trong `RCV-05`** (triển khai bằng Design System hiện hành của EduBranch AI; Figma giữ read-only):
+>   1. **`07.6` Manual Draft state**: Trường tiêu đề `caseReview.review.title` + trạng thái sau khi chọn `OptionCard C` (`g3.studio.modeManual`) và thao tác `POST /cases`.
+>   2. **`06.2` CTA mở rộng**: CTA `"Xem phản hồi"` (`06.3`) tại `ActionBar` và CTA `"Mở phản biện"` (`/student/cases/:caseId/challenge/:sessionId`) kèm `AiOriginBadge`.
+>   3. **Dedicated Challenge Page**: Trang chuyên biệt `/student/cases/:caseId/challenge/:sessionId` (Round 1 reply/skip, Round 2 completed transcript/banner, error/retry, Back theo learning mode).
+
 ## 1. Quy tắc phân loại
 
 | Nhóm | Định nghĩa dùng trong tài liệu |
@@ -108,9 +116,9 @@ Ký hiệu cột "Phần tử cần xử lý": **P2** = phần tử Phase 2 · *
 | `1:972` | 05.1 · Giới thiệu tình huống | MVP | ¶133; DES-010, FE-012, BE-020 | **H(OPD-003)**: nút "Tiếp tục làm dở" |
 | `1:906` | 05.2 · Đã chọn phương án | MVP | ¶133; DES-010, FE-012, BE-021 | **H(chưa có mã)**: nút "Xác nhận Phương án A & Xem Diễn biến Tiếp theo" (P2 §1 ghi chọn là chuyển ngay); bố cục hiện là **một cột 768px**, khác hướng "hai cột" của PO — xem PSD-07 |
 | `1:880` | 05.3 · Kết thúc hành trình | MVP | ¶133; FE-013, BE-022 | — |
-| `1:619` | 05.4 · Journey Review | MVP | ¶110, ¶112; DES-011, FE-014, FE-015, BE-023 | **H(OPD-002)**: quy tắc bắt buộc lập luận (PO-26 đã chốt bắt buộc với quyết định then chốt; cách xác định vẫn mở); **H(OPD-005)**: khối Challenge nằm ngay trong trang |
-| `27:321` | 05.5 · AI Challenge Support (Modal) | **HOLD** | DES-015, FE-021 là MVP, nhưng hình thức modal/trang riêng phụ thuộc **OPD-005** | — |
-| `88:2979` | 05.6 · Challenge Support hoàn tất (2/2) | **HOLD** | idem OPD-005 | — |
+| `1:619` | 05.4 · Journey Review | MVP | ¶110, ¶112; DES-011, FE-014, FE-015, BE-023 | **H(OPD-002)**: quy tắc bắt buộc lập luận (PO-26 đã chốt bắt buộc với quyết định then chốt; cách xác định vẫn mở); **OPD-005 → A** (2026-12-02): CTA "Mở phản biện" điều hướng sang Dedicated Challenge Page `/student/cases/:caseId/challenge/:sessionId` |
+| `27:321` | 05.5 · AI Challenge Support (Modal) | **HOLD** (OPD-005 → A chọn trang riêng; modal giữ HOLD) | DES-015, FE-021 là MVP (`OPD-005 → A` 2026-12-02 chuyển sang Dedicated Challenge Page; ghi đồng bộ vào `RCV-05`) | — |
+| `88:2979` | 05.6 · Challenge Support hoàn tất (2/2) | **HOLD** (idem OPD-005 → A) | idem OPD-005 → A (`R04-DESIGN` đồng bộ Dedicated Challenge Page ở `RCV-05`) | — |
 | `1:545` | 05.7 · Biểu mẫu suy ngẫm | MVP | ¶110; DES-012, FE-017, BE-024 | — |
 | `1:466` | 05.8 · Đã nộp suy ngẫm | MVP | FE-017, FE-016 | Nút "Về Bàn học của tôi" trỏ tới Bàn học (07.2) — OPD-001 đã chốt A (2026-11-12) |
 | `1:790` | 05.9 · Lịch sử lần làm bài | MVP | ¶110 "preserves previous attempts"; DES-012, FE-016, QA-013; route `GET /api/v1/cases/:caseId/attempts` có trong code | — |
@@ -120,15 +128,15 @@ Ký hiệu cột "Phần tử cần xử lý": **P2** = phần tử Phase 2 · *
 
 | Node | Frame | Nhóm | Bằng chứng | Phần tử cần xử lý |
 |---|---|---|---|---|
-| `1:384` | 06.1 · Biểu mẫu Review Study | MVP | ¶111, ¶135; DES-013, FE-018, BE-025 | **H(D4-13)**: trường `student_analysis` tùy chọn hay không |
-| `88:2877` | 06.2 · Đã nộp, chờ phản hồi | MVP | FE-018, BE-025 | Instance badge tên "Đã có phản hồi" trên frame "chờ phản hồi" — cần kiểm nội dung hiển thị |
+| `1:384` | 06.1 · Biểu mẫu Review Study | MVP | ¶111, ¶135; DES-013, FE-018, BE-025 | **D4-13 → A** (2026-12-02): trường `student_analysis` không bắt buộc |
+| `88:2877` | 06.2 · Đã nộp, chờ phản hồi | MVP | FE-018, BE-025 | Instance badge ánh xạ động (`SUBMITTED`/`REVIEWED`/`REFLECTED`); **R04-DESIGN** (2026-12-02): bổ sung CTA `"Xem phản hồi"` (`06.3`) & CTA `"Mở phản biện"` (`/student/cases/:caseId/challenge/:sessionId`), đồng bộ Figma ở `RCV-05` |
 | `1:297` | 06.3 · Đã phản hồi | MVP | DES-014, FE-020 | — |
 
 ### Section `93:2608` — 07 · Chờ quyết định → page EduBranch AI – Screens `07 · Màn bổ sung · Bàn học, AI Studio, Rubric`
 
 | Node | Frame | Nhóm | Bằng chứng | Ghi chú |
 |---|---|---|---|---|
-| `1:3088` | AI Studio — Khóa học và chế độ → `07.6` | **MVP** (PO 2026-11-12, OPD-006 → wizard) | Chức năng sinh case là MVP (DES-006, FE-007) | Cần đổi tên task DES-006 "Case Generation **Modal**" cho khớp wizard. Nút "Tạo thủ công từ đầu" → **H(D-07)** |
+| `1:3088` | AI Studio — Khóa học và chế độ → `07.6` | **MVP** (PO 2026-11-12, OPD-006 → wizard) | Chức năng sinh case là MVP (DES-006, FE-007) | Cần đổi tên task DES-006 "Case Generation **Modal**" cho khớp wizard. Manual Draft `REVIEW_STUDY` đã duyệt **D-07 → A** (2026-12-02) + **R04-DESIGN** (đồng bộ Figma state sau khi chọn OptionCard C ở `RCV-05`) |
 | `1:2939` | AI Studio — Chủ đề và tài liệu → `07.5` | **MVP** (PO 2026-11-12, OPD-006) | idem | — |
 | `1:2818` | AI Studio — Xác nhận cấu hình → `07.7` | **MVP** (PO 2026-11-12, OPD-006) | idem | — |
 | `1:2081` | Rubric nghiên cứu (Giảng viên) → `07.8` | **MVP** (PO 2026-11-12, OPD-011 → A) | Proposal ¶140 có Evaluation module | Backlog chưa có task (BE `evaluation/`, FE form, QA) — cần bổ sung |

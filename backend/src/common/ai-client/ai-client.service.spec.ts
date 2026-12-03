@@ -153,6 +153,82 @@ describe("AiClientService - Challenge Support", () => {
     );
     expect(global.fetch).toHaveBeenCalledTimes(3);
   });
+
+  it("forwards course_id and review_submission_id in payload body", async () => {
+    const reviewPayload: GenerateChallengePayload = {
+      session_id: "11111111-1111-1111-1111-111111111111",
+      review_submission_id: "33333333-3333-3333-3333-333333333333",
+      course_id: "44444444-4444-4444-4444-444444444444",
+      student_reasoning: "Proposed solution & reasoning.",
+      case_context: "Case context & problem.",
+      round_number: 2,
+      previous_exchange: [],
+    };
+    const mockResponse = {
+      counter_question: "Which stakeholder assumption could break this plan?",
+      round_number: 2,
+      is_final_round: true,
+    };
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue(mockResponse),
+    } as any);
+
+    const res = await service.generateChallenge(reviewPayload);
+    expect(res).toEqual(mockResponse);
+    const callInit = (global.fetch as jest.Mock).mock.calls[0][1];
+    expect(JSON.parse(callInit.body)).toMatchObject({
+      course_id: "44444444-4444-4444-4444-444444444444",
+      review_submission_id: "33333333-3333-3333-3333-333333333333",
+    });
+  });
+
+  it("does not retry on 503 CHALLENGE_OUTPUT_REJECTED policy rejection (1 attempt only)", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      text: jest.fn().mockResolvedValue(
+        JSON.stringify({ detail: { code: "CHALLENGE_OUTPUT_REJECTED", message: "Policy violation" } }),
+      ),
+    } as any);
+
+    await expect(service.generateChallenge(samplePayload)).rejects.toThrow(
+      /CHALLENGE_OUTPUT_REJECTED/,
+    );
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects mismatched round_number, is_final_round, or blank counter_question without retry", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue({
+        counter_question: "Valid question?",
+        round_number: 2,
+        is_final_round: false,
+      }),
+    } as any);
+
+    await expect(service.generateChallenge(samplePayload)).rejects.toThrow(
+      /invalid challenge response/,
+    );
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue({
+        counter_question: "   ",
+        round_number: 1,
+        is_final_round: false,
+      }),
+    });
+
+    await expect(service.generateChallenge(samplePayload)).rejects.toThrow(
+      /invalid challenge response/,
+    );
+  });
 });
 
 describe("AiClientService - case generation errors (QA-007)", () => {

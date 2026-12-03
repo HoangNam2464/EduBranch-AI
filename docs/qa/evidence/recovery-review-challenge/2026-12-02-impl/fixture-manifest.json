@@ -1,0 +1,25 @@
+{
+  "isolated": true,
+  "run_id": "2026-12-02-impl",
+  "status": "VERIFIED",
+  "postgres_instance": {
+    "container": "edubranch_postgres",
+    "image": "pgvector/pgvector:pg16",
+    "version": "PostgreSQL 16.14 (Debian 16.14-1.pgdg12+1)",
+    "extensions": {
+      "vector": "0.8.6",
+      "uuid-ossp": "1.1"
+    },
+    "owner": "edubranch",
+    "migrations_verified": "V1..V8"
+  },
+  "isolated_databases": [
+    "rcv04_qg1_ai",
+    "rcv04_qg1_be",
+    "rcv04_live_qa015"
+  ],
+  "production_dev_db_untouched": "edubranch_ai",
+  "fixtures_created": true,
+  "t021_playwright_manifest_external": "D:/CAPSTONE_2026/rcv04-evidence/2026-12-02-impl/t021-manifest.json",
+  "t021_notes": "Manual REVIEW_STUDY cases were NOT seeded; each of the 24 Playwright runs created, edited, reviewed, approved, published, submitted, gave qualitative feedback, and reflected through the real UI and HTTP API. Only non-manual prerequisites (QA accounts, 1 course, mismatch/unpublished negative cases, and 24 fresh per-cell Branching targets) were seeded into rcv04_qg1_be."
+}

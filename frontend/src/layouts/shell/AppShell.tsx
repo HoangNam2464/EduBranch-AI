@@ -9,7 +9,12 @@ import { Sidebar } from "@/layouts/shell/Sidebar";
 import { HeaderActions } from "@/layouts/shell/HeaderActions";
 import { AppFooter } from "@/layouts/shell/AppFooter";
 import { useSidebarCollapsed } from "@/layouts/shell/useSidebarCollapsed";
-import { ShellTitleProvider, useShellHeaderExtras, useShellTitleOverride } from "@/layouts/shell/ShellTitleContext";
+import {
+  ShellTitleProvider,
+  useShellHeaderExtras,
+  useShellNavContextValue,
+  useShellTitleOverride,
+} from "@/layouts/shell/ShellTitleContext";
 import { HEADER_BACK_BUTTON, HEADER_FOCUS } from "@/layouts/shell/headerButtonStyles";
 import {
   ROLE_SEARCH_PLACEHOLDER,
@@ -40,8 +45,9 @@ function ShellFrame({ role }: { role: Role }) {
   const { collapsed, toggle } = useSidebarCollapsed();
   const titleOverride = useShellTitleOverride();
   const headerExtras = useShellHeaderExtras();
+  const navContext = useShellNavContextValue();
 
-  const nav = resolveShellNav(role, location);
+  const nav = resolveShellNav(role, location, navContext);
   const titleKey = resolveTitleKey(location);
   const title = titleOverride ?? (titleKey ? t(titleKey) : "");
   const links = ROLE_SHELL_LINKS[role];

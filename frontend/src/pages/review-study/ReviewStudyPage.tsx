@@ -21,15 +21,17 @@ import { useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { AlertCircle, CheckCircle2, Clock } from "lucide-react";
-import { SubmissionBadge } from "@/components/ds/SubmissionBadge";
+import { AlertCircle, CheckCircle2, Clock, Loader2, MessageSquare } from "lucide-react";
+import { AiOriginBadge, Button } from "@/components/ds";
+import { SubmissionBadge, type SubmissionStatus } from "@/components/ds/SubmissionBadge";
 import { formatDateTime, isValidDate } from "@/components/feedback/stateFormat";
-import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
+import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
 import { ActionBar, Card, CardTitle, KeyValueList } from "@/pages/branching/components/parts";
 import { BarButton } from "@/pages/branching/ReflectionPage";
 import { PlayerError } from "@/pages/branching/BranchingCasePlayerPage";
 import { errorMessage, loadStudentCase, useLoad } from "@/pages/branching/components/useStudentCase";
+import { challengeSupportService } from "@/services/challengeSupportService";
 import {
   reviewStudyService,
   PROPOSED_SOLUTION_MIN_LENGTH,
@@ -55,6 +57,32 @@ async function loadReviewStudyWorkspace(caseId: string): Promise<ReviewStudyWork
 function formatSubmissionDate(dateStr: string): string {
   const d = new Date(dateStr);
   return isValidDate(d) ? formatDateTime(d) : dateStr;
+}
+
+export function mapReviewSubmissionBadge(
+  status: ReviewStudySubmission["submissionStatus"],
+): { status: SubmissionStatus; labelKey: string } {
+  switch (status) {
+    case "REVIEWED":
+      return { status: "reviewed", labelKey: "g5.feedback.reviewedBadge" };
+    case "REFLECTED":
+      return { status: "reflected", labelKey: "g5.feedback.reflectedBadge" };
+    default:
+      return { status: "submitted", labelKey: "g5.reviewStudy.submittedBadge" };
+  }
+}
+
+export function mapReviewSubmissionNoticeKey(
+  status: ReviewStudySubmission["submissionStatus"],
+): string {
+  switch (status) {
+    case "REVIEWED":
+      return "g5.feedback.reflectionDescription";
+    case "REFLECTED":
+      return "g5.feedback.reflectionSubmittedNotice";
+    default:
+      return "g5.reviewStudy.submittedNotice";
+  }
 }
 
 export function ReviewStudyPage() {
@@ -168,6 +196,7 @@ function Workspace({
   useShellTitle(caseData.title);
 
   const [submission, setSubmission] = useState<ReviewStudySubmission | null>(initialSubmission);
+  useShellNavContext({ reviewSubmissionId: submission?.id ?? null });
   const [analysis, setAnalysis] = useState("");
   const [solution, setSolution] = useState("");
   const [reasoning, setReasoning] = useState("");
@@ -175,6 +204,39 @@ function Workspace({
   const [validationErrors, setValidationErrors] = useState<{ solution?: string; reasoning?: string }>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
+  const [launchingChallenge, setLaunchingChallenge] = useState(false);
+  const [challengeError, setChallengeError] = useState<string | null>(null);
+
+  const handleOpenChallenge = async () => {
+    if (!submission || launchingChallenge) return;
+    setLaunchingChallenge(true);
+    setChallengeError(null);
+    try {
+      const session = await challengeSupportService.createOrGetSession({
+        reviewSubmissionId: submission.id,
+        caseId: caseData.id,
+      });
+      navigate(buildPath(PATHS.STUDENT.CHALLENGE, { caseId: caseData.id, sessionId: session.id }));
+    } catch (err: unknown) {
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+      const code = isAxiosError(err)
+        ? (err.response?.data as { code?: string } | undefined)?.code
+        : undefined;
+      const msgKey =
+        status === 409 || code === "MAX_ROUNDS_REACHED"
+          ? "g5.challenge.errors.maxRoundsReached"
+          : status === 502 || code === "AI_SERVICE_UNAVAILABLE"
+            ? "g5.challenge.errors.aiUnavailable"
+            : status === 403
+              ? "g5.challenge.errors.forbidden"
+              : status === 404
+                ? "g5.challenge.errors.notFound"
+                : "g5.challenge.errors.generic";
+      setChallengeError(t(msgKey));
+    } finally {
+      setLaunchingChallenge(false);
+    }
+  };
 
   const handleSubmit = async () => {
     setApiError(null);
@@ -231,6 +293,7 @@ function Workspace({
   };
 
   const isSubmitted = submission !== null;
+  const badge = submission ? mapReviewSubmissionBadge(submission.submissionStatus) : null;
 
   return (
     <>
@@ -244,29 +307,35 @@ function Workspace({
         </div>
       )}
 
-      {isSubmitted && (
+      {isSubmitted && badge && (
         <div
           role="status"
+          data-testid="review-study-status-banner"
           className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-eb-xl border border-line bg-surface p-5 shadow-eb-card"
         >
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-eb-md bg-success-bg text-success">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-success-bg text-success">
               <CheckCircle2 size={22} />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[16px] leading-6 font-medium text-ink">
                   {t("g5.reviewStudy.submittedStatus")}
                 </span>
-                <SubmissionBadge status="submitted">{t("g5.reviewStudy.submittedBadge")}</SubmissionBadge>
+                <span data-testid="review-study-status-badge">
+                  <SubmissionBadge status={badge.status}>{t(badge.labelKey)}</SubmissionBadge>
+                </span>
               </div>
-              <p className="mt-0.5 text-[12px] leading-4 text-ink-secondary">
-                {t("g5.reviewStudy.submittedNotice")}
+              <p
+                data-testid="review-study-status-notice"
+                className="mt-0.5 text-[12px] leading-4 text-ink-secondary"
+              >
+                {t(mapReviewSubmissionNoticeKey(submission.submissionStatus))}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 text-[12px] leading-4 text-ink-secondary">
-            <Clock size={14} className="text-ink-muted" />
+          <div className="flex shrink-0 items-center gap-1.5 text-[12px] leading-4 text-ink-secondary">
+            <Clock size={14} className="shrink-0 text-ink-muted" />
             <span>{t("g5.reviewStudy.submittedAt", { time: formatSubmissionDate(submission.submittedAt) })}</span>
           </div>
         </div>
@@ -315,6 +384,44 @@ function Workspace({
                 title={t("g5.reviewStudy.submittedReasoningTitle")}
                 value={submission.reasoningText}
               />
+              <Card className="@container gap-3">
+                <div
+                  data-testid="review-study-challenge-cta"
+                  className="flex flex-col gap-3 rounded-eb-md bg-canvas p-4 @[520px]:flex-row @[520px]:items-center @[520px]:justify-between @[520px]:gap-4"
+                >
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 @[640px]:flex-row @[640px]:items-center @[640px]:gap-3">
+                    <span data-testid="review-study-challenge-badge" className="self-start shrink-0 @[640px]:self-auto">
+                      <AiOriginBadge type="assisted" className="whitespace-nowrap">
+                        {t("g5.common.aiAssisted")}
+                      </AiOriginBadge>
+                    </span>
+                    <p
+                      data-testid="review-study-challenge-caption"
+                      className="min-w-0 flex-1 text-[12px] leading-4 text-ink-secondary"
+                    >
+                      {t("g5.review.challengeNote")}
+                    </p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leadingIcon={launchingChallenge ? Loader2 : MessageSquare}
+                    iconClassName={launchingChallenge ? "animate-spin" : undefined}
+                    onClick={() => void handleOpenChallenge()}
+                    disabled={launchingChallenge}
+                    data-testid="review-study-open-challenge"
+                    className="self-start shrink-0 @[520px]:self-auto"
+                  >
+                    {launchingChallenge ? t("g5.challenge.loading") : t("g5.review.openChallenge")}
+                  </Button>
+                </div>
+                {challengeError && (
+                  <div role="alert" className="flex items-center gap-1.5 text-[12px] leading-4 text-error-text">
+                    <AlertCircle size={14} className="shrink-0" />
+                    <span>{challengeError}</span>
+                  </div>
+                )}
+              </Card>
             </>
           ) : (
             <>
@@ -351,7 +458,7 @@ function Workspace({
           )}
         </div>
 
-        <div className="flex w-[420px] shrink-0 flex-col gap-5 min-[1440px]:w-[478px]">
+        <div className="flex w-[320px] shrink-0 flex-col gap-5 xl:w-[420px] min-[1440px]:w-[478px]">
           <Card className="gap-[23px]">
             <CardTitle>{t("g5.reviewStudy.infoTitle")}</CardTitle>
             <KeyValueList
@@ -360,13 +467,13 @@ function Workspace({
                 { label: t("g5.common.course"), value: (course?.name ?? "—") },
                 { label: t("g5.reviewStudy.format"), value: t("g5.reviewStudy.formatValue") },
                 { label: t("g5.common.grading"), value: t("g5.common.notGraded") },
-                ...(isSubmitted
+                ...(isSubmitted && badge
                   ? [
                       {
                         label: t("g5.reviewStudy.status"),
                         value: (
-                          <SubmissionBadge status="submitted">
-                            {t("g5.reviewStudy.submittedBadge")}
+                          <SubmissionBadge status={badge.status}>
+                            {t(badge.labelKey)}
                           </SubmissionBadge>
                         ),
                       },
@@ -400,8 +507,23 @@ function Workspace({
         }
         note={isSubmitted ? t("g5.reviewStudy.oneSubmissionNote") : t("g5.reviewStudy.finalNote")}
         end={
-          isSubmitted ? (
-            <SubmissionBadge status="submitted">{t("g5.reviewStudy.submittedBadge")}</SubmissionBadge>
+          isSubmitted && badge ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <SubmissionBadge status={badge.status}>{t(badge.labelKey)}</SubmissionBadge>
+              <BarButton
+                variant="primary"
+                onClick={() =>
+                  navigate(
+                    buildPath(PATHS.STUDENT.REVIEW_FEEDBACK, {
+                      caseId: caseData.id,
+                      submissionId: submission.id,
+                    }),
+                  )
+                }
+              >
+                {t("g4.queue.actions.viewFeedback")}
+              </BarButton>
+            </div>
           ) : (
             <BarButton
               variant="primary"

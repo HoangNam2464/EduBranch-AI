@@ -94,7 +94,7 @@ describe("Challenge Support E2E (BE-027 / FE-021 / EBA-74)", () => {
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix("api/v1");
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, transform: true }),
+      new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
     );
 
     const reflector = app.get(Reflector);
@@ -351,6 +351,89 @@ describe("Challenge Support E2E (BE-027 / FE-021 / EBA-74)", () => {
 
       expect(res.body.status).toBe("SUCCESS");
       expect(res.body.data.isCompleted).toBe(true);
+    });
+  });
+
+  describe("Dual-Mode XOR & REVIEW_STUDY Validation (RCV-04)", () => {
+    const reviewSubmissionId = "c2aabb99-9c0b-4ef8-bb6d-6bb9bd380a11";
+    const caseId = "d3aabb99-9c0b-4ef8-bb6d-6bb9bd380a11";
+    const sessionId = "e4aabb99-9c0b-4ef8-bb6d-6bb9bd380a11";
+
+    it("rejects 0 targets, 2 simultaneous targets, explicit null, and bad caseId with 400", async () => {
+      await request(app.getHttpServer())
+        .post("/api/v1/challenge-support/sessions")
+        .set("Authorization", `Bearer ${studentToken}`)
+        .send({})
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post("/api/v1/challenge-support/sessions")
+        .set("Authorization", `Bearer ${studentToken}`)
+        .send({
+          reasoningId: "11111111-1111-4111-8111-111111111111",
+          reviewSubmissionId,
+        })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post("/api/v1/challenge-support/sessions")
+        .set("Authorization", `Bearer ${studentToken}`)
+        .send({ reasoningId: null, reviewSubmissionId })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post("/api/v1/challenge-support/sessions")
+        .set("Authorization", `Bearer ${studentToken}`)
+        .send({ reviewSubmissionId, caseId: "bad-case-uuid" })
+        .expect(400);
+
+      expect(mockService.createOrGetSession).not.toHaveBeenCalled();
+    });
+
+    it("accepts reviewSubmissionId (+ optional caseId) and returns REVIEW_STUDY session", async () => {
+      const mockReviewSession = {
+        id: sessionId,
+        reasoningId: null,
+        reviewSubmissionId,
+        caseId,
+        learningMode: "REVIEW_STUDY",
+        attemptId: null,
+        currentRound: 1,
+        isCompleted: false,
+        createdAt: "2026-12-02T10:00:00Z",
+        updatedAt: "2026-12-02T10:00:00Z",
+        contextSummary: {
+          promptText: "Liquidity crisis",
+          decisionOrSolutionText: "Refinance short-term debt",
+          reasoningText: "Lowers immediate cash outflow",
+          analysisText: null,
+        },
+        messages: [
+          {
+            id: "msg-r1",
+            sessionId,
+            roundNumber: 1,
+            role: "CHALLENGE_SUPPORT",
+            content: "What happens if banks raise collateral haircuts?",
+            createdAt: "2026-12-02T10:00:00Z",
+          },
+        ],
+      };
+      mockService.createOrGetSession.mockResolvedValueOnce(mockReviewSession);
+
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/challenge-support/sessions")
+        .set("Authorization", `Bearer ${studentToken}`)
+        .send({ reviewSubmissionId, caseId })
+        .expect(200);
+
+      expect(res.body.status).toBe("SUCCESS");
+      expect(res.body.data.learningMode).toBe("REVIEW_STUDY");
+      expect(res.body.data.reviewSubmissionId).toBe(reviewSubmissionId);
+      expect(mockService.createOrGetSession).toHaveBeenCalledWith("student-1", {
+        reviewSubmissionId,
+        caseId,
+      }, undefined);
     });
   });
 });

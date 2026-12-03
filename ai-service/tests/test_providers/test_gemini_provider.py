@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from app.core.config import settings
+from app.core.exceptions import ProviderException
 from app.providers import gemini_provider
 from app.providers.gemini_provider import GeminiProvider, _model_path
 
@@ -91,3 +92,84 @@ async def test_gemini_generation_never_enables_search_or_web_grounding(provider)
     for kwargs in created_models:
         assert "tools" not in kwargs
         assert "tool_config" not in kwargs
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("texts", [
+    ('{"evidence', '_access":"unknown"}'),
+    ('{"evidence\n_access":"unknown"}',),
+    ('{"focus":1,"focus":2}',),
+])
+async def test_json_mode_preserves_text_parts_without_inserting_or_removing_bytes(provider, texts):
+    genai = gemini_provider.genai
+    parts = [{"text": text} for text in texts]
+    response = genai.types.GenerateContentResponse.from_response(
+        genai.protos.GenerateContentResponse(candidates=[{"content": {"parts": parts}}]),
+    )
+    with patch.object(genai, "GenerativeModel") as model_type:
+        generate = model_type.return_value.generate_content_async = AsyncMock(return_value=response)
+        result = await provider.generate_text("challenge", system_prompt="sys", json_mode=True)
+
+    assert result == "".join(texts)
+    model_type.assert_called_once()
+    generate.assert_awaited_once_with("challenge", generation_config=genai.GenerationConfig(
+        response_mime_type="application/json",
+    ))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("envelope", [
+    pytest.param({"candidates": []}, id="missing-candidate"),
+    pytest.param({"prompt_feedback": {"block_reason": "SAFETY"}}, id="blocked-prompt"),
+    pytest.param({"candidates": [{"finish_reason": "STOP"}]}, id="missing-parts"),
+    pytest.param({"candidates": [
+        {"content": {"parts": [{"text": "{}"}]}},
+        {"content": {"parts": [{"text": "{}"}]}},
+    ]}, id="ambiguous-candidates"),
+    pytest.param({"candidates": [{"content": {"parts": [
+        {"function_call": {"name": "unused"}},
+    ]}}]}, id="non-text-only"),
+    pytest.param({"candidates": [{"content": {"parts": [
+        {"text": "{}"}, {"inline_data": {"mime_type": "application/octet-stream", "data": b"x"}},
+    ]}}]}, id="mixed-content"),
+    pytest.param({"candidates": [{"content": {"parts": [
+        {"text": "{}"}, {"executable_code": {"language": "PYTHON", "code": "x = 1"}},
+    ]}}]}, id="mixed-executable-code"),
+])
+async def test_json_mode_reports_no_usable_text_for_invalid_envelopes(provider, envelope):
+    genai = gemini_provider.genai
+    response = genai.types.GenerateContentResponse.from_response(
+        genai.protos.GenerateContentResponse(**envelope),
+    )
+    with patch.object(genai, "GenerativeModel") as model_type:
+        generate = model_type.return_value.generate_content_async = AsyncMock(return_value=response)
+        assert await provider.generate_text("challenge", json_mode=True) == ""
+    generate.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", [ConnectionError("connection lost"), TimeoutError("timed out")])
+@pytest.mark.parametrize("json_mode", [True, False])
+async def test_text_generation_preserves_sdk_call_failure(provider, json_mode, failure):
+    with patch.object(gemini_provider.genai, "GenerativeModel") as model_type:
+        generate = model_type.return_value.generate_content_async = AsyncMock(side_effect=failure)
+        with pytest.raises(ProviderException) as error:
+            await provider.generate_text("challenge", json_mode=json_mode)
+    assert error.value.__cause__ is failure
+    generate.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_plain_text_mode_keeps_legacy_sdk_text_and_options(provider):
+    genai = gemini_provider.genai
+    response = genai.types.GenerateContentResponse.from_response(
+        genai.protos.GenerateContentResponse(candidates=[{"content": {"parts": [
+            {"text": "first"}, {"text": "second"},
+        ]}}]),
+    )
+    with patch.object(genai, "GenerativeModel") as model_type:
+        generate = model_type.return_value.generate_content_async = AsyncMock(return_value=response)
+        result = await provider.generate_text("ordinary text", system_prompt="sys", temperature=0.7)
+    assert result == "first\nsecond"
+    model_type.assert_called_once_with(model_name=provider._model_name, system_instruction="sys")
+    generate.assert_awaited_once_with("ordinary text")

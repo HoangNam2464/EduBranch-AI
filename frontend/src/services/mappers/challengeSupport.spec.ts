@@ -80,4 +80,37 @@ describe("toChallengeSession", () => {
     assert.equal(session.isCompleted, true);
     assert.equal(session.messages.length, 3);
   });
+
+  it("maps REVIEW_STUDY additive metadata (caseId, learningMode, attemptId, contextSummary)", () => {
+    const session = toChallengeSession({
+      id: "session-review",
+      reasoningId: null,
+      reviewSubmissionId: "sub-1",
+      caseId: "case-9",
+      learningMode: "REVIEW_STUDY",
+      attemptId: null,
+      currentRound: 1,
+      isCompleted: false,
+      createdAt: "2026-12-02T10:00:00Z",
+      updatedAt: "2026-12-02T10:00:00Z",
+      contextSummary: {
+        promptText: "Liquidity problem",
+        decisionOrSolutionText: "Restructure debt",
+        reasoningText: "Cuts interest cost",
+        analysisText: null,
+      },
+      messages: [],
+    });
+
+    assert.equal(session.caseId, "case-9");
+    assert.equal(session.learningMode, "REVIEW_STUDY");
+    assert.equal(session.attemptId, null);
+    assert.equal(session.reviewSubmissionId, "sub-1");
+    assert.deepEqual(session.contextSummary, {
+      promptText: "Liquidity problem",
+      decisionOrSolutionText: "Restructure debt",
+      reasoningText: "Cuts interest cost",
+      analysisText: null,
+    });
+  });
 });

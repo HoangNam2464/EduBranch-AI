@@ -6,11 +6,22 @@ import { ReviewStudyService } from "./review-study.service";
 describe("ReviewStudyService", () => {
   let service: ReviewStudyService;
 
+  const mockClient = {
+    query: jest.fn(),
+    release: jest.fn(),
+  };
+
   const mockDbService = {
     query: jest.fn(),
+    getClient: jest.fn().mockResolvedValue(mockClient),
   };
 
   beforeEach(async () => {
+    mockClient.query.mockReset();
+    mockClient.release.mockReset();
+    mockDbService.query.mockReset();
+    mockDbService.getClient.mockResolvedValue(mockClient);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReviewStudyService,
@@ -34,10 +45,11 @@ describe("ReviewStudyService", () => {
     const studentId = "22222222-2222-2222-2222-222222222222";
 
     it("should successfully submit review study response with trimmed studentAnalysis", async () => {
-      mockDbService.query
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
-        })
+        }) // FOR UPDATE
         .mockResolvedValueOnce({
           rows: [
             {
@@ -55,7 +67,8 @@ describe("ReviewStudyService", () => {
               updated_at: new Date("2026-11-20T10:00:00Z"),
             },
           ],
-        });
+        })
+        .mockResolvedValueOnce({}); // COMMIT
 
       const result = await service.submit(caseId, studentId, {
         studentAnalysis: "  Detailed analysis here  ",
@@ -71,13 +84,19 @@ describe("ReviewStudyService", () => {
       expect(result.reflectionSubmittedAt).toBeNull();
       expect(result.submittedAt).toBe("2026-11-20T10:00:00.000Z");
 
+      expect(mockClient.query).toHaveBeenCalledWith("BEGIN");
+      expect(mockClient.query).toHaveBeenCalledWith(expect.stringContaining("FOR UPDATE"), [caseId]);
+      expect(mockClient.query).toHaveBeenCalledWith("COMMIT");
+      expect(mockClient.release).toHaveBeenCalled();
+
       // Verify parameters sent to DB query (check studentAnalysis was trimmed)
-      const insertCallArgs = mockDbService.query.mock.calls[1][1];
+      const insertCallArgs = mockClient.query.mock.calls[2][1];
       expect(insertCallArgs[3]).toBe("Detailed analysis here");
     });
 
     it("should store studentAnalysis as NULL when empty or whitespace only", async () => {
-      mockDbService.query
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
@@ -98,7 +117,8 @@ describe("ReviewStudyService", () => {
               updated_at: new Date(),
             },
           ],
-        });
+        })
+        .mockResolvedValueOnce({}); // COMMIT
 
       await service.submit(caseId, studentId, {
         studentAnalysis: "    ",
@@ -106,12 +126,15 @@ describe("ReviewStudyService", () => {
         reasoningText: "Rationale behind solution",
       });
 
-      const insertCallArgs = mockDbService.query.mock.calls[1][1];
+      const insertCallArgs = mockClient.query.mock.calls[2][1];
       expect(insertCallArgs[3]).toBeNull();
     });
 
     it("should throw NotFoundException if case does not exist or is not PUBLISHED (R-INV01)", async () => {
-      mockDbService.query.mockResolvedValueOnce({ rows: [] });
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // FOR UPDATE empty
+        .mockResolvedValueOnce({}); // ROLLBACK
 
       await expect(
         service.submit(caseId, studentId, {
@@ -119,12 +142,17 @@ describe("ReviewStudyService", () => {
           reasoningText: "My rationale",
         }),
       ).rejects.toThrow(NotFoundException);
+      expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+      expect(mockClient.release).toHaveBeenCalled();
     });
 
     it("should throw BadRequestException if case learning_mode is not REVIEW_STUDY", async () => {
-      mockDbService.query.mockResolvedValueOnce({
-        rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "BRANCHING_STUDY" }],
-      });
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "BRANCHING_STUDY" }],
+        })
+        .mockResolvedValueOnce({}); // ROLLBACK
 
       await expect(
         service.submit(caseId, studentId, {
@@ -132,14 +160,17 @@ describe("ReviewStudyService", () => {
           reasoningText: "My rationale",
         }),
       ).rejects.toThrow(BadRequestException);
+      expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
     });
 
     it("should throw ConflictException on 23505 unique constraint violation (FR-02)", async () => {
-      mockDbService.query
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
-        .mockRejectedValueOnce({ code: "23505" });
+        .mockRejectedValueOnce({ code: "23505" })
+        .mockResolvedValueOnce({}); // ROLLBACK
 
       await expect(
         service.submit(caseId, studentId, {
@@ -147,14 +178,17 @@ describe("ReviewStudyService", () => {
           reasoningText: "My rationale",
         }),
       ).rejects.toThrow(ConflictException);
+      expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
     });
 
     it("should throw BadRequestException on 23514 check constraint error", async () => {
-      mockDbService.query
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
-        .mockRejectedValueOnce({ code: "23514" });
+        .mockRejectedValueOnce({ code: "23514" })
+        .mockResolvedValueOnce({}); // ROLLBACK
 
       await expect(
         service.submit(caseId, studentId, {
@@ -162,14 +196,17 @@ describe("ReviewStudyService", () => {
           reasoningText: "My rationale",
         }),
       ).rejects.toThrow(BadRequestException);
+      expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
     });
 
     it("should rethrow unexpected DB errors", async () => {
-      mockDbService.query
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
-        .mockRejectedValueOnce(new Error("DB connection lost"));
+        .mockRejectedValueOnce(new Error("DB connection lost"))
+        .mockResolvedValueOnce({}); // ROLLBACK
 
       await expect(
         service.submit(caseId, studentId, {
@@ -177,6 +214,7 @@ describe("ReviewStudyService", () => {
           reasoningText: "My rationale",
         }),
       ).rejects.toThrow("DB connection lost");
+      expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
     });
   });
 

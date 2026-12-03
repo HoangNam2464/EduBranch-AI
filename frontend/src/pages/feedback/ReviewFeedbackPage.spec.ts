@@ -8,6 +8,7 @@ const {
   mapErrorToI18nKey,
   getHttpStatus,
 } = await import("./reviewFeedbackLogic");
+const { evaluateFeedbackBinding } = await import("./ReviewFeedbackPage");
 import type { LecturerFeedback, ReviewStudySubmission } from "@/types";
 
 describe("ReviewFeedbackPage & reviewStudyService (FE-020 Contract Alignment)", () => {
@@ -416,6 +417,104 @@ describe("ReviewFeedbackPage & reviewStudyService (FE-020 Contract Alignment)", 
         assert.equal((dummySubmission as any)[prop], undefined);
         assert.equal((dummyFeedback as any)[prop], undefined);
       }
+    });
+  });
+
+  describe("06.3 Direct-Link Binding Guard (evaluateFeedbackBinding, R04-ALLOWLIST)", () => {
+    const caseA = { id: "case-A", learningMode: "REVIEW_STUDY" as const };
+    const caseB = { id: "case-B", learningMode: "REVIEW_STUDY" as const };
+    const subA = { id: "sub-A", caseId: "case-A", studentId: "stu-1" };
+
+    it("allows exact owner + matching PUBLISHED REVIEW_STUDY case and submissionId", () => {
+      assert.equal(
+        evaluateFeedbackBinding({
+          routeCaseId: "case-A",
+          routeSubmissionId: "sub-A",
+          currentUserId: "stu-1",
+          caseData: caseA,
+          submission: subA,
+        }),
+        "ready",
+      );
+      // Fallback E2 without explicit submissionId in URL still binds caseId/owner
+      assert.equal(
+        evaluateFeedbackBinding({
+          routeCaseId: "case-A",
+          currentUserId: "stu-1",
+          caseData: caseA,
+          submission: subA,
+        }),
+        "ready",
+      );
+    });
+
+    it("rejects same owner when submission belongs to a different case (route caseId mismatch)", () => {
+      assert.equal(
+        evaluateFeedbackBinding({
+          routeCaseId: "case-B",
+          routeSubmissionId: "sub-A",
+          currentUserId: "stu-1",
+          caseData: caseB,
+          submission: subA,
+        }),
+        "notFound",
+      );
+    });
+
+    it("rejects wrong owner or missing currentUserId as unauthorized", () => {
+      assert.equal(
+        evaluateFeedbackBinding({
+          routeCaseId: "case-A",
+          routeSubmissionId: "sub-A",
+          currentUserId: "stu-2",
+          caseData: caseA,
+          submission: subA,
+        }),
+        "unauthorized",
+      );
+      assert.equal(
+        evaluateFeedbackBinding({
+          routeCaseId: "case-A",
+          routeSubmissionId: "sub-A",
+          currentUserId: undefined,
+          caseData: caseA,
+          submission: subA,
+        }),
+        "unauthorized",
+      );
+    });
+
+    it("rejects mismatched submissionId, non-REVIEW_STUDY case, or missing case/submission", () => {
+      assert.equal(
+        evaluateFeedbackBinding({
+          routeCaseId: "case-A",
+          routeSubmissionId: "sub-OTHER",
+          currentUserId: "stu-1",
+          caseData: caseA,
+          submission: subA,
+        }),
+        "notFound",
+      );
+      assert.equal(
+        evaluateFeedbackBinding({
+          routeCaseId: "case-A",
+          routeSubmissionId: "sub-A",
+          currentUserId: "stu-1",
+          caseData: { id: "case-A", learningMode: "BRANCHING_STUDY" },
+          submission: subA,
+        }),
+        "notFound",
+      );
+      assert.equal(
+        evaluateFeedbackBinding({
+          routeCaseId: "case-A",
+          routeSubmissionId: "sub-A",
+          currentUserId: "stu-1",
+          caseData: caseA,
+          submission: null,
+        }),
+        "notFound",
+      );
     });
   });
 });

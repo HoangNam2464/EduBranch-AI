@@ -10,9 +10,11 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Check, FileText, Info } from "lucide-react";
+import { isAxiosError } from "axios";
+import { BookOpen, Check, CircleAlert, FileText, Info } from "lucide-react";
 import { AiOriginBadge, Field, OptionCard, cx } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
+import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
 import { PATHS, buildPath } from "@/routes/paths";
@@ -22,8 +24,35 @@ import { ConfigRow, StepRow, StudioCard, WizardActions, type StepState } from "@
 import { canAdvanceStudioStep, isMaterialReady, type StudioStep } from "@/pages/cases/aiStudioValidation";
 
 type Step = StudioStep;
-/** Only Branching Study can be generated today: POST /cases/generate always creates BRANCHING_STUDY. */
-type StudioMode = "BRANCHING" | "REVIEW" | "MANUAL";
+/** Branching Study uses AI generation (DEC-01 A); Manual mode creates a REVIEW_STUDY draft (D-07 A). */
+export type StudioMode = "BRANCHING" | "REVIEW" | "MANUAL";
+export const MANUAL_TITLE_MAX = 500;
+
+export function canCreateManualReviewCase(params: {
+  hasCourse: boolean;
+  title: string;
+  creating?: boolean;
+}): boolean {
+  const trimmed = params.title.trim();
+  return params.hasCourse && !params.creating && trimmed.length >= 1 && trimmed.length <= MANUAL_TITLE_MAX;
+}
+
+export function resolveManualCreateErrorKey(error: unknown): string {
+  if (!isAxiosError(error)) return "caseReview.errors.generic";
+  if (!error.response) return "caseReview.errors.network";
+  switch (error.response.status) {
+    case 400:
+      return "caseReview.errors.invalid";
+    case 403:
+      return "caseReview.errors.forbidden";
+    case 404:
+      return "caseReview.errors.notFound";
+    case 409:
+      return "caseReview.errors.conflict";
+    default:
+      return "caseReview.errors.generic";
+  }
+}
 
 function stepState(index: number, step: Step): StepState {
   if (index < step) return "done";
@@ -43,7 +72,10 @@ export function AiStudioPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [courseId, setCourseId] = useState(preselected);
-  const [mode] = useState<StudioMode>("BRANCHING");
+  const [mode, setMode] = useState<StudioMode>("BRANCHING");
+  const [manualTitle, setManualTitle] = useState("");
+  const [creatingManual, setCreatingManual] = useState(false);
+  const [createErrorKey, setCreateErrorKey] = useState<string | null>(null);
   const [topic, setTopic] = useState("");
   const [materials, setMaterials] = useState<TeachingMaterial[] | null>(null);
   const [materialsError, setMaterialsError] = useState(false);
@@ -108,6 +140,24 @@ export function AiStudioPage() {
     navigate(PATHS.LECTURER.CASES, { state });
   }
 
+  async function createManualReviewCase() {
+    if (!course || !canCreateManualReviewCase({ hasCourse: true, title: manualTitle, creating: creatingManual })) return;
+    setCreatingManual(true);
+    setCreateErrorKey(null);
+    try {
+      const created = await caseService.createCase({
+        courseId: course.id,
+        learningMode: "REVIEW_STUDY",
+        title: manualTitle.trim(),
+      });
+      navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id }));
+    } catch (error) {
+      setCreateErrorKey(resolveManualCreateErrorKey(error));
+    } finally {
+      setCreatingManual(false);
+    }
+  }
+
   if (loading) {
     return (
       <SkeletonRegion label={t("g3.studio.loading")}>
@@ -129,7 +179,8 @@ export function AiStudioPage() {
   }
   if (loadError) return <ErrorState className="self-center" title={t("g3.studio.loadError")} onRetry={() => void loadCourses()} />;
 
-  const modeLabel = t("g3.mode.BRANCHING_STUDY");
+  const isManual = mode === "MANUAL";
+  const modeLabel = isManual ? t("g3.mode.REVIEW_STUDY") : t("g3.mode.BRANCHING_STUDY");
   const topicValue = topic.trim();
 
   const config = (
@@ -137,12 +188,20 @@ export function AiStudioPage() {
       <dl className="flex flex-col gap-[23px]">
         <ConfigRow label={t("g3.studio.configCourse")}>{course?.name ?? t("g3.studio.notSelected")}</ConfigRow>
         <ConfigRow label={t("g3.studio.configMode")}>{modeLabel}</ConfigRow>
-        <ConfigRow label={t("g3.studio.configTopic")}>{step >= 2 && topicValue ? topicValue : t("g3.studio.notEntered")}</ConfigRow>
-        <ConfigRow label={t("g3.studio.configMaterials")}>
-          {selectedReadyIds.length > 0 ? t("g3.studio.materialsSelected", { count: selectedReadyIds.length }) : t("g3.studio.notSelected")}
-        </ConfigRow>
+        {isManual ? (
+          <ConfigRow label={t("caseReview.review.title")}>
+            {manualTitle.trim() || t("g3.studio.notEntered")}
+          </ConfigRow>
+        ) : (
+          <>
+            <ConfigRow label={t("g3.studio.configTopic")}>{step >= 2 && topicValue ? topicValue : t("g3.studio.notEntered")}</ConfigRow>
+            <ConfigRow label={t("g3.studio.configMaterials")}>
+              {selectedReadyIds.length > 0 ? t("g3.studio.materialsSelected", { count: selectedReadyIds.length }) : t("g3.studio.notSelected")}
+            </ConfigRow>
+          </>
+        )}
       </dl>
-      <AiDraftNote />
+      {!isManual && <AiDraftNote />}
     </StudioCard>
   );
 
@@ -183,19 +242,54 @@ export function AiStudioPage() {
               </div>
               <div role="radiogroup" aria-label={t("g3.studio.modeLabel")} aria-describedby={modeNoteId} className="flex flex-col gap-6">
                 <p className="text-[12px] leading-4 font-medium text-ink">{t("g3.studio.modeLabel")} *</p>
-                <OptionCard optionKey="A" selected={mode === "BRANCHING"}>
+                <OptionCard
+                  optionKey="A"
+                  selected={mode === "BRANCHING"}
+                  onSelect={() => {
+                    setMode("BRANCHING");
+                    setCreateErrorKey(null);
+                  }}
+                >
                   {t("g3.studio.modeBranching")}
                 </OptionCard>
                 <OptionCard optionKey="B" selected={false} disabled>
                   {t("g3.studio.modeReview")}
                 </OptionCard>
-                <OptionCard optionKey="C" selected={false} disabled>
+                <OptionCard
+                  optionKey="C"
+                  selected={mode === "MANUAL"}
+                  onSelect={() => {
+                    setMode("MANUAL");
+                    setCreateErrorKey(null);
+                  }}
+                >
                   {t("g3.studio.modeManual")}
                 </OptionCard>
                 <p id={modeNoteId} className="sr-only">
                   {t("g3.studio.modeUnavailable")}
                 </p>
               </div>
+              {isManual && (
+                <div className="flex flex-col gap-3">
+                  <Field
+                    label={`${t("caseReview.review.title")} *`}
+                    placeholder={t("caseReview.review.title")}
+                    value={manualTitle}
+                    maxLength={MANUAL_TITLE_MAX}
+                    disabled={creatingManual}
+                    onChange={(e) => {
+                      setManualTitle(e.target.value);
+                      if (createErrorKey) setCreateErrorKey(null);
+                    }}
+                  />
+                  {createErrorKey && (
+                    <div role="alert" className="flex items-start gap-2 rounded-eb-lg bg-error-bg px-3.5 py-2.5 text-[13px] leading-5 text-error-text">
+                      <CircleAlert aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
+                      <span>{t(createErrorKey)}</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </StudioCard>
           )}
 
@@ -287,33 +381,47 @@ export function AiStudioPage() {
         <div className="flex flex-col gap-5">
           <StudioCard title={t("g3.studio.steps")}>
             <ol aria-label={t("g3.studio.steps")} className="flex flex-col gap-[23px]">
-              {stepLabels.map((label, i) => (
+              {(isManual ? stepLabels.slice(0, 1) : stepLabels).map((label, i) => (
                 <StepRow key={label} index={i + 1} state={stepState(i + 1, step)}>
                   {label}
                 </StepRow>
               ))}
             </ol>
-            {step === 3 && <AiDraftNote />}
+            {!isManual && step === 3 && <AiDraftNote />}
           </StudioCard>
-          {step < 3 && config}
+          {(isManual || step < 3) && config}
         </div>
       </div>
 
       <WizardActions
-        status={t(`g3.studio.footer${step}`)}
-        secondaryLabel={step === 1 ? t("g3.studio.cancel") : t("g3.studio.previous")}
-        onSecondary={() => (step === 1 ? navigate(PATHS.LECTURER.CASES) : setStep((s) => (s - 1) as Step))}
-        primaryLabel={step === 3 ? t("g3.studio.generate") : t("g3.studio.next")}
+        status={t(isManual ? "g3.studio.footer1" : `g3.studio.footer${step}`)}
+        secondaryLabel={isManual || step === 1 ? t("g3.studio.cancel") : t("g3.studio.previous")}
+        onSecondary={() => (isManual || step === 1 ? navigate(PATHS.LECTURER.CASES) : setStep((s) => (s - 1) as Step))}
+        primaryLabel={!isManual && step === 3 ? t("g3.studio.generate") : t("g3.studio.next")}
         primaryDisabled={
-          !canAdvanceStudioStep({
-            step,
-            hasCourse: Boolean(course),
-            topic: topicValue,
-            selectedMaterialIds: selectedReadyIds,
-            readyMaterialIds,
-          })
+          isManual
+            ? !canCreateManualReviewCase({
+                hasCourse: Boolean(course),
+                title: manualTitle,
+                creating: creatingManual,
+              })
+            : !canAdvanceStudioStep({
+                step,
+                hasCourse: Boolean(course),
+                topic: topicValue,
+                selectedMaterialIds: selectedReadyIds,
+                readyMaterialIds,
+              })
         }
-        onPrimary={() => (step === 3 ? generate() : setStep((s) => (s + 1) as Step))}
+        onPrimary={() => {
+          if (isManual) {
+            void createManualReviewCase();
+          } else if (step === 3) {
+            generate();
+          } else {
+            setStep((s) => (s + 1) as Step);
+          }
+        }}
       />
     </div>
   );

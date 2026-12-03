@@ -694,4 +694,270 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
       expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining("JOIN cases c ON c.id = a.case_id"), [SESSION_ID]);
     });
   });
+
+  describe("Dual-Mode Review Study & Security Guardrails (RCV-04)", () => {
+    const SUBMISSION_ID = "44444444-4444-4444-8444-444444444444";
+    const CASE_ID = "55555555-5555-4555-8555-555555555555";
+    const COURSE_ID = "66666666-6666-4666-8666-666666666666";
+
+    it("enforces XOR (0 or 2 targets), caseId mismatch, mode mismatch, and ownership before PUBLISHED", async () => {
+      await expect(service.createOrGetSession(STUDENT_ID, {} as any)).rejects.toThrow(BadRequestException);
+      await expect(
+        service.createOrGetSession(STUDENT_ID, { reasoningId: REASONING_ID, reviewSubmissionId: SUBMISSION_ID } as any),
+      ).rejects.toThrow(BadRequestException);
+
+      // Ownership checked before PUBLISHED/caseId
+      mockDb.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: SUBMISSION_ID,
+            student_id: OTHER_STUDENT_ID,
+            case_id: CASE_ID,
+            case_status: "DRAFT",
+            learning_mode: "BRANCHING_STUDY",
+          },
+        ],
+      });
+      await expect(
+        service.createOrGetSession(STUDENT_ID, { reviewSubmissionId: SUBMISSION_ID, caseId: "99999999-9999-4999-8999-999999999999" }),
+      ).rejects.toThrow(ForbiddenException);
+
+      // caseId mismatch -> 400
+      mockDb.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: SUBMISSION_ID,
+            student_id: STUDENT_ID,
+            case_id: CASE_ID,
+            case_status: "PUBLISHED",
+            learning_mode: "REVIEW_STUDY",
+          },
+        ],
+      });
+      await expect(
+        service.createOrGetSession(STUDENT_ID, { reviewSubmissionId: SUBMISSION_ID, caseId: "99999999-9999-4999-8999-999999999999" }),
+      ).rejects.toThrow(BadRequestException);
+
+      // learning_mode mismatch -> 400
+      mockDb.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: SUBMISSION_ID,
+            student_id: STUDENT_ID,
+            case_id: CASE_ID,
+            case_status: "PUBLISHED",
+            learning_mode: "BRANCHING_STUDY",
+          },
+        ],
+      });
+      await expect(
+        service.createOrGetSession(STUDENT_ID, { reviewSubmissionId: SUBMISSION_ID }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("creates and retrieves REVIEW_STUDY session forwarding course_id and returning contextSummary", async () => {
+      mockDb.query
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: SUBMISSION_ID,
+              student_id: STUDENT_ID,
+              case_id: CASE_ID,
+              course_id: COURSE_ID,
+              case_status: "PUBLISHED",
+              learning_mode: "REVIEW_STUDY",
+              context_text: "Liquidity context",
+              problem_text: "How should debt be restructured?",
+              student_analysis: null,
+              proposed_solution: "Prioritize senior secured debt",
+              reasoning_text: "Preserves operating covenants",
+              review_reasoning_text: "Preserves operating covenants",
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      mockAiClient.generateChallenge.mockResolvedValueOnce({
+        counter_question: "Which unsecured supplier contract could trigger cross-default?",
+        round_number: 1,
+        is_final_round: false,
+      });
+
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: SESSION_ID,
+              reasoning_id: null,
+              review_submission_id: SUBMISSION_ID,
+              current_round: 1,
+              is_completed: false,
+              created_at: "2026-12-02T10:00:00Z",
+              updated_at: "2026-12-02T10:00:00Z",
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: "msg-r1",
+              session_id: SESSION_ID,
+              round_number: 1,
+              role: "CHALLENGE_SUPPORT",
+              content: "Which unsecured supplier contract could trigger cross-default?",
+              created_at: "2026-12-02T10:00:00Z",
+            },
+          ],
+        })
+        .mockResolvedValueOnce({}); // COMMIT
+
+      const session = await service.createOrGetSession(STUDENT_ID, {
+        reviewSubmissionId: SUBMISSION_ID,
+        caseId: CASE_ID,
+      });
+
+      expect(mockAiClient.generateChallenge).toHaveBeenCalledWith(
+        expect.objectContaining({
+          review_submission_id: SUBMISSION_ID,
+          course_id: COURSE_ID,
+          round_number: 1,
+        }),
+      );
+      expect(session.learningMode).toBe("REVIEW_STUDY");
+      expect(session.caseId).toBe(CASE_ID);
+      expect(session.attemptId).toBeNull();
+      expect(session.reviewSubmissionId).toBe(SUBMISSION_ID);
+      expect(session.contextSummary).toEqual({
+        promptText: "How should debt be restructured?",
+        decisionOrSolutionText: "Prioritize senior secured debt",
+        reasoningText: "Preserves operating covenants",
+        analysisText: null,
+      });
+    });
+
+    it("rejects whitespace-only reply with 400 and rejects invalid AI round/final flags with 502 and 0 DB writes", async () => {
+      mockDb.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: SESSION_ID,
+            reasoning_id: null,
+            review_submission_id: SUBMISSION_ID,
+            current_round: 1,
+            is_completed: false,
+            student_id: STUDENT_ID,
+            case_id: CASE_ID,
+            course_id: COURSE_ID,
+            case_status: "PUBLISHED",
+            learning_mode: "REVIEW_STUDY",
+            proposed_solution: "Sol",
+            review_reasoning_text: "Reas",
+          },
+        ],
+      });
+
+      await expect(
+        service.sendReply(STUDENT_ID, SESSION_ID, { reply: "   \t  " }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockAiClient.generateChallenge).not.toHaveBeenCalled();
+
+      // Invalid round_number returned by AI -> 502 and zero DB transaction
+      mockDb.query
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: SUBMISSION_ID,
+              student_id: STUDENT_ID,
+              case_id: CASE_ID,
+              course_id: COURSE_ID,
+              case_status: "PUBLISHED",
+              learning_mode: "REVIEW_STUDY",
+              problem_text: "Problem",
+              proposed_solution: "Solution",
+              reasoning_text: "Reasoning",
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+      mockAiClient.generateChallenge.mockResolvedValueOnce({
+        counter_question: "Mismatched round?",
+        round_number: 2,
+        is_final_round: true,
+      });
+
+      await expect(
+        service.createOrGetSession(STUDENT_ID, { reviewSubmissionId: SUBMISSION_ID }),
+      ).rejects.toThrow(BadGatewayException);
+      expect(mockClient.query).not.toHaveBeenCalled();
+    });
+
+    it("supports sendReply, getSession, and idempotent completeSession for REVIEW_STUDY sessions", async () => {
+      const reviewSessionRow = {
+        id: SESSION_ID,
+        reasoning_id: null,
+        review_submission_id: SUBMISSION_ID,
+        current_round: 1,
+        is_completed: false,
+        student_id: STUDENT_ID,
+        case_id: CASE_ID,
+        course_id: COURSE_ID,
+        case_status: "PUBLISHED",
+        learning_mode: "REVIEW_STUDY",
+        problem_text: "Problem",
+        proposed_solution: "Solution",
+        review_reasoning_text: "Reasoning",
+        student_analysis: "Analysis",
+        created_at: "2026-12-02T10:00:00Z",
+        updated_at: "2026-12-02T10:00:00Z",
+      };
+
+      mockDb.query
+        .mockResolvedValueOnce({ rows: [reviewSessionRow] })
+        .mockResolvedValueOnce({
+          rows: [
+            { id: "m1", session_id: SESSION_ID, round_number: 1, role: "CHALLENGE_SUPPORT", content: "Q1?", created_at: "t1" },
+          ],
+        });
+      mockAiClient.generateChallenge.mockResolvedValueOnce({
+        counter_question: "Q2?",
+        round_number: 2,
+        is_final_round: true,
+      });
+      mockClient.query
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rows: [{ id: SESSION_ID, reasoning_id: null, review_submission_id: SUBMISSION_ID, current_round: 2, is_completed: true, created_at: "t0", updated_at: "t2" }],
+        })
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({});
+      mockDb.query.mockResolvedValueOnce({
+        rows: [
+          { id: "m1", session_id: SESSION_ID, round_number: 1, role: "CHALLENGE_SUPPORT", content: "Q1?", created_at: "t1" },
+          { id: "m2", session_id: SESSION_ID, round_number: 1, role: "STUDENT", content: "My R1 reply", created_at: "t1b" },
+          { id: "m3", session_id: SESSION_ID, round_number: 2, role: "CHALLENGE_SUPPORT", content: "Q2?", created_at: "t2" },
+        ],
+      });
+
+      const replied = await service.sendReply(STUDENT_ID, SESSION_ID, { reply: "  My R1 reply  " });
+      expect(replied.learningMode).toBe("REVIEW_STUDY");
+      expect(replied.currentRound).toBe(2);
+      expect(replied.isCompleted).toBe(true);
+      expect(mockAiClient.generateChallenge).toHaveBeenCalledWith(
+        expect.objectContaining({
+          review_submission_id: SUBMISSION_ID,
+          course_id: COURSE_ID,
+          round_number: 2,
+        }),
+      );
+
+      // Idempotent completeSession when already completed
+      mockDb.query
+        .mockResolvedValueOnce({ rows: [{ ...reviewSessionRow, is_completed: true }] })
+        .mockResolvedValueOnce({ rows: [{ id: "m1", session_id: SESSION_ID, round_number: 1, role: "CHALLENGE_SUPPORT", content: "Q1?", created_at: "t1" }] });
+      const completed = await service.completeSession(STUDENT_ID, SESSION_ID);
+      expect(completed.isCompleted).toBe(true);
+      expect(completed.learningMode).toBe("REVIEW_STUDY");
+    });
+  });
 });

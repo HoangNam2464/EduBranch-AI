@@ -1,24 +1,26 @@
 /**
- * EduBranch AI — AI Reasoning / Challenge Support (Figma 05.5 / 05.6: modal on Journey Review).
+ * EduBranch AI — AI Reasoning / Challenge Support (OPD-005 -> A: Dedicated Challenge Page;
+ * Figma 05.5 / 05.6 modal frames remain HOLD).
  *
  * NON-NEGOTIABLE (feature-challenge-support.md, FND §6.1): Socratic counter-questions only,
  * 1–2 rounds hard cap, the AI never grades, scores or judges correctness.
  *
- * Real Gateway Integration (FE-021 + BE-027):
- *   - Round 1 (05.5): fetches or creates session via POST /api/v1/challenge-support/sessions,
- *     displays AI counter-question, allows 1 student reply (up to 1000 chars).
- *   - Round 2 (05.6): sends student reply via POST /api/v1/challenge-support/sessions/:id/replies,
- *     displays Round 1 exchange and final Round 2 counter-question.
- *   - After Round 2: session is completed; no reply box in Round 2; subsequent attempts rejected with 409.
- *   - Never simulates successful answers. Real loading and error states with retry capability.
+ * Real Gateway Integration (FE-021 + BE-027 + RCV-04):
+ *   - Supports both BRANCHING_STUDY (reasoningId) and REVIEW_STUDY (reviewSubmissionId).
+ *   - Round 1: displays AI counter-question, allows 1 student reply (up to 1000 chars) or Skip.
+ *   - Round 2: sends reply via POST /api/v1/challenge-support/sessions/:id/replies,
+ *     displays Round 1 exchange and final Round 2 counter-question with completed banner.
+ *   - Early complete (Skip): marks session completed cleanly without fake Round 2 banner.
  */
-import { useEffect, useState, useCallback } from "react";
-import { useParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CircleAlert, Loader2, MessageSquare, X } from "lucide-react";
-import { AiOriginBadge, Button, Dialog, Field, cx, FOCUS_RING } from "@/components/ds";
+import { CheckCircle2, CircleAlert, Loader2, MessageSquare, X } from "lucide-react";
+import { AiOriginBadge, Button, Dialog, Field, StatusPill, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState } from "@/components/feedback";
-import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
+import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
+import { ActionBar, Card, CardTitle } from "@/pages/branching/components/parts";
+import { BarButton } from "@/pages/branching/ReflectionPage";
 import { PATHS, buildPath } from "@/routes/paths";
 import { challengeSupportService } from "@/services/challengeSupportService";
 import type { ChallengeSession } from "@/services/mappers/challengeSupport";
@@ -362,38 +364,214 @@ export function ChallengeDialog({
   );
 }
 
-/** Standalone route PATHS.STUDENT.CHALLENGE — retrieves existing session by sessionId */
+/** Verifies that the fetched challenge session belongs to the active URL caseId before rendering. */
+export function evaluateChallengePageState(
+  session: ChallengeSession | null,
+  routeCaseId: string,
+): "ready" | "notFound" {
+  if (!session || !routeCaseId || !session.caseId) {
+    return "notFound";
+  }
+  return session.caseId === routeCaseId ? "ready" : "notFound";
+}
+
+/** Resolves mode-aware return destination and L10N-B button label. */
+export function resolveChallengeBackTarget(
+  session: ChallengeSession | null,
+  routeCaseId: string,
+): { to: string; labelKey: string } {
+  if (!session || evaluateChallengePageState(session, routeCaseId) !== "ready") {
+    return {
+      to: PATHS.STUDENT.COURSES,
+      labelKey: "g5.feedback.backToDesk",
+    };
+  }
+  if (session.learningMode === "REVIEW_STUDY") {
+    return {
+      to: buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: routeCaseId }),
+      labelKey: "g5.feedback.backToWork",
+    };
+  }
+  return {
+    to: session.attemptId
+      ? buildPath(PATHS.STUDENT.BRANCHING_REVIEW, { caseId: routeCaseId, attemptId: session.attemptId })
+      : buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: routeCaseId }),
+    labelKey: "g5.challenge.backToReview",
+  };
+}
+
+/** Round 2 completion banner/footer must appear ONLY when currentRound >= 2 (Plan §9, not on Round 1 skip). */
+export function shouldShowCompletedRound2Banner(
+  session: Pick<ChallengeSession, "isCompleted" | "currentRound">,
+): boolean {
+  return Boolean(session.isCompleted && session.currentRound >= 2);
+}
+
+/** Standalone route PATHS.STUDENT.CHALLENGE — Dedicated Challenge Page (OPD-005 -> A) */
 export function ChallengeSupportPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { caseId = "", sessionId = "" } = useParams();
   const [session, setSession] = useState<ChallengeSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ message: string; retryable: boolean } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [completing, setCompleting] = useState(false);
 
-  useShellTitle(t("g5.challenge.title"));
+  const activeRouteKey = `${caseId}::${sessionId}`;
+  const activeRouteKeyRef = useRef(activeRouteKey);
+  activeRouteKeyRef.current = activeRouteKey;
+  const requestSeqRef = useRef(0);
 
-  useEffect(() => {
-    if (!sessionId) {
+  const loadSession = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
+    const expectedKey = activeRouteKeyRef.current;
+
+    if (!sessionId || !caseId) {
+      setSession(null);
       setLoading(false);
+      setLoadError({ message: t("g5.challenge.unavailableBody"), retryable: false });
       return;
     }
 
-    challengeSupportService
-      .getSession(sessionId)
-      .then((data) => {
-        setSession(data);
-      })
-      .catch((err: any) => {
-        setError(getChallengeErrorMessage(err, t));
-      })
-      .finally(() => {
-        setLoading(false);
+    setLoading(true);
+    setSession(null);
+    setLoadError(null);
+    setActionError(null);
+
+    try {
+      const data = await challengeSupportService.getSession(sessionId);
+      if (requestSeqRef.current !== seq || activeRouteKeyRef.current !== expectedKey) {
+        return;
+      }
+      if (evaluateChallengePageState(data, caseId) !== "ready") {
+        setSession(null);
+        setLoadError({ message: t("g5.challenge.errors.notFound"), retryable: false });
+        return;
+      }
+      setSession(data);
+    } catch (err: any) {
+      if (requestSeqRef.current !== seq || activeRouteKeyRef.current !== expectedKey) {
+        return;
+      }
+      const status = err?.response?.status;
+      setSession(null);
+      setLoadError({
+        message: getChallengeErrorMessage(err, t),
+        retryable: status !== 403 && status !== 404,
       });
-  }, [sessionId, t]);
+    } finally {
+      if (requestSeqRef.current === seq && activeRouteKeyRef.current === expectedKey) {
+        setLoading(false);
+      }
+    }
+  }, [caseId, sessionId, t]);
+
+  useEffect(() => {
+    setSession(null);
+    setLoadError(null);
+    setActionError(null);
+    setReplyText("");
+    setSending(false);
+    setCompleting(false);
+    void loadSession();
+  }, [loadSession]);
+
+  const validSession =
+    session && evaluateChallengePageState(session, caseId) === "ready" ? session : null;
+
+  useShellTitle(t("g5.challenge.title"));
+  useShellNavContext(
+    validSession
+      ? {
+          challengeLearningMode: validSession.learningMode,
+          attemptId: validSession.attemptId ?? null,
+          reviewSubmissionId: validSession.reviewSubmissionId ?? null,
+        }
+      : {},
+  );
+
+  const handleSendReply = async () => {
+    if (!validSession || !replyText.trim() || sending || completing) return;
+    const seq = ++requestSeqRef.current;
+    const expectedKey = activeRouteKeyRef.current;
+    setSending(true);
+    setActionError(null);
+
+    try {
+      const updated = await challengeSupportService.sendReply(
+        validSession.id,
+        replyText.trim(),
+      );
+      if (requestSeqRef.current !== seq || activeRouteKeyRef.current !== expectedKey) return;
+      if (evaluateChallengePageState(updated, caseId) !== "ready") {
+        setSession(null);
+        setLoadError({ message: t("g5.challenge.errors.notFound"), retryable: false });
+        return;
+      }
+      setSession(updated);
+      setReplyText("");
+    } catch (err: any) {
+      if (requestSeqRef.current !== seq || activeRouteKeyRef.current !== expectedKey) return;
+      const status = err?.response?.status;
+      const code = err?.response?.data?.code;
+      if (status === 409 || code === "MAX_ROUNDS_REACHED") {
+        try {
+          const reloaded = await challengeSupportService.getSession(validSession.id);
+          if (
+            requestSeqRef.current === seq &&
+            activeRouteKeyRef.current === expectedKey &&
+            evaluateChallengePageState(reloaded, caseId) === "ready"
+          ) {
+            setSession(reloaded);
+          }
+        } catch {
+          // Keep current session snapshot; display error banner below
+        }
+      }
+      setActionError(getChallengeErrorMessage(err, t));
+    } finally {
+      if (requestSeqRef.current === seq && activeRouteKeyRef.current === expectedKey) {
+        setSending(false);
+      }
+    }
+  };
+
+  const handleCompleteEarly = async () => {
+    if (!validSession || sending || completing) return;
+    const seq = ++requestSeqRef.current;
+    const expectedKey = activeRouteKeyRef.current;
+    setCompleting(true);
+    setActionError(null);
+
+    try {
+      const updated = await challengeSupportService.completeSession(validSession.id);
+      if (requestSeqRef.current !== seq || activeRouteKeyRef.current !== expectedKey) return;
+      if (evaluateChallengePageState(updated, caseId) !== "ready") {
+        setSession(null);
+        setLoadError({ message: t("g5.challenge.errors.notFound"), retryable: false });
+        return;
+      }
+      setSession(updated);
+    } catch (err: any) {
+      if (requestSeqRef.current !== seq || activeRouteKeyRef.current !== expectedKey) return;
+      setActionError(getChallengeErrorMessage(err, t));
+    } finally {
+      if (requestSeqRef.current === seq && activeRouteKeyRef.current === expectedKey) {
+        setCompleting(false);
+      }
+    }
+  };
 
   if (loading) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8">
+      <div
+        role="status"
+        aria-label={t("g5.challenge.loading")}
+        className="mx-auto flex w-full max-w-[840px] flex-1 flex-col items-center justify-center gap-3 p-8"
+      >
         <Loader2 className="animate-spin text-link" size={32} />
         <span className="text-[14px] font-medium text-ink-secondary">
           {t("g5.challenge.loading")}
@@ -402,50 +580,281 @@ export function ChallengeSupportPage() {
     );
   }
 
-  if (error || !session) {
+  if (loadError || !validSession) {
     return (
-      <div className="flex flex-1 flex-col items-center gap-4">
+      <div className="mx-auto flex w-full max-w-[840px] flex-1 flex-col items-center gap-4">
         <ErrorState
           icon={MessageSquare}
-          title={error ? t("g5.challenge.errorTitle") : t("g5.challenge.unavailableTitle")}
-          description={error || t("g5.challenge.unavailableBody")}
+          title={loadError ? t("g5.challenge.errorTitle") : t("g5.challenge.unavailableTitle")}
+          description={loadError?.message || t("g5.challenge.unavailableBody")}
           className="self-stretch"
         />
-        <Button variant="secondary" to={buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId })}>
-          {t("g5.review.backToCase")}
-        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button variant="secondary" to={PATHS.STUDENT.COURSES}>
+            {t("g5.feedback.backToDesk")}
+          </Button>
+          {loadError?.retryable && (
+            <Button onClick={() => void loadSession()}>
+              {t("g5.challenge.retry")}
+            </Button>
+          )}
+        </div>
       </div>
     );
   }
 
+  const q1 = validSession.messages.find(
+    (m) => m.roundNumber === 1 && m.role === "CHALLENGE_SUPPORT",
+  );
+  const a1 = validSession.messages.find(
+    (m) => m.roundNumber === 1 && m.role === "STUDENT",
+  );
+  const q2 = validSession.messages.find(
+    (m) => m.roundNumber === 2 && m.role === "CHALLENGE_SUPPORT",
+  );
+
+  const isCompleted = Boolean(
+    validSession.isCompleted || validSession.currentRound >= 2 || (a1 && q2),
+  );
+  const showRound2Banner = shouldShowCompletedRound2Banner({
+    isCompleted,
+    currentRound: validSession.currentRound,
+  });
+  const backTarget = resolveChallengeBackTarget(validSession, caseId);
+
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-[20px] font-semibold text-ink">{t("g5.challenge.title")}</h1>
-        <AiOriginBadge type="assisted">{t("g5.common.aiAssisted")}</AiOriginBadge>
-      </div>
-
-      <div className="flex flex-col gap-3 rounded-eb-lg bg-canvas p-4">
-        {session.messages.map((m) => (
-          <div key={m.id} className="flex flex-col gap-1 border-b border-line/50 pb-2 last:border-b-0">
-            <span className="text-[12px] font-medium text-ink-secondary">
-              {m.role === "CHALLENGE_SUPPORT"
-                ? t("g5.challenge.counterQuestionLabel")
-                : t("g5.challenge.replyLabel")}{" "}
-              ({t("g5.challenge.roundLabel", { round: m.roundNumber })})
-            </span>
-            <p className={cx("text-[14px] leading-5", m.role === "CHALLENGE_SUPPORT" && "text-ink")}>
-              {m.content}
-            </p>
+    <div className="mx-auto flex w-full max-w-[840px] flex-col gap-5">
+      {/* Header & Case Context Summary */}
+      <Card className="gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone="info">
+              {showRound2Banner
+                ? t("g5.challenge.roundCompleted")
+                : t("g5.challenge.roundIndicator", {
+                    round: Math.max(1, validSession.currentRound),
+                  })}
+            </StatusPill>
+            <StatusPill tone="neutral">
+              {validSession.learningMode === "REVIEW_STUDY"
+                ? t("g5.common.modeReview")
+                : t("g5.common.modeBranching")}
+            </StatusPill>
+            <StatusPill tone="neutral">{t("g5.common.notGraded")}</StatusPill>
           </div>
-        ))}
-      </div>
+          {!isCompleted && (
+            <AiOriginBadge type="assisted">{t("g5.common.aiAssisted")}</AiOriginBadge>
+          )}
+        </div>
 
-      <div className="flex justify-end pt-2">
-        <Button variant="secondary" to={buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId })}>
-          {t("g5.review.backToCase")}
-        </Button>
-      </div>
+        {!isCompleted && (
+          <p className="text-[14px] leading-5 text-ink-secondary">
+            {t("g5.challenge.description")}
+          </p>
+        )}
+
+        <div className="flex flex-col gap-2.5 rounded-eb-lg bg-canvas px-4 py-3.5">
+          {validSession.learningMode === "BRANCHING_STUDY" ? (
+            <>
+              {validSession.contextSummary.decisionOrSolutionText && (
+                <p className="text-[14px] leading-5 font-medium text-ink">
+                  {t("g5.review.chose", {
+                    option: validSession.contextSummary.decisionOrSolutionText,
+                  })}
+                </p>
+              )}
+              {validSession.contextSummary.promptText && (
+                <p className="text-[13px] leading-5 whitespace-pre-line text-ink-secondary">
+                  {validSession.contextSummary.promptText}
+                </p>
+              )}
+              {validSession.contextSummary.reasoningText && (
+                <p className="border-t border-line/50 pt-2 text-[14px] leading-5 whitespace-pre-line text-ink">
+                  {validSession.contextSummary.reasoningText}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              {validSession.contextSummary.promptText && (
+                <div className="flex flex-col gap-1 rounded-eb-md bg-selected px-3.5 py-2.5">
+                  <span className="text-[12px] leading-4 font-medium text-link">
+                    {t("g5.reviewStudy.problem")}
+                  </span>
+                  <p className="text-[14px] leading-5 whitespace-pre-line text-ink">
+                    {validSession.contextSummary.promptText}
+                  </p>
+                </div>
+              )}
+              {validSession.contextSummary.analysisText &&
+                validSession.contextSummary.analysisText.trim().length > 0 && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[12px] leading-4 font-medium text-ink-secondary">
+                      {t("g5.reviewStudy.submittedAnalysisTitle")}
+                    </span>
+                    <p className="text-[14px] leading-5 whitespace-pre-line text-ink">
+                      {validSession.contextSummary.analysisText}
+                    </p>
+                  </div>
+                )}
+              {validSession.contextSummary.decisionOrSolutionText && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-[12px] leading-4 font-medium text-ink-secondary">
+                    {t("g5.reviewStudy.submittedSolutionTitle")}
+                  </span>
+                  <p className="text-[14px] leading-5 whitespace-pre-line text-ink">
+                    {validSession.contextSummary.decisionOrSolutionText}
+                  </p>
+                </div>
+              )}
+              {validSession.contextSummary.reasoningText && (
+                <div className="flex flex-col gap-1 border-t border-line/50 pt-2">
+                  <span className="text-[12px] leading-4 font-medium text-ink-secondary">
+                    {t("g5.reviewStudy.submittedReasoningTitle")}
+                  </span>
+                  <p className="text-[14px] leading-5 whitespace-pre-line text-ink">
+                    {validSession.contextSummary.reasoningText}
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </Card>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-eb-xl border border-danger/30 bg-error-bg px-4 py-3.5"
+        >
+          <span className="flex items-center gap-1.5 text-[12px] leading-4 font-medium text-error-text">
+            <CircleAlert aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.5} />
+            {t("g5.challenge.errorTitle")}
+          </span>
+          <p className="text-[14px] leading-5 text-ink">{actionError}</p>
+          {!isCompleted && replyText.trim().length > 0 && (
+            <div className="flex justify-end">
+              <Button size="sm" variant="secondary" onClick={() => void handleSendReply()}>
+                {t("g5.challenge.retry")}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {showRound2Banner && (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-eb-xl border border-success/30 bg-success-bg p-4 text-success-text"
+        >
+          <CheckCircle2 size={20} className="shrink-0 text-success" />
+          <p className="text-[14px] leading-5 font-medium">{t("g5.challenge.completedBanner")}</p>
+        </div>
+      )}
+
+      {!isCompleted ? (
+        <Card className="gap-4">
+          <CardTitle>{t("g5.challenge.title")}</CardTitle>
+          {q1 && (
+            <div className="flex flex-col gap-1.5 rounded-eb-lg bg-selected px-4 py-3.5">
+              <span className="text-[12px] leading-4 font-medium text-link">
+                {t("g5.challenge.counterQuestionLabel")}
+              </span>
+              <p className="text-[14px] leading-5 whitespace-pre-line text-ink">{q1.content}</p>
+            </div>
+          )}
+
+          <Field
+            multiline
+            label={t("g5.challenge.replyLabel")}
+            placeholder={
+              validSession.learningMode === "BRANCHING_STUDY"
+                ? t("g5.challenge.replyPlaceholder")
+                : undefined
+            }
+            value={replyText}
+            onChange={(e) => setReplyText(e.target.value)}
+            helper={t("g5.common.charCount", {
+              count: replyText.length,
+              max: REPLY_MAX,
+            })}
+            maxLength={REPLY_MAX}
+            disabled={sending || completing}
+          />
+        </Card>
+      ) : (
+        <Card className="gap-3">
+          {q1 && (
+            <div className="flex flex-col gap-1.5 rounded-eb-lg bg-selected px-4 py-3.5">
+              <span className="text-[12px] leading-4 font-medium text-link">
+                {t("g5.challenge.r1Question")}
+              </span>
+              <p className="text-[14px] leading-5 whitespace-pre-line text-ink">{q1.content}</p>
+            </div>
+          )}
+
+          {a1 && (
+            <div className="flex flex-col gap-1.5 rounded-eb-lg bg-canvas px-4 py-3.5">
+              <span className="text-[12px] leading-4 font-medium text-ink-secondary">
+                {t("g5.challenge.r1Answer")}
+              </span>
+              <p className="text-[14px] leading-5 whitespace-pre-line text-ink">{a1.content}</p>
+            </div>
+          )}
+
+          {q2 && (
+            <div className="flex flex-col gap-1.5 rounded-eb-lg bg-selected px-4 py-3.5">
+              <span className="text-[12px] leading-4 font-medium text-link">
+                {t("g5.challenge.r2Question")}
+              </span>
+              <p className="text-[14px] leading-5 whitespace-pre-line text-ink">{q2.content}</p>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {!isCompleted ? (
+        <ActionBar
+          start={
+            <BarButton variant="outline" onClick={() => navigate(backTarget.to)}>
+              {t(backTarget.labelKey)}
+            </BarButton>
+          }
+          end={
+            <div className="flex flex-wrap items-center gap-2">
+              <BarButton
+                variant="outline"
+                disabled={sending || completing}
+                onClick={() => void handleCompleteEarly()}
+              >
+                {t("g5.challenge.skip")}
+              </BarButton>
+              <BarButton
+                variant="primary"
+                disabled={!replyText.trim() || sending || completing}
+                onClick={() => void handleSendReply()}
+              >
+                {sending ? t("g5.challenge.sending") : t("g5.challenge.send", { round: 1 })}
+              </BarButton>
+            </div>
+          }
+        />
+      ) : (
+        <ActionBar
+          start={
+            showRound2Banner ? (
+              <span className="text-[12px] leading-4 text-ink-secondary">
+                {t("g5.challenge.completedFooter")}
+              </span>
+            ) : null
+          }
+          end={
+            <BarButton variant="primary" onClick={() => navigate(backTarget.to)}>
+              {t(backTarget.labelKey)}
+            </BarButton>
+          }
+        />
+      )}
     </div>
   );
 }

@@ -17,11 +17,14 @@ import { Roles } from "../auth/decorators/roles.decorator";
 import { UpdateCaseNodeDto } from "./dto/update-case-node.dto";
 import { UpdateCaseStatusDto } from "./dto/update-case-status.dto";
 import { GenerateCaseDto } from "./dto/generate-case.dto";
+import { CreateCaseDto } from "./dto/create-case.dto";
+import { UpdateCaseDto } from "./dto/update-case.dto";
 
 /**
  * CaseController — Flow 2: AI Case Generation & Lecturer Review Lifecycle
  *
  * Routes (automatically prefixed with /api/v1):
+ *   POST  /api/v1/cases                  (Lecturer only — Manual REVIEW_STUDY draft)
  *   POST  /api/v1/cases/generate         (Lecturer only)
  *   GET   /api/v1/courses/:courseId/cases (Lecturer or Student)
  *   GET   /api/v1/cases/:id              (Lecturer: full tree; Student: published metadata only)
@@ -32,6 +35,23 @@ import { GenerateCaseDto } from "./dto/generate-case.dto";
 @Controller()
 export class CaseController {
   constructor(private readonly caseService: CaseService) {}
+
+  @Roles("LECTURER")
+  @Post("cases")
+  @HttpCode(HttpStatus.CREATED)
+  async createCase(
+    @Body() body: CreateCaseDto,
+    @CurrentUser() user: { id: string; role: string },
+  ) {
+    if (user.role !== "LECTURER") {
+      throw new ForbiddenException("Only lecturers can create cases");
+    }
+    const result = await this.caseService.createCase(user.id, body);
+    return {
+      status: "SUCCESS",
+      data: result,
+    };
+  }
 
   @Roles("LECTURER")
   @Post("cases/generate")
@@ -78,7 +98,7 @@ export class CaseController {
   @Put("cases/:id")
   async updateCase(
     @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: { title?: string; description?: string; nodes?: any[] },
+    @Body() body: UpdateCaseDto,
     @CurrentUser() user: { id: string; role: string },
   ) {
     if (user.role !== "LECTURER") {
