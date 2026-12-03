@@ -95,13 +95,18 @@ function errorKind(error: unknown): "invalid" | "forbidden" | "notFound" | "conf
 }
 
 /**
- * Body of PUT /cases/:id with the case-level fields that changed (title, description), or null.
+ * Body of PUT /cases/:id with the case-level fields that changed (title, description,
+ * and contextText/problemText for REVIEW_STUDY), or null.
  * Node changes go through PUT /cases/:id/nodes/:nodeId (see changedNodes).
  */
 function buildUpdate(saved: CaseDetail, draft: CaseDetail): UpdateCaseRequest | null {
   const body: UpdateCaseRequest = {};
   if (draft.title !== saved.title) body.title = draft.title;
   if ((draft.description ?? "") !== (saved.description ?? "")) body.description = draft.description ?? "";
+  if (saved.learningMode === "REVIEW_STUDY") {
+    if ((draft.contextText ?? "") !== (saved.contextText ?? "")) body.contextText = draft.contextText ?? "";
+    if ((draft.problemText ?? "") !== (saved.problemText ?? "")) body.problemText = draft.problemText ?? "";
+  }
   return Object.keys(body).length > 0 ? body : null;
 }
 
@@ -331,6 +336,8 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 status: confirmed.status,
                 title: body?.title !== undefined ? confirmed.title : prev.title,
                 description: body?.description !== undefined ? confirmed.description : prev.description,
+                contextText: body?.contextText !== undefined ? confirmed.contextText : prev.contextText,
+                problemText: body?.problemText !== undefined ? confirmed.problemText : prev.problemText,
                 nodes: prev.nodes.map((n) => (savedIds.has(n.id) ? (confirmed.nodes.find((c) => c.id === n.id) ?? n) : n)),
               }
             : prev,
@@ -370,6 +377,23 @@ function CaseEditor({ caseId }: { caseId: string }) {
   }
 
   async function handleSaveReviewed() {
+    if (saved?.learningMode === "REVIEW_STUDY" && draft) {
+      const missing: string[] = [];
+      if (!draft.contextText?.trim()) {
+        missing.push(`${t("caseReview.publishModal.checkContext")}: ${t("caseReview.publishModal.checkFailed")}`);
+      }
+      if (!draft.problemText?.trim()) {
+        missing.push(`${t("caseReview.review.problem")}: ${t("caseReview.publishModal.checkFailed")}`);
+      }
+      if (missing.length > 0) {
+        setToast({
+          type: "error",
+          title: t("caseReview.validation.title"),
+          message: missing.join(" · "),
+        });
+        return;
+      }
+    }
     if (dirty && !(await saveContent())) return;
     await changeStatus("REVIEWED");
   }
@@ -678,21 +702,32 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 </div>
               </EditorCard>
 
-              {(["context", "problem"] as const).map((key) => (
-                <EditorCard key={key} className="gap-[23px]">
-                  <label htmlFor={`${uid}-${key}`} className={CARD_TITLE}>
-                    {t(`caseReview.review.${key}`)} *
-                  </label>
-                  <textarea
-                    id={`${uid}-${key}`}
-                    value={(key === "context" ? draft.contextText : draft.problemText) ?? "—"}
-                    readOnly
-                    aria-describedby={unsupportedId}
-                    title={unsupported}
-                    className={cx(EDITOR_BOX, "text-ink")}
-                  />
-                </EditorCard>
-              ))}
+              {(["context", "problem"] as const).map((key) => {
+                const fieldValue = (key === "context" ? draft.contextText : draft.problemText) ?? "";
+                return (
+                  <EditorCard key={key} className="gap-[23px]">
+                    <label htmlFor={`${uid}-${key}`} className={CARD_TITLE}>
+                      {t(`caseReview.review.${key}`)} *
+                    </label>
+                    <textarea
+                      id={`${uid}-${key}`}
+                      value={fieldValue}
+                      maxLength={20000}
+                      disabled={fieldsDisabled}
+                      aria-required="true"
+                      aria-invalid={!fieldValue.trim() || undefined}
+                      onChange={(e) =>
+                        updateDraft((c) =>
+                          key === "context"
+                            ? { ...c, contextText: e.target.value }
+                            : { ...c, problemText: e.target.value },
+                        )
+                      }
+                      className={cx(EDITOR_BOX, "text-ink")}
+                    />
+                  </EditorCard>
+                );
+              })}
             </div>
 
             {/* ══ 03.5 right column ══ */}
@@ -724,9 +759,9 @@ function CaseEditor({ caseId }: { caseId: string }) {
                   {t("caseReview.review.studentAnswers")}
                 </h2>
                 <RowList>
-                  {(["answerAnalysis", "answerSolution", "answerReasoning"] as const).map((key) => (
+                  {(["g3.editor.submitAnalysis", "g3.editor.submitSolution", "g3.editor.submitReasoning"] as const).map((key) => (
                     <Row key={key} className="text-ink">
-                      {t(`caseReview.review.${key}`)}
+                      {t(key)}
                     </Row>
                   ))}
                 </RowList>

@@ -49,7 +49,7 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
   function signJwt(payload: {
     sub: string;
     email?: string;
-    role: "STUDENT" | "LECTURER";
+    role: "STUDENT" | "LECTURER" | "ADMIN";
     exp?: number;
     secret?: string;
   }): string {
@@ -138,6 +138,12 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
   };
 
   const mockCaseService = {
+    createCase: jest.fn().mockImplementation(async (lecturerId: string, dto: any) => {
+      if (dto.courseId === validCourseId && lecturerId !== "lecturer-owner-a") {
+        throw new ForbiddenException("You do not own this course");
+      }
+      return { id: "case-manual-1", courseId: dto.courseId, status: "DRAFT", learning_mode: "REVIEW_STUDY" };
+    }),
     generateCase: jest.fn().mockImplementation(async (courseId: string, lecturerId: string, dto: any) => {
       if (courseId === validCourseId && lecturerId !== "lecturer-owner-a") {
         throw new ForbiddenException("You do not own this course");
@@ -694,6 +700,42 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
           .expect(403);
 
         expect(res.body.message).toBe("You do not own this course");
+      });
+
+      it("[RBAC-RCV04-01] POST /api/v1/cases allows owner LECTURER (201), rejects STUDENT/ADMIN (403), unauthenticated (401), and BRANCHING_STUDY (400)", async () => {
+        const adminToken = signJwt({ sub: "admin-1", role: "ADMIN" });
+
+        await request(app.getHttpServer())
+          .post("/api/v1/cases")
+          .send({ courseId: validCourseId, learningMode: "REVIEW_STUDY", title: "Manual Case" })
+          .expect(401);
+
+        await request(app.getHttpServer())
+          .post("/api/v1/cases")
+          .set("Authorization", `Bearer ${studentToken}`)
+          .send({ courseId: validCourseId, learningMode: "REVIEW_STUDY", title: "Manual Case" })
+          .expect(403);
+
+        await request(app.getHttpServer())
+          .post("/api/v1/cases")
+          .set("Authorization", `Bearer ${adminToken}`)
+          .send({ courseId: validCourseId, learningMode: "REVIEW_STUDY", title: "Manual Case" })
+          .expect(403);
+
+        await request(app.getHttpServer())
+          .post("/api/v1/cases")
+          .set("Authorization", `Bearer ${ownerToken}`)
+          .send({ courseId: validCourseId, learningMode: "BRANCHING_STUDY", title: "Manual Case" })
+          .expect(400);
+
+        const created = await request(app.getHttpServer())
+          .post("/api/v1/cases")
+          .set("Authorization", `Bearer ${ownerToken}`)
+          .send({ courseId: validCourseId, learningMode: "REVIEW_STUDY", title: "Manual Case" })
+          .expect(201);
+
+        expect(created.body.status).toBe("SUCCESS");
+        expect(created.body.data.learning_mode).toBe("REVIEW_STUDY");
       });
     });
   });

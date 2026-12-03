@@ -21,15 +21,20 @@ export interface ProcessIngestionResult {
   chunk_count: number;
 }
 
+export type ChallengeLocale = "vi" | "en";
+
 export interface GenerateChallengePayload {
   session_id: string;
   reasoning_id?: string;
   review_submission_id?: string;
+  course_id?: string;
   student_reasoning: string;
   case_context: string;
   round_number: number;
   retrieved_context?: string;
   previous_exchange?: Array<{ role: string; content: string }>;
+  ui_locale?: ChallengeLocale;
+  profile_locale?: ChallengeLocale;
 }
 
 export interface GenerateChallengeResult {
@@ -180,6 +185,36 @@ export class AiClientService {
     return response.json();
   }
 
+  private isChallengePolicyRejection(status: number, errText: string): boolean {
+    if (status < 500 || status >= 600 || !errText) return false;
+    try {
+      const parsed = JSON.parse(errText);
+      const code = parsed?.detail?.code ?? parsed?.code;
+      return code === "CHALLENGE_OUTPUT_REJECTED";
+    } catch {
+      return errText.includes("CHALLENGE_OUTPUT_REJECTED");
+    }
+  }
+
+  private validateChallengeResponse(data: any, expectedRound: number): GenerateChallengeResult {
+    if (
+      !data ||
+      typeof data.counter_question !== "string" ||
+      data.counter_question.trim().length === 0 ||
+      data.round_number !== expectedRound ||
+      data.is_final_round !== (expectedRound >= 2)
+    ) {
+      throw new Error(
+        `AI Service non-transient error (invalid challenge response): round=${String(data?.round_number)}, final=${String(data?.is_final_round)}`,
+      );
+    }
+    return {
+      counter_question: data.counter_question,
+      round_number: data.round_number,
+      is_final_round: data.is_final_round,
+    };
+  }
+
   async generateChallenge(
     payload: GenerateChallengePayload,
   ): Promise<GenerateChallengeResult> {
@@ -214,6 +249,13 @@ export class AiClientService {
           const status = response.status;
           const errText = await response.text();
 
+          if (this.isChallengePolicyRejection(status, errText)) {
+            this.logger.error(
+              `AI Service challenge support rejected output by policy (HTTP ${status}): ${errText}`,
+            );
+            throw new Error(`AI Service non-transient error (${status}): CHALLENGE_OUTPUT_REJECTED`);
+          }
+
           // 5xx status codes are transient, eligible for retry
           if (status >= 500 && status < 600) {
             this.logger.warn(
@@ -231,7 +273,8 @@ export class AiClientService {
             throw new Error(`AI Service non-transient error (${status}): ${errText}`);
           }
         } else {
-          const data = (await response.json()) as GenerateChallengeResult;
+          const raw = await response.json();
+          const data = this.validateChallengeResponse(raw, payload.round_number);
           this.logger.log(
             `AI Service challenge support succeeded for session ${payload.session_id} (round ${data.round_number})`,
           );

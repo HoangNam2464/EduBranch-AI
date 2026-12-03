@@ -10,10 +10,14 @@ Called exclusively by the NestJS Backend Gateway — never exposed directly.
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from app.challenge_support.assistant.service import (
+    ChallengeInfrastructureError,
+    ChallengeOutputRejectedError,
+    generate_challenge_question,
+)
 from app.challenge_support.schemas.requests import ChallengeRequest, ChallengeResponse
-from app.challenge_support.assistant.service import generate_challenge_question
-from app.core.security import verify_internal_api_key
 from app.core.logging import logger
+from app.core.security import verify_internal_api_key
 
 router = APIRouter(dependencies=[Depends(verify_internal_api_key)])
 
@@ -43,16 +47,36 @@ async def generate_challenge(req: ChallengeRequest) -> ChallengeResponse:
     )
 
     try:
-        result = await generate_challenge_question(req)
-        return result
-    except ValueError as e:
+        return await generate_challenge_question(req)
+    except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
+            detail=str(exc),
         )
-    except Exception as e:
-        logger.error("challenge_support_error", error=str(e))
+    except ChallengeOutputRejectedError as exc:
+        logger.warning("challenge_support_policy_rejected", session_id=str(req.session_id), reason=str(exc))
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to generate challenge question",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "CHALLENGE_OUTPUT_REJECTED",
+                "message": "Challenge output did not satisfy pedagogical policy",
+            },
+        )
+    except ChallengeInfrastructureError as exc:
+        logger.error("challenge_support_infrastructure_error", session_id=str(req.session_id), error=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "CHALLENGE_SERVICE_UNAVAILABLE",
+                "message": "AI challenge support service is temporarily unavailable",
+            },
+        )
+    except Exception as exc:
+        logger.error("challenge_support_unexpected_error", session_id=str(req.session_id), error=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "CHALLENGE_SERVICE_UNAVAILABLE",
+                "message": "AI challenge support service is temporarily unavailable",
+            },
         )

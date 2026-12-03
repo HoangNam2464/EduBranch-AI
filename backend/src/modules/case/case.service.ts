@@ -14,6 +14,8 @@ import { AuditService } from "../../common/audit/audit.service";
 import { AiClientService } from "../../common/ai-client/ai-client.service";
 import { randomUUID } from "crypto";
 import { UpdateCaseNodeDto } from "./dto/update-case-node.dto";
+import { CreateCaseDto } from "./dto/create-case.dto";
+import { UpdateCaseDto } from "./dto/update-case.dto";
 import { findTreeViolation, findGeneratedTreeViolation, findPublishedTreeViolation } from "./case-tree.validator";
 
 @Injectable()
@@ -25,6 +27,99 @@ export class CaseService {
     private readonly aiClient: AiClientService,
     @Optional() private readonly audit?: AuditService,
   ) {}
+
+  /**
+   * D-07 -> A: Lecturer creates a manual REVIEW_STUDY draft without seed/fixture data.
+   * Starts in DRAFT with root_node_id = NULL and zero decision tree rows.
+   * Logs structured application event (V7 audit_events CHECK does not permit synthetic CASE_GENERATED).
+   */
+  async createCase(lecturerId: string, dto: CreateCaseDto) {
+    if (dto.learningMode !== "REVIEW_STUDY") {
+      throw new BadRequestException("Manual case creation only supports REVIEW_STUDY in MVP");
+    }
+
+    const trimmedTitle = typeof dto.title === "string" ? dto.title.trim() : "";
+    if (trimmedTitle.length < 1 || trimmedTitle.length > 500) {
+      throw new BadRequestException("Case title must be between 1 and 500 characters");
+    }
+    if (dto.description !== undefined) {
+      if (typeof dto.description !== "string") {
+        throw new BadRequestException("Description must be a string");
+      }
+      if (dto.description.length > 5000) {
+        throw new BadRequestException("Description cannot exceed 5000 characters");
+      }
+    }
+    if (dto.contextText !== undefined) {
+      if (typeof dto.contextText !== "string") {
+        throw new BadRequestException("Context text must be a string");
+      }
+      if (dto.contextText.length > 20000) {
+        throw new BadRequestException("Context text cannot exceed 20000 characters");
+      }
+    }
+    if (dto.problemText !== undefined) {
+      if (typeof dto.problemText !== "string") {
+        throw new BadRequestException("Problem text must be a string");
+      }
+      if (dto.problemText.length > 20000) {
+        throw new BadRequestException("Problem text cannot exceed 20000 characters");
+      }
+    }
+
+    const courseRes = await this.db.query(
+      "SELECT id, is_active FROM courses WHERE id = $1 AND lecturer_id = $2",
+      [dto.courseId, lecturerId],
+    );
+    if (courseRes.rows.length === 0) {
+      throw new NotFoundException(`Course ${dto.courseId} not found or access denied`);
+    }
+    if (courseRes.rows[0].is_active === false) {
+      throw new ConflictException("Course is archived");
+    }
+
+    const caseId = randomUUID();
+    const client = await this.db.getClient();
+    try {
+      await client.query("BEGIN");
+
+      const lockRes = await client.query(
+        "SELECT is_active FROM courses WHERE id = $1 FOR SHARE",
+        [dto.courseId],
+      );
+      if (lockRes.rows[0]?.is_active !== true) {
+        throw new ConflictException("Course is archived");
+      }
+
+      await client.query(
+        `INSERT INTO cases (
+           id, title, description, course_id, created_by, status, learning_mode, root_node_id, context_text, problem_text
+         ) VALUES ($1, $2, $3, $4, $5, 'DRAFT', 'REVIEW_STUDY', NULL, $6, $7)`,
+        [
+          caseId,
+          trimmedTitle,
+          dto.description ?? null,
+          dto.courseId,
+          lecturerId,
+          dto.contextText ?? null,
+          dto.problemText ?? null,
+        ],
+      );
+
+      await client.query("COMMIT");
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw e;
+    } finally {
+      client.release();
+    }
+
+    this.logger.log(
+      `Manual REVIEW_STUDY draft created: caseId=${caseId} courseId=${dto.courseId} lecturerId=${lecturerId}`,
+    );
+
+    return this.getCaseById(caseId, "LECTURER", lecturerId);
+  }
 
   async generateCase(
     courseId: string,
@@ -428,11 +523,11 @@ export class CaseService {
   async updateCase(
     caseId: string,
     lecturerId: string,
-    dto: { title?: string; description?: string; nodes?: any[] },
+    dto: UpdateCaseDto,
   ) {
     // P0-DATA-03: Ownership check
     const caseRes = await this.db.query(
-      `SELECT c.status, co.lecturer_id
+      `SELECT c.status, c.learning_mode, co.lecturer_id, co.is_active
        FROM cases c
        JOIN courses co ON c.course_id = co.id
        WHERE c.id = $1`,
@@ -445,6 +540,33 @@ export class CaseService {
       throw new ForbiddenException("You can only edit cases in your own courses");
     }
 
+    const learningMode = caseRow.learning_mode || "BRANCHING_STUDY";
+    if (learningMode === "REVIEW_STUDY") {
+      if (caseRow.is_active === false) {
+        throw new ConflictException("Course is archived");
+      }
+      if (dto.nodes !== undefined) {
+        throw new BadRequestException("Review Study cases do not support decision tree nodes");
+      }
+      if (dto.title !== undefined) {
+        const trimmedTitle = typeof dto.title === "string" ? dto.title.trim() : "";
+        if (trimmedTitle.length < 1 || trimmedTitle.length > 500) {
+          throw new BadRequestException("Case title must be between 1 and 500 characters");
+        }
+      }
+      if (dto.description !== undefined && dto.description !== null && dto.description.length > 5000) {
+        throw new BadRequestException("Description cannot exceed 5000 characters");
+      }
+      if (dto.contextText !== undefined && dto.contextText !== null && dto.contextText.length > 20000) {
+        throw new BadRequestException("Context text cannot exceed 20000 characters");
+      }
+      if (dto.problemText !== undefined && dto.problemText !== null && dto.problemText.length > 20000) {
+        throw new BadRequestException("Problem text cannot exceed 20000 characters");
+      }
+    } else if (dto.contextText !== undefined || dto.problemText !== undefined) {
+      throw new BadRequestException("Branching Study cases do not support contextText or problemText");
+    }
+
     const status = caseRow.status;
     if (status === "APPROVED" || status === "PUBLISHED") {
       throw new ForbiddenException("Cannot edit an APPROVED or PUBLISHED case directly. Revert to DRAFT first.");
@@ -454,23 +576,62 @@ export class CaseService {
     try {
       await client.query("BEGIN");
 
-      if (dto.title !== undefined || dto.description !== undefined) {
+      if (learningMode === "REVIEW_STUDY") {
+        const lockedRes = await client.query(
+          `SELECT c.status, c.learning_mode, co.is_active
+           FROM cases c
+           JOIN courses co ON c.course_id = co.id
+           WHERE c.id = $1
+           FOR UPDATE OF c`,
+          [caseId],
+        );
+        if (lockedRes.rows.length === 0) {
+          throw new NotFoundException(`Case ${caseId} not found`);
+        }
+        const lockedRow = lockedRes.rows[0];
+        if (lockedRow.is_active === false) {
+          throw new ConflictException("Course is archived");
+        }
+        if (lockedRow.status === "APPROVED" || lockedRow.status === "PUBLISHED") {
+          throw new ForbiddenException("Cannot edit an APPROVED or PUBLISHED case directly. Revert to DRAFT first.");
+        }
+        if ((lockedRow.learning_mode || "BRANCHING_STUDY") !== "REVIEW_STUDY") {
+          throw new BadRequestException("Case learning mode mismatch");
+        }
+      }
+
+      const hasScalarUpdates =
+        dto.title !== undefined ||
+        dto.description !== undefined ||
+        (learningMode === "REVIEW_STUDY" && (dto.contextText !== undefined || dto.problemText !== undefined));
+
+      if (hasScalarUpdates) {
         const updates: string[] = [];
         const params: any[] = [];
         let i = 1;
         if (dto.title !== undefined) {
           updates.push(`title = $${i++}`);
-          params.push(dto.title);
+          params.push(learningMode === "REVIEW_STUDY" ? dto.title.trim() : dto.title);
         }
         if (dto.description !== undefined) {
           updates.push(`description = $${i++}`);
           params.push(dto.description);
         }
+        if (learningMode === "REVIEW_STUDY") {
+          if (dto.contextText !== undefined) {
+            updates.push(`context_text = $${i++}`);
+            params.push(dto.contextText);
+          }
+          if (dto.problemText !== undefined) {
+            updates.push(`problem_text = $${i++}`);
+            params.push(dto.problemText);
+          }
+        }
         params.push(caseId);
         await client.query(`UPDATE cases SET ${updates.join(", ")}, updated_at = NOW() WHERE id = $${i}`, params);
       }
 
-      if (dto.nodes && Array.isArray(dto.nodes)) {
+      if (learningMode !== "REVIEW_STUDY" && dto.nodes && Array.isArray(dto.nodes)) {
         for (const node of dto.nodes) {
           if (node.id && node.situation) {
             await client.query(
@@ -495,7 +656,7 @@ export class CaseService {
       await client.query("COMMIT");
       return this.getCaseById(caseId, "LECTURER", lecturerId);
     } catch (e) {
-      await client.query("ROLLBACK");
+      await client.query("ROLLBACK").catch(() => undefined);
       throw e;
     } finally {
       client.release();
@@ -688,10 +849,19 @@ export class CaseService {
       if (locked.rows[0].status !== currentStatus) {
         throw new ConflictException("The case status changed meanwhile; reload the case and try again");
       }
+      const snapshot = locked.rows[0];
+      const lockedMode = snapshot.learning_mode || caseRow.learning_mode || "BRANCHING_STUDY";
+      if (lockedMode === "REVIEW_STUDY" && (newStatus === "REVIEWED" || newStatus === "APPROVED" || newStatus === "PUBLISHED")) {
+        if (!snapshot.context_text?.trim()) {
+          throw new BadRequestException("Cannot advance Review Study case: Context text must be provided");
+        }
+        if (!snapshot.problem_text?.trim()) {
+          throw new BadRequestException("Cannot advance Review Study case: Problem text must be provided");
+        }
+      }
       // Re-read the graph only after taking the same case lock as updateCaseNode/startAttempt.
       if (newStatus === "PUBLISHED") {
-        const snapshot = locked.rows[0];
-        if ((snapshot.learning_mode || "BRANCHING_STUDY") === "REVIEW_STUDY") {
+        if (lockedMode === "REVIEW_STUDY") {
           if (!snapshot.context_text?.trim()) throw new BadRequestException("Cannot publish Review Study case: Context text must be provided");
           if (!snapshot.problem_text?.trim()) throw new BadRequestException("Cannot publish Review Study case: Problem text must be provided");
         } else {
@@ -711,12 +881,22 @@ export class CaseService {
         }
       }
       if (currentStatus === "PUBLISHED" && newStatus === "DRAFT") {
-        const attempts = await client.query(
-          "SELECT COUNT(*)::int AS count FROM branching_attempts WHERE case_id = $1",
-          [caseId],
-        );
-        if ((attempts.rows[0]?.count ?? 0) > 0) {
-          throw new ConflictException("A published case that students have attempted cannot return to DRAFT");
+        if (lockedMode === "REVIEW_STUDY") {
+          const submissions = await client.query(
+            "SELECT COUNT(*)::int AS count FROM review_study_submissions WHERE case_id = $1",
+            [caseId],
+          );
+          if ((submissions.rows[0]?.count ?? 0) > 0) {
+            throw new ConflictException("A published case that students have submitted cannot return to DRAFT");
+          }
+        } else {
+          const attempts = await client.query(
+            "SELECT COUNT(*)::int AS count FROM branching_attempts WHERE case_id = $1",
+            [caseId],
+          );
+          if ((attempts.rows[0]?.count ?? 0) > 0) {
+            throw new ConflictException("A published case that students have attempted cannot return to DRAFT");
+          }
         }
       }
       await client.query("UPDATE cases SET status = $1, updated_at = NOW() WHERE id = $2", [newStatus, caseId]);

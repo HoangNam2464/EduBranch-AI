@@ -12,11 +12,20 @@ export interface ShellHeaderExtras {
   crumbs?: ShellCrumb[];
 }
 
+/** Optional runtime navigation context published by student screens for sidebar resolution (RCV-04). */
+export interface ShellNavContext {
+  reviewSubmissionId?: string | null;
+  attemptId?: string | null;
+  challengeLearningMode?: "BRANCHING_STUDY" | "REVIEW_STUDY" | null;
+}
+
 interface ShellTitleState {
   override: string | null;
   setOverride: (title: string | null) => void;
   extras: ShellHeaderExtras | null;
   setExtras: (extras: ShellHeaderExtras | null) => void;
+  navContext: ShellNavContext;
+  setNavContext: (navContext: ShellNavContext) => void;
 }
 
 const ShellTitleContext = createContext<ShellTitleState | null>(null);
@@ -24,8 +33,11 @@ const ShellTitleContext = createContext<ShellTitleState | null>(null);
 export function ShellTitleProvider({ children }: { children: ReactNode }) {
   const [override, setOverride] = useState<string | null>(null);
   const [extras, setExtras] = useState<ShellHeaderExtras | null>(null);
+  const [navContext, setNavContext] = useState<ShellNavContext>({});
   return (
-    <ShellTitleContext.Provider value={{ override, setOverride, extras, setExtras }}>{children}</ShellTitleContext.Provider>
+    <ShellTitleContext.Provider value={{ override, setOverride, extras, setExtras, navContext, setNavContext }}>
+      {children}
+    </ShellTitleContext.Provider>
   );
 }
 
@@ -35,6 +47,10 @@ export function useShellTitleOverride(): string | null {
 
 export function useShellHeaderExtras(): ShellHeaderExtras | null {
   return useContext(ShellTitleContext)?.extras ?? null;
+}
+
+export function useShellNavContextValue(): ShellNavContext {
+  return useContext(ShellTitleContext)?.navContext ?? {};
 }
 
 /**
@@ -62,4 +78,18 @@ export function useShellHeader(extras: ShellHeaderExtras | null | undefined) {
     ctx.setExtras(key ? (JSON.parse(key) as ShellHeaderExtras) : null);
     return () => ctx.setExtras(null);
   }, [ctx?.setExtras, key]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/**
+ * Lets a student screen share runtime route context (submissionId, attemptId, challengeLearningMode)
+ * with the sidebar resolver so dynamic links unlock immediately without changing URL shapes.
+ */
+export function useShellNavContext(navContext: ShellNavContext | null | undefined) {
+  const ctx = useContext(ShellTitleContext);
+  const key = navContext ? JSON.stringify(navContext) : "";
+  useEffect(() => {
+    if (!ctx) return;
+    ctx.setNavContext(key ? (JSON.parse(key) as ShellNavContext) : {});
+    return () => ctx.setNavContext({});
+  }, [ctx?.setNavContext, key]); // eslint-disable-line react-hooks/exhaustive-deps
 }

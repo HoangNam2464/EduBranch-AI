@@ -76,6 +76,33 @@ describe("resolveShellNav — Student", () => {
     assert.deepEqual(activeIds(feedback), ["feedback"]);
     assert.equal(feedback.items[1].to, "/student/cases/mk210/review-study/sub-9/feedback");
     assert.equal(feedback.items[0].to, "/student/cases/mk210/review-study");
+
+    // 06.2: once submission exists in ShellNavContext, sidebar Feedback item unlocks immediately.
+    const submitted = resolveShellNav("STUDENT", at("/student/cases/mk210/review-study"), {
+      reviewSubmissionId: "sub-9",
+    });
+    assert.deepEqual(ids(submitted), ["work", "feedback"]);
+    assert.deepEqual(activeIds(submitted), ["work"]);
+    assert.equal(submitted.items[1].to, "/student/cases/mk210/review-study/sub-9/feedback");
+
+    // Dedicated Challenge page in REVIEW_STUDY mode uses Review Study sidebar group.
+    const reviewChallenge = resolveShellNav("STUDENT", at("/student/cases/mk210/challenge/ses-1"), {
+      challengeLearningMode: "REVIEW_STUDY",
+      reviewSubmissionId: "sub-9",
+    });
+    assert.deepEqual(ids(reviewChallenge), ["work", "feedback"]);
+    assert.deepEqual(activeIds(reviewChallenge), ["work"]);
+    assert.equal(reviewChallenge.items[0].to, "/student/cases/mk210/review-study");
+    assert.equal(reviewChallenge.items[1].to, "/student/cases/mk210/review-study/sub-9/feedback");
+
+    // Dedicated Challenge page in BRANCHING_STUDY mode uses Branching group and links Journey Review when attemptId is known.
+    const branchingChallenge = resolveShellNav("STUDENT", at("/student/cases/cs301/challenge/ses-2"), {
+      challengeLearningMode: "BRANCHING_STUDY",
+      attemptId: "att-7",
+    });
+    assert.deepEqual(ids(branchingChallenge), ["case", "history", "journey"]);
+    assert.deepEqual(activeIds(branchingChallenge), ["journey"]);
+    assert.equal(branchingChallenge.items[2].to, "/student/cases/cs301/attempt/att-7/review");
   });
 });
 

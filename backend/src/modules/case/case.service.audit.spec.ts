@@ -68,4 +68,23 @@ describe("CaseService — activity log (BE-032)", () => {
       status: "REVIEWED",
     });
   });
+
+  it("does not emit CASE_GENERATED audit event on manual REVIEW_STUDY creation (V7 CHECK safe)", async () => {
+    const client = {
+      query: jest.fn(async (sql: string) => (sql.includes("FOR SHARE") ? { rows: [{ is_active: true }] } : { rows: [] })),
+      release: jest.fn(),
+    };
+    const db = {
+      query: jest.fn(async (sql: string) => {
+        if (sql.includes("FROM courses")) return { rows: [{ id: "c-1", is_active: true }] };
+        if (sql.includes("FROM cases c")) return { rows: [{ id: "k-manual", status: "DRAFT", learning_mode: "REVIEW_STUDY", lecturer_id: owner }] };
+        return { rows: [] };
+      }),
+      getClient: jest.fn(async () => client),
+    };
+    const service = new CaseService(db as any, {} as any, audit as any);
+
+    await service.createCase(owner, { courseId: "c-1", learningMode: "REVIEW_STUDY", title: "Manual Case" });
+    expect(audit.record).not.toHaveBeenCalled();
+  });
 });

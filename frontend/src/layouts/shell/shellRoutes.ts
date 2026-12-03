@@ -13,6 +13,7 @@
 
 import { matchPath } from "react-router-dom";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
+import type { ShellNavContext } from "@/layouts/shell/ShellTitleContext";
 import type { Role } from "@/types";
 
 /** Lucide icon names used by the sidebar (mapped to components in Sidebar.tsx). */
@@ -103,19 +104,27 @@ function adminNav({ pathname }: ShellLocation): ShellNav {
   };
 }
 
-function studentNav({ pathname, search }: ShellLocation): ShellNav {
+function studentNav({ pathname, search }: ShellLocation, navContext: ShellNavContext = {}): ShellNav {
   const S = PATHS.STUDENT;
 
-  // Review Study case context (06.x)
+  // Review Study case context (06.x or Dedicated Challenge in REVIEW_STUDY mode)
+  const challenge = match(S.CHALLENGE, pathname);
   const reviewFeedback = match(S.REVIEW_FEEDBACK, pathname);
   const reviewStudy = match(S.REVIEW_STUDY, pathname);
-  if (reviewFeedback || reviewStudy) {
-    const caseId = (reviewFeedback ?? reviewStudy)!.params.caseId!;
-    const submissionId = reviewFeedback?.params.submissionId;
+  const isReviewChallenge = Boolean(challenge && navContext.challengeLearningMode === "REVIEW_STUDY");
+  if (reviewFeedback || reviewStudy || isReviewChallenge) {
+    const caseId = (reviewFeedback ?? reviewStudy ?? challenge)!.params.caseId!;
+    const submissionId = reviewFeedback?.params.submissionId ?? navContext.reviewSubmissionId ?? undefined;
     return {
       workspaceKey: "shell.workspace.student",
       items: [
-        { id: "work", labelKey: "nav.studentReview.work", icon: "pen-line", to: buildPath(S.REVIEW_STUDY, { caseId }), active: Boolean(reviewStudy) },
+        {
+          id: "work",
+          labelKey: "nav.studentReview.work",
+          icon: "pen-line",
+          to: buildPath(S.REVIEW_STUDY, { caseId }),
+          active: Boolean(reviewStudy || isReviewChallenge),
+        },
         {
           id: "feedback",
           labelKey: "nav.studentReview.feedback",
@@ -133,11 +142,10 @@ function studentNav({ pathname, search }: ShellLocation): ShellNav {
   const history = match(S.CASE_HISTORY, pathname);
   const review = match(S.BRANCHING_REVIEW, pathname);
   const reflect = match(S.REFLECTION, pathname);
-  const challenge = match(S.CHALLENGE, pathname);
   const caseMatch = play ?? history ?? review ?? reflect ?? challenge;
   if (caseMatch) {
     const caseId = caseMatch.params.caseId!;
-    const attemptId = (review ?? reflect)?.params.attemptId;
+    const attemptId = (review ?? reflect)?.params.attemptId ?? navContext.attemptId ?? undefined;
     return {
       workspaceKey: "shell.workspace.student",
       items: [
@@ -169,10 +177,10 @@ function studentNav({ pathname, search }: ShellLocation): ShellNav {
 }
 
 /** Sidebar menu for a role at the given location. */
-export function resolveShellNav(role: Role, location: ShellLocation): ShellNav {
+export function resolveShellNav(role: Role, location: ShellLocation, navContext: ShellNavContext = {}): ShellNav {
   if (role === "LECTURER") return lecturerNav(location);
   if (role === "ADMIN") return adminNav(location);
-  return studentNav(location);
+  return studentNav(location, navContext);
 }
 
 /** [pattern, title key] — first match wins; patterns are matched exactly. */

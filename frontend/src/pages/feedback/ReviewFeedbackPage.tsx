@@ -14,13 +14,13 @@
  * 7. Strictly no scoring, grades, points, or AI evaluation.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { ArrowLeft, FileSearch, ShieldAlert } from "lucide-react";
 import { EmptyState, ErrorState, StudentReviewFeedbackView } from "@/components/feedback";
-import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
+import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
 import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
@@ -44,6 +44,40 @@ type PageState =
       feedbackErrorCode?: number | string;
     };
 
+export type FeedbackBindingOutcome = "ready" | "notFound" | "unauthorized";
+
+/**
+ * R04-ALLOWLIST (06.3 direct-link guard):
+ * Verifies that the loaded case and submission match the active URL caseId,
+ * optional submissionId, REVIEW_STUDY mode, and authenticated student owner
+ * before fetching feedback or rendering/mounting any reflection form.
+ */
+export function evaluateFeedbackBinding(params: {
+  routeCaseId: string;
+  routeSubmissionId?: string;
+  currentUserId?: string;
+  caseData?: Pick<Case, "id" | "learningMode"> | null;
+  submission?: Pick<ReviewStudySubmission, "id" | "caseId" | "studentId"> | null;
+}): FeedbackBindingOutcome {
+  const { routeCaseId, routeSubmissionId, currentUserId, caseData, submission } = params;
+  if (!routeCaseId || !caseData || caseData.id !== routeCaseId || caseData.learningMode !== "REVIEW_STUDY") {
+    return "notFound";
+  }
+  if (!submission) {
+    return "notFound";
+  }
+  if (!currentUserId || !submission.studentId || submission.studentId !== currentUserId) {
+    return "unauthorized";
+  }
+  if (!submission.caseId || submission.caseId !== routeCaseId || submission.caseId !== caseData.id) {
+    return "notFound";
+  }
+  if (routeSubmissionId && submission.id !== routeSubmissionId) {
+    return "notFound";
+  }
+  return "ready";
+}
+
 export function ReviewFeedbackPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -52,42 +86,72 @@ export function ReviewFeedbackPage() {
 
   const [state, setState] = useState<PageState>({ status: "loading" });
   const [reloadTrigger, setReloadTrigger] = useState(0);
+  const requestSeqRef = useRef(0);
+  const activeBindingKey = `${caseId}::${submissionId ?? ""}::${currentUserId ?? ""}`;
+  const activeBindingKeyRef = useRef(activeBindingKey);
+  activeBindingKeyRef.current = activeBindingKey;
 
   useEffect(() => {
     let alive = true;
+    const requestSeq = ++requestSeqRef.current;
+    const bindingKey = activeBindingKey;
+
+    // Invalidate any stale ready state immediately on route/user change before async fetches.
+    setState({ status: "loading" });
 
     async function run() {
-      try {
-        // 1. Load Case
-        const caseData = await caseService.getCaseById(caseId);
+      const isStale = () =>
+        !alive || requestSeqRef.current !== requestSeq || activeBindingKeyRef.current !== bindingKey;
 
-        // 2. Load Course
+      if (!caseId) {
+        if (!isStale()) setState({ status: "notFound" });
+        return;
+      }
+
+      try {
+        // 1. Load Case (enforces INV-01 PUBLISHED gate on the URL case)
+        const caseData = await caseService.getCaseById(caseId);
+        if (isStale()) return;
+        if (caseData.id !== caseId || caseData.learningMode !== "REVIEW_STUDY") {
+          setState({ status: "notFound" });
+          return;
+        }
+
+        // 2. Load Course metadata (non-fatal if hidden for direct-link student per RCV-03)
         let course: Course | undefined;
         try {
           course = await courseService.getCourseById(caseData.courseId);
         } catch {
           // Non-fatal if course metadata fetch fails
         }
+        if (isStale()) return;
 
-        // 3. Load Submission
+        // 3. Load Submission (E3 by submissionId or E2 fallback when submissionId omitted)
         const submission = submissionId
           ? await reviewStudyService.getSubmissionById(submissionId)
           : await reviewStudyService.getMySubmission(caseId);
 
-        if (!alive) return;
+        if (isStale()) return;
 
         if (!submission) {
           setState({ status: "notFound" });
           return;
         }
 
-        // 4. Ownership / Authorization Check (AC: Student cannot view unauthorized feedback)
-        if (currentUserId && submission.studentId && submission.studentId !== currentUserId) {
-          setState({ status: "unauthorized" });
+        // 4. Bind caseId, submissionId, mode, and owner BEFORE calling E5 or rendering ready state
+        const binding = evaluateFeedbackBinding({
+          routeCaseId: caseId,
+          routeSubmissionId: submissionId,
+          currentUserId,
+          caseData,
+          submission,
+        });
+        if (binding !== "ready") {
+          setState({ status: binding });
           return;
         }
 
-        // 5. Load Feedback (do not swallow feedback errors; pass errors to the view)
+        // 5. Load Feedback (only after binding passes; errors still surface to view)
         let feedback: LecturerFeedback | null = null;
         let feedbackError = false;
         let feedbackErrorCode: number | string | undefined;
@@ -99,7 +163,7 @@ export function ReviewFeedbackPage() {
           feedbackErrorCode = isAxiosError(fbErr) ? fbErr.response?.status : undefined;
         }
 
-        if (!alive) return;
+        if (isStale()) return;
 
         setState({
           status: "ready",
@@ -111,7 +175,7 @@ export function ReviewFeedbackPage() {
           feedbackErrorCode,
         });
       } catch (err: unknown) {
-        if (!alive) return;
+        if (isStale()) return;
         if (isAxiosError(err)) {
           if (err.response?.status === 403) {
             setState({ status: "unauthorized" });
@@ -132,20 +196,25 @@ export function ReviewFeedbackPage() {
     return () => {
       alive = false;
     };
-  }, [caseId, submissionId, currentUserId, reloadTrigger]);
+  }, [caseId, submissionId, currentUserId, reloadTrigger, activeBindingKey]);
 
   const handleRetryFeedback = async () => {
     if (state.status !== "ready") return;
     const subId = state.submission.id;
+    const subCaseId = state.submission.caseId;
+    const bindingKey = activeBindingKey;
+    const requestSeq = requestSeqRef.current;
+
     setState((prev) =>
-      prev.status === "ready"
+      prev.status === "ready" && prev.submission.id === subId
         ? { ...prev, feedbackLoading: true, feedbackError: false }
         : prev,
     );
     try {
       const feedback = await reviewStudyService.getFeedback(subId);
+      if (requestSeqRef.current !== requestSeq || activeBindingKeyRef.current !== bindingKey) return;
       setState((prev) =>
-        prev.status === "ready"
+        prev.status === "ready" && prev.submission.id === subId && prev.submission.caseId === subCaseId
           ? {
               ...prev,
               feedback,
@@ -156,9 +225,10 @@ export function ReviewFeedbackPage() {
           : prev,
       );
     } catch (fbErr: unknown) {
+      if (requestSeqRef.current !== requestSeq || activeBindingKeyRef.current !== bindingKey) return;
       const code = isAxiosError(fbErr) ? fbErr.response?.status : undefined;
       setState((prev) =>
-        prev.status === "ready"
+        prev.status === "ready" && prev.submission.id === subId && prev.submission.caseId === subCaseId
           ? {
               ...prev,
               feedbackLoading: false,
@@ -176,6 +246,7 @@ export function ReviewFeedbackPage() {
   };
 
   useShellTitle(state.status === "ready" ? state.caseData.title : null);
+  useShellNavContext({ reviewSubmissionId: state.status === "ready" ? state.submission.id : null });
 
   // Loading State
   if (state.status === "loading") {
@@ -256,7 +327,14 @@ export function ReviewFeedbackPage() {
         feedbackErrorCode={state.feedbackErrorCode}
         onRetryFeedback={handleRetryFeedback}
         onReflectionSubmitted={(updated) => {
-          setState((prev) => (prev.status === "ready" ? { ...prev, submission: updated } : prev));
+          setState((prev) =>
+            prev.status === "ready" &&
+            prev.submission.id === updated.id &&
+            prev.submission.caseId === caseId &&
+            updated.caseId === caseId
+              ? { ...prev, submission: updated }
+              : prev,
+          );
         }}
         onBack={() => navigate(buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId }))}
       />

@@ -2,8 +2,28 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import apiClient from "./apiClient";
 import { challengeSupportService } from "./challengeSupportService";
+import i18n from "../lib/i18n";
 
 describe("challengeSupportService", () => {
+  it("uses the active VI/EN switch at the time of each generation request", async () => {
+    const originalPost = apiClient.post;
+    const originalLocale = i18n.resolvedLanguage ?? i18n.language ?? "vi";
+    const requests: unknown[] = [];
+    try {
+      apiClient.post = (async (_url, _body, config) => {
+        requests.push(config?.headers?.["X-Challenge-Locale"]);
+        return { data: { status: "SUCCESS", data: { id: "s1", messages: [] } } };
+      }) as typeof apiClient.post;
+      await i18n.changeLanguage("vi");
+      await challengeSupportService.createOrGetSession("r1");
+      await i18n.changeLanguage("en");
+      await challengeSupportService.sendReply("s1", "42");
+      assert.deepEqual(requests, ["vi", "en"]);
+    } finally {
+      apiClient.post = originalPost;
+      await i18n.changeLanguage(originalLocale);
+    }
+  });
   it("createOrGetSession calls POST /challenge-support/sessions with reasoningId", async () => {
     const originalPost = apiClient.post;
     try {
@@ -114,6 +134,51 @@ describe("challengeSupportService", () => {
 
       const session = await challengeSupportService.completeSession("session-1");
       assert.equal(session.isCompleted, true);
+    } finally {
+      apiClient.post = originalPost;
+    }
+  });
+
+  it("createOrGetSession supports reviewSubmissionId + caseId and rejects invalid XOR locally", async () => {
+    const originalPost = apiClient.post;
+    try {
+      apiClient.post = (async (_url: string, data: any) => {
+        assert.deepEqual(data, { reviewSubmissionId: "sub-1", caseId: "case-1" });
+        return {
+          data: {
+            status: "SUCCESS",
+            data: {
+              id: "session-r1",
+              reasoningId: null,
+              reviewSubmissionId: "sub-1",
+              caseId: "case-1",
+              learningMode: "REVIEW_STUDY",
+              attemptId: null,
+              currentRound: 1,
+              isCompleted: false,
+              contextSummary: {
+                promptText: "Problem",
+                decisionOrSolutionText: "Solution",
+                reasoningText: "Reasoning",
+                analysisText: null,
+              },
+              messages: [],
+            },
+          },
+        };
+      }) as any;
+
+      const session = await challengeSupportService.createOrGetSession({
+        reviewSubmissionId: "sub-1",
+        caseId: "case-1",
+      });
+      assert.equal(session.learningMode, "REVIEW_STUDY");
+      assert.equal(session.caseId, "case-1");
+
+      await assert.rejects(() => challengeSupportService.createOrGetSession({} as any));
+      await assert.rejects(() =>
+        challengeSupportService.createOrGetSession({ reasoningId: "r-1", reviewSubmissionId: "s-1" } as any),
+      );
     } finally {
       apiClient.post = originalPost;
     }

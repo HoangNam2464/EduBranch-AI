@@ -5,6 +5,11 @@ import {
   isMaterialReady,
   resolveGenerationErrorKey,
 } from "./aiStudioValidation";
+import {
+  canCreateManualReviewCase,
+  MANUAL_TITLE_MAX,
+  resolveManualCreateErrorKey,
+} from "./AiStudioPage";
 
 describe("aiStudioValidation (DEC-01 A source grounding)", () => {
   it("marks only COMPLETED materials with chunkCount > 0 as ready", () => {
@@ -116,5 +121,29 @@ describe("aiStudioValidation (DEC-01 A source grounding)", () => {
     assert.equal(resolveGenerationErrorKey(403), "g3.generation.failedDescription");
     assert.equal(resolveGenerationErrorKey(404), "g3.generation.failedDescription");
     assert.equal(resolveGenerationErrorKey(0), "g3.generation.failedDescription");
+  });
+});
+
+describe("AiStudioPage Manual REVIEW_STUDY mode (D-07 A, RCV-04)", () => {
+  it("requires selected course and trimmed non-empty title <= 500 chars", () => {
+    assert.equal(canCreateManualReviewCase({ hasCourse: false, title: "Valid" }), false);
+    assert.equal(canCreateManualReviewCase({ hasCourse: true, title: "   " }), false);
+    assert.equal(canCreateManualReviewCase({ hasCourse: true, title: "a".repeat(MANUAL_TITLE_MAX + 1) }), false);
+    assert.equal(canCreateManualReviewCase({ hasCourse: true, title: "Valid Title", creating: true }), false);
+    assert.equal(canCreateManualReviewCase({ hasCourse: true, title: "  Phân tích thanh khoản  " }), true);
+  });
+
+  it("maps manual createCase HTTP errors to strictly localized caseReview.errors.* keys", () => {
+    const mkAxiosErr = (status?: number) => ({
+      isAxiosError: true,
+      response: status !== undefined ? { status } : undefined,
+    });
+    assert.equal(resolveManualCreateErrorKey(mkAxiosErr(400)), "caseReview.errors.invalid");
+    assert.equal(resolveManualCreateErrorKey(mkAxiosErr(403)), "caseReview.errors.forbidden");
+    assert.equal(resolveManualCreateErrorKey(mkAxiosErr(404)), "caseReview.errors.notFound");
+    assert.equal(resolveManualCreateErrorKey(mkAxiosErr(409)), "caseReview.errors.conflict");
+    assert.equal(resolveManualCreateErrorKey(mkAxiosErr(500)), "caseReview.errors.generic");
+    assert.equal(resolveManualCreateErrorKey(mkAxiosErr(undefined)), "caseReview.errors.network");
+    assert.equal(resolveManualCreateErrorKey(new Error("non-axios")), "caseReview.errors.generic");
   });
 });

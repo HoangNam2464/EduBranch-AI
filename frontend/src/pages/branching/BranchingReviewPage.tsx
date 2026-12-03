@@ -1,19 +1,16 @@
 /**
- * Branching Study · Phase 2 (REVIEW) — Figma 05.4 Journey Review, 05.5/05.6 AI Challenge Support dialog.
+ * Branching Study · Phase 2 (REVIEW) — Figma 05.4 Journey Review, Dedicated Challenge Page launch (OPD-005 -> A).
  *
  * Consequences of each chosen option are revealed only here, after the attempt is completed
  * (the backend sends `consequence` only when is_completed = TRUE). The student writes
  * retrospective reasoning per decision (10–2000 chars, PUT /branching-attempts/:id/reasoning).
  * No ReactFlow on this student screen (PO decision).
- *
- * Known gaps (reported, not faked): the backend has no "pivotal" flag on case_nodes (OPD-002),
- * so the screen cannot mark "Quyết định then chốt" nor require reasoning on pivotal decisions;
- * the gateway has no Challenge Support endpoint, so the dialog states that the AI is unavailable.
  */
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, CircleCheck, Flag, GitBranch, PenLine } from "lucide-react";
+import { isAxiosError } from "axios";
+import { ArrowRight, CircleAlert, CircleCheck, Flag, GitBranch, PenLine } from "lucide-react";
 import { AiOriginBadge, Button, Field, StatusPill, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState } from "@/components/feedback";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
@@ -23,6 +20,7 @@ import {
   REASONING_MIN_LENGTH,
   branchingAttemptService,
 } from "@/services/branchingAttemptService";
+import { challengeSupportService } from "@/services/challengeSupportService";
 import type { AttemptDetail, AttemptStep } from "@/types";
 import {
   AccordionSection,
@@ -35,7 +33,6 @@ import {
 } from "@/pages/branching/components/parts";
 import { errorCode, formatAttemptTime, loadAttempt, useLoad } from "@/pages/branching/components/useStudentCase";
 import { PlayerError } from "@/pages/branching/BranchingCasePlayerPage";
-import { ChallengeDialog } from "@/pages/challenge/ChallengeSupportPage";
 
 export function BranchingReviewPage() {
   const { t } = useTranslation();
@@ -86,10 +83,43 @@ function ReviewContent({
   const navigate = useNavigate();
   const steps = attempt.steps;
   const [open, setOpen] = useState<number | null>(steps.length > 0 ? 0 : null);
-  const [challengeStep, setChallengeStep] = useState<number | null>(null);
+  const [launchingStep, setLaunchingStep] = useState<number | null>(null);
+  const [challengeError, setChallengeError] = useState<{ stepIndex: number; message: string } | null>(null);
   const reasoned = steps.filter((s) => Boolean(s.reasoningText)).length;
   const goReflect = () => navigate(buildPath(PATHS.STUDENT.REFLECTION, { caseId, attemptId: attempt.id }));
   const outcomeIndex = steps.length;
+
+  async function handleOpenChallenge(index: number) {
+    const step = steps[index];
+    if (!step?.reasoningId || launchingStep !== null) return;
+    setLaunchingStep(index);
+    setChallengeError(null);
+    try {
+      const session = await challengeSupportService.createOrGetSession({
+        reasoningId: step.reasoningId,
+        caseId,
+      });
+      navigate(buildPath(PATHS.STUDENT.CHALLENGE, { caseId, sessionId: session.id }));
+    } catch (err: unknown) {
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+      const code = isAxiosError(err)
+        ? (err.response?.data as { code?: string } | undefined)?.code
+        : undefined;
+      const msgKey =
+        status === 409 || code === "MAX_ROUNDS_REACHED"
+          ? "g5.challenge.errors.maxRoundsReached"
+          : status === 502 || code === "AI_SERVICE_UNAVAILABLE"
+            ? "g5.challenge.errors.aiUnavailable"
+            : status === 403
+              ? "g5.challenge.errors.forbidden"
+              : status === 404
+                ? "g5.challenge.errors.notFound"
+                : "g5.challenge.errors.generic";
+      setChallengeError({ stepIndex: index, message: t(msgKey) });
+    } finally {
+      setLaunchingStep(null);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
@@ -170,7 +200,9 @@ function ReviewContent({
                   attemptId={attempt.id}
                   step={step}
                   onSaved={onSaved}
-                  onChallenge={() => setChallengeStep(index)}
+                  onChallenge={() => void handleOpenChallenge(index)}
+                  challengeLaunching={launchingStep === index}
+                  challengeError={challengeError?.stepIndex === index ? challengeError.message : null}
                 />
               </AccordionSection>
             );
@@ -194,18 +226,6 @@ function ReviewContent({
           )}
         </div>
       </Card>
-
-      {challengeStep !== null && steps[challengeStep] && (
-        <ChallengeDialog
-          open
-          onClose={() => setChallengeStep(null)}
-          stepNumber={challengeStep + 1}
-          decision={steps[challengeStep].selectedOptionText}
-          reasoningId={steps[challengeStep].reasoningId}
-          reasoning={steps[challengeStep].reasoningText ?? ""}
-          caseContext={steps[challengeStep].situation}
-        />
-      )}
     </div>
   );
 }
@@ -225,11 +245,15 @@ function StepBody({
   step,
   onSaved,
   onChallenge,
+  challengeLaunching = false,
+  challengeError = null,
 }: {
   attemptId: string;
   step: AttemptStep;
   onSaved: () => void;
   onChallenge: () => void;
+  challengeLaunching?: boolean;
+  challengeError?: string | null;
 }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(!step.reasoningText);
@@ -309,22 +333,30 @@ function StepBody({
             )}
           </div>
         </SubPanel>
-        <div className="flex flex-wrap items-center gap-3 rounded-[9px] bg-surface p-4 sm:flex-nowrap">
-          <AiOriginBadge type="assisted" className="shrink-0 whitespace-nowrap">{t("g5.common.aiAssisted")}</AiOriginBadge>
-          <span className="min-w-0 flex-1 text-[12px] leading-4 text-ink-secondary">{t("g5.review.challengeNote")}</span>
-          <button
-            type="button"
-            onClick={onChallenge}
-            disabled={!step.reasoningText}
-            title={step.reasoningText ? undefined : t("g5.review.challengeNeedsReasoning")}
-            className={cx(
-              "shrink-0 rounded-sm text-[12px] leading-4 font-medium",
-              step.reasoningText ? "cursor-pointer text-link" : "cursor-not-allowed text-ink-muted",
-              FOCUS_RING,
-            )}
-          >
-            {t("g5.review.openChallenge")}
-          </button>
+        <div className="flex flex-col gap-2 rounded-[9px] bg-surface p-4">
+          <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
+            <AiOriginBadge type="assisted" className="shrink-0 whitespace-nowrap">{t("g5.common.aiAssisted")}</AiOriginBadge>
+            <span className="min-w-0 flex-1 text-[12px] leading-4 text-ink-secondary">{t("g5.review.challengeNote")}</span>
+            <button
+              type="button"
+              onClick={onChallenge}
+              disabled={!step.reasoningText || challengeLaunching}
+              title={step.reasoningText ? undefined : t("g5.review.challengeNeedsReasoning")}
+              className={cx(
+                "shrink-0 rounded-sm text-[12px] leading-4 font-medium",
+                step.reasoningText && !challengeLaunching ? "cursor-pointer text-link" : "cursor-not-allowed text-ink-muted",
+                FOCUS_RING,
+              )}
+            >
+              {challengeLaunching ? t("g5.challenge.loading") : t("g5.review.openChallenge")}
+            </button>
+          </div>
+          {challengeError && (
+            <div role="alert" className="flex items-center gap-1.5 text-[12px] leading-4 text-error-text">
+              <CircleAlert aria-hidden="true" size={14} className="shrink-0" />
+              <span>{challengeError}</span>
+            </div>
+          )}
         </div>
       </div>
     </>

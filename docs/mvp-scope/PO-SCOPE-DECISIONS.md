@@ -1,6 +1,6 @@
 # Product Owner — Quyết định phạm vi MVP & Sổ theo dõi quyết định mở
 
-> - **Document Class**: `[PO SCOPE / DECISION]` — Living Decision Ledger (khởi tạo 2026-11-03, cập nhật theo các quyết định PO ngày **2026-11-12**, **2026-11-16**, **2026-11-22**, **2026-11-25**, **2026-11-26**, **2026-11-27**).
+> - **Document Class**: `[PO SCOPE / DECISION]` — Living Decision Ledger (khởi tạo 2026-11-03, cập nhật theo các quyết định PO ngày **2026-11-12**, **2026-11-16**, **2026-11-22**, **2026-11-25**, **2026-11-26**, **2026-11-27**, **2026-12-02**).
 > - **Quy tắc**: Mọi mục `OPEN PO DECISION` / `UNRESOLVED` không được tự ý chọn phương án thay mặt PO (`.agents/rules/02-agent-operating-policy.md §5`). Nội dung lịch sử bên dưới mỗi mục (đề xuất ngày 2026-11-03) được giữ nguyên để truy nguyên, **không phải hướng dẫn hiệu lực nếu đã có dòng `ĐÃ QUYẾT ĐỊNH`**.
 
 ## 0. Bảng tổng hợp trạng thái Quyết định PO (Tra cứu nhanh)
@@ -29,18 +29,19 @@
 | **D5 + OPD-003** | Case đã có ít nhất một attempt không được chuyển `PUBLISHED` → `DRAFT`; case chưa có attempt vẫn chỉnh sửa như hiện tại. Attempt đang làm dở được tiếp tục đến terminal; attempt đã hoàn thành và reflection vẫn xem lại được | 2026-11-27 | Triển khai `specs/013-attempt-publish-lock/` (PR `#95`, lịch sử `EBA-113` → gộp về `QA-011` `EBA-76`); chi tiết PSD-11 |
 | **OPD-007** | Chức năng versioning case sau khi xuất bản để **Post-MVP**. Trong MVP, case đã có attempt bị khóa theo D5 (không về `DRAFT`, nên không sửa được) | 2026-11-27 | — |
 | **DEC-01 → A** | Sinh Case Study bằng AI **bắt buộc** chọn `>= 1` tài liệu môn học thuộc khóa học ở trạng thái `COMPLETED` và có `document_chunks` có chữ; fail-closed (`400`/`409`/`422`/`502`/`503`/`504`) khi thiếu nguồn, truy xuất rỗng/lỗi hoặc thiếu provider; cấm kiến thức ngoài/Google Search/canned fallback | 2026-11-30 (xác nhận G6/G7 2026-12-01) | Triển khai trong `specs/014-grounded-generation/` (`RCV-01`, `L10N-A` +6 keys `PROPOSED` chờ PO duyệt); **`DEC-02`** và **`DEC-03`** giữ **`OPEN`** ở mục B |
+| **D4-13 → A** | `review_study_submissions.student_analysis` **không bắt buộc (optional/nullable)**; `proposed_solution` và `reasoning_text` bắt buộc | 2026-12-02 | Triển khai trong `specs/017-review-study-challenge/` (`RCV-04`) |
+| **ReviewStudy D5 → A** | Chặn chuyển `PUBLISHED → DRAFT` với HTTP `409` khi có `>= 1` bài nộp trong `review_study_submissions`; cả `submit` và `updateCaseStatus` khóa hàng `cases` bằng `FOR UPDATE` | 2026-12-02 | Triển khai trong `specs/017-review-study-challenge/` (`RCV-04`) |
+| **OPD-005 → A** | AI Challenge Support sử dụng **Dedicated Challenge Page** (`/student/cases/:caseId/challenge/:sessionId`) cho cả `BRANCHING_STUDY` và `REVIEW_STUDY`; giữ frame modal `05.5`/`05.6` ở trạng thái **`HOLD`** | 2026-12-02 | Thiết kế mở rộng `R04-DESIGN` đã duyệt dùng DS hiện có; đồng bộ Figma chuyển `RCV-05` |
+| **D-07 → A** | **Manual Draft `REVIEW_STUDY`** thuộc MVP (`07.6` OptionCard C); **AI-generated `REVIEW_STUDY`** chuyển sang **Post-MVP (`DEFERRED — NOT PASS`)** | 2026-12-02 | Triển khai trong `specs/017-review-study-challenge/` (`RCV-04`); `R04-ALLOWLIST` bổ sung `ReviewFeedbackPage.tsx` & `ReviewFeedbackPage.spec.ts` cho guard `06.3` |
 
 ### B. Đang chờ PO quyết định (`[OPEN PO DECISION]` / `[UNRESOLVED]`)
 | Mã | Vấn đề còn mở | Màn / Module chịu ảnh hưởng |
 |---|---|---|
 | **OPD-002 / D-06** | Quy tắc bắt buộc lập luận ở quyết định then chốt & cách xác định điểm then chốt | `05.4`, `03.4`, `FEATURE-BRANCHING-STUDY` |
 | **OPD-004** | Giới hạn số lượt làm lại tối đa (nếu có) | `05.9`, `05.10` |
-| **OPD-005** | AI Challenge Support mở dạng Modal hay trang riêng (**HOLD** frame `05.5`, `05.6`) | `05.4`, `05.5`, `05.6`, `SITE-ARCHITECTURE` |
 | **OPD-008** | Cơ chế xác minh/kích hoạt tài khoản giảng viên (**HOLD** email kích hoạt `26:148`) | `00.5`, `10.3`, `auth/` |
 | **OPD-010** | Có nút gợi ý phản hồi bằng AI trên màn `04.2` hay không | `04.2`, `FEATURE-LECTURER-FEEDBACK` |
 | **D-04** | Lưu hay không trường Mã số sinh viên trên bảng `users` | `00.4`, `04.1`, `V1__init_schema.sql` |
-| **D-07** | Nút "Tạo thủ công từ đầu" trong AI Studio | `07.6` |
-| **D4-13** | Trường `student_analysis` trong Review Study bắt buộc hay tùy chọn (lưu ý: Schema `V2` / `FEATURE-REVIEW-STUDY` hiện là nullable theo R2 Option A; trạng thái chốt đồng bộ UI chờ xác nhận nếu khác) | `06.1`, `review-study/` |
 | **PSD-03** | Thông báo nhắc hạn (`FR-NOTIF-01`): để Phase 2 hay bổ sung task hiển thị hạn nộp trong MVP | `notification/` |
 | **PSD-07** | Bố cục màn quyết định sinh viên `05.2` (hai cột vs một cột `768px`) | `05.2`, `P2-STUDENT-CORE` |
 | **PSD-08** | Có bước xác nhận phương án (`05.2`) hay chọn xong chuyển ngay (`FND §6.2`) | `05.2`, `BranchingCasePlayerPage` |

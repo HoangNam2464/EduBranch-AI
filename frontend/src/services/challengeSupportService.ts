@@ -9,6 +9,7 @@
  */
 
 import apiClient from "@/services/apiClient";
+import i18n from "@/lib/i18n";
 import {
   toChallengeSession,
   type ChallengeSession,
@@ -17,15 +18,48 @@ import {
 
 type Envelope<T> = { status: string; data: T };
 
+function challengeLocaleConfig() {
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  return locale === "vi" || locale === "en"
+    ? { headers: { "X-Challenge-Locale": locale } }
+    : undefined;
+}
+
+export type CreateChallengeSessionTarget =
+  | string
+  | { reasoningId: string; reviewSubmissionId?: never; caseId?: string }
+  | { reviewSubmissionId: string; reasoningId?: never; caseId?: string };
+
 export const challengeSupportService = {
   /**
-   * Creates or retrieves a Challenge Support session for a given reasoning ID.
-   * On creation, generates Round 1 counter-question.
+   * Creates or retrieves a Challenge Support session for a reasoning ID (BRANCHING_STUDY)
+   * or a reviewSubmissionId (REVIEW_STUDY), preserving string reasoningId compatibility.
    */
-  async createOrGetSession(reasoningId: string): Promise<ChallengeSession> {
+  async createOrGetSession(target: CreateChallengeSessionTarget): Promise<ChallengeSession> {
+    let payload: { reasoningId?: string; reviewSubmissionId?: string; caseId?: string };
+    if (typeof target === "string") {
+      if (!target.trim()) {
+        throw new Error("Exactly one of reasoningId or reviewSubmissionId is required");
+      }
+      payload = { reasoningId: target };
+    } else {
+      const hasReasoning = Boolean(target?.reasoningId?.trim());
+      const hasReview = Boolean(target?.reviewSubmissionId?.trim());
+      if (hasReasoning === hasReview) {
+        throw new Error("Exactly one of reasoningId or reviewSubmissionId is required (XOR)");
+      }
+      payload = hasReasoning
+        ? { reasoningId: target.reasoningId, ...(target.caseId ? { caseId: target.caseId } : {}) }
+        : {
+            reviewSubmissionId: target.reviewSubmissionId,
+            ...(target.caseId ? { caseId: target.caseId } : {}),
+          };
+    }
+
     const res = await apiClient.post<Envelope<ChallengeSessionRow>>(
       "/challenge-support/sessions",
-      { reasoningId },
+      payload,
+      challengeLocaleConfig(),
     );
     return toChallengeSession(res.data.data);
   },
@@ -39,6 +73,7 @@ export const challengeSupportService = {
     const res = await apiClient.post<Envelope<ChallengeSessionRow>>(
       `/challenge-support/sessions/${sessionId}/replies`,
       { reply },
+      challengeLocaleConfig(),
     );
     return toChallengeSession(res.data.data);
   },

@@ -8,8 +8,8 @@ It does NOT grade students, score reasoning, determine pass/fail,
 or make academic judgments. Limited to 1-2 rounds maximum.
 """
 
-from pydantic import BaseModel, Field
-from typing import Optional
+from pydantic import BaseModel, Field, field_validator, model_validator
+from typing import Literal, Optional
 import uuid
 
 
@@ -23,20 +23,25 @@ class ChallengeRequest(BaseModel):
     session_id: uuid.UUID = Field(..., description="Challenge support session ID.")
     reasoning_id: Optional[uuid.UUID] = Field(
         default=None,
-        description="Branching Study student reasoning ID (if Branching Study).",
+        description="Branching Study student reasoning ID (XOR with review_submission_id).",
     )
     review_submission_id: Optional[uuid.UUID] = Field(
         default=None,
-        description="Review Study submission ID (if Review Study).",
+        description="Review Study submission ID (XOR with reasoning_id).",
+    )
+    course_id: Optional[uuid.UUID] = Field(
+        default=None,
+        description="Authoritative course UUID resolved by Gateway for course-isolated retrieval.",
     )
     student_reasoning: str = Field(
         ...,
         description="The student's written reasoning or proposed solution.",
-        min_length=10,
+        min_length=1,
     )
     case_context: str = Field(
         ...,
         description="Relevant case situation/problem context for grounding.",
+        min_length=1,
     )
     round_number: int = Field(
         ...,
@@ -46,12 +51,35 @@ class ChallengeRequest(BaseModel):
     )
     retrieved_context: str = Field(
         default="",
-        description="Optional: retrieved teaching material context for grounding.",
+        description="Optional legacy retrieved teaching material context (must be empty when course_id is provided).",
     )
     previous_exchange: list[dict] = Field(
         default_factory=list,
         description="Previous round messages for context in round 2.",
     )
+    ui_locale: Literal["vi", "en"] | None = None
+    profile_locale: Literal["vi", "en"] | None = None
+
+    @field_validator("student_reasoning", "case_context")
+    @classmethod
+    def _must_not_be_blank(cls, value: str) -> str:
+        if not value or not value.strip():
+            raise ValueError("Field must not be blank")
+        return value
+
+    @model_validator(mode="after")
+    def _validate_xor_and_course_retrieval(self) -> "ChallengeRequest":
+        has_reasoning = self.reasoning_id is not None
+        has_review = self.review_submission_id is not None
+        if has_reasoning == has_review:
+            raise ValueError(
+                "Exactly one of reasoning_id or review_submission_id must be provided (XOR)"
+            )
+        if self.course_id is not None and self.retrieved_context.strip():
+            raise ValueError(
+                "retrieved_context must be empty when course_id is provided"
+            )
+        return self
 
 
 class ChallengeResponse(BaseModel):

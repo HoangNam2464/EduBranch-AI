@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Body,
+  Headers,
   HttpCode,
   HttpStatus,
   ForbiddenException,
@@ -14,6 +15,10 @@ import { CreateSessionDto } from "./dto/create-session.dto";
 import { SendReplyDto } from "./dto/send-reply.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
+
+function challengeLocale(header: unknown): "vi" | "en" | undefined {
+  return header === "vi" || header === "en" ? header : undefined;
+}
 
 /**
  * ChallengeSupportController — AI Reasoning / Challenge Support API.
@@ -37,11 +42,12 @@ export class ChallengeSupportController {
   async createOrGetSession(
     @Body() dto: CreateSessionDto,
     @CurrentUser() user: { id: string; role: string },
+    @Headers("x-challenge-locale") locale?: string,
   ) {
     if (user.role !== "STUDENT") {
       throw new ForbiddenException("Only students can use challenge support");
     }
-    const session = await this.service.createOrGetSession(user.id, dto);
+    const session = await this.service.createOrGetSession(user.id, dto, challengeLocale(locale));
     return {
       status: "SUCCESS",
       data: session,
@@ -54,11 +60,12 @@ export class ChallengeSupportController {
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: SendReplyDto,
     @CurrentUser() user: { id: string; role: string },
+    @Headers("x-challenge-locale") locale?: string,
   ) {
     if (user.role !== "STUDENT") {
       throw new ForbiddenException("Only students can reply to challenge support");
     }
-    const session = await this.service.sendReply(user.id, id, dto);
+    const session = await this.service.sendReply(user.id, id, dto, challengeLocale(locale));
     return {
       status: "SUCCESS",
       data: session,
