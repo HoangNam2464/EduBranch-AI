@@ -235,7 +235,7 @@ function Panel({ label, tone, children }: { label: string; tone: "canvas" | "sel
   return (
     <div className={cx("flex flex-col gap-1.5 rounded-eb-lg px-4 py-3.5", tone === "selected" ? "bg-selected" : "bg-canvas")}>
       <span className={cx("text-[12px] leading-4 font-medium", tone === "selected" ? "text-link" : "text-ink-secondary")}>{label}</span>
-      <p className="text-[14px] leading-5 whitespace-pre-line text-ink">{children}</p>
+      <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{children}</p>
     </div>
   );
 }
@@ -321,7 +321,7 @@ function StepBody({
             ) : (
               <>
                 <span className="text-[12px] leading-4 font-medium text-ink-secondary">{t("g5.review.reasoningLabel")}</span>
-                <p className="text-[14px] leading-5 whitespace-pre-line text-ink">{step.reasoningText}</p>
+                <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{step.reasoningText}</p>
                 <button
                   type="button"
                   onClick={() => setEditing(true)}

@@ -89,6 +89,7 @@ export function AuthFormHeading({ title, subtitle }: { title: ReactNode; subtitl
 type AuthInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "size"> & {
   label: ReactNode;
   className?: string;
+  error?: string;
 };
 
 const CONTROL =
@@ -98,7 +99,7 @@ const VALUE =
   "h-[22px] min-w-0 flex-1 appearance-none bg-transparent p-0 text-[15px] leading-[22px] font-normal text-ink outline-none placeholder:text-ink-muted";
 
 /** Label Regular 14/20 · gap 8 · input h44, 1px #D1D9E8, radius 8, padding 0 14, value 15/22. */
-export function AuthTextField({ label, className, id, ...rest }: AuthInputProps) {
+export function AuthTextField({ label, className, id, error, ...rest }: AuthInputProps) {
   const autoId = useId();
   const inputId = id ?? `auth-${autoId}`;
   return (
@@ -106,9 +107,10 @@ export function AuthTextField({ label, className, id, ...rest }: AuthInputProps)
       <label htmlFor={inputId} className="self-start text-[14px] leading-5 font-normal text-ink">
         {label}
       </label>
-      <div className={CONTROL}>
-        <input {...rest} id={inputId} className={VALUE} />
+      <div className={cx(CONTROL, error && "border-error")}>
+        <input {...rest} id={inputId} aria-invalid={error ? true : rest["aria-invalid"]} aria-describedby={error ? inputId + "-error" : rest["aria-describedby"]} className={VALUE} />
       </div>
+      {error && <p id={inputId + "-error"} className="text-sm text-error-text">{error}</p>}
     </div>
   );
 }
@@ -130,9 +132,10 @@ export type AuthSelectProps = {
   required?: boolean;
   name?: string;
   disabled?: boolean;
+  error?: string;
 };
 
-/** Polished custom dropdown for auth forms with generous 16px left padding, search filter, and categorized groups. */
+/** Searchable dropdown for auth forms with generous 16px left padding, search filter, and categorized groups. */
 export function AuthSelectField({
   label,
   className,
@@ -144,6 +147,7 @@ export function AuthSelectField({
   required,
   name,
   disabled,
+  error,
 }: AuthSelectProps) {
   const { t } = useTranslation();
   const effectivePlaceholder = placeholder ?? t("g1.select.placeholder");
@@ -153,6 +157,8 @@ export function AuthSelectField({
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listboxRef = useRef<HTMLDivElement>(null);
 
   const normalizedOptions: AuthSelectOption[] = options.map((opt) =>
     typeof opt === "string" ? { value: opt, label: opt } : opt,
@@ -176,7 +182,7 @@ export function AuthSelectField({
   // Focus search input when dropdown opens
   useEffect(() => {
     if (open) {
-      setTimeout(() => searchInputRef.current?.focus(), 50);
+      searchInputRef.current?.focus();
     }
   }, [open]);
 
@@ -189,144 +195,142 @@ export function AuthSelectField({
       )
     : normalizedOptions;
 
-  // Group by category if present
-  const hasCategories = normalizedOptions.some((opt) => !!opt.category);
-  const grouped: { [cat: string]: AuthSelectOption[] } = {};
-  if (hasCategories && !query.trim()) {
-    normalizedOptions.forEach((opt) => {
-      const cat = opt.category || t("g1.select.otherCategory");
-      if (!grouped[cat]) grouped[cat] = [];
-      grouped[cat].push(opt);
-    });
+  const grouped = new Map<string, AuthSelectOption[]>();
+  for (const option of filtered) {
+    const category = query.trim() ? "" : option.category ?? "";
+    const group = grouped.get(category);
+    if (group) group.push(option);
+    else grouped.set(category, [option]);
   }
+  const listboxId = inputId + "-options";
+  const labelId = inputId + "-label";
+  const valueId = inputId + "-value";
 
-  const handleSelect = (val: string) => {
-    onChange?.({ target: { value: val, name: name || inputId } });
+  function close(restoreFocus: boolean) {
     setOpen(false);
     setQuery("");
-  };
+    if (restoreFocus) triggerRef.current?.focus();
+  }
+
+  function handleSelect(val: string) {
+    onChange?.({ target: { value: val, name: name || inputId } });
+    close(true);
+  }
 
   return (
-    <div ref={containerRef} className={cx("relative flex w-full min-w-0 flex-col gap-2", className)}>
-      <label htmlFor={inputId} className="self-start text-[14px] leading-5 font-normal text-ink">
+    <div
+      ref={containerRef}
+      className={cx("relative flex w-full min-w-0 flex-col gap-2", className)}
+      onBlur={(event) => {
+        if (open && !event.currentTarget.contains(event.relatedTarget)) close(false);
+      }}
+      onKeyDown={(event) => {
+        if (!open) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          close(true);
+          return;
+        }
+        if (event.key === "Enter" && event.target === searchInputRef.current) {
+          event.preventDefault();
+          listboxRef.current?.querySelector<HTMLButtonElement>('[role="option"]')?.focus();
+          return;
+        }
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+        if ((event.key === "Home" || event.key === "End") && event.target === searchInputRef.current) return;
+        const options = Array.from(listboxRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []);
+        if (!options.length) return;
+        event.preventDefault();
+        const index = options.findIndex((option) => option === event.target);
+        const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1
+          : event.key === "ArrowDown" ? (index + 1) % options.length
+            : (index > 0 ? index - 1 : options.length - 1);
+        options[next].focus();
+      }}
+    >
+      <label id={labelId} htmlFor={inputId} className="self-start text-sm text-ink">
         {label}
       </label>
-
-      {/* Hidden input for HTML form requirement / semantics */}
-      <input
-        type="hidden"
-        id={inputId}
-        name={name || inputId}
-        value={value || ""}
-        required={required}
-      />
-
-      {/* Trigger button */}
+      <input type="hidden" name={name || inputId} value={value || ""} />
       <button
+        ref={triggerRef}
         type="button"
-        id={`${inputId}-trigger`}
+        id={inputId}
         disabled={disabled}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => open ? close(false) : setOpen(true)}
+        onKeyDown={(event) => {
+          if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
         className={cx(
           CONTROL,
-          "h-11 cursor-pointer justify-between text-left transition-[box-shadow,border-color]",
+          "min-h-11 cursor-pointer justify-between text-left",
           open && "border-accent shadow-eb-focus",
+          error && "border-error",
           disabled && "cursor-not-allowed opacity-60",
         )}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-labelledby={labelId + " " + valueId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? inputId + "-error" : undefined}
       >
-        <span
-          className={cx(
-            "min-w-0 flex-1 truncate text-[15px] leading-[22px]",
-            selectedOption ? "font-normal text-ink" : "text-ink-muted",
-          )}
-        >
-          {selectedOption ? selectedOption.label : effectivePlaceholder}
+        <span id={valueId} className={cx("min-w-0 flex-1 truncate text-[15px] leading-[22px]", selectedOption ? "text-ink" : "text-ink-muted")}>
+          {selectedOption?.label ?? effectivePlaceholder}
         </span>
-        <ChevronDown
-          size={16}
-          className={cx(
-            "shrink-0 text-ink-secondary transition-transform duration-200",
-            open && "rotate-180",
-          )}
-          aria-hidden="true"
-        />
+        <ChevronDown size={16} className={cx("shrink-0 text-ink-secondary", open && "rotate-180")} aria-hidden="true" />
       </button>
+      {required && <span className="sr-only">{t("g1.select.required")}</span>}
+      {error && <p id={inputId + "-error"} className="text-sm text-error-text">{error}</p>}
 
-      {/* Floating Popover Dropdown */}
       {open && (
-        <div
-          role="listbox"
-          className="absolute left-0 top-[calc(100%+6px)] z-50 flex w-full flex-col overflow-hidden rounded-[10px] border border-line bg-surface shadow-lg"
-          style={{ boxShadow: "0 12px 32px -4px rgba(32, 33, 36, 0.16), 0 4px 12px -2px rgba(32, 33, 36, 0.08)" }}
-        >
-          {/* Quick search bar */}
-          <div className="flex items-center gap-2.5 border-b border-line bg-canvas/60 px-3.5 py-2">
+        <div className="absolute left-0 top-[calc(100%+6px)] z-50 flex w-full flex-col overflow-hidden rounded-eb-lg border border-line bg-surface shadow-eb-card">
+          <div className="flex items-center gap-2.5 border-b border-line bg-canvas px-3.5 py-2 focus-within:shadow-eb-focus">
             <Search size={14} className="shrink-0 text-ink-muted" aria-hidden="true" />
             <input
               ref={searchInputRef}
-              type="text"
+              type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label={t("g1.select.searchPlaceholder")}
               placeholder={t("g1.select.searchPlaceholder")}
-              className="w-full bg-transparent text-[13.5px] text-ink outline-none placeholder:text-ink-muted"
+              className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
             />
           </div>
-
-          {/* Options list with generous 16px left padding */}
-          <div className="max-h-[280px] overflow-y-auto py-1.5 scrollbar-thin">
-            {filtered.length === 0 ? (
-              <div className="px-4 py-4 text-center text-[13px] text-ink-muted">
-                {t("g1.select.noResults")}
+          <div ref={listboxRef} id={listboxId} role="listbox" aria-labelledby={labelId} aria-required={required} className="max-h-[280px] overflow-y-auto py-1.5 scrollbar-thin">
+            {Array.from(grouped).map(([category, items]) => (
+              <div key={category} role="group" aria-label={category || undefined}>
+                {category && <p className="bg-canvas px-4 py-2 text-xs font-medium text-ink-secondary">{category}</p>}
+                {items.map((option) => {
+                  const isSelected = option.value === value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={isSelected}
+                      onClick={() => handleSelect(option.value)}
+                      className={cx(
+                        "flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-start text-sm leading-5 text-ink hover:bg-canvas focus:bg-selected",
+                        isSelected && "bg-selected font-medium text-link",
+                        FOCUS_RING,
+                      )}
+                    >
+                      <span className="flex-1">{option.label}</span>
+                      {isSelected && <Check size={15} className="shrink-0 text-link" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
               </div>
-            ) : hasCategories && !query.trim() ? (
-              Object.entries(grouped).map(([category, items]) => (
-                <div key={category} className="flex flex-col">
-                  <div className="bg-canvas/50 px-4 pt-2.5 pb-1 text-[12px] font-medium tracking-wide uppercase text-ink-secondary">
-                    {category}
-                  </div>
-                  {items.map((opt) => {
-                    const isSelected = opt.value === value;
-                    return (
-                      <div
-                        key={opt.value}
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => handleSelect(opt.value)}
-                        className={cx(
-                          "flex cursor-pointer items-center justify-between px-4 py-2 text-[14px] leading-5 text-ink transition-colors hover:bg-canvas hover:text-accent",
-                          isSelected && "bg-selected font-medium text-link",
-                        )}
-                      >
-                        <span className="truncate pr-2">{opt.label}</span>
-                        {isSelected && <Check size={15} className="shrink-0 text-accent" aria-hidden="true" />}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))
-            ) : (
-              filtered.map((opt) => {
-                const isSelected = opt.value === value;
-                return (
-                  <div
-                    key={opt.value}
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => handleSelect(opt.value)}
-                    className={cx(
-                      "flex cursor-pointer items-center justify-between px-4 py-2.5 text-[14px] leading-5 text-ink transition-colors hover:bg-canvas hover:text-accent",
-                      isSelected && "bg-selected font-medium text-link",
-                    )}
-                  >
-                    <span className="truncate pr-2">{opt.label}</span>
-                    {isSelected && <Check size={15} className="shrink-0 text-accent" aria-hidden="true" />}
-                  </div>
-                );
-              })
-            )}
+            ))}
           </div>
+          {filtered.length === 0 && (
+            <p role="status" className="px-4 py-3 text-center text-sm text-ink-secondary">{t("g1.select.noResults")}</p>
+          )}
         </div>
       )}
     </div>
@@ -334,7 +338,7 @@ export function AuthSelectField({
 }
 
 /** Same field with the 18px `Icon/eye` (stroke 1.7, #696A70) toggle at the end. */
-export function AuthPasswordField({ label, className, id, ...rest }: Omit<AuthInputProps, "type">) {
+export function AuthPasswordField({ label, className, id, error, ...rest }: Omit<AuthInputProps, "type">) {
   const { t } = useTranslation();
   const autoId = useId();
   const inputId = id ?? `auth-${autoId}`;
@@ -345,8 +349,8 @@ export function AuthPasswordField({ label, className, id, ...rest }: Omit<AuthIn
       <label htmlFor={inputId} className="self-start text-[14px] leading-5 font-normal text-ink">
         {label}
       </label>
-      <div className={CONTROL}>
-        <input {...rest} id={inputId} type={visible ? "text" : "password"} className={VALUE} />
+      <div className={cx(CONTROL, error && "border-error")}>
+        <input {...rest} id={inputId} type={visible ? "text" : "password"} aria-invalid={error ? true : rest["aria-invalid"]} aria-describedby={error ? inputId + "-error" : rest["aria-describedby"]} className={VALUE} />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
@@ -357,6 +361,7 @@ export function AuthPasswordField({ label, className, id, ...rest }: Omit<AuthIn
           <Icon aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} />
         </button>
       </div>
+      {error && <p id={inputId + "-error"} className="text-sm text-error-text">{error}</p>}
     </div>
   );
 }

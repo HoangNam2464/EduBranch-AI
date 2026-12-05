@@ -1,11 +1,13 @@
+import { useRef, useState, type MouseEvent } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { ROLE_HOME } from "@/routes/paths";
 import { SessionExpiredDialog } from "@/components/feedback";
+import { Dialog } from "@/components/ds";
 import type { Role } from "@/types";
-import { Sidebar } from "@/layouts/shell/Sidebar";
+import { Sidebar, type SidebarProps } from "@/layouts/shell/Sidebar";
 import { HeaderActions } from "@/layouts/shell/HeaderActions";
 import { AppFooter } from "@/layouts/shell/AppFooter";
 import { useSidebarCollapsed } from "@/layouts/shell/useSidebarCollapsed";
@@ -15,7 +17,7 @@ import {
   useShellNavContextValue,
   useShellTitleOverride,
 } from "@/layouts/shell/ShellTitleContext";
-import { HEADER_BACK_BUTTON, HEADER_FOCUS } from "@/layouts/shell/headerButtonStyles";
+import { HEADER_BACK_BUTTON, HEADER_FOCUS, HEADER_ICON_BUTTON } from "@/layouts/shell/headerButtonStyles";
 import {
   ROLE_SEARCH_PLACEHOLDER,
   ROLE_SHELL_LINKS,
@@ -37,12 +39,60 @@ const ROLE_LABEL_KEY: Record<Role, string> = {
   ADMIN: "shell.roles.admin",
 };
 
+function NavigationDrawer({ onNavigation, ...props }: SidebarProps & { onNavigation: () => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const close = () => setOpen(false);
+
+  function navigateFromDrawer(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    close();
+    onNavigation();
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={HEADER_ICON_BUTTON}
+        aria-label={t("shell.expand")}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <Menu size={20} aria-hidden="true" />
+      </button>
+      <Dialog
+        open={open}
+        onClose={close}
+        title={<span className="sr-only">{t("shell.mainNav")}</span>}
+        initialFocusRef={closeButton}
+        width={224}
+        className="fixed! inset-y-0 left-0 gap-0! rounded-none! p-0!"
+      >
+        <button
+          ref={closeButton}
+          type="button"
+          aria-label={t("shell.closeNav")}
+          className={`${HEADER_BACK_BUTTON} absolute right-2 top-2 z-10`}
+          onClick={close}
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+        <Sidebar {...props} collapsed={false} compact onNavigate={navigateFromDrawer} onSignOut={() => { close(); props.onSignOut(); }} />
+      </Dialog>
+    </>
+  );
+}
+
 function ShellFrame({ role }: { role: Role }) {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
+  const mainContent = useRef<HTMLElement>(null);
   const { user, logout, sessionExpired } = useAuthStore();
-  const { collapsed, toggle } = useSidebarCollapsed();
+  const { collapsed, compact, narrow, toggle } = useSidebarCollapsed();
   const titleOverride = useShellTitleOverride();
   const headerExtras = useShellHeaderExtras();
   const navContext = useShellNavContextValue();
@@ -66,6 +116,11 @@ function ShellFrame({ role }: { role: Role }) {
     navigate(links.signedOut, { replace: true, state: { from: location } });
   }
 
+  const sidebar: SidebarProps = {
+    nav, collapsed, compact, onToggleCollapsed: toggle, homePath: ROLE_HOME[role],
+    userName, userEmail: user?.email ?? "", initials, onSignOut: signOut,
+  };
+
   return (
     <div className="flex min-h-screen bg-page">
       <a
@@ -75,25 +130,21 @@ function ShellFrame({ role }: { role: Role }) {
         {t("shell.skipToContent")}
       </a>
 
-      <Sidebar
-        nav={nav}
-        collapsed={collapsed}
-        onToggleCollapsed={toggle}
-        homePath={ROLE_HOME[role]}
-        userName={userName}
-        userEmail={user?.email ?? ""}
-        initials={initials}
-        onSignOut={signOut}
-      />
+      {!narrow && <Sidebar {...sidebar} />}
 
-      <div className="flex min-h-[calc(100vh-24px)] min-w-0 flex-1 flex-col my-2 mr-2 sm:my-3 sm:mr-3 rounded-[18px] bg-canvas pt-2">
+      <div className="flex min-h-[calc(100vh-24px)] min-w-0 flex-1 flex-col my-2 mx-2 sm:my-3 sm:mr-3 md:ml-0 rounded-[18px] bg-canvas pt-2">
         {/* Fluid content (PO decision 2026-11-21, spec 006): app screens use the full width next to the
             sidebar with fixed side gutters; only the public landing and auth pages stay capped at max-w-7xl. */}
         <div className="flex w-full min-w-0 flex-1 flex-col px-3 sm:px-6 lg:px-8">
           {/* Title column takes its full width first; the actions column gets the rest and only its search
               shrinks (Rule F3; below 1280 px it collapses to a button); a title that still does not fit wraps. */}
-          <header className="grid h-[84px] shrink-0 grid-cols-[minmax(0,max-content)_minmax(min-content,1fr)] items-center gap-6 px-2 sm:px-4">
-            <div className="flex min-w-0 items-center gap-4">
+          <header className="grid shrink-0 grid-cols-1 items-center gap-2 px-2 py-2 sm:px-4 md:h-[84px] md:grid-cols-[minmax(0,max-content)_minmax(min-content,1fr)] md:gap-6 md:py-0">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+              {narrow && <NavigationDrawer
+                key={location.key}
+                {...sidebar}
+                onNavigation={() => requestAnimationFrame(() => mainContent.current?.focus())}
+              />}
               {/* Figma 10.8 "Back" (40×40, chevron-left 20) — only when a screen declares it. */}
               {headerExtras?.back && (
                 <Link
@@ -110,22 +161,22 @@ function ShellFrame({ role }: { role: Role }) {
                 <h1 title={title} className="min-w-0 line-clamp-2 break-words text-[22px] leading-7 font-normal tracking-normal text-ink">{title}</h1>
                 {/* Figma 10.8 "Breadcrumb" (12/16, chevron-right 10) under the page heading. */}
                 {headerExtras?.crumbs && headerExtras.crumbs.length > 0 && (
-                  <nav aria-label={t("shell.breadcrumb")} className="w-max">
-                    <ol className="flex items-center gap-2 text-[12px] leading-4">
+                  <nav aria-label={t("shell.breadcrumb")} className="min-w-0">
+                    <ol className="flex flex-wrap items-center gap-1.5 text-[12px] leading-4">
                       {headerExtras.crumbs.map((crumb, index) => {
                         const last = index === headerExtras.crumbs!.length - 1;
                         return (
-                          <li key={`${index}-${crumb.label}`} className="flex shrink-0 items-center gap-2">
+                          <li key={`${index}-${crumb.label}`} className="flex min-w-0 items-center gap-2 md:shrink-0">
                             {index > 0 && <ChevronRight size={10} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ink-muted" />}
                             {crumb.to && !last ? (
                               <Link
                                 to={crumb.to}
-                                className={`whitespace-nowrap rounded-eb-sm text-ink-muted hover:text-ink hover:underline ${HEADER_FOCUS}`}
+                                className={`wrap-anywhere rounded-eb-sm text-ink-secondary hover:text-ink hover:underline md:whitespace-nowrap ${HEADER_FOCUS}`}
                               >
                                 {crumb.label}
                               </Link>
                             ) : (
-                              <span aria-current={last ? "page" : undefined} className="whitespace-nowrap font-medium text-primary">
+                              <span aria-current={last ? "page" : undefined} className={last ? "wrap-anywhere font-medium text-primary" : "wrap-anywhere text-ink-secondary"}>
                                 {crumb.label}
                               </span>
                             )}
@@ -147,7 +198,7 @@ function ShellFrame({ role }: { role: Role }) {
             />
           </header>
 
-          <main id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col px-2 sm:px-4 focus:outline-none">
+          <main ref={mainContent} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col px-2 sm:px-4 focus:outline-none">
             <Outlet />
           </main>
 

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Component, createRef, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
@@ -17,6 +17,7 @@ import {
   Button,
   Field,
   FilterControl,
+  FOCUS_RING,
   MetricCard,
   Pagination,
   ResultCount,
@@ -26,20 +27,64 @@ import {
 import { SubmissionReviewList } from "@/components/feedback";
 import { ErrorState } from "@/components/feedback/ErrorState";
 import { formatDateTime } from "@/components/feedback/stateFormat";
+import { PATHS, buildPath } from "@/routes/paths";
+import { useAuthStore } from "@/stores/authStore";
 import { useLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
 import {
   FEEDBACK_MAX_LENGTH,
   FEEDBACK_MIN_LENGTH,
   lecturerFeedbackService,
-  type LecturerFeedbackDto,
   type SubmissionReviewItem,
 } from "@/services/lecturerFeedbackService";
 import {
   countPendingSubmissions,
   filterSubmissions,
+  getFeedbackQueueNavigation,
   getHttpStatus,
   mapErrorToI18nKey,
+  type FeedbackQueueNavigation,
 } from "./lecturerFeedbackLogic";
+
+function isSameSubmission(item: SubmissionReviewItem, target: SubmissionReviewItem) {
+  return item.targetId === target.targetId && item.targetType === target.targetType &&
+    item.caseId === target.caseId && item.studentId === target.studentId;
+}
+
+type WorkspaceFocusProps = {
+  label: string;
+  restoreFocus: (previousFocus: HTMLElement) => void;
+  children: ReactNode;
+};
+
+class WorkspaceFocus extends Component<WorkspaceFocusProps, object, HTMLElement | null> {
+  private readonly workspace = createRef<HTMLElement>();
+
+  getSnapshotBeforeUpdate() {
+    // Capture focus before React removes or disables the active control.
+    const active = document.activeElement;
+    return active instanceof HTMLElement && this.workspace.current?.contains(active) ? active : null;
+  }
+
+  componentDidUpdate(_previousProps: WorkspaceFocusProps, _previousState: object, previousFocus: HTMLElement | null) {
+    if (!previousFocus) return;
+    const active = document.activeElement;
+    if (active === document.body || (active === previousFocus && previousFocus.matches(":disabled"))) {
+      this.props.restoreFocus(previousFocus);
+    }
+  }
+
+  render() {
+    return (
+      <section
+        ref={this.workspace}
+        className="flex min-h-[646px] flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+        aria-label={this.props.label}
+      >
+        {this.props.children}
+      </section>
+    );
+  }
+}
 
 /**
  * 04.1 Hàng đợi Review và phản hồi lập luận & 05.3 Lecturer Student Submissions & Qualitative Feedback Workspace
@@ -51,9 +96,32 @@ import {
  *       saving feedback, transitioning Review Study status to REVIEWED.
  */
 export function LecturerFeedbackPage() {
+  const { caseId } = useParams<{ caseId?: string }>();
+  const user = useAuthStore((state) => state.user);
+  if (user?.role !== "LECTURER") return null;
+  return <LecturerFeedbackQueue key={JSON.stringify([user.id, caseId])} principalId={user.id} routeCaseId={caseId} />;
+}
+
+function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: string; routeCaseId?: string }) {
   const { t } = useTranslation();
-  const { caseId: routeCaseId } = useParams<{ caseId?: string }>();
+  const { pathname, search: urlSearch, state: navigationState } = useLocation();
+  const navigate = useNavigate();
+  const persisted = getFeedbackQueueNavigation(navigationState, principalId);
+  const previous = persisted && persisted.caseId === routeCaseId ? persisted : null;
   const { state: coursesState } = useLecturerCourseCases();
+  const returnTarget = useRef<Pick<SubmissionReviewItem, "targetId" | "targetType"> | null>(
+    previous?.returnSubmissionId
+      ? { targetId: previous.returnSubmissionId, targetType: "REVIEW_STUDY" }
+      : null,
+  );
+  const queueTable = useRef<HTMLDivElement>(null);
+  const statusFilter = useRef<HTMLSelectElement>(null);
+  const inspectorHeading = useRef<HTMLHeadingElement>(null);
+  const queueErrorPanel = useRef<HTMLDivElement>(null);
+  const inspectorOpener = useRef<string | null>(null);
+  const feedbackInput = useRef<HTMLTextAreaElement>(null);
+  const feedbackSubmit = useRef<HTMLButtonElement>(null);
+
 
   // Data states
   const [submissions, setSubmissions] = useState<SubmissionReviewItem[]>([]);
@@ -63,22 +131,42 @@ export function LecturerFeedbackPage() {
   const [reloadCounter, setReloadCounter] = useState(0);
 
   // Filter states
-  const [search, setSearch] = useState("");
-  const [course, setCourse] = useState("ALL");
-  const [status, setStatus] = useState("ALL");
+  const [search, setSearch] = useState(previous?.filters.search ?? "");
+  const [course, setCourse] = useState(previous?.filters.course ?? "ALL");
+  const [status, setStatus] = useState(previous?.filters.status ?? "ALL");
   // FE-019 AC: filter by learning mode; each mode keeps its own status rules (lecturerFeedbackLogic).
-  const [learningMode, setLearningMode] = useState<"ALL" | "BRANCHING_STUDY" | "REVIEW_STUDY">("ALL");
-  const [sort, setSort] = useState<"NEWEST" | "OLDEST">("NEWEST");
+  const [learningMode, setLearningMode] = useState<"ALL" | "BRANCHING_STUDY" | "REVIEW_STUDY">(previous?.filters.learningMode ?? "ALL");
+  const [sort, setSort] = useState<"NEWEST" | "OLDEST">(previous?.filters.sort ?? "NEWEST");
 
   // Pagination states
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(previous?.page ?? 1);
+  const [pageSize, setPageSize] = useState(previous?.pageSize ?? 10);
 
   // Selection & Feedback composer states
   const [selectedItem, setSelectedItem] = useState<SubmissionReviewItem | null>(null);
   const [feedbackText, setFeedbackText] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const writeLocked = useRef(false);
+  const visiting = useRef(false);
+  useEffect(() => {
+    visiting.current = true;
+    return () => { visiting.current = false; };
+  }, []);
+
+  const queueNavigation: FeedbackQueueNavigation = useMemo(() => ({
+    principalId,
+    caseId: routeCaseId,
+    filters: { search, course, learningMode, status, sort },
+    page,
+    pageSize,
+  }), [principalId, routeCaseId, search, course, learningMode, status, sort, page, pageSize]);
+
+  useEffect(() => {
+    if (JSON.stringify(navigationState) !== JSON.stringify(queueNavigation)) {
+      void navigate({ pathname, search: urlSearch }, { state: queueNavigation, replace: true, preventScrollReset: true });
+    }
+  }, [navigate, navigationState, pathname, queueNavigation, urlSearch]);
   const [submitSuccessMessage, setSubmitSuccessMessage] = useState<string | null>(null);
   const [submitErrorMessage, setSubmitErrorMessage] = useState<string | null>(null);
 
@@ -96,6 +184,10 @@ export function LecturerFeedbackPage() {
       .then((data) => {
         if (isMounted) {
           setSubmissions(data);
+          setSelectedItem((current) => {
+            if (!current) return current;
+            return data.find((item) => item.existingFeedback && isSameSubmission(item, current)) ?? current;
+          });
           setFetchErrorKey(null);
           setFetchErrorCode(undefined);
           setIsLoading(false);
@@ -116,9 +208,8 @@ export function LecturerFeedbackPage() {
   }, [course, routeCaseId, reloadCounter]);
 
   const handleRetry = () => {
+    if (isLoading) return;
     setIsLoading(true);
-    setFetchErrorKey(null);
-    setFetchErrorCode(undefined);
     setReloadCounter((prev) => prev + 1);
   };
 
@@ -159,9 +250,9 @@ export function LecturerFeedbackPage() {
     return [
       {
         value: "ALL",
-        label: `${t("g4.queue.status.pending")} (${pendingCount})`,
+        label: t("g4.queue.status.all"),
       },
-      { value: "PENDING", label: t("g4.queue.status.pending") },
+      { value: "PENDING", label: `${t("g4.queue.status.pending")} (${pendingCount})` },
       { value: "REVIEWED", label: t("g4.queue.status.reviewed") },
       { value: "REFLECTED", label: t("g4.queue.status.reflected") },
     ];
@@ -180,13 +271,51 @@ export function LecturerFeedbackPage() {
 
   // Pagination calculation
   const pageCount = Math.max(1, Math.ceil(filteredSubmissions.length / pageSize));
+  const visiblePage = Math.min(page, pageCount);
   const paginatedSubmissions = useMemo(() => {
-    const start = (page - 1) * pageSize;
+    const start = (visiblePage - 1) * pageSize;
     return filteredSubmissions.slice(start, start + pageSize);
-  }, [filteredSubmissions, page, pageSize]);
+  }, [filteredSubmissions, visiblePage, pageSize]);
+
+  const selectedId = selectedItem?.targetId;
+  useLayoutEffect(() => {
+    if (selectedId) inspectorHeading.current?.focus();
+  }, [selectedId]);
+
+  const focusQueue = () => {
+    const target = returnTarget.current;
+    returnTarget.current = null;
+    const rowIndex = target ? paginatedSubmissions.findIndex(
+      (item) => item.targetType === target.targetType && item.targetId === target.targetId,
+    ) : -1;
+    const reviewAction = queueTable.current?.querySelector("tbody")?.rows[rowIndex]?.querySelector("button");
+    (reviewAction ?? statusFilter.current)?.focus();
+  };
+
+  const restoreWorkspaceFocus = (previousFocus: HTMLElement) => {
+    // The committed view determines where keyboard navigation can resume.
+    const composer = previousFocus === feedbackSubmit.current && feedbackSubmit.current?.disabled
+      ? feedbackInput.current
+      : null;
+    const target = queueErrorPanel.current ?? composer ?? inspectorHeading.current;
+    if (target) target.focus();
+    else focusQueue();
+  };
+
+  useLayoutEffect(() => {
+    if (!returnTarget.current || isLoading || selectedId) return;
+    if (document.activeElement === document.body) focusQueue();
+    else returnTarget.current = null;
+  });
 
   // Select item for inspection & feedback
   const handleSelectItem = (item: SubmissionReviewItem) => {
+    if (writeLocked.current) return;
+    if (item.targetType === "REVIEW_STUDY") {
+      void navigate(buildPath(PATHS.LECTURER.FEEDBACK_DETAIL, { submissionId: item.targetId }), { state: queueNavigation });
+      return;
+    }
+    if (!selectedItem) inspectorOpener.current = item.targetId;
     setSelectedItem(item);
     setFeedbackText(item.existingFeedback?.feedbackText || "");
     setValidationError(null);
@@ -194,126 +323,78 @@ export function LecturerFeedbackPage() {
     setSubmitErrorMessage(null);
   };
 
+  const closeInspector = () => {
+    if (writeLocked.current) return;
+    if (inspectorOpener.current) {
+      returnTarget.current = { targetId: inspectorOpener.current, targetType: "BRANCHING_STUDY" };
+    }
+    setSelectedItem(null);
+  };
+
   // Submit qualitative feedback (AC-3, E6)
   const handleSubmitFeedback = async () => {
-    if (!selectedItem) return;
+    if (!selectedItem || selectedItem.existingFeedback || writeLocked.current || isLoading) return;
+    const target = selectedItem;
     const trimmed = feedbackText.trim();
-    if (trimmed.length < FEEDBACK_MIN_LENGTH) {
-      setValidationError(t("g4.queue.inspector.feedbackMin"));
+    if (trimmed.length < FEEDBACK_MIN_LENGTH || trimmed.length > FEEDBACK_MAX_LENGTH) {
+      setValidationError(t("g4.detail.feedbackLength", { min: FEEDBACK_MIN_LENGTH, max: FEEDBACK_MAX_LENGTH }));
       return;
     }
-
+    const isActive = () => visiting.current && useAuthStore.getState().user?.id === principalId &&
+      useAuthStore.getState().user?.role === "LECTURER";
+    const matchesTarget = (item: SubmissionReviewItem) => isSameSubmission(item, target);
+    writeLocked.current = true;
     setIsSubmitting(true);
     setSubmitErrorMessage(null);
     setSubmitSuccessMessage(null);
 
     try {
-      const isReview = selectedItem.targetType === "REVIEW_STUDY";
-      const res = await lecturerFeedbackService.submitFeedback({
-        reviewSubmissionId: isReview ? selectedItem.targetId : undefined,
-        branchingAttemptId: !isReview ? selectedItem.targetId : undefined,
-        feedbackText: trimmed,
-      });
+      try {
+        const feedback = await lecturerFeedbackService.submitFeedback({
+          branchingAttemptId: target.targetId,
+          feedbackText: trimmed,
+        });
+        if (!isActive()) return;
+        if (feedback.branchingAttemptId === target.targetId && feedback.reviewSubmissionId === null &&
+          feedback.lecturerId === principalId) {
+          const updatedItem: SubmissionReviewItem = { ...target, feedbackStatus: "REVIEWED", existingFeedback: feedback };
+          setSelectedItem(updatedItem);
+          setSubmissions((items) => items.map((item) => matchesTarget(item) ? updatedItem : item));
+          setSubmitSuccessMessage(t("g4.queue.inspector.feedbackSuccess"));
+          setFeedbackText("");
+        }
+      } catch (error) {
+        if (!isActive()) return;
+        const errorKey = mapErrorToI18nKey(error);
+        setSubmitErrorMessage(t("g4.queue.inspector.feedbackFailed", { error: t(errorKey) }));
+        if (getHttpStatus(error) !== 409) return;
+      }
 
-      // Refetch queue submissions to guarantee real server data without synthesis
       try {
         const refreshed = await lecturerFeedbackService.getQueueSubmissions({
           courseId: course !== "ALL" ? course : undefined,
           caseId: routeCaseId,
         });
+        if (!isActive()) return;
         setSubmissions(refreshed);
-        const updatedItem = refreshed.find(
-          (s) => s.targetId === selectedItem.targetId && s.targetType === selectedItem.targetType,
-        );
-        if (updatedItem) {
-          setSelectedItem(updatedItem);
-        } else if (res?.id && res?.createdAt) {
-          const updatedFeedback: LecturerFeedbackDto = {
-            id: res.id,
-            lecturerId: res.lecturerId,
-            branchingAttemptId: res.branchingAttemptId ?? null,
-            reviewSubmissionId: res.reviewSubmissionId ?? null,
-            feedbackText: res.feedbackText || trimmed,
-            createdAt: res.createdAt,
-            updatedAt: res.updatedAt || res.createdAt,
-          };
-          setSelectedItem((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  feedbackStatus: "REVIEWED" as const,
-                  submissionStatus: isReview ? ("REVIEWED" as const) : prev.submissionStatus,
-                  existingFeedback: updatedFeedback,
-                }
-              : null,
-          );
-        }
+        const updatedItem = refreshed.find(matchesTarget);
+        if (updatedItem?.existingFeedback) setSelectedItem(updatedItem);
       } catch {
-        // Fallback only if server response contains full fields
-        if (res?.id && res?.createdAt) {
-          const updatedFeedback: LecturerFeedbackDto = {
-            id: res.id,
-            lecturerId: res.lecturerId,
-            branchingAttemptId: res.branchingAttemptId ?? null,
-            reviewSubmissionId: res.reviewSubmissionId ?? null,
-            feedbackText: res.feedbackText || trimmed,
-            createdAt: res.createdAt,
-            updatedAt: res.updatedAt || res.createdAt,
-          };
-          setSubmissions((prev) =>
-            prev.map((s) => {
-              if (s.targetId === selectedItem.targetId && s.targetType === selectedItem.targetType) {
-                return {
-                  ...s,
-                  feedbackStatus: "REVIEWED" as const,
-                  submissionStatus: isReview ? ("REVIEWED" as const) : s.submissionStatus,
-                  existingFeedback: updatedFeedback,
-                };
-              }
-              return s;
-            }),
-          );
-          setSelectedItem((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  feedbackStatus: "REVIEWED" as const,
-                  submissionStatus: isReview ? ("REVIEWED" as const) : prev.submissionStatus,
-                  existingFeedback: updatedFeedback,
-                }
-              : null,
-          );
-        }
-      }
-
-      setSubmitSuccessMessage(t("g4.queue.inspector.feedbackSuccess"));
-      setFeedbackText("");
-    } catch (err: unknown) {
-      const errorKey = mapErrorToI18nKey(err);
-      setSubmitErrorMessage(t("g4.queue.inspector.feedbackFailed", { error: t(errorKey) }));
-
-      // C2-A: A 409 on submit maps to conflict message and triggers a refetch
-      if (getHttpStatus(err) === 409) {
-        try {
-          const refreshed = await lecturerFeedbackService.getQueueSubmissions({
-            courseId: course !== "ALL" ? course : undefined,
-            caseId: routeCaseId,
-          });
-          setSubmissions(refreshed);
-          const updatedItem = refreshed.find(
-            (s) => s.targetId === selectedItem.targetId && s.targetType === selectedItem.targetType,
-          );
-          if (updatedItem) {
-            setSelectedItem(updatedItem);
-          }
-        } catch {
-          // ignore refetch failure; conflict error message stays visible
-        }
+        if (isActive()) handleRetry();
       }
     } finally {
-      setIsSubmitting(false);
+      writeLocked.current = false;
+      if (isActive()) setIsSubmitting(false);
     }
   };
+
+  const queueLoadTitle = t("g4.queue.errors.loadTitle");
+  const isRetryingQueue = Boolean(fetchErrorKey && isLoading);
+  const savedMessage = selectedItem ? submitSuccessMessage : null;
+  const queueStatusMessage = isLoading && (selectedItem || fetchErrorKey)
+    ? t("states.loading.label")
+    : !fetchErrorKey && (savedMessage ||
+      (isSubmitting && !submitErrorMessage ? t("g4.queue.inspector.submittingFeedback") : null));
 
   return (
     <div className="flex flex-col gap-5">
@@ -332,10 +413,7 @@ export function LecturerFeedbackPage() {
       </div>
 
       {/* Main Workspace */}
-      <section
-        className="flex min-h-[646px] flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
-        aria-label={t("g4.queue.listLabel")}
-      >
+      <WorkspaceFocus label={t("g4.queue.listLabel")} restoreFocus={restoreWorkspaceFocus}>
         {/* Toolbar with Search and Filters */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <SearchField
@@ -346,13 +424,15 @@ export function LecturerFeedbackPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="w-[280px]"
+            className="w-full sm:w-[280px]"
           />
           <div className="flex flex-wrap items-center gap-3">
             <FilterControl
               label={t("g4.queue.courseFilter")}
               value={course}
               onChange={(e) => {
+                if (writeLocked.current) return;
+                setSelectedItem(null);
                 setCourse(e.target.value);
                 setPage(1);
                 setIsLoading(true);
@@ -381,6 +461,7 @@ export function LecturerFeedbackPage() {
               ]}
             />
             <FilterControl
+              ref={statusFilter}
               label={t("g4.queue.statusFilter")}
               value={status}
               onChange={(e) => {
@@ -389,7 +470,6 @@ export function LecturerFeedbackPage() {
               }}
               options={statusOptions}
             />
-            <span className="text-[12px] leading-4 text-ink-secondary">{t("g4.queue.sortLabel")}</span>
             <FilterControl
               label={t("g4.queue.sortLabel")}
               value={sort}
@@ -405,19 +485,28 @@ export function LecturerFeedbackPage() {
           </div>
         </div>
 
-        {/* Content View: Error State, Master-Detail (Figma 05.3), or Full Table (Figma 04.1) */}
+        <div role="status" className="sr-only">{queueStatusMessage}</div>
+        {/* Keep the Retry button mounted while its request is pending. */}
         {fetchErrorKey ? (
-          <div className="flex flex-1 items-center justify-center py-12">
+          <div
+            key="error"
+            ref={queueErrorPanel}
+            role="group"
+            aria-label={queueLoadTitle}
+            aria-busy={isRetryingQueue || undefined}
+            tabIndex={-1}
+            className={cx("flex flex-1 items-center justify-center py-12", FOCUS_RING)}
+          >
             <ErrorState
               framed={false}
-              title={t("g4.queue.errors.loadTitle")}
-              description={t(fetchErrorKey)}
+              title={queueLoadTitle}
+              description={isRetryingQueue ? "" : [savedMessage, t(fetchErrorKey)].filter(Boolean).join(" ")}
               errorCode={fetchErrorCode}
               onRetry={handleRetry}
             />
           </div>
         ) : selectedItem ? (
-          <div className="flex flex-1 gap-5 overflow-hidden">
+          <div key="inspector" className="flex flex-1 gap-5 overflow-hidden">
             {/* Master List (360px left column) */}
             <div className="hidden w-[320px] shrink-0 flex-col overflow-hidden rounded-eb-lg border border-line bg-canvas/40 xl:flex 2xl:w-[360px]">
               <div className="flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5">
@@ -437,7 +526,7 @@ export function LecturerFeedbackPage() {
             </div>
 
             {/* Submission Inspection & Feedback Composer (Right column) */}
-            <div className="flex flex-1 flex-col overflow-y-auto rounded-eb-lg border border-line bg-surface p-5">
+            <div className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-eb-lg border border-line bg-surface p-4 sm:p-5">
               {/* Header */}
               <div className="flex items-start justify-between border-b border-line pb-4">
                 <div className="flex flex-col gap-1.5">
@@ -446,7 +535,11 @@ export function LecturerFeedbackPage() {
                       <User size={18} />
                     </div>
                     <div>
-                      <h2 className="text-[16px] font-medium text-ink">
+                      <h2
+                        ref={inspectorHeading}
+                        tabIndex={-1}
+                        className={cx("text-[16px] font-medium text-ink", FOCUS_RING)}
+                      >
                         {selectedItem.studentName}
                       </h2>
                       {selectedItem.studentEmail && (
@@ -498,8 +591,9 @@ export function LecturerFeedbackPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setSelectedItem(null)}
-                  className="inline-flex items-center gap-1 text-ink-secondary hover:text-ink"
+                  aria-disabled={isSubmitting || undefined}
+                  onClick={closeInspector}
+                  className="inline-flex items-center gap-1 text-ink-secondary hover:text-ink aria-disabled:cursor-not-allowed aria-disabled:text-ink-muted aria-disabled:hover:bg-transparent"
                   aria-label={t("g4.queue.inspector.close")}
                 >
                   <X size={16} />
@@ -698,6 +792,7 @@ export function LecturerFeedbackPage() {
                   <>
                     {/* Feedback Input Field */}
                     <Field
+                      ref={feedbackInput}
                       multiline
                       rows={4}
                       label={t("g4.queue.inspector.feedbackLabel")}
@@ -715,10 +810,13 @@ export function LecturerFeedbackPage() {
                     {/* Submit Button */}
                     <div className="flex justify-end pt-2">
                       <Button
+                        ref={feedbackSubmit}
                         variant="primary"
                         size="md"
                         onClick={handleSubmitFeedback}
-                        disabled={isSubmitting || feedbackText.trim().length < FEEDBACK_MIN_LENGTH}
+                        disabled={!isSubmitting && feedbackText.trim().length < FEEDBACK_MIN_LENGTH}
+                        aria-disabled={isSubmitting || isLoading || undefined}
+                        className="aria-disabled:cursor-not-allowed aria-disabled:bg-primary-disabled aria-disabled:hover:bg-primary-disabled aria-disabled:active:bg-primary-disabled"
                         leadingIcon={MessageSquareText}
                       >
                         {isSubmitting ? t("g4.queue.inspector.submittingFeedback") : t("g4.queue.inspector.submitFeedback")}
@@ -727,25 +825,31 @@ export function LecturerFeedbackPage() {
                   </>
                 )}
 
-                {/* Feedback Submission Alerts */}
                 {submitSuccessMessage && (
                   <div className="flex items-center gap-2 rounded-eb-md border border-success-border bg-success-bg p-3 text-[13px] text-success-text">
-                    <CheckCircle2 size={16} className="shrink-0 text-success" />
+                    <CheckCircle2 aria-hidden="true" size={16} className="shrink-0 text-success" />
                     <span>{submitSuccessMessage}</span>
                   </div>
                 )}
-                {submitErrorMessage && (
-                  <div className="flex items-center gap-2 rounded-eb-md border border-error-border bg-error-bg p-3 text-[13px] text-error-text">
-                    <AlertCircle size={16} className="shrink-0 text-error" />
-                    <span>{submitErrorMessage}</span>
-                  </div>
-                )}
+                <div
+                  role="alert"
+                  className={submitErrorMessage
+                    ? "flex items-center gap-2 rounded-eb-md border border-error-border bg-error-bg p-3 text-[13px] text-error-text"
+                    : "sr-only"}
+                >
+                  {submitErrorMessage && (
+                    <>
+                      <AlertCircle aria-hidden="true" size={16} className="shrink-0 text-error" />
+                      <span>{submitErrorMessage}</span>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </div>
         ) : (
           /* Full Table View (Figma 04.1) */
-          <div className="flex flex-1 flex-col gap-4">
+          <div key="queue" ref={queueTable} className="flex flex-1 flex-col gap-4">
             <SubmissionReviewList
               items={paginatedSubmissions}
               onSelectItem={handleSelectItem}
@@ -766,7 +870,7 @@ export function LecturerFeedbackPage() {
                   pageSizeLabel={t("g4.queue.pagination.pageSize")}
                 />
                 <Pagination
-                  page={page}
+                  page={visiblePage}
                   pageCount={pageCount}
                   onPageChange={setPage}
                   labels={{
@@ -780,7 +884,7 @@ export function LecturerFeedbackPage() {
             )}
           </div>
         )}
-      </section>
+      </WorkspaceFocus>
     </div>
   );
 }

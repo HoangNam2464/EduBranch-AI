@@ -86,9 +86,10 @@ export async function prepareSession(page: Page, role: ScreenRole, opts: { colla
  * Route placeholders, so screens.ts can name fixture records instead of database ids:
  *   {course:CS402}                                → id of the course with that code
  *   {material:CS402/Runbook_ung_cuu_su_co_DDoS.pdf} → id of that file in that course
- * Resolved through the real API with the role's session (GET /courses, GET /courses/:id/materials;
- * both LECTURER-only). Unknown placeholders or missing records throw, so the frame is reported as
- * an error instead of being compared against a 404 page.
+ *   {branchingCase:inspector}                      → VISUAL_BRANCHING_CASE_ID (local QA UUID)
+ *   {reviewSubmission:pending}                    → VISUAL_PENDING_REVIEW_SUBMISSION_ID (local QA UUID)
+ * Use a case with a completed Branching attempt and a pending Review Study
+ * submission, both visible to the signed-in Lecturer.
  */
 export async function resolveRoute(route: string, role: ScreenRole): Promise<string> {
   const placeholders = [...route.matchAll(/\{(\w+):([^}]+)\}/g)];
@@ -122,6 +123,13 @@ export async function resolveRoute(route: string, role: ScreenRole): Promise<str
       const material = materials.find((m) => (m.original_filename ?? m.originalFilename) === file);
       if (!material) throw new Error(`Fixture material ${value} not found (run tests/visual/seed-local.mjs)`);
       id = material.id;
+    } else if ((kind === "reviewSubmission" && value === "pending") || (kind === "branchingCase" && value === "inspector")) {
+      const fixtureKey = kind === "reviewSubmission" ? "VISUAL_PENDING_REVIEW_SUBMISSION_ID" : "VISUAL_BRANCHING_CASE_ID";
+      const fixtureId = process.env[fixtureKey];
+      if (!fixtureId || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(fixtureId)) {
+        throw new Error(`Set ${fixtureKey} to a local QA UUID visible to the visual Lecturer.`);
+      }
+      id = fixtureId;
     } else {
       throw new Error(`Unknown route placeholder ${token_}`);
     }

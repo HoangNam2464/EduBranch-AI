@@ -609,71 +609,35 @@ export function StatisticsPage() {
             className="min-h-[320px]"
           >
             <div className="flex flex-col gap-4 py-2">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between text-[13px] leading-5 text-ink">
-                  <span>{t("g4.stats.attempts.singleLabel")}</span>
-                  <span className="font-medium">
-                    {b.singleAttemptStudents} (
-                    {b.participants > 0
-                      ? Math.round((b.singleAttemptStudents / b.participants) * 100)
-                      : 0}
-                    %)
-                  </span>
-                </div>
-                <div
-                  className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
-                  role="progressbar"
-                  aria-valuenow={
-                    b.participants > 0
-                      ? Math.round((b.singleAttemptStudents / b.participants) * 100)
-                      : 0
-                  }
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <div
-                    className="h-full rounded-full bg-primary"
-                    style={{
-                      width: `${b.participants > 0 ? (b.singleAttemptStudents / b.participants) * 100 : 0}%`,
-                    }}
-                  />
-                </div>
-              </div>
+              {([
+                { key: "singleLabel", count: b.singleAttemptStudents, fill: "bg-primary" },
+                { key: "retryLabel", count: b.retryStudents, fill: "bg-accent" },
+              ] as const).map(({ key, count, fill }) => {
+                const label = t(`g4.stats.attempts.${key}`);
+                const percent = b.participants ? (count / b.participants) * 100 : 0;
+                return (
+                  <div key={key} className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px] leading-5 text-ink">
+                      <span>{label}</span>
+                      <span className="font-medium tabular-nums">{count} ({Math.round(percent)}%)</span>
+                    </div>
+                    <div
+                      className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
+                      role="meter"
+                      aria-label={label}
+                      aria-valuenow={Math.round(percent)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
+                      <div className={`h-full rounded-full ${fill}`} style={{ width: `${percent}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
 
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between text-[13px] leading-5 text-ink">
-                  <span>{t("g4.stats.attempts.retryLabel")}</span>
-                  <span className="font-medium">
-                    {b.retryStudents} (
-                    {b.participants > 0
-                      ? Math.round((b.retryStudents / b.participants) * 100)
-                      : 0}
-                    %)
-                  </span>
-                </div>
-                <div
-                  className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
-                  role="progressbar"
-                  aria-valuenow={
-                    b.participants > 0
-                      ? Math.round((b.retryStudents / b.participants) * 100)
-                      : 0
-                  }
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <div
-                    className="h-full rounded-full bg-accent"
-                    style={{
-                      width: `${b.participants > 0 ? (b.retryStudents / b.participants) * 100 : 0}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="mt-2 rounded-eb-md border border-line bg-canvas/50 p-3 text-[12px] text-ink-secondary">
-                <span>{t("g4.stats.attempts.totalLabel", { total: b.totalAttempts, participants: b.participants })}</span>
-              </div>
+              <p className="mt-2 rounded-eb-md border border-line bg-canvas/50 p-3 text-[12px] tabular-nums text-ink-secondary">
+                {t("g4.stats.attempts.totalLabel", { total: b.totalAttempts, participants: b.participants })}
+              </p>
             </div>
           </Panel>
 

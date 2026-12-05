@@ -346,8 +346,10 @@ for (const language of LANGUAGES) {
 
       const manualTitle = `RCV04 Manual Case (${language}-${width}-r${roundIdx})`;
       await page.getByLabel(t("caseReview.review.title")).fill(manualTitle);
-      const createRespPromise = page.waitForResponse((r) => r.url() === `${manifest.apiURL}/cases` && r.request().method() === "POST");
-      await page.getByRole("button", { name: t("g3.studio.next"), exact: true }).click();
+      const createDraft = page.getByRole("button", { name: t("g3.studio.createDraft"), exact: true });
+      await expect(createDraft).toBeEnabled();
+      const createRespPromise = page.waitForResponse((r) => r.url() === `${manifest.apiURL}/cases` && r.request().method() === "POST", { timeout: 15000 });
+      await createDraft.click();
       expect((await createRespPromise).status()).toBe(201);
       await expect(page).toHaveURL(/\/lecturer\/cases\/[0-9a-f-]+\/review/i);
       const createdCaseId = page.url().match(/\/cases\/([0-9a-f-]+)\/review/i)![1];
@@ -408,7 +410,7 @@ for (const language of LANGUAGES) {
       await assertNoRawI18nKeys(page, `${prefix}-06.2-submitted`);
       await saveShot(page, info, `${prefix}-06.2-submitted.png`);
 
-      // 4) Lecturer 04.1/04.2 feedback queue: exercise mode + status filters, search, submit qualitative feedback
+      // 4) Lecturer 04.1 → 04.2b: filter, open the exact submission, send and restore the queue.
       await loginAs(page, manifest, manifest.lecturerEmail, env("RCV04_LECTURER_PASSWORD"), language);
       await page.goto(`${manifest.frontendURL}${PATHS.LECTURER.FEEDBACK}`);
       await page.getByLabel(t("g4.queue.modeFilter")).selectOption("BRANCHING_STUDY");
@@ -423,17 +425,24 @@ for (const language of LANGUAGES) {
       await saveShot(page, info, `${prefix}-04.1-queue.png`);
 
       await matchingQueueRow.getByRole("button").click();
-      await page.getByLabel(t("g4.queue.inspector.feedbackLabel")).fill(`FEEDBACK-MARKER-${createdCaseId}`);
+      await expect(page).toHaveURL(`${manifest.frontendURL}${buildPath(PATHS.LECTURER.FEEDBACK_DETAIL, { submissionId: createdSubId })}`);
+      await page.getByLabel(t("g4.detail.feedbackLabel")).fill(`FEEDBACK-MARKER-${createdCaseId}`);
       const fbPostPromise = page.waitForResponse(
         (r) => r.url() === `${manifest.apiURL}/lecturer-feedback` && r.request().method() === "POST",
       );
-      await page.getByRole("button", { name: t("g4.queue.inspector.submitFeedback"), exact: true }).click();
+      await page.getByRole("button", { name: t("g4.detail.sendFeedback"), exact: true }).click();
       expect((await fbPostPromise).status()).toBe(201);
       await expect(page.getByText(t("g4.queue.inspector.feedbackSuccess"))).toBeVisible();
       await expect(page.getByText(t("g4.queue.badges.reviewed"), { exact: true }).filter({ visible: true }).first()).toBeVisible();
-      await assertNoHorizontalOverflow(page, `${prefix}-04.2-reviewed`);
-      await assertNoRawI18nKeys(page, `${prefix}-04.2-reviewed`);
-      await saveShot(page, info, `${prefix}-04.2-reviewed.png`);
+      await assertNoHorizontalOverflow(page, `${prefix}-04.2b-reviewed`);
+      await assertNoRawI18nKeys(page, `${prefix}-04.2b-reviewed`);
+      await saveShot(page, info, `${prefix}-04.2b-reviewed.png`);
+      await page.getByRole("button", { name: t("g4.detail.backToQueue"), exact: true }).click();
+      await expect(page.getByLabel(t("g4.queue.searchLabel"))).toHaveValue(manualTitle);
+      await expect(page.getByLabel(t("g4.queue.modeFilter"))).toHaveValue("REVIEW_STUDY");
+      await expect(page.getByLabel(t("g4.queue.statusFilter"))).toHaveValue("PENDING");
+      await expect(matchingQueueRow).toHaveCount(0);
+      await expect(page.getByLabel(t("g4.queue.statusFilter"))).toBeFocused();
 
       // 5) 06.2 badge & notice update to REVIEWED -> 06.3 real feedback view & reflection POST -> REFLECTED on 06.3 & 06.2
       await loginAs(page, manifest, manifest.studentAEmail, env("RCV04_STUDENT_PASSWORD"), language);

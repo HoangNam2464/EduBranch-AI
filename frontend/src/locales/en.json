@@ -64,6 +64,7 @@
     "skipToContent": "Skip to main content",
     "collapse": "Collapse",
     "expand": "Expand sidebar",
+    "closeNav": "Close navigation",
     "workspace": {
       "lecturer": "Lecturer workspace",
       "student": "Student workspace",
@@ -195,7 +196,7 @@
       "endsJourney": "Ends the journey",
       "consequence": "Consequence (set by the lecturer)",
       "consequenceHelp": "Shown to students only in Journey Review, not while they play",
-      "addOption": "+ Add option",
+      "addOption": "Add option",
       "selectNextNode": "Choose the next situation",
       "maxOptions": "A situation has at most {{max}} options",
       "nodeList": "Situations ({{count}})",
@@ -233,7 +234,15 @@
       "checkLabel": "Tree check:",
       "issueCount": "{{count}} structure issues",
       "optionSummary": "Option {{n}} · {{text}} → {{target}}",
-      "expandOption": "Open option {{n}}"
+      "expandOption": "Open option {{n}}",
+      "nodeCount_one": "{{count}} node",
+      "nodeCount_other": "{{count}} nodes",
+      "situationCount": "Situations ({{count}})",
+      "situationCount_one": "{{count}} situation",
+      "situationCount_other": "{{count}} situations",
+      "outcomeCount": "Outcomes ({{count}})",
+      "outcomeCount_one": "{{count}} outcome",
+      "outcomeCount_other": "{{count}} outcomes"
     },
     "review": {
       "contentCard": "Review Study content",
@@ -342,7 +351,8 @@
       "placeholder": "-- Select an item --",
       "searchPlaceholder": "Search faculty or department...",
       "noResults": "No matching faculty found. You can select \"Other Faculty / Department...\" at the bottom.",
-      "otherCategory": "Other"
+      "otherCategory": "Other",
+      "required": "Required"
     },
     "showcase": {
       "title": "An experiential case-based learning platform",
@@ -395,7 +405,47 @@
       "submit": "Complete sign-up",
       "submitting": "Creating account...",
       "haveAccount": "Already have an account?",
-      "loginLink": "Sign in now"
+      "loginLink": "Sign in now",
+      "facultyCategories": {
+        "engineering": "Technology & Engineering",
+        "business": "Economics & Management",
+        "law": "Law & Public Administration",
+        "health": "Medicine, Pharmacy & Health",
+        "humanities": "Social Sciences, Languages & Tourism",
+        "education": "Basic Sciences & Education",
+        "institutes": "International Institutes & Other Units"
+      },
+      "faculties": {
+        "computerScience": "Faculty of Information Technology & Computer Science",
+        "softwareSecurity": "Faculty of Software Engineering & Information Security",
+        "electronics": "Faculty of Electrical, Electronic & Telecommunications Engineering",
+        "mechanical": "Faculty of Mechanical, Automotive & Automation Engineering",
+        "construction": "Faculty of Construction & Civil Engineering",
+        "architecture": "Faculty of Architecture, Fine Arts & Digital Design",
+        "management": "Faculty of Business Administration",
+        "economics": "Faculty of Economics & International Trade",
+        "finance": "Faculty of Finance & Banking",
+        "accounting": "Faculty of Accounting & Auditing",
+        "marketing": "Faculty of Marketing & Digital Communications",
+        "logistics": "Faculty of Logistics & Supply Chain Management",
+        "law": "Faculty of Law (Economic, Civil & International Law)",
+        "publicPolicy": "Faculty of Public Administration & Public Policy",
+        "medicine": "Faculty of Medicine (General Medicine & Dentistry)",
+        "pharmacy": "Faculty of Pharmacy",
+        "nursing": "Faculty of Nursing & Medical Technology",
+        "publicHealth": "Faculty of Public Health & Hospital Management",
+        "languages": "Faculty of Foreign Languages & Applied Linguistics",
+        "tourism": "Faculty of Tourism, Hospitality & Restaurant Management",
+        "communications": "Faculty of Journalism, Communications & Public Relations",
+        "socialScience": "Faculty of Social Sciences & Humanities (Psychology & Sociology)",
+        "basicScience": "Faculty of Basic & Applied Sciences (Mathematics, Physics, Chemistry & Biology)",
+        "education": "Faculty of Teacher Education & Educational Sciences",
+        "environment": "Faculty of Environment & Resource Management",
+        "international": "International Education Institute",
+        "postgraduate": "Postgraduate Institute",
+        "research": "Department, Office or Research Centre",
+        "other": "Other faculty or unit…"
+      }
     },
     "admin": {
       "title": "Administrator sign-in",
@@ -1016,7 +1066,7 @@
     "generation": {
       "title": "Generating a draft case",
       "description": "The AI is building the situation from the materials you selected. This usually takes 5–15 seconds.",
-      "stepRetrieve": "Retrieving relevant excerpts from {{count}} selected materials",
+      "stepRetrieve": "Retrieving relevant excerpts from the selection ({{count}})",
       "stepRetrieveNone": "Retrieving relevant excerpts from the course’s valid source materials",
       "stepCompose": "Composing the situation and its decision points",
       "stepValidate": "Checking the decision tree structure (no loops, no orphan situations)",
@@ -1027,7 +1077,9 @@
       "failedMaterialNotReady": "Selected source materials are not ready yet or the course is archived. Check the course materials and try again.",
       "failedInvalidRequest": "The generation request is invalid or the selected materials do not belong to this course.",
       "failedTimeout": "The AI service timed out while generating the draft. Please try again.",
-      "close": "Dismiss message"
+      "close": "Dismiss message",
+      "stepRetrieve_one": "Retrieving relevant excerpts from {{count}} selected material",
+      "stepRetrieve_other": "Retrieving relevant excerpts from {{count}} selected materials"
     },
     "editor": {
       "breadcrumb": "Breadcrumb",
@@ -1172,7 +1224,11 @@
       "next": "Continue",
       "generate": "Generate draft",
       "loading": "Loading courses",
-      "loadError": "Could not load the course list"
+      "loadError": "Could not load the course list",
+      "createDraft": "Create draft",
+      "creatingDraft": "Creating draft…",
+      "manualHelp": "After creating the draft, write the context and prompt in the Case Study editor.",
+      "manualProgress": "Manual draft"
     },
     "rubric": {
       "title": "Case quality research rubric",
@@ -1411,8 +1467,21 @@
     },
     "detail": {
       "unavailableTitle": "This submission cannot be shown",
-      "unavailableDescription": "The system does not provide submission {{id}} to lecturers yet.",
-      "backToQueue": "Back to the feedback queue"
+      "unavailableDescription": "Check the link or return to the queue to select a submission you can access.",
+      "pageTitle": "Review Study submission details",
+      "breadcrumb": "Submission details",
+      "optional": "Optional",
+      "feedbackLabel": "Lecturer feedback",
+      "feedbackPlaceholder": "Enter qualitative feedback on the submission…",
+      "sendFeedback": "Send feedback",
+      "backToQueue": "Back to the feedback queue",
+      "loadError": "Could not load the submission",
+      "caseContext": "Case Study context",
+      "caseProblem": "Case prompt",
+      "oneSendNotice": "You can send qualitative feedback once per submission. After you send it, you can only view it.",
+      "characterCount": "{{count}}/{{max}} characters",
+      "feedbackLength": "Enter {{min}}–{{max}} characters of feedback.",
+      "refreshNotice": "The submission status could not be refreshed. Reload to check whether the feedback was saved."
     },
     "stats": {
       "noData": "No statistics yet",
@@ -1434,7 +1503,7 @@
       },
       "panels": {
         "choices": "Branch selection distribution",
-        "attempts": "Students: one attempt vs retried",
+        "attempts": "Students with one or multiple attempts",
         "outcomes": "Terminal outcomes distribution",
         "timing": "When students work",
         "progress": "Progress of students who opened a case",
@@ -1463,8 +1532,8 @@
       "attempts": {
         "title": "Attempt statistics",
         "subtitle": "Share of students who made one attempt versus students who retried to explore other branches",
-        "singleLabel": "Students with one attempt",
-        "retryLabel": "Students who retried",
+        "singleLabel": "Attempted once",
+        "retryLabel": "Retried",
         "singleVsRetry": "Students once / retried: {{single}} / {{retry}}",
         "totalLabel": "{{total}} attempts by {{participants}} students",
         "emptyAttempts": "No attempts data available yet."
@@ -1607,7 +1676,9 @@
       "caseForbiddenTitle": "This situation is not open yet",
       "caseForbiddenDescription": "The lecturer has not published this situation, so you cannot access it yet.",
       "caseNotFoundTitle": "Situation not found",
-      "caseNotFoundDescription": "The situation or attempt does not exist, or it does not belong to you."
+      "caseNotFoundDescription": "The situation or attempt does not exist, or it does not belong to you.",
+      "stepsCount_one": "{{count}} step",
+      "stepsCount_other": "{{count}} steps"
     },
     "player": {
       "open": "Open",
@@ -1726,7 +1797,7 @@
       "description": "Round 1/2 · Answer the challenge questions to clarify your reasoning. Up to 2 rounds, not graded.",
       "roundIndicator": "Round {{round}}/2",
       "roundCompleted": "Completed 2 rounds",
-      "completedBanner": "The challenge session completed 2 dialogue rounds. Your points have been recorded.",
+      "completedBanner": "The AI challenge session is complete.",
       "decisionAt": "Your decision at step {{n}}",
       "unavailableTitle": "AI challenge is not available",
       "unavailableBody": "Save your reasoning before opening the AI challenge. You can still continue Journey Review.",
@@ -1888,6 +1959,8 @@
       "solutionTitle": "2. Proposed Solution",
       "reasoningTitle": "3. Supporting Reasoning & Trade-offs",
       "submittedAt": "Submitted at {{time}}",
+      "expandText": "Show more: {{title}}",
+      "collapseText": "Show less: {{title}}",
       "lecturerFeedbackTitle": "Lecturer Qualitative Feedback",
       "lecturerFeedbackNotice": "100% human qualitative academic feedback. Strictly no grading, points, or AI scoring.",
       "feedbackSentAt": "Sent on {{time}}",
@@ -2450,7 +2523,7 @@
       "course": "Course",
       "uploadedAt": "Uploaded",
       "processingError": "Processing error",
-      "processingErrorUnknown": "The system did not record a reason."
+      "processingErrorUnknown": "This material could not be processed. Open the course materials page to check the file."
     },
     "status": {
       "PENDING": "Pending",

@@ -58,11 +58,14 @@ export const SCREENS: VisualScreen[] = [
   { code: "03.1", name: "Quản lý Case Study", nodeId: "483:14030", route: "/lecturer/cases", role: "LECTURER", height: 1375, needsData: true },
   { code: "03.4", name: "Trình chỉnh sửa Case Study", nodeId: "483:13472", route: "/lecturer/cases/c1/review", role: "LECTURER", height: 1519, needsData: true },
   // G4 · Lecturer feedback, statistics, dashboard, profiles
-  // No lecturer submission/feedback/statistics endpoints exist yet: 04.x data areas render empty states,
-  // 04.2/04.2b ids are placeholders (the detail screen cannot load any submission).
-  { code: "04.1", name: "Hàng đợi Review", nodeId: "483:14976", route: "/lecturer/feedback", role: "LECTURER", height: 953, needsData: true },
-  { code: "04.2", name: "Chi tiết phản hồi lập luận", nodeId: "483:15233", route: "/lecturer/feedback/sub-01", role: "LECTURER", height: 977, needsData: true },
-  { code: "04.2b", name: "Chi tiết bài nộp Review Study", nodeId: "517:6602", route: "/lecturer/feedback/sub-02", role: "LECTURER", height: 1053, needsData: true },
+  { code: "04.1", name: "Hàng đợi Review", nodeId: "483:14976", route: "/lecturer/feedback", role: "LECTURER", height: 953, needsData: true,
+    steps: [{ waitFor: "tbody tr button" }] },
+  // The standalone Figma frame is retained for comparison. RCV-05 runs the
+  // actual Branching inspector from the case-scoped queue.
+  { code: "04.2", name: "Chi tiết phản hồi lập luận", nodeId: "483:15233", route: "/lecturer/cases/{branchingCase:inspector}/feedback", role: "LECTURER", height: 977, needsData: true,
+    steps: [{ click: "tbody tr button" }, { waitFor: 'h2[tabindex="-1"]' }] },
+  { code: "04.2b", name: "Chi tiết bài nộp Review Study", nodeId: "517:6602", route: "/lecturer/feedback/{reviewSubmission:pending}", role: "LECTURER", height: 1241, needsData: true,
+    steps: [{ waitFor: "#submission-details-heading" }, { waitFor: 'section[aria-labelledby="submission-feedback-heading"] textarea' }] },
   { code: "04.3", name: "Thống kê luồng học tập", nodeId: "483:15369", route: "/lecturer/statistics", role: "LECTURER", height: 1445, needsData: true },
   { code: "07.1", name: "Bảng điều khiển (giảng viên)", nodeId: "483:16309", route: "/lecturer/dashboard", role: "LECTURER", height: 1502, needsData: true },
   { code: "09.1", name: "Hồ sơ tài khoản · Giảng viên", nodeId: "484:11904", route: "/lecturer/profile", role: "LECTURER", height: 1170, needsData: true },
