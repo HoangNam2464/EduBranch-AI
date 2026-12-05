@@ -210,11 +210,24 @@ for (const language of ["vi", "en"]) for (const width of [1024, 1280, 1440, 1920
     await page.getByRole("button", { name: t("g5.player.startFirst"), exact: true }).click();
     const startedResponse = await started; expect(startedResponse.status()).toBe(201);
     const attemptId = (await startedResponse.json()).data.id;
-    await page.getByRole("radio").first().click();
+    const options = page.getByRole("radiogroup").getByRole("radio");
+    await expect(options).toHaveCount(2);
+    let stepPosts = 0;
+    page.on("request", (req) => {
+      if (req.url().endsWith(`/branching-attempts/${attemptId}/step`) && req.method() === "POST") stepPosts += 1;
+    });
+    await options.first().press("Space");
+    await expect(options.first()).toBeChecked();
+    await page.keyboard.press("ArrowRight");
+    await expect(options.nth(1)).toBeChecked();
+    await page.keyboard.press("ArrowLeft");
+    await expect(options.first()).toBeChecked();
+    expect(stepPosts).toBe(0);
     await screenshot(page, info, "player-decision");
     const chosen = page.waitForResponse(r => r.url().endsWith(`/branching-attempts/${attemptId}/step`) && r.request().method() === "POST");
     await page.getByRole("button", { name: t("g5.player.chooseOption").replace("{{key}}", "A"), exact: true }).click();
     const doneResponse = await chosen; expect(doneResponse.status()).toBe(201);
+    expect(stepPosts).toBe(1);
     const done = (await doneResponse.json()).data;
     expect(done).toMatchObject({ currentNodeId: fixture.terminalNodeId, outcomeNodeId: fixture.terminalNodeId, isCompleted: true });
     await screenshot(page, info, "terminal-outcome");

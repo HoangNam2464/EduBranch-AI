@@ -5,7 +5,7 @@
  * picks an option and moves on — no reasoning form and no consequence text mid-flow; consequences
  * and reasoning belong to Journey Review (05.4). No ReactFlow on student screens.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -69,6 +69,7 @@ export function BranchingCasePlayerPage() {
   if (stage.kind === "decision") {
     return (
       <DecisionStage
+        key={stage.attempt.currentNode?.id}
         ctx={ctx}
         attempt={stage.attempt}
         onAdvance={(next) => setStage(next.completed ? { kind: "outcome", attempt: next } : { kind: "decision", attempt: next })}
@@ -89,8 +90,8 @@ export function BranchingCasePlayerPage() {
 function PlayerSkeleton() {
   const { t } = useTranslation();
   return (
-    <div role="status" aria-label={t("g5.common.loading")} className="flex items-start gap-5">
-      <div className="flex w-[379px] shrink-0 flex-col gap-4 rounded-eb-xl bg-surface p-5">
+    <div role="status" aria-label={t("g5.common.loading")} className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
+      <div className="flex w-full min-w-0 flex-col gap-4 lg:w-[min(33%,379px)] lg:shrink-0 rounded-eb-xl bg-surface p-5">
         <SkeletonBlock height={204} className="rounded-[13px] bg-selected" />
         <SkeletonLine width="80%" />
         <SkeletonLine width="40%" size="sm" />
@@ -161,9 +162,9 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
   const latest = attempts[0];
 
   return (
-    <div className="flex items-start gap-5">
+    <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
       {/* Course information · 379 */}
-      <div className="flex w-[379px] shrink-0 flex-col gap-5">
+      <div className="flex w-full min-w-0 flex-col gap-5 lg:w-[min(33%,379px)] lg:shrink-0">
         <Card className="gap-4">
           <CaseCover badge={t("g5.common.modeBranching")} icon={GitBranch} strokeWidth={1.5} />
           <h2 className="text-[16px] leading-6 font-normal text-ink">{caseData.title}</h2>
@@ -193,7 +194,7 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
       </div>
 
       {/* Learning content · 777 */}
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
+      <div className="w-full min-w-0 flex-1 space-y-5">
         <Card className="gap-4">
           <CardTitle>{t("g5.player.historyTitle", { count: attempts.length })}</CardTitle>
           <div className="flex flex-col gap-2">
@@ -236,7 +237,7 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
 
         <Card className="gap-4">
           <CardTitle>{t("g5.player.howTitle")}</CardTitle>
-          <ol className="flex gap-3">
+          <ol className="grid gap-3 sm:grid-cols-3">
             {(["decide", "review", "reflect"] as const).map((key, index) => (
               <li key={key} className="flex flex-1 flex-col gap-2 self-start rounded-eb-lg bg-surface-muted p-4">
                 <span className="flex size-7 items-center justify-center rounded-full bg-primary text-[14px] leading-5 font-medium text-ink-inverse">
@@ -247,7 +248,7 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
               </li>
             ))}
           </ol>
-          <p className="text-[12px] leading-4 text-ink-muted">{t("g5.player.howNote")}</p>
+          <p className="text-[12px] leading-4 text-ink-secondary">{t("g5.player.howNote")}</p>
         </Card>
       </div>
 
@@ -304,7 +305,7 @@ function AttemptSection({
   const title = t("g5.player.attemptTitle", { n, status });
 
   const progress = (
-    <SubPanel title={t("g5.player.progressTitle")} className="w-[284px] shrink-0 self-start">
+    <SubPanel title={t("g5.player.progressTitle")} className="w-full max-w-[284px] self-start">
       <ul className="flex flex-col gap-1 py-2">
         {steps.map((_, index) => (
           <li key={index}>
@@ -365,16 +366,17 @@ function AttemptSection({
         </SectionPill>
       }
     >
-      <div className="flex gap-4">
+      <div className="@container">
+        <div className="flex flex-col gap-4 @min-[40rem]:flex-row">
         {progress}
         <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-[9px] bg-surface p-4">
           <span className="text-[12px] leading-4 text-ink-secondary">{t("g5.player.continueTitle")}</span>
           <div aria-hidden="true" className="h-px bg-canvas" />
-          <div className="flex h-[248px] flex-col items-center justify-center gap-3 rounded-eb-lg bg-canvas p-6 text-center">
+          <div className="flex min-h-[15.5rem] flex-col items-center justify-center gap-3 rounded-eb-lg bg-canvas p-4 text-center">
             <GitBranch aria-hidden="true" size={32} absoluteStrokeWidth strokeWidth={1.5} className="text-link" />
             <p className="text-[14px] leading-5 font-medium text-ink">{t("g5.player.midAttempt", { n })}</p>
             <p className="text-[12px] leading-4 text-ink-secondary">{t("g5.player.midAttemptNote")}</p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               <Button variant="secondary" size="sm" leadingIcon={RotateCcw} onClick={onRestart} disabled={busy}>
                 {t("g5.player.restart")}
               </Button>
@@ -383,6 +385,7 @@ function AttemptSection({
               </Button>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </AccordionSection>
@@ -410,11 +413,14 @@ function DecisionStage({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // New decision point → nothing selected yet.
+  const optionGroupId = useId();
+  const firstOptionRef = useRef<HTMLInputElement>(null);
+  const savingRef = useRef(false);
+
+  // The new decision is a new radio group. Keep keyboard focus in the journey.
   useEffect(() => {
-    setSelected(null);
-    setMoreContext(false);
-  }, [node?.id]);
+    firstOptionRef.current?.focus();
+  }, []);
 
   if (!node) {
     return <ErrorState title={t("g5.player.noNodeTitle")} description={t("g5.player.noNodeDescription")} />;
@@ -426,7 +432,8 @@ function DecisionStage({
   const longContext = node.situation.length > 360;
 
   async function choose() {
-    if (!selectedOption || !node) return;
+    if (!selectedOption || !node || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -434,13 +441,14 @@ function DecisionStage({
     } catch (e) {
       setError(t("g5.player.chooseFailed", { code: errorCode(e) ?? "—" }));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
 
   return (
-    <div className="flex items-start gap-5">
-      <div className="flex w-[379px] shrink-0 flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
+      <div className="flex w-full min-w-0 flex-col gap-5 lg:w-[min(33%,379px)] lg:shrink-0">
         <Card className="gap-4">
           <CaseCover badge={t("g5.common.attemptN", { n: attempt.attemptNumber })} icon={TriangleAlert} strokeWidth={1.33} />
           <h2 className="text-[16px] leading-6 font-normal text-ink">{ctx.caseData.title}</h2>
@@ -468,7 +476,7 @@ function DecisionStage({
         </Card>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
+      <div className="w-full min-w-0 flex-1 space-y-5">
         <Card className="gap-4">
           <CardTitle>{t("g5.player.chooseTitle")}</CardTitle>
           <AccordionSection
@@ -482,29 +490,35 @@ function DecisionStage({
               </SectionPill>
             }
           >
-            <div className="flex gap-4">
-              <SubPanel title={t("g5.player.optionsHeading")} className="w-[284px] shrink-0 self-start">
+            <div className="@container">
+              <div className="flex flex-col gap-4 @min-[40rem]:flex-row">
+              <SubPanel title={t("g5.player.optionsHeading")} className="w-full @min-[40rem]:max-w-[284px] @min-[40rem]:shrink-0">
                 <div role="radiogroup" aria-label={t("g5.player.optionsHeading")} className="flex flex-col gap-1 py-2">
                   {options.map((option, index) => {
                     const isSelected = option.id === selected;
+                    const optionLabel = `${optionKey(index)} · ${option.text}`;
                     return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        onClick={() => setSelected(option.id)}
-                        className={cx("cursor-pointer rounded-eb-md hover:bg-canvas", FOCUS_RING)}
-                      >
+                      <label key={option.id} className="cursor-pointer rounded-eb-md hover:bg-canvas has-disabled:cursor-default">
+                        <input
+                          ref={index === 0 ? firstOptionRef : undefined}
+                          type="radio"
+                          name={optionGroupId}
+                          checked={isSelected}
+                          disabled={saving}
+                          aria-label={optionLabel}
+                          onChange={() => setSelected(option.id)}
+                          className="peer sr-only"
+                        />
                         <LessonRow
                           icon={isSelected ? CircleCheck : Compass}
                           strokeWidth={isSelected ? 0.85 : 1.36}
-                          title={<span className="line-clamp-2">{`${optionKey(index)} · ${option.text}`}</span>}
+                          title={<span className="break-words">{optionLabel}</span>}
                           meta={isSelected ? t("g5.player.selected") : undefined}
                           active={isSelected}
                           activeTone="selected"
+                          className="peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-1"
                         />
-                      </button>
+                      </label>
                     );
                   })}
                 </div>
@@ -529,6 +543,7 @@ function DecisionStage({
                     <p className="text-[14px] leading-5 text-ink-secondary">{t("g5.player.pickPrompt")}</p>
                   )}
                 </div>
+              </div>
               </div>
             </div>
           </AccordionSection>
@@ -557,8 +572,8 @@ function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: Att
   const phaseBadge = { done: "success", waiting: "warning", locked: "neutral" } as const;
 
   return (
-    <div className="flex items-start gap-5">
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
+      <div className="w-full min-w-0 flex-1 space-y-5">
         <Card as="div" className="flex-row gap-5">
           <div className="flex size-48 shrink-0 flex-col items-center justify-center gap-2 rounded-eb-xl bg-primary">
             <Flag aria-hidden="true" size={56} absoluteStrokeWidth strokeWidth={1.94} className="text-ink-inverse" />
@@ -589,7 +604,7 @@ function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: Att
           />
         </Card>
 
-        <div className="flex items-start gap-5">
+        <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
           <Card className="flex-1 gap-5">
             <CardTitle className="py-1">{t("g5.player.progressCard")}</CardTitle>
             {phases.map((phase, index) => (

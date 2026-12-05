@@ -7,7 +7,7 @@
  * "Sinh bản nháp" hands the request to the Case Study list (03.2 / 03.3), which calls
  * POST /cases/generate and opens the editor of the created DRAFT.
  */
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
@@ -75,10 +75,12 @@ export function AiStudioPage() {
   const [mode, setMode] = useState<StudioMode>("BRANCHING");
   const [manualTitle, setManualTitle] = useState("");
   const [creatingManual, setCreatingManual] = useState(false);
+  const creatingManualRef = useRef(false);
   const [createErrorKey, setCreateErrorKey] = useState<string | null>(null);
   const [topic, setTopic] = useState("");
   const [materials, setMaterials] = useState<TeachingMaterial[] | null>(null);
   const [materialsError, setMaterialsError] = useState(false);
+  const [materialsReload, setMaterialsReload] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
 
   async function loadCourses() {
@@ -110,7 +112,7 @@ export function AiStudioPage() {
     return () => {
       active = false;
     };
-  }, [courseId]);
+  }, [courseId, materialsReload]);
 
   const course = courses.find((c) => c.id === courseId);
   const readyMaterials = useMemo(() => (materials ?? []).filter(isMaterialReady), [materials]);
@@ -141,7 +143,8 @@ export function AiStudioPage() {
   }
 
   async function createManualReviewCase() {
-    if (!course || !canCreateManualReviewCase({ hasCourse: true, title: manualTitle, creating: creatingManual })) return;
+    if (!course || !canCreateManualReviewCase({ hasCourse: true, title: manualTitle, creating: creatingManualRef.current })) return;
+    creatingManualRef.current = true;
     setCreatingManual(true);
     setCreateErrorKey(null);
     try {
@@ -154,6 +157,7 @@ export function AiStudioPage() {
     } catch (error) {
       setCreateErrorKey(resolveManualCreateErrorKey(error));
     } finally {
+      creatingManualRef.current = false;
       setCreatingManual(false);
     }
   }
@@ -161,7 +165,7 @@ export function AiStudioPage() {
   if (loading) {
     return (
       <SkeletonRegion label={t("g3.studio.loading")}>
-        <div className="grid grid-cols-[minmax(0,678fr)_minmax(0,478fr)] gap-5">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,678fr)_minmax(0,478fr)] gap-5">
           <div className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5">
             <SkeletonLine width="40%" />
             <SkeletonBlock height={40} />
@@ -207,7 +211,7 @@ export function AiStudioPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-[minmax(0,678fr)_minmax(0,478fr)] items-start gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,678fr)_minmax(0,478fr)] items-start gap-5">
         <div className="flex flex-col gap-5">
           {step === 1 && (
             <StudioCard title={t("g3.studio.step1")} gap="gap-6">
@@ -222,6 +226,7 @@ export function AiStudioPage() {
                   <select
                     id={courseSelectId}
                     required
+                    disabled={creatingManual}
                     value={courseId}
                     onChange={(e) => setCourseId(e.target.value)}
                     className={cx(
@@ -245,6 +250,7 @@ export function AiStudioPage() {
                 <OptionCard
                   optionKey="A"
                   selected={mode === "BRANCHING"}
+                  disabled={creatingManual}
                   onSelect={() => {
                     setMode("BRANCHING");
                     setCreateErrorKey(null);
@@ -258,6 +264,7 @@ export function AiStudioPage() {
                 <OptionCard
                   optionKey="C"
                   selected={mode === "MANUAL"}
+                  disabled={creatingManual}
                   onSelect={() => {
                     setMode("MANUAL");
                     setCreateErrorKey(null);
@@ -307,8 +314,10 @@ export function AiStudioPage() {
               <StudioCard title={`${t("g3.studio.materials")} *`}>
                 <p className="text-[12px] leading-4 text-ink-secondary">{t("g3.studio.materialsSelected", { count: selectedReadyIds.length })}</p>
                 {materialsError ? (
-                  <ErrorState framed={false} className="self-center" title={t("g3.studio.materialsError")} />
-                ) : materials && materials.length === 0 ? (
+                  <ErrorState framed={false} className="self-center" title={t("g3.studio.materialsError")} onRetry={() => setMaterialsReload((current) => current + 1)} />
+                ) : materials === null ? (
+                  <p role="status" className="text-sm text-ink-secondary">{t("common.loading")}</p>
+                ) : materials.length === 0 ? (
                   <div className="flex flex-col items-start gap-2 rounded-eb-lg bg-canvas p-3">
                     <p className="text-[14px] leading-5 text-ink-secondary">{t("g3.studio.materialsEmpty")}</p>
                     {course && (
@@ -394,10 +403,12 @@ export function AiStudioPage() {
       </div>
 
       <WizardActions
-        status={t(isManual ? "g3.studio.footer1" : `g3.studio.footer${step}`)}
+        status={t(isManual ? "g3.studio.manualProgress" : `g3.studio.footer${step}`)}
         secondaryLabel={isManual || step === 1 ? t("g3.studio.cancel") : t("g3.studio.previous")}
         onSecondary={() => (isManual || step === 1 ? navigate(PATHS.LECTURER.CASES) : setStep((s) => (s - 1) as Step))}
-        primaryLabel={!isManual && step === 3 ? t("g3.studio.generate") : t("g3.studio.next")}
+        primaryLabel={isManual
+          ? t(creatingManual ? "g3.studio.creatingDraft" : "g3.studio.createDraft")
+          : t(step === 3 ? "g3.studio.generate" : "g3.studio.next")}
         primaryDisabled={
           isManual
             ? !canCreateManualReviewCase({

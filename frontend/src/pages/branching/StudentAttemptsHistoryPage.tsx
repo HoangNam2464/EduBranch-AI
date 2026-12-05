@@ -157,8 +157,9 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex gap-5">
-        <div className="grid w-[478px] shrink-0 grid-cols-2 gap-5">
+      <div className="@container">
+      <div className="grid gap-5 @min-[59rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="grid min-w-0 grid-cols-2 gap-5">
           <MetricCard variant="tile" className="h-[135px]" icon={RotateCcw} iconStrokeWidth={1.7} label={t("g5.history.metricAttempts")} value={attempts.length} />
           <MetricCard variant="tile" className="h-[135px]" icon={CircleCheck} iconStrokeWidth={0.85} label={t("g5.history.metricSubmitted")} value={submitted} />
           <MetricCard variant="tile" className="h-[135px]" icon={Clock} iconStrokeWidth={1.51} label={t("g5.history.metricInProgress")} value={inProgress} />
@@ -173,8 +174,10 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
             label={t("g5.history.chartTitle")}
             attemptLabel={(n) => t("g5.common.attemptN", { n })}
             stepsLabel={(count) => t("g5.common.stepsCount", { count })}
+            emptyLabel={t("g5.history.noAttempts")}
           />
         </Card>
+      </div>
       </div>
 
       <Card className="gap-2.5">
@@ -361,6 +364,7 @@ function StepsChart({
   label,
   attemptLabel,
   stepsLabel,
+  emptyLabel,
 }: {
   attempts: AttemptSummary[];
   stepsOf: (a: AttemptSummary) => number;
@@ -368,45 +372,46 @@ function StepsChart({
   label: string;
   attemptLabel: (n: number) => string;
   stepsLabel: (count: number) => string;
+  emptyLabel: string;
 }) {
   const shown = attempts.slice(-4);
   const max = Math.max(5, ...shown.map(stepsOf));
-  const unit = 160 / max;
   const ticks = Array.from({ length: 6 }, (_, i) => Math.round((max / 5) * (5 - i)));
   return (
-    <div className="flex items-center gap-[26px]">
-      <figure aria-label={label} className="relative h-[214px] w-[326px] shrink-0">
+    shown.length === 0 ? <p className="text-sm text-ink-secondary">{emptyLabel}</p> : (
+    <div className="flex min-w-0 flex-col gap-4">
+      <figure aria-label={label} className="relative h-[214px] min-w-0">
         {ticks.map((value, i) => (
           <div key={i} aria-hidden="true" className="absolute left-0 flex w-full items-center gap-2" style={{ top: 8 + i * 32 }}>
             <span className="w-[34px] text-[12px] leading-4 text-ink-secondary">{value}</span>
             <span className="h-px flex-1 bg-surface-muted" />
           </div>
         ))}
-        {shown.map((a, i) => {
-          const h = Math.max(2, stepsOf(a) * unit);
-          const left = 50 + i * 95;
-          return (
-            <div key={a.id}>
-              <div
-                role="img"
-                aria-label={`${attemptLabel(a.attemptNumber)}: ${stepsLabel(stepsOf(a))}`}
-                className={cx("absolute w-[79px] rounded-[3px]", a.completed ? "bg-primary" : "bg-accent")}
-                style={{ left, top: 176 - h, height: h }}
-              />
-              <span className="absolute top-[188px] w-[79px] text-center text-[12px] leading-4 text-ink-secondary" style={{ left }}>
-                {attemptLabel(a.attemptNumber)}
+        <div className="absolute inset-x-10 top-4 flex gap-2">
+          {shown.map((attempt) => (
+            <div key={attempt.id} className="flex min-w-0 flex-1 flex-col items-center">
+              <div className="flex h-40 w-full items-end justify-center">
+                <div
+                  role="img"
+                  aria-label={`${attemptLabel(attempt.attemptNumber)}: ${stepsLabel(stepsOf(attempt))}`}
+                  className={cx("w-full max-w-20 rounded-t-sm", attempt.completed ? "bg-primary" : "bg-accent")}
+                  style={{ height: `${Math.max(1, stepsOf(attempt) * 100 / max)}%` }}
+                />
+              </div>
+              <span className="mt-2 text-center text-xs leading-4 text-ink-secondary">
+                {attemptLabel(attempt.attemptNumber)}
               </span>
             </div>
-          );
-        })}
+          ))}
+        </div>
       </figure>
-      <ul className="flex min-w-0 flex-1 flex-col gap-3">
+      <ul className="grid min-w-0 gap-3 sm:grid-cols-2">
         {shown.map((a) => (
           <li key={a.id} className="flex gap-3">
             <span aria-hidden="true" className={cx("w-1 shrink-0 rounded-[2px]", a.completed ? "bg-primary" : "bg-accent")} />
             <span className="flex min-w-0 flex-1 flex-col gap-1.5">
               <span className="text-[12px] leading-4 text-ink-secondary">{attemptLabel(a.attemptNumber)}</span>
-              <span className="flex items-center justify-between gap-2">
+              <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                 <span className="text-[16px] leading-6 text-ink">{statusLabel(a)}</span>
                 <span className="text-[12px] leading-4 text-ink-secondary">{stepsLabel(stepsOf(a))}</span>
               </span>
@@ -415,5 +420,6 @@ function StepsChart({
         ))}
       </ul>
     </div>
+    )
   );
 }

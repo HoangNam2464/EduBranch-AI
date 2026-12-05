@@ -188,7 +188,7 @@ export function DecisionTreeCanvas({
   edges.sort((a, b) => Number(a.active) - Number(b.active));
 
   return (
-    <div className="overflow-x-auto rounded-eb-md bg-canvas" role="group" aria-label={ariaLabel}>
+    <div className={cx("max-w-full overflow-x-auto rounded-eb-md bg-canvas", FOCUS_RING)} role="region" aria-label={ariaLabel} tabIndex={0}>
       <div className="relative" style={{ width: contentWidth, height: canvasHeight }}>
         <svg aria-hidden="true" width={contentWidth} height={canvasHeight} className="absolute inset-0" fill="none">
           {edges.map((e) => (
@@ -220,6 +220,7 @@ export function DecisionTreeCanvas({
               onClick={() => onSelect(node.id)}
               aria-pressed={selected}
               aria-label={nodeLabel(node)}
+              title={node.situation}
               style={{ left: p.left, top: p.top, width: NODE_WIDTH }}
               className={cx(
                 "absolute flex cursor-pointer flex-col items-start gap-1 rounded-eb-md bg-surface p-2.5 text-left",

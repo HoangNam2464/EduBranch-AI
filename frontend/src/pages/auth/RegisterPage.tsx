@@ -5,7 +5,7 @@ import { Info } from "lucide-react";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/stores/authStore";
 import type { RegisterRequest } from "@/types";
-import { SocialSignIn } from "@/components/ds";
+import { LanguageSwitcher, SocialSignIn } from "@/components/ds";
 import { resolveSafeReturnUrl } from "@/utils/navigation";
 import { PATHS } from "@/routes/paths";
 import { authErrorMessage } from "@/pages/auth/components/authErrors";
@@ -15,7 +15,6 @@ import {
   AuthFormHeading,
   AuthPasswordField,
   AuthSelectField,
-  type AuthSelectOption,
   AuthSplitLayout,
   AuthSubmitButton,
   AuthTextField,
@@ -24,54 +23,39 @@ import { RoleSelector, type RegisterRole } from "@/pages/auth/components/RoleSel
 import showcaseStudent from "@/pages/auth/assets/showcase-register-student.webp";
 import showcaseLecturer from "@/pages/auth/assets/showcase-register-lecturer.webp";
 
-/**
- * Danh mục Khoa / Đơn vị công tác đầy đủ cho môi trường Đại học & Học viện
- * Được phân nhóm theo 7 khối ngành đào tạo chuẩn của Bộ GD&ĐT và các trường ĐH lớn.
- */
-const FACULTY_OPTIONS: AuthSelectOption[] = [
-  // 1. Công nghệ & Kỹ thuật
-  { category: "Công nghệ & Kỹ thuật", value: "Khoa Công nghệ Thông tin & Khoa học Máy tính", label: "Khoa Công nghệ Thông tin & Khoa học Máy tính" },
-  { category: "Công nghệ & Kỹ thuật", value: "Khoa Kỹ thuật Phần mềm & An toàn Thông tin", label: "Khoa Kỹ thuật Phần mềm & An toàn Thông tin" },
-  { category: "Công nghệ & Kỹ thuật", value: "Khoa Điện - Điện tử & Viễn thông", label: "Khoa Điện - Điện tử & Viễn thông" },
-  { category: "Công nghệ & Kỹ thuật", value: "Khoa Cơ khí, Ô tô & Tự động hóa", label: "Khoa Cơ khí, Ô tô & Tự động hóa" },
-  { category: "Công nghệ & Kỹ thuật", value: "Khoa Xây dựng & Kỹ thuật Công trình", label: "Khoa Xây dựng & Kỹ thuật Công trình" },
-  { category: "Công nghệ & Kỹ thuật", value: "Khoa Kiến trúc, Mỹ thuật & Thiết kế Số", label: "Khoa Kiến trúc, Mỹ thuật & Thiết kế Số" },
+const OTHER_DEPARTMENT = "Đơn vị / Khoa khác...";
 
-  // 2. Kinh tế & Quản trị Kinh doanh
-  { category: "Kinh tế & Quản trị", value: "Khoa Quản trị Kinh doanh", label: "Khoa Quản trị Kinh doanh" },
-  { category: "Kinh tế & Quản trị", value: "Khoa Kinh tế & Thương mại Quốc tế", label: "Khoa Kinh tế & Thương mại Quốc tế" },
-  { category: "Kinh tế & Quản trị", value: "Khoa Tài chính - Ngân hàng", label: "Khoa Tài chính - Ngân hàng" },
-  { category: "Kinh tế & Quản trị", value: "Khoa Kế toán & Kiểm toán", label: "Khoa Kế toán & Kiểm toán" },
-  { category: "Kinh tế & Quản trị", value: "Khoa Marketing & Truyền thông số", label: "Khoa Marketing & Truyền thông số" },
-  { category: "Kinh tế & Quản trị", value: "Khoa Logistics & Quản lý Chuỗi Cung ứng", label: "Khoa Logistics & Quản lý Chuỗi Cung ứng" },
-
-  // 3. Luật & Quản lý Công
-  { category: "Luật & Quản lý Công", value: "Khoa Luật (Kinh tế, Dân sự & Quốc tế)", label: "Khoa Luật (Kinh tế, Dân sự & Quốc tế)" },
-  { category: "Luật & Quản lý Công", value: "Khoa Quản trị Công & Chính sách Công", label: "Khoa Quản trị Công & Chính sách Công" },
-
-  // 4. Y - Dược & Sức khỏe
-  { category: "Y - Dược & Sức khỏe", value: "Khoa Y (Y Đa khoa, Răng Hàm Mặt)", label: "Khoa Y (Y Đa khoa, Răng Hàm Mặt)" },
-  { category: "Y - Dược & Sức khỏe", value: "Khoa Dược", label: "Khoa Dược" },
-  { category: "Y - Dược & Sức khỏe", value: "Khoa Điều dưỡng & Kỹ thuật Y học", label: "Khoa Điều dưỡng & Kỹ thuật Y học" },
-  { category: "Y - Dược & Sức khỏe", value: "Khoa Y tế Công cộng & Quản trị Bệnh viện", label: "Khoa Y tế Công cộng & Quản trị Bệnh viện" },
-
-  // 5. Khoa học Xã hội, Ngôn ngữ & Du lịch
-  { category: "Xã hội, Ngôn ngữ & Du lịch", value: "Khoa Ngoại ngữ & Ngôn ngữ học Ứng dụng", label: "Khoa Ngoại ngữ & Ngôn ngữ học Ứng dụng" },
-  { category: "Xã hội, Ngôn ngữ & Du lịch", value: "Khoa Du lịch, Khách sạn & Nhà hàng", label: "Khoa Du lịch, Khách sạn & Nhà hàng" },
-  { category: "Xã hội, Ngôn ngữ & Du lịch", value: "Khoa Báo chí, Truyền thông & Quan hệ Công chúng", label: "Khoa Báo chí, Truyền thông & Quan hệ Công chúng" },
-  { category: "Xã hội, Ngôn ngữ & Du lịch", value: "Khoa Khoa học Xã hội & Nhân văn (Tâm lý, Xã hội)", label: "Khoa Khoa học Xã hội & Nhân văn (Tâm lý, Xã hội)" },
-
-  // 6. Khoa học Cơ bản & Sư phạm
-  { category: "Khoa học Cơ bản & Giáo dục", value: "Khoa Khoa học Cơ bản & Ứng dụng (Toán, Lý, Hóa, Sinh)", label: "Khoa Khoa học Cơ bản & Ứng dụng (Toán, Lý, Hóa, Sinh)" },
-  { category: "Khoa học Cơ bản & Giáo dục", value: "Khoa Sư phạm & Khoa học Giáo dục", label: "Khoa Sư phạm & Khoa học Giáo dục" },
-  { category: "Khoa học Cơ bản & Giáo dục", value: "Khoa Môi trường & Quản trị Tài nguyên", label: "Khoa Môi trường & Quản trị Tài nguyên" },
-
-  // 7. Khối Đào tạo Quốc tế & Đơn vị khác
-  { category: "Viện Quốc tế & Đơn vị khác", value: "Viện Đào tạo Quốc tế", label: "Viện Đào tạo Quốc tế" },
-  { category: "Viện Quốc tế & Đơn vị khác", value: "Viện Đào tạo Sau Đại học", label: "Viện Đào tạo Sau Đại học" },
-  { category: "Viện Quốc tế & Đơn vị khác", value: "Phòng / Ban / Trung tâm Nghiên cứu", label: "Phòng / Ban / Trung tâm Nghiên cứu" },
-  { category: "Viện Quốc tế & Đơn vị khác", value: "Đơn vị / Khoa khác...", label: "Đơn vị / Khoa khác..." },
-];
+const FACULTY_OPTIONS = [
+  { category: "engineering", key: "computerScience", value: "Khoa Công nghệ Thông tin & Khoa học Máy tính" },
+  { category: "engineering", key: "softwareSecurity", value: "Khoa Kỹ thuật Phần mềm & An toàn Thông tin" },
+  { category: "engineering", key: "electronics", value: "Khoa Điện - Điện tử & Viễn thông" },
+  { category: "engineering", key: "mechanical", value: "Khoa Cơ khí, Ô tô & Tự động hóa" },
+  { category: "engineering", key: "construction", value: "Khoa Xây dựng & Kỹ thuật Công trình" },
+  { category: "engineering", key: "architecture", value: "Khoa Kiến trúc, Mỹ thuật & Thiết kế Số" },
+  { category: "business", key: "management", value: "Khoa Quản trị Kinh doanh" },
+  { category: "business", key: "economics", value: "Khoa Kinh tế & Thương mại Quốc tế" },
+  { category: "business", key: "finance", value: "Khoa Tài chính - Ngân hàng" },
+  { category: "business", key: "accounting", value: "Khoa Kế toán & Kiểm toán" },
+  { category: "business", key: "marketing", value: "Khoa Marketing & Truyền thông số" },
+  { category: "business", key: "logistics", value: "Khoa Logistics & Quản lý Chuỗi Cung ứng" },
+  { category: "law", key: "law", value: "Khoa Luật (Kinh tế, Dân sự & Quốc tế)" },
+  { category: "law", key: "publicPolicy", value: "Khoa Quản trị Công & Chính sách Công" },
+  { category: "health", key: "medicine", value: "Khoa Y (Y Đa khoa, Răng Hàm Mặt)" },
+  { category: "health", key: "pharmacy", value: "Khoa Dược" },
+  { category: "health", key: "nursing", value: "Khoa Điều dưỡng & Kỹ thuật Y học" },
+  { category: "health", key: "publicHealth", value: "Khoa Y tế Công cộng & Quản trị Bệnh viện" },
+  { category: "humanities", key: "languages", value: "Khoa Ngoại ngữ & Ngôn ngữ học Ứng dụng" },
+  { category: "humanities", key: "tourism", value: "Khoa Du lịch, Khách sạn & Nhà hàng" },
+  { category: "humanities", key: "communications", value: "Khoa Báo chí, Truyền thông & Quan hệ Công chúng" },
+  { category: "humanities", key: "socialScience", value: "Khoa Khoa học Xã hội & Nhân văn (Tâm lý, Xã hội)" },
+  { category: "education", key: "basicScience", value: "Khoa Khoa học Cơ bản & Ứng dụng (Toán, Lý, Hóa, Sinh)" },
+  { category: "education", key: "education", value: "Khoa Sư phạm & Khoa học Giáo dục" },
+  { category: "education", key: "environment", value: "Khoa Môi trường & Quản trị Tài nguyên" },
+  { category: "institutes", key: "international", value: "Viện Đào tạo Quốc tế" },
+  { category: "institutes", key: "postgraduate", value: "Viện Đào tạo Sau Đại học" },
+  { category: "institutes", key: "research", value: "Phòng / Ban / Trung tâm Nghiên cứu" },
+  { category: "institutes", key: "other", value: OTHER_DEPARTMENT },
+] as const;
 
 export function RegisterPage() {
   const { t } = useTranslation();
@@ -97,11 +81,13 @@ export function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<{ id: string; key: string } | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const handleRoleChange = (newRole: RegisterRole) => {
     setSearchParams({ role: newRole.toLowerCase() });
     setError(null);
+    setFieldError(null);
   };
 
   const stateFrom = (location.state as { from?: Location | string })?.from;
@@ -111,36 +97,47 @@ export function RegisterPage() {
       : `${stateFrom.pathname}${stateFrom.search || ""}${stateFrom.hash || ""}`
     : null;
 
-  async function handleSubmit(e: FormEvent) {
+  function errorFor(id: string) {
+    return fieldError?.id === id ? t(fieldError.key) : undefined;
+  }
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (loading) return;
+    const formElement = e.currentTarget;
+    const showError = (id: string, key: string) => {
+      setError(null);
+      setFieldError({ id, key });
+      formElement.querySelector<HTMLElement>("#" + id)?.focus();
+    };
 
     if (!form.fullName.trim()) {
-      setError(t("g1.errors.fullNameRequired"));
+      showError("register-fullname", "g1.errors.fullNameRequired");
       return;
     }
     if (!form.email.trim()) {
-      setError(t("g1.errors.universityEmailRequired"));
+      showError("register-email", "g1.errors.universityEmailRequired");
       return;
     }
     if (role === "STUDENT" && !studentId.trim()) {
-      setError(t("g1.errors.studentIdRequired"));
+      showError("register-student-id", "g1.errors.studentIdRequired");
       return;
     }
-    const isOther = department === "Đơn vị / Khoa khác..." || department === t("g1.register.departmentOther");
-    const finalDepartment = isOther ? customDepartment.trim() : department.trim();
+    const finalDepartment = department === OTHER_DEPARTMENT ? customDepartment.trim() : department.trim();
     if (role === "LECTURER" && !finalDepartment) {
-      setError(t("g1.errors.departmentRequired"));
+      showError(department === OTHER_DEPARTMENT ? "register-custom-department" : "register-department", "g1.errors.departmentRequired");
       return;
     }
     if (form.password.length < 8) {
-      setError(t("g1.errors.passwordMin"));
+      showError("register-password", "g1.errors.passwordMin");
       return;
     }
     if (form.password !== confirmPassword) {
-      setError(t("g1.errors.passwordMismatch"));
+      showError("register-confirm-password", "g1.errors.passwordMismatch");
       return;
     }
 
+    setFieldError(null);
     setLoading(true);
     setError(null);
     setInfoMsg(null);
@@ -170,7 +167,12 @@ export function RegisterPage() {
 
   return (
     <AuthSplitLayout showcaseImage={isStudent ? showcaseStudent : showcaseLecturer}>
-      <form onSubmit={handleSubmit} noValidate className="flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-5">
+      <form onSubmit={handleSubmit} noValidate
+        onChange={(event) => {
+          if (fieldError && event.target instanceof HTMLElement && event.target.id === fieldError.id) setFieldError(null);
+        }}
+        className="relative flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-5">
+        <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
         <AuthFormHeading
           title={t("g1.register.title")}
           subtitle={isStudent ? t("g1.register.subtitleStudent") : t("g1.register.subtitleLecturer")}
@@ -184,6 +186,7 @@ export function RegisterPage() {
         <div className="flex flex-col gap-4 sm:flex-row">
           <AuthTextField
             id="register-fullname"
+            error={errorFor("register-fullname")}
             label={t("g1.form.fullName")}
             type="text"
             autoComplete="name"
@@ -194,6 +197,7 @@ export function RegisterPage() {
           />
           <AuthTextField
             id="register-email"
+            error={errorFor("register-email")}
             label={t("g1.form.email")}
             type="email"
             autoComplete="email"
@@ -207,6 +211,7 @@ export function RegisterPage() {
         {isStudent ? (
           <AuthTextField
             id="register-student-id"
+            error={errorFor("register-student-id")}
             label={t("g1.register.studentId")}
             type="text"
             required
@@ -218,21 +223,28 @@ export function RegisterPage() {
           <div className="flex flex-col gap-3">
             <AuthSelectField
               id="register-department"
+              error={errorFor("register-department")}
               label={t("g1.register.department")}
               required
               value={department}
               onChange={(e) => {
                 setDepartment(e.target.value);
-                if (e.target.value !== "Đơn vị / Khoa khác..." && e.target.value !== t("g1.register.departmentOther")) {
+                if (fieldError?.id === "register-department" || fieldError?.id === "register-custom-department") setFieldError(null);
+                if (e.target.value !== OTHER_DEPARTMENT) {
                   setCustomDepartment("");
                 }
               }}
               placeholder={t("g1.register.departmentSelectPlaceholder")}
-              options={FACULTY_OPTIONS}
+              options={FACULTY_OPTIONS.map(({ category, key, value }) => ({
+                category: t("g1.register.facultyCategories." + category),
+                label: t("g1.register.faculties." + key),
+                value,
+              }))}
             />
-            {(department === "Đơn vị / Khoa khác..." || department === t("g1.register.departmentOther")) && (
+            {department === OTHER_DEPARTMENT && (
               <AuthTextField
                 id="register-custom-department"
+                error={errorFor("register-custom-department")}
                 label={t("g1.register.customDepartmentLabel")}
                 type="text"
                 required
@@ -247,6 +259,7 @@ export function RegisterPage() {
         <div className="flex flex-col gap-4 sm:flex-row">
           <AuthPasswordField
             id="register-password"
+            error={errorFor("register-password")}
             label={t("g1.form.password")}
             autoComplete="new-password"
             required
@@ -256,6 +269,7 @@ export function RegisterPage() {
           />
           <AuthPasswordField
             id="register-confirm-password"
+            error={errorFor("register-confirm-password")}
             label={t("g1.register.confirmPassword")}
             autoComplete="new-password"
             required

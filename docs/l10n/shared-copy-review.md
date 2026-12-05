@@ -233,7 +233,7 @@
 | `g4.stats.filters.selectCase` | — Chọn tình huống — | — Select a case study — | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.filters.branchingOnly` | Tình huống rẽ nhánh (Branching Study) | Branching Study Cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.panels.choices` | Phân bổ nhánh quyết định sinh viên lựa chọn | Branch selection distribution | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
-| `g4.stats.panels.attempts` | Sinh viên làm một lần và làm lại | Students: one attempt vs retried | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
+| `g4.stats.panels.attempts` | Sinh viên theo số lượt làm | Students with one or multiple attempts | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.stats.panels.outcomes` | Kết cục cuối cùng của hành trình | Terminal outcomes distribution | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.panels.timing` | Thời điểm làm bài | When students work | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.panels.progress` | Tiến độ của sinh viên đã mở case | Progress of students who opened a case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
@@ -252,8 +252,8 @@
 | `g4.stats.outcomes.emptyOutcomes` | Chưa có sinh viên nào đi đến kết cục cuối cùng. | No students have reached a terminal outcome yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.attempts.title` | Thống kê lượt làm | Attempt statistics | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g4.stats.attempts.subtitle` | Tỷ lệ sinh viên chỉ làm một lần so với sinh viên làm lại để khám phá nhánh khác | Share of students who made one attempt versus students who retried to explore other branches | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
-| `g4.stats.attempts.singleLabel` | Sinh viên chỉ làm một lần | Students with one attempt | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
-| `g4.stats.attempts.retryLabel` | Sinh viên đã làm lại | Students who retried | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
+| `g4.stats.attempts.singleLabel` | Làm một lượt | Attempted once | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.stats.attempts.retryLabel` | Đã làm lại | Retried | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.stats.attempts.singleVsRetry` | Sinh viên làm 1 lần / làm lại: {{single}} / {{retry}} | Students once / retried: {{single}} / {{retry}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g4.stats.attempts.totalLabel` | Tổng {{total}} lượt làm của {{participants}} sinh viên | {{total}} attempts by {{participants}} students | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g4.stats.attempts.emptyAttempts` | Chưa có dữ liệu lượt làm. | No attempts data available yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
@@ -773,6 +773,7 @@
 | `shell.skipToContent` | Bỏ qua tới nội dung chính | Skip to main content | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.collapse` | Thu gọn | Collapse | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.expand` | Mở rộng thanh điều hướng | Expand sidebar | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.closeNav` | Đóng thanh điều hướng | Close navigation | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `shell.workspace.lecturer` | Không gian giảng viên | Lecturer workspace | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.workspace.student` | Không gian sinh viên | Student workspace | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.workspace.admin` | Quản trị hệ thống | System administration | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -875,7 +876,7 @@
 | `caseReview.branching.endsJourney` | Kết thúc hành trình | Ends the journey | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.branching.consequence` | Hệ quả (do giảng viên xác định) | Consequence (set by the lecturer) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `caseReview.branching.consequenceHelp` | Chỉ hiển thị cho sinh viên trong Journey Review, không hiển thị khi đang làm bài | Shown to students only in Journey Review, not while they play | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `caseReview.branching.addOption` | + Thêm phương án | + Add option | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.branching.addOption` | Thêm phương án | Add option | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `caseReview.branching.nodeList` | Danh sách tình huống ({{count}}) | Situations ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.branching.editingNode` | Đang chỉnh sửa · Bước {{step}} | Editing · Step {{step}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.branching.rootTag` | Nút gốc | Root | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1385,7 +1386,7 @@
 | `g3.list.goToCourses` | Đến Khóa học | Go to Courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.generation.title` | Đang sinh case nháp | Generating a draft case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.generation.description` | AI đang dựng tình huống từ tài liệu bạn chọn. Quá trình thường mất 5–15 giây. | The AI is building the situation from the materials you selected. This usually takes 5–15 seconds. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.generation.stepRetrieve` | Truy xuất đoạn trích liên quan từ {{count}} tài liệu đã chọn | Retrieving relevant excerpts from {{count}} selected materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.generation.stepRetrieve` | Đang truy xuất đoạn liên quan từ {{count}} tài liệu đã chọn | Retrieving relevant excerpts from the selection ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g3.generation.stepRetrieveNone` | Truy xuất đoạn trích liên quan từ tài liệu nguồn hợp lệ của khóa học | Retrieving relevant excerpts from the course’s valid source materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g3.generation.stepCompose` | Tổng hợp tình huống và các điểm quyết định | Composing the situation and its decision points | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.generation.stepValidate` | Kiểm tra cấu trúc cây quyết định (không có vòng lặp, không có tình huống mồ côi) | Checking the decision tree structure (no loops, no orphan situations) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1595,7 +1596,7 @@
 | `g4.dashboard.todoTitle` | Việc cần làm | To do | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.dashboard.todoEmpty` | Không có case nào đang chờ bạn rà soát. | No case is waiting for your review. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.detail.unavailableTitle` | Chưa thể hiển thị bài nộp | This submission cannot be shown | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g4.detail.unavailableDescription` | Hệ thống chưa cung cấp chi tiết bài nộp {{id}} cho giảng viên. | The system does not provide submission {{id}} to lecturers yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g4.detail.unavailableDescription` | Kiểm tra đường dẫn hoặc quay lại hàng đợi để chọn bài nộp bạn có quyền xem. | Check the link or return to the queue to select a submission you can access. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.backToQueue` | Về hàng đợi phản hồi | Back to the feedback queue | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.loadError` | Không tải được hồ sơ tài khoản | Could not load your profile | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.accountLabel` | Thông tin tài khoản | Account information | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1780,11 +1781,11 @@
 | `g5.review.challengeNote` | Phản biện với AI · không bắt buộc. AI đặt câu hỏi cho lập luận của bạn, không chấm điểm. | Challenge with AI · optional. The AI asks questions about your reasoning and does not grade it. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.openChallenge` | Mở phản biện | Open challenge | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.challengeNeedsReasoning` | Lưu lập luận trước khi mở phản biện. | Save your reasoning before opening the challenge. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.challenge.title` | AI Challenge Support | AI Challenge Support | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.challenge.title` | Phản biện với AI | AI Challenge Support | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 · RCV-05 cập nhật VI |
 | `g5.challenge.description` | Vòng 1/2 · Trả lời câu hỏi phản biện để làm rõ lập luận của bạn. Tối đa 2 vòng, không chấm điểm. | Round 1/2 · Answer the challenge questions to clarify your reasoning. Up to 2 rounds, not graded. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.challenge.roundIndicator` | Vòng {{round}}/2 | Round {{round}}/2 | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.challenge.roundCompleted` | Đã hoàn thành 2 vòng | Completed 2 rounds | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.challenge.completedBanner` | Phiên phản biện đã hoàn tất 2 vòng đối thoại. Luận điểm của bạn đã được ghi nhận. | The challenge session completed 2 dialogue rounds. Your points have been recorded. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.challenge.completedBanner` | Phiên phản biện với AI đã kết thúc. | The AI challenge session is complete. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g5.challenge.decisionAt` | Quyết định của bạn tại bước {{n}} | Your decision at step {{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.challenge.unavailableTitle` | Phản biện AI chưa khả dụng | AI challenge is not available | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.challenge.replyLabel` | Luận điểm phản hồi của bạn | Your response | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -2009,7 +2010,7 @@
 | `ragInspector.info.course` | Khóa học | Course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.info.uploadedAt` | Tải lên | Uploaded | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.info.processingError` | Lỗi xử lý | Processing error | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.info.processingErrorUnknown` | Hệ thống không ghi lại lý do lỗi. | The system did not record a reason. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.info.processingErrorUnknown` | Không thể xử lý tài liệu này. Mở trang tài liệu của học phần để kiểm tra tệp. | This material could not be processed. Open the course materials page to check the file. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `ragInspector.status.PENDING` | Đang chờ | Pending | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.status.PROCESSING` | Đang xử lý | Processing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.status.COMPLETED` | Hoàn tất | Completed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -2061,3 +2062,71 @@
 | `states.sessionExpired.title` | Phiên đăng nhập đã hết hạn | Your session has expired | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `states.sessionExpired.description` | Vì lý do bảo mật, bạn cần đăng nhập lại để tiếp tục. Nội dung chưa lưu trên trang này có thể bị mất. | For security reasons, please sign in again to continue. Unsaved changes on this page may be lost. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `states.sessionExpired.signIn` | Đăng nhập lại | Sign in again | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.branching.nodeCount_one` | {{count}} nút | {{count}} node | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `caseReview.branching.nodeCount_other` | {{count}} nút | {{count}} nodes | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `caseReview.branching.situationCount` | {{count}} tình huống | Situations ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `caseReview.branching.situationCount_one` | {{count}} tình huống | {{count}} situation | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `caseReview.branching.situationCount_other` | {{count}} tình huống | {{count}} situations | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `caseReview.branching.outcomeCount` | {{count}} kết cục | Outcomes ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `caseReview.branching.outcomeCount_one` | {{count}} kết cục | {{count}} outcome | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `caseReview.branching.outcomeCount_other` | {{count}} kết cục | {{count}} outcomes | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.select.required` | Bắt buộc | Required | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g3.studio.createDraft` | Tạo bản nháp | Create draft | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g3.studio.creatingDraft` | Đang tạo bản nháp… | Creating draft… | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g3.studio.manualHelp` | Sau khi tạo, bạn có thể soạn bối cảnh và câu hỏi trong trình chỉnh sửa Case Study. | After creating the draft, write the context and prompt in the Case Study editor. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g3.studio.manualProgress` | Bản nháp thủ công | Manual draft | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g3.generation.stepRetrieve_one` | Đang truy xuất đoạn liên quan từ {{count}} tài liệu đã chọn | Retrieving relevant excerpts from {{count}} selected material | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g3.generation.stepRetrieve_other` | Đang truy xuất đoạn liên quan từ {{count}} tài liệu đã chọn | Retrieving relevant excerpts from {{count}} selected materials | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.loadError` | Không thể tải chi tiết bài nộp | Could not load the submission | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.caseContext` | Bối cảnh Case Study | Case Study context | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.caseProblem` | Câu hỏi tình huống | Case prompt | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.oneSendNotice` | Bạn có thể gửi một nhận xét định tính cho bài nộp này. Sau khi gửi, nhận xét chỉ có thể xem lại. | You can send qualitative feedback once per submission. After you send it, you can only view it. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.characterCount` | {{count}}/{{max}} ký tự | {{count}}/{{max}} characters | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.feedbackLength` | Nhập nhận xét từ {{min}} đến {{max}} ký tự. | Enter {{min}}–{{max}} characters of feedback. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.refreshNotice` | Chưa làm mới được trạng thái bài nộp. Tải lại để kiểm tra nhận xét đã được lưu hay chưa. | The submission status could not be refreshed. Reload to check whether the feedback was saved. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g5.common.stepsCount_one` | {{count}} bước | {{count}} step | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g5.common.stepsCount_other` | {{count}} bước | {{count}} steps | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.facultyCategories.engineering` | Công nghệ & Kỹ thuật | Technology & Engineering | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.facultyCategories.business` | Kinh tế & Quản trị | Economics & Management | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.facultyCategories.law` | Luật & Quản lý Công | Law & Public Administration | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.facultyCategories.health` | Y - Dược & Sức khỏe | Medicine, Pharmacy & Health | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.facultyCategories.humanities` | Xã hội, Ngôn ngữ & Du lịch | Social Sciences, Languages & Tourism | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.facultyCategories.education` | Khoa học Cơ bản & Giáo dục | Basic Sciences & Education | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.facultyCategories.institutes` | Viện Quốc tế & Đơn vị khác | International Institutes & Other Units | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.computerScience` | Khoa Công nghệ Thông tin & Khoa học Máy tính | Faculty of Information Technology & Computer Science | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.softwareSecurity` | Khoa Kỹ thuật Phần mềm & An toàn Thông tin | Faculty of Software Engineering & Information Security | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.electronics` | Khoa Điện - Điện tử & Viễn thông | Faculty of Electrical, Electronic & Telecommunications Engineering | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.mechanical` | Khoa Cơ khí, Ô tô & Tự động hóa | Faculty of Mechanical, Automotive & Automation Engineering | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.construction` | Khoa Xây dựng & Kỹ thuật Công trình | Faculty of Construction & Civil Engineering | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.architecture` | Khoa Kiến trúc, Mỹ thuật & Thiết kế Số | Faculty of Architecture, Fine Arts & Digital Design | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.management` | Khoa Quản trị Kinh doanh | Faculty of Business Administration | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.economics` | Khoa Kinh tế & Thương mại Quốc tế | Faculty of Economics & International Trade | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.finance` | Khoa Tài chính - Ngân hàng | Faculty of Finance & Banking | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.accounting` | Khoa Kế toán & Kiểm toán | Faculty of Accounting & Auditing | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.marketing` | Khoa Marketing & Truyền thông số | Faculty of Marketing & Digital Communications | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.logistics` | Khoa Logistics & Quản lý Chuỗi Cung ứng | Faculty of Logistics & Supply Chain Management | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.law` | Khoa Luật (Kinh tế, Dân sự & Quốc tế) | Faculty of Law (Economic, Civil & International Law) | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.publicPolicy` | Khoa Quản trị Công & Chính sách Công | Faculty of Public Administration & Public Policy | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.medicine` | Khoa Y (Y Đa khoa, Răng Hàm Mặt) | Faculty of Medicine (General Medicine & Dentistry) | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.pharmacy` | Khoa Dược | Faculty of Pharmacy | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.nursing` | Khoa Điều dưỡng & Kỹ thuật Y học | Faculty of Nursing & Medical Technology | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.publicHealth` | Khoa Y tế Công cộng & Quản trị Bệnh viện | Faculty of Public Health & Hospital Management | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.languages` | Khoa Ngoại ngữ & Ngôn ngữ học Ứng dụng | Faculty of Foreign Languages & Applied Linguistics | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.tourism` | Khoa Du lịch, Khách sạn & Nhà hàng | Faculty of Tourism, Hospitality & Restaurant Management | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.communications` | Khoa Báo chí, Truyền thông & Quan hệ Công chúng | Faculty of Journalism, Communications & Public Relations | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.socialScience` | Khoa Khoa học Xã hội & Nhân văn (Tâm lý, Xã hội) | Faculty of Social Sciences & Humanities (Psychology & Sociology) | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.basicScience` | Khoa Khoa học Cơ bản & Ứng dụng (Toán, Lý, Hóa, Sinh) | Faculty of Basic & Applied Sciences (Mathematics, Physics, Chemistry & Biology) | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.education` | Khoa Sư phạm & Khoa học Giáo dục | Faculty of Teacher Education & Educational Sciences | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.environment` | Khoa Môi trường & Quản trị Tài nguyên | Faculty of Environment & Resource Management | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.international` | Viện Đào tạo Quốc tế | International Education Institute | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.postgraduate` | Viện Đào tạo Sau Đại học | Postgraduate Institute | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.research` | Phòng / Ban / Trung tâm Nghiên cứu | Department, Office or Research Centre | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.other` | Đơn vị / Khoa khác... | Other faculty or unit… | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.pageTitle` | Chi tiết bài nộp Review Study | Review Study submission details | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.breadcrumb` | Chi tiết bài làm | Submission details | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.optional` | Không bắt buộc | Optional | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.feedbackLabel` | Nhận xét của giảng viên | Lecturer feedback | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.feedbackPlaceholder` | Nhập nhận xét chuyên môn cho sinh viên… | Enter qualitative feedback on the submission… | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.sendFeedback` | Gửi phản hồi | Send feedback | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g5.feedback.expandText` | Xem thêm: {{title}} | Show more: {{title}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g5.feedback.collapseText` | Thu gọn: {{title}} | Show less: {{title}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |

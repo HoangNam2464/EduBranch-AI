@@ -178,8 +178,8 @@ function ReadOnlyAnswerCard({
   return (
     <Card className="gap-3">
       <CardTitle>{title}</CardTitle>
-      <div className="rounded-eb-md bg-surface-muted p-4 text-[14px] leading-6 whitespace-pre-line text-ink">
-        {value && value.trim().length > 0 ? value : <span className="text-ink-muted italic">{emptyFallback ?? "—"}</span>}
+      <div className="rounded-eb-md bg-surface-muted p-4 text-[14px] leading-6 wrap-anywhere whitespace-pre-line text-ink">
+        {value && value.trim().length > 0 ? value : <span className="text-ink-secondary italic">{emptyFallback ?? "—"}</span>}
       </div>
     </Card>
   );
@@ -341,6 +341,62 @@ function Workspace({
         </div>
       )}
 
+      {isSubmitted && (
+        <div className="mb-5 flex flex-col gap-2">
+          <div
+            data-testid="review-study-challenge-cta"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-eb-md bg-canvas"
+          >
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => navigate(buildPath(PATHS.STUDENT.REVIEW_FEEDBACK, {
+                caseId: caseData.id,
+                submissionId: submission.id,
+              }))}
+            >
+              {t("g4.queue.actions.viewFeedback")}
+            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                leadingIcon={launchingChallenge ? Loader2 : MessageSquare}
+                iconClassName={launchingChallenge ? "animate-spin" : undefined}
+                onClick={() => void handleOpenChallenge()}
+                disabled={launchingChallenge}
+                aria-describedby="review-study-challenge-help"
+                data-testid="review-study-open-challenge"
+                className="shrink-0"
+              >
+                {launchingChallenge ? t("g5.challenge.loading") : t("g5.review.openChallenge")}
+              </Button>
+              <span data-testid="review-study-challenge-badge">
+                <AiOriginBadge type="assisted" className="whitespace-nowrap">
+                  {t("g5.common.aiAssisted")}
+                </AiOriginBadge>
+              </span>
+            </div>
+            <Button variant="ghost" size="sm" to={PATHS.STUDENT.COURSES}>
+              {t("g5.reviewStudy.back")}
+            </Button>
+            <p
+              id="review-study-challenge-help"
+              data-testid="review-study-challenge-caption"
+              className="basis-full text-xs leading-4 text-ink-secondary"
+            >
+              {t("g5.review.challengeNote")}
+            </p>
+          </div>
+          {challengeError && (
+            <div role="alert" className="flex items-center gap-1.5 text-xs leading-4 text-error-text">
+              <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
+              <span>{challengeError}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {apiError && (
         <div
           role="alert"
@@ -354,17 +410,17 @@ function Workspace({
         </div>
       )}
 
-      <div className="flex items-start gap-5">
+      <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           <Card className="gap-6">
             <CardTitle>{t("g5.reviewStudy.contextTitle")}</CardTitle>
-            <p className="max-w-[68ch] text-[14px] leading-5 whitespace-pre-line text-ink">
+            <p className="max-w-[68ch] text-[14px] leading-5 wrap-anywhere whitespace-pre-line text-ink">
               {caseData.contextText ?? caseData.description ?? "—"}
             </p>
             {caseData.problemText && (
               <div className="flex flex-col gap-1.5 rounded-eb-lg bg-selected p-4">
                 <span className="text-[12px] leading-4 font-medium text-link">{t("g5.reviewStudy.problem")}</span>
-                <p className="max-w-[68ch] text-[14px] leading-5 whitespace-pre-line text-ink">{caseData.problemText}</p>
+                <p className="max-w-[68ch] text-[14px] leading-5 wrap-anywhere whitespace-pre-line text-ink">{caseData.problemText}</p>
               </div>
             )}
           </Card>
@@ -384,44 +440,6 @@ function Workspace({
                 title={t("g5.reviewStudy.submittedReasoningTitle")}
                 value={submission.reasoningText}
               />
-              <Card className="@container gap-3">
-                <div
-                  data-testid="review-study-challenge-cta"
-                  className="flex flex-col gap-3 rounded-eb-md bg-canvas p-4 @[520px]:flex-row @[520px]:items-center @[520px]:justify-between @[520px]:gap-4"
-                >
-                  <div className="flex min-w-0 flex-1 flex-col gap-2 @[640px]:flex-row @[640px]:items-center @[640px]:gap-3">
-                    <span data-testid="review-study-challenge-badge" className="self-start shrink-0 @[640px]:self-auto">
-                      <AiOriginBadge type="assisted" className="whitespace-nowrap">
-                        {t("g5.common.aiAssisted")}
-                      </AiOriginBadge>
-                    </span>
-                    <p
-                      data-testid="review-study-challenge-caption"
-                      className="min-w-0 flex-1 text-[12px] leading-4 text-ink-secondary"
-                    >
-                      {t("g5.review.challengeNote")}
-                    </p>
-                  </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leadingIcon={launchingChallenge ? Loader2 : MessageSquare}
-                    iconClassName={launchingChallenge ? "animate-spin" : undefined}
-                    onClick={() => void handleOpenChallenge()}
-                    disabled={launchingChallenge}
-                    data-testid="review-study-open-challenge"
-                    className="self-start shrink-0 @[520px]:self-auto"
-                  >
-                    {launchingChallenge ? t("g5.challenge.loading") : t("g5.review.openChallenge")}
-                  </Button>
-                </div>
-                {challengeError && (
-                  <div role="alert" className="flex items-center gap-1.5 text-[12px] leading-4 text-error-text">
-                    <AlertCircle size={14} className="shrink-0" />
-                    <span>{challengeError}</span>
-                  </div>
-                )}
-              </Card>
             </>
           ) : (
             <>
@@ -458,7 +476,7 @@ function Workspace({
           )}
         </div>
 
-        <div className="flex w-[320px] shrink-0 flex-col gap-5 xl:w-[420px] min-[1440px]:w-[478px]">
+        <div className="flex min-w-0 flex-col gap-5 xl:w-[36%] xl:max-w-[478px] xl:shrink-0">
           <Card className="gap-[23px]">
             <CardTitle>{t("g5.reviewStudy.infoTitle")}</CardTitle>
             <KeyValueList
@@ -499,42 +517,25 @@ function Workspace({
         </div>
       </div>
 
-      <ActionBar
-        start={
-          <BarButton variant="outline" onClick={() => navigate(PATHS.STUDENT.COURSES)}>
-            {t("g5.reviewStudy.back")}
-          </BarButton>
-        }
-        note={isSubmitted ? t("g5.reviewStudy.oneSubmissionNote") : t("g5.reviewStudy.finalNote")}
-        end={
-          isSubmitted && badge ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <SubmissionBadge status={badge.status}>{t(badge.labelKey)}</SubmissionBadge>
+      {!isSubmitted && (
+        <ActionBar
+          start={
+            <BarButton variant="outline" onClick={() => navigate(PATHS.STUDENT.COURSES)}>
+              {t("g5.reviewStudy.back")}
+            </BarButton>
+          }
+          note={t("g5.reviewStudy.finalNote")}
+          end={
               <BarButton
                 variant="primary"
-                onClick={() =>
-                  navigate(
-                    buildPath(PATHS.STUDENT.REVIEW_FEEDBACK, {
-                      caseId: caseData.id,
-                      submissionId: submission.id,
-                    }),
-                  )
-                }
+                disabled={isSubmitting}
+                onClick={handleSubmit}
               >
-                {t("g4.queue.actions.viewFeedback")}
+                {isSubmitting ? t("g5.reviewStudy.submitting") : t("g5.reviewStudy.submit")}
               </BarButton>
-            </div>
-          ) : (
-            <BarButton
-              variant="primary"
-              disabled={isSubmitting}
-              onClick={handleSubmit}
-            >
-              {isSubmitting ? t("g5.reviewStudy.submitting") : t("g5.reviewStudy.submit")}
-            </BarButton>
-          )
-        }
-      />
+          }
+        />
+      )}
     </>
   );
 }

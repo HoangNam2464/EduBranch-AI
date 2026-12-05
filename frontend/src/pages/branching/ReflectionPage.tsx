@@ -269,11 +269,11 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-[18px]">
               <h3 className="text-[16px] leading-6 font-normal text-ink">{t("g5.reflection.yourReflectionPlain")}</h3>
-              <p className="text-[14px] leading-5 whitespace-pre-line text-ink-secondary">{attempt.reflectionText}</p>
+              <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink-secondary">{attempt.reflectionText}</p>
             </div>
           </div>
         </Card>
-        <div className="flex items-start gap-5">
+        <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
           <Card className="w-full max-w-[379px] gap-5 xl:w-[379px] xl:shrink-0">
             <CardTitle>{t("g5.reflection.noScoreTitle")}</CardTitle>
             <p className="text-[14px] leading-5 text-ink-secondary">{t("g5.reflection.noScoreBody")}</p>

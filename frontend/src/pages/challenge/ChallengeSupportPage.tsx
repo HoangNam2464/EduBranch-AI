@@ -244,7 +244,7 @@ export function ChallengeDialog({
 
         {/* Loading state */}
         {loading && (
-          <div className="flex flex-col items-center justify-center gap-2 py-8 text-ink-secondary">
+          <div role="status" className="flex flex-col items-center justify-center gap-2 py-8 text-ink-secondary">
             <Loader2 className="animate-spin text-link" size={28} />
             <span className="text-[14px] leading-5 font-medium">
               {t("g5.challenge.loading")}
@@ -627,7 +627,7 @@ export function ChallengeSupportPage() {
       {/* Header & Case Context Summary */}
       <Card className="gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <StatusPill tone="info">
               {showRound2Banner
                 ? t("g5.challenge.roundCompleted")
@@ -664,12 +664,12 @@ export function ChallengeSupportPage() {
                 </p>
               )}
               {validSession.contextSummary.promptText && (
-                <p className="text-[13px] leading-5 whitespace-pre-line text-ink-secondary">
+                <p className="text-[13px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink-secondary">
                   {validSession.contextSummary.promptText}
                 </p>
               )}
               {validSession.contextSummary.reasoningText && (
-                <p className="border-t border-line/50 pt-2 text-[14px] leading-5 whitespace-pre-line text-ink">
+                <p className="border-t border-line/50 pt-2 text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
                   {validSession.contextSummary.reasoningText}
                 </p>
               )}
@@ -681,7 +681,7 @@ export function ChallengeSupportPage() {
                   <span className="text-[12px] leading-4 font-medium text-link">
                     {t("g5.reviewStudy.problem")}
                   </span>
-                  <p className="text-[14px] leading-5 whitespace-pre-line text-ink">
+                  <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
                     {validSession.contextSummary.promptText}
                   </p>
                 </div>
@@ -692,7 +692,7 @@ export function ChallengeSupportPage() {
                     <span className="text-[12px] leading-4 font-medium text-ink-secondary">
                       {t("g5.reviewStudy.submittedAnalysisTitle")}
                     </span>
-                    <p className="text-[14px] leading-5 whitespace-pre-line text-ink">
+                    <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
                       {validSession.contextSummary.analysisText}
                     </p>
                   </div>
@@ -702,7 +702,7 @@ export function ChallengeSupportPage() {
                   <span className="text-[12px] leading-4 font-medium text-ink-secondary">
                     {t("g5.reviewStudy.submittedSolutionTitle")}
                   </span>
-                  <p className="text-[14px] leading-5 whitespace-pre-line text-ink">
+                  <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
                     {validSession.contextSummary.decisionOrSolutionText}
                   </p>
                 </div>
@@ -712,7 +712,7 @@ export function ChallengeSupportPage() {
                   <span className="text-[12px] leading-4 font-medium text-ink-secondary">
                     {t("g5.reviewStudy.submittedReasoningTitle")}
                   </span>
-                  <p className="text-[14px] leading-5 whitespace-pre-line text-ink">
+                  <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
                     {validSession.contextSummary.reasoningText}
                   </p>
                 </div>
@@ -745,9 +745,9 @@ export function ChallengeSupportPage() {
       {showRound2Banner && (
         <div
           role="status"
-          className="flex items-center gap-3 rounded-eb-xl border border-success/30 bg-success-bg p-4 text-success-text"
+          className="flex flex-wrap items-center gap-3 rounded-eb-xl border border-success/30 bg-success-bg p-4 text-success-text"
         >
-          <CheckCircle2 size={20} className="shrink-0 text-success" />
+          <CheckCircle2 aria-hidden="true" size={20} className="shrink-0 text-success" />
           <p className="text-[14px] leading-5 font-medium">{t("g5.challenge.completedBanner")}</p>
         </div>
       )}
@@ -760,7 +760,7 @@ export function ChallengeSupportPage() {
               <span className="text-[12px] leading-4 font-medium text-link">
                 {t("g5.challenge.counterQuestionLabel")}
               </span>
-              <p className="text-[14px] leading-5 whitespace-pre-line text-ink">{q1.content}</p>
+              <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{q1.content}</p>
             </div>
           )}
 
@@ -789,7 +789,7 @@ export function ChallengeSupportPage() {
               <span className="text-[12px] leading-4 font-medium text-link">
                 {t("g5.challenge.r1Question")}
               </span>
-              <p className="text-[14px] leading-5 whitespace-pre-line text-ink">{q1.content}</p>
+              <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{q1.content}</p>
             </div>
           )}
 
@@ -798,7 +798,7 @@ export function ChallengeSupportPage() {
               <span className="text-[12px] leading-4 font-medium text-ink-secondary">
                 {t("g5.challenge.r1Answer")}
               </span>
-              <p className="text-[14px] leading-5 whitespace-pre-line text-ink">{a1.content}</p>
+              <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{a1.content}</p>
             </div>
           )}
 
@@ -807,7 +807,7 @@ export function ChallengeSupportPage() {
               <span className="text-[12px] leading-4 font-medium text-link">
                 {t("g5.challenge.r2Question")}
               </span>
-              <p className="text-[14px] leading-5 whitespace-pre-line text-ink">{q2.content}</p>
+              <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{q2.content}</p>
             </div>
           )}
         </Card>
@@ -821,7 +821,7 @@ export function ChallengeSupportPage() {
             </BarButton>
           }
           end={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <BarButton
                 variant="outline"
                 disabled={sending || completing}

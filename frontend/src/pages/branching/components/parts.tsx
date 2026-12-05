@@ -127,7 +127,7 @@ export function SectionPill({
   return (
     <span
       className={cx(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-[9px] py-[3px] text-[12px] leading-4",
+        "inline-flex max-w-full items-center gap-1.5 rounded-2xl px-[9px] py-[3px] text-[12px] leading-4",
         muted ? "bg-canvas text-ink-secondary" : "bg-selected text-link",
       )}
     >
@@ -179,8 +179,8 @@ export function AccordionSection({
 
   if (!expanded) {
     return (
-      <div className="flex min-h-14 items-center gap-[18px] rounded-eb-lg border border-selected px-4">
-        <h3 className="min-w-0 flex-1 truncate text-[16px] leading-6 font-normal text-ink">{title}</h3>
+      <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 rounded-eb-lg border border-selected px-4 py-2">
+        <h3 className="min-w-0 flex-[1_1_12rem] break-words text-[16px] leading-6 font-normal text-ink">{title}</h3>
         {meta}
         {actions}
         {toggle}
@@ -189,8 +189,8 @@ export function AccordionSection({
   }
   return (
     <div className="flex flex-col gap-4 rounded-eb-lg border border-selected bg-canvas p-4">
-      <div className="flex h-[23px] items-center gap-[18px]">
-        <h3 className="min-w-0 flex-1 truncate text-[16px] leading-6 font-normal text-ink">{title}</h3>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h3 className="min-w-0 flex-[1_1_12rem] break-words text-[16px] leading-6 font-normal text-ink">{title}</h3>
         {meta}
         {actions}
         {toggle}

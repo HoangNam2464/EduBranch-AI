@@ -497,7 +497,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
         </Button>
       </div>
 
-      <div className="flex items-start gap-5">
+      <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
         {saved.learningMode === "BRANCHING_STUDY" ? (
           <>
             {/* ══ 03.4 left column ══ */}
@@ -585,7 +585,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
             </div>
 
             {/* ══ 03.4 right column ══ */}
-            <div className="flex w-[478px] shrink-0 flex-col gap-5">
+            <div className="flex min-w-0 flex-col gap-5 xl:w-[39%] xl:max-w-[478px] xl:shrink-0">
               <EditorCard className="gap-[23px]" labelledBy={`${uid}-tree`}>
                 <div className="flex items-center gap-2">
                   <h2 id={`${uid}-tree`} className={cx(CARD_TITLE, "min-w-0 flex-1")}>
@@ -634,8 +634,10 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 <RowList>
                   <Row icon={<GitFork aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-link" />}>
                     <span className="text-ink-secondary">{t("caseReview.branching.topologyLabel")} </span>
-                    <span className="text-ink">
-                      {t("caseReview.branching.topology", { nodes: tree.nodeCount, situations: tree.situations, outcomes: tree.outcomes })}
+                    <span className="inline-flex flex-wrap gap-x-2 text-ink">
+                      <span>{t("caseReview.branching.nodeCount", { count: tree.nodeCount })}</span>
+                      <span>{t("caseReview.branching.situationCount", { count: tree.situations })}</span>
+                      <span>{t("caseReview.branching.outcomeCount", { count: tree.outcomes })}</span>
                     </span>
                   </Row>
                   <Row
@@ -731,7 +733,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
             </div>
 
             {/* ══ 03.5 right column ══ */}
-            <div className="flex w-[478px] shrink-0 flex-col gap-5">
+            <div className="flex min-w-0 flex-col gap-5 xl:w-[39%] xl:max-w-[478px] xl:shrink-0">
               <EditorCard className="gap-[23px]" labelledBy={`${uid}-info`}>
                 <h2 id={`${uid}-info`} className={CARD_TITLE}>
                   {t("caseReview.review.infoCard")}
@@ -1086,13 +1088,13 @@ function EditorSkeleton({ label }: { label: string }) {
   );
   return (
     <SkeletonRegion label={label} className="flex flex-col gap-5">
-      <div className="flex items-start gap-5">
+      <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           {card([120, 520, 120, 520], 46)}
           {card([], 84)}
           {card([360], 300)}
         </div>
-        <div className="flex w-[478px] shrink-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5 xl:w-[39%] xl:max-w-[478px] xl:shrink-0">
           {card([200], 420)}
           {card([300, 260])}
           {card([300, 260])}

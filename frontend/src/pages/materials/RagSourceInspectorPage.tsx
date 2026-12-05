@@ -220,7 +220,7 @@ function RagSourceInspector({ courseId, materialId }: { courseId: string; materi
             <div role="alert" className="flex flex-col gap-0.5 rounded-eb-lg bg-error-bg px-3.5 py-3">
               <p className="text-[12px] leading-4 font-medium text-error-text">{t("ragInspector.info.processingError")}</p>
               <p className="text-[14px] leading-5 break-words text-ink">
-                {doc.processingError ?? t("ragInspector.info.processingErrorUnknown")}
+                {t("ragInspector.info.processingErrorUnknown")}
               </p>
             </div>
           )}

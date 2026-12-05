@@ -9,6 +9,39 @@ export interface SubmissionFilters {
   sort: "NEWEST" | "OLDEST";
 }
 
+export interface FeedbackQueueNavigation {
+  principalId: string;
+  caseId?: string;
+  filters: SubmissionFilters;
+  page: number;
+  pageSize: number;
+  returnSubmissionId?: string;
+}
+
+export function getFeedbackQueueNavigation(
+  value: unknown,
+  principalId: string,
+): FeedbackQueueNavigation | null {
+  if (typeof value !== "object" || value === null) return null;
+  const queue = value as Partial<FeedbackQueueNavigation>;
+  if (queue.principalId !== principalId || !queue.filters || typeof queue.filters !== "object") return null;
+  const { search, course, learningMode, status, sort } = queue.filters;
+  return {
+    principalId,
+    caseId: typeof queue.caseId === "string" && /^[\w-]+$/.test(queue.caseId) ? queue.caseId : undefined,
+    filters: {
+      search: typeof search === "string" ? search : "",
+      course: typeof course === "string" && /^[\w-]+$/.test(course) ? course : "ALL",
+      learningMode: learningMode === "BRANCHING_STUDY" || learningMode === "REVIEW_STUDY" ? learningMode : "ALL",
+      status: status === "PENDING" || status === "REVIEWED" || status === "REFLECTED" ? status : "ALL",
+      sort: sort === "OLDEST" ? sort : "NEWEST",
+    },
+    page: queue.page && Number.isSafeInteger(queue.page) && queue.page > 0 ? queue.page : 1,
+    pageSize: queue.pageSize && [10, 20, 50].includes(queue.pageSize) ? queue.pageSize : 10,
+    ...(typeof queue.returnSubmissionId === "string" && { returnSubmissionId: queue.returnSubmissionId }),
+  };
+}
+
 export type QueueStatus = "PENDING" | "REVIEWED" | "REFLECTED";
 
 /**

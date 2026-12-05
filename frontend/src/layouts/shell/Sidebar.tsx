@@ -1,3 +1,4 @@
+import { useId, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
@@ -14,18 +15,24 @@ import type { ShellNav, ShellNavItem } from "@/layouts/shell/shellRoutes";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-interface SidebarProps {
+export interface SidebarProps {
   nav: ShellNav;
   collapsed: boolean;
+  compact: boolean;
   onToggleCollapsed: () => void;
   homePath: string;
   userName: string;
   userEmail: string;
   initials: string;
   onSignOut: () => void;
+  onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
-function NavItem({ item, collapsed }: { item: ShellNavItem; collapsed: boolean }) {
+function NavItem({ item, collapsed, onNavigate }: {
+  item: ShellNavItem;
+  collapsed: boolean;
+  onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
   const { t } = useTranslation();
   const Icon = SHELL_ICONS[item.icon];
   const label = t(item.labelKey);
@@ -58,9 +65,10 @@ function NavItem({ item, collapsed }: { item: ShellNavItem; collapsed: boolean }
   return (
     <Link
       to={item.to}
+      onClick={onNavigate}
       aria-current={item.active ? "page" : undefined}
       aria-label={collapsed ? label : undefined}
-      title={collapsed ? label : undefined}
+      title={label}
       className={`${shape} ${tone} transition-colors ${FOCUS}`}
     >
       {content}
@@ -71,26 +79,30 @@ function NavItem({ item, collapsed }: { item: ShellNavItem; collapsed: boolean }
 export function Sidebar({
   nav,
   collapsed,
+  compact,
   onToggleCollapsed,
   homePath,
   userName,
   userEmail,
   initials,
   onSignOut,
+  onNavigate,
 }: SidebarProps) {
   const { t } = useTranslation();
 
-  const handleBrandClick = (e: React.MouseEvent) => {
+  const navigationId = useId();
+  const handleBrandClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    onNavigate?.(e);
     if (window.location.pathname === homePath) {
       e.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
   };
 
   return (
     <aside
       aria-label={t("shell.sidebar")}
-      className={`sticky top-0 flex h-screen max-h-screen shrink-0 flex-col overflow-hidden bg-surface transition-[width] duration-200 motion-reduce:transition-none ${
+      className={`sticky top-0 flex h-dvh max-h-dvh shrink-0 flex-col overflow-hidden bg-surface transition-[width] duration-200 motion-reduce:transition-none ${
         collapsed ? "w-[72px]" : "w-56"
       }`}
     >
@@ -100,7 +112,7 @@ export function Sidebar({
           <Link
             to={homePath}
             onClick={handleBrandClick}
-            aria-label={t("common.appName")}
+            aria-label={t("common.backHome")}
             title={`${t("common.appName")} — ${t("common.backHome")}`}
             className={`rounded-eb-md transition-opacity hover:opacity-85 ${FOCUS}`}
           >
@@ -127,6 +139,7 @@ export function Sidebar({
 
       {/* Navigation — scrollable area when viewport height is constrained (e.g. 8 items in Admin on 768p/scaled screens) */}
       <nav
+        id={navigationId}
         aria-label={t("shell.mainNav")}
         className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line ${
           collapsed ? "px-3" : "pr-5"
@@ -135,7 +148,7 @@ export function Sidebar({
         <ul className="flex flex-col gap-2.5 py-1">
           {nav.items.map((item) => (
             <li key={item.id}>
-              <NavItem item={item} collapsed={collapsed} />
+              <NavItem item={item} collapsed={collapsed} onNavigate={onNavigate} />
             </li>
           ))}
         </ul>
@@ -144,16 +157,17 @@ export function Sidebar({
       {/* Account — pinned footer that never overflows or gets clipped offscreen */}
       {collapsed ? (
         <div className="mt-auto flex shrink-0 flex-col items-center gap-2 border-t border-line-soft pt-3 pb-5">
-          <button
+          {!compact && <button
             type="button"
             onClick={onToggleCollapsed}
+            aria-controls={navigationId}
             aria-label={t("shell.expand")}
             aria-expanded="false"
             title={t("shell.expand")}
             className={`flex h-9 w-12 items-center justify-center rounded-eb-md text-ink-secondary hover:bg-canvas ${FOCUS}`}
           >
             <ChevronRight size={16} strokeWidth={1.71} aria-hidden="true" />
-          </button>
+          </button>}
           <div className="flex h-9 w-12 items-center justify-center" title={`${userName} · ${userEmail}`}>
             <span className="flex size-9 items-center justify-center rounded-eb-md bg-selected text-sm leading-5 font-medium text-link">
               {initials}
@@ -171,15 +185,16 @@ export function Sidebar({
         </div>
       ) : (
         <div className="mt-auto flex shrink-0 flex-col gap-3 border-t border-line-soft px-5 pt-3.5 pb-5">
-          <button
+          {!compact && <button
             type="button"
             onClick={onToggleCollapsed}
+            aria-controls={navigationId}
             aria-expanded="true"
             className={`flex h-9 w-full items-center gap-[14px] rounded-eb-md px-3 text-left text-xs leading-4 font-normal text-ink-secondary hover:bg-canvas ${FOCUS}`}
           >
             <ChevronLeft size={16} strokeWidth={1.71} aria-hidden="true" className="shrink-0" />
             {t("shell.collapse")}
-          </button>
+          </button>}
           <div className="flex h-10 items-center gap-2.5">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-sm leading-5 font-medium text-link">
               {initials}
