@@ -8,6 +8,7 @@ describe("ReasoningController", () => {
   const mockReasoningService = {
     getReasoningById: jest.fn(),
     getReasoningsByAttempt: jest.fn(),
+    updateReasoning: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -82,6 +83,33 @@ describe("ReasoningController", () => {
       expect(response).toEqual({
         status: "SUCCESS",
         data: mockList,
+      });
+    });
+  });
+
+  describe("updateReasoning (Spec 024 / BE-A09)", () => {
+    it("should pass id, user.id, and dto.reasoningText to service.updateReasoning", async () => {
+      const mockSaved = {
+        id: "11111111-1111-1111-1111-111111111111",
+        reasoningText: "Updated reasoning",
+        status: "SAVED",
+      };
+      mockReasoningService.updateReasoning.mockResolvedValueOnce(mockSaved);
+
+      const res = await controller.updateReasoning(
+        "11111111-1111-1111-1111-111111111111",
+        { reasoningText: "Updated reasoning" },
+        { id: "student-123", role: "STUDENT" },
+      );
+
+      expect(mockReasoningService.updateReasoning).toHaveBeenCalledWith(
+        "11111111-1111-1111-1111-111111111111",
+        "student-123",
+        "Updated reasoning",
+      );
+      expect(res).toEqual({
+        status: "SUCCESS",
+        data: mockSaved,
       });
     });
   });

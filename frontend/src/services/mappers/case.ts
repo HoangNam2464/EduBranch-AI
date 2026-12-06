@@ -14,6 +14,8 @@ export interface CaseRow {
   title: string;
   description: string | null;
   course_id: string;
+  course_name?: string | null;
+  course_code?: string | null;
   created_by?: string;
   status: CaseStatus;
   version?: number;
@@ -22,6 +24,7 @@ export interface CaseRow {
   unpublished_draft_case_id?: string | null;
   root_node_id?: string | null;
   learning_mode?: LearningMode | null;
+  max_attempts?: number | null;
   context_text?: string | null;
   problem_text?: string | null;
   created_at: string;
@@ -58,6 +61,7 @@ export interface CaseNodeRow {
   case_id: string;
   situation: string;
   is_terminal: boolean;
+  is_pivotal?: boolean | null;
   node_index: number | null;
   options?: CaseOptionRow[];
 }
@@ -98,6 +102,15 @@ export function toCase(row: CaseRow): Case {
   if (row.unpublished_draft_case_id !== undefined) {
     mapped.unpublishedDraftCaseId = opt(row.unpublished_draft_case_id);
   }
+  if (row.course_name !== undefined) {
+    mapped.courseName = opt(row.course_name);
+  }
+  if (row.course_code !== undefined) {
+    mapped.courseCode = opt(row.course_code);
+  }
+  if (row.max_attempts !== undefined) {
+    mapped.maxAttempts = row.max_attempts === null ? null : Number(row.max_attempts);
+  }
   return mapped;
 }
 
@@ -133,7 +146,7 @@ export function toCaseOption(row: CaseOptionRow): CaseOption {
 }
 
 export function toCaseNode(row: CaseNodeRow): CaseNode {
-  return {
+  const mapped: CaseNode = {
     id: row.id,
     caseId: row.case_id,
     situation: row.situation,
@@ -141,6 +154,10 @@ export function toCaseNode(row: CaseNodeRow): CaseNode {
     nodeIndex: opt(row.node_index),
     options: (row.options ?? []).map(toCaseOption),
   };
+  if (row.is_pivotal !== undefined && row.is_pivotal !== null) {
+    mapped.isPivotal = Boolean(row.is_pivotal);
+  }
+  return mapped;
 }
 
 export function toCaseDetail(row: CaseDetailRow): CaseDetail {

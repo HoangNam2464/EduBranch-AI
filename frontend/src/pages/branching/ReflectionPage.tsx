@@ -10,7 +10,8 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BookOpen, CircleCheck, Clock, Eye, GitBranch, PenLine, RotateCcw } from "lucide-react";
+import { isAxiosError } from "axios";
+import { BookOpen, CircleCheck, Clock, Eye, GitBranch, MessageSquareText, PenLine, RotateCcw } from "lucide-react";
 import { Button, StatusPill, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState } from "@/components/feedback";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
@@ -19,7 +20,7 @@ import { PATHS, buildPath } from "@/routes/paths";
 import { useAuthStore } from "@/stores/authStore";
 import { REFLECTION_MAX_LENGTH, branchingAttemptService } from "@/services/branchingAttemptService";
 import { ActionBar, Card, CardTitle, KeyValueList } from "@/pages/branching/components/parts";
-import { errorCode, loadAttempt, useLoad, type AttemptContext } from "@/pages/branching/components/useStudentCase";
+import { errorCode, formatAttemptTime, loadAttempt, useLoad, type AttemptContext } from "@/pages/branching/components/useStudentCase";
 import { ActionError, PlayerError } from "@/pages/branching/BranchingCasePlayerPage";
 import { NewAttemptDialog } from "@/pages/branching/components/NewAttemptDialog";
 
@@ -87,9 +88,14 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const reviewDone = attempt.steps.length > 0 && attempt.steps.every((s) => Boolean(s.reasoningText));
+  const missingPivotalCount = attempt.steps.filter((s) => s.isPivotal && !(s.reasoningText ?? "").trim()).length;
+  const reviewDone = attempt.steps.length > 0 && missingPivotalCount === 0 && attempt.steps.every((s) => Boolean(s.reasoningText?.trim()));
 
   async function submit() {
+    if (missingPivotalCount > 0) {
+      setError(t("g5.reflection.pivotalMissingError"));
+      return;
+    }
     if (!text.trim()) {
       setError(t("g5.reflection.required"));
       return;
@@ -100,7 +106,12 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
       await branchingAttemptService.submitReflection(attempt.id, text.trim());
       onSubmitted();
     } catch (e) {
-      setError(t("g5.reflection.submitFailed", { code: errorCode(e) ?? "—" }));
+      const apiCode = isAxiosError(e) ? (e.response?.data as { code?: string } | undefined)?.code : undefined;
+      if (apiCode === "PIVOTAL_REASONING_REQUIRED") {
+        setError(t("g5.reflection.pivotalMissingError"));
+      } else {
+        setError(t("g5.reflection.submitFailed", { code: errorCode(e) ?? "—" }));
+      }
       setSaving(false);
     }
   }
@@ -121,6 +132,18 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
           <p id="reflection-hint" className="text-[14px] leading-5 text-ink-secondary">
             {t("g5.reflection.hint")}
           </p>
+          {missingPivotalCount > 0 && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-eb-md border border-warning-border bg-warning-bg px-4 py-3 text-[13px] leading-5 text-warning-text">
+              <span>{t("g5.reflection.pivotalMissingError")}</span>
+              <Button
+                variant="secondary"
+                size="sm"
+                to={buildPath(PATHS.STUDENT.BRANCHING_REVIEW, { caseId: caseData.id, attemptId: attempt.id })}
+              >
+                {t("g5.reflection.backToReview")}
+              </Button>
+            </div>
+          )}
           <div className="flex flex-col gap-6">
             <textarea
               id="reflection-text"
@@ -167,6 +190,27 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
               ))}
             </ul>
           </Card>
+          {attempt.lecturerFeedback && (
+            <Card className="gap-3">
+              <div className="flex items-center gap-2">
+                <MessageSquareText aria-hidden="true" size={18} className="shrink-0 text-link" />
+                <CardTitle>{t("g5.review.lecturerFeedbackCardTitle")}</CardTitle>
+              </div>
+              <p className="rounded-eb-lg bg-selected px-4 py-3 text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+                {attempt.lecturerFeedback.feedbackText}
+              </p>
+              <span className="text-[12px] leading-4 text-ink-secondary">
+                {[
+                  attempt.lecturerFeedback.lecturerName
+                    ? t("g5.review.lecturerFeedbackBy", { name: attempt.lecturerFeedback.lecturerName })
+                    : null,
+                  formatAttemptTime(attempt.lecturerFeedback.updatedAt ?? attempt.lecturerFeedback.createdAt),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </Card>
+          )}
         </div>
       </div>
       <ActionBar
@@ -180,7 +224,7 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
         }
         note={t("g5.reflection.barNote")}
         end={
-          <BarButton variant="primary" onClick={submit} disabled={saving}>
+          <BarButton variant="primary" onClick={submit} disabled={saving || missingPivotalCount > 0}>
             {t("g5.reflection.submit")}
           </BarButton>
         }
@@ -194,6 +238,8 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const { attempt, course, caseData } = ctx;
+  const maxAttempts = caseData.maxAttempts ?? attempt.maxAttempts ?? null;
+  const capReached = maxAttempts !== null && attempt.attemptNumber >= maxAttempts;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -205,7 +251,13 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
       await branchingAttemptService.startAttempt(caseData.id);
       navigate(buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseData.id }));
     } catch (e) {
-      setError(t("g5.player.startFailed", { code: errorCode(e) ?? "—" }));
+      const apiCode = isAxiosError(e) ? (e.response?.data as { code?: string; maxAttempts?: number } | undefined)?.code : undefined;
+      const apiMax = isAxiosError(e) ? (e.response?.data as { maxAttempts?: number } | undefined)?.maxAttempts : undefined;
+      if (errorCode(e) === 409 && apiCode === "MAX_ATTEMPTS_REACHED") {
+        setError(t("g5.player.maxAttemptsReached", { max: apiMax ?? maxAttempts ?? attempt.attemptNumber }));
+      } else {
+        setError(t("g5.player.startFailed", { code: errorCode(e) ?? "—" }));
+      }
       setStarting(false);
       setDialogOpen(false);
     }
@@ -252,9 +304,14 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
             >
               {t("g5.reflection.viewReview")}
             </Button>
-            <Button leadingIcon={RotateCcw} className="w-full" onClick={() => setDialogOpen(true)} disabled={starting}>
+            <Button leadingIcon={RotateCcw} className="w-full" onClick={() => setDialogOpen(true)} disabled={starting || capReached}>
               {t("g5.reflection.newAttempt")}
             </Button>
+            {capReached && maxAttempts !== null && (
+              <p className="px-2 text-[12px] leading-4 text-ink-secondary">
+                {t("g5.player.maxAttemptsReached", { max: maxAttempts })}
+              </p>
+            )}
             <ActionError message={error} />
           </div>
         </section>
@@ -273,6 +330,29 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
             </div>
           </div>
         </Card>
+        {attempt.lecturerFeedback && (
+          <Card className="gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MessageSquareText aria-hidden="true" size={18} className="shrink-0 text-link" />
+                <CardTitle>{t("g5.review.lecturerFeedbackCardTitle")}</CardTitle>
+              </div>
+              <span className="text-[12px] leading-4 text-ink-secondary">
+                {[
+                  attempt.lecturerFeedback.lecturerName
+                    ? t("g5.review.lecturerFeedbackBy", { name: attempt.lecturerFeedback.lecturerName })
+                    : null,
+                  formatAttemptTime(attempt.lecturerFeedback.updatedAt ?? attempt.lecturerFeedback.createdAt),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </div>
+            <div className="rounded-eb-lg bg-selected px-4 py-3.5 text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+              {attempt.lecturerFeedback.feedbackText}
+            </div>
+          </Card>
+        )}
         <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
           <Card className="w-full max-w-[379px] gap-5 xl:w-[379px] xl:shrink-0">
             <CardTitle>{t("g5.reflection.noScoreTitle")}</CardTitle>

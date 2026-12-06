@@ -11,7 +11,7 @@ from typing import Literal
 from app.core.config import settings
 from app.providers.base import BaseLLMProvider
 
-TaskScope = Literal["default", "case_gen", "challenge"]
+TaskScope = Literal["default", "case_gen", "challenge", "feedback_suggest"]
 
 _provider_cache: dict[tuple[str, str, str, str], BaseLLMProvider] = {}
 

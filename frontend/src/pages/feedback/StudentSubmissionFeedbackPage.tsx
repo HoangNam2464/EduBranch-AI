@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, FileSearch, Send } from "lucide-react";
-import { Button, Field, LearningModeBadge, StatusPill } from "@/components/ds";
+import { ArrowLeft, FileSearch, Send, Sparkles } from "lucide-react";
+import { AiOriginBadge, Button, Field, FOCUS_RING, LearningModeBadge, StatusPill, cx } from "@/components/ds";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { useShellHeader, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
@@ -82,7 +82,7 @@ export function StudentSubmissionFeedbackPage() {
 }
 
 function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: string; submissionId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { state: navigationState } = useLocation();
   const navigate = useNavigate();
   const queue = getFeedbackQueueNavigation(navigationState, principalId);
@@ -99,10 +99,14 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
   };
 
   const [load, setLoad] = useState<Load>({ status: "loading" });
+  const [isRetryingLoad, setIsRetryingLoad] = useState(false);
   const [reload, setReload] = useState(0);
   const [feedbackText, setFeedbackText] = useState("");
   const [invalidLength, setInvalidLength] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isSuggesting, setIsSuggesting] = useState(false);
+  const [suggestNotice, setSuggestNotice] = useState<string>();
+  const [suggestError, setSuggestError] = useState<string>();
   const [sendError, setSendError] = useState<string>();
   const [savedFeedback, setSavedFeedback] = useState<LecturerFeedbackDto>();
   const [sendSucceeded, setSendSucceeded] = useState(false);
@@ -111,6 +115,9 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
   const writeLocked = useRef(false);
   const visit = useRef<AbortController | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const suggestButton = useRef<HTMLButtonElement>(null);
+  const errorPanel = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -142,8 +149,10 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
           return;
         }
         setLoad({ status: "ready", detail: { submission, item, caseDetail } });
+        setIsRetryingLoad(false);
       } catch (error) {
         if (!isActive()) return;
+        setIsRetryingLoad(false);
         const status = getHttpStatus(error);
         if (status === 400 || status === 403 || status === 404) {
           setLoad({ status: "unavailable" });
@@ -162,10 +171,77 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
     if (isReady) title.current?.focus({ preventScroll: true });
   }, [isReady]);
 
+  // R05-FA-M01: Restore keyboard focus whenever a disabled button / error transition drops activeElement to document.body
+  useLayoutEffect(() => {
+    if (typeof document === "undefined") return;
+    if (load.status === "error" && !isRetryingLoad) {
+      const active = document.activeElement;
+      if (!active || active === document.body || !errorPanel.current?.contains(active)) {
+        const retryBtn = errorPanel.current?.querySelector("button");
+        (retryBtn ?? errorPanel.current)?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (load.status === "ready" && !isSending && !isSuggesting && (sendError || suggestError)) {
+      const active = document.activeElement;
+      if (!active || active === document.body) {
+        (input.current ?? submitButton.current ?? suggestButton.current ?? title.current)?.focus({ preventScroll: true });
+      }
+    }
+  }, [load.status, isRetryingLoad, isSending, isSuggesting, sendError, suggestError, reload]);
+
   function retry() {
-    setLoad({ status: "loading" });
+    if (isRetryingLoad) return;
+    if (load.status === "error") {
+      // Keep the error panel & Retry button mounted while retrying so focus never drops to document.body (R05-FA-M01)
+      setIsRetryingLoad(true);
+    } else {
+      setLoad({ status: "loading" });
+    }
     setNeedsRefresh(false);
     setReload((current) => current + 1);
+  }
+
+  async function handleSuggestFeedback() {
+    if (load.status !== "ready" || load.detail.item.existingFeedback || writeLocked.current || isSending || isSuggesting) {
+      return;
+    }
+    const controller = visit.current;
+    const isActive = () =>
+      controller &&
+      !controller.signal.aborted &&
+      useAuthStore.getState().user?.id === principalId &&
+      useAuthStore.getState().user?.role === "LECTURER";
+    if (!isActive()) return;
+    setIsSuggesting(true);
+    setSuggestNotice(undefined);
+    setSuggestError(undefined);
+    setInvalidLength(false);
+    try {
+      const locale = i18n.language?.toLowerCase().startsWith("en") ? "en" : "vi";
+      const draft = await lecturerFeedbackService.suggestFeedback({
+        reviewSubmissionId: submissionId,
+        lecturerGuidance: feedbackText.trim() || undefined,
+        locale,
+      });
+      if (!isActive()) return;
+      setFeedbackText(draft.suggestedText);
+      setSuggestNotice(t("g4.aiSuggest.draftReady"));
+      queueMicrotask(() => input.current?.focus());
+    } catch (error) {
+      if (!isActive()) return;
+      const status = getHttpStatus(error);
+      const errKey =
+        status === 504
+          ? "g4.aiSuggest.failedTimeout"
+          : status === 422
+            ? "g4.aiSuggest.failedPolicy"
+            : "g4.aiSuggest.failedGeneric";
+      setSuggestError(errKey);
+      queueMicrotask(() => (input.current ?? suggestButton.current)?.focus());
+    } finally {
+      if (isActive()) setIsSuggesting(false);
+    }
   }
 
   async function submitFeedback(event: FormEvent<HTMLFormElement>) {
@@ -209,6 +285,7 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
         setSendError(mapErrorToI18nKey(error));
         if (status !== 409) {
           writeLocked.current = false;
+          queueMicrotask(() => (input.current ?? submitButton.current)?.focus());
           return;
         }
         setWriteCompleted(true);
@@ -257,9 +334,26 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
     return (
       <div className="flex flex-col gap-4">
         {backButton}
-        {load.status === "error"
-          ? <ErrorState title={t("g4.detail.loadError")} description={t(load.error)} onRetry={retry} />
-          : <p className="rounded-eb-lg border border-line bg-surface p-6 text-sm text-ink-secondary" role="status">{t("common.loading")}</p>}
+        {load.status === "error" ? (
+          <div
+            ref={errorPanel}
+            role="group"
+            aria-label={t("g4.detail.loadError")}
+            aria-busy={isRetryingLoad || undefined}
+            tabIndex={-1}
+            className={cx("rounded-eb-xl", FOCUS_RING)}
+          >
+            <ErrorState
+              title={t("g4.detail.loadError")}
+              description={isRetryingLoad ? "" : t(load.error)}
+              onRetry={retry}
+            />
+          </div>
+        ) : (
+          <p className="rounded-eb-lg border border-line bg-surface p-6 text-sm text-ink-secondary" role="status">
+            {t("common.loading")}
+          </p>
+        )}
       </div>
     );
   }
@@ -339,11 +433,33 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
             </>
           ) : !writeCompleted ? (
             <form className="space-y-3" onSubmit={(event) => void submitFeedback(event)} noValidate>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-eb-md bg-canvas px-3 py-2.5">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <AiOriginBadge type="assisted" className="shrink-0 whitespace-nowrap">
+                    {t("g5.common.aiAssisted")}
+                  </AiOriginBadge>
+                  <span className="text-xs leading-4 text-ink-secondary">
+                    {t("g4.aiSuggest.zeroGradingHint")}
+                  </span>
+                </div>
+                <Button
+                  ref={suggestButton}
+                  variant="secondary"
+                  size="sm"
+                  leadingIcon={Sparkles}
+                  disabled={isSuggesting || isSending}
+                  onClick={() => void handleSuggestFeedback()}
+                >
+                  {t(isSuggesting ? "g4.aiSuggest.generating" : "g4.aiSuggest.button")}
+                </Button>
+              </div>
+              {suggestNotice && <p className="text-xs text-link" role="status">{suggestNotice}</p>}
+              {suggestError && <p className="text-xs text-error-text" role="alert">{t(suggestError)}</p>}
               <Field
                 ref={input}
                 multiline
                 required
-                disabled={isSending}
+                disabled={isSending || isSuggesting}
                 maxLength={FEEDBACK_MAX_LENGTH}
                 label={t("g4.detail.feedbackLabel")}
                 placeholder={t("g4.detail.feedbackPlaceholder")}
@@ -360,7 +476,7 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
                 }}
               />
               <div className="flex justify-end">
-                <Button type="submit" variant="primary" leadingIcon={Send} disabled={isSending}>
+                <Button ref={submitButton} type="submit" variant="primary" leadingIcon={Send} disabled={isSending || isSuggesting}>
                   {t(isSending ? "g4.queue.inspector.submittingFeedback" : "g4.detail.sendFeedback")}
                 </Button>
               </div>

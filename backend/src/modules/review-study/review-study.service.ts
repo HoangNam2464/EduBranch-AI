@@ -350,7 +350,10 @@ export class ReviewStudyService {
     }
 
     const feedbackRes = await this.db.query(
-      `SELECT * FROM lecturer_feedback WHERE review_submission_id = $1`,
+      `SELECT lf.*, u.full_name AS lecturer_name
+         FROM lecturer_feedback lf
+         LEFT JOIN users u ON u.id = lf.lecturer_id
+        WHERE lf.review_submission_id = $1`,
       [submissionId],
     );
 

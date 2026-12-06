@@ -1,19 +1,24 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { randomUUID } from "crypto";
+import { AiClientService } from "../../common/ai-client/ai-client.service";
 import { DatabaseService } from "../../common/database/database.service";
 import { CreateLecturerFeedbackDto } from "./dto/create-lecturer-feedback.dto";
 import { SubmissionQueueQueryDto } from "./dto/submission-queue-query.dto";
+import { SuggestFeedbackDto } from "./dto/suggest-feedback.dto";
 
 export interface LecturerFeedbackRow {
   id: string;
   lecturer_id: string;
+  lecturer_name?: string | null;
   branching_attempt_id: string | null;
   review_submission_id: string | null;
   feedback_text: string;
@@ -24,6 +29,7 @@ export interface LecturerFeedbackRow {
 export interface LecturerFeedbackDto {
   id: string;
   lecturerId: string;
+  lecturerName?: string | null;
   branchingAttemptId: string | null;
   reviewSubmissionId: string | null;
   feedbackText: string;
@@ -35,6 +41,7 @@ export function mapLecturerFeedback(row: LecturerFeedbackRow): LecturerFeedbackD
   return {
     id: row.id,
     lecturerId: row.lecturer_id,
+    ...(row.lecturer_name !== undefined ? { lecturerName: row.lecturer_name ?? null } : {}),
     branchingAttemptId: row.branching_attempt_id ?? null,
     reviewSubmissionId: row.review_submission_id ?? null,
     feedbackText: row.feedback_text,
@@ -85,7 +92,163 @@ export interface SubmissionQueueItemDto {
 export class LecturerFeedbackService {
   private readonly logger = new Logger(LecturerFeedbackService.name);
 
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() private readonly aiClient?: AiClientService,
+  ) {}
+
+  /**
+   * C8 (Spec 024 / ADR-003 §2.3): POST /lecturer-feedback/suggest
+   * Generates a qualitative AI draft comment for a completed Branching Attempt or Review Study submission
+   * in a course owned by the Lecturer.
+   * CRITICAL INVARIANT: Zero AI Grading & ZERO writes to `lecturer_feedback`.
+   */
+  async suggestDraft(
+    lecturerId: string,
+    dto: SuggestFeedbackDto,
+  ): Promise<{ suggestedText: string; model: string }> {
+    const hasBranching = Boolean(dto.branchingAttemptId);
+    const hasReview = Boolean(dto.reviewSubmissionId);
+    if (hasBranching === hasReview) {
+      throw new BadRequestException(
+        "Exactly one of branchingAttemptId or reviewSubmissionId must be provided",
+      );
+    }
+    if (!this.aiClient) {
+      throw new BadGatewayException("AI feedback assistant is not configured");
+    }
+
+    const locale = dto.locale === "en" ? "en" : "vi";
+    const guidance = dto.lecturerGuidance?.trim() || undefined;
+
+    if (dto.branchingAttemptId) {
+      const attemptRes = await this.db.query(
+        `SELECT a.id,
+                a.attempt_number,
+                a.is_completed,
+                a.reflection_text,
+                c.title AS case_title,
+                c.description AS case_description,
+                co.lecturer_id,
+                out_n.situation AS outcome_situation
+           FROM branching_attempts a
+           JOIN cases c ON c.id = a.case_id
+           JOIN courses co ON co.id = c.course_id
+           LEFT JOIN case_nodes out_n ON out_n.id = a.outcome_node_id
+          WHERE a.id = $1`,
+        [dto.branchingAttemptId],
+      );
+      if (attemptRes.rows.length === 0) {
+        throw new NotFoundException("Branching attempt not found");
+      }
+      const attempt = attemptRes.rows[0];
+      if (attempt.lecturer_id !== lecturerId) {
+        throw new ForbiddenException("You do not own the course for this branching attempt");
+      }
+      if (!attempt.is_completed) {
+        throw new ConflictException("Cannot suggest feedback on an incomplete branching attempt");
+      }
+
+      const stepsRes = await this.db.query(
+        `SELECT cn.situation,
+                cn.is_pivotal,
+                opt.option_text,
+                opt.consequence,
+                sr.reasoning_text
+           FROM student_reasoning sr
+           JOIN case_nodes cn ON cn.id = sr.node_id
+           JOIN case_options opt ON opt.id = sr.selected_option_id
+          WHERE sr.attempt_id = $1
+          ORDER BY sr.submitted_at ASC`,
+        [dto.branchingAttemptId],
+      );
+
+      const stepLines = stepsRes.rows.map((s: any, idx: number) => {
+        const pivotalTag = s.is_pivotal ? " [Pivotal Decision]" : "";
+        const reasoning = s.reasoning_text?.trim() ? s.reasoning_text.trim() : "(No reasoning written)";
+        return (
+          `Step ${idx + 1}${pivotalTag}:\n` +
+          `- Situation: ${s.situation}\n` +
+          `- Chosen Option: ${s.option_text}\n` +
+          `- Consequence: ${s.consequence ?? ""}\n` +
+          `- Student Retrospective Reasoning: ${reasoning}`
+        );
+      });
+
+      const studentWorkParts = [
+        `Attempt #${attempt.attempt_number}`,
+        ...stepLines,
+        `Terminal Outcome: ${attempt.outcome_situation ?? "(Completed)"}`,
+        `Post-Journey Reflection: ${attempt.reflection_text?.trim() || "(Not submitted yet)"}`,
+      ];
+
+      const aiRes = await this.aiClient.suggestFeedback({
+        learning_mode: "BRANCHING_STUDY",
+        case_title: String(attempt.case_title || "Branching Case"),
+        case_context: String(attempt.case_description || attempt.case_title || "University decision scenario"),
+        student_work: studentWorkParts.join("\n\n").slice(0, 15500),
+        lecturer_guidance: guidance,
+        locale,
+      });
+
+      return {
+        suggestedText: aiRes.suggested_text,
+        model: aiRes.model,
+      };
+    }
+
+    const subRes = await this.db.query(
+      `SELECT s.id,
+              s.student_analysis,
+              s.proposed_solution,
+              s.reasoning_text,
+              s.reflection_text,
+              c.title AS case_title,
+              c.description AS case_description,
+              c.context_text,
+              c.problem_text,
+              co.lecturer_id
+         FROM review_study_submissions s
+         JOIN cases c ON c.id = s.case_id
+         JOIN courses co ON co.id = c.course_id
+        WHERE s.id = $1`,
+      [dto.reviewSubmissionId],
+    );
+    if (subRes.rows.length === 0) {
+      throw new NotFoundException("Review study submission not found");
+    }
+    const sub = subRes.rows[0];
+    if (sub.lecturer_id !== lecturerId) {
+      throw new ForbiddenException("You do not own the course for this review study submission");
+    }
+
+    const caseContextParts = [
+      sub.case_description ? `Description: ${sub.case_description}` : "",
+      sub.context_text ? `Context: ${sub.context_text}` : "",
+      sub.problem_text ? `Problem: ${sub.problem_text}` : "",
+    ].filter(Boolean);
+
+    const studentWorkParts = [
+      sub.student_analysis?.trim() ? `Student Analysis:\n${sub.student_analysis.trim()}` : "",
+      `Proposed Solution:\n${String(sub.proposed_solution || "").trim()}`,
+      `Reasoning:\n${String(sub.reasoning_text || "").trim()}`,
+      sub.reflection_text?.trim() ? `Reflection:\n${sub.reflection_text.trim()}` : "",
+    ].filter(Boolean);
+
+    const aiRes = await this.aiClient.suggestFeedback({
+      learning_mode: "REVIEW_STUDY",
+      case_title: String(sub.case_title || "Review Study Case"),
+      case_context: (caseContextParts.join("\n\n") || String(sub.case_title)).slice(0, 11500),
+      student_work: studentWorkParts.join("\n\n").slice(0, 15500),
+      lecturer_guidance: guidance,
+      locale,
+    });
+
+    return {
+      suggestedText: aiRes.suggested_text,
+      model: aiRes.model,
+    };
+  }
 
   /**
    * E6: POST /lecturer-feedback

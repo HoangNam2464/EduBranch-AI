@@ -1,4 +1,8 @@
-import { GatewayTimeoutException } from "@nestjs/common";
+import {
+  BadGatewayException,
+  GatewayTimeoutException,
+  UnprocessableEntityException,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
   AiClientService,
@@ -399,5 +403,104 @@ describe("AiClientService - material ingestion timeout (BE-A03)", () => {
         mime_type: "application/pdf",
       }),
     ).rejects.toThrow(/AI Service ingestion timed out after 40ms/);
+  });
+});
+
+describe("AiClientService - suggestFeedback (Spec 024 / C8)", () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.clearAllMocks();
+  });
+
+  const makeService = (timeoutMs?: number) =>
+    new AiClientService({
+      get: jest.fn((key: string, fallback?: any) => {
+        if (key === "AI_SERVICE_BASE_URL") return "http://ai-service.test";
+        if (key === "AI_SERVICE_API_KEY") return "test-api-key";
+        if (key === "AI_FEEDBACK_SUGGEST_TIMEOUT_MS" && timeoutMs !== undefined) return timeoutMs;
+        return fallback;
+      }),
+    } as unknown as ConfigService);
+
+  it("calls /internal/v1/feedback-assist/suggest with X-Internal-API-Key and returns trimmed draft", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        suggested_text: "  Nhận xét chuyên môn định tính sâu sắc cho sinh viên.  ",
+        model: "gemini-3.5-flash",
+      }),
+    } as any);
+
+    const res = await makeService().suggestFeedback({
+      learning_mode: "BRANCHING_STUDY",
+      case_title: "Crisis Case",
+      case_context: "Liquidity pressure",
+      student_work: "Step 1: Renegotiated terms",
+      locale: "vi",
+    });
+
+    expect(res).toEqual({
+      suggested_text: "Nhận xét chuyên môn định tính sâu sắc cho sinh viên.",
+      model: "gemini-3.5-flash",
+    });
+    expect(global.fetch).toHaveBeenCalledWith(
+      "http://ai-service.test/internal/v1/feedback-assist/suggest",
+      expect.objectContaining({
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Internal-API-Key": "test-api-key",
+        },
+      }),
+    );
+  });
+
+  it("maps upstream 504 or AbortError to 504 GatewayTimeoutException, 422 to UnprocessableEntityException, and 503 to BadGatewayException", async () => {
+    const svc = makeService(50);
+
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 504,
+      text: async () => "timeout",
+    } as any);
+    await expect(
+      svc.suggestFeedback({
+        learning_mode: "REVIEW_STUDY",
+        case_title: "T",
+        case_context: "C",
+        student_work: "W",
+      }),
+    ).rejects.toThrow(GatewayTimeoutException);
+
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      text: async () => JSON.stringify({ detail: { code: "FEEDBACK_ZERO_GRADING_REJECTED" } }),
+    } as any);
+    await expect(
+      svc.suggestFeedback({
+        learning_mode: "REVIEW_STUDY",
+        case_title: "T",
+        case_context: "C",
+        student_work: "W",
+      }),
+    ).rejects.toThrow(UnprocessableEntityException);
+
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      text: async () => "unavailable",
+    } as any);
+    await expect(
+      svc.suggestFeedback({
+        learning_mode: "REVIEW_STUDY",
+        case_title: "T",
+        case_context: "C",
+        student_work: "W",
+      }),
+    ).rejects.toThrow(BadGatewayException);
   });
 });

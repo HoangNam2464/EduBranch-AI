@@ -11,14 +11,20 @@ export function isNewOption(id: string): boolean {
 }
 
 function sameNode(a: CaseNode, b: CaseNode): boolean {
-  if (a.situation !== b.situation || a.options.length !== b.options.length) return false;
+  if (
+    a.situation !== b.situation ||
+    Boolean(a.isPivotal) !== Boolean(b.isPivotal) ||
+    a.options.length !== b.options.length
+  ) {
+    return false;
+  }
   return a.options.every((o, i) => {
     const p = b.options[i];
     return o.id === p.id && o.text === p.text && o.consequence === p.consequence && (o.nextNodeId ?? null) === (p.nextNodeId ?? null);
   });
 }
 
-/** Draft nodes that differ from the saved case (situation, options, next nodes), in the given order. */
+/** Draft nodes that differ from the saved case (situation, isPivotal, options, next nodes), in the given order. */
 export function changedNodes(saved: CaseDetail, draft: CaseDetail, order: CaseNode[] = draft.nodes): CaseNode[] {
   const before = new Map(saved.nodes.map((n) => [n.id, n]));
   return order.filter((n) => {
@@ -27,10 +33,11 @@ export function changedNodes(saved: CaseDetail, draft: CaseDetail, order: CaseNo
   });
 }
 
-/** Body of PUT /cases/:id/nodes/:nodeId (BE-017). New options are sent without an id. */
+/** Body of PUT /cases/:id/nodes/:nodeId (BE-017 & Spec 024 C3). New options are sent without an id. */
 export function toNodeRequest(node: CaseNode): UpdateCaseNodeRequest {
   return {
     situation: node.situation,
+    ...(node.isPivotal !== undefined ? { isPivotal: node.isTerminal ? false : Boolean(node.isPivotal) } : {}),
     options: node.options.map((o) => ({
       ...(isNewOption(o.id) ? {} : { id: o.id }),
       text: o.text,
@@ -42,7 +49,12 @@ export function toNodeRequest(node: CaseNode): UpdateCaseNodeRequest {
 
 /** Recompute only an edited node; never normalize unrelated saved legacy nodes. */
 export function withDerivedTerminal(node: CaseNode): CaseNode {
-  return { ...node, isTerminal: node.options.length === 0 };
+  const isTerminal = node.options.length === 0;
+  return {
+    ...node,
+    isTerminal,
+    ...(node.isPivotal !== undefined ? { isPivotal: isTerminal ? false : node.isPivotal } : {}),
+  };
 }
 
 /** Preserve recovery of an unsaved decision without adding conversion of saved outcomes. */

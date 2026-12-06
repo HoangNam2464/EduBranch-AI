@@ -8,6 +8,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { isAxiosError } from "axios";
 import {
   ArrowRight,
   CircleCheck,
@@ -141,6 +142,8 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
   useShellTitle(caseData.title);
 
   const inProgress = attempts.find((a) => !a.completed);
+  const maxAttempts = caseData.maxAttempts ?? null;
+  const capReached = maxAttempts !== null && attempts.length >= maxAttempts;
   const [openId, setOpenId] = useState<string | null>(inProgress?.id ?? null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -153,7 +156,13 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
     try {
       onPlay(await branchingAttemptService.startAttempt(caseData.id));
     } catch (e) {
-      setError(t("g5.player.startFailed", { code: errorCode(e) ?? "—" }));
+      const apiCode = isAxiosError(e) ? (e.response?.data as { code?: string; maxAttempts?: number } | undefined)?.code : undefined;
+      const apiMax = isAxiosError(e) ? (e.response?.data as { maxAttempts?: number } | undefined)?.maxAttempts : undefined;
+      if (errorCode(e) === 409 && apiCode === "MAX_ATTEMPTS_REACHED") {
+        setError(t("g5.player.maxAttemptsReached", { max: apiMax ?? maxAttempts ?? attempts.length }));
+      } else {
+        setError(t("g5.player.startFailed", { code: errorCode(e) ?? "—" }));
+      }
       setStarting(false);
       setDialogOpen(false);
     }
@@ -176,6 +185,13 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
             tone="selected"
             rows={[
               { label: t("g5.player.attemptsDone"), value: t("g5.player.attemptsCount", { count: attempts.length }) },
+              {
+                label: t("g5.player.maxAttemptsLabel"),
+                value:
+                  maxAttempts !== null
+                    ? t("g5.player.maxAttemptsValue", { used: attempts.length, max: maxAttempts })
+                    : t("g5.player.maxAttemptsUnlimited"),
+              },
               { label: t("g5.common.grading"), value: t("g5.common.notGraded") },
             ]}
           />
@@ -218,6 +234,7 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
                 onToggle={() => setOpenId(openId === summary.id ? null : summary.id)}
                 onContinue={() => onPlay(details[summary.id])}
                 onRestart={() => setDialogOpen(true)}
+                canRestart={!capReached}
                 onReview={() =>
                   navigate(buildPath(PATHS.STUDENT.BRANCHING_REVIEW, { caseId: caseData.id, attemptId: summary.id }))
                 }
@@ -225,8 +242,13 @@ function OverviewStage({ ctx, onPlay }: { ctx: CaseAttemptsContext; onPlay: (att
               />
             ))}
             {attempts.length > 0 && !inProgress && (
-              <div className="flex justify-end pt-2">
-                <Button size="sm" leadingIcon={RotateCcw} onClick={() => setDialogOpen(true)} disabled={starting}>
+              <div className="flex flex-col items-end gap-2 pt-2">
+                {capReached && maxAttempts !== null && (
+                  <p role="status" className="w-full rounded-eb-md bg-canvas px-3 py-2 text-[12px] leading-4 text-ink-secondary">
+                    {t("g5.player.maxAttemptsReached", { max: maxAttempts })}
+                  </p>
+                )}
+                <Button size="sm" leadingIcon={RotateCcw} onClick={() => setDialogOpen(true)} disabled={starting || capReached}>
                   {t("g5.common.newAttempt")}
                 </Button>
               </div>
@@ -282,6 +304,7 @@ function AttemptSection({
   onToggle,
   onContinue,
   onRestart,
+  canRestart = true,
   onReview,
   busy,
 }: {
@@ -291,6 +314,7 @@ function AttemptSection({
   onToggle: () => void;
   onContinue: () => void;
   onRestart: () => void;
+  canRestart?: boolean;
   onReview: () => void;
   busy: boolean;
 }) {
@@ -377,9 +401,11 @@ function AttemptSection({
             <p className="text-[14px] leading-5 font-medium text-ink">{t("g5.player.midAttempt", { n })}</p>
             <p className="text-[12px] leading-4 text-ink-secondary">{t("g5.player.midAttemptNote")}</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button variant="secondary" size="sm" leadingIcon={RotateCcw} onClick={onRestart} disabled={busy}>
-                {t("g5.player.restart")}
-              </Button>
+              {canRestart && (
+                <Button variant="secondary" size="sm" leadingIcon={RotateCcw} onClick={onRestart} disabled={busy}>
+                  {t("g5.player.restart")}
+                </Button>
+              )}
               <Button size="sm" leadingIcon={ArrowRight} onClick={onContinue} disabled={!detail || busy}>
                 {t("g5.player.continue")}
               </Button>
@@ -535,7 +561,7 @@ function DecisionStage({
                       <p className="text-[14px] leading-5 font-medium text-ink">{selectedOption.text}</p>
                       <p className="text-[12px] leading-4 text-ink-muted">{t("g5.player.commitNote")}</p>
                       <Button leadingIcon={ArrowRight} className="w-full" onClick={choose} disabled={saving}>
-                        {t("g5.player.chooseOption", { key: optionKey(selectedIndex) })}
+                        {t("g5.player.confirmAdvance")}
                       </Button>
                       <ActionError message={error} />
                     </>
@@ -574,15 +600,15 @@ function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: Att
   return (
     <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
       <div className="w-full min-w-0 flex-1 space-y-5">
-        <Card as="div" className="flex-row gap-5">
-          <div className="flex size-48 shrink-0 flex-col items-center justify-center gap-2 rounded-eb-xl bg-primary">
+        <Card as="div" className="flex-col gap-5 sm:flex-row">
+          <div className="flex h-36 w-full shrink-0 flex-col items-center justify-center gap-2 rounded-eb-xl bg-primary sm:size-48">
             <Flag aria-hidden="true" size={56} absoluteStrokeWidth strokeWidth={1.94} className="text-ink-inverse" />
             <span className="text-[14px] leading-5 font-medium text-ink-inverse">{t("g5.common.attemptRun", { n: attempt.attemptNumber })}</span>
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             <span className="text-[12px] leading-4 font-medium tracking-normal text-link uppercase">{t("g5.player.outcomeLabel")}</span>
             <p className="line-clamp-4 text-[14px] leading-5 whitespace-pre-line text-ink-secondary">{attempt.outcome?.situation ?? "—"}</p>
-            <div className="mt-auto flex gap-3">
+            <div className="mt-auto flex flex-wrap gap-3">
               <Fact label={t("g5.player.decisionCount")} value={t("g5.common.stepsCount", { count: attempt.steps.length })} />
               <Fact label={t("g5.player.attemptLabel")} value={`#${attempt.attemptNumber}`} />
             </div>
@@ -630,7 +656,7 @@ function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: Att
         </div>
       </div>
 
-      <div className="flex w-80 shrink-0 flex-col gap-5">
+      <div className="flex w-full min-w-0 flex-col gap-5 lg:w-72 lg:shrink-0 xl:w-80">
         <Card as="aside" className="gap-5">
           <CardTitle>{t("g5.common.caseCard")}</CardTitle>
           <ListRow

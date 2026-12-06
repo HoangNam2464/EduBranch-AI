@@ -255,7 +255,13 @@
       "situationCount_other": "{{count}} situations",
       "outcomeCount": "Outcomes ({{count}})",
       "outcomeCount_one": "{{count}} outcome",
-      "outcomeCount_other": "{{count}} outcomes"
+      "outcomeCount_other": "{{count}} outcomes",
+      "keyDecisionRequiredHelp": "When enabled, this node is highlighted as a pivotal decision point in Journey Review and students must save non-empty reasoning before submitting their reflection.",
+      "pivotalBadge": "Pivotal",
+      "maxAttemptsTitle": "Attempt limit",
+      "maxAttemptsLabel": "Maximum attempts per student",
+      "maxAttemptsPlaceholder": "Leave blank for unlimited",
+      "maxAttemptsHelp": "Leave blank to allow unlimited retries. Lowering this ceiling only blocks new retries and preserves every historical attempt."
     },
     "review": {
       "contentCard": "Review Study content",
@@ -282,7 +288,8 @@
       "titleRequired": "The case title cannot be empty.",
       "situationRequired": "The situation details cannot be empty.",
       "optionRequired": "Each option needs a label and a consequence.",
-      "nextRequired": "Each option of {{node}} needs a next situation."
+      "nextRequired": "Each option of {{node}} needs a next situation.",
+      "maxAttemptsInvalid": "Maximum attempts must be an integer of at least 1, or left blank."
     },
     "toast": {
       "close": "Close notification",
@@ -1469,6 +1476,8 @@
       "searchPlaceholder": "Student name or case title",
       "courseFilter": "Filter by course",
       "allCourses": "All courses",
+      "caseFilter": "Filter by case",
+      "allCases": "All cases",
       "modeFilter": "Filter by learning mode",
       "modes": {
         "all": "All learning modes",
@@ -1586,6 +1595,15 @@
       "characterCount": "{{count}}/{{max}} characters",
       "feedbackLength": "Enter {{min}}–{{max}} characters of feedback.",
       "refreshNotice": "The submission status could not be refreshed. Reload to check whether the feedback was saved."
+    },
+    "aiSuggest": {
+      "button": "Suggest AI draft",
+      "generating": "Drafting suggestion…",
+      "zeroGradingHint": "AI drafts qualitative commentary only (zero scores or grades) and never saves until you review, edit, and send it.",
+      "draftReady": "Draft suggestion inserted into the editor. Review and edit it with your academic judgment before sending.",
+      "failedTimeout": "The AI assistant timed out. You can try again or write your feedback directly.",
+      "failedPolicy": "The AI draft was rejected by the Zero-Grading guardrail. Please retry or compose feedback directly.",
+      "failedGeneric": "Could not generate an AI draft right now. Please retry or write your feedback directly."
     },
     "stats": {
       "noData": "No statistics yet",
@@ -1854,7 +1872,12 @@
       "nextStepBody": "Required before moving on to reflection and wrapping up attempt #{{n}}: review the consequences of each decision and explain your reasoning.",
       "toReview": "Go to Journey Review",
       "noteTitle": "Note",
-      "noteBody": "The detailed consequences of each choice are only revealed in Journey Review. Earlier attempts are kept as they are."
+      "noteBody": "The detailed consequences of each choice are only revealed in Journey Review. Earlier attempts are kept as they are.",
+      "confirmAdvance": "Confirm choice & see what happens next",
+      "maxAttemptsLabel": "Attempt limit",
+      "maxAttemptsUnlimited": "Unlimited",
+      "maxAttemptsValue": "{{used}} / {{max}} attempts",
+      "maxAttemptsReached": "You have reached the maximum number of attempts ({{max}}) for this case. Your completed attempts remain available to review."
     },
     "newAttempt": {
       "title": "Start a new attempt?",
@@ -1896,7 +1919,14 @@
       "saveFailed": "Could not save your reasoning (error code {{code}}). Please try again.",
       "challengeNote": "Challenge with AI · optional. The AI asks questions about your reasoning and does not grade it.",
       "openChallenge": "Open challenge",
-      "challengeNeedsReasoning": "Save your reasoning before opening the challenge."
+      "challengeNeedsReasoning": "Save your reasoning before opening the challenge.",
+      "pivotalBadge": "Pivotal decision · Reasoning required",
+      "pivotalShort": "Reasoning required",
+      "pivotalRequiredBanner": "Please save reasoning for all {{count}} pivotal decision points before moving to reflection.",
+      "reasoningNonEmpty": "Please enter non-empty reasoning (up to {{max}} characters).",
+      "lockedAfterReflection": "Reasoning is locked and read-only after submitting your post-journey reflection.",
+      "lecturerFeedbackCardTitle": "Qualitative feedback from Lecturer",
+      "lecturerFeedbackBy": "Reviewed by: {{name}}"
     },
     "challenge": {
       "title": "AI Challenge Support",
@@ -1964,7 +1994,8 @@
       "newAttempt": "Start a new attempt",
       "submittedTitle": "Reflection submitted",
       "noScoreTitle": "No scores or rankings",
-      "noScoreBody": "Every try is a chance to explore. Reflection is not graded; your lecturer responds with qualitative feedback."
+      "noScoreBody": "Every try is a chance to explore. Reflection is not graded; your lecturer responds with qualitative feedback.",
+      "pivotalMissingError": "At least one pivotal decision point is missing reasoning in Journey Review. Please complete it before submitting your reflection."
     },
     "history": {
       "allTitle": "Choose a situation to see its history",
@@ -2000,7 +2031,8 @@
       "paginationNav": "Pagination",
       "previousPage": "Previous page",
       "nextPage": "Next page",
-      "pageN": "Page {{page}}"
+      "pageN": "Page {{page}}",
+      "feedbackBadge": "Lecturer feedback"
     },
     "reviewStudy": {
       "contextTitle": "Situation context",

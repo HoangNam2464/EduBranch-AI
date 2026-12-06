@@ -42,19 +42,22 @@ export interface UpdateCaseRequest {
   description?: string;
   contextText?: string;
   problemText?: string;
+  maxAttempts?: number | null;
   nodes?: Array<{
     id: string;
     situation?: string;
+    isPivotal?: boolean;
     options?: Array<{ id: string; option_text: string; consequence: string }>;
   }>;
 }
 
 /**
- * Body of `PUT /cases/:id/nodes/:nodeId` (BE-017): the node's situation and its full option list.
+ * Body of `PUT /cases/:id/nodes/:nodeId` (BE-017): the node's situation, pivotal flag, and its full option list.
  * An option with `id` is kept, one without is created, a missing one is deleted. No options = ending node.
  */
 export interface UpdateCaseNodeRequest {
   situation: string;
+  isPivotal?: boolean;
   options: Array<{ id?: string; text: string; consequence: string; nextNodeId: string }>;
 }
 

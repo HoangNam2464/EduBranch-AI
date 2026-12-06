@@ -28,6 +28,8 @@ import { LecturerFeedbackController } from "../src/modules/lecturer-feedback/lec
 import { LecturerFeedbackService } from "../src/modules/lecturer-feedback/lecturer-feedback.service";
 import { ChallengeSupportController } from "../src/modules/challenge-support/challenge-support.controller";
 import { ChallengeSupportService } from "../src/modules/challenge-support/challenge-support.service";
+import { ReasoningController } from "../src/modules/reasoning/reasoning.controller";
+import { ReasoningService } from "../src/modules/reasoning/reasoning.service";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
@@ -139,7 +141,15 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
     const db = { query: (t: string, p?: any[]) => pool!.query(t, p), getClient: () => pool!.connect() };
     const moduleRef = await Test.createTestingModule({
       imports: [PassportModule.register({ defaultStrategy: "jwt" })],
-      controllers: [StatisticsController, CaseController, BranchingAttemptController, ReviewStudyController, LecturerFeedbackController, ChallengeSupportController],
+      controllers: [
+        StatisticsController,
+        CaseController,
+        BranchingAttemptController,
+        ReasoningController,
+        ReviewStudyController,
+        LecturerFeedbackController,
+        ChallengeSupportController,
+      ],
       providers: [
         JwtStrategy,
         AuthService,
@@ -147,6 +157,7 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
         CaseService,
         StatisticsService,
         BranchingAttemptService,
+        ReasoningService,
         ReviewStudyService,
         LecturerFeedbackService,
         ChallengeSupportService,
@@ -666,6 +677,183 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
     expect(statistics.body.data.branching).toMatchObject({ totalAttempts: 2, completedAttempts: 1, completionRate: 50 });
     expect(statistics.body.data.branching.outcomes.find((o: any) => o.nodeId === c.n.endA)).toMatchObject({ count: 1, percentage: 100 });
     expect(statistics.body.data.branching.outcomes.reduce((sum: number, o: any) => sum+o.count,0)).toBe(1);
+  });
+
+  // ------------------------------------------------------------------ Spec 024 (C3, C4, C5, C8, BE-A09, UI-DC-01)
+  describe("Spec 024: pivotal reasoning (C3/D6), max_attempts (C4), Branching/Review feedback & courseName (C5/UI-DC-01), AI suggest zero-persistence (C8), and post-reflection lock (BE-A09)", () => {
+    itDb("C3, D6 & BE-A09: requires trimmed non-empty reasoning on pivotal nodes before reflection, accepts 1-char trimmed reasoning, and locks both reasoning PUT endpoints with 409 after reflection", async () => {
+      const c = await branchingCase();
+      await q(`UPDATE case_nodes SET is_pivotal = TRUE WHERE id = $1`, [c.n.mid]);
+
+      const attemptId = (await start(auth.stu, c.id)).body.data.id;
+      await step(auth.stu, attemptId, c.n.root, c.o.goOn);
+      await step(auth.stu, attemptId, c.n.mid, c.o.a);
+
+      // Whitespace-only reasoning is rejected with 400 (D6)
+      const blankRes = await as(auth.stu).put(`/branching-attempts/${attemptId}/reasoning`, {
+        nodeId: c.n.mid,
+        reasoningText: "   ",
+      });
+      expect(blankRes.status).toBe(400);
+
+      // Submitting reflection while pivotal node c.n.mid has no reasoning fails with 400 PIVOTAL_REASONING_REQUIRED (C3)
+      const blockedReflect = await as(auth.stu).post(`/branching-attempts/${attemptId}/reflection`, {
+        reflectionText: "Overall reflection before pivotal reasoning",
+      });
+      expect(blockedReflect.status).toBe(400);
+      expect(blockedReflect.body.code).toBe("PIVOTAL_REASONING_REQUIRED");
+      expect(blockedReflect.body.missingNodeIds).toEqual([c.n.mid]);
+
+      // 1-character trimmed reasoning is accepted on pivotal node (D6)
+      const oneCharRes = await as(auth.stu).put(`/branching-attempts/${attemptId}/reasoning`, {
+        nodeId: c.n.mid,
+        reasoningText: "  X  ",
+      });
+      expect(oneCharRes.status).toBe(200);
+      expect(oneCharRes.body.data.reasoningText).toBe("X");
+
+      // Now reflection succeeds (root is non-pivotal and still has NULL reasoning)
+      const okReflect = await as(auth.stu).post(`/branching-attempts/${attemptId}/reflection`, {
+        reflectionText: "Completed reflection after pivotal reasoning",
+      });
+      expect(okReflect.status).toBe(201);
+
+      // BE-A09: Both PUT /branching-attempts/:id/reasoning AND PUT /reasoning/:id reject edits with 409 after reflection
+      const reasoningRow = await q(`SELECT id FROM student_reasoning WHERE attempt_id = $1 AND node_id = $2`, [
+        attemptId,
+        c.n.mid,
+      ]);
+      const reasoningId = reasoningRow.rows[0].id as string;
+
+      const lockAttemptPut = await as(auth.stu).put(`/branching-attempts/${attemptId}/reasoning`, {
+        nodeId: c.n.mid,
+        reasoningText: "Mutate via attempt route",
+      });
+      expect(lockAttemptPut.status).toBe(409);
+      expect(lockAttemptPut.body.code).toBe("REASONING_LOCKED_AFTER_REFLECTION");
+
+      const lockDirectPut = await as(auth.stu).put(`/reasoning/${reasoningId}`, {
+        reasoningText: "Mutate via direct reasoning route",
+      });
+      expect(lockDirectPut.status).toBe(409);
+      expect(lockDirectPut.body.code).toBe("REASONING_LOCKED_AFTER_REFLECTION");
+
+      const checkDb = await q(`SELECT reasoning_text FROM student_reasoning WHERE id = $1`, [reasoningId]);
+      expect(checkDb.rows[0].reasoning_text).toBe("X");
+    });
+
+    itDb("C4: enforces max_attempts ceiling with 409 MAX_ATTEMPTS_REACHED while preserving all historical attempts when max_attempts is lowered", async () => {
+      const c = await branchingCase();
+      await q(`UPDATE cases SET max_attempts = 2 WHERE id = $1`, [c.id]);
+
+      const a1 = await start(auth.stu, c.id);
+      expect(a1.status).toBe(201);
+      await step(auth.stu, a1.body.data.id, c.n.root, c.o.stop);
+
+      const a2 = await start(auth.stu, c.id);
+      expect(a2.status).toBe(201);
+      await step(auth.stu, a2.body.data.id, c.n.root, c.o.stop);
+
+      // 3rd attempt blocked by max_attempts = 2
+      const a3 = await start(auth.stu, c.id);
+      expect(a3.status).toBe(409);
+      expect(a3.body.code).toBe("MAX_ATTEMPTS_REACHED");
+      expect(a3.body.maxAttempts).toBe(2);
+
+      // Lower max_attempts to 1 (< 2 existing attempts): historical attempts remain 100% accessible & intact
+      await q(`UPDATE cases SET max_attempts = 1 WHERE id = $1`, [c.id]);
+      const historyList = await as(auth.stu).get(`/cases/${c.id}/attempts`);
+      expect(historyList.status).toBe(200);
+      expect(historyList.body.data).toHaveLength(2);
+      expect((await as(auth.stu).get(`/branching-attempts/${a1.body.data.id}`)).status).toBe(200);
+      expect((await as(auth.stu).get(`/branching-attempts/${a2.body.data.id}`)).status).toBe(200);
+      expect((await start(auth.stu, c.id)).status).toBe(409);
+    });
+
+    itDb("C5, C8 & UI-DC-01: AI feedback suggest writes zero rows until lecturer sends feedback, and student receives lecturerFeedback + lecturerName + course_name", async () => {
+      const c = await branchingCase();
+      const pubCaseRes = await as(auth.stu).get(`/cases/${c.id}`);
+      expect(pubCaseRes.status).toBe(200);
+      expect(pubCaseRes.body.data).toMatchObject({
+        course_name: "Course",
+        course_code: "CRS-LF",
+      });
+
+      const attemptId = (await start(auth.stu, c.id)).body.data.id;
+      await step(auth.stu, attemptId, c.n.root, c.o.stop);
+
+      fetchStub.mockImplementation(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          suggested_text: "Nhận xét nháp định tính: sinh viên nhận diện rõ rủi ro nhưng cần đối chiếu thêm phương án thay thế.",
+          model: "gemini-3.5-flash",
+        }),
+      }));
+
+      // Foreign lecturer blocked with 403
+      expect(
+        (await as(auth.lectB).post(`/lecturer-feedback/suggest`, { branchingAttemptId: attemptId })).status,
+      ).toBe(403);
+
+      // Owning lecturer receives AI draft; ZERO rows written to lecturer_feedback
+      const suggestRes = await as(auth.lect).post(`/lecturer-feedback/suggest`, {
+        branchingAttemptId: attemptId,
+        locale: "vi",
+      });
+      expect(suggestRes.status).toBe(200);
+      expect(suggestRes.body.data.suggestedText).toContain("Nhận xét nháp định tính");
+      const fbCountBefore = await q(
+        `SELECT COUNT(*)::int AS cnt FROM lecturer_feedback WHERE branching_attempt_id = $1`,
+        [attemptId],
+      );
+      expect(fbCountBefore.rows[0].cnt).toBe(0);
+
+      // Lecturer edits & explicitly sends feedback -> persisted and returned on getAttempt & getAttemptsByCase
+      const sendFb = await as(auth.lect).post(`/lecturer-feedback`, {
+        branchingAttemptId: attemptId,
+        feedbackText: "Nhận xét chính thức của Giảng viên sau khi rà soát nháp AI.",
+      });
+      expect(sendFb.status).toBe(201);
+
+      const attemptDetail = await as(auth.stu).get(`/branching-attempts/${attemptId}`);
+      expect(attemptDetail.status).toBe(200);
+      expect(attemptDetail.body.data.lecturerFeedback).toMatchObject({
+        lecturerId: u.lect,
+        lecturerName: "lect",
+        feedbackText: "Nhận xét chính thức của Giảng viên sau khi rà soát nháp AI.",
+      });
+
+      const attemptsList = await as(auth.stu).get(`/cases/${c.id}/attempts`);
+      expect(attemptsList.status).toBe(200);
+      expect(attemptsList.body.data[0].lecturerFeedback).toMatchObject({
+        lecturerName: "lect",
+        feedbackText: "Nhận xét chính thức của Giảng viên sau khi rà soát nháp AI.",
+      });
+
+      // Review Study 06.3 also returns lecturerName
+      const rvId = await reviewCase();
+      const subRes = await as(auth.stu).post(`/cases/${rvId}/review-study/submit`, {
+        proposedSolution: "Redesign intake workflow",
+        reasoningText: "Eliminates duplicate triage handoff",
+      });
+      const subId = subRes.body.data.id;
+      expect(
+        (
+          await as(auth.lect).post(`/lecturer-feedback`, {
+            reviewSubmissionId: subId,
+            feedbackText: "Phân tích quy trình tiếp nhận rất sát thực tiễn.",
+          })
+        ).status,
+      ).toBe(201);
+      const rvFb = await as(auth.stu).get(`/review-study/submissions/${subId}/feedback`);
+      expect(rvFb.status).toBe(200);
+      expect(rvFb.body.data.feedback).toMatchObject({
+        lecturerId: u.lect,
+        lecturerName: "lect",
+        feedbackText: "Phân tích quy trình tiếp nhận rất sát thực tiễn.",
+      });
+    });
   });
 
 });

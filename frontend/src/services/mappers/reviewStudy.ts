@@ -1,4 +1,40 @@
-import type { ReflectionStatus, ReviewStudySubmission, SubmissionStatus } from "@/types";
+import type { LecturerFeedback, ReflectionStatus, ReviewStudySubmission, SubmissionStatus } from "@/types";
+
+export interface LecturerFeedbackWireRow {
+  id: string;
+  lecturer_id?: string;
+  lecturerId?: string;
+  lecturer_name?: string | null;
+  lecturerName?: string | null;
+  branching_attempt_id?: string | null;
+  branchingAttemptId?: string | null;
+  review_submission_id?: string | null;
+  reviewSubmissionId?: string | null;
+  feedback_text?: string;
+  feedbackText?: string;
+  created_at?: string;
+  createdAt?: string;
+  updated_at?: string;
+  updatedAt?: string;
+}
+
+export function toLecturerFeedback(row: LecturerFeedbackWireRow | null | undefined): LecturerFeedback | null {
+  if (!row) return null;
+  const lecturerName = row.lecturerName !== undefined ? row.lecturerName : row.lecturer_name;
+  const branchingAttemptId = row.branchingAttemptId ?? row.branching_attempt_id;
+  const reviewSubmissionId = row.reviewSubmissionId ?? row.review_submission_id;
+  const updatedAt = row.updatedAt ?? row.updated_at;
+  return {
+    id: row.id,
+    lecturerId: row.lecturerId ?? row.lecturer_id ?? "",
+    ...(lecturerName !== undefined ? { lecturerName: lecturerName ?? null } : {}),
+    ...(branchingAttemptId ? { branchingAttemptId } : {}),
+    ...(reviewSubmissionId ? { reviewSubmissionId } : {}),
+    feedbackText: row.feedbackText ?? row.feedback_text ?? "",
+    createdAt: row.createdAt ?? row.created_at ?? "",
+    ...(updatedAt ? { updatedAt } : {}),
+  };
+}
 
 /**
  * Raw wire format for review_study_submissions row / API payload.

@@ -818,4 +818,83 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       await adminPool.end().catch(() => undefined);
     }
   }, 30_000);
+
+  it("10. should verify V14 adds case_nodes.is_pivotal (DEFAULT FALSE) and cases.max_attempts (nullable >= 1 CHECK) with clean pre-V14 upgrade (Spec 024)", async () => {
+    if (!isPostgresReachable) return;
+
+    await runner.run();
+
+    // (a) V1..V14 recorded in schema_migrations
+    const migRes = await pool.query("SELECT version FROM schema_migrations");
+    const versions = migRes.rows.map((r) => r.version);
+    expect(versions).toEqual(
+      expect.arrayContaining([
+        "V1", "V2", "V3", "V4", "V5", "V6", "V7",
+        "V8", "V9", "V10", "V11", "V12", "V13", "V14",
+      ]),
+    );
+
+    // (b) Column metadata on case_nodes.is_pivotal & cases.max_attempts
+    const colRes = await pool.query(
+      `SELECT table_name, column_name, data_type, is_nullable, column_default
+         FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND ((table_name = 'case_nodes' AND column_name = 'is_pivotal')
+            OR (table_name = 'cases' AND column_name = 'max_attempts'))`,
+    );
+    const colMap = new Map(colRes.rows.map((r) => [`${r.table_name}.${r.column_name}`, r]));
+    expect(colMap.get("case_nodes.is_pivotal")?.data_type).toBe("boolean");
+    expect(colMap.get("case_nodes.is_pivotal")?.is_nullable).toBe("NO");
+    expect(String(colMap.get("case_nodes.is_pivotal")?.column_default)).toMatch(/false/i);
+
+    expect(colMap.get("cases.max_attempts")?.data_type).toBe("integer");
+    expect(colMap.get("cases.max_attempts")?.is_nullable).toBe("YES");
+
+    // (c) Enforce chk_cases_max_attempts_positive (rejects 0 and -1 with 23514; allows NULL and >= 1)
+    const lectId = crypto.randomUUID();
+    const courseId = crypto.randomUUID();
+    const validCaseId = crypto.randomUUID();
+    const nodeId = crypto.randomUUID();
+    try {
+      await pool.query(
+        `INSERT INTO users (id, email, password_hash, full_name, role)
+         VALUES ($1, $2, 'h', 'Lect V14', 'LECTURER')`,
+        [lectId, `lect_v14_${lectId}@test.local`],
+      );
+      await pool.query(
+        `INSERT INTO courses (id, name, course_code, lecturer_id) VALUES ($1, 'V14 Course', 'V1401', $2)`,
+        [courseId, lectId],
+      );
+
+      for (const badMax of [0, -1]) {
+        await expect(
+          pool.query(
+            `INSERT INTO cases (id, title, course_id, created_by, status, learning_mode, max_attempts)
+             VALUES ($1, 'Invalid Max', $2, $3, 'DRAFT', 'BRANCHING_STUDY', $4)`,
+            [crypto.randomUUID(), courseId, lectId, badMax],
+          ),
+        ).rejects.toMatchObject({ code: "23514" });
+      }
+
+      const insCase = await pool.query(
+        `INSERT INTO cases (id, title, course_id, created_by, status, learning_mode, max_attempts)
+         VALUES ($1, 'Valid Max', $2, $3, 'DRAFT', 'BRANCHING_STUDY', 2)
+         RETURNING max_attempts`,
+        [validCaseId, courseId, lectId],
+      );
+      expect(insCase.rows[0].max_attempts).toBe(2);
+
+      const insNode = await pool.query(
+        `INSERT INTO case_nodes (id, case_id, situation, is_terminal)
+         VALUES ($1, $2, 'Default non-pivotal node', FALSE)
+         RETURNING is_pivotal`,
+        [nodeId, validCaseId],
+      );
+      expect(insNode.rows[0].is_pivotal).toBe(false);
+    } finally {
+      await pool.query(`DELETE FROM cases WHERE course_id = $1`, [courseId]);
+      await pool.query(`DELETE FROM courses WHERE id = $1`, [courseId]);
+      await pool.query(`DELETE FROM users WHERE id = $1`, [lectId]);
+    }
+  }, 30_000);
 });

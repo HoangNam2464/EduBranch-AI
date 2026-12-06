@@ -81,9 +81,10 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash"  # pinned; 2.0-flash retired (PO 2026-11-17)
     gemini_embedding_model: str = "gemini-embedding-001"
 
-    # Task-scoped LLM model overrides (Spec 020 T10)
+    # Task-scoped LLM model overrides (Spec 020 T10 & Spec 024 C8)
     ai_case_gen_model: str = ""
     ai_challenge_model: str = ""
+    ai_feedback_suggest_model: str = ""
 
     @property
     def llm_provider(self) -> Literal["openai", "gemini"]:
@@ -109,7 +110,7 @@ class Settings(BaseSettings):
 
     def resolve_task_model(
         self,
-        task: Literal["default", "case_gen", "challenge"] = "default",
+        task: Literal["default", "case_gen", "challenge", "feedback_suggest"] = "default",
         provider_override: Literal["openai", "gemini"] | None = None,
     ) -> str:
         active = provider_override or self.ai_provider
@@ -119,6 +120,8 @@ class Settings(BaseSettings):
             candidate = (self.ai_case_gen_model or "").strip()
         elif task == "challenge":
             candidate = (self.ai_challenge_model or "").strip()
+        elif task == "feedback_suggest":
+            candidate = (self.ai_feedback_suggest_model or "").strip()
 
         if not candidate:
             return default_model
@@ -152,6 +155,7 @@ class Settings(BaseSettings):
     ai_case_gen_attempt_timeout_seconds: float = 38.0
     ai_ingestion_internal_timeout_seconds: float = 50.0
     ai_challenge_llm_timeout_seconds: float = 22.0
+    ai_feedback_suggest_timeout_seconds: float = 22.0
 
     generation_timeout_seconds: float = 45.0
     generation_max_attempts: int = 3

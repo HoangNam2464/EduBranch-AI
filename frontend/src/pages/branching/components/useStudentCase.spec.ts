@@ -77,4 +77,21 @@ describe("approved direct PUBLISHED link: course metadata is optional only for i
     branchingAttemptService.getAttemptsByCase = async () => [];
     assert.deepEqual(await loadCaseAttempts("case-id"), { caseData, course: undefined, attempts: [], details: {} });
   });
+  it("UI-DC-01: skips GET /courses/:courseId entirely when PUBLISHED caseData already carries courseName", async () => {
+    let courseCalls = 0;
+    const enrichedCase: CaseDetail = {
+      ...caseData,
+      courseName: "Quản trị Chiến lược",
+      courseCode: "BUS-301",
+    };
+    caseService.getCaseById = async () => enrichedCase;
+    courseService.getCourseById = async () => {
+      courseCalls += 1;
+      throw httpError(403);
+    };
+    const res = await loadStudentCase("case-id");
+    assert.equal(courseCalls, 0);
+    assert.equal(res.course?.name, "Quản trị Chiến lược");
+    assert.equal(res.course?.courseCode, "BUS-301");
+  });
 });

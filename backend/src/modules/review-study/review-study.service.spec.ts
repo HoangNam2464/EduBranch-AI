@@ -652,6 +652,7 @@ describe("ReviewStudyService", () => {
             {
               id: "fb-1",
               lecturer_id: "lec-1",
+              lecturer_name: "PGS.TS Lê Thu Hà",
               branching_attempt_id: null,
               review_submission_id: subId,
               feedback_text: "Excellent legal analysis.",
@@ -664,6 +665,7 @@ describe("ReviewStudyService", () => {
       const res = await service.getFeedback(subId, studentId);
       expect(res.feedback).toBeDefined();
       expect(res.feedback?.id).toBe("fb-1");
+      expect(res.feedback?.lecturerName).toBe("PGS.TS Lê Thu Hà");
       expect(res.feedback?.feedbackText).toBe("Excellent legal analysis.");
       expect(res.feedback?.createdAt).toBe("2026-11-20T11:00:00.000Z");
     });

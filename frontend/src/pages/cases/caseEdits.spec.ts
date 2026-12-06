@@ -77,3 +77,23 @@ it("lets a saved decision recover after all local options are removed without en
   assert.equal(canAddOptionsToDraft(savedOutcome, savedOutcome), false);
   assert.equal(canAddOptionsToDraft(savedOutcome), false);
 });
+
+it("tracks and serializes Spec 024 isPivotal changes and clears isPivotal if a node becomes terminal", () => {
+  const baseSaved = detail([
+    { ...node("r", [{ id: "o1", next: "a" }, { id: "o2", next: "b" }]), isPivotal: false },
+    node("a"),
+    node("b"),
+  ]);
+  const toggled = detail([
+    { ...node("r", [{ id: "o1", next: "a" }, { id: "o2", next: "b" }]), isPivotal: true },
+    node("a"),
+    node("b"),
+  ]);
+  assert.deepEqual(changedNodes(baseSaved, toggled).map((n) => n.id), ["r"]);
+  assert.equal(toNodeRequest(toggled.nodes[0]).isPivotal, true);
+
+  const terminalized = withDerivedTerminal({ ...toggled.nodes[0], options: [] });
+  assert.equal(terminalized.isTerminal, true);
+  assert.equal(terminalized.isPivotal, false);
+  assert.equal(toNodeRequest(terminalized).isPivotal, false);
+});

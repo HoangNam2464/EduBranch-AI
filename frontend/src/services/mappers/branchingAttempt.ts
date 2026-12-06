@@ -4,6 +4,7 @@ import type {
   AttemptOption,
   AttemptStep,
   AttemptSummary,
+  LecturerFeedback,
   ReflectionStatus,
 } from "@/types";
 
@@ -17,6 +18,17 @@ import type {
  *      `case_nodes` row in snake_case)
  * Pages only see the typed domain models from "@/types".
  */
+export interface AttemptLecturerFeedbackRow {
+  id: string;
+  lecturerId: string;
+  lecturerName?: string | null;
+  branchingAttemptId?: string | null;
+  reviewSubmissionId?: string | null;
+  feedbackText: string;
+  createdAt: string;
+  updatedAt?: string | null;
+}
+
 export interface AttemptSummaryRow {
   id: string;
   attempt_number: number;
@@ -24,6 +36,7 @@ export interface AttemptSummaryRow {
   reflection_status: ReflectionStatus;
   started_at: string;
   completed_at: string | null;
+  lecturerFeedback?: AttemptLecturerFeedbackRow | null;
 }
 
 export interface AttemptOptionRow {
@@ -34,6 +47,7 @@ export interface AttemptOptionRow {
 export interface AttemptStepRow {
   nodeId: string;
   situation: string;
+  isPivotal?: boolean | null;
   selectedOptionId: string;
   selectedOptionText: string;
   consequence?: string | null;
@@ -63,6 +77,7 @@ export interface AttemptDetailRow {
   caseId: string;
   caseTitle: string;
   caseDescription: string | null;
+  maxAttempts?: number | null;
   studentId?: string;
   attemptNumber: number;
   currentNodeId: string | null;
@@ -74,14 +89,29 @@ export interface AttemptDetailRow {
   reflectionSubmittedAt: string | null;
   startedAt: string;
   completedAt: string | null;
+  lecturerFeedback?: AttemptLecturerFeedbackRow | null;
   currentNode: AttemptCurrentNodeRow | null;
   steps?: AttemptStepRow[];
 }
 
 const opt = <T>(value: T | null | undefined): T | undefined => (value === null ? undefined : value);
 
-export function toAttemptSummary(row: AttemptSummaryRow): AttemptSummary {
+function toAttemptFeedback(row: AttemptLecturerFeedbackRow | null): LecturerFeedback | null {
+  if (!row) return null;
   return {
+    id: row.id,
+    lecturerId: row.lecturerId,
+    ...(row.lecturerName !== undefined ? { lecturerName: row.lecturerName ?? null } : {}),
+    ...(row.branchingAttemptId ? { branchingAttemptId: row.branchingAttemptId } : {}),
+    ...(row.reviewSubmissionId ? { reviewSubmissionId: row.reviewSubmissionId } : {}),
+    feedbackText: row.feedbackText,
+    createdAt: row.createdAt,
+    ...(row.updatedAt ? { updatedAt: row.updatedAt } : {}),
+  };
+}
+
+export function toAttemptSummary(row: AttemptSummaryRow): AttemptSummary {
+  const mapped: AttemptSummary = {
     id: row.id,
     // pg returns INTEGER as number; guard against a numeric string just in case.
     attemptNumber: Number(row.attempt_number),
@@ -90,6 +120,10 @@ export function toAttemptSummary(row: AttemptSummaryRow): AttemptSummary {
     startedAt: row.started_at,
     completedAt: opt(row.completed_at),
   };
+  if (row.lecturerFeedback !== undefined) {
+    mapped.lecturerFeedback = toAttemptFeedback(row.lecturerFeedback);
+  }
+  return mapped;
 }
 
 function toOption(row: AttemptOptionRow): AttemptOption {
@@ -97,7 +131,7 @@ function toOption(row: AttemptOptionRow): AttemptOption {
 }
 
 function toStep(row: AttemptStepRow): AttemptStep {
-  return {
+  const mapped: AttemptStep = {
     nodeId: row.nodeId,
     situation: row.situation,
     selectedOptionId: row.selectedOptionId,
@@ -108,6 +142,10 @@ function toStep(row: AttemptStepRow): AttemptStep {
     submittedAt: row.submittedAt,
     otherOptions: (row.otherOptions ?? []).map(toOption),
   };
+  if (row.isPivotal !== undefined && row.isPivotal !== null) {
+    mapped.isPivotal = Boolean(row.isPivotal);
+  }
+  return mapped;
 }
 
 function toCurrentNode(row: AttemptCurrentNodeRow): AttemptCurrentNode {
@@ -121,7 +159,7 @@ function toCurrentNode(row: AttemptCurrentNodeRow): AttemptCurrentNode {
 }
 
 export function toAttemptDetail(row: AttemptDetailRow): AttemptDetail {
-  return {
+  const mapped: AttemptDetail = {
     id: row.id,
     caseId: row.caseId,
     caseTitle: row.caseTitle,
@@ -141,4 +179,11 @@ export function toAttemptDetail(row: AttemptDetailRow): AttemptDetail {
     currentNode: row.currentNode ? toCurrentNode(row.currentNode) : undefined,
     steps: (row.steps ?? []).map(toStep),
   };
+  if (row.maxAttempts !== undefined) {
+    mapped.maxAttempts = row.maxAttempts === null ? null : Number(row.maxAttempts);
+  }
+  if (row.lecturerFeedback !== undefined) {
+    mapped.lecturerFeedback = toAttemptFeedback(row.lecturerFeedback);
+  }
+  return mapped;
 }

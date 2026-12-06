@@ -1691,4 +1691,66 @@ describe('CaseService', () => {
       expect(list[1]).toMatchObject({ id: 'case-1', version: 1, is_latest_published: false, has_student_activity: true, attempt_count: 3 });
     });
   });
+
+  describe('Spec 024 (C3, C4, UI-DC-01): maxAttempts, isPivotal, and courseName on PUBLISHED cases', () => {
+    it('returns course_name, course_code, and max_attempts on getCaseById for STUDENT without leaking nodes', async () => {
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: 'case-pub-1',
+            title: 'Strategic Supply Chain',
+            description: 'Desc',
+            course_id: 'course-1',
+            course_name: 'Quản trị Chiến lược',
+            course_code: 'BUS301',
+            status: 'PUBLISHED',
+            learning_mode: 'BRANCHING_STUDY',
+            max_attempts: 2,
+            context_text: null,
+            problem_text: null,
+            created_at: '2026-12-06',
+            updated_at: '2026-12-06',
+          },
+        ],
+      });
+
+      const res = await service.getCaseById('case-pub-1', 'STUDENT', 'stu-1');
+      expect(res).toMatchObject({
+        id: 'case-pub-1',
+        course_name: 'Quản trị Chiến lược',
+        course_code: 'BUS301',
+        max_attempts: 2,
+      });
+      expect((res as any).nodes).toBeUndefined();
+    });
+
+    it('persists maxAttempts on Branching Study updateCase and rejects maxAttempts on Review Study', async () => {
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [{ status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lect-1', is_active: true }],
+      });
+      await expect(
+        service.updateCase('case-rv', 'lect-1', { maxAttempts: 2 }),
+      ).rejects.toThrow(BadRequestException);
+
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{ status: 'DRAFT', learning_mode: 'BRANCHING_STUDY', lecturer_id: 'lect-1', is_active: true }],
+        })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'case-br', status: 'DRAFT', learning_mode: 'BRANCHING_STUDY', max_attempts: 3, lecturer_id: 'lect-1' }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({}) // UPDATE cases SET max_attempts = $1
+        .mockResolvedValueOnce({}); // COMMIT
+
+      const updated = await service.updateCase('case-br', 'lect-1', { maxAttempts: 3 });
+      expect(updated.max_attempts).toBe(3);
+      expect(mockDbClient.query).toHaveBeenCalledWith(
+        expect.stringContaining('max_attempts = $1'),
+        [3, 'case-br'],
+      );
+    });
+  });
 });

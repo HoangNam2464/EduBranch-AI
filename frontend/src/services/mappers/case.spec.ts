@@ -152,4 +152,28 @@ describe("Spec 023 lineage & version history mappers", () => {
       updatedAt: "2026-12-06T09:00:00.000Z",
     });
   });
+
+  it("maps Spec 024 course_name, course_code, max_attempts, and node is_pivotal", () => {
+    const detail = toCaseDetail({
+      ...row,
+      course_name: "Quản trị Chiến lược",
+      course_code: "BUS-301",
+      max_attempts: 3,
+      nodes: [
+        {
+          id: "n-piv",
+          case_id: "k1",
+          situation: "Điểm quyết định then chốt",
+          is_terminal: false,
+          is_pivotal: true,
+          node_index: 0,
+          options: [],
+        },
+      ],
+    });
+    assert.equal(detail.courseName, "Quản trị Chiến lược");
+    assert.equal(detail.courseCode, "BUS-301");
+    assert.equal(detail.maxAttempts, 3);
+    assert.equal(detail.nodes[0].isPivotal, true);
+  });
 });

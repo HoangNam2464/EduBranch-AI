@@ -1,5 +1,14 @@
 import { Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsNotEmpty, IsOptional, IsString, IsUUID, ValidateNested } from "class-validator";
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  ValidateNested,
+} from "class-validator";
 
 /**
  * One option of a node in `PUT /cases/:id/nodes/:nodeId` (BE-017, FEATURE-CASE-REVIEW §6).
@@ -29,6 +38,10 @@ export class UpdateCaseNodeDto {
   @IsString()
   @IsNotEmpty({ message: "Situation is required" })
   situation!: string;
+
+  @IsOptional()
+  @IsBoolean({ message: "isPivotal must be a boolean" })
+  isPivotal?: boolean;
 
   @IsArray()
   @ArrayMaxSize(4, { message: "A node has at most 4 options" })

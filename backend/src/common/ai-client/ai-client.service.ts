@@ -44,6 +44,20 @@ export interface GenerateChallengeResult {
   is_final_round: boolean;
 }
 
+export interface SuggestFeedbackPayload {
+  learning_mode: "BRANCHING_STUDY" | "REVIEW_STUDY";
+  case_title: string;
+  case_context: string;
+  student_work: string;
+  lecturer_guidance?: string;
+  locale?: ChallengeLocale;
+}
+
+export interface SuggestFeedbackResult {
+  suggested_text: string;
+  model: string;
+}
+
 @Injectable()
 export class AiClientService {
   private readonly logger = new Logger(AiClientService.name);
@@ -281,6 +295,73 @@ export class AiClientService {
       round_number: data.round_number,
       is_final_round: data.is_final_round,
     };
+  }
+
+  async suggestFeedback(
+    payload: SuggestFeedbackPayload,
+  ): Promise<SuggestFeedbackResult> {
+    const url = `${this.baseUrl}/internal/v1/feedback-assist/suggest`;
+    this.logger.log(
+      `Invoking AI Service feedback assist: ${url} (mode=${payload.learning_mode}, locale=${payload.locale ?? "vi"})`,
+    );
+
+    const timeoutMs = this.resolveTimeoutMs("AI_FEEDBACK_SUGGEST_TIMEOUT_MS", 30000);
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Internal-API-Key": this.apiKey,
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        this.logger.error(`AI Service feedback suggest failed (${response.status}): ${errText}`);
+        if (response.status === 504) {
+          throw new GatewayTimeoutException("The AI feedback assistant did not answer in time");
+        }
+        if (response.status === 422) {
+          throw new UnprocessableEntityException({
+            statusCode: 422,
+            error: "Unprocessable Entity",
+            code: "FEEDBACK_ZERO_GRADING_REJECTED",
+            message:
+              "AI feedback draft did not satisfy Zero-Grading pedagogical policy. Please retry or compose feedback directly.",
+          });
+        }
+        throw new BadGatewayException("The AI feedback assistant is temporarily unavailable");
+      }
+
+      const data = (await response.json()) as Partial<SuggestFeedbackResult>;
+      if (
+        !data ||
+        typeof data.suggested_text !== "string" ||
+        data.suggested_text.trim().length === 0
+      ) {
+        throw new BadGatewayException("The AI feedback assistant returned an empty draft");
+      }
+
+      return {
+        suggested_text: data.suggested_text.trim(),
+        model: typeof data.model === "string" && data.model.trim() ? data.model.trim() : "default",
+      };
+    } catch (err: any) {
+      if (err instanceof HttpException) throw err;
+      if (err?.name === "AbortError") {
+        this.logger.error(`AI Service feedback suggest timed out after ${timeoutMs}ms`);
+        throw new GatewayTimeoutException("The AI feedback assistant did not answer in time");
+      }
+      this.logger.error(`AI Service feedback suggest unreachable: ${err?.message ?? err}`);
+      throw new BadGatewayException("The AI feedback assistant is temporarily unavailable");
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
   }
 
   async generateChallenge(

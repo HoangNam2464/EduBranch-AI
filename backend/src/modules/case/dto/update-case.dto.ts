@@ -1,4 +1,4 @@
-import { IsArray, IsOptional, IsString } from "class-validator";
+import { IsArray, IsInt, IsOptional, IsString, Min, ValidateIf } from "class-validator";
 
 export class UpdateCaseDto {
   @IsOptional()
@@ -16,6 +16,12 @@ export class UpdateCaseDto {
   @IsOptional()
   @IsString({ message: "problemText must be a string" })
   problemText?: string;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: "maxAttempts must be an integer or null" })
+  @Min(1, { message: "maxAttempts must be at least 1" })
+  maxAttempts?: number | null;
 
   @IsOptional()
   @IsArray({ message: "nodes must be an array" })

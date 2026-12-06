@@ -73,7 +73,7 @@ export class BranchingAttemptService {
       await client.query("BEGIN");
 
       const caseRes = await client.query(
-        "SELECT id, title, status, root_node_id, learning_mode FROM cases WHERE id = $1 FOR UPDATE",
+        "SELECT id, title, status, root_node_id, learning_mode, max_attempts FROM cases WHERE id = $1 FOR UPDATE",
         [caseId],
       );
       if (caseRes.rows.length === 0) {
@@ -96,12 +96,30 @@ export class BranchingAttemptService {
       const root = await this.assertCoherentNode(client, caseData.root_node_id, caseId);
       if (root.is_terminal) throw new BadRequestException("A branching root must be a decision node");
 
-      // Determine attempt number under case row lock
+      // Determine attempt number and enforce optional retry ceiling (Spec 024 / C4) under case row lock
       const prevAttemptsRes = await client.query(
-        "SELECT COALESCE(MAX(attempt_number), 0) as max_num FROM branching_attempts WHERE case_id = $1 AND student_id = $2",
+        "SELECT COUNT(*)::int AS total_count, COALESCE(MAX(attempt_number), 0) as max_num FROM branching_attempts WHERE case_id = $1 AND student_id = $2",
         [caseId, effectiveStudentId],
       );
-      const attemptNumber = parseInt(prevAttemptsRes.rows[0].max_num, 10) + 1;
+      const maxNum = parseInt(prevAttemptsRes.rows[0]?.max_num ?? "0", 10);
+      const totalAttempts =
+        prevAttemptsRes.rows[0]?.total_count !== undefined
+          ? Number(prevAttemptsRes.rows[0].total_count)
+          : maxNum;
+      if (
+        caseData.max_attempts !== null &&
+        caseData.max_attempts !== undefined &&
+        totalAttempts >= Number(caseData.max_attempts)
+      ) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: "Conflict",
+          code: "MAX_ATTEMPTS_REACHED",
+          maxAttempts: Number(caseData.max_attempts),
+          message: "Maximum number of attempts reached for this case",
+        });
+      }
+      const attemptNumber = maxNum + 1;
 
       try {
         await client.query(
@@ -144,9 +162,21 @@ export class BranchingAttemptService {
    */
   async getAttempt(attemptId: string, studentId?: string, isLecturer = false) {
     const attemptRes = await this.db.query(
-      `SELECT a.*, c.title as case_title, c.description as case_description, c.status as case_status
+      `SELECT a.*,
+              c.title as case_title,
+              c.description as case_description,
+              c.status as case_status,
+              c.max_attempts as case_max_attempts,
+              lf.id as feedback_id,
+              lf.lecturer_id as feedback_lecturer_id,
+              lu.full_name as feedback_lecturer_name,
+              lf.feedback_text as feedback_text,
+              lf.created_at as feedback_created_at,
+              lf.updated_at as feedback_updated_at
        FROM branching_attempts a
        JOIN cases c ON a.case_id = c.id
+       LEFT JOIN lecturer_feedback lf ON lf.branching_attempt_id = a.id
+       LEFT JOIN users lu ON lu.id = lf.lecturer_id
        WHERE a.id = $1`,
       [attemptId],
     );
@@ -170,7 +200,7 @@ export class BranchingAttemptService {
     // Fetch steps taken
     const stepsRes = await this.db.query(
       `SELECT r.id as reasoning_id, r.node_id, r.selected_option_id, r.reasoning_text, r.submitted_at,
-              n.situation, n.is_terminal, n.node_index,
+              n.situation, n.is_terminal, n.is_pivotal, n.node_index,
               o.option_text, o.consequence, o.next_node_id
        FROM student_reasoning r
        JOIN case_nodes n ON r.node_id = n.id
@@ -195,6 +225,7 @@ export class BranchingAttemptService {
       steps.push({
         nodeId: step.node_id,
         situation: step.situation,
+        isPivotal: Boolean(step.is_pivotal),
         selectedOptionId: step.selected_option_id,
         selectedOptionText: step.option_text,
         consequence: attempt.is_completed ? step.consequence : undefined,
@@ -241,11 +272,24 @@ export class BranchingAttemptService {
       }
     }
 
+    const lecturerFeedback =
+      attempt.is_completed && attempt.feedback_id
+        ? {
+            id: attempt.feedback_id,
+            lecturerId: attempt.feedback_lecturer_id,
+            lecturerName: attempt.feedback_lecturer_name ?? null,
+            feedbackText: attempt.feedback_text,
+            createdAt: new Date(attempt.feedback_created_at).toISOString(),
+            updatedAt: new Date(attempt.feedback_updated_at ?? attempt.feedback_created_at).toISOString(),
+          }
+        : null;
+
     return {
       id: attempt.id,
       caseId: attempt.case_id,
       caseTitle: attempt.case_title,
       caseDescription: attempt.case_description,
+      maxAttempts: attempt.case_max_attempts ?? null,
       studentId: attempt.student_id,
       attemptNumber: attempt.attempt_number,
       currentNodeId: attempt.current_node_id,
@@ -257,6 +301,7 @@ export class BranchingAttemptService {
       reflectionSubmittedAt: attempt.reflection_submitted_at,
       startedAt: attempt.started_at,
       completedAt: attempt.completed_at,
+      lecturerFeedback,
       currentNode,
       steps,
     };
@@ -369,12 +414,20 @@ export class BranchingAttemptService {
    * - P0-DATA-04: Protected by FOR UPDATE transaction & ownership check.
    */
   async saveRetrospectiveReasoning(attemptId: string, studentId: string, dto: SaveReasoningDto) {
+    const trimmedReasoning =
+      typeof dto.reasoningText === "string" ? dto.reasoningText.trim() : "";
+    if (trimmedReasoning.length < 1 || trimmedReasoning.length > 2000) {
+      throw new BadRequestException(
+        "Reasoning text must not be empty after trimming and cannot exceed 2000 characters",
+      );
+    }
+
     const client = await this.db.getClient();
     try {
       await client.query("BEGIN");
 
       const attemptRes = await client.query(
-        "SELECT student_id, case_id, is_completed FROM branching_attempts WHERE id = $1 FOR UPDATE",
+        "SELECT student_id, case_id, is_completed, reflection_status FROM branching_attempts WHERE id = $1 FOR UPDATE",
         [attemptId],
       );
       if (attemptRes.rows.length === 0) {
@@ -391,6 +444,16 @@ export class BranchingAttemptService {
         throw new BadRequestException("Retrospective reasoning is available only after the attempt is completed");
       }
 
+      // BE-A09 (Spec 024): Reasoning is immutable once post-journey reflection is SUBMITTED
+      if (attemptRes.rows[0].reflection_status === "SUBMITTED") {
+        throw new ConflictException({
+          statusCode: 409,
+          error: "Conflict",
+          code: "REASONING_LOCKED_AFTER_REFLECTION",
+          message: "Reasoning cannot be modified after reflection has been submitted",
+        });
+      }
+
       const reasoningRes = await client.query(
         "SELECT id FROM student_reasoning WHERE attempt_id = $1 AND node_id = $2",
         [attemptId, dto.nodeId],
@@ -401,7 +464,7 @@ export class BranchingAttemptService {
 
       await client.query(
         "UPDATE student_reasoning SET reasoning_text = $1 WHERE attempt_id = $2 AND node_id = $3",
-        [dto.reasoningText, attemptId, dto.nodeId],
+        [trimmedReasoning, attemptId, dto.nodeId],
       );
 
       await client.query("COMMIT");
@@ -409,7 +472,7 @@ export class BranchingAttemptService {
       return {
         attemptId,
         nodeId: dto.nodeId,
-        reasoningText: dto.reasoningText,
+        reasoningText: trimmedReasoning,
         status: "SAVED",
       };
     } catch (e) {
@@ -433,7 +496,22 @@ export class BranchingAttemptService {
       await client.query("BEGIN");
 
       const attemptRes = await client.query(
-        "SELECT student_id, case_id, is_completed, reflection_status FROM branching_attempts WHERE id = $1 FOR UPDATE",
+        `SELECT a.student_id,
+                a.case_id,
+                a.is_completed,
+                a.reflection_status,
+                ARRAY(
+                  SELECT n.id::text
+                    FROM student_reasoning sr
+                    JOIN case_nodes n ON n.id = sr.node_id
+                   WHERE sr.attempt_id = a.id
+                     AND n.is_pivotal = TRUE
+                     AND (sr.reasoning_text IS NULL OR btrim(sr.reasoning_text) = '')
+                   ORDER BY sr.submitted_at ASC
+                ) AS missing_pivotal_node_ids
+           FROM branching_attempts a
+          WHERE a.id = $1
+          FOR UPDATE OF a`,
         [attemptId],
       );
       if (attemptRes.rows.length === 0) {
@@ -454,6 +532,20 @@ export class BranchingAttemptService {
 
       if (attempt.reflection_status === "SUBMITTED") {
         throw new BadRequestException("Reflection has already been submitted and cannot be overwritten");
+      }
+
+      // C3 (Spec 024): Require non-empty trimmed reasoning on every traversed pivotal decision node
+      const missingPivotalIds: string[] = Array.isArray(attempt.missing_pivotal_node_ids)
+        ? attempt.missing_pivotal_node_ids
+        : [];
+      if (missingPivotalIds.length > 0) {
+        throw new BadRequestException({
+          statusCode: 400,
+          error: "Bad Request",
+          code: "PIVOTAL_REASONING_REQUIRED",
+          missingNodeIds: missingPivotalIds,
+          message: "All pivotal decision points must have non-empty reasoning before submitting reflection",
+        });
       }
 
       await client.query(
@@ -496,13 +588,44 @@ export class BranchingAttemptService {
   async getAttemptsByCase(caseId: string, studentId: string) {
     const effectiveStudentId = await this.resolveStudent(studentId);
     const res = await this.db.query(
-      `SELECT a.id, a.attempt_number, a.is_completed, a.reflection_status, a.started_at, a.completed_at
+      `SELECT a.id,
+              a.attempt_number,
+              a.is_completed,
+              a.reflection_status,
+              a.started_at,
+              a.completed_at,
+              lf.id AS feedback_id,
+              lf.lecturer_id AS feedback_lecturer_id,
+              lu.full_name AS feedback_lecturer_name,
+              lf.feedback_text AS feedback_text,
+              lf.created_at AS feedback_created_at,
+              lf.updated_at AS feedback_updated_at
        FROM branching_attempts a
        JOIN cases c ON c.id = a.case_id
+       LEFT JOIN lecturer_feedback lf ON lf.branching_attempt_id = a.id
+       LEFT JOIN users lu ON lu.id = lf.lecturer_id
        WHERE a.case_id = $1 AND a.student_id = $2 AND c.status = 'PUBLISHED'
        ORDER BY a.attempt_number DESC`,
       [caseId, effectiveStudentId],
     );
-    return res.rows;
+    return res.rows.map((row: any) => ({
+      id: row.id,
+      attempt_number: row.attempt_number,
+      is_completed: row.is_completed,
+      reflection_status: row.reflection_status,
+      started_at: row.started_at,
+      completed_at: row.completed_at,
+      lecturerFeedback:
+        row.is_completed && row.feedback_id
+          ? {
+              id: row.feedback_id,
+              lecturerId: row.feedback_lecturer_id,
+              lecturerName: row.feedback_lecturer_name ?? null,
+              feedbackText: row.feedback_text,
+              createdAt: new Date(row.feedback_created_at).toISOString(),
+              updatedAt: new Date(row.feedback_updated_at ?? row.feedback_created_at).toISOString(),
+            }
+          : null,
+    }));
   }
 }
