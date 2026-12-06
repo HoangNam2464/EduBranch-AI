@@ -89,19 +89,54 @@ export class ReviewStudyService {
     try {
       await client.query("BEGIN");
 
-      // ReviewStudy D5 -> A: lock the parent case row in the same order as CaseService.updateCaseStatus
-      // so submit and PUBLISHED -> DRAFT revert serialize cleanly without TOCTOU races.
-      const caseRes = await client.query(
-        `SELECT id, status, learning_mode FROM cases WHERE id = $1 FOR UPDATE`,
+      // ReviewStudy D5 -> A + Spec 023 C6 (F-QG2-01 deadlock-free lock order):
+      // 1) Read immutable case_group_id WITHOUT row locks so concurrent v1/v2 callers never invert lock order.
+      // 2) Lock ALL rows in case_group_id in strictly ascending id ASC order, then validate target caseId.
+      // 3) Run a fresh READ COMMITTED statement snapshot after FOR UPDATE completes to enforce 1 submission
+      //    per student per case_group_id (409 ALREADY_SUBMITTED_IN_CASE_GROUP).
+      const lookupRes = await client.query(
+        `SELECT id, COALESCE(case_group_id, id) AS case_group_id FROM cases WHERE id = $1`,
         [caseId],
       );
-
-      if (caseRes.rows.length === 0 || caseRes.rows[0].status !== "PUBLISHED") {
+      if (lookupRes.rows.length === 0) {
         throw new NotFoundException("Case not found");
       }
 
-      if (caseRes.rows[0].learning_mode !== "REVIEW_STUDY") {
+      const caseGroupId: string = lookupRes.rows[0].case_group_id ?? lookupRes.rows[0].id;
+      const lockedGroupRes = await client.query(
+        `SELECT id, status, learning_mode
+           FROM cases
+          WHERE case_group_id = $1
+          ORDER BY id ASC
+          FOR UPDATE`,
+        [caseGroupId],
+      );
+
+      const targetCase = lockedGroupRes.rows.find((r: any) => r.id === caseId);
+      if (!targetCase || targetCase.status !== "PUBLISHED") {
+        throw new NotFoundException("Case not found");
+      }
+      if (targetCase.learning_mode !== "REVIEW_STUDY") {
         throw new BadRequestException("Case is not in REVIEW_STUDY mode");
+      }
+
+      const existingGroupSub = await client.query(
+        `SELECT s.id, s.case_id
+           FROM review_study_submissions s
+           JOIN cases c ON c.id = s.case_id
+          WHERE c.case_group_id = $1 AND s.student_id = $2
+          LIMIT 1`,
+        [caseGroupId, studentId],
+      );
+      if (existingGroupSub.rows.length > 0) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: "Conflict",
+          message: "You have already submitted an analysis for this case",
+          code: "ALREADY_SUBMITTED_IN_CASE_GROUP",
+          existingCaseId: existingGroupSub.rows[0].case_id,
+          existingSubmissionId: existingGroupSub.rows[0].id,
+        });
       }
 
       const res = await client.query<ReviewStudySubmissionRow>(
@@ -124,7 +159,12 @@ export class ReviewStudyService {
     } catch (err: any) {
       await client.query("ROLLBACK").catch(() => undefined);
       if (err.code === "23505") {
-        throw new ConflictException("You have already submitted a review study for this case");
+        throw new ConflictException({
+          statusCode: 409,
+          error: "Conflict",
+          message: "You have already submitted an analysis for this case",
+          code: "ALREADY_SUBMITTED_IN_CASE_GROUP",
+        });
       }
       if (err.code === "23514") {
         throw new BadRequestException("Submission violates data constraints");

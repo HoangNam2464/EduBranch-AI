@@ -36,6 +36,16 @@ export interface PublishSummary {
 
 interface CaseGovernanceBarProps {
   status: GovernanceStatus;
+  /** Case version number (v1, v2...) for clone dialog & CTA label (Spec 023). */
+  version?: number;
+  /** Next version number to assign when cloning (MAX(version) + 1). */
+  nextVersion?: number;
+  /** True when >= 1 student attempt/submission exists on this PUBLISHED version (Spec 023 D1). */
+  hasStudentActivity?: boolean;
+  /** Sibling unpublished draft case ID in the same case_group_id, if one exists. */
+  unpublishedDraftCaseId?: string;
+  /** True when a higher version already exists in this case_group_id (Spec 023 F-QG2-02). */
+  isSuperseded?: boolean;
   /** A save or status request is in flight: every action is disabled. */
   saving?: boolean;
   /** The editor has unsaved changes (Approve is blocked until they are saved). */
@@ -50,6 +60,8 @@ interface CaseGovernanceBarProps {
   onPublishErrorAfterClose: (error: RequestError) => void;
   onRevertToDraft: () => void;
   onCopyLink: () => void;
+  onCreateNewVersion?: () => Promise<boolean> | boolean;
+  onOpenDraftVersion?: (draftCaseId: string) => void;
 }
 
 const BAR_BUTTON = cx(
@@ -63,6 +75,11 @@ const PRIMARY_BUTTON = cx(BAR_BUTTON, "bg-primary text-ink-inverse enabled:hover
 
 export function CaseGovernanceBar({
   status,
+  version = 1,
+  nextVersion,
+  hasStudentActivity = false,
+  unpublishedDraftCaseId,
+  isSuperseded = false,
   saving = false,
   dirty = false,
   publish,
@@ -73,13 +90,17 @@ export function CaseGovernanceBar({
   onPublishErrorAfterClose,
   onRevertToDraft,
   onCopyLink,
+  onCreateNewVersion,
+  onOpenDraftVersion,
 }: CaseGovernanceBarProps) {
   const { t } = useTranslation();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
   const [publishError, setPublishError] = useState<RequestError | null>(null);
   const openRef = useRef(false);
   const approveHintId = useId();
   const lockedHintId = useId();
+  const resolvedNextVersion = nextVersion ?? version + 1;
 
   useEffect(() => {
     openRef.current = dialogOpen;
@@ -88,6 +109,12 @@ export function CaseGovernanceBar({
   function openDialog() {
     setPublishError(null);
     setDialogOpen(true);
+  }
+
+  async function confirmCloneVersion() {
+    if (!onCreateNewVersion) return;
+    const ok = await onCreateNewVersion();
+    if (ok) setCloneDialogOpen(false);
   }
 
   async function confirmPublish() {
@@ -109,26 +136,60 @@ export function CaseGovernanceBar({
       <div
         role="group"
         aria-label={t("caseReview.bar.label")}
-        // ≥1440 (Figma 03.4/03.5): one 84-high row, left · stepper (up to 720) · right. Narrower, the
-        // two button groups share the first row and the stepper takes a full-width row below them,
-        // so the bar never overflows the page at 1024–1280.
-        className="grid grid-cols-[auto_auto] items-center justify-between gap-x-6 gap-y-4 rounded-eb-xl bg-surface p-5 min-[1440px]:h-[84px] min-[1440px]:grid-cols-[auto_minmax(min-content,720px)_auto]"
+        // ≥1440 (Figma 03.4/03.5): min-h 84 row, left · flexible stepper (up to 720) · right, expanding cleanly
+        // above <footer> when multi-button actions wrap. Narrower viewports stack the stepper on row 2.
+        className="relative z-10 grid grid-cols-[auto_auto] items-center justify-between gap-x-6 gap-y-3 rounded-eb-xl bg-surface px-5 py-3 min-[1440px]:min-h-[84px] min-[1440px]:grid-cols-[auto_minmax(0,1fr)_auto]"
       >
-        <div className="col-start-1 row-start-1 flex">
+        <div className="col-start-1 row-start-1 flex flex-wrap items-center gap-2">
           {status === "DRAFT" && (
             <button type="button" onClick={onSaveReviewed} disabled={saving} className={LEFT_BUTTON}>
               {busy(t("caseReview.bar.saveAndReview"))}
             </button>
           )}
           {status === "REVIEWED" && (
-            <button type="button" onClick={onSaveDraft} disabled={saving || !dirty} className={LEFT_BUTTON}>
-              {busy(t("caseReview.bar.saveChanges"))}
-            </button>
+            <>
+              <button type="button" onClick={onSaveDraft} disabled={saving || !dirty} className={LEFT_BUTTON}>
+                {busy(t("caseReview.bar.saveChanges"))}
+              </button>
+              <button type="button" onClick={onRevertToDraft} disabled={saving} className={LEFT_BUTTON}>
+                {busy(t("caseReview.bar.revertToDraft"))}
+              </button>
+            </>
           )}
           {status === "APPROVED" && (
             <button type="button" onClick={onRevertToDraft} disabled={saving} className={LEFT_BUTTON}>
               {busy(t("caseReview.bar.revertToDraft"))}
             </button>
+          )}
+          {status === "PUBLISHED" && (
+            <>
+              {!hasStudentActivity && !unpublishedDraftCaseId && !isSuperseded && (
+                <button type="button" onClick={onRevertToDraft} disabled={saving} className={LEFT_BUTTON}>
+                  {busy(t("caseReview.bar.revertToDraft"))}
+                </button>
+              )}
+              {unpublishedDraftCaseId && onOpenDraftVersion ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenDraftVersion(unpublishedDraftCaseId)}
+                  disabled={saving}
+                  className={APPROVE_BUTTON}
+                >
+                  {t("caseReview.bar.openDraftVersion")}
+                </button>
+              ) : (
+                onCreateNewVersion && (
+                  <button
+                    type="button"
+                    onClick={() => setCloneDialogOpen(true)}
+                    disabled={saving}
+                    className={APPROVE_BUTTON}
+                  >
+                    {t("caseReview.bar.createNewVersion", { version: resolvedNextVersion })}
+                  </button>
+                )
+              )}
+            </>
           )}
         </div>
 
@@ -136,10 +197,10 @@ export function CaseGovernanceBar({
           status={status === "DRAFT" ? "draft" : status === "REVIEWED" ? "reviewed" : status === "APPROVED" ? "approved" : "published"}
           labels={[t("caseReview.status.DRAFT"), t("caseReview.status.REVIEWED"), t("caseReview.status.APPROVED"), t("caseReview.status.PUBLISHED")]}
           ariaLabel={t("caseReview.bar.stepper")}
-          className="col-span-2 row-start-2 w-full min-[1440px]:col-span-1 min-[1440px]:col-start-2 min-[1440px]:row-start-1"
+          className="col-span-2 row-start-2 mx-auto w-full max-w-[720px] min-w-0 min-[1440px]:col-span-1 min-[1440px]:col-start-2 min-[1440px]:row-start-1"
         />
 
-        <div className="col-start-2 row-start-1 flex justify-self-end gap-2 min-[1440px]:col-start-3">
+        <div className="col-start-2 row-start-1 flex flex-wrap items-center justify-self-end gap-2 min-[1440px]:col-start-3">
           <span id={lockedHintId} className="sr-only">
             {t(`caseReview.bar.locked.${status}`)}
           </span>
@@ -238,6 +299,28 @@ export function CaseGovernanceBar({
               {saving ? t("caseReview.publishModal.publishing") : t("caseReview.publishModal.confirm")}
             </Button>
           </div>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={cloneDialogOpen}
+        onClose={() => !saving && setCloneDialogOpen(false)}
+        title={t("caseReview.versioning.cloneDialog.title", { nextVersion: resolvedNextVersion })}
+        description={t("caseReview.versioning.cloneDialog.description", {
+          currentVersion: version,
+          nextVersion: resolvedNextVersion,
+        })}
+        width={520}
+      >
+        <div className="mt-4 flex items-start justify-end gap-3">
+          <Button variant="secondary" size="md" onClick={() => setCloneDialogOpen(false)} disabled={saving}>
+            {t("caseReview.versioning.cloneDialog.cancel")}
+          </Button>
+          <Button variant="primary" size="md" onClick={() => void confirmCloneVersion()} disabled={saving}>
+            {saving
+              ? t("caseReview.versioning.cloneDialog.creating")
+              : t("caseReview.versioning.cloneDialog.confirm", { nextVersion: resolvedNextVersion })}
+          </Button>
         </div>
       </Dialog>
     </>

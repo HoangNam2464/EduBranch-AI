@@ -66,3 +66,89 @@ describe("caseService.generateCase (Spec 020 T1/T4/C7)", () => {
     }
   });
 });
+
+describe("caseService versioning endpoints (Spec 023 D1–D4)", () => {
+  it("createNewVersion posts to /cases/:id/versions and maps cloned CaseDetail", async () => {
+    const originalPost = apiClient.post;
+    try {
+      let capturedUrl = "";
+      apiClient.post = (async (url: string) => {
+        capturedUrl = url;
+        return {
+          data: {
+            status: "SUCCESS",
+            data: {
+              id: "case-v2",
+              case_group_id: "case-v1",
+              parent_case_id: "case-v1",
+              version: 2,
+              title: "Case v2",
+              description: "Cloned",
+              course_id: "course-1",
+              created_by: "lecturer-1",
+              learning_mode: "BRANCHING_STUDY",
+              status: "DRAFT",
+              has_student_activity: false,
+              root_node_id: "node-v2-root",
+              created_at: "2026-12-06T10:00:00.000Z",
+              updated_at: "2026-12-06T10:00:00.000Z",
+              nodes: [],
+            },
+          },
+        };
+      }) as typeof apiClient.post;
+
+      const cloned = await caseService.createNewVersion("case-v1");
+      assert.equal(capturedUrl, "/cases/case-v1/versions");
+      assert.equal(cloned.id, "case-v2");
+      assert.equal(cloned.caseGroupId, "case-v1");
+      assert.equal(cloned.parentCaseId, "case-v1");
+      assert.equal(cloned.version, 2);
+      assert.equal(cloned.status, "DRAFT");
+    } finally {
+      apiClient.post = originalPost;
+    }
+  });
+
+  it("getCaseVersions fetches /cases/:id/versions and maps CaseVersionSummary[]", async () => {
+    const originalGet = apiClient.get;
+    try {
+      let capturedUrl = "";
+      apiClient.get = (async (url: string) => {
+        capturedUrl = url;
+        return {
+          data: {
+            status: "SUCCESS",
+            data: [
+              {
+                id: "case-v2",
+                case_group_id: "case-v1",
+                parent_case_id: "case-v1",
+                course_id: "course-1",
+                title: "Case v2",
+                learning_mode: "BRANCHING_STUDY",
+                status: "PUBLISHED",
+                version: 2,
+                attempt_count: 1,
+                submission_count: 0,
+                has_student_activity: true,
+                is_latest_published: true,
+                created_at: "2026-12-06T11:00:00.000Z",
+                updated_at: "2026-12-06T11:00:00.000Z",
+              },
+            ],
+          },
+        };
+      }) as typeof apiClient.get;
+
+      const list = await caseService.getCaseVersions("case-v1");
+      assert.equal(capturedUrl, "/cases/case-v1/versions");
+      assert.equal(list.length, 1);
+      assert.equal(list[0].version, 2);
+      assert.equal(list[0].isLatestPublished, true);
+      assert.equal(list[0].attemptCount, 1);
+    } finally {
+      apiClient.get = originalGet;
+    }
+  });
+});

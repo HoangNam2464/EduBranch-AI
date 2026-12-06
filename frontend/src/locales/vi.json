@@ -202,6 +202,7 @@
       "noOptions": "Nút kết cục kết thúc hành trình nên không có phương án lựa chọn.",
       "optionLabel": "Phương án {{n}}",
       "deleteOption": "Xóa phương án",
+      "deleteOptionN": "Xóa phương án {{n}}",
       "optionText": "Tiêu đề nhãn lựa chọn",
       "optionDescription": "Mô tả hành động của phương án",
       "nextNode": "Tình huống tiếp theo khi chọn phương án này",
@@ -305,6 +306,8 @@
       "copyLink": "Sao chép đường dẫn",
       "copied": "Đã sao chép đường dẫn bài làm của sinh viên!",
       "copyFailed": "Không sao chép được đường dẫn. Hãy chọn và sao chép thủ công.",
+      "createNewVersion": "Tạo phiên bản mới (v{{version}})",
+      "openDraftVersion": "Mở bản nháp đang biên soạn",
       "subtitle": {
         "DRAFT": "{{mode}} · Phiên bản {{version}} · Chưa rà soát",
         "REVIEWED": "{{mode}} · Phiên bản {{version}} · Chờ phê duyệt",
@@ -355,6 +358,24 @@
     "sources": {
       "title": "Đoạn nguồn được trích",
       "unavailable": "Hệ thống chưa trả về đoạn nguồn được trích cho case này."
+    },
+    "versioning": {
+      "switcherLabel": "Lịch sử phiên bản",
+      "optionBranching": "v{{version}} · {{status}} · {{count}} lượt làm",
+      "optionReview": "v{{version}} · {{status}} · {{count}} bài nộp",
+      "lockedByStudentsNotice": "Phiên bản v{{version}} đã có sinh viên tham gia nên được khóa bất biến để bảo toàn lịch sử học tập. Hãy tạo phiên bản mới để cập nhật nội dung.",
+      "supersededNotice": "Bạn đang xem phiên bản cũ v{{version}}. Sinh viên mới sẽ tự động học trên phiên bản xuất bản mới nhất (v{{latest}}), còn sinh viên đã làm trên v{{version}} vẫn được giữ nguyên hành trình.",
+      "draftExistsNotice": "Tình huống này đang có một bản nháp phiên bản mới chưa xuất bản. Hãy mở bản nháp đó để tiếp tục biên soạn và duyệt xuất bản.",
+      "cloneDialog": {
+        "title": "Tạo phiên bản mới (v{{nextVersion}})?",
+        "description": "Hệ thống sẽ nhân bản nguyên vẹn nội dung của v{{currentVersion}} sang bản nháp mới v{{nextVersion}} để bạn chỉnh sửa và duyệt 4 bước độc lập. Mọi bài làm của sinh viên trên v{{currentVersion}} được bảo toàn tuyệt đối.",
+        "cancel": "Hủy bỏ",
+        "confirm": "Tạo bản nháp v{{nextVersion}}",
+        "creating": "Đang nhân bản…"
+      },
+      "toast": {
+        "createFailedTitle": "Không tạo được phiên bản mới"
+      }
     }
   },
   "g1": {
@@ -1136,7 +1157,9 @@
       "emptyDescription": "Tạo case đầu tiên bằng AI Studio từ tài liệu môn học đã lập chỉ mục.",
       "noCoursesTitle": "Chưa có khóa học nào",
       "noCoursesDescription": "Tạo khóa học và tải tài liệu trước khi sinh case.",
-      "goToCourses": "Đến Khóa học"
+      "goToCourses": "Đến Khóa học",
+      "versionBadge": "v{{version}}",
+      "supersededBadge": "Bản cũ"
     },
     "generation": {
       "title": "Đang sinh case nháp",

@@ -12,8 +12,8 @@
  */
 
 import apiClient from "@/services/apiClient";
-import type { Case, CaseDetail, CaseStatus, GenerateCaseRequest } from "@/types";
-import { toCase, toCaseDetail, type CaseDetailRow, type CaseRow } from "@/services/mappers/case";
+import type { Case, CaseDetail, CaseStatus, CaseVersionSummary, GenerateCaseRequest } from "@/types";
+import { toCase, toCaseDetail, toCaseVersionSummary, type CaseDetailRow, type CaseRow, type CaseVersionRow } from "@/services/mappers/case";
 import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
 
 export type { GenerateCaseRequest };
@@ -113,5 +113,16 @@ export const caseService = {
     });
     invalidateLecturerCourseCases();
     return res.data.data;
+  },
+
+  async createNewVersion(caseId: string): Promise<CaseDetail> {
+    const res = await apiClient.post<Envelope<CaseDetailRow>>(`/cases/${caseId}/versions`, {});
+    invalidateLecturerCourseCases();
+    return toCaseDetail(res.data.data);
+  },
+
+  async getCaseVersions(caseId: string): Promise<CaseVersionSummary[]> {
+    const res = await apiClient.get<Envelope<CaseVersionRow[]>>(`/cases/${caseId}/versions`);
+    return res.data.data.map(toCaseVersionSummary);
   },
 };

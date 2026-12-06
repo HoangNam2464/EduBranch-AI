@@ -383,13 +383,26 @@ export class CourseService {
   async getStudentDashboard(studentId: string) {
     const enrolledCourses = await this.getStudentEnrolledCourses(studentId);
 
+    // Spec 023 (D2, D4): return at most 1 PUBLISHED version per case_group_id on Student Desk —
+    // preferring the PUBLISHED version where the student already has an attempt/submission,
+    // otherwise the highest PUBLISHED version.
     const casesRes = await this.db.query(
-      `SELECT cs.id, cs.title, cs.description, cs.learning_mode, cs.course_id, cs.status, cs.created_at, cs.updated_at, c.name AS course_name, c.course_code
-       FROM cases cs
-       JOIN course_enrollments ce ON ce.course_id = cs.course_id
-       JOIN courses c ON c.id = cs.course_id
-       WHERE ce.student_id = $1 AND cs.status = 'PUBLISHED' AND c.is_active = TRUE
-       ORDER BY cs.created_at DESC`,
+      `SELECT sub.id, sub.title, sub.description, sub.learning_mode, sub.course_id, sub.status,
+              sub.created_at, sub.updated_at, sub.course_name, sub.course_code
+       FROM (
+         SELECT DISTINCT ON (cs.case_group_id)
+                cs.id, cs.title, cs.description, cs.learning_mode, cs.course_id, cs.status,
+                cs.created_at, cs.updated_at, c.name AS course_name, c.course_code
+           FROM cases cs
+           JOIN course_enrollments ce ON ce.course_id = cs.course_id
+           JOIN courses c ON c.id = cs.course_id
+          WHERE ce.student_id = $1 AND cs.status = 'PUBLISHED' AND c.is_active = TRUE
+          ORDER BY cs.case_group_id,
+                   (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $1)
+                    OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $1)) DESC,
+                   cs.version DESC
+       ) sub
+       ORDER BY sub.created_at DESC`,
       [studentId],
     );
 

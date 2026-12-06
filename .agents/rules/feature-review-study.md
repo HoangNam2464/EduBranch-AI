@@ -20,8 +20,8 @@ Frontend — `pages/cases/AiStudioPage.tsx` (`OptionCard B` AI + `OptionCard C` 
   - `student_analysis` (optional/nullable TEXT — `D4-13 -> A`, PO 2026-12-02; blank normalized to `NULL`)
   - `proposed_solution` (NOT NULL TEXT)
   - `reasoning_text` (NOT NULL TEXT)
-- **ReviewStudy D5 Publish Lock (`ReviewStudy D5 -> A`, PO 2026-12-02)**: Once at least one row exists in `review_study_submissions`, transitioning `PUBLISHED -> DRAFT` MUST be blocked with `409 Conflict`. Both `ReviewStudyService.submit` and `CaseService.updateCaseStatus` acquire `SELECT ... FROM cases WHERE id = $1 FOR UPDATE` inside an explicit PostgreSQL transaction to prevent interleaving.
-- Exactly one submission per student per Review Study case (`UNIQUE(student_id, case_id)`)
+- **ReviewStudy D5 Publish Lock (`ReviewStudy D5 -> A`, PO 2026-12-02)**: Once at least one row exists in `review_study_submissions`, transitioning `PUBLISHED -> DRAFT` MUST be blocked with `409 Conflict` (revisions go through `POST /api/v1/cases/:id/versions` per Spec 023 `OPT-D D1`). Both `ReviewStudyService.submit` and `CaseService.updateCaseStatus` acquire `SELECT ... FROM cases WHERE id = $1 FOR UPDATE` inside an explicit PostgreSQL transaction to prevent interleaving.
+- **Root-Case Submission Uniqueness (`OPT-D C6`, Spec 023, PO 2026-12-06)**: Exactly **one submission per student per root case (`cases.case_group_id`)** across all versions (`UNIQUE(student_id, case_id)` in SQL plus transactional lock over `WHERE case_group_id = $1 FOR UPDATE` in `ReviewStudyService.submit` returning `409 ALREADY_SUBMITTED_IN_CASE_GROUP` if the student already submitted on an earlier version; publishing `v2` never opens a second submission slot for `v1` submitters, while new students route to `v2`).
 - System accepts several reasonable solutions and reasoning — does NOT determine a single correct answer
 - Submission triggers optional AI Reasoning / Challenge Support (target: `review_submission_id` on Dedicated Challenge Page per `OPD-005 -> A`)
 - Lecturer reviews submission and provides feedback (`lecturer_feedback`)

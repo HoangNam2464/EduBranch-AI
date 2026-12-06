@@ -136,6 +136,16 @@ export function CasesPage() {
   }, [courseFilter]);
 
   const courseById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
+  const maxPublishedByGroup = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of cases) {
+      if (c.status !== "PUBLISHED") continue;
+      const groupKey = c.caseGroupId ?? c.id;
+      const ver = c.version ?? 1;
+      map.set(groupKey, Math.max(map.get(groupKey) ?? 0, ver));
+    }
+    return map;
+  }, [cases]);
   const courseOptions = useMemo(
     () => [{ value: "", label: t("g3.list.allCourses") }, ...courses.map((c) => ({ value: c.id, label: c.name }))],
     [courses, t],
@@ -197,9 +207,9 @@ export function CasesPage() {
   if (loading) {
     library = (
       <SkeletonRegion label={t("g3.list.loading")}>
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-4 min-[1280px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[1440px]:grid-cols-[repeat(4,minmax(0,1fr))]">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex flex-col gap-5 rounded-[14px] bg-canvas p-4">
+            <div key={i} className="flex min-w-0 flex-col gap-5 rounded-[14px] bg-canvas p-4">
               <SkeletonBlock height={160} />
               <SkeletonLine width="70%" />
               <SkeletonLine width="90%" />
@@ -240,34 +250,54 @@ export function CasesPage() {
     // mode tag + node count / "Không dùng cây" row and clip it (R01: counts and labels are never cut).
     // Arbitrary min-[…] variants only, so Tailwind orders them by width (a named xl: would win at 1440).
     library = (
-      <div id="g3-case-grid" role="tabpanel" className="grid grid-cols-2 gap-4 min-[1280px]:grid-cols-3 min-[1440px]:grid-cols-4">
-        {pageItems.map((item) => (
-          <CaseLibraryCard
-            key={item.id}
-            item={item}
-            courseName={courseById.get(item.courseId)?.name ?? ""}
-            instructorInitials={initials}
-            nodeCount={nodeCounts[item.id]}
-          />
-        ))}
+      <div
+        id="g3-case-grid"
+        role="tabpanel"
+        className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-4 min-[1280px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[1440px]:grid-cols-[repeat(4,minmax(0,1fr))]"
+      >
+        {pageItems.map((item) => {
+          const ver = item.version ?? 1;
+          const groupKey = item.caseGroupId ?? item.id;
+          const isSuperseded = item.status === "PUBLISHED" && (maxPublishedByGroup.get(groupKey) ?? 0) > ver;
+          return (
+            <div key={item.id} className="relative min-w-0">
+              <CaseLibraryCard
+                item={item}
+                courseName={courseById.get(item.courseId)?.name ?? ""}
+                instructorInitials={initials}
+                nodeCount={nodeCounts[item.id]}
+              />
+              <div className="pointer-events-none absolute top-[22px] right-[22px] z-10 flex items-center gap-1.5">
+                {isSuperseded && (
+                  <span className="rounded-full bg-surface-muted/95 px-2 py-0.5 text-[11px] leading-4 font-medium text-ink-secondary ring-1 ring-line-soft">
+                    {t("g3.list.supersededBadge")}
+                  </span>
+                )}
+                <span className="rounded-full bg-surface/95 px-2.5 py-0.5 text-[12px] leading-4 font-medium text-ink shadow-xs ring-1 ring-line-soft">
+                  {t("g3.list.versionBadge", { version: ver })}
+                </span>
+              </div>
+            </div>
+          );
+        })}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* Analytics cards side by side from 1440; stacked below so legends and the recent list are not squeezed. */}
-      <div className="grid gap-5 min-[1440px]:grid-cols-[minmax(0,478fr)_minmax(0,678fr)]">
+    <div className="flex min-w-0 max-w-full flex-col gap-5">
+      {/* Analytics cards side by side from 1440; stacked in a clamped minmax(0,1fr) track below so legends and the recent list never overflow at 1024px. */}
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 [&>*]:min-w-0 [&>*]:max-w-full [&>*]:overflow-hidden [&_.gap-14]:grid [&_.gap-14]:min-w-0 [&_.gap-14]:grid-cols-2 [&_.gap-14]:gap-6 xl:[&_.gap-14]:flex xl:[&_.gap-14]:flex-wrap xl:[&_.gap-14]:gap-14 [&_select]:max-w-[260px] min-[1440px]:grid-cols-[minmax(0,478fr)_minmax(0,678fr)]">
         <CaseStatusPanel cases={cases} />
         <CaseModePanel cases={cases} courseOptions={courseOptions} courseId={chartCourse} onCourseChange={setChartCourse} />
       </div>
 
-      <section aria-labelledby="g3-library" className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-        <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <section aria-labelledby="g3-library" className="flex min-w-0 max-w-full flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+        <div className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <h2 id="g3-library" className="text-[16px] leading-6 font-normal text-ink">
             {t("g3.list.library")}
           </h2>
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-3">
             <SearchField
               label={t("g3.list.search")}
               placeholder={t("g3.list.search")}
@@ -282,6 +312,7 @@ export function CasesPage() {
               items={tabItems}
               value={status}
               panelId="g3-case-grid"
+              className="max-w-full overflow-x-auto"
               onChange={(v) => {
                 setStatus(v as StatusFilter);
                 setPage(1);
@@ -292,6 +323,7 @@ export function CasesPage() {
               label={t("g3.list.courseFilter")}
               options={courseOptions}
               value={courseFilter}
+              className="max-w-full"
               onChange={(e) => {
                 setCourseFilter(e.target.value);
                 setPage(1);
@@ -319,7 +351,7 @@ export function CasesPage() {
         {library}
 
         {!loading && !loadError && visible.length > 0 && (
-          <div className="flex items-center justify-between">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
             <ResultCount
               leadingLabel={t("g3.list.showing")}
               trailingLabel={t("g3.list.ofTotal", { count: visible.length })}
