@@ -49,16 +49,18 @@ erDiagram
 | `courses` | Lecturer courses scoped to `lecturer_id`, with `course_code` (required on create/edit via DTO `B1`, nullable in SQL for historical compatibility), `invite_code`, `invite_code_active`, and soft-archive/restore `is_active` (`B2, B5, B6`) | Shared |
 | `course_enrollments` | Student class enrollments (`course_id`, `student_id`, `UNIQUE(course_id, student_id)`) — V5 | Shared |
 | `teaching_materials` | Uploaded PDF/DOCX materials stored in MinIO, metadata in PostgreSQL | Shared |
-| `cases` | Case studies supporting both `BRANCHING_STUDY` and `REVIEW_STUDY`, with immutable version lineage (`case_group_id`, `parent_case_id`, `version`, `UNIQUE(case_group_id, version)` — V13) and optional retry ceiling `max_attempts` (`>= 1` or `NULL` — V14) | Shared |
+| `cases` | Case studies supporting both `BRANCHING_STUDY` and `REVIEW_STUDY`, with immutable version lineage (`case_group_id`, `parent_case_id`, `version`, `UNIQUE(case_group_id, version)` — V13), optional retry ceiling `max_attempts` (`>= 1` or `NULL` — V14), and deadline governance `due_at` & `late_policy` (`ALLOW_LATE_WITH_TAG` / `CLOSE_AFTER_DEADLINE` — V15) | Shared |
 | `case_generation_requests` | Persistent idempotency & deduplication ledger for AI case generation (`UNIQUE(lecturer_id, idempotency_key)`, `IN_PROGRESS`/`COMPLETED`/`FAILED`) — V10 | Both |
 | `case_nodes` | Situation nodes in a decision tree, including `is_terminal` and pivotal-decision flag `is_pivotal` (`BOOLEAN NOT NULL DEFAULT FALSE` — V14) | Branching Study |
 | `case_options` | Decision options with consequences connecting nodes in a decision tree | Branching Study |
-| `branching_attempts` | Student attempts on Branching Study cases, tracking current node, outcome, and reflection | Branching Study |
+| `branching_attempts` | Student attempts on Branching Study cases, tracking current node, outcome, reflection, and `is_late` (`BOOLEAN NOT NULL DEFAULT FALSE` — V15) | Branching Study |
 | `student_reasoning` | Student written justifications submitted at decision points, owned by attempt | Branching Study |
-| `review_study_submissions` | Student submissions for Review Study (proposed solution, reasoning, reflection) | Review Study |
+| `review_study_submissions` | Student submissions for Review Study (proposed solution, reasoning, reflection, and `is_late` `BOOLEAN NOT NULL DEFAULT FALSE` — V15) | Review Study |
 | `challenge_support_sessions` | AI Reasoning / Challenge Support sessions (supports both modes, max 2 rounds) | Both |
 | `challenge_messages` | Messages within a challenge support session (`CHALLENGE_SUPPORT`, `STUDENT`) | Both |
 | `lecturer_feedback` | Qualitative feedback provided by lecturer on attempts or review submissions | Both |
+| `notifications` | User-scoped In-App notifications (`user_id`, `case_id`, `type`, `title`, `body`, `link_path`, `read_at`, `created_at`) — V15 | Shared |
+| `notification_deliveries` | Deduplication ledger for `24H` / `2H` deadline reminders across `IN_APP` & `EMAIL` (`UNIQUE(case_id, user_id, reminder_window, channel)`) — V15 | Shared |
 
 ---
 
@@ -86,15 +88,19 @@ erDiagram
 - `case_group_id`: UUID NOT NULL (initialized to `id` on `v1`; shared across cloned versions `v2, v3...` — V13)
 - `parent_case_id`: UUID NULL FK → `cases(id)` ON DELETE SET NULL (points to source `PUBLISHED` version when cloned — V13)
 - `max_attempts`: INTEGER NULL CHECK (`max_attempts IS NULL OR max_attempts >= 1`) (`OPT-D C4` — V14; `NULL` = unlimited retries; lowering `max_attempts` blocks new retries via `409 MAX_ATTEMPTS_REACHED` while preserving `100%` of historical attempts)
+- `due_at`: TIMESTAMPTZ NULL (`OPT-D E4` — V15; optional case deadline)
+- `late_policy`: VARCHAR(32) NOT NULL DEFAULT `'ALLOW_LATE_WITH_TAG'` CHECK (`late_policy IN ('ALLOW_LATE_WITH_TAG', 'CLOSE_AFTER_DEADLINE')`) (`OPT-D E6` — V15)
 - **Constraints & Indexes**:
   - `uq_cases_group_version UNIQUE (case_group_id, version)` (V13)
   - `idx_cases_course_group_status ON cases (course_id, case_group_id, status, version DESC)` (V13)
   - `chk_cases_max_attempts_positive CHECK (max_attempts IS NULL OR max_attempts >= 1)` (V14)
+  - `chk_cases_late_policy CHECK (late_policy IN ('ALLOW_LATE_WITH_TAG', 'CLOSE_AFTER_DEADLINE'))` (V15)
 
 ### 3.2 `branching_attempts`
 - `attempt_number`: INTEGER NOT NULL DEFAULT 1
 - `outcome_node_id`: UUID FK → `case_nodes(id)` (recorded when reaching a terminal node)
 - `is_completed`: BOOLEAN NOT NULL DEFAULT FALSE
+- `is_late`: BOOLEAN NOT NULL DEFAULT FALSE (`OPT-D E6` — V15; `TRUE` when started or completed after `cases.due_at` under `ALLOW_LATE_WITH_TAG`)
 - `reflection_text`: TEXT
 - `reflection_status`: VARCHAR(50) NOT NULL CHECK (`reflection_status IN ('NOT_STARTED', 'SUBMITTED')`)
 - `reflection_submitted_at`: TIMESTAMPTZ
@@ -168,6 +174,10 @@ erDiagram
 - `oauth_link_verifications`: `user_id` FK → `users(id)` ON DELETE CASCADE, `provider`, `provider_subject`, `provider_email`, `ticket_hash` UNIQUE, `email_token_hash` UNIQUE, `expires_at`, `consumed_at`
 - `password_reset_tokens`: `user_id` FK → `users(id)` ON DELETE CASCADE, `token_hash` VARCHAR(64) UNIQUE (`SHA-256`), `expires_at`, `consumed_at` (`idx_password_reset_user` partial index `WHERE consumed_at IS NULL`)
 
+### 3.10 `notifications` & `notification_deliveries` (V15)
+- `notifications`: `id`, `user_id` FK → `users(id)` ON DELETE CASCADE, `case_id` FK → `cases(id)` ON DELETE CASCADE (nullable), `type` VARCHAR(50), `title` VARCHAR(255), `body` TEXT, `link_path` VARCHAR(255) NULL, `read_at` TIMESTAMPTZ NULL, `created_at` TIMESTAMPTZ NOT NULL DEFAULT `NOW()` (`idx_notifications_user_unread ON notifications (user_id, created_at DESC)`)
+- `notification_deliveries`: `id`, `case_id` FK → `cases(id)` ON DELETE CASCADE, `user_id` FK → `users(id)` ON DELETE CASCADE, `reminder_window` VARCHAR(16) CHECK (`IN ('24H', '2H')`), `channel` VARCHAR(16) CHECK (`IN ('IN_APP', 'EMAIL')`), `delivered_at` TIMESTAMPTZ NOT NULL DEFAULT `NOW()`, `uq_notification_delivery_once UNIQUE (case_id, user_id, reminder_window, channel)` (`OPT-D E5` — guarantees zero duplicate reminder dispatches)
+
 ---
 
 ## 4. Migrations
@@ -186,6 +196,7 @@ Migrations are maintained in SQL files executed against PostgreSQL:
 - **V12__course_audit_event_types.sql**: Widens `audit_events_event_type_check` to `14` event types by adding `'COURSE_ARCHIVED'` and `'COURSE_RESTORED'` for Admin course archive/restore auditing on `10.5` / `10.9`, while keeping `courses.course_code` nullable in SQL so historical rows without a course code continue to read cleanly without fabricated codes (Spec 022 / `OPT-D B1, B5, B6`).
 - **V13__case_versioning_lineage.sql**: Adds `case_group_id UUID NOT NULL` (backfilled to `id`, with `BEFORE INSERT` default trigger) and `parent_case_id UUID REFERENCES cases(id) ON DELETE SET NULL` on `cases`, plus `uq_cases_group_version (case_group_id, version)` and `idx_cases_course_group_status`, enabling immutable multi-version `Case Versioning` (`v1, v2...`) while strictly preserving the 4-state `status` lifecycle (Spec 023 / `OPT-D #10, D1–D4, C6`).
 - **V14__pivotal_nodes_and_attempt_limits.sql**: Adds `is_pivotal BOOLEAN NOT NULL DEFAULT FALSE` on `case_nodes` (`OPT-D C3, D6`) and `max_attempts INTEGER NULL CHECK (max_attempts IS NULL OR max_attempts >= 1)` on `cases` (`OPT-D C4`, Spec 024).
+- **V15__case_deadlines_and_notifications.sql**: Adds `due_at TIMESTAMPTZ NULL` and `late_policy VARCHAR(32) NOT NULL DEFAULT 'ALLOW_LATE_WITH_TAG' CHECK (late_policy IN ('ALLOW_LATE_WITH_TAG', 'CLOSE_AFTER_DEADLINE'))` on `cases`, adds `is_late BOOLEAN NOT NULL DEFAULT FALSE` on `branching_attempts` and `review_study_submissions`, and creates `notifications` + `notification_deliveries` (`UNIQUE(case_id, user_id, reminder_window, channel)`) for deduplicated `24H` / `2H` In-App and Email deadline reminders (Spec 025 / `OPT-D #9, E4–E6`), bringing active schema to `24` business tables + `schema_migrations` (`25` physical tables).
 
 ---
 

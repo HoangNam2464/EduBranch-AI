@@ -1,13 +1,13 @@
-# Phase 1 Data Model (`V14`) & API Contracts: `SLICE-07 / Spec 025` (`Deadlines, Late Policies, Reminders & Admin 7d/30d Chart`)
+# Phase 1 Data Model (`V15`) & API Contracts: `SLICE-07 / Spec 025` (`Deadlines, Late Policies, Reminders & Admin 7d/30d Chart`)
 
-**Date**: `2026-12-06` | **Migration**: `backend/migrations/V14__case_deadlines_and_notifications.sql` | **Spec**: [spec.md](spec.md)
+**Date**: `2026-12-06` | **Migration**: `backend/migrations/V15__case_deadlines_and_notifications.sql` | **Spec**: [spec.md](spec.md)
 
 ---
 
-## 1. Migration `V14` DDL (`ADR-003 §2.4`)
+## 1. Migration `V15` DDL (`ADR-003 §2.4`)
 
 ```sql
--- V14: Case Deadlines, Late Policies, In-App Notifications & Deduplicated Reminder Ledger (Spec 025)
+-- V15: Case Deadlines, Late Policies, In-App Notifications & Deduplicated Reminder Ledger (Spec 025)
 
 ALTER TABLE cases
     ADD COLUMN IF NOT EXISTS due_at TIMESTAMPTZ NULL,

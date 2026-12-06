@@ -1,150 +1,56 @@
 # EDUBRANCH MASTER EXECUTION — MACHINE & AGENT CHECKPOINT STATE
 # Single source of truth for session resumption across models/agents.
-# Includes MASTER EXECUTION ADDENDUM — AUTONOMOUS QA & CONTINUOUS DELIVERY (2026-12-06).
+# Includes CONSOLIDATED AUTHORIZATION & CONTINUOUS DELIVERY (2026-12-07T02:27:37+07:00).
 
-schema_version: "1.4"
-updated_at: "2026-12-06T14:40:00+07:00"
+schema_version: "1.7"
+updated_at: "2026-12-07T03:45:00+07:00"
 project: "EduBranch-AI"
-program: "Option D — Full Product Completion + Dual-Workstream Documentation Freeze (2026-12-06)"
+program: "Option D — Final Master Execution: P0 Integration (021-025) -> Spec 026 -> Spec 027 -> Pilot Release"
 defense_deadline: "2026-12-15"
-documentation_handoff_deadline: "2026-12-06T21:00:00+07:00 (B1 & B2 COMPLETED @ fa78101 -> D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/; B3 & B4 AWAITING_MEMBER_WORD_EXCEL_FILES)"
+workstream_b_academic_docs: "PAUSED_PER_PO_FINAL_DIRECTIVE_SECTION_1 (Baseline fa781014e38e4ce3dcdabaff9a9d66069d7b5068 and D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06.zip preserved untouched)"
 
 autonomous_qa_policy:
   enabled: true
   source: "docs/master-execution/00-MASTER-DIRECTIVE.md#Phần-III"
-  qa_classification_label: "AGENT_AUTONOMOUS_BROWSER_QA (NEVER record as Human UAT or Direct PO Acceptance)"
+  qa_classification_label: "AGENT_AUTONOMOUS_BROWSER_QA (NEVER record as Team QA, Human UAT, or Direct PO Acceptance)"
   browser_tooling: "Chrome DevTools MCP primary; Playwright headed on D: fallback"
   mandatory_viewports: ["1024px", "1280px", "1440px", "1920px", "390px (public/auth)"]
   mandatory_languages: ["vi", "en"]
-  gate_escalation_mode: "SINGLE_CONSOLIDATED_BATCH_ONLY_AFTER_ALL_PERMITTED_INDEPENDENT_WORK"
 
 baseline:
   develop_branch: "origin/develop"
-  develop_sha: "fa781014e38e4ce3dcdabaff9a9d66069d7b5068"
-  develop_last_merged_pr: "#114 (Spec 019 — QG5 4/4 GREEN, QG6 MERGED, QG7 PASS)"
+  pre_025_develop_sha: "ebf98d76de64ddf8ffb19ac47a3917ee108f533b"
+  merged_prs_wave1_to_wave4:
+    - "PR #114 (Spec 019) -> fa781014e38e4ce3dcdabaff9a9d66069d7b5068 (QG7 PASS)"
+    - "PR #115 (Spec 020) -> 72bee84ab5d5c503456c8aa2fa0d448e0e9e429f (V10, QG7 PASS)"
+    - "PR #116 (Spec 021) -> ee30250d24f5e060d64420882a3464d947aa88f7 (V11, QG7 4/4 PASS, EBA-3/4/5/91 Done)"
+    - "PR #117 (Spec 022) -> cddc7f39267ce6ba78c66bde76059609f2803a18 (V12, QG7 5/5 PASS, EBA-12/15/16/89 Done)"
+    - "PR #118 (Spec 023) -> 2fb25c1eaeff767ab40d3a55e6136e604664c81e (V13, QG7 4/4 PASS, EBA-36..39/43/47 Done)"
+    - "PR #119 (Spec 024) -> ebf98d76de64ddf8ffb19ac47a3917ee108f533b (V14, QG7 4/4 PASS, EBA-76/77 Done)"
+    - "PR #120 (Spec 025) -> integrating V15 into origin/develop (2332/2332 L10N keys APPROVED, 0 release errors)"
   main_branch: "origin/main"
   main_sha: "a463436915086b21609ecd6546f7d82bdc2518ef"
   canonical_proposal_path: "D:/CAPSTONE_2026/EduBranch-AI/docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx"
   canonical_proposal_sha256: "a85279c6a227345dee5d29bd7077e751eddfe92d557909e378ce44f309fac917"
 
-storage_and_workspaces:
-  allowed_drive: "D:"
-  forbid_c_drive_storage: true
-  forbid_extra_worktrees: true
-  po_main_checkout:
-    path: "D:/CAPSTONE_2026/EduBranch-AI"
-    branch: "fix/recovery-backend"
-    head_sha: "6260d85652cc1d0dd17c6d168eb125611b85f1a4"
-    note: "Untouched until Block 05 consolidates to single repo."
-  active_execution_worktree:
-    path: "D:/CAPSTONE_2026/EduBranch-AI-full-audit"
-    branch: "feature/rag-chunks-and-ai-review-study"
-    base_sha: "fa781014e38e4ce3dcdabaff9a9d66069d7b5068"
-  immutable_archive_dir: "D:/CAPSTONE_2026/EduBranch-AI-archive/backup-2026-12-06-pre-option-d"
-  evidence_root_dir: "D:/CAPSTONE_2026/EduBranch-AI-evidence"
+l10n_183_po_approval:
+  status: "APPROVED_BY_PO_CONSOLIDATED_DIRECTIVE_2026_12_07"
+  approved_by: "Nguyễn Hoàng Nam"
+  approved_date: "2026-12-07"
+  total_approved_en_keys_in_release: 2332
+  release_checker_result: "EXIT=0 (2332 en keys, 2362 registered, 2332 approved, 0 errors, 30 legacy STALE warnings scheduled for cleanup in Spec 026)"
 
-blocks_status:
-  SLICE_00_PREPARATION:
-    status: "COMPLETED_AND_MERGED_IN_PR_114"
-  BLOCK_01_CORE_FOUNDATION:
-    specs: ["019-core-hardening-db-ci"]
-    migration: "V9__legacy_cleanup_and_constraints.sql"
-    status: "MERGED_TO_DEVELOP_AND_QG7_VERIFIED"
-    pr_number: 114
-    merge_commit_sha: "fa781014e38e4ce3dcdabaff9a9d66069d7b5068"
-    jira_synced: "EBA-85 (OPS-001) -> Done, EBA-97 (BE-029) -> Done; QG7 evidence comments posted on EBA-5, 18, 27, 90, 99, 103, 104"
-  BLOCK_02_AI_AND_RAG:
-    specs: ["020-rag-chunks-and-ai-review-study"]
-    migration: "V10__generation_idempotency_and_chunk_meta.sql"
-    status: "QG1_R2_QG2_R2_QG3_COMPLETE_QG4_DOSSIER_READY_AWAITING_L10N_AND_MERGE_AUTH"
-    qg4_dossier_path: "D:/CAPSTONE_2026/EduBranch-AI-full-audit/specs/020-rag-chunks-and-ai-review-study/qg4-dossier.md"
-    candidate:
-      canonical_allowlist_sha256: "e1cfd25175cb9a2e5766f44485e6282eabb481a74524bd8999b63d2321f796c8"
-      allowlisted_paths_count: 68
-      tasks_completed: "29/29 (T001-T029)"
-      reviewer_checklist: "24/24 [x] (specs/020-rag-chunks-and-ai-review-study/checklists/ai-rag-review-study.md)"
-      proposed_english_keys_awaiting_po_approval: 33
-    quality_gates:
-      QG1_developer_and_cold_db: "PASS (l10n --strict 0 errors; BE 525/525 unit, 18/18 cold-DB PG16 E2E 438/438; AI 816 passed, 0 failed, 3 QA_LIVE OPEN; FE 382/382 unit, lint/build 0)"
-      QG2_independent_review: "PASS (spec-independent-reviewer dd534a37 Round 2: 24/24 CHK [x], 8/8 Round-1 findings closed, live gemini-3.5-flash Review 18.1s & Branching 23.1s attempt-1 PASS, local OpenAI wire 768d/json_object/hybrid PASS)"
-      QG3_agent_autonomous_browser_qa: "PASS (Chrome 9d1be0af: 8p PDF 20 chunks max 596t + DOCX 16 chunks, 02.7 search/pagination/DOCX null-page/VI-EN/1024-1920px 0px overflow/403 states.forbidden VI-EN, live Gemini AI Review Study ac23023b->PUBLISHED + Option C + Option A 4dbef2c7->PUBLISHED, Student Review+2-round Challenge+Branching+F5, Admin 10.9 AI count=2, post-restart PostgreSQL idempotency replay 85.5ms & 409 mismatch; 0 JS errors, 0 5xx across 226 requests; NOT Human UAT)"
-      QG4_release_gate: "DOSSIER_READY_AWAITING_PO_33_EN_KEYS_APPROVAL_AND_QG4_CONFIRMATION"
-      QG5_github_ci: "READY_TO_RUN_ON_PR_PUSH"
-      QG6_merge_to_develop: "AWAITING_PO_PER_PR_MERGE_ORDER"
-      QG7_post_merge_develop_retest: "QUEUED_IMMEDIATELY_AFTER_QG6"
-  BLOCK_03_AUTH_AND_COURSES:
-    specs: ["021-auth-oauth-recovery-verification", "022-course-archive-restore-materials"]
-    migration: "V11 (Spec 021); 0 migrations (Spec 022)"
-    status: "G0_TO_G6_ANALYZE_PASS_READY_AWAITING_PO_G7"
-  BLOCK_04_LEARNING_EXPERIENCE:
-    specs: ["023-case-versioning", "024-pedagogical-flows-ai-feedback", "025-deadlines-notifications-admin-chart"]
-    migration: "V12 -> V13 -> V14"
-    status: "G0_TO_G6_ANALYZE_PASS_READY_AWAITING_PO_G7"
-  BLOCK_05_SYNC_AND_CLEANUP:
-    specs: ["026-design-typography-responsive-l10n", "027-qa-governance-release-consolidation"]
-    migration: null
-    status: "G0_TO_G6_ANALYZE_PASS_READY_AWAITING_PO_G7"
-    spec_dirs:
-      - "D:/CAPSTONE_2026/EduBranch-AI-full-audit/specs/026-design-typography-responsive-l10n"
-      - "D:/CAPSTONE_2026/EduBranch-AI-full-audit/specs/027-qa-governance-release-consolidation"
-  BLOCK_06_ACCEPTANCE_AND_RELEASE:
-    specs: ["027-qa-governance-release-consolidation (Release & Final Cutover Phase)"]
-    migration: null
-    status: "G0_TO_G6_ANALYZE_PASS_READY_QUEUED_AFTER_SPEC_026"
+next_authorized_waves:
+  - spec: "026-design-typography-responsive-l10n"
+    target_branch: "fix/design-typography-responsive-l10n"
+    po_gate: "G7_GRANTED (includes selective safe Design System micro-interactions from PR #111 with Baohy-14 Co-authored-by, reduced-motion & keyboard safe)"
+  - spec: "027-qa-governance-release-consolidation"
+    target_branch: "chore/qa-governance-release-consolidation"
+    po_gate: "G7_GRANTED (43 BE QA_LIVE + 3 AI QA_LIVE + QA-016 Load + QA-018 WCAG 2.1 AA + QA-019 Clean-room/pg_restore + 35-scope regression + 105 Jira sync + PR #102/#103/#111 closure + single-repo consolidation)"
 
-workstream_b_documentation_finalization:
-  directive_source: "docs/master-execution/00-MASTER-DIRECTIVE.md#Phần-IV"
-  submission_deadline: "2026-12-06T21:00:00+07:00"
-  frozen_official_baseline:
-    branch: "origin/develop"
-    commit_sha: "fa781014e38e4ce3dcdabaff9a9d66069d7b5068"
-    short_sha: "fa78101"
-    merged_pr: "#114 (Spec 019 — QG5 4/4 GREEN, QG6 MERGED, QG7 PASS)"
-    optional_single_bump_policy: "Only update once if Spec 020 merges & passes QG7 before 21:00 AND PO chooses to bump; otherwise keep fa78101 frozen."
-  verified_baseline_metrics_fa78101:
-    db_migrations: "V1..V9 (17 business tables + schema_migrations = 18 physical tables, 0 legacy tables, 54 indexes)"
-    http_endpoints: "66 public /api/v1/* endpoints (16 NestJS controllers) + 5 internal FastAPI routes = 71 total"
-    frontend_routes_and_l10n: "37 SPA routes (VI default / EN switch; 2,116/2,116 active EN keys APPROVED)"
-    automated_tests_qg7: "BE unit 42/42 (501/501); BE PG16 E2E 17/22 (430 passed, 43 QA_LIVE skipped); AI pytest 794 passed, 3 QA_LIVE skipped; FE unit 99/99 (373/373)"
-    live_jira_eba_105_issues: "68 Done · 21 review · 15 In Progress · 1 To Do (EBA-83)"
-  stages:
-    B1_source_env_and_seed: "COMPLETED (07-SETUP-SEED-AND-DEMO-GUIDE.md + seed-demo-academic-data.sql verified idempotent on fresh V1..V9 PG16; zero secrets/API keys)"
-    B2_submission_package_14_items: "COMPLETED (D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/ + docs/DOCUMENTATION-HANDOFF.md + docs/master-execution/09-WORD-EXCEL-HANDOFF-2026-12-06.md; 6 .mmd/.png/.svg diagrams + 24 NTFS-hardlinked baseline screenshots)"
-    B3_member_word_excel_audit: "READY_AWAITING_MEMBER_WORD_EXCEL_FILES (drop .docx/.xlsx in D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/team-drafts/)"
-    B4_independent_documentation_qa: "NOT_VERIFIED (strictly never marked PASS before real member .docx/.xlsx files are inspected by independent reviewer)"
-
-external_blockers_and_open_items:
-  - id: "EXT-OPENAI-KEY"
-    status: "BLOCKED_ON_CLOUD_CREDENTIAL (Non-blocking for Gemini primary)"
-    detail: ".env OPENAI_API_KEY contains Google AQ.A... token instead of OpenAI sk-... key (HTTP 401). Wire contract & hybrid fallback verified via local HTTP mock; live OpenAI cloud test awaits real sk-... key if desired."
-  - id: "EXT-FIGMA-MCP-Q7"
-    status: "BLOCKED_ON_FIGMA_AUTH"
-    detail: "Direct Figma MCP tool queries require PO re-authentication in Plugins Manager (Q7)."
-  - id: "EXT-OAUTH-CREDENTIALS"
-    status: "NEEDED_FOR_LIVE_CLOUD_OAUTH_IN_SPEC_021"
-    detail: "Google OAuth Client ID/Secret and Microsoft Entra Client ID/Secret/Tenant needed for live cloud OAuth verification in Spec 021 (local OIDC mock + Mailpit ready for offline/CI verification)."
-  - id: "OPEN-FINDINGS-AND-LIVE-SUITES"
-    status: "STRICTLY_OPEN_IN_MASTER_REGISTER"
-    detail: "UI-ADM-01/RUN-06 (->021), UI-MAT-01 (->022), UI-DC-01 (->024), UI-CR-01 (->024/026), UI-SD-01/02 (->026), 43 Backend QA_LIVE tests (->026), and 3 AI QA_LIVE LLM tests incl. F-QG2-09 (->026) remain strictly OPEN."
-
-live_docker_runtime:
-  stack_project: "eba-spec019-qg3"
-  running_candidate: "feature/rag-chunks-and-ai-review-study (Spec 020 candidate e1cfd251... on develop @ fa78101, Migration V10 applied, LIVE Google Gemini active)"
-  frontend_url: "http://127.0.0.1:55175"
-  backend_direct_url: "http://127.0.0.1:58081/api/v1"
-  ai_service_isolation: "8000/tcp internal-only"
-  containers_healthy: 6
-  test_accounts:
-    shared_password: "EduBranch@2026"
-    admin: "admin.qtht@vku.udn.vn (http://127.0.0.1:55175/admin/login)"
-    lecturer_owner: "gv.tranminhkhoi@vku.udn.vn (http://127.0.0.1:55175/login)"
-    lecturer_other_rbac: "gv.lehoanglong.qa020@vku.udn.vn (http://127.0.0.1:55175/login)"
-    student_primary: "sv.nguyenminhanh@vku.udn.vn (http://127.0.0.1:55175/login)"
-
-consolidated_single_batch_po_gate_request:
-  - gate_id: "BATCH-A-SPEC020-L10N-QG4-MERGE"
-    scope: "Approve the 33 PROPOSED English keys in specs/020-rag-chunks-and-ai-review-study/qg4-dossier.md (§3) -> APPROVED in shared-copy-review.md, confirm QG4 PASS for Spec 020 (Agent Autonomous Browser QA, not Human UAT), authorize Commit + Push + PR + QG5 CI + QG6 Merge (including per-PR admin-merge if needed after all CI checks succeed) + QG7 post-merge retest + Jira sync, and confirm whether 06/12 Word/Excel documentation stays frozen at fa78101 or bumps once after Spec 020 QG7."
-  - gate_id: "BATCH-B-BLOCKS-03-04-G7-EXECUTION"
-    scope: "Approve ADR-003 §2.3 (AI Feedback Assist), §2.4 (Notification Scheduler), §2.5 (OAuth/Reset Tables V11), §2.6 (Case Versioning Lineage V12) and grant G7 Implementation Authorization for Spec 021, Spec 022, Spec 023, Spec 024, and Spec 025 sequentially after each preceding Spec passes QG7."
-  - gate_id: "BATCH-C-WORKSTREAM-B-MEMBER-DRAFTS"
-    scope: "Share or drop member .docx and .xlsx drafts into D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/team-drafts/ to trigger B3 Document Audit and B4 Independent Documentation QA before 21:00 on 2026-12-06."
+external_blockers_kept_honest:
+  - "EXT-OPENAI-KEY: OpenAI Cloud provider live verification pending OPENAI_API_KEY"
+  - "EXT-CLOUD-OAUTH: Google & Microsoft Cloud OAuth live consent pending production Client ID/Secret (EBA-101, EBA-105 kept in review)"
+  - "EXT-PROD-SMTP: Cloud transactional SMTP pending production credentials (Mailpit verified locally)"
+  - "EXT-FIGMA-QUOTA: Live Figma MCP comparison blocked on workspace quota"
+  - "HUMAN-UAT: EBA-82 (QA-017) strictly reserved for real human lecturers & students"

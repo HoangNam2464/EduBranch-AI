@@ -2315,3 +2315,34 @@
 | `g5.review.lecturerFeedbackBy` | Giảng viên phản hồi: {{name}} | Reviewed by: {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g5.reflection.pivotalMissingError` | Còn điểm quyết định then chốt chưa có lập luận trong Journey Review. Vui lòng quay lại bổ sung trước khi nộp phản tư. | At least one pivotal decision point is missing reasoning in Journey Review. Please complete it before submitting your reflection. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g5.history.feedbackBadge` | Đã có nhận xét GV | Lecturer feedback | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `shell.notificationTray.title` | Thông báo | Notifications | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `shell.notificationTray.markAllRead` | Đánh dấu đã đọc tất cả | Mark all as read | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `shell.notificationTray.empty` | Bạn chưa có thông báo mới nào. | You have no notifications yet. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `shell.notificationTray.loading` | Đang tải thông báo… | Loading notifications… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `shell.notificationTray.error` | Không tải được thông báo. | Could not load notifications. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `shell.notificationTray.unreadBadge` | Chưa đọc | Unread | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `caseReview.deadline.cardTitle` | Hạn nộp bài & chính sách quá hạn | Submission deadline & late policy | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `caseReview.deadline.dueAtLabel` | Hạn hoàn thành (tùy chọn) | Due date & time (optional) | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `caseReview.deadline.clear` | Xóa hạn nộp | Clear deadline | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `caseReview.deadline.noneSet` | Chưa đặt hạn nộp | No deadline set | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `caseReview.deadline.latePolicyLabel` | Chính sách khi quá hạn | Late submission policy | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `caseReview.deadline.policyAllowLate` | Cho phép nộp muộn (gắn nhãn Trễ hạn) | Allow late submissions (tagged Late) | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `caseReview.deadline.policyCloseAfter` | Đóng cổng nộp bài khi quá hạn | Close submissions after deadline | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `caseReview.deadline.help` | Hệ thống tự động gửi nhắc hạn trước 24 giờ và trước 2 giờ cho sinh viên ghi danh chưa hoàn thành tình huống. | Enrolled students who have not completed this case receive automatic reminders 24 hours and 2 hours before the deadline. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `caseReview.validation.dueAtInvalid` | Thời gian hạn nộp không hợp lệ. | Please enter a valid deadline date and time. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g4.queue.badges.late` | Trễ hạn | Late | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g5.deadline.label` | Hạn hoàn thành | Deadline | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g5.deadline.none` | Không giới hạn thời gian | No deadline | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g5.deadline.policyAllowLate` | Cho phép làm muộn (gắn nhãn Trễ hạn) | Late work allowed (tagged Late) | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g5.deadline.policyCloseAfter` | Đóng cổng khi quá hạn | Closes after deadline | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g5.deadline.closedTitle` | Đã đóng cổng nộp bài khi quá hạn | Submissions closed after deadline | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g5.deadline.closedBody` | Tình huống này đã qua hạn hoàn thành ({{dueAt}}) và áp dụng chính sách đóng cổng. Các lượt làm hoặc bài nộp đã hoàn thành trước đó vẫn mở để xem lại. | This case passed its deadline ({{dueAt}}) and no longer accepts new attempts or submissions. Previously completed work remains available to review. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g5.deadline.lateBadge` | Trễ hạn | Late | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g6.dashboard.activity.range7d` | 7 ngày | 7 days | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g6.dashboard.activity.range30d` | 30 ngày | 30 days | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g6.dashboard.activity.rangeGroupAria` | Chọn khoảng thời gian biểu đồ hoạt động | Select activity chart date range | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g6.dashboard.activity.chartAria` | Biểu đồ hoạt động hệ thống {{range}} qua | System activity chart over the last {{range}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g6.dashboard.activity.seriesLogins` | Lượt đăng nhập | Sign-ins | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g6.dashboard.activity.seriesCompletions` | Lượt hoàn thành học tập | Completed learning items | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g6.dashboard.activity.seriesPublished` | Case xuất bản | Published cases | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g6.dashboard.activity.emptyRange` | Chưa có hoạt động nào phát sinh trong khoảng thời gian này. | No activity recorded in this time window. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
