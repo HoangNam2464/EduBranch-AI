@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 const { default: apiClient } = await import("@/services/apiClient");
-const { adminService } = await import("@/services/adminService");
+const { ADMIN_LOG_EVENT_GROUPS, adminService } = await import("@/services/adminService");
 
 describe("adminService (BE-032 / FE-031 Overview API)", () => {
   it("getOverview calls GET /admin/overview and returns mapped AdminOverview (AC-2)", async () => {
@@ -35,6 +35,47 @@ describe("adminService (BE-032 / FE-031 Overview API)", () => {
       assert.equal(overview.kpis.aiCaseFailures, 2);
     } finally {
       apiClient.get = originalGet;
+    }
+  });
+
+  it("archiveCourse & restoreCourse call PATCH /admin/courses/:id/{archive,restore} and expose course log event group (Spec 022 B5/B6)", async () => {
+    const originalPatch = apiClient.patch;
+    try {
+      assert.deepEqual([...ADMIN_LOG_EVENT_GROUPS.course], ["COURSE_ARCHIVED", "COURSE_RESTORED"]);
+
+      const calledUrls: string[] = [];
+      apiClient.patch = (async (url: string) => {
+        calledUrls.push(url);
+        const isArchive = url.endsWith("/archive");
+        return {
+          data: {
+            status: "SUCCESS",
+            data: {
+              id: "course-1",
+              name: "Corporate Law",
+              courseCode: "LAW301",
+              status: isArchive ? "ARCHIVED" : "ACTIVE",
+              active: !isArchive,
+              is_active: !isArchive,
+            },
+          },
+        };
+      }) as any;
+
+      const arch = await adminService.archiveCourse("course-1");
+      assert.equal(arch.status, "ARCHIVED");
+      assert.equal(arch.active, false);
+
+      const rest = await adminService.restoreCourse("course-1");
+      assert.equal(rest.status, "ACTIVE");
+      assert.equal(rest.active, true);
+
+      assert.deepEqual(calledUrls, [
+        "/admin/courses/course-1/archive",
+        "/admin/courses/course-1/restore",
+      ]);
+    } finally {
+      apiClient.patch = originalPatch;
     }
   });
 });

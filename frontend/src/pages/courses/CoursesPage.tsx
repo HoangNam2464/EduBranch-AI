@@ -1,18 +1,31 @@
 /**
  * CoursesPage — Giảng viên · Quản lý khóa học (Figma page EduBranch AI – Screens: 02.1 list + details,
- * 02.2 create dialog, 02.3 archive dialog; states 01.1 / 01.2 / 01.3 / 01.8).
- * Courses are archived, never deleted (PO C1-B / OPD-014): PATCH /courses/:id/archive.
- *
- * Real data only: GET /courses (the signed-in lecturer's courses); per-course figures from
- * GET /courses/:id/materials and GET /courses/:id/cases (see courseInsights.ts); the lecturer
- * name comes from the auth store (courses are always the signed-in lecturer's own).
- * Figma fields without an API source are not rendered (attempt count "Lượt làm bài").
+ * 02.2 create/edit dialog, 02.3 archive & restore dialogs; states 01.1 / 01.2 / 01.3 / 01.8).
+ * Courses support soft-archive (`PATCH /courses/:id/archive`) and restore (`PATCH /courses/:id/restore`)
+ * for the owning lecturer (`OPD-014` + `Spec 022 OPT-D B1, B2, B5, B6`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { Archive, Ban, BookOpen, Check, ChevronRight, CircleAlert, CircleCheck, Clock, Copy, FileText, GitBranch, Plus, RotateCw, X, type LucideIcon } from "lucide-react";
+import {
+  Archive,
+  Ban,
+  BookOpen,
+  Check,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Copy,
+  FileText,
+  GitBranch,
+  Pencil,
+  Plus,
+  RotateCw,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import {
   Button,
   CourseCard,
@@ -33,7 +46,7 @@ import { CourseListSkeleton, EmptyState, ErrorState, NoResultsState } from "@/co
 import { httpStatusOf } from "@/pages/statistics/useLecturerCourseCases";
 import { useAuthStore } from "@/stores/authStore";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
-import { courseService } from "@/services/courseService";
+import { courseService, validateCourseModalInput } from "@/services/courseService";
 import { PATHS, buildPath } from "@/routes/paths";
 import type { Course } from "@/types";
 import { courseVisual, loadCourseInsights, summarize, type CourseInsights, type CourseSummary } from "@/pages/courses/courseInsights";
@@ -41,18 +54,8 @@ import { courseVisual, loadCourseInsights, summarize, type CourseInsights, type 
 type StatusFilter = "all" | "active" | "inactive";
 const PAGE_SIZES = [10, 20, 50];
 
-/**
- * Backend reason for a failed request (`response.data.message`). 5xx bodies carry no usable
- * reason, so only 4xx messages are shown; otherwise the caller falls back to its own copy.
- */
-function apiErrorMessage(error: unknown): string | undefined {
-  if (!isAxiosError(error)) return undefined;
-  const status = error.response?.status ?? 0;
-  if (status < 400 || status >= 500) return undefined;
-  const message = (error.response?.data as { message?: unknown } | undefined)?.message;
-  if (typeof message === "string") return message;
-  if (Array.isArray(message) && message.every((m) => typeof m === "string")) return message.join(" ");
-  return undefined;
+function courseDisplayLabel(course: { name: string; courseCode?: string }): string {
+  return course.courseCode ? `${course.courseCode} · ${course.name}` : course.name;
 }
 
 // ── Card figures ─────────────────────────────────────────────────────────────
@@ -304,6 +307,9 @@ function CourseDetails({
   insights,
   lecturerName,
   lecturerInitials,
+  onEdit,
+  onArchive,
+  onRestore,
   onClose,
 }: {
   course: Course;
@@ -311,6 +317,9 @@ function CourseDetails({
   insights: CourseInsights | undefined;
   lecturerName: string;
   lecturerInitials: string;
+  onEdit: () => void;
+  onArchive: () => void;
+  onRestore: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -424,6 +433,30 @@ function CourseDetails({
             : []
         }
       >
+        <section className="flex flex-col gap-2.5 rounded-[14px] bg-canvas p-4">
+          {course.active ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" size="sm" leadingIcon={Pencil} onClick={onEdit}>
+                {t("g2.courses.editButton")}
+              </Button>
+              <Button variant="secondary" size="sm" leadingIcon={Archive} onClick={onArchive}>
+                {t("g2.courses.archiveButton")}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              <p className="text-[12px] leading-4 text-ink-secondary">
+                {t("g2.courses.archivedReadOnlyNotice")}
+              </p>
+              <div>
+                <Button variant="primary" size="sm" leadingIcon={RotateCw} onClick={onRestore}>
+                  {t("g2.courses.restoreButton")}
+                </Button>
+              </div>
+            </div>
+          )}
+        </section>
+
         {attention.length > 0 && (
           <section className="flex flex-col gap-3 rounded-[14px] bg-canvas p-4">
             <h4 className="text-[14px] leading-5 font-normal text-ink">{t("g2.courses.details.attention")}</h4>
@@ -482,52 +515,96 @@ function CourseDetails({
   );
 }
 
-// ── 02.2 Create course dialog ────────────────────────────────────────────────
+// ── 02.2 Create & Edit course dialogs (Spec 022 B1) ──────────────────────────
 
-function CreateCourseDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (course: Course) => void }) {
+function CourseFormDialog({
+  mode,
+  course,
+  open,
+  onClose,
+  onSaved,
+}: {
+  mode: "create" | "edit";
+  course?: Course;
+  open: boolean;
+  onClose: () => void;
+  onSaved: (course: Course) => void;
+}) {
   const { t } = useTranslation();
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [description, setDescription] = useState("");
+  const [name, setName] = useState(course?.name ?? "");
+  const [code, setCode] = useState(course?.courseCode ?? "");
+  const [description, setDescription] = useState(course?.description ?? "");
   const [errors, setErrors] = useState<{ name?: string; code?: string; form?: string }>({});
   const [saving, setSaving] = useState(false);
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
+    const validation = validateCourseModalInput({
+      name,
+      courseCode: code,
+      description,
+    });
     const next: typeof errors = {};
-    if (name.trim().length < 2) next.name = t("g2.courses.createDialog.nameRequired");
-    if (!code.trim()) next.code = t("g2.courses.createDialog.codeRequired");
+    if (validation.errors.name) {
+      next.name = t(`g2.courses.createDialog.${validation.errors.name}`);
+    }
+    if (validation.errors.code) {
+      next.code = t(`g2.courses.createDialog.${validation.errors.code}`);
+    }
     setErrors(next);
-    if (next.name || next.code) return;
+    if (!validation.valid) return;
+
     setSaving(true);
     try {
-      const course = await courseService.createCourse({
-        name: name.trim(),
-        courseCode: code.trim().toUpperCase(),
-        description: description.trim() || undefined,
-      });
-      onCreated(course);
-    } catch {
-      setErrors({ form: t("g2.courses.createDialog.failed") });
+      const saved =
+        mode === "edit" && course
+          ? await courseService.updateCourse(course.id, {
+              name: validation.payload.name,
+              courseCode: validation.payload.courseCode,
+              description: description.trim(),
+            })
+          : await courseService.createCourse({
+              name: validation.payload.name,
+              courseCode: validation.payload.courseCode,
+              description: validation.payload.description,
+            });
+      onSaved(saved);
+    } catch (err: unknown) {
+      const status = isAxiosError(err) ? (err.response?.status ?? 0) : 0;
+      if (mode === "edit" && status === 409) {
+        setErrors({ form: t("g2.courses.editDialog.archivedConflict") });
+      } else {
+        setErrors({
+          form: t(mode === "edit" ? "g2.courses.editDialog.failed" : "g2.courses.createDialog.failed"),
+        });
+      }
     } finally {
       setSaving(false);
     }
   }
+
+  const formId = mode === "edit" ? "edit-course-form" : "create-course-form";
 
   return (
     <Dialog
       open={open}
       onClose={onClose}
       width={560}
-      title={t("g2.courses.createDialog.title")}
-      description={t("g2.courses.createDialog.description")}
+      title={t(mode === "edit" ? "g2.courses.editDialog.title" : "g2.courses.createDialog.title")}
+      description={t(mode === "edit" ? "g2.courses.editDialog.description" : "g2.courses.createDialog.description")}
       actions={
         <>
           <Button variant="secondary" size="md" onClick={onClose}>
             {t("g2.common.cancel")}
           </Button>
-          <Button variant="primary" size="md" type="submit" form="create-course-form" disabled={saving}>
-            {t("g2.courses.createDialog.submit")}
+          <Button variant="primary" size="md" type="submit" form={formId} disabled={saving}>
+            {t(
+              mode === "edit"
+                ? saving
+                  ? "g2.courses.editDialog.saving"
+                  : "g2.courses.editDialog.submit"
+                : "g2.courses.createDialog.submit",
+            )}
           </Button>
         </>
       }
@@ -540,7 +617,7 @@ function CreateCourseDialog({ open, onClose, onCreated }: { open: boolean; onClo
       >
         <X aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.33} />
       </button>
-      <form id="create-course-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
+      <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-4">
         <Field
           label={t("g2.courses.createDialog.name")}
           placeholder={t("g2.courses.createDialog.namePlaceholder")}
@@ -556,7 +633,7 @@ function CreateCourseDialog({ open, onClose, onCreated }: { open: boolean; onClo
           value={code}
           onChange={(e) => setCode(e.target.value)}
           error={errors.code}
-          maxLength={20}
+          maxLength={32}
           required
         />
         <Field
@@ -588,7 +665,6 @@ export function CoursesPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  // HTTP status of the failed load: 403 gets the permission copy, not the network one.
   const [loadErrorCode, setLoadErrorCode] = useState<number | undefined>(undefined);
   const [insights, setInsights] = useState<Record<string, CourseInsights>>({});
 
@@ -600,13 +676,19 @@ export function CoursesPage() {
   const [detailsClosed, setDetailsClosed] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [toArchive, setToArchive] = useState<Course | null>(null);
-  /** Id of the course whose archive request is running (one request at a time). */
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [archiveError, setArchiveError] = useState<string | null>(null);
-  const [archived, setArchived] = useState<Course | null>(null);
-  /** Course whose dialog is currently open; a late response for another course must not touch it. */
+
+  const [toRestore, setToRestore] = useState<Course | null>(null);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+
+  const [feedbackToast, setFeedbackToast] = useState<{ title: string; message: string } | null>(null);
+
   const openArchiveId = useRef<string | null>(null);
+  const openRestoreId = useRef<string | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -615,12 +697,11 @@ export function CoursesPage() {
     };
   }, []);
 
-  // The success toast dismisses itself after a few seconds (and on close).
   useEffect(() => {
-    if (!archived) return;
-    const timer = window.setTimeout(() => setArchived(null), 6000);
+    if (!feedbackToast) return;
+    const timer = window.setTimeout(() => setFeedbackToast(null), 6000);
     return () => window.clearTimeout(timer);
-  }, [archived]);
+  }, [feedbackToast]);
 
   function openArchive(course: Course) {
     openArchiveId.current = course.id;
@@ -633,12 +714,23 @@ export function CoursesPage() {
     setToArchive(null);
   }
 
+  function openRestore(course: Course) {
+    openRestoreId.current = course.id;
+    setRestoreError(null);
+    setToRestore(course);
+  }
+
+  function closeRestore() {
+    openRestoreId.current = null;
+    setToRestore(null);
+  }
+
   const loadCourses = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
     setLoadErrorCode(undefined);
     try {
-      setCourses(await courseService.getMyCourses());
+      setCourses(await courseService.getMyCourses({ includeArchived: true }));
     } catch (error) {
       setLoadError(true);
       setLoadErrorCode(httpStatusOf(error));
@@ -650,7 +742,7 @@ export function CoursesPage() {
   useEffect(() => {
     let cancelled = false;
     courseService
-      .getMyCourses()
+      .getMyCourses({ includeArchived: true })
       .then((list) => !cancelled && setCourses(list))
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -678,7 +770,6 @@ export function CoursesPage() {
   const pageItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const selected = detailsClosed ? null : (pageItems.find((c) => c.id === selectedId) ?? pageItems[0] ?? null);
 
-  // Figures for the visible cards (N+1 calls per page: the course API has no aggregate counts).
   const missing = pageItems.filter((c) => !insights[c.id]).map((c) => c.id).join(",");
   useEffect(() => {
     if (!missing) return;
@@ -701,16 +792,45 @@ export function CoursesPage() {
     try {
       const result = await courseService.archiveCourse(course.id);
       if (!mounted.current) return;
-      // GET /courses lists active courses only, so the archived course (is_active false) leaves the list.
-      setCourses((prev) => (result.active ? prev.map((c) => (c.id === course.id ? { ...c, ...result } : c)) : prev.filter((c) => c.id !== course.id)));
-      setSelectedId((id) => (id === course.id ? null : id));
-      setArchived(course);
+      setCourses((prev) =>
+        prev.map((c) => (c.id === course.id ? { ...c, ...result, active: false } : c)),
+      );
+      setFeedbackToast({
+        title: t("g2.courses.archiveDialog.successTitle"),
+        message: course.courseCode
+          ? t("g2.courses.archiveDialog.successMessage", { code: course.courseCode, name: course.name })
+          : course.name,
+      });
       if (openArchiveId.current === course.id) closeArchive();
-    } catch (error: unknown) {
+    } catch {
       if (!mounted.current || openArchiveId.current !== course.id) return;
-      setArchiveError(apiErrorMessage(error) ?? t("g2.courses.archiveDialog.failed"));
+      setArchiveError(t("g2.courses.archiveDialog.failed"));
     } finally {
       if (mounted.current) setArchivingId(null);
+    }
+  }
+
+  async function confirmRestore() {
+    const course = toRestore;
+    if (!course || restoringId) return;
+    setRestoringId(course.id);
+    setRestoreError(null);
+    try {
+      const result = await courseService.restoreCourse(course.id);
+      if (!mounted.current) return;
+      setCourses((prev) =>
+        prev.map((c) => (c.id === course.id ? { ...c, ...result, active: true } : c)),
+      );
+      setFeedbackToast({
+        title: t("g2.courses.restoreDialog.successTitle"),
+        message: t("g2.courses.restoreDialog.successMessage", { label: courseDisplayLabel(result) }),
+      });
+      if (openRestoreId.current === course.id) closeRestore();
+    } catch {
+      if (!mounted.current || openRestoreId.current !== course.id) return;
+      setRestoreError(t("g2.courses.restoreDialog.failed"));
+    } finally {
+      if (mounted.current) setRestoringId(null);
     }
   }
 
@@ -780,19 +900,33 @@ export function CoursesPage() {
                     setDetailsClosed(false);
                   }}
                 />
-                {/* Archive stays out of the resting card (Figma draws none); it appears on hover/focus. */}
-                <button
-                  type="button"
-                  onClick={() => openArchive(course)}
-                  aria-label={t("g2.courses.archiveAction", { name: course.name })}
-                  className={cx(
-                    "absolute top-[68px] left-[123px] z-10 flex size-6 cursor-pointer items-center justify-center rounded-eb-sm bg-surface text-error-text opacity-0 transition-opacity",
-                    "group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100",
-                    FOCUS_RING,
-                  )}
-                >
-                  <Archive aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.51} />
-                </button>
+                {course.active ? (
+                  <button
+                    type="button"
+                    onClick={() => openArchive(course)}
+                    aria-label={t("g2.courses.archiveAction", { name: course.name })}
+                    className={cx(
+                      "absolute top-[68px] left-[123px] z-10 flex size-6 cursor-pointer items-center justify-center rounded-eb-sm bg-surface text-error-text opacity-0 transition-opacity",
+                      "group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100",
+                      FOCUS_RING,
+                    )}
+                  >
+                    <Archive aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.51} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openRestore(course)}
+                    aria-label={t("g2.courses.restoreAction", { name: course.name })}
+                    className={cx(
+                      "absolute top-[68px] left-[123px] z-10 flex size-6 cursor-pointer items-center justify-center rounded-eb-sm bg-surface text-link opacity-0 transition-opacity",
+                      "group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100",
+                      FOCUS_RING,
+                    )}
+                  >
+                    <RotateCw aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.51} />
+                  </button>
+                )}
               </li>
             );
           })}
@@ -826,8 +960,6 @@ export function CoursesPage() {
   }
 
   return (
-    // Figma 02.1: list + 360/424 details side by side; below 1280 the details stack under the list so course
-    // titles and the pagination keep a readable width (R01, 1024).
     <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
       <section aria-labelledby="course-list-title" className="flex min-w-0 flex-1 flex-col gap-5">
         <div className="flex min-h-[72px] flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-eb-xl bg-surface p-5 shadow-eb-card">
@@ -873,26 +1005,47 @@ export function CoursesPage() {
           insights={insights[selected.id]}
           lecturerName={lecturerName}
           lecturerInitials={lecturerInitials}
+          onEdit={() => setEditingCourse(selected)}
+          onArchive={() => openArchive(selected)}
+          onRestore={() => openRestore(selected)}
           onClose={() => setDetailsClosed(true)}
         />
       )}
 
-      {/* Mounted only while open, so every opening starts with an empty form. */}
       {createOpen && (
-      <CreateCourseDialog
-        open
-        onClose={() => setCreateOpen(false)}
-        onCreated={(course) => {
-          setCreateOpen(false);
-          setCourses((prev) => [course, ...prev]);
-          setSelectedId(course.id);
-          setDetailsClosed(false);
-          setPage(1);
-        }}
-      />
+        <CourseFormDialog
+          mode="create"
+          open
+          onClose={() => setCreateOpen(false)}
+          onSaved={(course) => {
+            setCreateOpen(false);
+            setCourses((prev) => [course, ...prev]);
+            setSelectedId(course.id);
+            setDetailsClosed(false);
+            setPage(1);
+          }}
+        />
       )}
 
-      {/* 02.3: archive confirmation (PO C1-B / OPD-014: courses are archived, never deleted). */}
+      {editingCourse && (
+        <CourseFormDialog
+          key={editingCourse.id}
+          mode="edit"
+          course={editingCourse}
+          open
+          onClose={() => setEditingCourse(null)}
+          onSaved={(updated) => {
+            setEditingCourse(null);
+            setCourses((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
+            setFeedbackToast({
+              title: t("g2.courses.editDialog.successTitle"),
+              message: t("g2.courses.editDialog.successMessage", { label: courseDisplayLabel(updated) }),
+            });
+          }}
+        />
+      )}
+
+      {/* 02.3: archive confirmation */}
       <Dialog
         open={toArchive !== null}
         onClose={closeArchive}
@@ -903,14 +1056,14 @@ export function CoursesPage() {
             <>
               {t("g2.courses.archiveDialog.message")}
               <br />
-              {archiveSummary
+              {archiveSummary && toArchive.courseCode
                 ? t("g2.courses.archiveDialog.summaryCounts", {
-                    code: toArchive.courseCode ?? "",
+                    code: toArchive.courseCode,
                     name: toArchive.name,
                     documents: archiveSummary.documents,
                     cases: archiveSummary.cases,
                   })
-                : t("g2.courses.archiveDialog.summary", { code: toArchive.courseCode ?? "", name: toArchive.name })}
+                : courseDisplayLabel(toArchive)}
             </>
           )
         }
@@ -926,13 +1079,31 @@ export function CoursesPage() {
         )}
       </Dialog>
 
-      {archived && (
+      {/* Spec 022 B6: restore confirmation */}
+      <Dialog
+        open={toRestore !== null}
+        onClose={closeRestore}
+        title={toRestore ? t("g2.courses.restoreDialog.title", { name: courseDisplayLabel(toRestore) }) : ""}
+        description={toRestore ? t("g2.courses.restoreDialog.message") : undefined}
+        cancelLabel={t("g2.common.cancel")}
+        confirmLabel={t(restoringId !== null && restoringId === toRestore?.id ? "g2.courses.restoreDialog.pending" : "g2.courses.restoreDialog.confirm")}
+        onConfirm={() => void confirmRestore()}
+        confirmDisabled={restoringId !== null}
+      >
+        {restoreError && (
+          <p role="alert" className="text-[12px] leading-4 text-error-text">
+            {restoreError}
+          </p>
+        )}
+      </Dialog>
+
+      {feedbackToast && (
         <ToastRegion>
           <Toast
             type="success"
-            title={t("g2.courses.archiveDialog.successTitle")}
-            message={t("g2.courses.archiveDialog.successMessage", { code: archived.courseCode ?? "", name: archived.name })}
-            onClose={() => setArchived(null)}
+            title={feedbackToast.title}
+            message={feedbackToast.message}
+            onClose={() => setFeedbackToast(null)}
             closeLabel={t("g2.courses.archiveDialog.closeToast")}
           />
         </ToastRegion>

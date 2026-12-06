@@ -604,4 +604,61 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       await adminPool.end().catch(() => undefined);
     }
   }, 30_000);
+
+  it("8. should verify V12 widens audit_events_event_type_check for COURSE_ARCHIVED/COURSE_RESTORED while keeping courses.course_code nullable for legacy rows (Spec 022)", async () => {
+    if (!isPostgresReachable) return;
+
+    await runner.run();
+
+    const migRes = await pool.query("SELECT version FROM schema_migrations");
+    expect(migRes.rows.map((r) => r.version)).toEqual(
+      expect.arrayContaining([
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6",
+        "V7",
+        "V8",
+        "V9",
+        "V10",
+        "V11",
+        "V12",
+      ]),
+    );
+
+    // courses.course_code MUST remain nullable in SQL so historical NULL rows need no fake code (Spec 022 B1)
+    const courseColRes = await pool.query(
+      `SELECT is_nullable
+         FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'courses'
+          AND column_name = 'course_code'`,
+    );
+    expect(courseColRes.rows[0]?.is_nullable).toBe("YES");
+
+    // audit_events accepts COURSE_ARCHIVED & COURSE_RESTORED and rejects unknown event types (23514)
+    const archivedEvtId = crypto.randomUUID();
+    const restoredEvtId = crypto.randomUUID();
+    const targetCourseId = crypto.randomUUID();
+    try {
+      await pool.query(
+        `INSERT INTO audit_events (id, event_type, outcome, target_id, meta)
+         VALUES ($1, 'COURSE_ARCHIVED', 'SUCCESS', $3, '{"courseCode":"LAW204","courseName":"Corporate Law"}'::jsonb),
+                ($2, 'COURSE_RESTORED', 'SUCCESS', $3, '{"courseCode":"LAW204","courseName":"Corporate Law"}'::jsonb)`,
+        [archivedEvtId, restoredEvtId, targetCourseId],
+      );
+
+      await expect(
+        pool.query(
+          `INSERT INTO audit_events (event_type, outcome, target_id, meta)
+           VALUES ('COURSE_HARD_DELETED', 'SUCCESS', $1, '{}'::jsonb)`,
+          [targetCourseId],
+        ),
+      ).rejects.toMatchObject({ code: "23514" });
+    } finally {
+      await pool.query(`DELETE FROM audit_events WHERE id = ANY($1::uuid[])`, [[archivedEvtId, restoredEvtId]]);
+    }
+  }, 30_000);
 });

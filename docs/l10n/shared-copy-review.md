@@ -2223,3 +2223,48 @@
 | `g6.users.toast.rejectSuccess` | Đã từ chối xác minh giảng viên {{name}} | Declined lecturer verification for {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g6.logs.events.LECTURER_VERIFIED` | Xác minh tài khoản giảng viên | Lecturer account verified | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g6.logs.events.LECTURER_REJECTED` | Từ chối xác minh giảng viên | Lecturer verification declined | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g2.courses.restoreAction` | Khôi phục khóa học {{name}} | Restore course {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.editButton` | Chỉnh sửa khóa học | Edit course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.archiveButton` | Lưu trữ khóa học | Archive course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.restoreButton` | Khôi phục khóa học | Restore course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.archivedReadOnlyNotice` | Khóa học đang ở trạng thái lưu trữ. Hãy khôi phục khóa học để chỉnh sửa thông tin, tải tài liệu hoặc sinh Case Study mới. | This course is archived. Restore the course to edit its details, upload materials, or generate new Case Studies. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.createDialog.codeMaxLength` | Mã môn học tối đa 32 ký tự. | The course code must be at most 32 characters. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.editDialog.title` | Chỉnh sửa thông tin khóa học | Edit course details | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.editDialog.description` | Cập nhật tên học phần, mã môn học bắt buộc và mô tả khóa học. | Update the course title, required course code, and course description. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.editDialog.submit` | Lưu thay đổi | Save changes | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.editDialog.saving` | Đang lưu… | Saving… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.editDialog.failed` | Không lưu được thay đổi khóa học. Vui lòng thử lại. | Could not save course changes. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.editDialog.archivedConflict` | Khóa học đã được lưu trữ nên không thể chỉnh sửa cho tới khi khôi phục. | This course is archived and cannot be edited until restored. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.editDialog.successTitle` | Đã cập nhật khóa học | Course updated | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.editDialog.successMessage` | Đã lưu thông tin mới cho {{label}}. | Saved updated details for {{label}}. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.restoreDialog.title` | Khôi phục khóa học {{name}}? | Restore course {{name}}? | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.restoreDialog.message` | Khóa học sẽ mở lại trong danh sách đang giảng dạy; bạn có thể chỉnh sửa thông tin, tải tài liệu và sinh Case Study mới. | The course will reopen in your active teaching list so you can edit details, upload materials, and generate new Case Studies. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.restoreDialog.confirm` | Khôi phục khóa học | Restore course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.restoreDialog.pending` | Đang khôi phục… | Restoring… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.restoreDialog.failed` | Không khôi phục được khóa học. Vui lòng thử lại. | Could not restore the course. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.restoreDialog.successTitle` | Đã khôi phục khóa học | Course restored | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.restoreDialog.successMessage` | {{label}} đã hoạt động trở lại. | {{label}} is active again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.materials.uploadDialog.invalidFileRejected` | Tệp không hợp lệ hoặc vượt giới hạn cho phép | Invalid file format or size limit exceeded | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.materials.uploadDialog.invalidFileRejectedHint` | Vui lòng chọn tệp PDF hoặc DOCX chuẩn (đúng định dạng tệp gốc, tối đa 50 MB mỗi tệp). | Please choose a valid native PDF or DOCX document (up to 50 MB per file). | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.materials.uploadDialog.archivedRejected` | Không thể tải tài liệu vào khóa học đang lưu trữ | Cannot upload materials to an archived course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.materials.reuploadReplaceNotice` | Bạn đang tải tệp thay thế cho «{{name}}». Sau khi tệp mới xử lý hoàn tất, bản ghi lỗi cũ sẽ được tự động gỡ bỏ. | You are uploading a replacement for “{{name}}”. Once the new file finishes processing, the failed record will be removed automatically. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.materials.archivedUploadLocked` | Khóa học đang lưu trữ nên tạm khóa tải tài liệu mới cho tới khi được khôi phục. | Material uploads are locked while this course is archived until it is restored. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.materials.toast.reuploaded` | Đã tải lên lại tài liệu và gỡ bản ghi lỗi cũ. | Replacement material uploaded and failed record removed. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.materials.toast.uploadInvalidFile` | Tệp tải lên bị từ chối: chỉ chấp nhận PDF/DOCX hợp lệ tối đa 50 MB. | Upload rejected: only valid PDF or DOCX files up to 50 MB are accepted. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.noCode` | Chưa có mã | No code | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.action.archive` | Lưu trữ khóa học | Archive course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.action.restore` | Khôi phục khóa học | Restore course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.archiveTitle` | Lưu trữ khóa học {{name}}? | Archive course {{name}}? | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.archiveDescription` | Khóa học sẽ chuyển sang trạng thái đã lưu trữ. Tài liệu, đoạn trích và Case Study hiện có được bảo toàn; giảng viên hoặc quản trị viên có thể khôi phục bất cứ lúc nào. | The course will move to archived status. Existing materials, chunks, and Case Studies are preserved and can be restored anytime by the owner lecturer or an administrator. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.archiveConfirm` | Lưu trữ khóa học | Archive course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.archivePending` | Đang lưu trữ… | Archiving… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.restoreTitle` | Khôi phục khóa học {{name}}? | Restore course {{name}}? | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.restoreDescription` | Khóa học sẽ mở lại trạng thái đang hoạt động trên toàn hệ thống; giảng viên có thể tiếp tục cập nhật học liệu và sinh Case Study. | The course will return to active status across the platform so the lecturer can resume updating materials and generating Case Studies. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.restoreConfirm` | Khôi phục khóa học | Restore course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.restorePending` | Đang khôi phục… | Restoring… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.cancel` | Hủy bỏ | Cancel | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.toast.archiveSuccess` | Đã lưu trữ khóa học {{name}} | Archived course {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.toast.restoreSuccess` | Đã khôi phục khóa học {{name}} | Restored course {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.toast.actionError` | Không thể thay đổi trạng thái lưu trữ khóa học. Vui lòng thử lại. | Could not update course archive status. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.logs.events.COURSE_ARCHIVED` | Lưu trữ khóa học | Course archived | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.logs.events.COURSE_RESTORED` | Khôi phục khóa học | Course restored | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |

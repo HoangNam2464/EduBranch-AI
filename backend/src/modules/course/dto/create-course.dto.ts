@@ -1,6 +1,8 @@
-import { IsString, IsOptional, MaxLength, MinLength } from "class-validator";
+import { Transform } from "class-transformer";
+import { IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 
 export class CreateCourseDto {
+  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @IsString()
   @MinLength(2, { message: "Course name must be at least 2 characters" })
   @MaxLength(200, { message: "Course name too long" })
@@ -11,8 +13,9 @@ export class CreateCourseDto {
   @MaxLength(1000, { message: "Description too long" })
   description?: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(20, { message: "Course code too long" })
-  courseCode?: string;
+  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @IsString({ message: "Course code is required" })
+  @IsNotEmpty({ message: "Course code is required" })
+  @MaxLength(32, { message: "Course code must be at most 32 characters" })
+  courseCode!: string;
 }

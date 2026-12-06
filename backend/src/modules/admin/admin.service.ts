@@ -439,7 +439,7 @@ export class AdminService {
   }
 
   // ---------------------------------------------------------------------------
-  // 10.5 Courses (read-only)
+  // 10.5 Courses (list + soft-archive / restore — Spec 022 OPT-D B1, B5, B6)
   // ---------------------------------------------------------------------------
   async listCourses(q: AdminCoursesQueryDto) {
     const { page, size, offset } = pageParams(q.page, q.size);
@@ -476,7 +476,7 @@ export class AdminService {
       courses: res.rows.map((r) => ({
         id: r.id,
         name: r.name,
-        courseCode: r.course_code ?? "",
+        courseCode: r.course_code ?? null,
         lecturerName: r.lecturer_name,
         status: r.is_active ? "ACTIVE" : "ARCHIVED",
         materialsCount: toInt(r.materials_count),
@@ -494,6 +494,92 @@ export class AdminService {
       ),
       page,
       size,
+    };
+  }
+
+  /** Spec 022 B5 / Contract §1.3: soft-archive a course and record COURSE_ARCHIVED in audit_events. */
+  async archiveCourse(actorId: string, courseId: string) {
+    const existing = await this.db.query(
+      "SELECT id, name, course_code, is_active FROM courses WHERE id = $1",
+      [courseId],
+    );
+    if (existing.rows.length === 0) {
+      throw new NotFoundException(`Course ${courseId} not found`);
+    }
+    const course = existing.rows[0];
+    if (course.is_active !== false) {
+      const updated = await this.db.query(
+        `UPDATE courses
+            SET is_active = FALSE, updated_at = NOW()
+          WHERE id = $1 AND is_active = TRUE
+        RETURNING id, name, course_code`,
+        [courseId],
+      );
+      if (updated.rows.length > 0) {
+        const row = updated.rows[0];
+        await this.audit.record({
+          type: "COURSE_ARCHIVED",
+          outcome: "SUCCESS",
+          actorId,
+          targetId: courseId,
+          meta: {
+            courseName: row.name,
+            ...(row.course_code ? { courseCode: row.course_code } : {}),
+          },
+        });
+        this.logger.log(`Course archived by admin ${actorId}: ${courseId}`);
+      }
+    }
+    return {
+      id: course.id,
+      name: course.name,
+      courseCode: course.course_code ?? null,
+      status: "ARCHIVED" as const,
+      active: false,
+      is_active: false,
+    };
+  }
+
+  /** Spec 022 B6 / Contract §1.3: restore an archived course and record COURSE_RESTORED in audit_events. */
+  async restoreCourse(actorId: string, courseId: string) {
+    const existing = await this.db.query(
+      "SELECT id, name, course_code, is_active FROM courses WHERE id = $1",
+      [courseId],
+    );
+    if (existing.rows.length === 0) {
+      throw new NotFoundException(`Course ${courseId} not found`);
+    }
+    const course = existing.rows[0];
+    if (course.is_active !== true) {
+      const updated = await this.db.query(
+        `UPDATE courses
+            SET is_active = TRUE, updated_at = NOW()
+          WHERE id = $1 AND is_active = FALSE
+        RETURNING id, name, course_code`,
+        [courseId],
+      );
+      if (updated.rows.length > 0) {
+        const row = updated.rows[0];
+        await this.audit.record({
+          type: "COURSE_RESTORED",
+          outcome: "SUCCESS",
+          actorId,
+          targetId: courseId,
+          meta: {
+            courseName: row.name,
+            ...(row.course_code ? { courseCode: row.course_code } : {}),
+          },
+        });
+        this.logger.log(`Course restored by admin ${actorId}: ${courseId}`);
+      }
+    }
+    return {
+      id: course.id,
+      name: course.name,
+      courseCode: course.course_code ?? null,
+      status: "ACTIVE" as const,
+      active: true,
+      is_active: true,
     };
   }
 
@@ -676,6 +762,8 @@ export class AdminService {
         `u.email ILIKE $${n} ESCAPE '\\'`,
         `ae.event_type ILIKE $${n} ESCAPE '\\'`,
         `ae.meta->>'caseTitle' ILIKE $${n} ESCAPE '\\'`,
+        `ae.meta->>'courseName' ILIKE $${n} ESCAPE '\\'`,
+        `ae.meta->>'courseCode' ILIKE $${n} ESCAPE '\\'`,
         `ae.meta->>'fileName' ILIKE $${n} ESCAPE '\\'`,
         `ae.meta->>'targetName' ILIKE $${n} ESCAPE '\\'`,
       ];

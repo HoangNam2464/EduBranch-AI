@@ -56,7 +56,7 @@ export interface AdminUsersResponse {
 export interface AdminCourseItem {
   id: string;
   name: string;
-  courseCode: string;
+  courseCode: string | null;
   lecturerName: string;
   status: "ACTIVE" | "ARCHIVED";
   materialsCount: number;
@@ -169,6 +169,7 @@ export const ADMIN_LOG_EVENT_GROUPS = {
   login: ["LOGIN_SUCCEEDED", "LOGIN_FAILED"],
   aiGen: ["CASE_GENERATED", "CASE_GENERATION_FAILED"],
   material: ["MATERIAL_UPLOADED"],
+  course: ["COURSE_ARCHIVED", "COURSE_RESTORED"],
 } as const satisfies Record<string, readonly string[]>;
 export type AdminLogEventGroup = keyof typeof ADMIN_LOG_EVENT_GROUPS;
 
@@ -276,6 +277,54 @@ export const adminService = {
   }): Promise<{ courses: AdminCourseItem[]; total: number }> {
     const res = await apiClient.get<Envelope<{ courses: AdminCourseItem[]; total: number }>>("/admin/courses", { params });
     return extractData<{ courses: AdminCourseItem[]; total: number }>(res);
+  },
+
+  /**
+   * Soft-archive a course on 10.5 (`PATCH /admin/courses/:courseId/archive`, Spec 022 B5).
+   */
+  async archiveCourse(courseId: string): Promise<{
+    id: string;
+    name: string;
+    courseCode: string | null;
+    status: "ARCHIVED";
+    active: boolean;
+    is_active: boolean;
+  }> {
+    const res = await apiClient.patch<
+      Envelope<{
+        id: string;
+        name: string;
+        courseCode: string | null;
+        status: "ARCHIVED";
+        active: boolean;
+        is_active: boolean;
+      }>
+    >(`/admin/courses/${courseId}/archive`);
+    return extractData(res);
+  },
+
+  /**
+   * Restore an archived course on 10.5 (`PATCH /admin/courses/:courseId/restore`, Spec 022 B6).
+   */
+  async restoreCourse(courseId: string): Promise<{
+    id: string;
+    name: string;
+    courseCode: string | null;
+    status: "ACTIVE";
+    active: boolean;
+    is_active: boolean;
+  }> {
+    const res = await apiClient.patch<
+      Envelope<{
+        id: string;
+        name: string;
+        courseCode: string | null;
+        status: "ACTIVE";
+        active: boolean;
+        is_active: boolean;
+      }>
+    >(`/admin/courses/${courseId}/restore`);
+    return extractData(res);
   },
 
   /**

@@ -28,25 +28,32 @@ export class CourseService {
   constructor(private readonly db: DatabaseService) {}
 
   async createCourse(lecturerId: string, dto: CreateCourseDto) {
+    const trimmedCode = (dto.courseCode ?? "").trim();
+    if (!trimmedCode) {
+      throw new BadRequestException("Course code is required");
+    }
     const courseId = randomUUID();
     const result = await this.db.query(
       `INSERT INTO courses (id, name, description, course_code, lecturer_id)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id, name, description, course_code, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
-      [courseId, dto.name, dto.description ?? null, dto.courseCode ?? null, lecturerId],
+      [courseId, dto.name.trim(), dto.description ?? null, trimmedCode, lecturerId],
     );
     this.logger.log(`Course created: ${courseId} by lecturer ${lecturerId}`);
     return result.rows[0];
   }
 
-  async getCoursesByLecturer(lecturerId: string) {
-    const result = await this.db.query(
-      `SELECT id, name, description, course_code, lecturer_id, is_active AS active, is_active, created_at, updated_at
-       FROM courses
-       WHERE lecturer_id = $1 AND is_active = TRUE
-       ORDER BY created_at DESC`,
-      [lecturerId],
-    );
+  async getCoursesByLecturer(lecturerId: string, includeArchived = false) {
+    const sql = includeArchived
+      ? `SELECT id, name, description, course_code, lecturer_id, is_active AS active, is_active, created_at, updated_at
+         FROM courses
+         WHERE lecturer_id = $1
+         ORDER BY created_at DESC`
+      : `SELECT id, name, description, course_code, lecturer_id, is_active AS active, is_active, created_at, updated_at
+         FROM courses
+         WHERE lecturer_id = $1 AND is_active = TRUE
+         ORDER BY created_at DESC`;
+    const result = await this.db.query(sql, [lecturerId]);
     return result.rows;
   }
 
@@ -131,13 +138,35 @@ export class CourseService {
       throw new ForbiddenException("You can only edit your own courses");
     }
 
+    if (course.is_active === false) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: "Conflict",
+        message: "Archived course cannot be edited until restored",
+        code: "COURSE_ARCHIVED_READ_ONLY",
+      });
+    }
+
     const updates: string[] = [];
     const params: any[] = [];
     let i = 1;
 
-    if (dto.name !== undefined) { updates.push(`name = $${i++}`); params.push(dto.name); }
-    if (dto.description !== undefined) { updates.push(`description = $${i++}`); params.push(dto.description); }
-    if (dto.courseCode !== undefined) { updates.push(`course_code = $${i++}`); params.push(dto.courseCode); }
+    if (dto.name !== undefined) {
+      updates.push(`name = $${i++}`);
+      params.push(dto.name.trim());
+    }
+    if (dto.description !== undefined) {
+      updates.push(`description = $${i++}`);
+      params.push(dto.description);
+    }
+    if (dto.courseCode !== undefined) {
+      const trimmedCode = dto.courseCode.trim();
+      if (!trimmedCode) {
+        throw new BadRequestException("Course code is required");
+      }
+      updates.push(`course_code = $${i++}`);
+      params.push(trimmedCode);
+    }
 
     if (updates.length === 0) return course;
 
@@ -153,7 +182,7 @@ export class CourseService {
   }
 
   /**
-   * Soft-archive a course (C1-B, PO decision 2026-11-16; OPD-014 / PO Q4).
+   * Soft-archive a course (C1-B, PO decision 2026-11-16; OPD-014 / Spec 022 B2).
    */
   async archiveCourse(courseId: string, lecturerId: string) {
     const course = await this.getCourseById(courseId);
@@ -172,6 +201,29 @@ export class CourseService {
       [courseId],
     );
     this.logger.log(`Course archived: ${courseId} by lecturer ${lecturerId}`);
+    return result.rows[0];
+  }
+
+  /**
+   * Restore a soft-archived course back to active (Spec 022 OPT-D B5, B6).
+   */
+  async restoreCourse(courseId: string, lecturerId: string) {
+    const course = await this.getCourseById(courseId);
+
+    if (course.lecturer_id !== lecturerId) {
+      throw new ForbiddenException("You can only restore your own courses");
+    }
+
+    if (course.is_active === true) {
+      return course;
+    }
+
+    const result = await this.db.query(
+      `UPDATE courses SET is_active = TRUE, updated_at = NOW() WHERE id = $1
+       RETURNING id, name, description, course_code, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
+      [courseId],
+    );
+    this.logger.log(`Course restored: ${courseId} by lecturer ${lecturerId}`);
     return result.rows[0];
   }
 

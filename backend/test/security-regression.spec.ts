@@ -586,7 +586,7 @@ describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Le
         const res = await request(app.getHttpServer())
           .put(`/api/v1/courses/${validCourseId}`)
           .set("Authorization", `Bearer ${intruderLecturerToken}`)
-          .send({ name: "Hacked Course Name" })
+          .send({ name: "Hacked Course Name", courseCode: "SEC-101" })
           .expect(403);
 
         expect(res.body.message).toBe("You can only edit your own courses");
@@ -625,7 +625,7 @@ describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Le
         const res = await request(app.getHttpServer())
           .put(`/api/v1/courses/${validCourseId}`)
           .set("Authorization", `Bearer ${ownerLecturerToken}`)
-          .send({ name: "Cập nhật hợp lệ bởi Giảng viên A" })
+          .send({ name: "Cập nhật hợp lệ bởi Giảng viên A", courseCode: "SEC-101" })
           .expect(200);
 
         expect(res.body.status).toBe("SUCCESS");
@@ -637,7 +637,7 @@ describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Le
         await request(app.getHttpServer())
           .put(`/api/v1/courses/${validCourseId}`)
           .set("Authorization", `Bearer ${ownerStudentToken}`)
-          .send({ name: "Student Tamper Attempt" })
+          .send({ name: "Student Tamper Attempt", courseCode: "SEC-101" })
           .expect(403);
       });
 

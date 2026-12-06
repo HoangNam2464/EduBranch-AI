@@ -1,6 +1,6 @@
 # Phase 1 API & L10N Contracts: `SLICE-04 / Spec 022` (`Course Code, Archive/Restore & Material Re-upload`)
 
-**Date**: `2026-12-06` | **Spec**: [spec.md](../spec.md) | **Migrations**: `None` (`0` DDL changes — reuses `courses.course_code` & `courses.is_active`)
+**Date**: `2026-12-06` | **Spec**: [spec.md](../spec.md) | **Migrations**: `V12__course_audit_event_types.sql` *(mở rộng `audit_events_event_type_check` cho `COURSE_ARCHIVED` & `COURSE_RESTORED`; bảng `courses` giữ nguyên cột `course_code` & `is_active`)*
 
 ---
 

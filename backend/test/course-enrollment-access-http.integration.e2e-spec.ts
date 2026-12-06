@@ -23,6 +23,9 @@ import { CaseController } from "../src/modules/case/case.controller";
 import { CaseService } from "../src/modules/case/case.service";
 import { UserController } from "../src/modules/user/user.controller";
 import { UserService } from "../src/modules/user/user.service";
+import { AdminController } from "../src/modules/admin/admin.controller";
+import { AdminService } from "../src/modules/admin/admin.service";
+import { AiHealthService } from "../src/modules/admin/ai-health.service";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
@@ -79,6 +82,8 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
     get: (path: string) => http().get(`/api/v1${path}`).set("Authorization", authHeader[who]),
     post: (path: string, body?: object) =>
       http().post(`/api/v1${path}`).set("Authorization", authHeader[who]).send(body ?? {}),
+    put: (path: string, body?: object) =>
+      http().put(`/api/v1${path}`).set("Authorization", authHeader[who]).send(body ?? {}),
     patch: (path: string, body?: object) =>
       http().patch(`/api/v1${path}`).set("Authorization", authHeader[who]).send(body ?? {}),
   });
@@ -107,7 +112,7 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
     const db = { query: (t: string, p?: any[]) => pool!.query(t, p), getClient: () => pool!.connect() };
     const moduleRef = await Test.createTestingModule({
       imports: [PassportModule.register({ defaultStrategy: "jwt" })],
-      controllers: [CourseController, StudentController, CaseController, UserController],
+      controllers: [CourseController, StudentController, CaseController, UserController, AdminController],
       providers: [
         JwtStrategy,
         AuthService,
@@ -115,6 +120,11 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
         CourseService,
         CaseService,
         UserService,
+        AdminService,
+        {
+          provide: AiHealthService,
+          useValue: { check: jest.fn().mockResolvedValue({ status: "UP", provider: "gemini", model: "gemini-3.5-flash" }) },
+        },
         { provide: AiClientService, useValue: { generateCase: jest.fn() } },
         { provide: JwtService, useValue: jwt },
         {
@@ -371,5 +381,187 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
       await q(`DELETE FROM course_enrollments WHERE student_id IN ($1, $2)`, [stuClassmate2, stuClassmate3]);
       await q(`DELETE FROM users WHERE id IN ($1, $2)`, [stuClassmate2, stuClassmate3]);
     }
+  });
+
+  // ===========================================================================
+  // Spec 022 (OPT-D B1, B2, B5, B6): Mandatory courseCode, Legacy NULL Safety,
+  // Lecturer & Admin Archive/Restore, 409 Archived Edit Lock & audit_events
+  // ===========================================================================
+  describe("Spec 022 — Mandatory courseCode, Legacy NULL Reads, Archive/Restore & audit_events", () => {
+    it("enforces mandatory trimmed courseCode on POST /courses & PUT /courses/:id while reading legacy NULL course_code rows without fabricated codes (B1)", async () => {
+      const legacyCourseId = randomUUID();
+      let createdCourseId: string | undefined;
+
+      try {
+        // 1. POST /courses rejects missing, empty, whitespace-only, or >32-char courseCode with 400
+        await as("lectA").post("/courses", { name: "Missing Code Course" }).expect(400);
+        await as("lectA").post("/courses", { name: "Blank Code Course", courseCode: "   " }).expect(400);
+        await as("lectA").post("/courses", { name: "Too Long Code", courseCode: "X".repeat(33) }).expect(400);
+
+        const createRes = await as("lectA")
+          .post("/courses", {
+            name: "  Pháp luật Thương mại Quốc tế  ",
+            courseCode: "  LAW204  ",
+            description: "B1 verified course",
+          })
+          .expect(201);
+        createdCourseId = createRes.body.data.id;
+        expect(createRes.body.data.name).toBe("Pháp luật Thương mại Quốc tế");
+        expect(createRes.body.data.course_code).toBe("LAW204");
+
+        // 2. Seed a historical course row directly in PostgreSQL with course_code = NULL
+        await q(
+          `INSERT INTO courses (id, name, description, course_code, lecturer_id, is_active)
+           VALUES ($1, 'Historical Course Without Code', 'Legacy row', NULL, $2, TRUE)`,
+          [legacyCourseId, ids.lectA],
+        );
+        await q(`INSERT INTO course_enrollments (id, course_id, student_id) VALUES ($1, $2, $3)`, [
+          randomUUID(),
+          legacyCourseId,
+          ids.stuEnrolled,
+        ]);
+
+        // Lecturer list & detail, Student list & detail, and Admin list all return null course_code / courseCode (ZERO fake codes!)
+        const lectList = await as("lectA").get("/courses").expect(200);
+        const lectLegacy = lectList.body.data.find((c: any) => c.id === legacyCourseId);
+        expect(lectLegacy).toBeDefined();
+        expect(lectLegacy.course_code).toBeNull();
+
+        const lectDetail = await as("lectA").get(`/courses/${legacyCourseId}`).expect(200);
+        expect(lectDetail.body.data.course_code).toBeNull();
+
+        const stuList = await as("stuEnrolled").get("/student/courses").expect(200);
+        const stuLegacy = stuList.body.data.find((c: any) => c.id === legacyCourseId);
+        expect(stuLegacy).toBeDefined();
+        expect(stuLegacy.course_code).toBeNull();
+
+        const stuDetail = await as("stuEnrolled").get(`/courses/${legacyCourseId}`).expect(200);
+        expect(stuDetail.body.data.course_code).toBeNull();
+
+        const admList = await as("admin").get("/admin/courses?search=Historical").expect(200);
+        const admLegacy = admList.body.data.courses.find((c: any) => c.id === legacyCourseId);
+        expect(admLegacy).toBeDefined();
+        expect(admLegacy.courseCode).toBeNull();
+
+        // 3. Editing the legacy course requires a non-empty courseCode on save (400 until supplied, 200 once supplied)
+        await as("lectA").put(`/courses/${legacyCourseId}`, { name: "Edited Legacy" }).expect(400);
+        await as("lectA").put(`/courses/${legacyCourseId}`, { name: "Edited Legacy", courseCode: "   " }).expect(400);
+
+        const updatedLegacy = await as("lectA")
+          .put(`/courses/${legacyCourseId}`, { name: "Edited Legacy", courseCode: "  HIS101  " })
+          .expect(200);
+        expect(updatedLegacy.body.data.course_code).toBe("HIS101");
+      } finally {
+        await q(`DELETE FROM course_enrollments WHERE course_id = $1`, [legacyCourseId]);
+        await q(`DELETE FROM courses WHERE id = ANY($1::uuid[])`, [[legacyCourseId, ...(createdCourseId ? [createdCourseId] : [])]]);
+      }
+    });
+
+    it("supports owner Lecturer & Admin archive/restore, blocks archived PUT with 409 COURSE_ARCHIVED_READ_ONLY, enforces 403 RBAC/ownership, and records COURSE_ARCHIVED/COURSE_RESTORED in audit_events (B2, B5, B6)", async () => {
+      const created = await as("lectA")
+        .post("/courses", {
+          name: "Quản trị Khủng hoảng Truyền thông",
+          courseCode: "PR302",
+          description: "Archive and restore lifecycle E2E",
+        })
+        .expect(201);
+      const targetCourseId: string = created.body.data.id;
+
+      try {
+        // 1. Foreign lecturer & student are denied (403) across both Lecturer and Admin archive/restore endpoints
+        await as("lectB").patch(`/courses/${targetCourseId}/archive`).expect(403);
+        await as("lectB").patch(`/courses/${targetCourseId}/restore`).expect(403);
+        await as("stuEnrolled").patch(`/courses/${targetCourseId}/archive`).expect(403);
+        await as("stuEnrolled").patch(`/courses/${targetCourseId}/restore`).expect(403);
+        await as("lectA").patch(`/admin/courses/${targetCourseId}/archive`).expect(403);
+        await as("lectA").patch(`/admin/courses/${targetCourseId}/restore`).expect(403);
+        await as("stuEnrolled").patch(`/admin/courses/${targetCourseId}/archive`).expect(403);
+
+        // 2. Owner Lecturer archives course -> excluded from default GET /courses, included with ?includeArchived=true, and PUT blocked 409
+        const lectArch = await as("lectA").patch(`/courses/${targetCourseId}/archive`).expect(200);
+        expect(lectArch.body.data.is_active).toBe(false);
+        expect(lectArch.body.data.active).toBe(false);
+
+        const activeOnly = await as("lectA").get("/courses").expect(200);
+        expect(activeOnly.body.data.some((c: any) => c.id === targetCourseId)).toBe(false);
+
+        const withArchived = await as("lectA").get("/courses?includeArchived=true").expect(200);
+        const foundArchived = withArchived.body.data.find((c: any) => c.id === targetCourseId);
+        expect(foundArchived).toBeDefined();
+        expect(foundArchived.is_active).toBe(false);
+
+        const blockedPut = await as("lectA")
+          .put(`/courses/${targetCourseId}`, { name: "Should Fail While Archived", courseCode: "PR302" })
+          .expect(409);
+        expect(blockedPut.body.code).toBe("COURSE_ARCHIVED_READ_ONLY");
+
+        // 3. Owner Lecturer restores course -> active again, PUT succeeds 200
+        const lectRest = await as("lectA").patch(`/courses/${targetCourseId}/restore`).expect(200);
+        expect(lectRest.body.data.is_active).toBe(true);
+        expect(lectRest.body.data.active).toBe(true);
+
+        const allowedPut = await as("lectA")
+          .put(`/courses/${targetCourseId}`, {
+            name: "Quản trị Khủng hoảng Truyền thông (Đã mở lại)",
+            courseCode: "PR302",
+          })
+          .expect(200);
+        expect(allowedPut.body.data.name).toBe("Quản trị Khủng hoảng Truyền thông (Đã mở lại)");
+
+        // 4. Admin archives course on 10.5 -> status ARCHIVED, PUT blocked 409, COURSE_ARCHIVED logged in audit_events & 10.9 logs
+        const admArch = await as("admin").patch(`/admin/courses/${targetCourseId}/archive`).expect(200);
+        expect(admArch.body.data).toMatchObject({
+          id: targetCourseId,
+          courseCode: "PR302",
+          status: "ARCHIVED",
+          is_active: false,
+        });
+
+        await as("lectA")
+          .put(`/courses/${targetCourseId}`, { name: "Blocked By Admin Archive", courseCode: "PR302" })
+          .expect(409);
+
+        // 5. Admin restores course on 10.5 -> status ACTIVE, COURSE_RESTORED logged in audit_events & 10.9 logs
+        const admRest = await as("admin").patch(`/admin/courses/${targetCourseId}/restore`).expect(200);
+        expect(admRest.body.data).toMatchObject({
+          id: targetCourseId,
+          courseCode: "PR302",
+          status: "ACTIVE",
+          is_active: true,
+        });
+
+        const auditRows = await q(
+          `SELECT event_type, outcome, actor_id, target_id, meta
+             FROM audit_events
+            WHERE target_id = $1
+            ORDER BY created_at ASC`,
+          [targetCourseId],
+        );
+        expect(auditRows.rows.map((r) => r.event_type)).toEqual(["COURSE_ARCHIVED", "COURSE_RESTORED"]);
+        expect(auditRows.rows[0]).toMatchObject({
+          outcome: "SUCCESS",
+          actor_id: ids.admin,
+          target_id: targetCourseId,
+          meta: {
+            courseCode: "PR302",
+            courseName: "Quản trị Khủng hoảng Truyền thông (Đã mở lại)",
+          },
+        });
+        expect(auditRows.rows[1]).toMatchObject({
+          outcome: "SUCCESS",
+          actor_id: ids.admin,
+          target_id: targetCourseId,
+        });
+
+        const logsRes = await as("admin")
+          .get("/admin/logs?eventType=COURSE_ARCHIVED,COURSE_RESTORED&timeRange=all")
+          .expect(200);
+        const targetLogs = logsRes.body.data.logs.filter((l: any) => l.eventMeta?.includes("PR302"));
+        expect(targetLogs.map((l: any) => l.eventTitle).sort()).toEqual(["COURSE_ARCHIVED", "COURSE_RESTORED"]);
+      } finally {
+        await q(`DELETE FROM audit_events WHERE target_id = $1`, [targetCourseId]);
+        await q(`DELETE FROM courses WHERE id = $1`, [targetCourseId]);
+      }
+    });
   });
 });

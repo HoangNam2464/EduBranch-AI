@@ -74,9 +74,10 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       expect(result).toEqual(mockCourse);
     });
 
-    it("should handle optional description and courseCode as null", async () => {
+    it("should handle optional description as null and reject blank courseCode (Spec 022 B1)", async () => {
       const dto: CreateCourseDto = {
         name: "Basic Economics",
+        courseCode: "  ECN-101  ",
       };
 
       mockDbService.query.mockResolvedValueOnce({
@@ -85,7 +86,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
             id: "course-uuid-2",
             name: "Basic Economics",
             description: null,
-            course_code: null,
+            course_code: "ECN-101",
             lecturer_id: "lecturer-uuid-1",
             active: true,
             is_active: true,
@@ -97,8 +98,12 @@ describe("CourseService (EBA-107 / BE-003)", () => {
 
       expect(mockDbService.query).toHaveBeenCalledWith(
         expect.stringContaining("INSERT INTO courses"),
-        [expect.any(String), "Basic Economics", null, null, "lecturer-uuid-1"],
+        [expect.any(String), "Basic Economics", null, "ECN-101", "lecturer-uuid-1"],
       );
+
+      await expect(
+        service.createCourse("lecturer-uuid-1", { name: "Basic Economics", courseCode: "   " }),
+      ).rejects.toThrow(new BadRequestException("Course code is required"));
     });
   });
 
@@ -137,6 +142,22 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       const result = await service.getCoursesByLecturer("lecturer-new");
 
       expect(result).toEqual([]);
+    });
+
+    it("should include archived courses and preserve legacy null course_code when includeArchived=true (Spec 022 B1/B6)", async () => {
+      const mockCourses = [
+        { id: "c-active", name: "Active Course", course_code: "MKT-201", lecturer_id: "lecturer-1", is_active: true, active: true },
+        { id: "c-legacy-arch", name: "Legacy Course Without Code", course_code: null, lecturer_id: "lecturer-1", is_active: false, active: false },
+      ];
+      mockDbService.query.mockResolvedValueOnce({ rows: mockCourses });
+
+      const result = await service.getCoursesByLecturer("lecturer-1", true);
+
+      const [sql, params] = mockDbService.query.mock.calls[0] as [string, unknown[]];
+      expect(sql).toContain("WHERE lecturer_id = $1");
+      expect(sql).not.toContain("is_active = TRUE");
+      expect(params).toEqual(["lecturer-1"]);
+      expect(result[1].course_code).toBeNull();
     });
   });
 
@@ -190,7 +211,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         // 2. UPDATE query
         .mockResolvedValueOnce({ rows: [updatedCourse] });
 
-      const dto: UpdateCourseDto = { name: "Updated Name" };
+      const dto: UpdateCourseDto = { name: "Updated Name", courseCode: "CS-101" };
       const result = await service.updateCourse("c-1", "lecturer-owner", dto);
 
       expect(result).toEqual(updatedCourse);
@@ -206,7 +227,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
 
       mockDbService.query.mockResolvedValueOnce({ rows: [existingCourse] });
 
-      const dto: UpdateCourseDto = { name: "Hacked Name" };
+      const dto: UpdateCourseDto = { name: "Hacked Name", courseCode: "CS-101" };
 
       await expect(
         service.updateCourse("c-1", "lecturer-intruder-B", dto),
@@ -219,19 +240,50 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       );
     });
 
-    it("should return unchanged course when empty update DTO is supplied", async () => {
+    it("should throw 409 ConflictException (COURSE_ARCHIVED_READ_ONLY) when editing an archived course (Spec 022 B2/B5)", async () => {
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: "c-archived",
+            name: "Archived Course",
+            course_code: "ARC-101",
+            lecturer_id: "lecturer-owner",
+            is_active: false,
+            active: false,
+          },
+        ],
+      });
+
+      await expect(
+        service.updateCourse("c-archived", "lecturer-owner", {
+          name: "Attempted Edit",
+          courseCode: "ARC-101",
+        }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          statusCode: 409,
+          code: "COURSE_ARCHIVED_READ_ONLY",
+        }),
+      });
+      expect(mockDbService.query).toHaveBeenCalledTimes(1);
+    });
+
+    it("should reject blank courseCode on updateCourse and return unchanged course when raw empty object is passed internally", async () => {
       const existingCourse = {
         id: "c-1",
         name: "Original Name",
         lecturer_id: "lecturer-owner",
+        is_active: true,
       };
 
       mockDbService.query.mockResolvedValueOnce({ rows: [existingCourse] });
+      await expect(
+        service.updateCourse("c-1", "lecturer-owner", { courseCode: "   " }),
+      ).rejects.toThrow(new BadRequestException("Course code is required"));
 
-      const result = await service.updateCourse("c-1", "lecturer-owner", {});
-
+      mockDbService.query.mockResolvedValueOnce({ rows: [existingCourse] });
+      const result = await service.updateCourse("c-1", "lecturer-owner", {} as UpdateCourseDto);
       expect(result).toEqual(existingCourse);
-      expect(mockDbService.query).toHaveBeenCalledTimes(1); // only getCourseById
     });
   });
 
@@ -285,6 +337,47 @@ describe("CourseService (EBA-107 / BE-003)", () => {
 
     it("has no hard-delete method any more (C1-B: archive replaces delete)", () => {
       expect((service as unknown as Record<string, unknown>).deleteCourse).toBeUndefined();
+    });
+  });
+
+  describe("restoreCourse (Spec 022 OPT-D B6: owner lecturer restores archived course)", () => {
+    it("sets is_active = TRUE for the owner lecturer", async () => {
+      const archivedCourse = { id: "c-1", name: "Course", lecturer_id: "lecturer-owner", is_active: false };
+      const restoredCourse = { ...archivedCourse, is_active: true, active: true };
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [archivedCourse] })
+        .mockResolvedValueOnce({ rows: [restoredCourse] });
+
+      const result = await service.restoreCourse("c-1", "lecturer-owner");
+
+      expect(mockDbService.query).toHaveBeenCalledTimes(2);
+      const [sql, params] = mockDbService.query.mock.calls[1];
+      expect(sql).toContain("UPDATE courses SET is_active = TRUE, updated_at = NOW() WHERE id = $1");
+      expect(params).toEqual(["c-1"]);
+      expect(result).toEqual(restoredCourse);
+    });
+
+    it("returns an already active course idempotently without a second UPDATE", async () => {
+      const activeCourse = { id: "c-1", lecturer_id: "lecturer-owner", is_active: true, active: true };
+      mockDbService.query.mockResolvedValueOnce({ rows: [activeCourse] });
+
+      const result = await service.restoreCourse("c-1", "lecturer-owner");
+
+      expect(result).toEqual(activeCourse);
+      expect(mockDbService.query).toHaveBeenCalledTimes(1);
+    });
+
+    it("throws ForbiddenException for non-owner lecturer and NotFoundException when missing", async () => {
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [{ id: "c-1", lecturer_id: "lecturer-owner-A", is_active: false }],
+      });
+      await expect(service.restoreCourse("c-1", "lecturer-intruder-B")).rejects.toThrow(
+        new ForbiddenException("You can only restore your own courses"),
+      );
+
+      mockDbService.query.mockResolvedValueOnce({ rows: [] });
+      await expect(service.restoreCourse("c-missing", "lecturer-owner-A")).rejects.toThrow(NotFoundException);
     });
   });
 

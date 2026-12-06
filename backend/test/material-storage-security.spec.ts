@@ -261,6 +261,7 @@ describe("QA-004 Security & Authorization Tests for Material Storage & Tenant Is
       // Setup inside the test: course + material + case owned by Lecturer A
       const cRes = await call("POST", "/courses", userA.token, {
         name: `QA-004 Archive Test Course ${Date.now()}`,
+        courseCode: "QA004",
       });
       expect(cRes.status).toBe(201);
       const archCourseId: string = cRes.body.data.id;

@@ -854,6 +854,11 @@
         "draftCases": "{{count}} draft awaiting review"
       },
       "archiveAction": "Archive course {{name}}",
+      "restoreAction": "Restore course {{name}}",
+      "editButton": "Edit course",
+      "archiveButton": "Archive course",
+      "restoreButton": "Restore course",
+      "archivedReadOnlyNotice": "This course is archived. Restore the course to edit its details, upload materials, or generate new Case Studies.",
       "resultLeading": "Showing",
       "resultTrailing": "of {{count}} courses",
       "pageSizeLabel": "Courses per page",
@@ -917,7 +922,18 @@
         "submit": "Create course",
         "nameRequired": "The course name needs at least 2 characters.",
         "codeRequired": "Enter the course code.",
+        "codeMaxLength": "The course code must be at most 32 characters.",
         "failed": "The course could not be created. Please try again."
+      },
+      "editDialog": {
+        "title": "Edit course details",
+        "description": "Update the course title, required course code, and course description.",
+        "submit": "Save changes",
+        "saving": "Saving…",
+        "failed": "Could not save course changes. Please try again.",
+        "archivedConflict": "This course is archived and cannot be edited until restored.",
+        "successTitle": "Course updated",
+        "successMessage": "Saved updated details for {{label}}."
       },
       "archiveDialog": {
         "title": "Archive this course?",
@@ -930,6 +946,15 @@
         "successTitle": "Course archived",
         "successMessage": "{{code}} · {{name}} is hidden from the active list. Its materials and every Case Study are kept.",
         "closeToast": "Close notification"
+      },
+      "restoreDialog": {
+        "title": "Restore course {{name}}?",
+        "message": "The course will reopen in your active teaching list so you can edit details, upload materials, and generate new Case Studies.",
+        "confirm": "Restore course",
+        "pending": "Restoring…",
+        "failed": "Could not restore the course. Please try again.",
+        "successTitle": "Course restored",
+        "successMessage": "{{label}} is active again."
       }
     },
     "materials": {
@@ -990,6 +1015,9 @@
         "uploaded": "{{size}} · Uploaded",
         "invalidType": "Only PDF and DOCX files are supported",
         "tooLarge": "The file exceeds the 50 MB limit",
+        "invalidFileRejected": "Invalid file format or size limit exceeded",
+        "invalidFileRejectedHint": "Please choose a valid native PDF or DOCX document (up to 50 MB per file).",
+        "archivedRejected": "Cannot upload materials to an archived course",
         "failed": "Upload failed due to connection error",
         "remove": "Remove {{name}} from the list",
         "submit_one": "Upload {{count}} file",
@@ -1014,8 +1042,12 @@
       "filterAllTypes": "All file types",
       "noFilterMatch": "No materials match the filters.",
       "reuploadNotice": "You are re-uploading “{{name}}”. The new file is saved as a new material; the failed material is kept until you delete it.",
+      "reuploadReplaceNotice": "You are uploading a replacement for “{{name}}”. Once the new file finishes processing, the failed record will be removed automatically.",
+      "archivedUploadLocked": "Material uploads are locked while this course is archived until it is restored.",
       "toast": {
         "deleted": "Material deleted.",
+        "reuploaded": "Replacement material uploaded and failed record removed.",
+        "uploadInvalidFile": "Upload rejected: only valid PDF or DOCX files up to 50 MB are accepted.",
         "uploaded_one": "{{count}} material uploaded.",
         "uploaded_other": "{{count}} materials uploaded.",
         "uploadFailed_one": "{{count}} file could not be uploaded.",
@@ -2320,6 +2352,27 @@
         "navMaterialsError": ", {{count}} errors",
         "navCases": "Case Study",
         "navCasesSub": "{{count}} cases"
+      },
+      "noCode": "No code",
+      "action": {
+        "archive": "Archive course",
+        "restore": "Restore course"
+      },
+      "dialog": {
+        "archiveTitle": "Archive course {{name}}?",
+        "archiveDescription": "The course will move to archived status. Existing materials, chunks, and Case Studies are preserved and can be restored anytime by the owner lecturer or an administrator.",
+        "archiveConfirm": "Archive course",
+        "archivePending": "Archiving…",
+        "restoreTitle": "Restore course {{name}}?",
+        "restoreDescription": "The course will return to active status across the platform so the lecturer can resume updating materials and generating Case Studies.",
+        "restoreConfirm": "Restore course",
+        "restorePending": "Restoring…",
+        "cancel": "Cancel"
+      },
+      "toast": {
+        "archiveSuccess": "Archived course {{name}}",
+        "restoreSuccess": "Restored course {{name}}",
+        "actionError": "Could not update course archive status. Please try again."
       }
     },
     "cases": {
@@ -2492,6 +2545,8 @@
         "USER_ROLE_CHANGED": "User role changed",
         "LECTURER_VERIFIED": "Lecturer account verified",
         "LECTURER_REJECTED": "Lecturer verification declined",
+        "COURSE_ARCHIVED": "Course archived",
+        "COURSE_RESTORED": "Course restored",
         "CASE_GENERATED": "AI case generated",
         "CASE_GENERATION_FAILED": "AI case generation failed",
         "CASE_STATUS_CHANGED": "Case status changed",

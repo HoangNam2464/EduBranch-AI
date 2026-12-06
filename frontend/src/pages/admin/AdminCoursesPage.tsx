@@ -1,32 +1,38 @@
 /**
  * Admin · Khóa học toàn hệ thống — Figma page EduBranch AI – Screens, frame 10.5 (535:7402).
  *
- * Real data integration with BE-032 (`adminService.getCourses`).
- * Split layout: Course cards list on the left + Course detail panel on the right.
- * Features search, status filters, detailed course overview, and pagination.
+ * Real data integration with BE-032 (`adminService.getCourses`) + Spec 022 OPT-D B1, B5, B6
+ * (`adminService.archiveCourse` / `adminService.restoreCourse` with confirmation dialogs and
+ * legacy nullable `courseCode` display without fabricated codes).
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
+  Archive,
   BookOpen,
   ChevronRight,
   Database,
   FileText,
   GitBranch,
   Layers,
+  RotateCw,
   Search,
   Shield,
   TrendingUp,
   Users,
   X,
 } from "lucide-react";
+import { Button, Dialog, Toast, ToastRegion, cx } from "@/components/ds";
 import { EmptyState, ErrorState, SkeletonRegion } from "@/components/feedback";
 import { adminService, type AdminCourseItem } from "@/services/adminService";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
 import { PATHS } from "@/routes/paths";
-import { cx } from "@/components/ds";
+
+function adminCourseLabel(course: AdminCourseItem): string {
+  return course.courseCode ? `${course.courseCode} · ${course.name}` : course.name;
+}
 
 export function AdminCoursesPage() {
   const { t } = useTranslation();
@@ -44,11 +50,25 @@ export function AdminCoursesPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
+  // Archive / Restore Confirmation Modal & Toast (Spec 022 B5/B6)
+  const [confirmAction, setConfirmAction] = useState<{
+    mode: "archive" | "restore";
+    course: AdminCourseItem;
+  } | null>(null);
+  const [actionSaving, setActionSaving] = useState(false);
+  const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
+
   const reload = useCallback(() => {
     setLoading(true);
     setLoadError(null);
     setReloadToken((k) => k + 1);
   }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,7 +101,6 @@ export function AdminCoursesPage() {
     };
   }, [search, statusFilter, currentPage, reloadToken]);
 
-  // Client-side filtering fallback
   const filteredCourses = useMemo(() => {
     let result = [...courses];
     if (search.trim()) {
@@ -89,7 +108,7 @@ export function AdminCoursesPage() {
       result = result.filter(
         (c) =>
           c.name.toLowerCase().includes(q) ||
-          c.courseCode.toLowerCase().includes(q) ||
+          (c.courseCode ?? "").toLowerCase().includes(q) ||
           c.lecturerName.toLowerCase().includes(q),
       );
     }
@@ -98,6 +117,41 @@ export function AdminCoursesPage() {
     }
     return result;
   }, [courses, search, statusFilter]);
+
+  async function executeCourseAction() {
+    if (!confirmAction || actionSaving) return;
+    const { mode, course } = confirmAction;
+    setActionSaving(true);
+    try {
+      const res =
+        mode === "archive"
+          ? await adminService.archiveCourse(course.id)
+          : await adminService.restoreCourse(course.id);
+      const nextStatus = res.status;
+      setCourses((prev) =>
+        prev.map((item) => (item.id === course.id ? { ...item, status: nextStatus } : item)),
+      );
+      setSelectedCourse((prev) =>
+        prev && prev.id === course.id ? { ...prev, status: nextStatus } : prev,
+      );
+      setConfirmAction(null);
+      setToast({
+        type: "success",
+        title: t(
+          mode === "archive" ? "g6.courses.toast.archiveSuccess" : "g6.courses.toast.restoreSuccess",
+          { name: adminCourseLabel(course) },
+        ),
+      });
+      setReloadToken((k) => k + 1);
+    } catch {
+      setToast({
+        type: "error",
+        title: t("g6.courses.toast.actionError"),
+      });
+    } finally {
+      setActionSaving(false);
+    }
+  }
 
   const courseIcons = [Shield, Layers, Database, TrendingUp, BookOpen, Users];
 
@@ -117,7 +171,10 @@ export function AdminCoursesPage() {
               type="text"
               placeholder={t("g6.courses.searchPlaceholder")}
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full rounded-eb-md border border-line bg-canvas py-1.5 pr-3 pl-9 text-[14px] text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none"
             />
           </div>
@@ -125,7 +182,10 @@ export function AdminCoursesPage() {
           {/* Status Filter */}
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setCurrentPage(1);
+            }}
             aria-label={t("g6.courses.filterStatusAria")}
             className="rounded-eb-md border border-line bg-canvas px-3 py-1.5 text-[14px] text-ink focus:border-primary focus:outline-none"
           >
@@ -174,15 +234,31 @@ export function AdminCoursesPage() {
                         : "border-transparent hover:border-line hover:shadow-eb-hover"
                     }`}
                   >
-                    {/* Top Row: Code and Status */}
-                    <div className="flex items-center justify-between">
-                      <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap", c.status === "ARCHIVED" ? "bg-canvas text-ink-secondary" : "bg-success-bg text-success-text")}>
-                        <span className={cx("size-1.5 rounded-full", c.status === "ARCHIVED" ? "bg-ink-muted" : "bg-success")} />
-                        {c.status === "ARCHIVED" ? t("g6.courses.status.archived") : t("g6.courses.status.teaching")}
+                    {/* Top Row: Status and Code */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={cx(
+                          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
+                          c.status === "ARCHIVED"
+                            ? "bg-canvas text-ink-secondary"
+                            : "bg-success-bg text-success-text",
+                        )}
+                      >
+                        <span
+                          className={cx(
+                            "size-1.5 rounded-full",
+                            c.status === "ARCHIVED" ? "bg-ink-muted" : "bg-success",
+                          )}
+                        />
+                        {c.status === "ARCHIVED"
+                          ? t("g6.courses.status.archived")
+                          : t("g6.courses.status.teaching")}
                       </span>
-                      <span className="rounded bg-canvas px-2 py-0.5 text-[12px] font-semibold text-ink-secondary">
-                        {c.courseCode}
-                      </span>
+                      {c.courseCode ? (
+                        <span className="rounded bg-canvas px-2 py-0.5 text-[12px] font-semibold text-ink-secondary">
+                          {c.courseCode}
+                        </span>
+                      ) : null}
                     </div>
 
                     {/* Middle Row: Icon & Info */}
@@ -194,15 +270,13 @@ export function AdminCoursesPage() {
                         <h3 className="truncate text-[15px] font-semibold text-ink group-hover:text-primary transition-colors">
                           {c.name}
                         </h3>
-                        <p className="text-[13px] text-ink-secondary">
-                          {c.lecturerName}
-                        </p>
+                        <p className="text-[13px] text-ink-secondary">{c.lecturerName}</p>
                       </div>
                     </div>
 
-                    {/* Bottom Row: Stats and warnings */}
-                    <div className="flex flex-wrap items-center justify-between border-t border-line/60 pt-2.5 text-[12px] text-ink-secondary">
-                      <div className="flex items-center gap-4">
+                    {/* Bottom Row: Stats, warnings & Archive/Restore action */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2.5 text-[12px] text-ink-secondary">
+                      <div className="flex flex-wrap items-center gap-4">
                         <span>
                           {t("g6.courses.stats.materials", {
                             ready: c.materialsReady,
@@ -210,12 +284,34 @@ export function AdminCoursesPage() {
                           })}
                         </span>
                         <span>{t("g6.courses.stats.cases", { count: c.casesCount })}</span>
+                        {c.errorCount && c.errorCount > 0 ? (
+                          <span className="font-medium text-error-text">
+                            {t("g6.courses.stats.indexingError", { count: c.errorCount })}
+                          </span>
+                        ) : null}
                       </div>
-                      {c.errorCount && c.errorCount > 0 ? (
-                        <span className="font-medium text-error-text">
-                          {t("g6.courses.stats.indexingError", { count: c.errorCount })}
-                        </span>
-                      ) : null}
+
+                      <div onClick={(e) => e.stopPropagation()}>
+                        {c.status === "ARCHIVED" ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            leadingIcon={RotateCw}
+                            onClick={() => setConfirmAction({ mode: "restore", course: c })}
+                          >
+                            {t("g6.courses.action.restore")}
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            leadingIcon={Archive}
+                            onClick={() => setConfirmAction({ mode: "archive", course: c })}
+                          >
+                            {t("g6.courses.action.archive")}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -283,27 +379,63 @@ export function AdminCoursesPage() {
 
             {/* Course Brand Banner Card */}
             <div className="relative mt-4 flex h-36 flex-col justify-between overflow-hidden rounded-eb-xl bg-primary p-4 text-white">
-              <span className="self-start rounded bg-white/20 px-2 py-0.5 text-[12px] font-bold text-white uppercase backdrop-blur-xs">
-                {selectedCourse.courseCode}
-              </span>
+              {selectedCourse.courseCode ? (
+                <span className="self-start rounded bg-white/20 px-2 py-0.5 text-[12px] font-bold text-white uppercase backdrop-blur-xs">
+                  {selectedCourse.courseCode}
+                </span>
+              ) : (
+                <span />
+              )}
               <div className="flex items-center justify-center">
                 <Shield size={48} strokeWidth={1.5} className="text-white/80" />
               </div>
             </div>
 
-            {/* Course Title & Lecturer */}
-            <div className="mt-3 flex flex-col gap-1">
-              <h4 className="text-[16px] font-bold text-ink">
-                {selectedCourse.name}
-              </h4>
-              <p className="text-[13px] text-ink-secondary">
-                {selectedCourse.lecturerName}
-              </p>
-              <div className="mt-1">
-                <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap", selectedCourse.status === "ARCHIVED" ? "bg-canvas text-ink-secondary" : "bg-success-bg text-success-text")}>
-                        <span className={cx("size-1.5 rounded-full", selectedCourse.status === "ARCHIVED" ? "bg-ink-muted" : "bg-success")} />
-                  {selectedCourse.status === "ARCHIVED" ? t("g6.courses.status.archived") : t("g6.courses.status.teaching")}
+            {/* Course Title, Status & Governance Action */}
+            <div className="mt-3 flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
+                <h4 className="text-[16px] font-bold text-ink">{selectedCourse.name}</h4>
+                <p className="text-[13px] text-ink-secondary">{selectedCourse.lecturerName}</p>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span
+                  className={cx(
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
+                    selectedCourse.status === "ARCHIVED"
+                      ? "bg-canvas text-ink-secondary"
+                      : "bg-success-bg text-success-text",
+                  )}
+                >
+                  <span
+                    className={cx(
+                      "size-1.5 rounded-full",
+                      selectedCourse.status === "ARCHIVED" ? "bg-ink-muted" : "bg-success",
+                    )}
+                  />
+                  {selectedCourse.status === "ARCHIVED"
+                    ? t("g6.courses.status.archived")
+                    : t("g6.courses.status.teaching")}
                 </span>
+
+                {selectedCourse.status === "ARCHIVED" ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    leadingIcon={RotateCw}
+                    onClick={() => setConfirmAction({ mode: "restore", course: selectedCourse })}
+                  >
+                    {t("g6.courses.action.restore")}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leadingIcon={Archive}
+                    onClick={() => setConfirmAction({ mode: "archive", course: selectedCourse })}
+                  >
+                    {t("g6.courses.action.archive")}
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -345,12 +477,16 @@ export function AdminCoursesPage() {
               <div className="flex flex-col gap-1.5 text-ink-secondary">
                 <div className="flex items-center gap-2">
                   <span className="text-ink-muted">{t("g6.courses.detail.courseCode")}</span>
-                  <span className="font-medium text-ink">{selectedCourse.courseCode}</span>
+                  <span className="font-medium text-ink">
+                    {selectedCourse.courseCode || t("g6.courses.noCode")}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-ink-muted">{t("g6.courses.detail.statusLabel")}</span>
                   <span className="font-medium text-ink">
-                    {selectedCourse.status === "ARCHIVED" ? t("g6.courses.detail.statusArchived") : t("g6.courses.detail.statusOpen")}
+                    {selectedCourse.status === "ARCHIVED"
+                      ? t("g6.courses.detail.statusArchived")
+                      : t("g6.courses.detail.statusOpen")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -406,6 +542,56 @@ export function AdminCoursesPage() {
           </div>
         )}
       </div>
+
+      {/* Confirmation Dialog for Admin Course Archive / Restore (Spec 022 B5/B6) */}
+      <Dialog
+        open={confirmAction !== null}
+        onClose={() => {
+          if (!actionSaving) setConfirmAction(null);
+        }}
+        type={confirmAction?.mode === "archive" ? "destructive" : undefined}
+        title={
+          confirmAction
+            ? t(
+                confirmAction.mode === "archive"
+                  ? "g6.courses.dialog.archiveTitle"
+                  : "g6.courses.dialog.restoreTitle",
+                { name: adminCourseLabel(confirmAction.course) },
+              )
+            : ""
+        }
+        description={
+          confirmAction
+            ? t(
+                confirmAction.mode === "archive"
+                  ? "g6.courses.dialog.archiveDescription"
+                  : "g6.courses.dialog.restoreDescription",
+              )
+            : undefined
+        }
+        cancelLabel={t("g6.courses.dialog.cancel")}
+        confirmLabel={
+          confirmAction
+            ? t(
+                confirmAction.mode === "archive"
+                  ? actionSaving
+                    ? "g6.courses.dialog.archivePending"
+                    : "g6.courses.dialog.archiveConfirm"
+                  : actionSaving
+                    ? "g6.courses.dialog.restorePending"
+                    : "g6.courses.dialog.restoreConfirm",
+              )
+            : undefined
+        }
+        onConfirm={() => void executeCourseAction()}
+        confirmDisabled={actionSaving}
+      />
+
+      {toast && (
+        <ToastRegion>
+          <Toast type={toast.type} title={toast.title} onClose={() => setToast(null)} />
+        </ToastRegion>
+      )}
     </div>
   );
 }

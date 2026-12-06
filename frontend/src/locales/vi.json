@@ -854,6 +854,11 @@
         "draftCases": "{{count}} bản nháp chờ rà soát"
       },
       "archiveAction": "Lưu trữ khóa học {{name}}",
+      "restoreAction": "Khôi phục khóa học {{name}}",
+      "editButton": "Chỉnh sửa khóa học",
+      "archiveButton": "Lưu trữ khóa học",
+      "restoreButton": "Khôi phục khóa học",
+      "archivedReadOnlyNotice": "Khóa học đang ở trạng thái lưu trữ. Hãy khôi phục khóa học để chỉnh sửa thông tin, tải tài liệu hoặc sinh Case Study mới.",
       "resultLeading": "Hiển thị",
       "resultTrailing": "trên {{count}} khóa học",
       "pageSizeLabel": "Số khóa học mỗi trang",
@@ -917,7 +922,18 @@
         "submit": "Tạo khóa học",
         "nameRequired": "Tên khóa học cần ít nhất 2 ký tự.",
         "codeRequired": "Nhập mã môn học.",
+        "codeMaxLength": "Mã môn học tối đa 32 ký tự.",
         "failed": "Không tạo được khóa học. Vui lòng thử lại."
+      },
+      "editDialog": {
+        "title": "Chỉnh sửa thông tin khóa học",
+        "description": "Cập nhật tên học phần, mã môn học bắt buộc và mô tả khóa học.",
+        "submit": "Lưu thay đổi",
+        "saving": "Đang lưu…",
+        "failed": "Không lưu được thay đổi khóa học. Vui lòng thử lại.",
+        "archivedConflict": "Khóa học đã được lưu trữ nên không thể chỉnh sửa cho tới khi khôi phục.",
+        "successTitle": "Đã cập nhật khóa học",
+        "successMessage": "Đã lưu thông tin mới cho {{label}}."
       },
       "archiveDialog": {
         "title": "Lưu trữ khóa học này?",
@@ -930,6 +946,15 @@
         "successTitle": "Đã lưu trữ khóa học",
         "successMessage": "{{code}} · {{name}} đã ẩn khỏi danh sách đang hoạt động. Tài liệu và case study được giữ nguyên.",
         "closeToast": "Đóng thông báo"
+      },
+      "restoreDialog": {
+        "title": "Khôi phục khóa học {{name}}?",
+        "message": "Khóa học sẽ mở lại trong danh sách đang giảng dạy; bạn có thể chỉnh sửa thông tin, tải tài liệu và sinh Case Study mới.",
+        "confirm": "Khôi phục khóa học",
+        "pending": "Đang khôi phục…",
+        "failed": "Không khôi phục được khóa học. Vui lòng thử lại.",
+        "successTitle": "Đã khôi phục khóa học",
+        "successMessage": "{{label}} đã hoạt động trở lại."
       }
     },
     "materials": {
@@ -990,6 +1015,9 @@
         "uploaded": "{{size}} · Đã tải lên",
         "invalidType": "Chỉ hỗ trợ tệp PDF và DOCX",
         "tooLarge": "Tệp vượt quá giới hạn 50 MB",
+        "invalidFileRejected": "Tệp không hợp lệ hoặc vượt giới hạn cho phép",
+        "invalidFileRejectedHint": "Vui lòng chọn tệp PDF hoặc DOCX chuẩn (đúng định dạng tệp gốc, tối đa 50 MB mỗi tệp).",
+        "archivedRejected": "Không thể tải tài liệu vào khóa học đang lưu trữ",
         "failed": "Tải lên thất bại do lỗi kết nối",
         "remove": "Bỏ {{name}} khỏi danh sách",
         "submit_one": "Tải lên {{count}} tệp",
@@ -1014,8 +1042,12 @@
       "filterAllTypes": "Mọi loại tệp",
       "noFilterMatch": "Không có tài liệu khớp bộ lọc.",
       "reuploadNotice": "Bạn đang tải lại «{{name}}». Tệp mới sẽ được lưu thành một tài liệu mới; tài liệu lỗi cũ vẫn được giữ cho đến khi bạn xóa.",
+      "reuploadReplaceNotice": "Bạn đang tải tệp thay thế cho «{{name}}». Sau khi tệp mới xử lý hoàn tất, bản ghi lỗi cũ sẽ được tự động gỡ bỏ.",
+      "archivedUploadLocked": "Khóa học đang lưu trữ nên tạm khóa tải tài liệu mới cho tới khi được khôi phục.",
       "toast": {
         "deleted": "Đã xóa tài liệu.",
+        "reuploaded": "Đã tải lên lại tài liệu và gỡ bản ghi lỗi cũ.",
+        "uploadInvalidFile": "Tệp tải lên bị từ chối: chỉ chấp nhận PDF/DOCX hợp lệ tối đa 50 MB.",
         "uploaded_one": "Đã tải lên {{count}} tài liệu.",
         "uploaded_other": "Đã tải lên {{count}} tài liệu.",
         "uploadFailed_one": "{{count}} tệp tải lên không thành công.",
@@ -2320,6 +2352,27 @@
         "navMaterialsError": ", {{count}} lỗi",
         "navCases": "Case Study",
         "navCasesSub": "{{count}} case"
+      },
+      "noCode": "Chưa có mã",
+      "action": {
+        "archive": "Lưu trữ khóa học",
+        "restore": "Khôi phục khóa học"
+      },
+      "dialog": {
+        "archiveTitle": "Lưu trữ khóa học {{name}}?",
+        "archiveDescription": "Khóa học sẽ chuyển sang trạng thái đã lưu trữ. Tài liệu, đoạn trích và Case Study hiện có được bảo toàn; giảng viên hoặc quản trị viên có thể khôi phục bất cứ lúc nào.",
+        "archiveConfirm": "Lưu trữ khóa học",
+        "archivePending": "Đang lưu trữ…",
+        "restoreTitle": "Khôi phục khóa học {{name}}?",
+        "restoreDescription": "Khóa học sẽ mở lại trạng thái đang hoạt động trên toàn hệ thống; giảng viên có thể tiếp tục cập nhật học liệu và sinh Case Study.",
+        "restoreConfirm": "Khôi phục khóa học",
+        "restorePending": "Đang khôi phục…",
+        "cancel": "Hủy bỏ"
+      },
+      "toast": {
+        "archiveSuccess": "Đã lưu trữ khóa học {{name}}",
+        "restoreSuccess": "Đã khôi phục khóa học {{name}}",
+        "actionError": "Không thể thay đổi trạng thái lưu trữ khóa học. Vui lòng thử lại."
       }
     },
     "cases": {
@@ -2492,6 +2545,8 @@
         "USER_ROLE_CHANGED": "Đổi vai trò người dùng",
         "LECTURER_VERIFIED": "Xác minh tài khoản giảng viên",
         "LECTURER_REJECTED": "Từ chối xác minh giảng viên",
+        "COURSE_ARCHIVED": "Lưu trữ khóa học",
+        "COURSE_RESTORED": "Khôi phục khóa học",
         "CASE_GENERATED": "Sinh case bằng AI",
         "CASE_GENERATION_FAILED": "Sinh case bằng AI thất bại",
         "CASE_STATUS_CHANGED": "Đổi trạng thái case",

@@ -435,7 +435,13 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       );
       expect(auditCheck.rows).toHaveLength(1);
 
-      // 5. Same lecturer token now passes RolesGuard immediately and creates & reads a course (201 / 200)
+      // 5. Same lecturer token now passes RolesGuard immediately, enforces mandatory courseCode (Spec 022 B1), and creates & reads a course (201 / 200)
+      await api()
+        .post("/api/v1/courses")
+        .set("Authorization", `Bearer ${lecToken}`)
+        .send({ name: "Phân tích Rủi ro Tài chính", courseCode: "   " })
+        .expect(400);
+
       const createdCourse = await api()
         .post("/api/v1/courses")
         .set("Authorization", `Bearer ${lecToken}`)
