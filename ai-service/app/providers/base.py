@@ -13,6 +13,21 @@ from typing import Any
 class BaseLLMProvider(ABC):
     """Abstract base class for all LLM providers."""
 
+    @property
+    def model_name(self) -> str:
+        """Return the active generation model identifier."""
+        return ""
+
+    @property
+    def embedding_model(self) -> str:
+        """Return the canonical active embedding model identifier (e.g. 'gemini-embedding-001')."""
+        return ""
+
+    @property
+    def embedding_model_name(self) -> str:
+        """Alias returning the canonical active embedding model identifier."""
+        return self.embedding_model
+
     @abstractmethod
     async def generate_text(self, prompt: str, system_prompt: str | None = None, **kwargs) -> str:
         """
@@ -21,14 +36,20 @@ class BaseLLMProvider(ABC):
         Args:
             prompt: The user/task prompt
             system_prompt: Optional system-level instructions
-            **kwargs: Provider-specific options (temperature, max_tokens, etc.)
+            **kwargs: Provider-specific options (temperature, max_tokens, json_mode, timeout_seconds, etc.)
 
         Returns:
             Generated text string
         """
 
     @abstractmethod
-    async def generate_structured(self, prompt: str, schema: dict[str, Any], system_prompt: str | None = None, **kwargs) -> dict[str, Any]:
+    async def generate_structured(
+        self,
+        prompt: str,
+        schema: dict[str, Any],
+        system_prompt: str | None = None,
+        **kwargs,
+    ) -> dict[str, Any]:
         """
         Generate structured JSON output validated against a schema.
 
@@ -46,30 +67,25 @@ class BaseLLMProvider(ABC):
         """
         Return the vector embedding dimension for this provider.
 
-        Default is 768 (document_chunks.embedding is vector(768)). Subclasses may override.
+        Default is 768 (document_chunks.embedding is vector(768)).
         """
         return 768
 
     @abstractmethod
     async def generate_embedding(self, text: str) -> list[float]:
         """
-        Generate a vector embedding for the given text.
-
-        Args:
-            text: Text to embed
-
-        Returns:
-            List of floats representing the embedding vector
+        Generate a document vector embedding for the given text.
         """
+
+    async def generate_query_embedding(self, text: str) -> list[float]:
+        """
+        Generate a search-query vector embedding for the given query text.
+        Subclasses (e.g. GeminiProvider) override task_type to 'retrieval_query'.
+        """
+        return await self.generate_embedding(text)
 
     @abstractmethod
     async def generate_embeddings_batch(self, texts: list[str]) -> list[list[float]]:
         """
-        Generate embeddings for a batch of texts (more efficient than calling one-by-one).
-
-        Args:
-            texts: List of text strings
-
-        Returns:
-            List of embedding vectors
+        Generate document embeddings for a batch of texts.
         """

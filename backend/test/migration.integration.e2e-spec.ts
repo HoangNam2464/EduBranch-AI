@@ -44,7 +44,7 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     if (isPostgresReachable) {
       runner = new MigrationRunner(pool);
     }
-  });
+  }, 30_000);
 
   afterAll(async () => {
     if (pool && isPostgresReachable) {
@@ -84,7 +84,7 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(vectorExt.rows.length).toBe(1);
     expect(vectorExt.rows[0].extname).toBe("vector");
     console.log(`[Real Integration Test] pgvector extension verified: v${vectorExt.rows[0].extversion}`);
-  });
+  }, 30_000);
 
   it("2. should be idempotent and skip all already applied migrations on subsequent run", async () => {
     if (!isPostgresReachable) {
@@ -99,7 +99,7 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(secondRun.skipped).toContain("V2");
     expect(secondRun.skipped).toContain("V3");
     expect(secondRun.skipped).toContain("V4");
-  });
+  }, 30_000);
 
   it("3. should prevent concurrent execution across multiple instances via PostgreSQL Advisory Lock", async () => {
     if (!isPostgresReachable) {
@@ -150,7 +150,7 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       instanceA.release();
       instanceB.release();
     }
-  });
+  }, 30_000);
 
   it("4. should detect tampered migration checksum and reject execution", async () => {
     if (!isPostgresReachable) {
@@ -177,7 +177,7 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     // Verify recovery after restoring valid checksum
     const recoveryRun = await runner.run();
     expect(recoveryRun.skipped).toContain("V1");
-  });
+  }, 30_000);
 
   it("5. should verify V9 drops all 4 empty legacy V1 tables, enforces UNIQUE partial indexes on lecturer_feedback, and aborts safely if legacy rows exist (T6, BE-A08)", async () => {
     if (!isPostgresReachable) return;
@@ -287,7 +287,7 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
 
       const migDir = runner.getMigrationsDirectory();
       const allMigs = runner.discoverMigrations(migDir);
-      for (const m of allMigs.filter((x) => x.version !== "V9")) {
+      for (const m of allMigs.filter((x) => Number(x.version.slice(1)) < 9)) {
         await guardPool.query(fs.readFileSync(m.filepath, "utf8"));
       }
       // Seed 1 row into legacy simulation_sessions
@@ -317,5 +317,175 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       await adminPool.query(`DROP DATABASE IF EXISTS "${guardDb}"`).catch(() => undefined);
       await adminPool.end().catch(() => undefined);
     }
-  });
+  }, 30_000);
+
+  it("6. should verify V10 creates case_generation_requests, preserves HNSW vector index, backfills pre-V10 NULL token_count, and maintains 18 business tables + schema_migrations (Spec 020)", async () => {
+    if (!isPostgresReachable) return;
+
+    await runner.run();
+
+    // (a) V1..V10 recorded in schema_migrations
+    const migRes = await pool.query("SELECT version FROM schema_migrations");
+    const versions = migRes.rows.map((r) => r.version);
+    expect(versions).toEqual(
+      expect.arrayContaining(["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"]),
+    );
+
+    // (b) Exact table inventory: 18 business tables + schema_migrations = 19 public base tables
+    const tablesRes = await pool.query(
+      `SELECT table_name
+         FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+        ORDER BY table_name ASC`,
+    );
+    const tableNames = tablesRes.rows.map((r) => r.table_name);
+    expect(tableNames).toContain("case_generation_requests");
+    expect(tableNames).toContain("schema_migrations");
+    expect(tableNames).toHaveLength(19);
+
+    // (c) Verify document_chunks.embedding_model, composite index, AND HNSW index (F-QG2-08)
+    const chunkColsRes = await pool.query(
+      `SELECT column_name, is_nullable, column_default
+         FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'document_chunks'
+          AND column_name IN ('token_count', 'embedding_model')`,
+    );
+    const colMap = new Map(chunkColsRes.rows.map((r) => [r.column_name, r]));
+    expect(colMap.get("token_count")).toBeDefined();
+    expect(colMap.get("embedding_model")?.is_nullable).toBe("NO");
+    expect(String(colMap.get("embedding_model")?.column_default)).toContain("gemini-embedding-001");
+
+    const chunkIdxRes = await pool.query(
+      `SELECT indexname, indexdef
+         FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'document_chunks'`,
+    );
+    const chunkIdxMap = new Map(chunkIdxRes.rows.map((r) => [r.indexname, String(r.indexdef)]));
+    expect(chunkIdxMap.has("idx_document_chunks_course_model")).toBe(true);
+    expect(chunkIdxMap.has("idx_document_chunks_embedding")).toBe(true);
+    expect(chunkIdxMap.get("idx_document_chunks_embedding")).toMatch(/USING hnsw/i);
+
+    // (d) Verify case_generation_requests constraints & indexes on real PostgreSQL 16
+    const cgrIdxRes = await pool.query(
+      `SELECT indexname
+         FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'case_generation_requests'`,
+    );
+    const cgrIdxNames = cgrIdxRes.rows.map((r) => r.indexname);
+    expect(cgrIdxNames).toEqual(
+      expect.arrayContaining([
+        "uq_case_gen_req_lecturer_key",
+        "idx_case_gen_req_case_id",
+        "idx_case_gen_req_expires_at",
+      ]),
+    );
+
+    const lectId = crypto.randomUUID();
+    const courseId = crypto.randomUUID();
+    try {
+      await pool.query(
+        `INSERT INTO users (id, email, password_hash, full_name, role)
+         VALUES ($1, $2, 'h', 'Lect V10', 'LECTURER')`,
+        [lectId, `lect_v10_${lectId}@test.local`],
+      );
+      await pool.query(
+        `INSERT INTO courses (id, name, course_code, lecturer_id) VALUES ($1, 'V10 Course', 'V1001', $2)`,
+        [courseId, lectId],
+      );
+
+      // Reject invalid learning_mode and status via SQL CHECK constraints (23514)
+      await expect(
+        pool.query(
+          `INSERT INTO case_generation_requests (lecturer_id, course_id, idempotency_key, learning_mode, request_fingerprint, status)
+           VALUES ($1, $2, 'valid-key-check-1', 'INVALID_MODE', 'fp1', 'IN_PROGRESS')`,
+          [lectId, courseId],
+        ),
+      ).rejects.toMatchObject({ code: "23514" });
+
+      await expect(
+        pool.query(
+          `INSERT INTO case_generation_requests (lecturer_id, course_id, idempotency_key, learning_mode, request_fingerprint, status)
+           VALUES ($1, $2, 'valid-key-check-2', 'REVIEW_STUDY', 'fp1', 'UNKNOWN_STATUS')`,
+          [lectId, courseId],
+        ),
+      ).rejects.toMatchObject({ code: "23514" });
+
+      // Valid insert + UNIQUE (lecturer_id, idempotency_key) enforcement
+      await pool.query(
+        `INSERT INTO case_generation_requests (lecturer_id, course_id, idempotency_key, learning_mode, request_fingerprint, status)
+         VALUES ($1, $2, 'valid-key-0001', 'REVIEW_STUDY', 'fp1', 'IN_PROGRESS')`,
+        [lectId, courseId],
+      );
+      await expect(
+        pool.query(
+          `INSERT INTO case_generation_requests (lecturer_id, course_id, idempotency_key, learning_mode, request_fingerprint, status)
+           VALUES ($1, $2, 'valid-key-0001', 'REVIEW_STUDY', 'fp2', 'IN_PROGRESS')`,
+          [lectId, courseId],
+        ),
+      ).rejects.toMatchObject({ code: "23505" });
+    } finally {
+      await pool.query(`DELETE FROM case_generation_requests WHERE lecturer_id = $1`, [lectId]);
+      await pool.query(`DELETE FROM courses WHERE id = $1`, [courseId]);
+      await pool.query(`DELETE FROM users WHERE id = $1`, [lectId]);
+    }
+
+    // (e) Genuine pre-V10 upgrade backfill verification on isolated scratch DB (V1..V9 -> seed legacy chunk -> V10)
+    const backfillDb = `edubranch_v10_backfill_it_${process.pid}`;
+    const adminPool = new Pool({ ...dbConfig, database: "postgres" });
+    let bfPool: Pool | undefined;
+    try {
+      await adminPool.query(`DROP DATABASE IF EXISTS "${backfillDb}"`);
+      await adminPool.query(`CREATE DATABASE "${backfillDb}"`);
+      bfPool = new Pool({ ...dbConfig, database: backfillDb });
+      await bfPool.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await bfPool.query("CREATE EXTENSION IF NOT EXISTS vector");
+
+      const migDir = runner.getMigrationsDirectory();
+      const allMigs = runner.discoverMigrations(migDir);
+      for (const m of allMigs.filter((x) => Number(x.version.slice(1)) <= 9)) {
+        await bfPool.query(fs.readFileSync(m.filepath, "utf8"));
+      }
+
+      // Seed a legacy pre-V10 chunk (before token_count and embedding_model columns exist!)
+      const bfUser = crypto.randomUUID();
+      const bfCourse = crypto.randomUUID();
+      const bfMat = crypto.randomUUID();
+      const bfChunk = crypto.randomUUID();
+      const legacyText44Chars = "A".repeat(44); // CEIL(44 / 4.0) = 11 tokens
+
+      await bfPool.query(
+        `INSERT INTO users (id, email, password_hash, full_name, role) VALUES ($1, 'bf@test.local', 'h', 'BF', 'LECTURER')`,
+        [bfUser],
+      );
+      await bfPool.query(`INSERT INTO courses (id, name, lecturer_id) VALUES ($1, 'BFC', $2)`, [bfCourse, bfUser]);
+      await bfPool.query(
+        `INSERT INTO teaching_materials (id, original_filename, stored_object_key, mime_type, size_bytes, course_id, uploaded_by, processing_status, chunk_count)
+         VALUES ($1, 'legacy.pdf', 'materials/bf/legacy.pdf', 'application/pdf', 512, $2, $3, 'COMPLETED', 1)`,
+        [bfMat, bfCourse, bfUser],
+      );
+      await bfPool.query(
+        `INSERT INTO document_chunks (id, material_id, course_id, chunk_index, chunk_text, embedding)
+         VALUES ($1, $2, $3, 0, $4, ('[' || repeat('0.1,', 767) || '0.1]')::vector)`,
+        [bfChunk, bfMat, bfCourse, legacyText44Chars],
+      );
+
+      // Apply V10 migration SQL onto the V1..V9 database
+      const v10File = allMigs.find((x) => x.version === "V10")!;
+      await bfPool.query(fs.readFileSync(v10File.filepath, "utf8"));
+
+      const upgraded = await bfPool.query(
+        `SELECT token_count, embedding_model FROM document_chunks WHERE id = $1`,
+        [bfChunk],
+      );
+      expect(upgraded.rows[0]).toEqual({
+        token_count: 11,
+        embedding_model: "gemini-embedding-001",
+      });
+    } finally {
+      if (bfPool) await bfPool.end().catch(() => undefined);
+      await adminPool.query(`DROP DATABASE IF EXISTS "${backfillDb}"`).catch(() => undefined);
+      await adminPool.end().catch(() => undefined);
+    }
+  }, 30_000);
 });

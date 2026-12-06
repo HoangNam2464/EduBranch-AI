@@ -2,14 +2,15 @@
 
 - **Ngày chốt bàn giao**: `06/12/2026`
 - **Product Owner phê duyệt**: Nguyễn Hoàng Nam
-- **Baseline mã nguồn xác minh**: `origin/develop` tại commit `33d9aea5bc5af51b060f31c9c699a462c0d67670` (sau khi hoàn tất chuỗi tích hợp PR `#107` → `#113`)
+- **Baseline mã nguồn chính thức đã nghiệm thu (`QG5 + QG6 + QG7 PASS`)**: `origin/develop` tại commit **`fa781014e38e4ce3dcdabaff9a9d66069d7b5068`** (`fa78101` — sau khi hợp nhất `PR #114` `Spec 019: Core Security, V9 Schema Cleanup & Fail-Closed CI Gates`)
+- **Bộ hồ sơ bàn giao đầy đủ 14 hạng mục trên ổ `D:` (ĐÃ CHỐT CỐ ĐỊNH `fa78101`)**: `D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/` · Gói nén gửi thành viên: `D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06.zip`
 - **Tài liệu đề cương gốc chuẩn (`Q5`)**: `docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx` (`SHA256: a85279c6a227345dee5d29bd7077e751eddfe92d557909e378ce44f309fac917`)
 - **Tham chiếu nội bộ**: [Danh mục tài liệu](README.md) · [ADR-001 Công nghệ](architecture/ADR-001-TECHNOLOGY-STACK.md) · [Ranh giới dịch vụ](architecture/SERVICE-BOUNDARIES.md) · [Mô hình dữ liệu](database/DATA-MODEL.md) · [Sổ quyết định PO](mvp-scope/PO-SCOPE-DECISIONS.md)
 
 > [!IMPORTANT]
 > **Nguyên tắc bắt buộc khi cập nhật bộ tài liệu nộp ngày `06/12/2026`:**
-> 1. Chỉ mô tả là **"Đã triển khai / Đang vận hành"** đối với các chức năng, API và bảng dữ liệu thực sự có trên baseline `33d9aea` (chi tiết tại Mục 1–5 dưới đây).
-> 2. Ngày `06/12/2026`, PO đã phê duyệt **Phương án D — Full Product Completion** (`SLICE-01`..`09`) để hoàn thiện tiếp 10 chức năng nâng cao sau mốc nộp hồ sơ này. Trong tài liệu nộp hôm nay, các mục thuộc Phương án D phải được ghi đúng trạng thái **"Đã phê duyệt phạm vi — Đang triển khai ở giai đoạn hoàn thiện sản phẩm"**, tuyệt đối không ghi thành đã hoàn thành trên mã nguồn tại `06/12`.
+> 1. Chỉ mô tả là **"Đã triển khai / Đang vận hành"** đối với các chức năng, API và bảng dữ liệu thực sự có trên baseline `fa78101` (chi tiết tại Mục 1–5 dưới đây và trong `D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/`).
+> 2. Ngày `06/12/2026`, PO đã phê duyệt **Phương án D — Full Product Completion** (`BLOCK 01` → `BLOCK 06`, trong đó `BLOCK 01 / Spec 019` đã hợp nhất tại `fa78101`). Trong tài liệu nộp hôm nay, các mục thuộc `Spec 020–027` phải được ghi đúng trạng thái **"Đã phê duyệt phạm vi — Đang triển khai ở giai đoạn hoàn thiện sản phẩm (`06/12–15/12`)"**, tuyệt đối không ghi thành đã hoàn thành trên `develop` tại mốc chốt này, và tuyệt đối không ghi `Agent Autonomous Browser QA` thành `Human UAT`.
 
 ---
 
@@ -21,15 +22,15 @@
 - **`REVIEW_STUDY` (Tình huống phân tích mở)**: Sinh viên đọc bối cảnh và vấn đề mở, độc lập đề xuất giải pháp kèm lập luận, nhận phản hồi định tính từ giảng viên và viết phản tư.
 - **Nguyên tắc sư phạm cốt lõi**: AI chỉ đóng vai trò sinh bản nháp tình huống bám nguồn giáo trình cho giảng viên duyệt và đặt câu hỏi phản biện Socratic (tối đa 2 vòng) cho sinh viên; **AI tuyệt đối không chấm điểm, không xếp loại đúng/sai hay đạt/trượt**.
 
-| Vai trò | Mã `role` | Phạm vi quyền hạn đang hoạt động trên baseline `33d9aea` |
+| Vai trò | Mã `role` | Phạm vi quyền hạn đang hoạt động trên baseline cố định `fa78101` |
 |---|---|---|
 | **Giảng viên** | `LECTURER` | Đăng ký/đăng nhập; tạo/sửa/lưu trữ mềm khóa học mình sở hữu; tạo/bật-tắt/thu hồi mã mời lớp học; tải lên giáo trình PDF/DOCX để băm vector RAG; dùng AI Studio sinh nháp `Branching Study` từ nguồn giáo trình hoặc tạo nháp thủ công `Review Study`; chỉnh sửa cây quyết định và duyệt xuất bản 4 bước (`DRAFT → REVIEWED → APPROVED → PUBLISHED`); xem lượt làm/bài nộp của sinh viên thuộc khóa mình, gửi nhận xét định tính; xem thống kê nhánh/kết cục; chấm phiếu Rubric chất lượng Case và xuất CSV nghiên cứu. |
 | **Sinh viên** | `STUDENT` | Đăng ký/đăng nhập; tham gia lớp bằng mã mời; xem Bàn học và danh sách Khóa học của tôi; mở tình huống `PUBLISHED` (qua khóa học đã ghi danh hoặc qua đường dẫn trực tiếp do giảng viên chia sẻ); thực hiện lượt học `Branching Study` (3 pha) và làm lại nhiều lần độc lập; nộp bài phân tích `Review Study`; xem nhận xét giảng viên ở `Review Study`; tham gia phản biện với AI (tối đa 2 vòng); cập nhật hồ sơ và ngôn ngữ ưa thích (VI/EN). |
 | **Quản trị viên** | `ADMIN` | Đăng nhập cổng quản trị riêng (`/admin/login`); xem tổng quan toàn hệ thống; tra cứu và khóa/mở khóa hoặc đổi vai trò tài khoản người dùng; giám sát danh sách khóa học, danh sách Case Study, trạng thái dịch vụ AI và tiến trình index tài liệu; tra cứu nhật ký kiểm toán (`audit_events`); cấu hình cài đặt hệ thống; xem toàn bộ phiếu Rubric và xuất dữ liệu nghiên cứu ẩn danh. |
 
-### 1.2. Phân biệt Rõ: Đã Chạy tại `33d9aea` (`06/12`) vs Hoàn thiện ở Phương án D (Sau `06/12`)
+### 1.2. Phân biệt Rõ: Đã Chạy tại `fa78101` (`06/12`) vs Hoàn thiện ở Phương án D (Sau `06/12`)
 
-| Nhóm nghiệp vụ | Đã triển khai & Chạy thực tế trên `33d9aea` (`06/12/2026`) | Thuộc Phương án D — Triển khai sau mốc `06/12` (`SLICE-01..09`) |
+| Nhóm nghiệp vụ | Đã triển khai & Chạy thực tế trên `fa78101` (`06/12/2026`) | Thuộc Phương án D — Triển khai sau mốc `06/12` (`Spec 020–027`) |
 |---|---|---|
 | **Tài khoản & Xác thực** | Đăng ký (`STUDENT`/`LECTURER`), đăng nhập Email + mật khẩu (BCrypt + JWT Bearer `8h`), khóa tài khoản bị vô hiệu hóa (`is_active = false`), đổi tên hiển thị & ngôn ngữ VI/EN. | **(1)** Google Login; **(2)** Microsoft Login; **(3)** Quên & đặt lại mật khẩu qua email link có hạn (hiện mới có giao diện thông báo); **(4)** `Remember Me` theo thời hạn phiên; **(5)** Admin xác minh tài khoản `LECTURER` mới trước khi cấp quyền; **(6)** Lưu thật Mã SV & Khoa trên DB. |
 | **Khóa học & Tài liệu RAG** | CRUD khóa học, lưu trữ mềm (`archive`), mã mời ghi danh lớp, tải PDF/DOCX lên MinIO, tự động trích xuất văn bản, chia đoạn và nhúng vector `768` chiều vào `pgvector`. | **(7)** API `GET /materials/:id/chunks` và giao diện xem trực tiếp danh sách đoạn trích trên màn `02.7` (hiện màn `02.7` mới hiển thị metadata tệp); bắt buộc Mã môn học; quyền lưu trữ cho Admin & khôi phục khóa học đã lưu trữ; chuẩn hóa chunking theo token (`tiktoken`). |
@@ -56,19 +57,19 @@ flowchart LR
 
 > **Lưu ý phân biệt giao thức môi trường**: Trên Docker Compose phát triển cục bộ (`local`), trình duyệt và Gateway giao tiếp qua **HTTP thuần** (`http://localhost:5173` / `http://localhost:8080/api/v1/*`); **HTTPS / TLS 1.2+** là kiến trúc triển khai mục tiêu trên máy chủ Production (`QA-019`, đặt phía sau Reverse Proxy có chứng chỉ số).
 
-| Tầng hệ thống | Công nghệ & Phiên bản tại `33d9aea` | Trách nhiệm chính & Quy tắc cô lập |
+| Tầng hệ thống | Công nghệ & Phiên bản tại `fa78101` | Trách nhiệm chính & Quy tắc cô lập |
 |---|---|---|
-| **Frontend Web (`frontend/`)** | React 19, TypeScript, Vite 8, TailwindCSS v4, React Router, Zustand (`authStore`), Axios (`apiClient.ts`), i18next (`vi.json`/`en.json`), ReactFlow, Lucide Icons; đóng gói Docker bằng Nginx 1.27. | Hiển thị giao diện 3 vai trò theo chủ đề sáng (Light Navy `#2A4E7F` / Sky `#00A5F5`), đồ thị cây quyết định và chuyển ngữ tức thời. **Chỉ gọi duy nhất tới Backend Gateway (`/api/v1/*`)**, tuyệt đối không gọi trực tiếp AI Service. |
-| **Backend Gateway (`backend/`)** | Node.js 20 LTS, NestJS 10, TypeScript, truy vấn SQL tham số hóa trực tiếp qua `pg` Pool (không dùng ORM), `class-validator`, `passport-jwt`, `bcrypt` (`12` rounds), `minio` SDK. | Đầu mối bảo mật và nghiệp vụ duy nhất: xác thực JWT, phân quyền `@Roles()`, kiểm tra quyền sở hữu khóa học, cổng `INV-01` (`WHERE status = 'PUBLISHED'` cho sinh viên), quản lý giao dịch CSDL, thống kê, Rubric và tự động chạy migrations `V1..V8` khi khởi động (`MigrationRunner` có khóa `pg_advisory_lock`). |
-| **Internal AI Service (`ai-service/`)** | Python 3.12, FastAPI, Pydantic v2, `pypdf`, `python-docx`, `langchain-text-splitters`, `asyncpg`, `pgvector`, `google-genai` / `openai` SDK qua `providers/factory.py`. | Dịch vụ nội bộ bảo vệ bằng header `X-Internal-API-Key`: đọc tệp từ MinIO, làm sạch và chia đoạn văn bản (mặc định code `800/100` ký tự; Compose ghi đè `CHUNK_SIZE=512`, `CHUNK_OVERLAP=64` ký tự — `DEC-03`), sinh vector `768` chiều, truy xuất tương đồng cosine bọc trong thẻ `<sources>...</sources>` chống prompt injection, sinh JSON cây tình huống kèm kiểm tra đồ thị DFS 3 màu và sinh câu hỏi phản biện Socratic (thang timeout hiện tại: `FE 30s / BE 60s / AI LLM 45s` — `F-RCV01-M1`). |
+| **Frontend Web (`frontend/`)** | React 19, TypeScript, Vite 8, TailwindCSS v4, React Router, Zustand (`authStore`), Axios (`apiClient.ts`), i18next (`vi.json`/`en.json`), ReactFlow, Lucide Icons; đóng gói Docker bằng Nginx 1.27 (`client_max_body_size 52m`). | Hiển thị giao diện 3 vai trò theo chủ đề sáng (Light Navy `#2A4E7F` / Sky `#00A5F5`), đồ thị cây quyết định và chuyển ngữ tức thời. **Chỉ gọi duy nhất tới Backend Gateway (`/api/v1/*`)**, tuyệt đối không gọi trực tiếp AI Service. |
+| **Backend Gateway (`backend/`)** | Node.js 20 LTS, NestJS 10, TypeScript, truy vấn SQL tham số hóa trực tiếp qua `pg` Pool (không dùng ORM), `class-validator`, `passport-jwt`, `bcrypt` (`12` rounds), `minio` SDK. | Đầu mối bảo mật và nghiệp vụ duy nhất (`16` Controllers, **`66` REST endpoints `/api/v1/*`**): xác thực JWT (`>= 128-bit` + tái kiểm tra `users.is_active` trong DB), `TrustedProxyResolver` chống giả mạo IP, phân quyền `@Roles()`, kiểm tra chữ ký tệp `%PDF-`/`PK\x03\x04` & trần `50 MB`, cổng `INV-01` (`WHERE status = 'PUBLISHED'`), và tự động chạy migrations **`V1..V9`** khi khởi động (`MigrationRunner` có khóa `pg_advisory_lock`). |
+| **Internal AI Service (`ai-service/`)** | Python 3.12, FastAPI, Pydantic v2, `pypdf`, `python-docx`, `langchain-text-splitters`, `asyncpg`, `pgvector`, `google-genai` / `openai` SDK qua `providers/factory.py`. | Dịch vụ nội bộ cô lập mạng Docker (`expose: 8000` — `Q19-3 → A`), bảo vệ bằng `X-Internal-API-Key` (`hmac.compare_digest`, **`5` endpoints** gồm `/health` và `4` `/internal/v1/*`): đọc tệp từ MinIO, làm sạch và chia đoạn văn bản (`512/64` ký tự trong Compose tại `fa78101`; nâng cấp `600/100` tokens ở `Spec 020`), sinh vector `768` chiều, truy xuất tương đồng cosine bọc trong thẻ `<sources>...</sources>`, sinh JSON cây tình huống kèm kiểm tra đồ thị DFS 3 màu và sinh câu hỏi phản biện Socratic 2 vòng. |
 | **Dữ liệu & Lưu trữ** | **PostgreSQL 16 + `pgvector`** (dữ liệu quan hệ + chỉ mục HNSW cosine `vector(768)`, volume Docker mặc định `casetree-ai_postgres_data`), **MinIO** (lưu tệp nhị phân PDF/DOCX gốc trong bucket `edubranch-materials`), **Redis 7** (hiện kiểm tra kết nối tại `/api/v1/health`). | Hợp nhất dữ liệu nghiệp vụ ACID và vector tìm kiếm ngữ nghĩa trong cùng một hệ quản trị PostgreSQL 16. |
 | **Mô hình AI đang ghim chuẩn** | LLM: **`gemini-3.5-flash`** · Embedding: **`gemini-embedding-001` (`768` chiều)**. | Đã xác minh chạy thực tế đầu-cuối (nạp PDF/DOCX, sinh tình huống phân nhánh có nguồn và hội thoại phản biện 2 vòng). |
 
 ---
 
-## 3. Danh mục API Thực tế tại `33d9aea` (Dùng cho Đặc tả API & Sequence Diagram)
+## 3. Danh mục API Thực tế tại `fa78101` (`66` REST Gateway `/api/v1/*` + `5` Internal AI Service)
 
-> **Lưu ý tránh sai sót khi vẽ Sequence Diagram:** Mọi đường dẫn phía trình duyệt đều bắt đầu bằng tiền tố `/api/v1`. Các phản hồi thành công trả về cấu trúc `{ "status": "SUCCESS", "data": ... }`. Không sử dụng các đường dẫn cũ trong tài liệu nháp trước đây (như `DELETE /courses/:id` hay `/internal/v1/challenge-support/question`).
+> **Lưu ý số lượng chính xác từ mã nguồn `fa78101`:** Khi tách riêng từng cặp `(HTTP Method, Route)` trên `16` NestJS Controllers đang gắn trong `AppModule`, Backend Gateway có chính xác **`66` endpoints dưới `/api/v1/*`** (cộng **`5` endpoints** trên FastAPI `ai-service` gồm `/health` và `4` `/internal/v1/*`, tổng cộng **`71` endpoints** — bảng kê chi tiết từng dòng từ `#1` đến `#66` nằm tại `D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/05-API-CATALOG-FA78101.md`). Không sử dụng các đường dẫn cũ trong tài liệu nháp trước đây (như `DELETE /courses/:id` hay `/internal/v1/challenge-support/question`).
 
 ### 3.1. Public & REST APIs tại Backend Gateway (`/api/v1/*`)
 
@@ -94,9 +95,9 @@ flowchart LR
 
 ---
 
-## 4. Thiết kế Cơ sở Dữ liệu & ERD Thực tế (`backend/migrations/V1..V8`)
+## 4. Thiết kế Cơ sở Dữ liệu & ERD Thực tế (`backend/migrations/V1..V9` @ `fa78101`)
 
-Nguồn schema duy nhất đang thực thi là 8 tệp SQL trong `backend/migrations/V1__init_schema.sql` đến `V8__case_rubric_evaluations.sql` (không dùng thư mục cũ `infrastructure/postgres/migrations/`).
+Nguồn schema duy nhất đang thực thi là **9 tệp SQL tuần tự** trong `backend/migrations/V1__init_schema.sql` đến `V9__legacy_cleanup_and_constraints.sql` (thư mục trùng lặp cũ `infrastructure/postgres/migrations/` và 4 bảng khung V1 rỗng đã được gỡ bỏ hoàn toàn trong `V9` / `PR #114`).
 
 ```mermaid
 erDiagram
@@ -131,9 +132,9 @@ erDiagram
     USERS o|--o{ SYSTEM_SETTINGS : "updated_by"
 ```
 
-### Bảng Tóm tắt 17 Bảng Nghiệp vụ Đang Hoạt động (`V1`–`V8`)
+### Bảng Tóm tắt 17 Bảng Nghiệp vụ Đang Hoạt động (`V1`–`V9`)
 
-*(Trên PostgreSQL thực tế sau `V1..V8` có tổng cộng `22` bảng vật lý: **17 bảng nghiệp vụ đang hoạt động** dưới đây, `1` bảng quản trị phiên bản `schema_migrations`, và `4` bảng khung V1 rỗng không sử dụng).*
+*(Trên PostgreSQL 16 thực tế sau `V1..V9` tại `fa78101` có tổng cộng đúng **`18` bảng vật lý**: **17 bảng nghiệp vụ đang hoạt động** dưới đây + `1` bảng quản trị phiên bản `schema_migrations`, **`0` bảng di sản rỗng**).*
 
 | STT | Tên bảng | Migration | Khóa chính & Ràng buộc quan trọng | Vai trò dữ liệu |
 |---|---|---|---|---|
@@ -150,26 +151,21 @@ erDiagram
 | 11 | `review_study_submissions` | `V2` | `UNIQUE (student_id, case_id)`, `submission_status IN ('SUBMITTED','REVIEWED','REFLECTED')` | Bài phân tích, đề xuất giải pháp, lập luận và phản tư ở chế độ `Review Study`. |
 | 12 | `challenge_support_sessions` | `V2` | `CHECK (reasoning_id XOR review_submission_id)`, `CHECK (current_round BETWEEN 0 AND 2)` | Phiên hỗ trợ phản biện Socratic với AI (tối đa 2 vòng). |
 | 13 | `challenge_messages` | `V2` | `CHECK (round_number BETWEEN 1 AND 2)`, `role IN ('CHALLENGE_SUPPORT','STUDENT')` | Lịch sử tin nhắn hỏi–đáp trong phiên phản biện AI. |
-| 14 | `lecturer_feedback` | `V2` | `CHECK (branching_attempt_id XOR review_submission_id)`, `feedback_text NOT NULL` | Nhận xét chuyên môn định tính của giảng viên (không có cột điểm số). |
-| 15 | `audit_events` | `V7` | `actor_id FK NULL`, `event_type VARCHAR(64)`, `meta JSONB`, `created_at` | Nhật ký sự kiện bảo mật và vận hành phục vụ màn Admin `10.9`. |
-| 16 | `system_settings` | `V7` | `key VARCHAR(100) PK`, `value JSONB`, `updated_by FK NULL` | Lưu trữ cấu hình vận hành cấp hệ thống của cổng Admin (`10.10`). |
+| 14 | `lecturer_feedback` | `V2, V9` | `CHECK (branching_attempt_id XOR review_submission_id)`, `uq_feedback_branching_attempt`, `uq_feedback_review_submission`, `feedback_text NOT NULL` | Nhận xét chuyên môn định tính của giảng viên (không có cột điểm số). |
+| 15 | `audit_events` | `V7` | `actor_id FK NULL`, `event_type VARCHAR`, `meta JSONB`, `created_at` | Nhật ký sự kiện bảo mật và vận hành phục vụ màn Admin `10.9`. |
+| 16 | `system_settings` | `V7` | `key VARCHAR PK`, `value TEXT NOT NULL`, `updated_by FK NULL` | Lưu trữ cấu hình vận hành cấp hệ thống của cổng Admin (`10.10`). |
 | 17 | `case_rubric_evaluations` | `V8` | `UNIQUE (case_id, evaluator_id)`, điểm tiêu chí `1..5` cho đánh giá chất lượng tình huống | Phiếu chấm Rubric nghiên cứu chất lượng Case Study (`07.8`, `10.8`) và xuất CSV ẩn danh. |
-
-*(Ghi chú kỹ thuật cho ERD vật lý: Trong `V1` còn 4 bảng rỗng từ bản khung ban đầu là `simulation_sessions`, `student_arguments`, `debate_sessions`, `debate_messages` hoàn toàn không được ứng dụng sử dụng và sẽ được gỡ bỏ an toàn trong migration `V9` của `SLICE-01`).*
 
 ---
 
-## 5. Kết quả Kiểm chứng Thực tế tại `33d9aea` (Dùng cho Báo cáo Kiểm thử & Traceability)
+## 5. Kết quả Kiểm chứng Thực tế tại `fa78101` (Dùng cho Báo cáo Kiểm thử & Traceability)
 
-- **Kiểm thử chạy mới trực tiếp trên baseline tích hợp `33d9aea` (`06/12/2026`)**:
-  - **AI / Live Stack với Google Gemini thật** trên Docker stack cô lập ngày `06/12/2026`:
-    - Nạp PDF (`4,32s`) & DOCX (`1,20s`) bằng `gemini-embedding-001` → `201 Created`, ghi vector `768` chiều vào `pgvector`.
-    - Sinh tình huống phân nhánh bám nguồn bằng `gemini-3.5-flash` → `201 Created` (`12,49s`, 5 nodes, 2 nút kết thúc chuẩn `Terminal A`).
-    - Phản biện Socratic `gemini-3.5-flash` → Vòng 1 `200 OK` (`20,08s`), Vòng 2 `200 OK` (`6,15s`), chặn cứng Vòng 3 với `409 Conflict`.
-  - **Frontend & Song ngữ VI/EN**: Chạy mới Lint & Build sạch (`exit 0`); **`372/372` unit tests PASS** (`98` suites); cổng kiểm duyệt ngôn ngữ `l10n-approval-check.mjs --release` **`exit 0` (`2.116/2.116` khóa EN được duyệt trên `2.146` khóa đã đăng ký, `0` lỗi, giữ `30` cảnh báo `STALE` kế thừa)**; **chạy mới 62 phép kiểm thử trình duyệt Chrome thực tế** qua tất cả các trang chính của Admin, Giảng viên và Sinh viên ở `1440px` & `1024px` (cả tiếng Việt và tiếng Anh thật) đạt `0px` tràn ngang; cùng **16 kịch bản kiểm tra bảo mật trực tiếp** (xác nhận chặn `401`, `403` RBAC, cô lập `PUBLISHED`-only `INV-01`, cô lập khóa học & direct-link `OPD-001 → A`, chống IDOR chéo giảng viên/sinh viên, ẩn hệ quả khi đang đi cây).
-- **Bằng chứng tái sử dụng có đối chiếu SHA từ chuỗi nghiệm thu Recovery `RCV-04` (PR `#112` @ `ef5ca79`) & `RCV-05` (PR `#113` → `33d9aea`)**:
-  - **Backend Gateway (nguồn `specs/017-review-study-challenge/record.md` @ `ef5ca79`, tổ tiên trực tiếp của `33d9aea` trước hợp nhất UI PR `#113`)**: Build sạch (`exit 0`); **`42/42` suites (`485/485` unit tests) PASS**; **`17/22` suites (`427` HTTP/DB E2E tests trên PG16) PASS**, với **`5` suites (`43` tests) skip có chủ đích** cần cờ `QA_LIVE=1` (`feedback-stats.live.spec.ts`, `ingestion-pipeline-integration.spec.ts`, `material-storage-security.spec.ts`, `material-upload.spec.ts`, `reasoning-access.live.spec.ts`). Chưa chạy lại bộ unit/E2E Backend độc lập trên riêng commit `33d9aea` trước gói khắc phục `SLICE-01` (nơi ghi nhận thiếu `eslint` và lệch `dist/src/main.js` đã nêu ở mục dưới).
-  - **AI Service (nguồn `specs/017-review-study-challenge/record.md` @ `ef5ca79`)**: **`778` bài kiểm thử offline/pgvector PG16 PASS** (tách riêng 4 suite live/MinIO); giữ nguyên tham chiếu thiết kế 30 màn hình (`VISUAL-30-SCREENS.md`) và các biên bản `RCV-01`..`06` theo đúng phạm vi đã nghiệm thu.
+- **Kiểm thử chạy mới 100% trực tiếp trên baseline chính thức `origin/develop` @ `fa78101` (`PR #114`, `06/12/2026`)**:
+  - **GitHub Actions CI (`QG5` trên Ubuntu 24.04)**: **`4 / 4` workflows `SUCCESS`** (`Backend CI`, `AI Service CI`, `Frontend CI`) chạy thật với `pgvector:pg16` và `cgr.dev/chainguard/minio` fail-closed.
+  - **Backend Gateway (`QG7` @ `fa78101`)**: `lint` & `build` (`dist/main.js`) sạch (`exit 0`); **`42/42` suites (`501/501` unit tests) PASS**; **`17/22` suites (`430` HTTP/DB E2E tests trên PG16 `V1..V9`) PASS**, giữ nguyên **`5` suites (`43` tests) `QA_LIVE=1` opt-in** ở trạng thái `OPEN` cho `BLOCK 05–06`.
+  - **Internal AI Service (`QG7` @ `fa78101`)**: **`794 passed, 3 skipped`** trên `pgvector:pg16` + MinIO (`0` skip hạ tầng DB/MinIO; chỉ `3` bài `QA_LIVE` LLM opt-in giữ `OPEN`); cộng kiểm chứng trực tiếp với `gemini-3.5-flash` & `gemini-embedding-001` (`768d`).
+  - **Frontend & Song ngữ `VI/EN` (`QG7` @ `fa78101`)**: `oxlint` `0` errors; **`373/373` unit tests PASS** (`99` suites); `vite build` sạch (`exit 0`); cổng `l10n-approval-check.mjs --release` **`exit 0` (`2.116/2.116` khóa EN active `APPROVED`, `30` khóa `STALE`)**; **`Agent Autonomous Browser QA`** trên Chrome thật qua cả 3 vai trò (`390/1024/1280/1440/1920px` `VI/EN`, tải PDF+DOCX `50 MB`, Bàn học Sinh viên `Q19-1 → B` `Bài làm đang dở = 2`, Admin `10.9` tìm kiếm nhãn `VI/EN` & `10.10` `50 MB`; `0` lỗi JS, `0` lỗi `5xx` — **không ghi thành `Human UAT`**).
+  - **Live Jira `EBA` (`105` Canonical Issues tại `fa78101`)**: **`68` `Done` · `21` `review` · `15` `In Progress` · `1` `To Do`**.
 - **Các giới hạn & hạng mục chưa xác minh cần ghi trung thực trong báo cáo `06/12`**:
   1. Thử nghiệm chấp nhận người dùng thật (`UAT` — `QA-017`/`EBA-82`), kiểm toán trợ năng toàn diện WCAG 2.1 AA (`QA-018`/`EBA-83`), chiến dịch đo tải kết hợp gọi LLM thật (`QA-016`/`EBA-81`) và triển khai máy chủ Production có TLS/diễn tập khôi phục sao lưu (`QA-019`/`EBA-84`) giữ trạng thái **`NOT VERIFIED / Đang thực hiện ở chặng cuối`**.
   2. Một số lỗi giao thoa và điều kiện nghiệm thu ghi nhận tại baseline `06/12` (như lặp dòng lượt làm trên Bàn học khi lớp có nhiều sinh viên `BE-A01`, hiển thị nhận xét Branching cho sinh viên `BE-A02`, giới hạn kích thước tệp ở tầng Multer `BE-A03`, nhánh dự phòng OpenAI `AI-A01`, đồng bộ thang timeout `F-RCV01-M1`, đồng bộ KPI trang Admin Users `R16`, chuyển tiêu điểm bàn phím màn `04.2b` `R05-FA-M01`, tràn ngang trang chủ ở màn hình điện thoại `390px` `RUN-01`) đã được đưa vào **`SLICE-01`..`08`** của kế hoạch hoàn thiện Phương án D ngay sau mốc nộp tài liệu này.

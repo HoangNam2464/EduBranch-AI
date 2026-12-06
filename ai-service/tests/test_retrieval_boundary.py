@@ -142,6 +142,11 @@ async def seeded():
                VALUES ($1,$2,0,$3,$4::vector) RETURNING id""",
             mat_b, course_b, B_SECRET, _vec_literal(GOV),
         ))
+        chunk_ids["A_foreign_model"] = str(await conn.fetchval(
+            """INSERT INTO document_chunks (material_id, course_id, chunk_index, chunk_text, embedding, embedding_model)
+               VALUES ($1,$2,99,'FOREIGN_EMBEDDING_SPACE_CHUNK',$3::vector,'text-embedding-3-small') RETURNING id""",
+            mat_a, course_a, _vec_literal(GOV),
+        ))
         # L4: Ensure HNSW ef_search is set to 200 so shared DB indexing cannot drop rows
         await conn.execute("SET hnsw.ef_search = 200")
 
@@ -218,7 +223,8 @@ async def test_ac2_course_a_query_never_returns_course_b_data(seeded):
     assert all(c.course_id == seeded["course_a"] for c in res)
     assert all(c.material_id == seeded["mat_a"] for c in res)
     assert seeded["chunks"]["B_secret"] not in {c.chunk_id for c in res}
-    assert all("COURSE-B-ONLY" not in c.text for c in res)
+    assert seeded["chunks"]["A_foreign_model"] not in {c.chunk_id for c in res}
+    assert all("COURSE-B-ONLY" not in c.text and "FOREIGN_EMBEDDING_SPACE_CHUNK" not in c.text for c in res)
 
 
 @requires_db
@@ -329,14 +335,7 @@ async def test_ac3_generation_prompt_keeps_injected_text_inside_sources_only(see
     assert "COURSE-B-ONLY" not in prompt
 
 
-# Non-DB test (runs in CI without PostgreSQL) (M1, M-d)
-@pytest.mark.xfail(
-    condition=not hasattr(app.retrieval.retriever, "sanitize_sources_boundary"),
-    strict=True,
-    raises=AssertionError,
-    reason="DEFECT (QA-006): chunk text is not escaped, so a document containing '</sources>' "
-    "closes the untrusted boundary early and its following text sits outside <sources>.",
-)
+# Non-DB test (runs in CI without PostgreSQL) (Rule A2 — passes unconditionally without xfail)
 def test_ac3_document_cannot_close_the_sources_boundary():
     from app.retrieval.retriever import RetrievedChunk
     from app.retrieval.service import build_rag_context

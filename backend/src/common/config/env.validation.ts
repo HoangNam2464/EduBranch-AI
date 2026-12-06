@@ -15,6 +15,9 @@ export interface EnvironmentConfig {
   JWT_SECRET: string;
   JWT_EXPIRES_IN?: string;
   AI_SERVICE_BASE_URL?: string;
+  AI_SERVICE_TIMEOUT_MS?: number;
+  AI_CHALLENGE_TIMEOUT_MS?: number;
+  AI_INGESTION_TIMEOUT_MS?: number;
   MINIO_HOST?: string;
   MINIO_PORT?: number;
   [key: string]: any;
@@ -91,11 +94,33 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     errors.push("JWT_SECRET cannot use insecure development placeholder in production.");
   }
 
-  // 4. Server Port Validation
+  // 4. Server Port & Optional AI Timeout Ladder Validation (Spec 020 T4)
   const serverPortRaw = config.SERVER_PORT || process.env.SERVER_PORT;
   const serverPort = serverPortRaw !== undefined ? Number(serverPortRaw) : 8080;
   if (isNaN(serverPort) || serverPort < 1 || serverPort > 65535) {
     errors.push(`SERVER_PORT must be a valid port number between 1 and 65535 (received: "${serverPortRaw}").`);
+  }
+
+  const aiServiceTimeoutRaw = config.AI_SERVICE_TIMEOUT_MS ?? process.env.AI_SERVICE_TIMEOUT_MS;
+  const aiServiceTimeoutMs =
+    aiServiceTimeoutRaw !== undefined && String(aiServiceTimeoutRaw).trim() !== ""
+      ? Number(aiServiceTimeoutRaw)
+      : 65000;
+  if (!Number.isFinite(aiServiceTimeoutMs) || aiServiceTimeoutMs <= 0) {
+    errors.push(`AI_SERVICE_TIMEOUT_MS must be a positive number (received: "${aiServiceTimeoutRaw}").`);
+  }
+
+  const aiChallengeTimeoutRaw =
+    config.AI_CHALLENGE_TIMEOUT_MS ??
+    process.env.AI_CHALLENGE_TIMEOUT_MS ??
+    config.CHALLENGE_SUPPORT_TIMEOUT_MS ??
+    process.env.CHALLENGE_SUPPORT_TIMEOUT_MS;
+  const aiChallengeTimeoutMs =
+    aiChallengeTimeoutRaw !== undefined && String(aiChallengeTimeoutRaw).trim() !== ""
+      ? Number(aiChallengeTimeoutRaw)
+      : 30000;
+  if (!Number.isFinite(aiChallengeTimeoutMs) || aiChallengeTimeoutMs <= 0) {
+    errors.push(`AI_CHALLENGE_TIMEOUT_MS must be a positive number (received: "${aiChallengeTimeoutRaw}").`);
   }
 
   // 5. Production Internal Service & Storage Secret Guardrails (BE-A04)
@@ -137,5 +162,7 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     REDIS_HOST: String(redisHost),
     REDIS_PORT: redisPort,
     JWT_SECRET: String(jwtSecret),
+    AI_SERVICE_TIMEOUT_MS: aiServiceTimeoutMs,
+    AI_CHALLENGE_TIMEOUT_MS: aiChallengeTimeoutMs,
   };
 }

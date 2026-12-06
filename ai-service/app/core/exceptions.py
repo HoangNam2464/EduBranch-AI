@@ -19,6 +19,10 @@ class RetrievalException(Exception):
     """Raised when vector retrieval fails."""
 
 
+class EmbeddingModelMismatchError(RetrievalException):
+    """Raised when course/material chunks exist only under a different embedding_model (Spec 020 T3)."""
+
+
 class DatabaseException(Exception):
     """Raised when a database query or persistence operation fails."""
 
@@ -55,13 +59,5 @@ class NonRetryableProviderError(CaseGenerationException):
     """Raised when a non-recoverable 4xx or fatal provider error occurs (AC-7)."""
 
 
-class IdempotencyConflictError(CaseGenerationException):
-    """Raised when duplicate request has conflicting parameters (AC-9)."""
-
-
 class ChallengeSupportException(Exception):
     """Raised when AI Reasoning/Challenge Support fails to generate a counter-question."""
-
-
-# Backward compatibility alias
-DebateAssistantException = ChallengeSupportException

@@ -1,14 +1,31 @@
-import { ArrayMinSize, IsArray, IsInt, IsOptional, IsString, IsUUID, Max, Min } from "class-validator";
+import {
+  ArrayMinSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from "class-validator";
+
+export type CaseGenerationLearningMode = "BRANCHING_STUDY" | "REVIEW_STUDY";
 
 /**
- * Body of POST /cases/generate (BE-015, DEC-01 -> A). Mirrors the AI service contract
- * (ai-service/app/generation/schemas/requests.py CaseGenerationRequest): course_id UUID, material_ids a
- * non-empty list of UUIDs, num_nodes 2-10, optional topic hint and idempotency key. Invalid input is
- * rejected here with 400 instead of reaching SQL (500) or the AI service (502).
+ * Body of POST /cases/generate (BE-015, DEC-01 -> A, Spec 020 C7 / T1).
+ * Supports both BRANCHING_STUDY (default) and REVIEW_STUDY grounded in >= 1 COMPLETED
+ * course material, plus persistent PostgreSQL idempotencyKey (8..128 chars).
  */
 export class GenerateCaseDto {
   @IsUUID()
   courseId!: string;
+
+  @IsOptional()
+  @IsIn(["BRANCHING_STUDY", "REVIEW_STUDY"])
+  learningMode?: CaseGenerationLearningMode;
 
   @IsArray()
   @ArrayMinSize(1)
@@ -17,6 +34,7 @@ export class GenerateCaseDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   topicHint?: string;
 
   @IsOptional()
@@ -27,5 +45,7 @@ export class GenerateCaseDto {
 
   @IsOptional()
   @IsString()
+  @MinLength(8)
+  @MaxLength(128)
   idempotencyKey?: string;
 }

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { toMaterial, type MaterialRow } from "./material";
+import { toMaterial, toMaterialChunksSummary, type MaterialRow } from "./material";
 
 const row: MaterialRow = {
   id: "m1",
@@ -39,5 +39,64 @@ describe("toMaterial (backend snake_case row → TeachingMaterial)", () => {
     assert.equal(material.chunkCount, undefined);
     assert.equal(material.processingError, "AI ingestion failed");
     assert.equal(material.sizeBytes, 1024);
+  });
+
+  it("maps GET /materials/:id/chunks response DTO to MaterialChunksSummary for PDF and DOCX", () => {
+    const pdfSummary = toMaterialChunksSummary({
+      materialId: "m-pdf",
+      courseId: "c1",
+      processingStatus: "COMPLETED",
+      chunkCount: 2,
+      pageCount: 5,
+      totalTokens: 1120,
+      embeddingModel: "gemini-embedding-001",
+      chunks: [
+        {
+          id: "ck-0",
+          chunkIndex: 0,
+          pageNumber: 1,
+          tokenCount: 580,
+          embeddingModel: "gemini-embedding-001",
+          chunkText: "Excerpt 1",
+          createdAt: "2026-12-06T01:00:00.000Z",
+        },
+        {
+          id: "ck-1",
+          chunkIndex: 1,
+          pageNumber: 5,
+          tokenCount: 540,
+          embeddingModel: "gemini-embedding-001",
+          chunkText: "Excerpt 2",
+          createdAt: "2026-12-06T01:00:01.000Z",
+        },
+      ],
+    });
+    assert.equal(pdfSummary.pageCount, 5);
+    assert.equal(pdfSummary.totalTokens, 1120);
+    assert.equal(pdfSummary.chunks[1].pageNumber, 5);
+
+    const docxSummary = toMaterialChunksSummary({
+      materialId: "m-docx",
+      courseId: "c1",
+      processingStatus: "COMPLETED",
+      chunkCount: 1,
+      pageCount: null,
+      totalTokens: 430,
+      embeddingModel: "text-embedding-3-small",
+      chunks: [
+        {
+          id: "ck-docx-0",
+          chunkIndex: 0,
+          pageNumber: null,
+          tokenCount: 430,
+          embeddingModel: "text-embedding-3-small",
+          chunkText: "DOCX excerpt",
+          createdAt: "2026-12-06T02:00:00.000Z",
+        },
+      ],
+    });
+    assert.equal(docxSummary.pageCount, null);
+    assert.equal(docxSummary.chunks[0].pageNumber, null);
+    assert.equal(docxSummary.embeddingModel, "text-embedding-3-small");
   });
 });

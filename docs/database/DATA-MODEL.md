@@ -2,7 +2,7 @@
 
 > **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
 
-> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V9` active, executed by Backend Gateway `MigrationRunner`)
+> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V10` active: `18` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
 
 ---
 
@@ -16,6 +16,9 @@ erDiagram
     COURSES ||--o{ TEACHING_MATERIALS : "course_id"
     TEACHING_MATERIALS ||--o{ DOCUMENT_CHUNKS : "material_id (V4 vector 768)"
     COURSES ||--o{ CASES : "course_id"
+    USERS ||--o{ CASE_GENERATION_REQUESTS : "lecturer_id (V10)"
+    COURSES ||--o{ CASE_GENERATION_REQUESTS : "course_id (V10)"
+    CASES |o--o{ CASE_GENERATION_REQUESTS : "case_id (V10)"
     CASES ||--o{ CASE_NODES : "case_id (Branching)"
     CASE_NODES ||--o{ CASE_OPTIONS : "node_id / next_node_id"
     CASES ||--o{ BRANCHING_ATTEMPTS : "case_id"
@@ -39,6 +42,7 @@ erDiagram
 | `course_enrollments` | Student class enrollments (`course_id`, `student_id`, `UNIQUE(course_id, student_id)`) — V5 | Shared |
 | `teaching_materials` | Uploaded PDF/DOCX materials stored in MinIO, metadata in PostgreSQL | Shared |
 | `cases` | Case studies supporting both `BRANCHING_STUDY` and `REVIEW_STUDY` | Shared |
+| `case_generation_requests` | Persistent idempotency & deduplication ledger for AI case generation (`UNIQUE(lecturer_id, idempotency_key)`, `IN_PROGRESS`/`COMPLETED`/`FAILED`) — V10 | Both |
 | `case_nodes` | Situation nodes in a decision tree | Branching Study |
 | `case_options` | Decision options with consequences connecting nodes in a decision tree | Branching Study |
 | `branching_attempts` | Student attempts on Branching Study cases, tracking current node, outcome, and reflection | Branching Study |
@@ -54,7 +58,7 @@ erDiagram
 
 | Table | Description |
 |---|---|
-| `document_chunks` | Parsed text chunks with pgvector embeddings (`vector(768)` per V4 `gemini-embedding-001`), linked to `material_id` and `course_id` |
+| `document_chunks` | Parsed text chunks with pgvector embeddings (`vector(768)` per V4), `token_count` (`INTEGER >= 0`), and `embedding_model` (`VARCHAR(100) NOT NULL DEFAULT 'gemini-embedding-001'` per V10, indexed by `(course_id, embedding_model)`), linked to `material_id` and `course_id` |
 
 ### `teaching_materials.chunk_count` Definition (PO Option 1, 2026-11-28)
 - `teaching_materials.chunk_count` stores the **current number of chunk rows existing in `document_chunks`** for that material (not a historical peak).
@@ -121,6 +125,21 @@ erDiagram
   - `uq_feedback_branching_attempt UNIQUE (branching_attempt_id) WHERE branching_attempt_id IS NOT NULL` (V9)
   - `uq_feedback_review_submission UNIQUE (review_submission_id) WHERE review_submission_id IS NOT NULL` (V9)
 
+### 3.8 `case_generation_requests` (V10)
+- `lecturer_id`: UUID NOT NULL FK → `users(id)` ON DELETE CASCADE
+- `course_id`: UUID NOT NULL FK → `courses(id)` ON DELETE CASCADE
+- `idempotency_key`: VARCHAR(128) NOT NULL
+- `learning_mode`: VARCHAR(50) NOT NULL CHECK (`learning_mode IN ('BRANCHING_STUDY', 'REVIEW_STUDY')`)
+- `request_fingerprint`: VARCHAR(64) NOT NULL (SHA-256 of normalized request parameters)
+- `status`: VARCHAR(30) NOT NULL CHECK (`status IN ('IN_PROGRESS', 'COMPLETED', 'FAILED')`)
+- `case_id`: UUID FK → `cases(id)` ON DELETE SET NULL (nullable)
+- `error_code`: VARCHAR(64) (nullable)
+- `expires_at`: TIMESTAMPTZ NOT NULL DEFAULT (`NOW() + INTERVAL '24 hours'`)
+- **Constraints & Indexes**:
+  - `uq_case_gen_req_lecturer_key UNIQUE (lecturer_id, idempotency_key)`
+  - `idx_case_gen_req_expires_at ON case_generation_requests (expires_at)`
+  - `idx_case_gen_req_case_id ON case_generation_requests (case_id) WHERE case_id IS NOT NULL`
+
 ---
 
 ## 4. Migrations
@@ -134,6 +153,7 @@ Migrations are maintained in SQL files executed against PostgreSQL:
 - **V5__course_enrollments.sql**: `courses.invite_code` (unique) and `invite_code_active`; `course_enrollments(course_id, student_id)` with `UNIQUE(course_id, student_id)` (BE-029, OPD-001 → A)
 - **V6–V8**: See Section 6 below (`preferred_language`, `audit_events`, `system_settings`, `case_rubric_evaluations`).
 - **V9__legacy_cleanup_and_constraints.sql**: Fail-closed empty-table verification and removal of the 4 retired V1 skeleton tables (`debate_messages`, `debate_sessions`, `student_arguments`, `simulation_sessions`), plus upgrade of `lecturer_feedback` partial indexes to physical `UNIQUE` partial indexes (`uq_feedback_branching_attempt`, `uq_feedback_review_submission`) (Spec 019 / `OPT-D T6`).
+- **V10__generation_idempotency_and_chunk_meta.sql**: Creates `case_generation_requests` (`UNIQUE(lecturer_id, idempotency_key)`) for persistent AI case generation deduplication across restarts (`OPT-D T1`), adds `token_count` and `embedding_model DEFAULT 'gemini-embedding-001'` (with `(course_id, embedding_model)` index and safe legacy `token_count` backfill) to `document_chunks` (`OPT-D T2, T3` / Spec 020), bringing active schema to `18` business tables + `schema_migrations` (`19` physical tables, `0` legacy V1 tables).
 
 ---
 

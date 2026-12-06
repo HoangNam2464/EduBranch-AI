@@ -1,17 +1,20 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import apiClient from "./apiClient";
-import { challengeSupportService } from "./challengeSupportService";
+import { CHALLENGE_SUPPORT_TIMEOUT_MS, challengeSupportService } from "./challengeSupportService";
 import i18n from "../lib/i18n";
 
 describe("challengeSupportService", () => {
-  it("uses the active VI/EN switch at the time of each generation request", async () => {
+  it("uses the active VI/EN switch and 40_000ms timeout on each generation request", async () => {
+    assert.equal(CHALLENGE_SUPPORT_TIMEOUT_MS, 40_000);
     const originalPost = apiClient.post;
     const originalLocale = i18n.resolvedLanguage ?? i18n.language ?? "vi";
     const requests: unknown[] = [];
+    const timeouts: unknown[] = [];
     try {
       apiClient.post = (async (_url, _body, config) => {
         requests.push(config?.headers?.["X-Challenge-Locale"]);
+        timeouts.push(config?.timeout);
         return { data: { status: "SUCCESS", data: { id: "s1", messages: [] } } };
       }) as typeof apiClient.post;
       await i18n.changeLanguage("vi");
@@ -19,6 +22,7 @@ describe("challengeSupportService", () => {
       await i18n.changeLanguage("en");
       await challengeSupportService.sendReply("s1", "42");
       assert.deepEqual(requests, ["vi", "en"]);
+      assert.deepEqual(timeouts, [40_000, 40_000]);
     } finally {
       apiClient.post = originalPost;
       await i18n.changeLanguage(originalLocale);

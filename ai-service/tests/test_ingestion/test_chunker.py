@@ -96,8 +96,8 @@ class TestDocumentChunker:
         p3 = "Paragraph 3: Retrospective Journey Review allows learners to examine alternative branching paths."
         full_text = f"{p1}\n\n{p2}\n\n{p3}"
 
-        # Size tuned to split by paragraph rather than slicing sentences mid-word
-        chunker = DocumentChunker(chunk_size=120, chunk_overlap=20)
+        # Size tuned to split by paragraph rather than slicing sentences mid-word (legacy char-length test)
+        chunker = DocumentChunker(chunk_size=120, chunk_overlap=20, use_tokens=False)
         chunks = chunker.chunk(text=full_text, document_id="doc-boundaries")
 
         assert len(chunks) >= 2

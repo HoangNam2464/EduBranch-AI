@@ -9,16 +9,16 @@
 
 | # | Tên Chức năng | Quyết định Liên quan | Block / Spec Sở hữu | Trạng thái Hiện tại (`06/12/2026`) |
 |---:|---|---|---|---|
-| **1** | **AI tự động sinh `Review Study` bám nguồn tài liệu** (song song giữ tạo thủ công) | `OPT-D C7`, `T5`, `DEC-01 → A` | `BLOCK 02` · `Spec 020` | `G0–G6 ANALYZE PASS` *(Chờ PO cấp `G7` để triển khai code)* |
-| **2** | **API `GET /materials/:id/chunks` & giao diện đọc đoạn trích RAG (`02.7`)** | `OPT-D B4` (`BE-PROP-1`) | `BLOCK 02` · `Spec 020` | `G0–G6 ANALYZE PASS` *(Chờ PO cấp `G7` để triển khai code)* |
-| **3** | **Biểu đồ hoạt động Admin `7 ngày` và `30 ngày` bằng dữ liệu thật (`10.2`)** | `OPT-D E3` (`DEC-06B`) | `BLOCK 04` · `Spec 025` | `NOT VERIFIED` *(Chờ `Spec 025`)* |
-| **4** | **Đăng nhập / Đăng ký bằng Google OAuth 2.0** | `OPT-D A2, A3, A4` (`PSD-09`) | `BLOCK 03` · `Spec 021` | `NOT VERIFIED` *(0% Backend trên `33d9aea`)* |
-| **5** | **Đăng nhập / Đăng ký bằng Microsoft Entra OIDC** | `OPT-D A2, A3, A4` (`PSD-09`) | `BLOCK 03` · `Spec 021` | `NOT VERIFIED` *(0% Backend trên `33d9aea`)* |
-| **6** | **Quên và đặt lại mật khẩu qua liên kết email có thời hạn (`08`)** | `OPT-D A6` | `BLOCK 03` · `Spec 021` | `NOT VERIFIED` *(UI-only trên `33d9aea`)* |
-| **7** | **`Remember Me` theo thời hạn phiên đăng nhập người dùng chọn** | `OPT-D A7` | `BLOCK 03` · `Spec 021` | `NOT VERIFIED` *(Chờ `Spec 021`)* |
-| **8** | **AI gợi ý nháp nhận xét định tính cho Giảng viên** (`Zero AI Grading`, GV sửa & xác nhận) | `OPT-D C8` (`OPD-010`) | `BLOCK 04` · `Spec 024` | `NOT VERIFIED` *(Chờ `Spec 024`)* |
-| **9** | **Thiết lập hạn nộp, chính sách nộp muộn & Thông báo nhắc hạn (In-App + Email)** | `OPT-D E4, E5, E6` (`PSD-03`) | `BLOCK 04` · `Spec 025` | `NOT VERIFIED` *(Chờ `Spec 025`)* |
-| **10** | **`Case Versioning` toàn trình (`v1, v2...`) bảo toàn lịch sử bài làm & nhận xét** | `OPT-D D1–D4`, `C6` | `BLOCK 04` · `Spec 023` | `NOT VERIFIED` *(Chờ `Spec 023`)* |
+| **1** | **AI tự động sinh `Review Study` bám nguồn tài liệu** (song song giữ tạo thủ công) | `OPT-D C7`, `T5`, `DEC-01 → A` | `BLOCK 02` · `Spec 020` | **`QG1-R2 + QG2-R2 (24/24) + BROWSER LIVE PASS`** *(Chờ PO duyệt 33 khóa EN `PROPOSED` + `QG4/Merge`)* |
+| **2** | **API `GET /materials/:id/chunks` & giao diện đọc đoạn trích RAG (`02.7`)** | `OPT-D B4` (`BE-PROP-1`) | `BLOCK 02` · `Spec 020` | **`QG1-R2 + QG2-R2 (24/24) + BROWSER LIVE PASS`** *(Chờ PO duyệt 33 khóa EN `PROPOSED` + `QG4/Merge`)* |
+| **3** | **Biểu đồ hoạt động Admin `7 ngày` và `30 ngày` bằng dữ liệu thật (`10.2`)** | `OPT-D E3` (`DEC-06B`) | `BLOCK 04` · `Spec 025` | `G0–G6 ANALYZE PASS` *(Chờ PO cấp `G7` `Spec 025`)* |
+| **4** | **Đăng nhập / Đăng ký bằng Google OAuth 2.0** | `OPT-D A2, A3, A4` (`PSD-09`) | `BLOCK 03` · `Spec 021` | `G0–G6 ANALYZE PASS` *(Chờ PO cấp `G7` `Spec 021` + OAuth Credentials)* |
+| **5** | **Đăng nhập / Đăng ký bằng Microsoft Entra OIDC** | `OPT-D A2, A3, A4` (`PSD-09`) | `BLOCK 03` · `Spec 021` | `G0–G6 ANALYZE PASS` *(Chờ PO cấp `G7` `Spec 021` + OAuth Credentials)* |
+| **6** | **Quên và đặt lại mật khẩu qua liên kết email có thời hạn (`08`)** | `OPT-D A6` | `BLOCK 03` · `Spec 021` | `G0–G6 ANALYZE PASS` *(Chờ PO cấp `G7` `Spec 021`)* |
+| **7** | **`Remember Me` theo thời hạn phiên đăng nhập người dùng chọn** | `OPT-D A7` | `BLOCK 03` · `Spec 021` | `G0–G6 ANALYZE PASS` *(Chờ PO cấp `G7` `Spec 021`)* |
+| **8** | **AI gợi ý nháp nhận xét định tính cho Giảng viên** (`Zero AI Grading`, GV sửa & xác nhận) | `OPT-D C8` (`OPD-010`) | `BLOCK 04` · `Spec 024` | `G0–G6 ANALYZE PASS` *(Chờ PO cấp `G7` `Spec 024`)* |
+| **9** | **Thiết lập hạn nộp, chính sách nộp muộn & Thông báo nhắc hạn (In-App + Email)** | `OPT-D E4, E5, E6` (`PSD-03`) | `BLOCK 04` · `Spec 025` | `G0–G6 ANALYZE PASS` *(Chờ PO cấp `G7` `Spec 025`)* |
+| **10** | **`Case Versioning` toàn trình (`v1, v2...`) bảo toàn lịch sử bài làm & nhận xét** | `OPT-D D1–D4`, `C6` | `BLOCK 04` · `Spec 023` | `G0–G6 ANALYZE PASS` *(Chờ PO cấp `G7` `Spec 023`)* |
 
 ---
 
@@ -32,21 +32,21 @@
 | **Học tập & AI Assist** | `C1` (chọn rồi xác nhận phương án), `C2` (2 cột desktop / 1 cột nhỏ), `C3` (lập luận bắt buộc tại điểm then chốt), `C4` (GV cấu hình trần Retry), `C5` (SV đọc nhận xét Branching ở Review/History/Reflect), `C6` (1 bài Review Study/SV/Case gốc), `C7` (AI sinh + tạo tay Review Study), `C8` (AI gợi ý nhận xét, GV xác nhận) | `C7` → `Spec 020`<br>`C6` → `Spec 023`<br>`C1..C5, C8` → `Spec 024` | **`C6`**: **1 bài nộp `Review Study` / SV / tình huống gốc (`case_group_id`)**, xuất bản version mới không tự mở thêm lượt nộp.<br>**`C3`**: Khác rỗng sau `trim()` (`D6`, không đặt ngưỡng ký tự tùy ý).<br>**`C4`**: Giảm `max_attempts` chỉ chặn tạo lượt mới, bảo toàn toàn bộ lịch sử đã làm. | `C7: G6 PASS (Spec 020)` · `C1..6,8: CLARIFIED` |
 | **Phiên bản hóa Case** | `D1` (sửa Case đã có SV học bắt buộc tạo version mới), `D2` (SV đang học đi tiếp version cũ), `D3` (version mới qua đủ 4 bước duyệt), `D4` (lưu & xem lại lịch sử version + dữ liệu gắn từng version) | `Spec 023` (`BLOCK 04`) | **`D1–D4`**: Khi `v2` xuất bản, SV đã tham gia `v1` tiếp tục/xem lại trên `v1`, SV mới vào `v2`; **bảo toàn tuyệt đối quy trình 4 trạng thái (`DRAFT → REVIEWED → APPROVED → PUBLISHED`)**, không sinh thêm trạng thái thứ 5. | `CLARIFIED — READY FOR SPEC 023` |
 | **Điều hướng, Admin & Nhắc hạn** | `E1` (`ROLE_HOME.LECTURER = '/lecturer/dashboard'`), `E2` (mở nhận xét từ cả tổng hợp & từng Case), `E3` (biểu đồ Admin `7d/30d` thật), `E4` (hạn nộp theo Case), `E5` (nhắc hạn In-App + Email), `E6` (chính sách nộp muộn) | `E1` → `Spec 021`<br>`E2` → `Spec 024`<br>`E3..E6` → `Spec 025` | **`E5`**: Nhắc hạn trước `due_at` ở mốc **`24 giờ`** và **`2 giờ`**, có chống gửi trùng ở scheduler.<br>**`E6`**: GV chọn 1 trong 2 chính sách: `ALLOW_LATE_WITH_TAG` (*Cho phép nộp muộn có nhãn Trễ hạn*) hoặc `CLOSE_AFTER_DEADLINE` (*Đóng cổng khi quá hạn*). | `CLARIFIED — READY FOR SPEC 021/024/025` |
-| **Clarify `Spec 019`** | `Q19-1 → B` (Bàn học hiện mọi lượt dở của chính SV gồm direct-link `PUBLISHED`, không tự ghi danh), `Q19-2 → A` (`50 MB` + magic bytes ở Gateway, giữ kiểm tra nội dung ở parser), `Q19-3 → A` (`ai-service` nội mạng Docker mặc định + `docker-compose.dev.yml`) | `Spec 019` (`BLOCK 01`) | `0` câu hỏi mở | **`BROWSER LIVE PASS` & `QG2 PASS`** *(Chờ PO chốt `QG4` & Merge)* |
+| **Clarify `Spec 019`** | `Q19-1 → B` (Bàn học hiện mọi lượt dở của chính SV gồm direct-link `PUBLISHED`, không tự ghi danh), `Q19-2 → A` (`50 MB` + magic bytes ở Gateway, giữ kiểm tra nội dung ở parser), `Q19-3 → A` (`ai-service` nội mạng Docker mặc định + `docker-compose.dev.yml`) | `Spec 019` (`BLOCK 01`) | `0` câu hỏi mở | **`MERGED ON DEVELOP` (`PR #114` -> `fa78101`, `QG5/QG6/QG7 PASS` + Jira `EBA-85`, `EBA-97` `Done`)** |
 
 ### B.2. 10 Định hướng Kỹ thuật (`T1–T10`) & 9 Hạng mục Quản trị (`Q1–Q9`)
 | Mã | Nội dung | Gói Triển khai | Trạng thái Hiện tại |
 |---|---|---|---|
-| `T1` | Idempotency sinh Case bền vững trong PostgreSQL (`DEC-02`) | `Spec 020` (`V10`) | `ADR-003 §2.1 APPROVED` · `Spec 020 G6 PASS` *(Chờ `G7`)* |
-| `T2` | Chunking `600/100` tokens với bộ đếm token phù hợp model (`DEC-03`, `tiktoken`) | `Spec 020` (`V10`) | `ADR-003 §2.2 APPROVED` · `Spec 020 G6 PASS` *(Chờ `G7`)* |
-| `T3` | Gemini chính, OpenAI dự phòng `768d` + cô lập `embedding_model` cấm trộn không gian vector | `Spec 020` (`V10`) | `ADR-003 §2.2 APPROVED` · `Spec 020 G6 PASS` *(Chờ `G7`)* |
-| `T4` | Đồng bộ bậc thang timeout `FE > BE > AI` theo từng nghiệp vụ | `Spec 019` (Upload `75s>60s`) + `Spec 020` (Case Gen mục tiêu `90s>65s>45s`) | Upload: **`QG2/QG3 PASS` (`Spec 019`)** · Case Gen/Challenge: `Spec 020 G6 PASS` *(Chờ `G7`)* |
-| `T5` | AI sinh Case (Branching & Review Study) bắt buộc bám nguồn tài liệu hợp lệ | `RCV-01` (Branching) + `Spec 020` (Review Study) | Branching: `MERGED` (`33d9aea`) · Review Study: `ADR-003 §2.3 APPROVED` · `Spec 020 G6 PASS` |
-| `T6` | Dọn 4 bảng V1 legacy rỗng & thêm `UNIQUE` index `lecturer_feedback` an toàn | `Spec 019` (`V9`) | **`QG2 PASS` (`Spec 019`)** — Chờ `QG4` & Merge |
+| `T1` | Idempotency sinh Case bền vững trong PostgreSQL (`DEC-02`) | `Spec 020` (`V10`) | **`QG2-R2 + BROWSER LIVE + POST-RESTART REPLAY PASS` (`Spec 020`, chờ `QG4/Merge`)** |
+| `T2` | Chunking `600/100` tokens với bộ đếm token phù hợp model (`DEC-03`, `tiktoken`) | `Spec 020` (`V10`) | **`QG2-R2 + BROWSER LIVE PASS` (`Spec 020`: PDF `20` chunks max `596` tokens, DOCX `16` chunks)** |
+| `T3` | Gemini chính, OpenAI dự phòng `768d` + cô lập `embedding_model` cấm trộn không gian vector | `Spec 020` (`V10`) | **Gemini Live + Vector Isolation + OpenAI HTTP Wire Contract `PASS`** *(Cloud OpenAI `BLOCKED-ON-OPENAI-API-KEY`)* |
+| `T4` | Đồng bộ bậc thang timeout `FE > BE > AI` theo từng nghiệp vụ | `Spec 019` (Upload `75s>60s`) + `Spec 020` (Case Gen `90s>65s>45s` [attempt `38s`], Challenge `40s>30s>22s`) | Upload: **`MERGED` (`fa78101`)** · Case Gen/Challenge: **`QG2-R2 + BROWSER LIVE PASS` (`Spec 020`)** |
+| `T5` | AI sinh Case (Branching & Review Study) bắt buộc bám nguồn tài liệu hợp lệ | `RCV-01` (Branching) + `Spec 020` (Review Study) | Branching: `MERGED` · Review Study: **`QG2-R2 + BROWSER LIVE PASS` (`Spec 020`, chờ `QG4/Merge`)** |
+| `T6` | Dọn 4 bảng V1 legacy rỗng & thêm `UNIQUE` index `lecturer_feedback` an toàn | `Spec 019` (`V9`) | **`MERGED ON DEVELOP` (`PR #114` -> `fa78101`, `QG7 PASS`)** |
 | `T7` | Chuẩn hóa font `Plus Jakarta Sans` + `Inter` xuyên suốt Web & Figma (`FIG-01`) | `Spec 026` (`BLOCK 05`) | `PENDING SPEC 026` |
 | `T8` | Giữ Light Theme Navy `#2A4E7F` / Sky `#00A5F5`, gỡ icon Dark Mode còn sót | Toàn dự án + `Spec 026` | Đang thực thi nghiêm ngặt |
-| `T9` | Chuẩn hóa CI checks fail-closed (`PG16 + MinIO + L10N --release`) & bật Required Checks | Workflows: `Spec 019` · Ruleset `25134486`: `Spec 027` cùng PO | Workflows: **`QG2 PASS` (`Spec 019`)** · Ruleset: `PENDING PO ACTION` sau merge |
-| `T10` | Chọn model AI theo nghiệp vụ & tách `retrieval_document` / `retrieval_query` | `Spec 020` (`BLOCK 02`) | `ADR-003 §2.2 APPROVED` · `Spec 020 G6 PASS` *(Chờ `G7`)* |
+| `T9` | Chuẩn hóa CI checks fail-closed (`PG16 + MinIO + L10N --release`) & bật Required Checks | Workflows: `Spec 019` · Ruleset `25134486`: `Spec 027` cùng PO | Workflows: **`MERGED & 4/4 GREEN ON GITHUB ACTIONS` (`PR #114` -> `fa78101`)** · Ruleset: `PENDING PO ACTION` |
+| `T10` | Chọn model AI theo nghiệp vụ & tách `retrieval_document` / `retrieval_query` | `Spec 020` (`BLOCK 02`) | **`QG2-R2 + BROWSER LIVE PASS` (`Spec 020`, chờ `QG4/Merge`)** |
 | `Q1, Q2` | Rà soát toàn bộ 105 Jira issues, `JR-01` 11 tasks & chuẩn hóa `statusCategory` của `review` | Cuốn chiếu từng Block → chốt ở `Spec 027` | Đã lập bảng đối chiếu đủ 105 issues; cập nhật cuốn chiếu sau mỗi `QG7` |
 | `Q3` | Xử lý đóng/lưu trữ an toàn `PR #102, #103, #111` và nhánh thành viên (sau khi bundle) | `Spec 019` (port xong `#103`) → `Spec 027` (đóng & lưu trữ) | Bundle đã tạo ở `SLICE-00`; port `#103` đạt `QG2/QG3 PASS` ở `Spec 019` |
 | `Q4` | Hợp nhất về duy nhất 1 repo làm việc `D:/CAPSTONE_2026/EduBranch-AI` trên ổ `D:` | `SLICE-00` (gỡ 11 worktrees sạch) → `BLOCK 05 / Spec 027` (gỡ nốt sau tích hợp) | Giai đoạn 1 xong (`SLICE-00`); giữ nguyên 2 workspace đang dùng cho tới `BLOCK 05` |
@@ -62,27 +62,27 @@
 
 > **Lưu ý kiểm chứng số lượng ID thực tế**: Báo cáo Kiểm toán `06/12/2026` gom một số cặp mã cùng dòng bảng nhưng tổng cộng gồm các mã định danh cụ thể sau đây (đã tách từng mã riêng để không sót bất kỳ chi tiết nào):
 
-### C.1. Nhóm Đã Sửa & Đạt `QG2 + QG3 PASS` trong `BLOCK 01 (Spec 019)` *(Chờ PO chốt `QG4` & Merge `develop`)*
-1. **`BE-A01` (`High`)**: SQL Cartesian fan-out trên Bàn học Sinh viên `07.2` (`course.service.ts:348`, `Q19-1 → B`) — **`QG2 PASS` + `BROWSER LIVE PASS`**.
-2. **`BE-A03` (`High`)**: `FileInterceptor` `limits.fileSize` (`50 MB` biên chính xác `F-01`), chữ ký `%PDF-`/`PK\x03\x04` (`Q19-2 → A`), `ParseUUIDPipe` 5 routes, timeout `60s` + chống ghi đè `StaleIngestionError` (`F-07`) — **`QG2 PASS` + `BROWSER LIVE PASS`**.
-3. **`BE-A04` (`High`)**: Cô lập `ai-service` nội mạng Docker mặc định + `docker-compose.dev.yml` (`Q19-3 → A`), tham số hóa network/volume bảo toàn `casetree-ai_postgres_data` (`F-06`), chặn secret `changeme*` ở `production` (`F-03`), `hmac.compare_digest` — **`QG2 PASS`**.
-4. **`BE-A05` (`High`)**: Fail-closed PostgreSQL check trên cả `9/9` tệp `*.integration.e2e-spec.ts` (`require-postgres.ts`) — **`QG2 PASS`**.
-5. **`BE-A06` (`Medium`)**: Chống giả mạo `X-Forwarded-For` bằng `TrustedProxyResolver` hop-0 + khóa `email` (`F-02`) — **`QG2 PASS`**.
-6. **`BE-A08` (`Medium`)**: Migration giao dịch an toàn `V9` gỡ 4 bảng V1 legacy rỗng + 2 `UNIQUE` partial indexes trên `lecturer_feedback` + xóa bản sao `infrastructure/postgres/migrations/` — **`QG2 PASS`**.
-7. **`BE-A09` *(phần build/lint/deps)***: Khôi phục `npm run lint` (`eslint`), `dist/main.js` (`Rule B1`), gỡ `@nestjs/swagger` & `@nestjs/throttler` — **`QG2 PASS`** *(phần khóa `PUT /reasoning/:id` sau `reflection` nằm ở `Spec 024`)*.
-8. **`GH-02` (`High`)**: Port chọn lọc sạch `EBA-114` (tìm kiếm nhãn `VI/EN` trên Admin Logs `10.9`) & `EBA-115` (`MigrationRunner` `PoolClient` error listener) từ PR `#103`, không chạm `Terminal A` — **`QG2 PASS` + `BROWSER LIVE PASS`**.
-9. **`GH-06` (`Medium`)**: Cập nhật cả 4 tệp `.github/workflows/*.yml` (`pgvector:pg16`, `ci-minio`, skip-ban fail-closed `F-04`, `l10n-approval-check --release`) — **`QG2 PASS`** *(chờ `QG5` chạy thật trên GitHub PR)*.
-10. **`AI-A04` (`Medium`)**: Sửa `test_live_flow2.py` & `test_live_flow1.py` (`F-04`) đọc host/port động, chạy thật PG16+MinIO không skip và tách `QA_LIVE=1` cho LLM thật — **`QG2 PASS`**.
-11. **`DOC-02`, `DOC-07`, `GH-05`, `GH-08`**: Hoàn thành trong `SLICE-00` (`DOCUMENTATION-HANDOFF.md` đính chính sạch `F-05`, chốt Proposal `a85279c6...`, sao lưu `git bundle` + zip worktrees trên ổ `D:`, giữ `THT154 = UNKNOWN`) — **`QG2 PASS`**.
+### C.1. Nhóm Đã Hợp nhất Trên `develop` (`fa78101`, `PR #114`, `Spec 019` `QG7 PASS`)
+1. **`BE-A01` (`High`)**: SQL Cartesian fan-out trên Bàn học Sinh viên `07.2` (`course.service.ts:348`, `Q19-1 → B`) — **`MERGED ON DEVELOP` (`fa78101`) + `QG7 BROWSER PASS`**.
+2. **`BE-A03` (`High`)**: `FileInterceptor` `limits.fileSize` (`50 MB` biên chính xác `F-01`), chữ ký `%PDF-`/`PK\x03\x04` (`Q19-2 → A`), `ParseUUIDPipe` 5 routes, timeout `60s` + chống ghi đè `StaleIngestionError` (`F-07`) — **`MERGED ON DEVELOP` (`fa78101`) + `QG7 BROWSER PASS`**.
+3. **`BE-A04` (`High`)**: Cô lập `ai-service` nội mạng Docker mặc định + `docker-compose.dev.yml` (`Q19-3 → A`), tham số hóa network/volume bảo toàn `casetree-ai_postgres_data` (`F-06`), chặn secret `changeme*` ở `production` (`F-03`), `hmac.compare_digest` — **`MERGED ON DEVELOP` (`fa78101`)**.
+4. **`BE-A05` (`High`)**: Fail-closed PostgreSQL check trên cả `9/9` tệp `*.integration.e2e-spec.ts` (`require-postgres.ts`) — **`MERGED ON DEVELOP` (`fa78101`)**.
+5. **`BE-A06` (`Medium`)**: Chống giả mạo `X-Forwarded-For` bằng `TrustedProxyResolver` hop-0 + khóa `email` (`F-02`) — **`MERGED ON DEVELOP` (`fa78101`)**.
+6. **`BE-A08` (`Medium`)**: Migration giao dịch an toàn `V9` gỡ 4 bảng V1 legacy rỗng + 2 `UNIQUE` partial indexes trên `lecturer_feedback` + xóa bản sao `infrastructure/postgres/migrations/` — **`MERGED ON DEVELOP` (`fa78101`)**.
+7. **`BE-A09` *(phần build/lint/deps)***: Khôi phục `npm run lint` (`eslint`), `dist/main.js` (`Rule B1`), gỡ `@nestjs/swagger` & `@nestjs/throttler` — **`MERGED ON DEVELOP` (`fa78101`)** *(phần khóa `PUT /reasoning/:id` sau `reflection` nằm ở `Spec 024`)*.
+8. **`GH-02` (`High`)**: Port chọn lọc sạch `EBA-114` (tìm kiếm nhãn `VI/EN` trên Admin Logs `10.9`) & `EBA-115` (`MigrationRunner` `PoolClient` error listener) từ PR `#103`, không chạm `Terminal A` — **`MERGED ON DEVELOP` (`fa78101`) + `QG7 BROWSER PASS`**.
+9. **`GH-06` (`Medium`)**: Cập nhật cả 4 tệp `.github/workflows/*.yml` (`pgvector:pg16`, `cgr.dev/chainguard/minio`, skip-ban fail-closed `F-04`, `l10n-approval-check --release`) — **`MERGED & 4/4 GREEN ON GITHUB ACTIONS` (`PR #114` -> `fa78101`)**.
+10. **`AI-A04` (`Medium`)**: Sửa `test_live_flow2.py` & `test_live_flow1.py` (`F-04`) đọc host/port động, chạy thật PG16+MinIO không skip và tách `QA_LIVE=1` cho LLM thật — **`MERGED ON DEVELOP` (`fa78101`)**.
+11. **`DOC-02`, `DOC-07`, `GH-05`, `GH-08`**: Hoàn thành trong `SLICE-00` (`DOCUMENTATION-HANDOFF.md` đính chính sạch `F-05`, chốt Proposal `a85279c6...`, sao lưu `git bundle` + zip worktrees trên ổ `D:`, giữ `THT154 = UNKNOWN`) — **`MERGED ON DEVELOP` (`fa78101`)**.
 
-### C.2. Nhóm Findings Đang Mở — Phân Bổ Đích Danh Vào `BLOCK 02` → `BLOCK 06` (`0` Mục Bị Bỏ Sót)
+### C.2. Nhóm Findings Đang Mở / Chờ Tích hợp — Phân Bổ Đích Danh Vào `BLOCK 02` → `BLOCK 06` (`0` Mục Bị Bỏ Sót)
 | Mã Finding | Mức độ | Tóm tắt Nội dung Cần Xử lý Dứt điểm | Block / Spec Đích |
 |---|---|---|---|
-| **`AI-A01`** | `High` | Sửa `OpenAIProvider`: truyền `dimensions=768`, xử lý `json_mode` → `response_format={"type":"json_object"}`, cô lập `embedding_model` trên `document_chunks` + viết unit tests | `BLOCK 02` · `Spec 020` |
-| **`AI-A02`** | `High` | Nâng bậc thang timeout sinh Case (`FE 90s > BE 65s > AI 45s`, đóng `F-RCV01-M1`) & bảng `case_generation_requests` khử trùng bền vững | `BLOCK 02` · `Spec 020` |
-| **`AI-A03`** | `Medium` | Đồng nhất cấu hình chunking theo token (`tiktoken`, `600/100` tokens) giữa code, Compose và `.env.example` (`DEC-03`) | `BLOCK 02` · `Spec 020` |
-| **`AI-A06`** | `Medium` | Tách `task_type="retrieval_query"` khi truy vấn Gemini, đưa parse PDF/DOCX đồng bộ sang threadpool & dùng `asyncpg` pool | `BLOCK 02` · `Spec 020` |
-| **`AI-A07`** | `Low` | Xóa `DebateAssistantException` (thuật ngữ cấm), thư mục rỗng `ai-service/app/evaluation/` và các gói Python dư thừa | `BLOCK 02` · `Spec 020` |
+| **`AI-A01`** | `High` | **`[QG2-R2 + QG3 PASS — Chờ QG4/Merge]`** Sửa `OpenAIProvider`: truyền `dimensions=768`, xử lý `json_mode` → `response_format={"type":"json_object"}`, cô lập `embedding_model` trên `document_chunks` + viết unit/PG16 tests *(Cloud OpenAI `BLOCKED-ON-OPENAI-API-KEY`)* | `BLOCK 02` · `Spec 020` |
+| **`AI-A02`** | `High` | **`[QG2-R2 + QG3 PASS — Chờ QG4/Merge]`** Nâng bậc thang timeout sinh Case (`FE 90s > BE 65s > AI 45s` [attempt `38s`], Challenge `40s > 30s > 22s`) & bảng `case_generation_requests` khử trùng bền vững qua khởi động lại | `BLOCK 02` · `Spec 020` |
+| **`AI-A03`** | `Medium` | **`[QG2-R2 + QG3 PASS — Chờ QG4/Merge]`** Đồng nhất cấu hình chunking theo token (`tiktoken`, `600/100` tokens) giữa code, Compose và `.env.example` (`DEC-03`) | `BLOCK 02` · `Spec 020` |
+| **`AI-A06`** | `Medium` | **`[QG2-R2 + QG3 PASS — Chờ QG4/Merge]`** Tách `task_type="retrieval_query"` khi truy vấn Gemini, đưa parse PDF/DOCX đồng bộ sang `asyncio.to_thread` & dùng `asyncpg.Pool` | `BLOCK 02` · `Spec 020` |
+| **`AI-A07`** | `Low` | **`[QG2-R2 + QG3 PASS — Chờ QG4/Merge]`** Đã xóa `DebateAssistantException` (thuật ngữ cấm), thư mục rỗng `ai-service/app/evaluation/` và 6 gói Python dư thừa | `BLOCK 02` · `Spec 020` |
 | **`BE-A07`** | `Medium` | Triển khai đầy đủ Backend cho Google/MS OAuth, Forgot/Reset Password qua email, `rememberMe` TTL & Admin xác minh `LECTURER` | `BLOCK 03` · `Spec 021` |
 | **`FE-A02`** | `Medium` | Lưu thật `student_code` & `department` trên `RegisterPage` + dịch danh sách Khoa sang EN (`A5` / `D-04`) | `BLOCK 03` · `Spec 021` |
 | **`RUN-06` (`+ UI-ADM-01`)** | `Low` | **`[OPEN]`** Chưa đăng nhập truy cập `/admin/*` **và khi bấm Đăng xuất từ `/admin/*`** phải chuyển hướng về `/admin/login` thay vì `/login` (`PrivateRoute.tsx` & Admin shell logout) | `BLOCK 03` · `Spec 021` |
@@ -90,6 +90,7 @@
 | **`FE-A04` & `RUN-04`** | `Medium` | Bổ sung nút lùi `REVIEWED → DRAFT` trên `CaseGovernanceBar.tsx` và `aria-label` cho nút icon trên màn sửa cây `03.4` | `BLOCK 04` · `Spec 023` |
 | **`BE-A02`** | `High` | Trả `lecturerFeedback` của `Branching Study` về cho Sinh viên và hiển thị trên `JourneyReviewPage` (`05.4`), Lịch sử & `ReflectionPage` (`05.8`) (`C5`) | `BLOCK 04` · `Spec 024` |
 | **`UI-DC-01`** *(Mới QG3 Supplement — `OPEN`)* | `Low` | **`[OPEN]`** Trả kèm `courseName` trong `GET /api/v1/cases/:id` cho Case `PUBLISHED` (và không gọi thừa `GET /courses/:courseId` khi SV học qua direct-link chưa ghi danh `Q19-1 → B` để tránh 1 dòng `403` phụ trên Console và hiển thị đúng tên học phần thay vì `"—"`) | `BLOCK 04` · `Spec 024` |
+| **`UI-CR-01`** *(Mới QG3 `Spec 020` — `OPEN`)* | `Low` | **`[OPEN]`** Thẻ cột phải *"Đoạn nguồn được trích"* trên màn `03.4` / `03.7` hiện hiển thị chưa có dữ liệu do `GET /cases/:id` chưa lưu/trả danh sách `source_chunk_ids` sau khi sinh; xem xét bổ sung ở `Spec 024 / 026` | `BLOCK 04/05` · `Spec 024 / 026` |
 | **`BE-A09` *(logic)*** | `Low` | Khóa cập nhật `PUT /reasoning/:id` & `PUT /branching-attempts/:id/reasoning` sau khi `reflection_status = 'SUBMITTED'` | `BLOCK 04` · `Spec 024` |
 | **`AI-A05`** | `Low` | Rà soát làm giàu ngữ cảnh câu hỏi phản biện trong khung Controlled Renderer Zero-Grading & ghi rõ đặc tả nghiên cứu | `BLOCK 04` · `Spec 024` |
 | **`R05-FA-M01`** | `Medium` | Đảm bảo khôi phục focus bàn phím chuẩn xác sau lỗi mạng trên màn chấm nhận xét `04.2b` | `BLOCK 04` · `Spec 024` |
@@ -122,8 +123,8 @@
 
 ## Phần E — Điều kiện Kiểm thử Live & Nghiệm thu Vận hành Chưa Đóng (`Open Verification Items`)
 
-- **`5` Backend `QA_LIVE=1` Suites (`43` tests)**: `feedback-stats.live.spec.ts`, `ingestion-pipeline-integration.spec.ts`, `material-storage-security.spec.ts`, `material-upload.spec.ts`, `reasoning-access.live.spec.ts` → chạy thật với full stack + Gemini key và ghi nhận tại `BLOCK 02 / BLOCK 06`.
-- **`3` AI Service `QA_LIVE=1` LLM Tests**: `test_live_qa015.py` (x2) & `test_live_flow2.py::test_full_flow2_generation_and_lifecycle` (x1) → chạy thật ở `BLOCK 02` (`Spec 020`) & `BLOCK 06` (`Spec 027`).
+- **`5` Backend `QA_LIVE=1` Suites (`43` tests — `OPEN`)**: `feedback-stats.live.spec.ts`, `ingestion-pipeline-integration.spec.ts`, `material-storage-security.spec.ts`, `material-upload.spec.ts`, `reasoning-access.live.spec.ts` → giữ nguyên trạng thái **`OPEN`**, thực thi và đóng tại `BLOCK 05 / BLOCK 06`.
+- **`3` AI Service `QA_LIVE=1` LLM Tests (`OPEN`)**: `test_live_qa015.py` (x2) & `test_live_flow2.py::test_full_flow2_generation_and_lifecycle` (x1, gồm chỉnh vector seed giả lập `[0.05]*768` ghi nhận ở `F-QG2-09`) → giữ nguyên trạng thái **`OPEN`**, sửa trong allowlist và chạy đóng tại `BLOCK 05 / BLOCK 06` (`Spec 026 / 027`).
 - **`QA-016` (`EBA-81`)**: Chiến dịch đo tải kết hợp luồng AI thật sau khi hoàn tất `Spec 020..025` → `BLOCK 06`.
 - **`QA-018` (`EBA-83`)**: Kiểm toán trợ năng toàn diện WCAG 2.1 AA & đa trình duyệt → `BLOCK 05 / 06`.
 - **`QA-017` (`EBA-82`)**: Team Testing & UAT với giảng viên/sinh viên thật → `BLOCK 06` *(cấm tự đóng khi chưa có người thật tham gia)*.

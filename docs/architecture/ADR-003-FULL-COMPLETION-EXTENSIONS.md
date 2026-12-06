@@ -1,7 +1,7 @@
 # ADR-003: Kiến trúc Mở rộng cho Hoàn thiện Sản phẩm Toàn diện (Phương án D)
 
 > - **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]`
-> - **Status**: **`[PHÊ DUYỆT TỪNG PHẦN — Đã duyệt Mục 2.1, 2.2 & phần AI Review Study của Mục 2.3 cho cổng Plan Spec 020 ngày 2026-12-06; giữ PROPOSED đối với phần AI Feedback Assist của Mục 2.3 và toàn bộ Mục 2.4–2.6 chờ cổng Plan Spec 021–025]`** *(Tuân thủ `FEATURE-DELIVERY-WORKFLOW.md §4 Plan` — chỉ các mục đã được PO duyệt tường minh mới có hiệu lực triển khai)*
+> - **Status**: **`[APPROVED — Toàn bộ Mục 2.1–2.6 đã được PO phê duyệt tường minh ngày 2026-12-06: Mục 2.1, 2.2 & AI Review Study (2.3) cho Spec 020; phần AI Feedback Assist (2.3) và toàn bộ Mục 2.4–2.6 cho Spec 021–025 theo chỉ thị CONTINUOUS EXECUTION & DOCUMENTATION FREEZE §3]`** *(Tuân thủ `FEATURE-DELIVERY-WORKFLOW.md §4 Plan`)*
 > - **Date**: `2026-12-06`
 > - **Supersedes / Extends**: Bổ sung cho [ADR-001](ADR-001-TECHNOLOGY-STACK.md) và [SERVICE-BOUNDARIES.md](SERVICE-BOUNDARIES.md) nhằm đáp ứng 10 chức năng và định hướng kỹ thuật `T1–T10` của Phương án D.
 
@@ -39,29 +39,29 @@ Ngày `06/12/2026`, Product Owner phê duyệt **Phương án D — Full Product
     - **Cấm tuyệt đối trộn không gian vector khác nhau**: Thêm cột `embedding_model VARCHAR(100) NOT NULL DEFAULT 'gemini-embedding-001'` vào `document_chunks`. Mọi truy vấn cosine trong `VectorRetriever` bắt buộc lọc `WHERE dc.embedding_model = $active_embedding_model`. Khi Gemini LLM gặp sự cố tạm thời nhưng kho tài liệu đã nhúng bằng `gemini-embedding-001`, hệ thống có thể chuyển riêng tầng sinh văn bản sang OpenAI (`gpt-4o-mini`) trên đúng các đoạn trích đã truy xuất hợp lệ mà không trộn vector hai model; nếu đổi `EMBEDDING_PROVIDER=openai`, tài liệu phải được index theo `text-embedding-3-small` (`768d`) riêng biệt.
   - **Chọn model theo nghiệp vụ & tách `task_type` (`T10`, `AI-A06`)**: Tách biến cấu hình model theo tác vụ (`AI_CASE_GEN_MODEL`, `AI_CHALLENGE_MODEL`) mặc định ghim `gemini-3.5-flash` (dự phòng `gpt-4o-mini`), đồng thời tách chính xác `task_type="retrieval_document"` khi index tài liệu và `task_type="retrieval_query"` khi nhúng câu truy vấn ở Gemini.
 
-### 2.3. Mở rộng Ranh giới Nội bộ FastAPI AI Service (`#1` AI Review Study `[APPROVED FOR SPEC 020]` & `#8` AI Gợi ý Nhận xét `[PROPOSED — Spec 024]`)
+### 2.3. Mở rộng Ranh giới Nội bộ FastAPI AI Service (`#1` AI Review Study & `#8` AI Gợi ý Nhận xét) — `[APPROVED — PO 2026-12-06]`
 - **Phân loại**: `[B. Project-Owner Decision: C7, C8, T5]` · `[D. Architectural Boundary Extension]`
 - **Phần ĐÃ PHÊ DUYỆT cho `SLICE-02 / Spec 020` (`[APPROVED FOR SPEC 020 PLAN — 2026-12-06]`)**:
   - Giữ nguyên nguyên tắc cô lập `Frontend → Backend Gateway (/api/v1/*) → Internal FastAPI (/internal/v1/*)`.
   - **AI sinh `REVIEW_STUDY` (`#1`, `C7`, `T5`)**: Mở rộng `POST /internal/v1/generation/generate-case` nhận `learning_mode = "REVIEW_STUDY"` (song song giữ nguyên luồng tạo thủ công `POST /api/v1/cases`), bắt buộc kiểm chứng nguồn tài liệu `COMPLETED` có chunks hợp lệ (`T5` / `DEC-01 → A`), bọc `<sources>...</sources>`, xuất cấu trúc Pydantic v2 nghiêm ngặt `{ title, description, context_text, problem_text, source_chunks }` (tình huống mở học thuật, không sinh sẵn lời giải của sinh viên, không chấm điểm), và lưu ở trạng thái `DRAFT` tại Gateway (kèm khử trùng qua `case_generation_requests`).
-- **Phần ĐỀ XUẤT chờ cổng Plan `SLICE-06 / Spec 024` (`[PROPOSED — Pending Spec 024 Plan]`)**:
+- **Phần ĐÃ PHÊ DUYỆT cho `SLICE-06 / Spec 024` (`[APPROVED FOR SPEC 024 G7 — PO 2026-12-06]`)**:
   - **AI gợi ý nhận xét cho giảng viên (`SLICE-06`)**: Thêm `POST /internal/v1/feedback-assist/suggest` (chỉ gọi từ Gateway `POST /api/v1/lecturer-feedback/suggest` với `@Roles("LECTURER")` + kiểm tra sở hữu khóa học).
     - **Rào chắn Sư phạm (`Zero AI Grading`)**: Bọc bài làm của sinh viên trong thẻ dữ liệu không tin cậy; schema đầu ra và bộ lọc hậu kiểm từ chối mọi con số điểm (`8/10`, `85%`), xếp loại (`Đạt`, `Trượt`, `Giỏi`, `Kém`, `Pass`, `Fail`) hoặc phán xét đúng/sai tuyệt đối. API chỉ trả về bản nháp gợi ý định tính để đổ vào ô soạn thảo trên giao diện; **không tự ghi vào bảng `lecturer_feedback`** cho đến khi Giảng viên xem xét, chỉnh sửa và bấm gửi xác nhận.
 
-### 2.4. Dịch vụ Gửi Email Giao dịch & Bộ Lập lịch Nhắc hạn (`#6, #9` — `A4, A6, E5`) — `[PROPOSED — Pending Spec 021 & Spec 025 Plan]`
+### 2.4. Dịch vụ Gửi Email Giao dịch & Bộ Lập lịch Nhắc hạn (`#6, #9` — `A4, A6, E5`) — `[APPROVED FOR SPEC 021 & SPEC 025 G7 — PO 2026-12-06]`
 - **Phân loại**: `[B. Project-Owner Decision: A4, A6, E5]` · `[E. Candidate Dependency Approval: nodemailer + Mailpit]`
 - **Thiết kế đề xuất (`SLICE-03` & `SLICE-07`)**:
   - **Thư viện gửi thư**: Sử dụng `nodemailer` gọn nhẹ trong module dùng chung `backend/src/common/mail/` (kết nối SMTP chuẩn cấu hình qua `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`). Không cài đặt framework queue nặng.
   - **Môi trường phát triển & kiểm thử tự động**: Bổ sung dịch vụ nhẹ `axllent/mailpit` vào cấu hình dev/test Compose để bắt toàn bộ email khôi phục mật khẩu, xác minh liên kết tài khoản trùng email và nhắc hạn phục vụ kiểm thử E2E mà không phát tán thư ra ngoài.
   - **Lập lịch nhắc hạn (`SLICE-07`)**: Sử dụng vòng quét định kỳ nhẹ (`setInterval` quản lý theo vòng đời `OnModuleInit`/`OnModuleDestroy` của NestJS) kết hợp `pg_try_advisory_lock` và bảng `notification_deliveries` có ràng buộc `UNIQUE` để đảm bảo mỗi mốc nhắc hạn chỉ tạo tối đa 1 thông báo In-App và 1 Email cho mỗi sinh viên/tình huống.
 
-### 2.5. Xác thực Google / Microsoft OAuth 2.0 & Liên kết Tài khoản An toàn (`#4, #5` — `A1–A4`) — `[PROPOSED — Pending Spec 021 Plan]`
+### 2.5. Xác thực Google / Microsoft OAuth 2.0 & Liên kết Tài khoản An toàn (`#4, #5` — `A1–A4`) — `[APPROVED FOR SPEC 021 G7 — PO 2026-12-06]`
 - **Phân loại**: `[B. Project-Owner Decision: A1–A4]` · `[E. Candidate Dependency Approval: google-auth-library / jose]`
 - **Thiết kế đề xuất (`SLICE-03` · Migration `V11`)**:
   - Backend Gateway xác thực trực tiếp Authorization Code / OIDC ID Token với Google (`google-auth-library`) và Microsoft Entra ID (`jose` / OIDC JWKS chuẩn, chấp nhận cả tài khoản cá nhân lẫn tổ chức `common` tenant theo `A3`), sau đó cấp JWT nội bộ của EduBranch-AI.
   - **Chống chiếm đoạt tài khoản trùng email (`A4`)**: Nếu email từ Google/Microsoft trùng với một tài khoản đã tồn tại trong bảng `users` mà chưa từng liên kết provider đó, Gateway **tuyệt đối không tự động đăng nhập/gộp ngay**, mà trả trạng thái `LINK_VERIFICATION_REQUIRED` yêu cầu người dùng xác minh quyền sở hữu (nhập mật khẩu hiện tại của tài khoản đó hoặc xác nhận qua liên kết gửi tới chính hộp thư đó) trước khi ghi dòng liên kết vào `user_oauth_accounts`.
 
-### 2.6. Mô hình Dòng Phiên bản Bất biến cho `Case Versioning` (`#10` — `D1–D4`) — `[PROPOSED — Pending Spec 023 Plan]`
+### 2.6. Mô hình Dòng Phiên bản Bất biến cho `Case Versioning` (`#10` — `D1–D4`) — `[APPROVED FOR SPEC 023 G7 — PO 2026-12-06]`
 - **Phân loại**: `[B. Project-Owner Decision: D1–D4]` · `[D. Architectural Decision — PROPOSED]`
 - **Thiết kế đề xuất (`SLICE-05` · Migration `V12`)**:
   - Mỗi phiên bản tình huống là một bản ghi độc lập trong bảng `cases` liên kết qua `case_group_id UUID NOT NULL` (khởi tạo bằng chính `id` của phiên bản `v1`), `parent_case_id UUID REFERENCES cases(id)` và `UNIQUE (case_group_id, version)`, **giữ nguyên tuyệt đối quy trình duyệt 4 trạng thái (`DRAFT → REVIEWED → APPROVED → PUBLISHED`) mà không sinh thêm trạng thái thứ 5 trên cột `status`** (sử dụng trường quan hệ dòng phiên bản để phân biệt bản `PUBLISHED` mới nhất cho sinh viên mới và bản `PUBLISHED` cũ cho sinh viên đã tham gia).

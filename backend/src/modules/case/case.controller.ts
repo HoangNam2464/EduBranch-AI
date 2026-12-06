@@ -5,9 +5,11 @@ import {
   Put,
   Patch,
   Body,
+  Headers,
   Param,
   HttpCode,
   HttpStatus,
+  BadRequestException,
   ForbiddenException,
   ParseUUIDPipe,
 } from "@nestjs/common";
@@ -59,11 +61,26 @@ export class CaseController {
   async generateCase(
     @Body() body: GenerateCaseDto,
     @CurrentUser() user: { id: string; role: string },
+    @Headers("idempotency-key") idempotencyHeader?: string,
   ) {
     if (user.role !== "LECTURER") {
       throw new ForbiddenException("Only lecturers can generate cases");
     }
-    const result = await this.caseService.generateCase(body.courseId, user.id, body);
+    const headerKey = typeof idempotencyHeader === "string" ? idempotencyHeader.trim() : "";
+    const bodyKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
+    if (headerKey) {
+      if (headerKey.length < 8 || headerKey.length > 128) {
+        throw new BadRequestException("Idempotency-Key header must be between 8 and 128 characters");
+      }
+      if (bodyKey && bodyKey !== headerKey) {
+        throw new BadRequestException("Idempotency-Key header does not match body idempotencyKey");
+      }
+    }
+    const effectiveDto: GenerateCaseDto = {
+      ...body,
+      ...(headerKey || bodyKey ? { idempotencyKey: bodyKey || headerKey } : {}),
+    };
+    const result = await this.caseService.generateCase(body.courseId, user.id, effectiveDto);
     return {
       status: "SUCCESS",
       data: result,

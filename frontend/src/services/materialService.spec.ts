@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const { default: apiClient } = await import("@/services/apiClient");
 const { materialService, MATERIAL_UPLOAD_TIMEOUT_MS } = await import("@/services/materialService");
+await import("../pages/materials/RagSourceInspectorPage.spec");
 
 describe("materialService (F-07 upload timeout alignment)", () => {
   it("configures uploadMaterial with a request timeout exceeding the default 60s AI ingestion timeout", async () => {
@@ -46,6 +47,49 @@ describe("materialService (F-07 upload timeout alignment)", () => {
       assert.deepEqual(progressEvents, [50]);
     } finally {
       apiClient.post = originalPost;
+    }
+  });
+
+  it("getMaterialChunks calls GET /materials/:id/chunks and maps response to MaterialChunksSummary (Spec 020 B4)", async () => {
+    const originalGet = apiClient.get;
+    try {
+      apiClient.get = (async (url: string) => {
+        assert.equal(url, "/materials/mat-spec020/chunks");
+        return {
+          data: {
+            status: "SUCCESS",
+            data: {
+              materialId: "mat-spec020",
+              courseId: "course-1",
+              processingStatus: "COMPLETED",
+              chunkCount: 1,
+              pageCount: 2,
+              totalTokens: 540,
+              embeddingModel: "gemini-embedding-001",
+              chunks: [
+                {
+                  id: "chunk-0",
+                  chunkIndex: 0,
+                  pageNumber: 2,
+                  tokenCount: 540,
+                  embeddingModel: "gemini-embedding-001",
+                  chunkText: "Grounded course excerpt",
+                  createdAt: "2026-12-06T03:00:00.000Z",
+                },
+              ],
+            },
+          },
+        };
+      }) as typeof apiClient.get;
+
+      const summary = await materialService.getMaterialChunks("mat-spec020");
+      assert.equal(summary.materialId, "mat-spec020");
+      assert.equal(summary.pageCount, 2);
+      assert.equal(summary.totalTokens, 540);
+      assert.equal(summary.embeddingModel, "gemini-embedding-001");
+      assert.equal(summary.chunks[0].chunkText, "Grounded course excerpt");
+    } finally {
+      apiClient.get = originalGet;
     }
   });
 });

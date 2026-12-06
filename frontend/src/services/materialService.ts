@@ -5,8 +5,13 @@
  */
 
 import apiClient from "@/services/apiClient";
-import { TeachingMaterial } from "@/types";
-import { toMaterial, type MaterialRow } from "@/services/mappers/material";
+import { MaterialChunksSummary, TeachingMaterial } from "@/types";
+import {
+  toMaterial,
+  toMaterialChunksSummary,
+  type MaterialChunksResponseDto,
+  type MaterialRow,
+} from "@/services/mappers/material";
 import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
 
 type Envelope<T> = { status: string; data: T };
@@ -28,6 +33,12 @@ export const materialService = {
   async getMaterialById(materialId: string): Promise<TeachingMaterial> {
     const res = await apiClient.get<Envelope<MaterialRow>>(`/materials/${materialId}`);
     return toMaterial(res.data.data);
+  },
+
+  /** `GET /materials/:id/chunks` (course-owning lecturer only, Spec 020 B4). */
+  async getMaterialChunks(materialId: string): Promise<MaterialChunksSummary> {
+    const res = await apiClient.get<Envelope<MaterialChunksResponseDto>>(`/materials/${materialId}/chunks`);
+    return toMaterialChunksSummary(res.data.data);
   },
 
   /**

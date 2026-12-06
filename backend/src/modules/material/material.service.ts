@@ -13,6 +13,7 @@ import { MinioService } from "../../common/minio/minio.service";
 import { AiClientService } from "../../common/ai-client/ai-client.service";
 import { randomUUID } from "crypto";
 import { UpdateMaterialDto } from "./dto/update-material.dto";
+import type { MaterialChunkItemDto, MaterialChunksResponseDto } from "./dto/material-chunks-response.dto";
 
 const ALLOWED_MIME_TYPES = new Set([
   "application/pdf",
@@ -259,5 +260,72 @@ export class MaterialService {
       [dto.originalFilename.trim(), materialId],
     );
     return result.rows[0];
+  }
+
+  /**
+   * OPT-D B4 / BE-PROP-1 (Spec 020):
+   * Return ordered document_chunks and aggregated token/page/model summary strictly
+   * for the Lecturer who owns the course containing this material.
+   */
+  async getMaterialChunks(materialId: string, requesterId: string): Promise<MaterialChunksResponseDto> {
+    const matRes = await this.db.query(
+      `SELECT tm.id, tm.course_id, tm.processing_status, c.lecturer_id
+       FROM teaching_materials tm
+       JOIN courses c ON c.id = tm.course_id
+       WHERE tm.id = $1`,
+      [materialId],
+    );
+    if (matRes.rows.length === 0) {
+      throw new NotFoundException(`Teaching material ${materialId} not found`);
+    }
+    const mat = matRes.rows[0];
+    if (mat.lecturer_id !== requesterId) {
+      throw new ForbiddenException("You can only view material chunks in your own courses");
+    }
+
+    const chunksRes = await this.db.query(
+      `SELECT id::text AS id,
+              chunk_index,
+              page_number,
+              COALESCE(token_count, GREATEST(1, CEIL(CHAR_LENGTH(chunk_text) / 4.0)::int)) AS token_count,
+              COALESCE(embedding_model, 'gemini-embedding-001') AS embedding_model,
+              chunk_text,
+              created_at
+       FROM document_chunks
+       WHERE material_id = $1 AND course_id = $2
+       ORDER BY chunk_index ASC`,
+      [materialId, mat.course_id],
+    );
+
+    const chunks: MaterialChunkItemDto[] = (chunksRes.rows ?? []).map((row: any) => ({
+      id: String(row.id),
+      chunkIndex: Number(row.chunk_index),
+      pageNumber: row.page_number !== null && row.page_number !== undefined ? Number(row.page_number) : null,
+      tokenCount: Number(row.token_count ?? 0),
+      embeddingModel: String(row.embedding_model ?? "gemini-embedding-001"),
+      chunkText: String(row.chunk_text ?? ""),
+      createdAt:
+        row.created_at instanceof Date
+          ? row.created_at.toISOString()
+          : String(row.created_at ?? new Date(0).toISOString()),
+    }));
+
+    const pageNumbers = chunks
+      .map((c) => c.pageNumber)
+      .filter((p): p is number => typeof p === "number" && Number.isFinite(p) && p > 0);
+    const pageCount = pageNumbers.length > 0 ? Math.max(...pageNumbers) : null;
+    const totalTokens = chunks.reduce((sum, c) => sum + c.tokenCount, 0);
+    const embeddingModel = chunks.length > 0 ? chunks[0].embeddingModel : null;
+
+    return {
+      materialId: String(mat.id),
+      courseId: String(mat.course_id),
+      processingStatus: mat.processing_status,
+      chunkCount: chunks.length,
+      pageCount,
+      totalTokens,
+      embeddingModel,
+      chunks,
+    };
   }
 }

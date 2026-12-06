@@ -4,7 +4,10 @@ export type StudioStep = 1 | 2 | 3;
 
 export type GenerationErrorKey =
   | "g3.generation.failedInsufficientContext"
+  | "g3.generation.failedEmbeddingMismatch"
   | "g3.generation.failedMaterialNotReady"
+  | "g3.generation.failedAlreadyInProgress"
+  | "g3.generation.failedIdempotencyConflict"
   | "g3.generation.failedInvalidRequest"
   | "g3.generation.failedTimeout"
   | "g3.generation.failedDescription";
@@ -29,14 +32,23 @@ export function canAdvanceStudioStep(params: {
 }
 
 /**
- * Map HTTP status from POST /cases/generate to a strictly localized i18n key
- * so 03.3 Toast stays single-language in both VI and EN (AGENTS.md Rule 12).
+ * Map HTTP status and optional error code from POST /cases/generate to a strictly localized i18n key
+ * so 03.3 Toast stays single-language in both VI and EN (AGENTS.md Rule 12, Spec 020 T1/T4/T5).
  */
-export function resolveGenerationErrorKey(status: number): GenerationErrorKey {
+export function resolveGenerationErrorKey(status: number, errorCode?: string): GenerationErrorKey {
   switch (status) {
     case 422:
+      if (errorCode === "EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED") {
+        return "g3.generation.failedEmbeddingMismatch";
+      }
       return "g3.generation.failedInsufficientContext";
     case 409:
+      if (errorCode === "GENERATION_ALREADY_IN_PROGRESS") {
+        return "g3.generation.failedAlreadyInProgress";
+      }
+      if (errorCode === "IDEMPOTENCY_PARAMETER_MISMATCH") {
+        return "g3.generation.failedIdempotencyConflict";
+      }
       return "g3.generation.failedMaterialNotReady";
     case 400:
       return "g3.generation.failedInvalidRequest";

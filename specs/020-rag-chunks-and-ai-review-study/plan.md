@@ -107,9 +107,11 @@ ai-service/app/generation/router.py                                      [MODIFY
 ai-service/app/challenge_support/assistant/service.py                    [MODIFY — 22s LLM call timeout & AI_CHALLENGE_MODEL]
 ai-service/tests/test_providers/test_openai_and_gemini_providers.py      [NEW — 768d, json_object, retrieval_query unit tests]
 ai-service/tests/test_ingestion/test_token_chunker.py                    [NEW — 600/100 token chunking & overlap unit tests]
+ai-service/tests/test_ingestion/test_chunker.py                          [MODIFY — explicit use_tokens=False on legacy 120-char boundary test while default is use_tokens=True]
 ai-service/tests/test_retrieval/test_embedding_model_isolation.py        [NEW — cross-model isolation unit/PG16 tests]
 ai-service/tests/test_generation/test_review_case_generation.py          [NEW — ReviewCaseGenerationOutput & Zero-Grading tests]
-ai-service/tests/test_generation/test_case_generator.py                  [MODIFY — 45s monotonic deadline & updated contract tests]
+ai-service/tests/test_generation/test_generation_api.py                  [MODIFY — drop removed RAM idempotency_manager fixture & add REVIEW_STUDY / 422 model-mismatch router tests]
+ai-service/tests/test_case_generator.py                                  [MODIFY — 45s monotonic deadline, drop RAM IdempotencyManager tests & updated contract tests]
 ai-service/tests/test_retrieval_boundary.py                              [MODIFY — verify embedding_model filter on PG16]
 
 # 3. Backend API Gateway (B4, C7, T1, T4, T5)
@@ -126,7 +128,8 @@ backend/src/modules/case/dto/generate-case.dto.spec.ts                   [MODIFY
 backend/src/modules/case/case.controller.ts                              [MODIFY — accept optional Idempotency-Key header]
 backend/src/modules/case/case.service.ts                                 [MODIFY — PostgreSQL case_generation_requests & REVIEW_STUDY DRAFT persistence]
 backend/src/modules/case/case.service.spec.ts                            [MODIFY — idempotency replay/409/retry & REVIEW_STUDY unit tests]
-backend/test/migration.integration.e2e-spec.ts                           [MODIFY — verify V10 schema & indexes]
+backend/test/migration.integration.e2e-spec.ts                           [MODIFY — verify V10 schema, backfill & HNSW index]
+backend/test/case-lifecycle-http.integration.e2e-spec.ts                 [MODIFY — align non-owner lecturer generateCase 404 -> 403 per Contract §2 / F-QG2-01]
 backend/test/rag-chunks-and-ai-review.integration.e2e-spec.ts            [NEW — PG16 HTTP E2E for B4 chunks, T1 idempotency, C7 Review Study]
 
 # 4. Frontend SPA & L10N Registry (02.7, 07.6–07.7, 03.2–03.3, T4)
