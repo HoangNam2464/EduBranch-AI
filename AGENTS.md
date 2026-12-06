@@ -12,6 +12,7 @@ When sources disagree, follow this strict order:
 5. **Historical Baselines & Audit Reports**: `docs/01`–`03`, `06`, `docs/5.Sprint_Backlog/`, `docs/04_JIRA/`, `docs/audits/`, `docs/team/`, `docs/qa/*-REPORT.md` — **historical records only, never normative over levels 1–4**.
 
 > **Master Entry Point**: Read [`docs/README.md`](docs/README.md) for the complete classified documentation catalog and open-decision index.
+> **Option D Master Execution & Checkpoint**: For active multi-block product completion, read [`docs/master-execution/00-MASTER-DIRECTIVE.md`](docs/master-execution/00-MASTER-DIRECTIVE.md) and [`docs/master-execution/07-EXECUTION-STATE.yaml`](docs/master-execution/07-EXECUTION-STATE.yaml).
 
 ## Task-Type Reading Matrix
 
