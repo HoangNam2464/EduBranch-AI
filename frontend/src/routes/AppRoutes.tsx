@@ -5,9 +5,12 @@
  * shared PrivateRoute guard and its own layout.
  */
 
+import { useEffect, useState } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { PATHS } from "@/routes/paths";
 import { PrivateRoute } from "@/routes/PrivateRoute";
+import { resolveTitleKey } from "@/layouts/shell/shellRoutes";
 
 import { PublicLayout } from "@/layouts/PublicLayout";
 import { LecturerLayout } from "@/layouts/LecturerLayout";
@@ -17,6 +20,7 @@ import { AdminLayout } from "@/layouts/AdminLayout";
 import { NotFoundPage } from "@/pages/errors/NotFoundPage";
 import { ForbiddenPage } from "@/pages/errors/ForbiddenPage";
 import { RouteErrorPage } from "@/pages/errors/RouteErrorPage";
+import { ServerErrorPage } from "@/pages/errors/ServerErrorPage";
 
 import { LandingPage } from "@/pages/landing/LandingPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
@@ -171,12 +175,78 @@ const router = createBrowserRouter([
   { path: L.FORBIDDEN, element: <ForbiddenPage />, errorElement: <RouteErrorPage /> },
   { path: S.FORBIDDEN, element: <ForbiddenPage />, errorElement: <RouteErrorPage /> },
   { path: A.FORBIDDEN, element: <ForbiddenPage />, errorElement: <RouteErrorPage /> },
+  { path: PATHS.SERVER_ERROR, element: <ServerErrorPage />, errorElement: <RouteErrorPage /> },
   {
     path: "*",
     element: <NotFoundPage />,
   },
 ]);
 
+function resolveDocumentTitle(
+  location: { pathname: string; search: string },
+  t: (key: string) => string,
+): string {
+  const brand = t("g1.brand");
+  const { pathname } = location;
+
+  if (pathname === PATHS.HOME) {
+    return `${brand} — ${t("g1.landing.hero.category")}`;
+  }
+
+  const shellKey = resolveTitleKey(location);
+  if (shellKey) {
+    return `${t(shellKey)} · ${brand}`;
+  }
+
+  if (pathname === AUTH.LOGIN || pathname === AUTH.ADMIN_LOGIN) {
+    return `${t("g1.login.title")} · ${brand}`;
+  }
+  if (pathname === AUTH.REGISTER) {
+    return `${t("g1.register.title")} · ${brand}`;
+  }
+  if (pathname === AUTH.FORGOT_PASSWORD) {
+    return `${t("authRecovery.forgot.title")} · ${brand}`;
+  }
+  if (pathname === AUTH.RESET_PASSWORD) {
+    return `${t("authRecovery.reset.title")} · ${brand}`;
+  }
+  if (pathname === AUTH.OAUTH_CALLBACK) {
+    return `${t("g1.oauth.verifying")} · ${brand}`;
+  }
+  if (pathname === L.PENDING_VERIFICATION) {
+    return `${t("g1.pendingVerification.title")} · ${brand}`;
+  }
+  if (pathname === PATHS.SERVER_ERROR) {
+    return `${t("states.serverError.title")} · ${brand}`;
+  }
+  if (pathname === L.FORBIDDEN || pathname === S.FORBIDDEN || pathname === A.FORBIDDEN) {
+    return `${t("states.forbidden.title")} · ${brand}`;
+  }
+
+  return `${t("states.notFound.title")} · ${brand}`;
+}
+
 export function AppRoutes() {
+  const { t, i18n } = useTranslation();
+  const [loc, setLoc] = useState(() => ({
+    pathname: router.state.location.pathname,
+    search: router.state.location.search,
+  }));
+
+  useEffect(() => {
+    return router.subscribe((state) => {
+      setLoc({
+        pathname: state.location.pathname,
+        search: state.location.search,
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.lang = i18n.resolvedLanguage ?? "vi";
+    document.title = resolveDocumentTitle(loc, t);
+  }, [loc, i18n.resolvedLanguage, t]);
+
   return <RouterProvider router={router} />;
 }

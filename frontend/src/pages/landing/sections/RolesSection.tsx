@@ -21,8 +21,8 @@ export function RolesSection() {
   const lecturer = t("g1.landing.roles.lecturer", { returnObjects: true }) as RoleCopy;
   const student = t("g1.landing.roles.student", { returnObjects: true }) as RoleCopy;
   return (
-    <section className="w-full pt-14 pb-12">
-      <div className="mx-auto flex max-w-7xl gap-6 px-6 sm:px-8 lg:px-12">
+    <section className="w-full pt-12 pb-12 sm:pt-14">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-8 lg:flex-row lg:px-12">
         <RoleCard
           copy={lecturer}
           className="border border-line bg-surface shadow-eb-card hover:shadow-eb-hover transition-shadow"
@@ -56,11 +56,11 @@ function RoleCard({
   to: string;
 }) {
   return (
-    <article className={cx("flex h-[400px] min-w-0 flex-1 flex-col gap-5 rounded-[28px] p-12", className)}>
+    <article className={cx("flex min-h-0 min-w-0 flex-1 flex-col gap-5 rounded-[24px] p-6 sm:rounded-[28px] sm:p-10 lg:min-h-[400px] lg:p-12", className)}>
       <CardTitle>{copy.title}</CardTitle>
       <p className="text-[15px] leading-6 font-normal text-ink-secondary">{copy.desc}</p>
       <CheckList items={copy.points} iconClassName={iconClassName} className="pt-1" />
-      <div className="flex pt-3">
+      <div className="mt-auto flex pt-3">
         <PublicButton variant={variant} to={to}>
           {copy.action}
         </PublicButton>

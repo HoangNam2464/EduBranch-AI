@@ -46,7 +46,7 @@ function getPageItems(page: number, pageCount: number): PageItem[] {
   return items;
 }
 
-const CELL = "inline-flex size-8 shrink-0 items-center justify-center rounded-eb-md text-[12px] leading-4";
+const CELL = "inline-flex size-8 shrink-0 items-center justify-center rounded-eb-md text-[12px] leading-4 transition-[background-color,transform] duration-150 enabled:active:scale-95 motion-reduce:active:scale-100";
 
 export function Pagination({ page, pageCount, onPageChange, labels, className }: PaginationProps) {
   const count = Math.max(1, pageCount);

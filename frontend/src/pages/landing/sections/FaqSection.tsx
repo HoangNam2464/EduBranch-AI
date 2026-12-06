@@ -77,45 +77,45 @@ export function FaqSection() {
     });
 
   return (
-    <section id={LANDING_ANCHORS.faq} className="w-full scroll-mt-[72px] py-24">
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-10 px-6 sm:px-8 lg:px-12">
-        <div className="flex w-[720px] max-w-full flex-col items-center gap-5">
-        <div className="flex w-full flex-col gap-4 text-center">
-          <SectionTitle>{t("g1.landing.faq.title")}</SectionTitle>
-          <p className="text-[18px] leading-7 font-normal text-ink-secondary">{t("g1.landing.faq.subtitle")}</p>
+    <section id={LANDING_ANCHORS.faq} className="w-full scroll-mt-[72px] py-16 sm:py-24">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-10 px-4 sm:px-8 lg:px-12">
+        <div className="flex w-full max-w-[720px] flex-col items-center gap-5">
+          <div className="flex w-full flex-col gap-4 text-center">
+            <SectionTitle className="max-sm:text-[28px] max-sm:leading-[36px]">{t("g1.landing.faq.title")}</SectionTitle>
+            <p className="text-[16px] leading-7 font-normal text-ink-secondary sm:text-[18px]">{t("g1.landing.faq.subtitle")}</p>
+          </div>
+          <div className="flex w-full max-w-[560px] items-center gap-3 rounded-[14px] border border-line-strong bg-surface px-[18px] py-[14px] focus-within:border-accent focus-within:shadow-eb-focus">
+            <label htmlFor={searchId} className="sr-only">
+              {t("g1.landing.faq.searchLabel")}
+            </label>
+            <input
+              id={searchId}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("g1.landing.faq.searchPlaceholder")}
+              className="h-6 min-w-0 flex-1 appearance-none bg-transparent text-[15px] leading-6 text-ink outline-none placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
+            />
+            <Search aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.6} className="shrink-0 text-ink-muted" />
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="text-[12px] leading-4 text-ink-secondary">{t("g1.landing.faq.popular")}</span>
+            {topics.map((topic) => (
+              <button
+                key={topic}
+                type="button"
+                onClick={() => setQuery(topic)}
+                aria-pressed={normalize(query) === normalize(topic)}
+                className={cx(
+                  "cursor-pointer rounded-full border border-line bg-surface px-3 py-1.5 text-[12px] leading-4 font-medium text-primary hover:bg-canvas",
+                  FOCUS_RING,
+                )}
+              >
+                {topic}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex w-[560px] items-center gap-3 rounded-[14px] border border-line-strong bg-surface px-[18px] py-[14px] focus-within:border-accent focus-within:shadow-eb-focus">
-          <label htmlFor={searchId} className="sr-only">
-            {t("g1.landing.faq.searchLabel")}
-          </label>
-          <input
-            id={searchId}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("g1.landing.faq.searchPlaceholder")}
-            className="h-6 min-w-0 flex-1 appearance-none bg-transparent text-[15px] leading-6 text-ink outline-none placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
-          />
-          <Search aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.6} className="shrink-0 text-ink-muted" />
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[12px] leading-4 text-ink-secondary">{t("g1.landing.faq.popular")}</span>
-          {topics.map((topic) => (
-            <button
-              key={topic}
-              type="button"
-              onClick={() => setQuery(topic)}
-              aria-pressed={normalize(query) === normalize(topic)}
-              className={cx(
-                "cursor-pointer rounded-full border border-line bg-surface px-3 py-1.5 text-[12px] leading-4 font-medium text-primary hover:bg-canvas",
-                FOCUS_RING,
-              )}
-            >
-              {topic}
-            </button>
-          ))}
-        </div>
-      </div>
 
       {visibleGroups.length > 0 ? (
         <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-2">
@@ -159,7 +159,7 @@ export function FaqSection() {
                             />
                           </button>
                         </h4>
-                        <div id={panelId} hidden={!expanded} className="pr-10">
+                        <div id={panelId} hidden={!expanded} className="pr-0 sm:pr-10">
                           <p className="text-[15px] leading-6 text-ink-secondary">{item.a}</p>
                         </div>
                       </div>
@@ -174,8 +174,8 @@ export function FaqSection() {
         <NoResultsState keyword={query} onClear={() => setQuery("")} className="w-full" />
       )}
 
-      <div className="flex w-full items-center gap-8 rounded-[28px] bg-surface px-12 py-10 shadow-eb-card">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-[16px] bg-primary-subtle">
+      <div className="flex w-full flex-col items-start gap-5 rounded-[24px] bg-surface p-6 shadow-eb-card sm:flex-row sm:items-center sm:gap-8 sm:rounded-[28px] sm:px-12 sm:py-10">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-primary-subtle sm:size-14">
           <Mail aria-hidden="true" size={24} absoluteStrokeWidth strokeWidth={1.7} className="text-primary" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -188,7 +188,7 @@ export function FaqSection() {
             {t("g1.landing.faq.contact.after")}
           </p>
         </div>
-        <a href={`mailto:${SUPPORT_EMAIL}`} className={publicButtonClassName("secondary", "md")}>
+        <a href={`mailto:${SUPPORT_EMAIL}`} className={cx(publicButtonClassName("secondary", "md"), "shrink-0")}>
           {t("g1.landing.faq.contact.action")}
         </a>
       </div>

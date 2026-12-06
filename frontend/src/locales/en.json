@@ -602,14 +602,11 @@
           "consequenceLabel": "Consequence",
           "consequence": "No orders are lost, but 1 in 8 customers leaves because of the wait. How do you handle the customers who leave?",
           "caption": "Decision point 2 on the second attempt",
-          "simulationBadge": "Continuous Simulation",
           "decisionPoint1": "Decision point 1",
           "journeyReview": "Journey review",
           "attempt2Title": "Attempt 2 · Next action & Outcome",
           "retrospective": "Retrospective",
           "attempt2Text": "Automatically send an apology voucher to waiting customers ➔ Retain customers and turn an incident into an opportunity to build satisfaction.",
-          "statusPaused": "Simulation paused — Move mouse away to resume",
-          "statusPlaying": "Auto-playing simulation (Hover to pause)",
           "phaseProgress": "Phase {{current}} of {{total}}"
         }
       },

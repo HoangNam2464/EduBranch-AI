@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { PublicFooter, PublicNav } from "@/components/ds";
 import { PATHS } from "@/routes/paths";
 import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
+import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion";
 import { HeroSection } from "@/pages/landing/sections/HeroSection";
 import { HowItWorksSection } from "@/pages/landing/sections/HowItWorksSection";
 import { LearningModesSection } from "@/pages/landing/sections/LearningModesSection";
@@ -62,11 +63,16 @@ function useSmoothAnchorScroll() {
 export function LandingPage() {
   const { t } = useTranslation();
   const active = useActiveSection();
+  const reducedMotion = usePrefersReducedMotion();
   useSmoothAnchorScroll();
   const anchor = (key: AnchorKey) => `#${LANDING_ANCHORS[key]}`;
+  const sectionInitial = reducedMotion ? false : { opacity: 0, y: 36 };
+  const sectionTransition = reducedMotion
+    ? { duration: 0 }
+    : { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const };
 
   return (
-    <div className="min-h-screen w-full bg-canvas">
+    <div className="min-h-screen w-full overflow-x-clip bg-canvas">
       <PublicNav
         className="sticky top-0 z-40"
         ariaLabel={t("g1.landing.nav.ariaLabel")}
@@ -84,55 +90,55 @@ export function LandingPage() {
         <HeroSection />
 
         <motion.div
-          initial={{ opacity: 0, y: 36 }}
+          initial={sectionInitial}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={sectionTransition}
         >
           <HowItWorksSection />
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 36 }}
+          initial={sectionInitial}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={sectionTransition}
         >
           <LearningModesSection />
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 36 }}
+          initial={sectionInitial}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={sectionTransition}
         >
           <LifecycleSection />
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 36 }}
+          initial={sectionInitial}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={sectionTransition}
         >
           <RolesSection />
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 36 }}
+          initial={sectionInitial}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={sectionTransition}
         >
           <FaqSection />
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 36 }}
+          initial={sectionInitial}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={sectionTransition}
         >
           <CtaSection />
         </motion.div>

@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Check } from "lucide-react";
 import { cx } from "@/components/ds/shared";
 
@@ -28,20 +29,30 @@ export interface CaseLifecycleStepperProps {
 export function CaseLifecycleStepper({ status, labels, ariaLabel, className }: CaseLifecycleStepperProps) {
   // Published is the end of the lifecycle: every step is shown as done.
   const current = status === "published" ? ORDER.length : ORDER.indexOf(status);
+  const reduced = useReducedMotion() ?? false;
   return (
     <ol aria-label={ariaLabel} className={cx("flex items-center gap-3 rounded-eb-xl bg-surface px-5 py-4", className)}>
       {labels.map((label, index) => {
         const state = index < current ? "done" : index === current ? "current" : "upcoming";
+        const filled = index <= current;
         return (
           <Fragment key={index}>
             {index > 0 && (
-              <li aria-hidden="true" className={cx("h-0.5 min-w-4 flex-1 rounded-[1px]", index <= current ? "bg-primary" : "bg-line-soft")} />
+              <li aria-hidden="true" className="relative h-0.5 min-w-4 flex-1 overflow-hidden rounded-[1px] bg-line-soft">
+                <motion.span
+                  initial={false}
+                  animate={{ scaleX: filled ? 1 : 0 }}
+                  transition={reduced ? { duration: 0 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ originX: 0 }}
+                  className="block h-full w-full bg-primary"
+                />
+              </li>
             )}
             <li aria-current={state === "current" ? "step" : undefined} className="flex shrink-0 items-center gap-2">
-              <StepMarker state={state} number={index + 1} />
+              <StepMarker state={state} number={index + 1} reduced={reduced} />
               <span
                 className={cx(
-                  "text-[14px] leading-5 whitespace-nowrap",
+                  "text-[14px] leading-5 whitespace-nowrap transition-colors duration-200",
                   state === "current" ? "font-medium text-ink" : state === "done" ? "font-normal text-ink" : "font-normal text-ink-secondary",
                 )}
               >
@@ -55,12 +66,17 @@ export function CaseLifecycleStepper({ status, labels, ariaLabel, className }: C
   );
 }
 
-function StepMarker({ state, number }: { state: "done" | "current" | "upcoming"; number: number }) {
+function StepMarker({ state, number, reduced }: { state: "done" | "current" | "upcoming"; number: number; reduced: boolean }) {
   if (state === "done") {
     return (
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary">
+      <motion.span
+        initial={reduced ? false : { scale: 0.8 }}
+        animate={{ scale: 1 }}
+        transition={{ type: "spring", stiffness: 420, damping: 24 }}
+        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary"
+      >
         <Check aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={2.092} className="text-ink-inverse" />
-      </span>
+      </motion.span>
     );
   }
   return (

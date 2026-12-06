@@ -20,14 +20,11 @@
 | `g1.landing.hero.badges.grounded` | RAG Grounding từ giáo trình | RAG Grounding from course syllabi | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.badges.pedagogical` | Cây quyết định đa nhánh thực tế | Realistic multi-branch decision trees | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.badges.approved` | Giảng viên phê duyệt toàn quyền | Lecturer holds 100% approval authority | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
-| `g1.landing.hero.diagram.simulationBadge` | Mô phỏng tự động | Continuous Simulation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.decisionPoint1` | Điểm quyết định 1 | Decision point 1 | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.journeyReview` | Hồi cứu hành trình | Journey review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.attempt2Title` | Lượt làm 2 · Hành động tiếp theo & Kết cục | Attempt 2 · Next action & Outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.retrospective` | Rút kinh nghiệm | Retrospective | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.attempt2Text` | Tự động gửi voucher xin lỗi cho khách hàng phải chờ ➔ Giữ chân khách hàng và biến sự cố thành cơ hội củng cố sự hài lòng. | Automatically send an apology voucher to waiting customers ➔ Retain customers and turn an incident into an opportunity to build satisfaction. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
-| `g1.landing.hero.diagram.statusPaused` | Đang tạm dừng — Bỏ chuột để tiếp tục | Simulation paused — Move mouse away to resume | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
-| `g1.landing.hero.diagram.statusPlaying` | Tự động trình diễn mô phỏng (Rê chuột để tạm dừng) | Auto-playing simulation (Hover to pause) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.phaseProgress` | Pha {{current}} trên {{total}} | Phase {{current}} of {{total}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.how.demo.draftGenerated` | Đã sinh bản nháp | Draft generated | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.how.demo.done` | Đã xong | Done | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
@@ -1661,7 +1658,7 @@
 | `g5.common.notGraded` | Không chấm điểm | Not graded | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.common.modeBranching` | Branching Study | Branching Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.common.modeReview` | Review Study | Review Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.common.aiAssisted` | AI-assisted | AI-assisted | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.common.aiAssisted` | AI hỗ trợ | AI-assisted | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.common.attemptN` | Lần làm #{{n}} | Attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.common.attemptRun` | Lượt làm #{{n}} | Attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.common.decisionPoint` | Điểm quyết định {{n}} | Decision point {{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |

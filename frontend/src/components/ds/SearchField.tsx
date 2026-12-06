@@ -21,7 +21,7 @@ export function SearchField({ label, className, ref, ...inputProps }: SearchFiel
   return (
     <div
       className={cx(
-        "flex h-8 w-[200px] shrink-0 items-center justify-between gap-2 rounded-eb-md border border-line-strong bg-surface px-3",
+        "flex h-8 w-[200px] shrink-0 items-center justify-between gap-2 rounded-eb-md border border-line-strong bg-surface px-3 transition-[border-color,box-shadow] duration-200",
         "focus-within:border-accent focus-within:shadow-eb-focus",
         className,
       )}

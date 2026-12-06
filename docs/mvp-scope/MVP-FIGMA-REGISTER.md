@@ -29,6 +29,10 @@
 >   2. **`06.2` CTA mở rộng**: CTA `"Xem phản hồi"` (`06.3`) tại `ActionBar` và CTA `"Mở phản biện"` (`/student/cases/:caseId/challenge/:sessionId`) kèm `AiOriginBadge`.
 >   3. **Dedicated Challenge Page**: Trang chuyên biệt `/student/cases/:caseId/challenge/:sessionId` (Round 1 reply/skip, Round 2 completed transcript/banner, error/retry, Back theo learning mode).
 
+> **Cập nhật 2026-12-07 (`Spec 026` — `OPT-D T7/T8`, `FIG-01/03/04`, `RUN-01`):**
+> - **Typography & Theme trong Code (`T7`, `T8`, `FIG-01`, `FIG-03`)**: Ứng dụng Web (`frontend/src/index.css`) đã chuyển sang gói cục bộ `@fontsource/plus-jakarta-sans` (`--font-display` cho tiêu đề `h1–h6` và điểm nhấn thương hiệu) kết hợp `@fontsource/inter` (`--font-sans` cho nội dung/bảng biểu/biểu mẫu hỗ trợ trọn vẹn dấu tiếng Việt), không phụ thuộc Google Fonts CDN, giữ nguyên Light Theme *Academic Navy `#2A4E7F` & Sky `#00A5F5`* (`0` thành phần Dark Mode).
+> - **Trạng thái Đồng bộ Figma Cloud (`FIG-04`)**: Đã bổ sung tuyến `/500` tường minh (`01.7` `ServerErrorPage` + `ErrorBoundary` toàn cục) bên cạnh `01.4` (`/403`) và `01.5` (`404`). File Figma Cloud (`6CtSgJPKo4jCIbB7WwCaWw`) hiện giữ **read-only** theo quy tắc phân quyền và đang tạm hoãn đồng bộ ghi trực tiếp do giới hạn hạn ngạch (quota) cho tới khi PO mở khóa lượt đồng bộ Figma.
+
 ## 1. Quy tắc phân loại
 
 | Nhóm | Định nghĩa dùng trong tài liệu |
@@ -76,6 +80,7 @@ Ký hiệu cột "Phần tử cần xử lý": **P2** = phần tử Phase 2 · *
 | `86:2277` | 01.3 · Lỗi (không tải được dữ liệu) | MVP | DES-002 | idem |
 | `86:2630` | 01.4 · 403 | MVP | DES-002; QA-002 | — |
 | `86:2656` | 01.5 · 404 | MVP | DES-002; FE-002 (Route 404 catch-all) | — |
+| *(section 01 · page EduBranch AI – Screens)* | 01.7 · 500 (Lỗi máy chủ) | MVP | DES-002; `ServerErrorStatusPage`, `ErrorBoundary` & route `/500` (`Spec 026` `RUN-01`) | Đã có trên page `EduBranch AI – Screens` và triển khai đầy đủ trong code |
 
 ### Section `93:2603` — 02 · Giảng viên · Khóa học & Tài liệu
 

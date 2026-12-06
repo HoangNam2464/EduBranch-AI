@@ -1,5 +1,6 @@
 import type { ElementType } from "react";
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { FileText, type LucideIcon } from "lucide-react";
 import { StatusPill, type StatusPillTone } from "@/components/ds/StatusPill";
 import { InstructorLine, ThumbnailIcon } from "@/components/ds/courseParts";
@@ -94,13 +95,18 @@ export function CourseCard({
     );
   }
 
+  const reduced = useReducedMotion() ?? false;
+
   return (
-    <article
+    <motion.article
+      initial={reduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className={cx(
         "relative flex rounded-[14px] bg-surface p-4",
         selected
           ? "shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
-          : "shadow-eb-card hover:shadow-eb-hover transition-shadow",
+          : "shadow-eb-card hover:shadow-eb-hover hover:-translate-y-0.5 transition-[box-shadow,transform] duration-200 motion-reduce:hover:translate-y-0",
         "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
         className,
       )}
@@ -130,6 +136,6 @@ export function CourseCard({
           </div>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

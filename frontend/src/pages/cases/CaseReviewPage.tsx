@@ -17,13 +17,14 @@
  * existing nodes only). Fields the backend cannot store keep their Figma slot, read-only, with a hint.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, ClipboardList, GitFork, Link2, Plus, Trash2 } from "lucide-react";
 import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
-import type { CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary, LatePolicy } from "@/types";
+import { materialService } from "@/services/materialService";
+import type { CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary, LatePolicy, MaterialChunk, TeachingMaterial } from "@/types";
 import { CaseGovernanceBar, type PublishSummary, type RequestError } from "@/components/cases/CaseGovernanceBar";
 import { Button, Toast, ToastRegion, cx, FOCUS_RING, type ToastType } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
@@ -909,7 +910,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 onChangeLatePolicy={(policy) => updateDraft((c) => ({ ...c, latePolicy: policy }))}
               />
 
-              <SourcesCard uid={uid} />
+              <SourcesCard courseId={saved.courseId} uid={uid} />
             </div>
           </>
         ) : (
@@ -1044,7 +1045,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 <p className={CAPTION}>{t("caseReview.review.answersHint")}</p>
               </EditorCard>
 
-              <SourcesCard uid={uid} />
+              <SourcesCard courseId={saved.courseId} uid={uid} />
             </div>
           </>
         )}
@@ -1422,22 +1423,158 @@ function DeadlineSettingsCard({
   );
 }
 
-// ── "Đoạn nguồn được trích" (03.4 / 03.5) ───────────────────────────────────
-// GET /cases/:id returns no source citations: the slot stays with "—" and the reason.
+// ── "Đoạn nguồn được trích" (03.4 / 03.5 — Spec 026 UI-CR-01) ────────────────
+// Loads live COMPLETED course materials (`GET /courses/:courseId/materials`) and a
+// preview of indexed RAG chunks (`GET /materials/:id/chunks`), linking directly to 02.7.
 
-function SourcesCard({ uid }: { uid: string }) {
+interface SourceExcerptPreview {
+  material: TeachingMaterial;
+  chunk: MaterialChunk;
+}
+
+function SourcesCard({ courseId, uid }: { courseId: string; uid: string }) {
   const { t } = useTranslation();
+  const [loadedCourseId, setLoadedCourseId] = useState<string | null>(null);
+  const [indexedMaterials, setIndexedMaterials] = useState<TeachingMaterial[]>([]);
+  const [excerpts, setExcerpts] = useState<SourceExcerptPreview[]>([]);
+  const loading = loadedCourseId !== courseId;
+
+  useEffect(() => {
+    let alive = true;
+    materialService
+      .getMaterialsByCourse(courseId)
+      .then(async (materials) => {
+        if (!alive) return;
+        const completed = materials.filter(
+          (m) => m.processingStatus === "COMPLETED" && (m.chunkCount ?? 0) > 0,
+        );
+        setIndexedMaterials(completed);
+        if (completed.length === 0) {
+          setExcerpts([]);
+          setLoadedCourseId(courseId);
+          return;
+        }
+        const summaries = await Promise.all(
+          completed.slice(0, 2).map((m) =>
+            materialService
+              .getMaterialChunks(m.id)
+              .then((summary) => ({ material: m, chunks: summary.chunks }))
+              .catch(() => ({ material: m, chunks: [] as MaterialChunk[] })),
+          ),
+        );
+        if (!alive) return;
+        const previews: SourceExcerptPreview[] = [];
+        for (const entry of summaries) {
+          for (const chunk of entry.chunks.slice(0, 2)) {
+            if (previews.length >= 3) break;
+            previews.push({ material: entry.material, chunk });
+          }
+          if (previews.length >= 3) break;
+        }
+        setExcerpts(previews);
+        setLoadedCourseId(courseId);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setIndexedMaterials([]);
+        setExcerpts([]);
+        setLoadedCourseId(courseId);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [courseId]);
+
   return (
-    <EditorCard className="gap-[23px]" labelledBy={`${uid}-sources`}>
+    <EditorCard className="gap-4" labelledBy={`${uid}-sources`}>
       <h2 id={`${uid}-sources`} className={CARD_TITLE}>
         {t("caseReview.sources.title")}
       </h2>
-      <RowList>
-        <Row icon={<Link2 aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-link" />}>
-          <span className="text-ink-secondary">—</span>
-        </Row>
-      </RowList>
-      <p className={CAPTION}>{t("caseReview.sources.unavailable")}</p>
+      {loading ? (
+        <div className="flex flex-col gap-2">
+          <SkeletonLine width="75%" size="sm" />
+          <SkeletonLine width="55%" size="sm" />
+        </div>
+      ) : indexedMaterials.length === 0 ? (
+        <>
+          <RowList>
+            <Row icon={<Link2 aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-link" />}>
+              <span className="text-ink-secondary">—</span>
+            </Row>
+          </RowList>
+          <p className={CAPTION}>{t("caseReview.sources.unavailable")}</p>
+        </>
+      ) : (
+        <>
+          <p className={CAPTION}>{t("g2.sources.chunksSubtitle")}</p>
+          <RowList>
+            {indexedMaterials.map((mat) => {
+              const ragPath = buildPath(PATHS.LECTURER.MATERIAL_SOURCES, {
+                courseId,
+                materialId: mat.id,
+              });
+              return (
+                <Row
+                  key={mat.id}
+                  icon={<Link2 aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-link" />}
+                >
+                  <span className="flex min-w-0 items-baseline justify-between gap-2">
+                    <Link
+                      to={ragPath}
+                      aria-label={t("g2.materials.openSources", { name: mat.originalFilename })}
+                      title={mat.originalFilename}
+                      className={cx("min-w-0 flex-1 truncate font-medium text-link hover:underline", FOCUS_RING)}
+                    >
+                      {mat.originalFilename}
+                    </Link>
+                    <span className="shrink-0 text-[12px] leading-4 text-ink-secondary">
+                      {t("g2.materials.chunks", { count: mat.chunkCount ?? 0 })}
+                    </span>
+                  </span>
+                </Row>
+              );
+            })}
+          </RowList>
+          {excerpts.length > 0 && (
+            <div className="flex min-w-0 flex-col gap-2.5">
+              {excerpts.map(({ material, chunk }) => {
+                const ragPath = buildPath(PATHS.LECTURER.MATERIAL_SOURCES, {
+                  courseId,
+                  materialId: material.id,
+                });
+                return (
+                  <Link
+                    key={chunk.id}
+                    to={ragPath}
+                    aria-label={t("g2.materials.openSources", { name: material.originalFilename })}
+                    className={cx(
+                      "flex min-w-0 flex-col gap-1.5 rounded-eb-md bg-canvas p-3 transition-colors hover:bg-surface-hover",
+                      FOCUS_RING,
+                    )}
+                  >
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] leading-4">
+                      <span className="rounded bg-selected px-1.5 py-0.5 font-medium text-link">
+                        {t("ragInspector.chunks.indexBadge", { index: chunk.chunkIndex + 1 })}
+                      </span>
+                      {chunk.pageNumber !== null && (
+                        <span className="rounded bg-surface px-1.5 py-0.5 text-ink-secondary">
+                          {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1 truncate text-ink-secondary">
+                        {material.originalFilename}
+                      </span>
+                    </div>
+                    <p className="line-clamp-3 text-[12px] leading-4 wrap-anywhere text-ink-secondary">
+                      {chunk.chunkText}
+                    </p>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
     </EditorCard>
   );
 }

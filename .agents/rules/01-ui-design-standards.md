@@ -20,7 +20,7 @@ trigger: always_on
 |---|---|---|
 | Identity | Light theme only (matches live Figma `6CtSgJPKo4jCIbB7WwCaWw`: `page`/`surface`, `canvas`, `surface-muted`, `selected`). Navy `#2A4E7F` = actions and focal data. Sky `#00A5F5` = data and highlights, never text | PO 2026-11-20, 2026-11-22 & 2026-11-25 |
 | Dark mode | None. The theme toggle and `.dark` styles are removed; never add `dark:` classes | PO 2026-11-20, 2026-11-21, 2026-11-25 |
-| Font | `Plus Jakarta Sans` (primary) and `Inter` (secondary), fallback `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` (code transition from `Segoe UI`/`Be Vietnam Pro` in `index.css` queued for code-sync pass) | PO 2026-11-25 |
+| Font | `Plus Jakarta Sans` (headings / brand accents, `--font-display`) and `Inter` (UI / body / tables / forms, `--font-sans`, full Vietnamese diacritics), bundled locally via `@fontsource/plus-jakarta-sans` & `@fontsource/inter` (`400, 500, 600, 700`, zero external CDN links), fallback `system-ui, "Segoe UI", sans-serif` (live Figma Cloud write sync remains read-only / blocked on quota until PO unlocks it) | PO 2026-11-25 & 2026-12-06 (`OPT-D T7` / `Spec 026`) |
 | Platform | Web app in the browser. App screens are fluid with the window; landing and auth pages are centred at `max-w-7xl` | PO 2026-11-21, 2026-11-22 |
 | Language | Vietnamese default, English through the VI/EN switch, both in the MVP; one language per screen | PO 2026-11-16, 2026-11-22 |
 | Style goal | Keep existing approved Figma/Light Navy-Sky identity and fix broken UI/UX execution; no new design phase now — consider visual UI redesign **only after project completion, if time permits** | PO 2026-11-22 & 2026-11-25 |

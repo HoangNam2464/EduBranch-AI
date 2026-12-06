@@ -11,6 +11,7 @@ import type { Role } from "@/types";
 
 export const PATHS = {
   HOME: "/",
+  SERVER_ERROR: "/500",
 
   AUTH: {
     LOGIN: "/login",
