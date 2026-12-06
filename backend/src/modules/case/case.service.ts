@@ -634,7 +634,10 @@ export class CaseService {
     let caseRes;
     if (role === "STUDENT") {
       caseRes = await this.db.query(
-        `SELECT c.*, co.lecturer_id
+        `SELECT c.*,
+                co.lecturer_id,
+                co.name AS course_name,
+                co.course_code AS course_code
          FROM cases c
          JOIN courses co ON c.course_id = co.id
          WHERE c.id = $1 AND c.status = 'PUBLISHED'`,
@@ -644,6 +647,8 @@ export class CaseService {
       caseRes = await this.db.query(
         `SELECT c.*,
                 co.lecturer_id,
+                co.name AS course_name,
+                co.course_code AS course_code,
                 (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = c.id)
                  OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = c.id)) AS has_student_activity,
                 (SELECT MAX(c2.version)::int
@@ -663,6 +668,8 @@ export class CaseService {
       caseRes = await this.db.query(
         `SELECT c.*,
                 co.lecturer_id,
+                co.name AS course_name,
+                co.course_code AS course_code,
                 (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = c.id)
                  OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = c.id)) AS has_student_activity,
                 (SELECT MAX(c2.version)::int
@@ -698,14 +705,18 @@ export class CaseService {
     // P0-SEC-01 & P0-SEC-02: Strict role gating and data masking for students
     if (role === "STUDENT") {
       // P0-SEC-02: Never leak decision tree, options, or consequences to students
-      // Students play through /branching-attempts endpoints step-by-step
+      // Students play through /branching-attempts endpoints step-by-step.
+      // UI-DC-01 & C4 (Spec 024): include course_name, course_code, and max_attempts for PUBLISHED cases.
       return {
         id: caseData.id,
         title: caseData.title,
         description: caseData.description,
         course_id: caseData.course_id,
+        course_name: caseData.course_name ?? null,
+        course_code: caseData.course_code ?? null,
         status: caseData.status,
         learning_mode: caseData.learning_mode,
+        max_attempts: caseData.max_attempts ?? null,
         context_text: caseData.context_text,
         problem_text: caseData.problem_text,
         created_at: caseData.created_at,
@@ -867,6 +878,7 @@ export class CaseService {
                 c.title,
                 c.description,
                 c.root_node_id,
+                c.max_attempts,
                 c.context_text,
                 c.problem_text,
                 co.lecturer_id,
@@ -927,8 +939,8 @@ export class CaseService {
       await client.query(
         `INSERT INTO cases (
            id, case_group_id, parent_case_id, version, title, description,
-           course_id, created_by, status, learning_mode, root_node_id, context_text, problem_text
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'DRAFT', $9, NULL, $10, $11)`,
+           course_id, created_by, status, learning_mode, root_node_id, max_attempts, context_text, problem_text
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'DRAFT', $9, NULL, $10, $11, $12)`,
         [
           newCaseId,
           groupId,
@@ -939,6 +951,7 @@ export class CaseService {
           source.course_id,
           lecturerId,
           learningMode,
+          learningMode !== "REVIEW_STUDY" ? (source.max_attempts ?? null) : null,
           learningMode === "REVIEW_STUDY" ? (source.context_text ?? null) : null,
           learningMode === "REVIEW_STUDY" ? (source.problem_text ?? null) : null,
         ],
@@ -946,7 +959,7 @@ export class CaseService {
 
       if (learningMode !== "REVIEW_STUDY") {
         const nodesRes = await client.query(
-          `SELECT id, situation, is_terminal, node_index
+          `SELECT id, situation, is_terminal, is_pivotal, node_index
              FROM case_nodes
             WHERE case_id = $1
             ORDER BY node_index ASC NULLS LAST, id ASC`,
@@ -958,10 +971,19 @@ export class CaseService {
         }
 
         for (const node of nodesRes.rows) {
+          const clonedIsTerminal = Boolean(node.is_terminal);
+          const clonedIsPivotal = clonedIsTerminal ? false : Boolean(node.is_pivotal);
           await client.query(
-            `INSERT INTO case_nodes (id, case_id, situation, is_terminal, node_index)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [nodeMap.get(String(node.id))!, newCaseId, node.situation, Boolean(node.is_terminal), node.node_index ?? null],
+            `INSERT INTO case_nodes (id, case_id, situation, is_terminal, is_pivotal, node_index)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [
+              nodeMap.get(String(node.id))!,
+              newCaseId,
+              node.situation,
+              clonedIsTerminal,
+              clonedIsPivotal,
+              node.node_index ?? null,
+            ],
           );
         }
 
@@ -1128,6 +1150,9 @@ export class CaseService {
       if (dto.nodes !== undefined) {
         throw new BadRequestException("Review Study cases do not support decision tree nodes");
       }
+      if (dto.maxAttempts !== undefined && dto.maxAttempts !== null) {
+        throw new BadRequestException("Review Study cases do not support maxAttempts");
+      }
       if (dto.title !== undefined) {
         const trimmedTitle = typeof dto.title === "string" ? dto.title.trim() : "";
         if (trimmedTitle.length < 1 || trimmedTitle.length > 500) {
@@ -1145,6 +1170,12 @@ export class CaseService {
       }
     } else if (dto.contextText !== undefined || dto.problemText !== undefined) {
       throw new BadRequestException("Branching Study cases do not support contextText or problemText");
+    } else if (
+      dto.maxAttempts !== undefined &&
+      dto.maxAttempts !== null &&
+      (!Number.isInteger(dto.maxAttempts) || dto.maxAttempts < 1)
+    ) {
+      throw new BadRequestException("maxAttempts must be null or an integer >= 1");
     }
 
     const status = caseRow.status;
@@ -1183,6 +1214,7 @@ export class CaseService {
       const hasScalarUpdates =
         dto.title !== undefined ||
         dto.description !== undefined ||
+        (learningMode !== "REVIEW_STUDY" && dto.maxAttempts !== undefined) ||
         (learningMode === "REVIEW_STUDY" && (dto.contextText !== undefined || dto.problemText !== undefined));
 
       if (hasScalarUpdates) {
@@ -1196,6 +1228,10 @@ export class CaseService {
         if (dto.description !== undefined) {
           updates.push(`description = $${i++}`);
           params.push(dto.description);
+        }
+        if (learningMode !== "REVIEW_STUDY" && dto.maxAttempts !== undefined) {
+          updates.push(`max_attempts = $${i++}`);
+          params.push(dto.maxAttempts);
         }
         if (learningMode === "REVIEW_STUDY") {
           if (dto.contextText !== undefined) {
@@ -1213,10 +1249,26 @@ export class CaseService {
 
       if (learningMode !== "REVIEW_STUDY" && dto.nodes && Array.isArray(dto.nodes)) {
         for (const node of dto.nodes) {
-          if (node.id && node.situation) {
+          const rawPivotal =
+            typeof node.isPivotal === "boolean"
+              ? node.isPivotal
+              : typeof node.is_pivotal === "boolean"
+                ? node.is_pivotal
+                : undefined;
+          if (node.id && node.situation && rawPivotal !== undefined) {
+            await client.query(
+              "UPDATE case_nodes SET situation = $1, is_pivotal = CASE WHEN is_terminal THEN FALSE ELSE $2 END WHERE id = $3 AND case_id = $4",
+              [node.situation, rawPivotal, node.id, caseId],
+            );
+          } else if (node.id && node.situation) {
             await client.query(
               "UPDATE case_nodes SET situation = $1 WHERE id = $2 AND case_id = $3",
               [node.situation, node.id, caseId],
+            );
+          } else if (node.id && rawPivotal !== undefined) {
+            await client.query(
+              "UPDATE case_nodes SET is_pivotal = CASE WHEN is_terminal THEN FALSE ELSE $1 END WHERE id = $2 AND case_id = $3",
+              [rawPivotal, node.id, caseId],
             );
           }
           if (node.options && Array.isArray(node.options)) {
@@ -1353,12 +1405,25 @@ export class CaseService {
           );
         }
       }
-      await client.query("UPDATE case_nodes SET situation = $1, is_terminal = $2 WHERE id = $3 AND case_id = $4", [
-        dto.situation.trim(),
-        dto.options.length === 0,
-        nodeId,
-        caseId,
-      ]);
+      const nextIsTerminal = dto.options.length === 0;
+      if (dto.isPivotal !== undefined) {
+        await client.query(
+          "UPDATE case_nodes SET situation = $1, is_terminal = $2, is_pivotal = $3 WHERE id = $4 AND case_id = $5",
+          [dto.situation.trim(), nextIsTerminal, nextIsTerminal ? false : Boolean(dto.isPivotal), nodeId, caseId],
+        );
+      } else if (nextIsTerminal) {
+        await client.query(
+          "UPDATE case_nodes SET situation = $1, is_terminal = $2, is_pivotal = FALSE WHERE id = $3 AND case_id = $4",
+          [dto.situation.trim(), true, nodeId, caseId],
+        );
+      } else {
+        await client.query("UPDATE case_nodes SET situation = $1, is_terminal = $2 WHERE id = $3 AND case_id = $4", [
+          dto.situation.trim(),
+          false,
+          nodeId,
+          caseId,
+        ]);
+      }
       // Re-check the edited node against what was actually written before committing.
       const writtenRes = await client.query("SELECT next_node_id FROM case_options WHERE node_id = $1", [nodeId]);
       targetsByNode.set(

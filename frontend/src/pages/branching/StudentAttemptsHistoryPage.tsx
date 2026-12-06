@@ -7,7 +7,8 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CircleCheck, Clock, GitBranch, History, RotateCcw, Search } from "lucide-react";
+import { isAxiosError } from "axios";
+import { CircleCheck, Clock, GitBranch, History, MessageSquareText, RotateCcw, Search } from "lucide-react";
 import {
   Button,
   LearningModeBadge,
@@ -15,6 +16,7 @@ import {
   Pagination,
   ProcessingBadge,
   ResultCount,
+  StatusPill,
   SubmissionBadge,
   cx,
   FOCUS_RING,
@@ -96,9 +98,16 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = q
-      ? attempts.filter((a) =>
-          [caseData.title, t("g5.common.attemptN", { n: a.attemptNumber }), statusLabel(a)].some((s) => s.toLowerCase().includes(q)),
-        )
+      ? attempts.filter((a) => {
+          const fb = a.lecturerFeedback ?? details[a.id]?.lecturerFeedback;
+          return [
+            caseData.title,
+            t("g5.common.attemptN", { n: a.attemptNumber }),
+            statusLabel(a),
+            fb?.lecturerName ?? "",
+            fb?.feedbackText ?? "",
+          ].some((s) => s.toLowerCase().includes(q));
+        })
       : attempts;
     const value = (a: AttemptSummary): number | string => {
       switch (sort.key) {
@@ -116,12 +125,23 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
     };
     return [...list].sort((a, b) => (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0) * sort.dir);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempts, query, sort, caseData.title, t]);
+  }, [attempts, details, query, sort, caseData.title, t]);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const current = Math.min(page, pageCount);
   const visible = rows.slice((current - 1) * pageSize, current * pageSize);
+  const visibleFeedbackItems = visible
+    .map((a) => ({
+      attempt: a,
+      feedback: a.lecturerFeedback ?? details[a.id]?.lecturerFeedback ?? null,
+    }))
+    .filter(
+      (entry): entry is { attempt: AttemptSummary; feedback: NonNullable<AttemptSummary["lecturerFeedback"]> } =>
+        Boolean(entry.feedback?.feedbackText?.trim()),
+    );
   const latest = attempts[0];
+  const maxAttempts = caseData.maxAttempts ?? null;
+  const capReached = maxAttempts !== null && attempts.length >= maxAttempts;
 
   async function startNew() {
     setStarting(true);
@@ -130,7 +150,13 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
       await branchingAttemptService.startAttempt(caseData.id);
       navigate(buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseData.id }));
     } catch (e) {
-      setError(t("g5.player.startFailed", { code: errorCode(e) ?? "—" }));
+      const apiCode = isAxiosError(e) ? (e.response?.data as { code?: string; maxAttempts?: number } | undefined)?.code : undefined;
+      const apiMax = isAxiosError(e) ? (e.response?.data as { maxAttempts?: number } | undefined)?.maxAttempts : undefined;
+      if (errorCode(e) === 409 && apiCode === "MAX_ATTEMPTS_REACHED") {
+        setError(t("g5.player.maxAttemptsReached", { max: apiMax ?? maxAttempts ?? attempts.length }));
+      } else {
+        setError(t("g5.player.startFailed", { code: errorCode(e) ?? "—" }));
+      }
       setStarting(false);
       setDialogOpen(false);
     }
@@ -210,8 +236,8 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
       <Card className="gap-5">
         <div className="flex items-center justify-between gap-4">
           <CardTitle className="py-1">{t("g5.history.listTitle")}</CardTitle>
-          <div className="flex items-center gap-3">
-            <Button size="sm" leadingIcon={RotateCcw} onClick={() => setDialogOpen(true)} disabled={starting}>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" leadingIcon={RotateCcw} onClick={() => setDialogOpen(true)} disabled={starting || capReached}>
               {t("g5.common.newAttempt")}
             </Button>
             <label className="flex h-8 w-[200px] items-center gap-2.5 rounded-eb-md bg-canvas px-3 focus-within:outline-2 focus-within:outline-focus">
@@ -230,6 +256,11 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
             </label>
           </div>
         </div>
+        {capReached && maxAttempts !== null && (
+          <p role="status" className="rounded-eb-md bg-canvas px-3 py-2 text-[12px] leading-4 text-ink-secondary">
+            {t("g5.player.maxAttemptsReached", { max: maxAttempts })}
+          </p>
+        )}
         <ActionError message={error} />
 
         {rows.length === 0 ? (
@@ -289,13 +320,18 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
                     </td>
                     <td className="text-[12px] leading-4 text-ink">{t("g5.common.stepsCount", { count: stepsOf(a) })}</td>
                     <td>
-                      {!a.completed ? (
-                        <ProcessingBadge status="processing">{t("g5.history.processing")}</ProcessingBadge>
-                      ) : a.reflectionStatus === "SUBMITTED" ? (
-                        <SubmissionBadge status="submitted">{t("g5.common.submitted")}</SubmissionBadge>
-                      ) : (
-                        <SubmissionBadge status="reviewed">{t("g5.common.completed")}</SubmissionBadge>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {!a.completed ? (
+                          <ProcessingBadge status="processing">{t("g5.history.processing")}</ProcessingBadge>
+                        ) : a.reflectionStatus === "SUBMITTED" ? (
+                          <SubmissionBadge status="submitted">{t("g5.common.submitted")}</SubmissionBadge>
+                        ) : (
+                          <SubmissionBadge status="reviewed">{t("g5.common.completed")}</SubmissionBadge>
+                        )}
+                        {Boolean(a.lecturerFeedback ?? details[a.id]?.lecturerFeedback) && (
+                          <StatusPill tone="success">{t("g5.history.feedbackBadge")}</StatusPill>
+                        )}
+                      </div>
                     </td>
                     <td>
                       {a.completed ? (
@@ -312,6 +348,40 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {visibleFeedbackItems.length > 0 && (
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <MessageSquareText aria-hidden="true" size={18} className="shrink-0 text-link" />
+              <h3 className="text-[14px] leading-5 font-medium text-ink">
+                {t("g5.review.lecturerFeedbackCardTitle")}
+              </h3>
+            </div>
+            {visibleFeedbackItems.map(({ attempt: a, feedback }) => (
+              <div
+                key={`feedback-${a.id}`}
+                className="flex min-w-0 flex-col gap-2.5 rounded-eb-lg border border-line bg-canvas p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusPill tone="info">{t("g5.common.attemptN", { n: a.attemptNumber })}</StatusPill>
+                    {feedback.lecturerName?.trim() && (
+                      <span className="text-[13px] leading-5 font-medium text-ink">
+                        {t("g5.review.lecturerFeedbackBy", { name: feedback.lecturerName.trim() })}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[12px] leading-4 text-ink-secondary">
+                    {formatAttemptTime(feedback.updatedAt ?? feedback.createdAt)}
+                  </span>
+                </div>
+                <p className="rounded-eb-md bg-selected px-3.5 py-3 text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+                  {feedback.feedbackText}
+                </p>
+              </div>
+            ))}
           </div>
         )}
 

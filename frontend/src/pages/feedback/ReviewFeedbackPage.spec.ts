@@ -516,5 +516,32 @@ describe("ReviewFeedbackPage & reviewStudyService (FE-020 Contract Alignment)", 
         "notFound",
       );
     });
+
+    it("getFeedback preserves lecturerName returned by GET /review-study/submissions/:id/feedback (Spec 024 / 06.3)", async () => {
+      const originalGet = apiClient.get;
+      try {
+        apiClient.get = (async (url: string) => {
+          assert.equal(url, "/review-study/submissions/sub-101/feedback");
+          return {
+            data: {
+              status: "SUCCESS",
+              data: {
+                feedback: {
+                  ...dummyFeedback,
+                  lecturerName: "PGS.TS Nguyễn Văn An",
+                },
+              },
+            },
+          };
+        }) as unknown as typeof apiClient.get;
+
+        const fb = await reviewStudyService.getFeedback("sub-101");
+        assert.ok(fb);
+        assert.equal(fb?.lecturerName, "PGS.TS Nguyễn Văn An");
+        assert.equal(fb?.feedbackText, dummyFeedback.feedbackText);
+      } finally {
+        apiClient.get = originalGet;
+      }
+    });
   });
 });

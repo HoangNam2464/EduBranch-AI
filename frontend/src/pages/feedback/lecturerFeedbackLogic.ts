@@ -45,23 +45,18 @@ export function getFeedbackQueueNavigation(
 export type QueueStatus = "PENDING" | "REVIEWED" | "REFLECTED";
 
 /**
- * Status rule (derived only from contract E7 fields, no new data).
+ * Status rule (derived only from contract E7 fields, Spec 024 QG3 Defect #2):
  * - existingFeedback == null -> "PENDING" ("Chờ phản hồi")
- * - existingFeedback != null and reflection submitted -> "REFLECTED" ("Đã suy ngẫm")
- *   Reflection submitted means reflectionStatus === "SUBMITTED" for branching items,
- *   or submissionStatus === "REFLECTED" for Review Study items.
- * - existingFeedback != null otherwise -> "REVIEWED" ("Đã phản hồi")
+ * - existingFeedback != null on REVIEW_STUDY with post-feedback reflection (submissionStatus === "REFLECTED")
+ *   -> "REFLECTED" ("Đã phản tư")
+ * - existingFeedback != null otherwise (including ALL graded BRANCHING_STUDY attempts, where Phase-3 reflection
+ *   precedes lecturer feedback) -> "REVIEWED" ("Đã phản hồi")
  */
 export function getSubmissionQueueStatus(item: SubmissionReviewItem): QueueStatus {
   if (!item.existingFeedback) {
     return "PENDING";
   }
-  const isReflectionSubmitted =
-    item.targetType === "REVIEW_STUDY"
-      ? item.submissionStatus === "REFLECTED"
-      : item.reflectionStatus === "SUBMITTED";
-
-  if (isReflectionSubmitted) {
+  if (item.targetType === "REVIEW_STUDY" && item.submissionStatus === "REFLECTED") {
     return "REFLECTED";
   }
   return "REVIEWED";
@@ -164,10 +159,16 @@ export function filterSubmissions(
 
       // Status filter
       if (status !== "ALL") {
-        if (status === "PENDING" || status === "REVIEWED" || status === "REFLECTED") {
-          if (getSubmissionQueueStatus(item) !== status) {
-            return false;
-          }
+        if (status === "PENDING") {
+          if (item.existingFeedback) return false;
+        } else if (status === "REVIEWED") {
+          if (!item.existingFeedback) return false;
+        } else if (status === "REFLECTED") {
+          const hasStudentReflected =
+            item.targetType === "REVIEW_STUDY"
+              ? item.submissionStatus === "REFLECTED"
+              : item.reflectionStatus === "SUBMITTED";
+          if (!hasStudentReflected) return false;
         } else if (status === "COMPLETED") {
           if (!item.isCompleted) return false;
         } else if (status === "REFLECTION_SUBMITTED") {

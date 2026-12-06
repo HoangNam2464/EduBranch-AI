@@ -233,9 +233,14 @@ export interface Case {
   title: string;
   description?: string;
   courseId: string;
+  /** Course display metadata included on PUBLISHED case detail (Spec 024 / UI-DC-01). */
+  courseName?: string;
+  courseCode?: string;
   /** Lecturer who created the case (absent in the student projection). */
   createdBy?: string;
   learningMode: LearningMode;
+  /** Optional retry ceiling per student on BRANCHING_STUDY cases (NULL/undefined = unlimited, Spec 024 / C4). */
+  maxAttempts?: number | null;
   contextText?: string;    // REVIEW_STUDY only
   problemText?: string;    // REVIEW_STUDY only
   status: CaseStatus;
@@ -273,6 +278,8 @@ export interface CaseNode {
   caseId: string;
   situation: string;
   isTerminal: boolean;
+  /** Marks a pivotal decision node requiring non-empty trimmed reasoning before reflection (Spec 024 / C3). */
+  isPivotal?: boolean;
   nodeIndex?: number;
   options: CaseOption[];
 }
@@ -340,6 +347,7 @@ export interface AttemptSummary {
   reflectionStatus: ReflectionStatus;
   startedAt: string;
   completedAt?: string;
+  lecturerFeedback?: LecturerFeedback | null;
 }
 
 /** An option as a student sees it: text only (no consequence, no next node). */
@@ -361,6 +369,7 @@ export interface AttemptCurrentNode {
 export interface AttemptStep {
   nodeId: string;
   situation: string;
+  isPivotal?: boolean;
   selectedOptionId: string;
   selectedOptionText: string;
   consequence?: string;
@@ -383,6 +392,7 @@ export interface AttemptDetail {
   caseId: string;
   caseTitle: string;
   caseDescription?: string;
+  maxAttempts?: number | null;
   attemptNumber: number;
   currentNodeId?: string;
   outcomeNodeId?: string;
@@ -393,6 +403,7 @@ export interface AttemptDetail {
   reflectionSubmittedAt?: string;
   startedAt: string;
   completedAt?: string;
+  lecturerFeedback?: LecturerFeedback | null;
   /** Present only while the attempt is in progress. */
   currentNode?: AttemptCurrentNode;
   steps: AttemptStep[];
@@ -446,10 +457,12 @@ export interface ChallengeSupportSession {
 export interface LecturerFeedback {
   id: string;
   lecturerId: string;
+  lecturerName?: string | null;
   branchingAttemptId?: string;  // set when Branching Study
   reviewSubmissionId?: string;  // set when Review Study
   feedbackText: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 // ============================================================================

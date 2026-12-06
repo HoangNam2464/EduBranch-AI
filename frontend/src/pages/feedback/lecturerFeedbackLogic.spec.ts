@@ -5,6 +5,7 @@ import {
   countPendingSubmissions,
   filterSubmissions,
   formatSubmissionDate,
+  getFeedbackQueueNavigation,
   getHttpStatus,
   getSubmissionQueueStatus,
   initialsOf,
@@ -181,12 +182,12 @@ describe("lecturerFeedbackLogic (FE-019)", () => {
       assert.equal(getSubmissionQueueStatus(mockSubmissions[4]), "REFLECTED");
     });
 
-    it("returns REFLECTED when existingFeedback != null and Branching reflectionStatus === SUBMITTED", () => {
-      const branchingReflected: SubmissionReviewItem = {
+    it("returns REVIEWED when existingFeedback != null on Branching Study even if reflectionStatus === SUBMITTED (Spec 024 QG3 Defect #2)", () => {
+      const branchingReflectedAndGraded: SubmissionReviewItem = {
         ...mockSubmissions[1],
         reflectionStatus: "SUBMITTED",
       };
-      assert.equal(getSubmissionQueueStatus(branchingReflected), "REFLECTED");
+      assert.equal(getSubmissionQueueStatus(branchingReflectedAndGraded), "REVIEWED");
     });
   });
 
@@ -306,25 +307,43 @@ describe("lecturerFeedbackLogic (FE-019)", () => {
       assert.equal(res[1].targetId, "sub-1");
     });
 
-    it("filters by status: REVIEWED", () => {
-      const res = filterSubmissions(mockSubmissions, {
+    it("filters by status: REVIEWED (matches all items with existingFeedback, including graded Branching with reflectionStatus === SUBMITTED)", () => {
+      const gradedBranchingReflected: SubmissionReviewItem = {
+        ...mockSubmissions[0],
+        targetId: "att-graded-reflected",
+        feedbackStatus: "REVIEWED",
+        existingFeedback: {
+          id: "fb-br-ref",
+          lecturerId: "lec-1",
+          branchingAttemptId: "att-graded-reflected",
+          reviewSubmissionId: null,
+          feedbackText: "Nhận xét định tính cho lượt làm đã phản tư.",
+          createdAt: "2026-11-21T09:00:00Z",
+          updatedAt: "2026-11-21T09:00:00Z",
+        },
+        submittedAt: "2026-11-21T08:00:00Z",
+      };
+      const res = filterSubmissions([...mockSubmissions, gradedBranchingReflected], {
         ...defaultFilters,
         status: "REVIEWED",
       });
-      assert.equal(res.length, 2);
-      assert.ok(res.every((s) => getSubmissionQueueStatus(s) === "REVIEWED"));
-      assert.equal(res[0].targetId, "att-2");
-      assert.equal(res[1].targetId, "sub-2");
+      assert.equal(res.length, 4);
+      assert.ok(res.every((s) => Boolean(s.existingFeedback)));
+      assert.equal(res[0].targetId, "att-graded-reflected");
+      assert.equal(getSubmissionQueueStatus(res[0]), "REVIEWED");
+      assert.equal(res[1].targetId, "att-2");
+      assert.equal(res[2].targetId, "sub-2");
+      assert.equal(res[3].targetId, "sub-3");
     });
 
-    it("filters by status: REFLECTED", () => {
+    it("filters by status: REFLECTED (matches Review Study REFLECTED and Branching Study reflectionStatus === SUBMITTED)", () => {
       const res = filterSubmissions(mockSubmissions, {
         ...defaultFilters,
         status: "REFLECTED",
       });
-      assert.equal(res.length, 1);
-      assert.equal(res[0].targetId, "sub-3");
-      assert.equal(getSubmissionQueueStatus(res[0]), "REFLECTED");
+      assert.equal(res.length, 2);
+      assert.equal(res[0].targetId, "att-1");
+      assert.equal(res[1].targetId, "sub-3");
     });
 
     it("filters by learningMode: BRANCHING_STUDY", () => {
@@ -421,6 +440,23 @@ describe("lecturerFeedbackLogic (FE-019)", () => {
       });
       assert.equal(newest[0].targetId, "att-1");
       assert.equal(newest[4].targetId, "sub-3");
+    });
+
+    it("preserves caseId and returnSubmissionId in getFeedbackQueueNavigation for E2 aggregate vs case-scoped queues", () => {
+      const nav = getFeedbackQueueNavigation(
+        {
+          principalId: "lec-1",
+          caseId: "case-triage",
+          returnSubmissionId: "sub-2",
+          filters: defaultFilters,
+          page: 1,
+          pageSize: 10,
+        },
+        "lec-1",
+      );
+      assert.equal(nav?.caseId, "case-triage");
+      assert.equal(nav?.returnSubmissionId, "sub-2");
+      assert.equal(getFeedbackQueueNavigation(nav, "other-lec"), null);
     });
   });
 });

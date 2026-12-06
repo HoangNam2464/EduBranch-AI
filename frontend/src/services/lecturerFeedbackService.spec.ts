@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { AxiosError, AxiosHeaders } from "axios";
 
 const { default: apiClient } = await import("@/services/apiClient");
-const { lecturerFeedbackService } = await import("@/services/lecturerFeedbackService");
+const { AI_FEEDBACK_SUGGEST_TIMEOUT_MS, lecturerFeedbackService } = await import("@/services/lecturerFeedbackService");
 
 function makeMockAxiosError(status: number): AxiosError {
   const headers = new AxiosHeaders();
@@ -212,6 +212,56 @@ describe("lecturerFeedbackService (FE-019 / PR #68 Contract 002 Alignment)", () 
       assert.equal(res.feedbackText, "Very thoughtful analysis and trade-off considerations.");
       assert.equal(res.createdAt, "2026-11-20T11:00:00Z");
       assert.equal(res.updatedAt, "2026-11-20T11:00:00Z");
+    } finally {
+      apiClient.post = originalPost;
+    }
+  });
+
+  it("suggestFeedback calls POST /lecturer-feedback/suggest with 40000ms timeout and returns suggestedText (Spec 024 / C8)", async () => {
+    const originalPost = apiClient.post;
+    try {
+      apiClient.post = (async (url: string, data: any, config?: any) => {
+        assert.equal(url, "/lecturer-feedback/suggest");
+        assert.equal(config?.timeout, AI_FEEDBACK_SUGGEST_TIMEOUT_MS);
+        assert.equal(AI_FEEDBACK_SUGGEST_TIMEOUT_MS, 40_000);
+        assert.deepEqual(data, {
+          reviewSubmissionId: "sub-123",
+          locale: "vi",
+        });
+        return {
+          data: {
+            status: "SUCCESS",
+            data: {
+              suggestedText: "  Nhận xét nháp chuyên môn định tính cho bài làm của sinh viên.  ",
+              model: "gemini-3.5-flash",
+            },
+          },
+        };
+      }) as any;
+
+      const draft = await lecturerFeedbackService.suggestFeedback({
+        reviewSubmissionId: "sub-123",
+        locale: "vi",
+      });
+      assert.deepEqual(draft, {
+        suggestedText: "Nhận xét nháp chuyên môn định tính cho bài làm của sinh viên.",
+        model: "gemini-3.5-flash",
+      });
+    } finally {
+      apiClient.post = originalPost;
+    }
+  });
+
+  it("suggestFeedback propagates 504/422 errors without swallowing", async () => {
+    const originalPost = apiClient.post;
+    try {
+      apiClient.post = (async () => {
+        throw makeMockAxiosError(504);
+      }) as any;
+      await assert.rejects(
+        () => lecturerFeedbackService.suggestFeedback({ branchingAttemptId: "att-1" }),
+        (err: any) => err.response?.status === 504,
+      );
     } finally {
       apiClient.post = originalPost;
     }

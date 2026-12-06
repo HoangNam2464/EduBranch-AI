@@ -16,6 +16,8 @@ import type {
 
 export const FEEDBACK_MIN_LENGTH = 10;
 export const FEEDBACK_MAX_LENGTH = 3000;
+/** Spec 024 C8 / ADR-003 §2.1 Timeout Ladder: FE 40s > BE 30s > AI 22s. */
+export const AI_FEEDBACK_SUGGEST_TIMEOUT_MS = 40_000;
 
 export interface CreateFeedbackDto {
   branchingAttemptId?: string;
@@ -23,9 +25,22 @@ export interface CreateFeedbackDto {
   feedbackText: string;
 }
 
+export interface SuggestFeedbackDto {
+  branchingAttemptId?: string;
+  reviewSubmissionId?: string;
+  lecturerGuidance?: string;
+  locale?: "vi" | "en";
+}
+
+export interface SuggestFeedbackResponse {
+  suggestedText: string;
+  model: string;
+}
+
 export interface LecturerFeedbackDto {
   id: string;
   lecturerId: string;
+  lecturerName?: string | null;
   branchingAttemptId: string | null;
   reviewSubmissionId: string | null;
   feedbackText: string;
@@ -112,5 +127,25 @@ export const lecturerFeedbackService = {
       throw new Error("Invalid response format: expected items array in /lecturer-feedback/submissions");
     }
     return items;
+  },
+
+  /**
+   * Generate a qualitative AI draft suggestion for Lecturer review & editing (Spec 024 / C8).
+   * Zero AI Grading; never auto-saves to lecturer_feedback until submitFeedback is explicitly called.
+   */
+  async suggestFeedback(dto: SuggestFeedbackDto): Promise<SuggestFeedbackResponse> {
+    const res = await apiClient.post<Envelope<SuggestFeedbackResponse> | SuggestFeedbackResponse>(
+      "/lecturer-feedback/suggest",
+      dto,
+      { timeout: AI_FEEDBACK_SUGGEST_TIMEOUT_MS },
+    );
+    const data = unwrap(res.data);
+    if (!data || typeof data.suggestedText !== "string" || !data.suggestedText.trim()) {
+      throw new Error("Invalid response format: expected suggestedText in /lecturer-feedback/suggest");
+    }
+    return {
+      suggestedText: data.suggestedText.trim(),
+      model: data.model ?? "default",
+    };
   },
 };

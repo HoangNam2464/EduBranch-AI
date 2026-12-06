@@ -255,7 +255,13 @@
       "situationCount_other": "{{count}} tình huống",
       "outcomeCount": "{{count}} kết cục",
       "outcomeCount_one": "{{count}} kết cục",
-      "outcomeCount_other": "{{count}} kết cục"
+      "outcomeCount_other": "{{count}} kết cục",
+      "keyDecisionRequiredHelp": "Khi bật, nút này được gắn nhãn Điểm quyết định then chốt trong Journey Review và sinh viên bắt buộc nhập lập luận khác rỗng trước khi nộp phản tư.",
+      "pivotalBadge": "Then chốt",
+      "maxAttemptsTitle": "Giới hạn số lượt làm bài",
+      "maxAttemptsLabel": "Số lượt làm tối đa cho mỗi sinh viên",
+      "maxAttemptsPlaceholder": "Để trống = không giới hạn",
+      "maxAttemptsHelp": "Để trống nếu cho phép sinh viên thử lại không giới hạn. Khi giảm trần xuống thấp hơn số lượt sinh viên đã làm, toàn bộ lượt làm lịch sử vẫn được giữ nguyên."
     },
     "review": {
       "contentCard": "Nội dung Review Study",
@@ -282,7 +288,8 @@
       "titleRequired": "Tiêu đề case không được để trống.",
       "situationRequired": "Nội dung tình huống không được để trống.",
       "optionRequired": "Mỗi phương án cần tiêu đề nhãn và hệ quả.",
-      "nextRequired": "Mỗi phương án của {{node}} cần chọn tình huống tiếp theo."
+      "nextRequired": "Mỗi phương án của {{node}} cần chọn tình huống tiếp theo.",
+      "maxAttemptsInvalid": "Số lượt làm tối đa phải là số nguyên từ 1 trở lên hoặc để trống."
     },
     "toast": {
       "close": "Đóng thông báo",
@@ -1469,6 +1476,8 @@
       "searchPlaceholder": "Tên sinh viên hoặc case",
       "courseFilter": "Lọc theo khóa học",
       "allCourses": "Mọi khóa học",
+      "caseFilter": "Lọc theo tình huống",
+      "allCases": "Tất cả tình huống",
       "modeFilter": "Lọc theo chế độ học",
       "modes": {
         "all": "Mọi chế độ học",
@@ -1586,6 +1595,15 @@
       "characterCount": "{{count}}/{{max}} ký tự",
       "feedbackLength": "Nhập nhận xét từ {{min}} đến {{max}} ký tự.",
       "refreshNotice": "Chưa làm mới được trạng thái bài nộp. Tải lại để kiểm tra nhận xét đã được lưu hay chưa."
+    },
+    "aiSuggest": {
+      "button": "AI gợi ý nhận xét nháp",
+      "generating": "AI đang soạn nháp…",
+      "zeroGradingHint": "AI chỉ gợi ý nhận xét chuyên môn định tính (không chấm điểm, không xếp loại) và không tự lưu cho tới khi bạn chỉnh sửa rồi bấm gửi.",
+      "draftReady": "Đã điền nháp gợi ý vào ô soạn thảo. Vui lòng rà soát, chỉnh sửa theo đánh giá chuyên môn của bạn rồi bấm gửi.",
+      "failedTimeout": "Trợ lý AI phản hồi quá thời gian chờ. Bạn có thể thử lại hoặc nhập nhận xét trực tiếp.",
+      "failedPolicy": "Bản nháp AI bị chặn do vi phạm quy tắc không chấm điểm. Vui lòng thử lại hoặc nhập nhận xét trực tiếp.",
+      "failedGeneric": "Không lấy được gợi ý nháp từ AI lúc này. Bạn có thể thử lại hoặc nhập nhận xét trực tiếp."
     },
     "stats": {
       "noData": "Chưa có dữ liệu thống kê",
@@ -1854,7 +1872,12 @@
       "nextStepBody": "Nhiệm vụ bắt buộc trước khi chuyển sang bước phản tư và tổng kết lượt làm bài #{{n}}: xem lại hệ quả của từng quyết định và giải trình lập luận.",
       "toReview": "Chuyển sang Journey Review",
       "noteTitle": "Ghi chú",
-      "noteBody": "Hệ quả chi tiết của từng lựa chọn chỉ được mở ở bước Journey Review. Lượt làm cũ được giữ nguyên."
+      "noteBody": "Hệ quả chi tiết của từng lựa chọn chỉ được mở ở bước Journey Review. Lượt làm cũ được giữ nguyên.",
+      "confirmAdvance": "Xác nhận phương án & Xem diễn biến tiếp theo",
+      "maxAttemptsLabel": "Giới hạn lượt làm",
+      "maxAttemptsUnlimited": "Không giới hạn",
+      "maxAttemptsValue": "{{used}} / {{max}} lượt",
+      "maxAttemptsReached": "Bạn đã sử dụng hết số lượt làm tối đa ({{max}} lượt) cho tình huống này. Các lượt làm trước vẫn mở để xem lại."
     },
     "newAttempt": {
       "title": "Bắt đầu lượt làm mới?",
@@ -1896,7 +1919,14 @@
       "saveFailed": "Không lưu được lập luận (mã lỗi {{code}}). Vui lòng thử lại.",
       "challengeNote": "Phản biện với AI · không bắt buộc. AI đặt câu hỏi cho lập luận của bạn, không chấm điểm.",
       "openChallenge": "Mở phản biện",
-      "challengeNeedsReasoning": "Lưu lập luận trước khi mở phản biện."
+      "challengeNeedsReasoning": "Lưu lập luận trước khi mở phản biện.",
+      "pivotalBadge": "Điểm quyết định then chốt · Bắt buộc lập luận",
+      "pivotalShort": "Bắt buộc lập luận",
+      "pivotalRequiredBanner": "Vui lòng lưu lập luận cho tất cả {{count}} điểm quyết định then chốt trước khi chuyển sang bước phản tư.",
+      "reasoningNonEmpty": "Vui lòng nhập nội dung lập luận (tối đa {{max}} ký tự).",
+      "lockedAfterReflection": "Lập luận đã được khóa bất biến sau khi nộp bài phản tư tổng kết.",
+      "lecturerFeedbackCardTitle": "Nhận xét chuyên môn từ Giảng viên",
+      "lecturerFeedbackBy": "Giảng viên phản hồi: {{name}}"
     },
     "challenge": {
       "title": "Phản biện với AI",
@@ -1964,7 +1994,8 @@
       "newAttempt": "Bắt đầu lượt làm mới",
       "submittedTitle": "Bài phản tư đã nộp",
       "noScoreTitle": "Không xếp hạng điểm số",
-      "noScoreBody": "Mỗi lần thử nghiệm là một cơ hội khám phá. Bài phản tư không chấm điểm; giảng viên phản hồi bằng nhận xét định tính."
+      "noScoreBody": "Mỗi lần thử nghiệm là một cơ hội khám phá. Bài phản tư không chấm điểm; giảng viên phản hồi bằng nhận xét định tính.",
+      "pivotalMissingError": "Còn điểm quyết định then chốt chưa có lập luận trong Journey Review. Vui lòng quay lại bổ sung trước khi nộp phản tư."
     },
     "history": {
       "allTitle": "Chọn một tình huống để xem lịch sử",
@@ -2000,7 +2031,8 @@
       "paginationNav": "Phân trang",
       "previousPage": "Trang trước",
       "nextPage": "Trang sau",
-      "pageN": "Trang {{page}}"
+      "pageN": "Trang {{page}}",
+      "feedbackBadge": "Đã có nhận xét GV"
     },
     "reviewStudy": {
       "contextTitle": "Bối cảnh tình huống",

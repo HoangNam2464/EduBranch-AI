@@ -136,12 +136,24 @@ function BoundReviewFeedbackPage({ caseId, submissionId, currentUserId }: {
           return;
         }
 
-        // 2. Load Course metadata (non-fatal if hidden for direct-link student per RCV-03)
+        // 2. Load Course metadata (UI-DC-01: use courseName from PUBLISHED case when present; fallback for older mocks)
         let course: Course | undefined;
-        try {
-          course = await courseService.getCourseById(caseData.courseId);
-        } catch {
-          // Non-fatal if course metadata fetch fails
+        if (caseData.courseName) {
+          course = {
+            id: caseData.courseId,
+            name: caseData.courseName,
+            ...(caseData.courseCode ? { courseCode: caseData.courseCode } : {}),
+            lecturerId: "",
+            active: true,
+            createdAt: caseData.createdAt,
+            updatedAt: caseData.updatedAt,
+          };
+        } else {
+          try {
+            course = await courseService.getCourseById(caseData.courseId);
+          } catch {
+            // Non-fatal if course metadata fetch fails
+          }
         }
         if (isStale()) return;
 
@@ -456,7 +468,14 @@ function ReviewFeedbackContent({ state, onRetryFeedback, onReflectionSubmitted, 
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-selected text-link">
               <UserRound aria-hidden="true" size={24} />
             </span>
-            <h2 className="text-base font-medium">{t("shell.roles.lecturer")}</h2>
+            <div className="min-w-0">
+              <h2 className="text-base font-medium wrap-anywhere">
+                {feedback?.lecturerName?.trim() || t("shell.roles.lecturer")}
+              </h2>
+              {feedback?.lecturerName?.trim() && (
+                <p className="text-xs text-ink-inverse/80">{t("shell.roles.lecturer")}</p>
+              )}
+            </div>
           </div>
           <div className="space-y-2 rounded-eb-lg bg-surface p-4 text-ink">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -484,7 +503,14 @@ function ReviewFeedbackContent({ state, onRetryFeedback, onReflectionSubmitted, 
                   value={feedback.feedbackText}
                   className="rounded-eb-md bg-selected p-4 text-ink"
                 />
-                {feedback.createdAt && <p className="text-xs text-ink-secondary">{t("g5.feedback.feedbackSentAt", { time: formatSubmissionDate(feedback.createdAt) })}</p>}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+                  {feedback.lecturerName?.trim() && (
+                    <span>{t("g5.review.lecturerFeedbackBy", { name: feedback.lecturerName.trim() })}</span>
+                  )}
+                  {feedback.createdAt && (
+                    <span>{t("g5.feedback.feedbackSentAt", { time: formatSubmissionDate(feedback.createdAt) })}</span>
+                  )}
+                </div>
               </>
             ) : (
               <div className="flex items-start gap-3 rounded-eb-md border border-warning-border bg-warning-bg px-4 py-3 text-sm text-warning-text">

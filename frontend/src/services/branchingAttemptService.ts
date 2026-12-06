@@ -21,8 +21,8 @@ import {
 
 type Envelope<T> = { status: string; data: T };
 
-/** Length rules of retrospective reasoning (feature-reasoning.md: 10–2000 chars). */
-export const REASONING_MIN_LENGTH = 10;
+/** Length rules of retrospective reasoning (Spec 024 C3/D6: non-empty after trim, 1–2000 chars). */
+export const REASONING_MIN_LENGTH = 1;
 export const REASONING_MAX_LENGTH = 2000;
 /** Reflection textarea limit shown in Figma 05.7 ("0 / 2000 ký tự"). */
 export const REFLECTION_MAX_LENGTH = 2000;

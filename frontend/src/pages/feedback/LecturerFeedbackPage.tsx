@@ -9,11 +9,13 @@ import {
   FileCheck2,
   GitBranch,
   MessageSquareText,
+  Sparkles,
   UserCheck,
   X,
   User,
 } from "lucide-react";
 import {
+  AiOriginBadge,
   Button,
   Field,
   FilterControl,
@@ -103,9 +105,13 @@ export function LecturerFeedbackPage() {
 }
 
 function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: string; routeCaseId?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { pathname, search: urlSearch, state: navigationState } = useLocation();
   const navigate = useNavigate();
+  const queryCaseId = useMemo(() => {
+    const raw = new URLSearchParams(urlSearch).get("caseId")?.trim();
+    return raw || undefined;
+  }, [urlSearch]);
   const persisted = getFeedbackQueueNavigation(navigationState, principalId);
   const previous = persisted && persisted.caseId === routeCaseId ? persisted : null;
   const { state: coursesState } = useLecturerCourseCases();
@@ -121,6 +127,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   const inspectorOpener = useRef<string | null>(null);
   const feedbackInput = useRef<HTMLTextAreaElement>(null);
   const feedbackSubmit = useRef<HTMLButtonElement>(null);
+  const suggestButton = useRef<HTMLButtonElement>(null);
 
 
   // Data states
@@ -133,6 +140,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   // Filter states
   const [search, setSearch] = useState(previous?.filters.search ?? "");
   const [course, setCourse] = useState(previous?.filters.course ?? "ALL");
+  const [caseFilter, setCaseFilter] = useState<string>(routeCaseId ?? queryCaseId ?? "ALL");
   const [status, setStatus] = useState(previous?.filters.status ?? "ALL");
   // FE-019 AC: filter by learning mode; each mode keeps its own status rules (lecturerFeedbackLogic).
   const [learningMode, setLearningMode] = useState<"ALL" | "BRANCHING_STUDY" | "REVIEW_STUDY">(previous?.filters.learningMode ?? "ALL");
@@ -147,6 +155,9 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   const [feedbackText, setFeedbackText] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuggesting, setIsSuggesting] = useState(false);
+  const [suggestMessage, setSuggestMessage] = useState<string | null>(null);
+  const [suggestErrorMessage, setSuggestErrorMessage] = useState<string | null>(null);
   const writeLocked = useRef(false);
   const visiting = useRef(false);
   useEffect(() => {
@@ -171,6 +182,23 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   const [submitErrorMessage, setSubmitErrorMessage] = useState<string | null>(null);
 
   const courses = coursesState.status === "ready" ? coursesState.data.map(({ course: c }) => c) : [];
+  const effectiveCaseId = routeCaseId ?? (caseFilter !== "ALL" ? caseFilter : undefined);
+  const caseOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    if (coursesState.status === "ready") {
+      for (const entry of coursesState.data) {
+        if (course !== "ALL" && entry.course.id !== course) continue;
+        for (const k of entry.cases) {
+          map.set(k.id, k.title);
+        }
+      }
+    }
+    for (const s of submissions) {
+      if (course !== "ALL" && s.courseId !== course) continue;
+      if (!map.has(s.caseId)) map.set(s.caseId, s.caseTitle);
+    }
+    return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
+  }, [coursesState, course, submissions]);
 
   // Fetch submissions queue
   useEffect(() => {
@@ -179,7 +207,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     lecturerFeedbackService
       .getQueueSubmissions({
         courseId: course !== "ALL" ? course : undefined,
-        caseId: routeCaseId,
+        caseId: effectiveCaseId,
       })
       .then((data) => {
         if (isMounted) {
@@ -205,7 +233,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     return () => {
       isMounted = false;
     };
-  }, [course, routeCaseId, reloadCounter]);
+  }, [course, effectiveCaseId, reloadCounter]);
 
   const handleRetry = () => {
     if (isLoading) return;
@@ -294,9 +322,11 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
   const restoreWorkspaceFocus = (previousFocus: HTMLElement) => {
     // The committed view determines where keyboard navigation can resume.
-    const composer = previousFocus === feedbackSubmit.current && feedbackSubmit.current?.disabled
-      ? feedbackInput.current
-      : null;
+    const composer =
+      (previousFocus === feedbackSubmit.current && feedbackSubmit.current?.disabled) ||
+      (previousFocus === suggestButton.current && suggestButton.current?.disabled)
+        ? feedbackInput.current
+        : null;
     const target = queueErrorPanel.current ?? composer ?? inspectorHeading.current;
     if (target) target.focus();
     else focusQueue();
@@ -321,6 +351,8 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     setValidationError(null);
     setSubmitSuccessMessage(null);
     setSubmitErrorMessage(null);
+    setSuggestMessage(null);
+    setSuggestErrorMessage(null);
   };
 
   const closeInspector = () => {
@@ -373,7 +405,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
       try {
         const refreshed = await lecturerFeedbackService.getQueueSubmissions({
           courseId: course !== "ALL" ? course : undefined,
-          caseId: routeCaseId,
+          caseId: effectiveCaseId,
         });
         if (!isActive()) return;
         setSubmissions(refreshed);
@@ -385,6 +417,47 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     } finally {
       writeLocked.current = false;
       if (isActive()) setIsSubmitting(false);
+    }
+  };
+
+  // Suggest qualitative AI draft without auto-saving (Spec 024 / C8)
+  const handleSuggestFeedback = async () => {
+    if (!selectedItem || selectedItem.existingFeedback || writeLocked.current || isSuggesting || isSubmitting) return;
+    const target = selectedItem;
+    const isActive = () =>
+      visiting.current &&
+      useAuthStore.getState().user?.id === principalId &&
+      useAuthStore.getState().user?.role === "LECTURER";
+    setIsSuggesting(true);
+    setSuggestMessage(null);
+    setSuggestErrorMessage(null);
+    setValidationError(null);
+    try {
+      const locale = i18n.language?.toLowerCase().startsWith("en") ? "en" : "vi";
+      const draft = await lecturerFeedbackService.suggestFeedback({
+        ...(target.targetType === "BRANCHING_STUDY"
+          ? { branchingAttemptId: target.targetId }
+          : { reviewSubmissionId: target.targetId }),
+        lecturerGuidance: feedbackText.trim() || undefined,
+        locale,
+      });
+      if (!isActive()) return;
+      setFeedbackText(draft.suggestedText);
+      setSuggestMessage(t("g4.aiSuggest.draftReady"));
+      queueMicrotask(() => feedbackInput.current?.focus());
+    } catch (error) {
+      if (!isActive()) return;
+      const status = getHttpStatus(error);
+      const errKey =
+        status === 504
+          ? "g4.aiSuggest.failedTimeout"
+          : status === 422
+            ? "g4.aiSuggest.failedPolicy"
+            : "g4.aiSuggest.failedGeneric";
+      setSuggestErrorMessage(t(errKey));
+      queueMicrotask(() => (feedbackInput.current ?? suggestButton.current)?.focus());
+    } finally {
+      if (isActive()) setIsSuggesting(false);
     }
   };
 
@@ -434,6 +507,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                 if (writeLocked.current) return;
                 setSelectedItem(null);
                 setCourse(e.target.value);
+                if (!routeCaseId) setCaseFilter("ALL");
                 setPage(1);
                 setIsLoading(true);
                 setFetchErrorKey(null);
@@ -447,6 +521,25 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                 })),
               ]}
             />
+            {!routeCaseId && (
+              <FilterControl
+                label={t("g4.queue.caseFilter")}
+                value={caseFilter}
+                onChange={(e) => {
+                  if (writeLocked.current) return;
+                  setSelectedItem(null);
+                  setCaseFilter(e.target.value);
+                  setPage(1);
+                  setIsLoading(true);
+                  setFetchErrorKey(null);
+                  setFetchErrorCode(undefined);
+                }}
+                options={[
+                  { value: "ALL", label: t("g4.queue.allCases") },
+                  ...caseOptions,
+                ]}
+              />
+            )}
             <FilterControl
               label={t("g4.queue.modeFilter")}
               value={learningMode}
@@ -790,6 +883,38 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                   </div>
                 ) : (
                   <>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-eb-md bg-canvas px-3 py-2.5">
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <AiOriginBadge type="assisted" className="shrink-0 whitespace-nowrap">
+                          {t("g5.common.aiAssisted")}
+                        </AiOriginBadge>
+                        <span className="text-[12px] leading-4 text-ink-secondary">
+                          {t("g4.aiSuggest.zeroGradingHint")}
+                        </span>
+                      </div>
+                      <Button
+                        ref={suggestButton}
+                        variant="secondary"
+                        size="sm"
+                        leadingIcon={Sparkles}
+                        disabled={isSuggesting || isSubmitting}
+                        onClick={() => void handleSuggestFeedback()}
+                      >
+                        {t(isSuggesting ? "g4.aiSuggest.generating" : "g4.aiSuggest.button")}
+                      </Button>
+                    </div>
+
+                    {suggestMessage && (
+                      <p role="status" className="text-[12px] leading-4 text-link">
+                        {suggestMessage}
+                      </p>
+                    )}
+                    {suggestErrorMessage && (
+                      <p role="alert" className="text-[12px] leading-4 text-error-text">
+                        {suggestErrorMessage}
+                      </p>
+                    )}
+
                     {/* Feedback Input Field */}
                     <Field
                       ref={feedbackInput}
@@ -798,6 +923,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                       label={t("g4.queue.inspector.feedbackLabel")}
                       placeholder={t("g4.queue.inspector.feedbackPlaceholder")}
                       value={feedbackText}
+                      disabled={isSuggesting}
                       onChange={(e) => {
                         setFeedbackText(e.target.value);
                         if (validationError) setValidationError(null);

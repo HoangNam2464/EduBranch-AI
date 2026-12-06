@@ -1,5 +1,10 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { NotFoundException, ForbiddenException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import { ReasoningService } from "./reasoning.service";
 import { DatabaseService } from "../../common/database/database.service";
 
@@ -219,6 +224,76 @@ describe("ReasoningService", () => {
       await expect(service.getReasoningsByAttempt(attemptId, studentId)).rejects.toThrow(
         ForbiddenException,
       );
+    });
+  });
+
+  describe("updateReasoning (Spec 024 / C3, D6, BE-A09)", () => {
+    const reasoningId = "11111111-1111-1111-1111-111111111111";
+    const studentId = "student-123";
+
+    it("rejects empty/whitespace-only reasoning with 400 and accepts 1-character trimmed reasoning (D6)", async () => {
+      await expect(service.updateReasoning(reasoningId, studentId, "   ")).rejects.toThrow(
+        BadRequestException,
+      );
+
+      mockDb.query
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: reasoningId,
+              attempt_id: "att-1",
+              node_id: "n-1",
+              student_id: studentId,
+              case_id: "c-1",
+              is_completed: true,
+              reflection_status: "NOT_STARTED",
+              case_status: "PUBLISHED",
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: reasoningId,
+              attempt_id: "att-1",
+              node_id: "n-1",
+              selected_option_id: "opt-1",
+              reasoning_text: "A",
+              submitted_at: "2026-12-06T10:00:00.000Z",
+            },
+          ],
+        });
+
+      const saved = await service.updateReasoning(reasoningId, studentId, "  A  ");
+      expect(saved.reasoningText).toBe("A");
+      expect(saved.status).toBe("SAVED");
+    });
+
+    it("rejects update with 409 REASONING_LOCKED_AFTER_REFLECTION once reflection_status is SUBMITTED (BE-A09)", async () => {
+      mockDb.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: reasoningId,
+            attempt_id: "att-1",
+            node_id: "n-1",
+            student_id: studentId,
+            case_id: "c-1",
+            is_completed: true,
+            reflection_status: "SUBMITTED",
+            case_status: "PUBLISHED",
+          },
+        ],
+      });
+
+      try {
+        await service.updateReasoning(reasoningId, studentId, "Late edit");
+        fail("Expected ConflictException");
+      } catch (err: any) {
+        expect(err).toBeInstanceOf(ConflictException);
+        expect(err.getResponse()).toMatchObject({
+          code: "REASONING_LOCKED_AFTER_REFLECTION",
+        });
+      }
     });
   });
 });

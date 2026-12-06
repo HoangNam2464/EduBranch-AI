@@ -8,6 +8,7 @@ describe("LecturerFeedbackController", () => {
   const mockService = {
     create: jest.fn(),
     getQueue: jest.fn(),
+    suggestDraft: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -64,6 +65,29 @@ describe("LecturerFeedbackController", () => {
       expect(res).toEqual({
         status: "SUCCESS",
         data: mockData,
+      });
+    });
+  });
+
+  describe("suggest (C8 / Spec 024)", () => {
+    it("should call service.suggestDraft and return SUCCESS envelope without persisting", async () => {
+      const user = { id: "lec-1", role: "LECTURER" };
+      const dto = {
+        reviewSubmissionId: "33333333-3333-3333-3333-333333333333",
+        locale: "vi" as const,
+      };
+      const mockDraft = {
+        suggestedText: "Nhận xét định tính không chấm điểm.",
+        model: "gemini-3.5-flash",
+      };
+      mockService.suggestDraft.mockResolvedValueOnce(mockDraft);
+
+      const res = await controller.suggest(dto, user);
+      expect(mockService.suggestDraft).toHaveBeenCalledWith("lec-1", dto);
+      expect(mockService.create).not.toHaveBeenCalled();
+      expect(res).toEqual({
+        status: "SUCCESS",
+        data: mockDraft,
       });
     });
   });

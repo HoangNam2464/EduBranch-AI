@@ -58,6 +58,7 @@ interface ToastState {
 
 type InvalidField =
   | { kind: "titleRequired" }
+  | { kind: "maxAttemptsInvalid" }
   | { kind: "situationRequired"; nodeId: string }
   | { kind: "optionRequired"; nodeId: string; optionId: string }
   | { kind: "nextRequired"; nodeId: string; optionId: string };
@@ -106,6 +107,8 @@ function buildUpdate(saved: CaseDetail, draft: CaseDetail): UpdateCaseRequest | 
   if (saved.learningMode === "REVIEW_STUDY") {
     if ((draft.contextText ?? "") !== (saved.contextText ?? "")) body.contextText = draft.contextText ?? "";
     if ((draft.problemText ?? "") !== (saved.problemText ?? "")) body.problemText = draft.problemText ?? "";
+  } else if ((draft.maxAttempts ?? null) !== (saved.maxAttempts ?? null)) {
+    body.maxAttempts = draft.maxAttempts ?? null;
   }
   return Object.keys(body).length > 0 ? body : null;
 }
@@ -114,6 +117,13 @@ function buildUpdate(saved: CaseDetail, draft: CaseDetail): UpdateCaseRequest | 
 function findInvalid(c: CaseDetail, order: CaseNode[], changedIds: Set<string>): InvalidField | null {
   if (!c.title.trim()) return { kind: "titleRequired" };
   if (c.learningMode !== "BRANCHING_STUDY") return null;
+  if (
+    c.maxAttempts !== undefined &&
+    c.maxAttempts !== null &&
+    (!Number.isInteger(c.maxAttempts) || c.maxAttempts < 1)
+  ) {
+    return { kind: "maxAttemptsInvalid" };
+  }
   for (const n of order) {
     if (!n.situation.trim()) return { kind: "situationRequired", nodeId: n.id };
     const bad = n.options.find((o) => !o.text.trim() || !o.consequence.trim());
@@ -279,7 +289,10 @@ function CaseEditor({ caseId }: { caseId: string }) {
     const toSave = changedNodes(saved, draft, order);
     const invalid = findInvalid(draft, order, new Set(toSave.map((n) => n.id)));
     if (invalid) {
-      const node = invalid.kind === "titleRequired" ? undefined : nodeById.get(invalid.nodeId);
+      const node =
+        invalid.kind === "titleRequired" || invalid.kind === "maxAttemptsInvalid"
+          ? undefined
+          : nodeById.get(invalid.nodeId);
       if (node) {
         setSelectedNodeId(node.id);
         setExpandedOptionId(
@@ -354,6 +367,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 description: body?.description !== undefined ? confirmed.description : prev.description,
                 contextText: body?.contextText !== undefined ? confirmed.contextText : prev.contextText,
                 problemText: body?.problemText !== undefined ? confirmed.problemText : prev.problemText,
+                maxAttempts: body?.maxAttempts !== undefined ? confirmed.maxAttempts : prev.maxAttempts,
                 nodes: prev.nodes.map((n) => (savedIds.has(n.id) ? (confirmed.nodes.find((c) => c.id === n.id) ?? n) : n)),
               }
             : prev,
@@ -659,7 +673,17 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 </EditorCard>
               ) : (
                 <>
-                  <SituationCard node={selectedNode} tag={nodeTag(selectedNode)} unsupportedId={unsupportedId} unsupported={unsupported} uid={uid} />
+                  <SituationCard
+                    node={selectedNode}
+                    tag={nodeTag(selectedNode)}
+                    disabled={fieldsDisabled}
+                    onTogglePivotal={(next) =>
+                      updateNode(selectedNode.id, (n) => ({ ...n, isPivotal: next }))
+                    }
+                    unsupportedId={unsupportedId}
+                    unsupported={unsupported}
+                    uid={uid}
+                  />
 
                   <EditorCard className="gap-[23px]">
                     <label htmlFor={`${uid}-situation`} className={CARD_TITLE}>
@@ -763,13 +787,17 @@ function CaseEditor({ caseId }: { caseId: string }) {
                     selectedId={selectedNode?.id}
                     activeOptionId={expandedOptionId ?? undefined}
                     onSelect={selectNode}
-                    badge={(n) =>
-                      n.id === draft.rootNodeId
-                        ? t("caseReview.branching.badgeStart")
-                        : n.isTerminal
-                          ? t("caseReview.branching.badgeOutcome")
-                          : t("caseReview.branching.badgePoint", { n: pointNo.get(n.id) })
-                    }
+                    badge={(n) => {
+                      const baseBadge =
+                        n.id === draft.rootNodeId
+                          ? t("caseReview.branching.badgeStart")
+                          : n.isTerminal
+                            ? t("caseReview.branching.badgeOutcome")
+                            : t("caseReview.branching.badgePoint", { n: pointNo.get(n.id) });
+                      return n.isPivotal && !n.isTerminal
+                        ? `${baseBadge} · ${t("caseReview.branching.pivotalBadge")}`
+                        : baseBadge;
+                    }}
                     nodeLabel={(n) => t("caseReview.branching.nodeLabel", { label: nodeTag(n), text: n.situation })}
                     optionLetter={optionLetter}
                     ariaLabel={t("caseReview.branching.treeTitle")}
@@ -809,6 +837,44 @@ function CaseEditor({ caseId }: { caseId: string }) {
                     </Row>
                   ))}
                 </RowList>
+              </EditorCard>
+
+              <EditorCard className="gap-4" labelledBy={`${uid}-max-attempts-h`}>
+                <h2 id={`${uid}-max-attempts-h`} className={CARD_TITLE}>
+                  {t("caseReview.branching.maxAttemptsTitle")}
+                </h2>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor={`${uid}-max-attempts`} className={FIELD_LABEL}>
+                    {t("caseReview.branching.maxAttemptsLabel")}
+                  </label>
+                  <input
+                    id={`${uid}-max-attempts`}
+                    type="number"
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    disabled={fieldsDisabled}
+                    value={draft.maxAttempts ?? ""}
+                    placeholder={t("caseReview.branching.maxAttemptsPlaceholder")}
+                    aria-describedby={`${uid}-max-attempts-help`}
+                    onChange={(e) => {
+                      const raw = e.target.value.trim();
+                      if (!raw) {
+                        updateDraft((c) => ({ ...c, maxAttempts: null }));
+                        return;
+                      }
+                      const parsed = Number(raw);
+                      updateDraft((c) => ({
+                        ...c,
+                        maxAttempts: Number.isFinite(parsed) ? Math.trunc(parsed) : 0,
+                      }));
+                    }}
+                    className={cx(FIELD_BOX, "h-11 px-[15px] py-0")}
+                  />
+                  <p id={`${uid}-max-attempts-help`} className={CAPTION}>
+                    {t("caseReview.branching.maxAttemptsHelp")}
+                  </p>
+                </div>
               </EditorCard>
 
               <SourcesCard uid={uid} />
@@ -968,17 +1034,22 @@ function ErrorMessage({ error }: { error: RequestError }) {
 function SituationCard({
   node,
   tag,
+  disabled,
+  onTogglePivotal,
   unsupportedId,
   unsupported,
   uid,
 }: {
   node: CaseNode;
   tag: string;
+  disabled: boolean;
+  onTogglePivotal: (next: boolean) => void;
   unsupportedId: string;
   unsupported: string;
   uid: string;
 }) {
   const { t } = useTranslation();
+  const isPivotal = Boolean(node.isPivotal);
   return (
     <EditorCard className="gap-6" labelledBy={`${uid}-node`}>
       <h2 id={`${uid}-node`} className={CARD_TITLE}>
@@ -1015,24 +1086,27 @@ function SituationCard({
                 className={cx(FIELD_BOX, "h-11 px-[15px] py-0 text-ink-muted")}
               />
             </div>
-            <div className="flex h-11 items-center gap-2.5 rounded-eb-md border border-line-strong px-[15px]" title={unsupported}>
+            <div className="flex h-11 items-center gap-2.5 rounded-eb-md border border-line-strong px-[15px]">
               <span id={`${uid}-key`} className="min-w-0 flex-1 text-[14px] leading-5 text-ink">
                 {t("caseReview.branching.keyDecision")}
               </span>
               <button
                 type="button"
                 role="switch"
-                aria-checked={false}
-                aria-label={t("caseReview.branching.keyDecision")}
+                aria-checked={isPivotal}
                 aria-labelledby={`${uid}-key`}
-                aria-describedby={unsupportedId}
-                disabled
-                className="flex h-4 w-7 shrink-0 cursor-not-allowed items-start rounded-eb-md bg-line-strong p-0.5"
+                disabled={disabled}
+                onClick={() => onTogglePivotal(!isPivotal)}
+                className={cx(
+                  "flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                  isPivotal ? "justify-end bg-primary" : "justify-start bg-line-strong",
+                  FOCUS_RING,
+                )}
               >
-                <span className="size-3 rounded-[6px] bg-surface" />
+                <span className="size-4 rounded-full bg-surface shadow-xs" />
               </button>
             </div>
-            <p className={`${CAPTION} max-w-[68ch]`}>{t("caseReview.branching.keyDecisionHelp")}</p>
+            <p className={`${CAPTION} max-w-[68ch]`}>{t("caseReview.branching.keyDecisionRequiredHelp")}</p>
           </>
         )}
       </div>

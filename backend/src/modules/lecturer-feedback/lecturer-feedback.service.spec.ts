@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
+import { AiClientService } from "../../common/ai-client/ai-client.service";
 import { DatabaseService } from "../../common/database/database.service";
 import { LecturerFeedbackService } from "./lecturer-feedback.service";
 
@@ -16,11 +17,16 @@ describe("LecturerFeedbackService", () => {
     query: jest.fn(),
   };
 
+  const mockAiClient = {
+    suggestFeedback: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LecturerFeedbackService,
         { provide: DatabaseService, useValue: mockDbService },
+        { provide: AiClientService, useValue: mockAiClient },
       ],
     }).compile();
 
@@ -410,6 +416,114 @@ describe("LecturerFeedbackService", () => {
       expect(res.items[1].targetType).toBe("REVIEW_STUDY");
       expect(res.items[1].feedbackStatus).toBe("PENDING");
       expect(res.items[1].existingFeedback).toBeNull();
+    });
+  });
+
+  describe("suggestDraft (Spec 024 / C8 — Zero AI Grading & Zero Persistence)", () => {
+    const lecturerId = "11111111-1111-1111-1111-111111111111";
+    const attemptId = "22222222-2222-2222-2222-222222222222";
+    const submissionId = "33333333-3333-3333-3333-333333333333";
+
+    it("enforces XOR target validation (400)", async () => {
+      await expect(service.suggestDraft(lecturerId, {})).rejects.toThrow(BadRequestException);
+      await expect(
+        service.suggestDraft(lecturerId, {
+          branchingAttemptId: attemptId,
+          reviewSubmissionId: submissionId,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("enforces ownership (403) and completion (409) on Branching Attempt and performs zero DB writes", async () => {
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [{ id: attemptId, is_completed: true, lecturer_id: "foreign-lect" }],
+      });
+      await expect(
+        service.suggestDraft(lecturerId, { branchingAttemptId: attemptId }),
+      ).rejects.toThrow(ForbiddenException);
+
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [{ id: attemptId, is_completed: false, lecturer_id: lecturerId }],
+      });
+      await expect(
+        service.suggestDraft(lecturerId, { branchingAttemptId: attemptId }),
+      ).rejects.toThrow(ConflictException);
+
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: attemptId,
+              attempt_number: 1,
+              is_completed: true,
+              reflection_text: "Em nhận ra cần kiểm tra điều khoản thanh toán.",
+              case_title: "Crisis Case",
+              case_description: "Liquidity challenge",
+              lecturer_id: lecturerId,
+              outcome_situation: "Stabilized cash reserve",
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              situation: "Supplier demands upfront payment",
+              is_pivotal: true,
+              option_text: "Negotiate milestone escrow",
+              consequence: "Preserved 30-day runway",
+              reasoning_text: "Balances trust and liquidity",
+            },
+          ],
+        });
+      mockAiClient.suggestFeedback.mockResolvedValueOnce({
+        suggested_text: "Nhận xét chuyên môn định tính cho hành trình phân nhánh.",
+        model: "gemini-3.5-flash",
+      });
+
+      const draft = await service.suggestDraft(lecturerId, {
+        branchingAttemptId: attemptId,
+        lecturerGuidance: "Nhấn mạnh phân tích dòng tiền",
+        locale: "vi",
+      });
+      expect(draft).toEqual({
+        suggestedText: "Nhận xét chuyên môn định tính cho hành trình phân nhánh.",
+        model: "gemini-3.5-flash",
+      });
+      expect(mockDbService.getClient).not.toHaveBeenCalled();
+      expect(mockDbClient.query).not.toHaveBeenCalled();
+    });
+
+    it("generates qualitative draft for Review Study submission without writing to lecturer_feedback", async () => {
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: submissionId,
+            student_analysis: "Bottleneck at triage",
+            proposed_solution: "Add dedicated fast-track nurse",
+            reasoning_text: "Reduces low-acuity queue buildup",
+            reflection_text: null,
+            case_title: "ED Triage Case",
+            case_description: "Hospital operations",
+            context_text: "Evening surge",
+            problem_text: "4-hour wait time",
+            lecturer_id: lecturerId,
+          },
+        ],
+      });
+      mockAiClient.suggestFeedback.mockResolvedValueOnce({
+        suggested_text: "Qualitative feedback draft for Review Study.",
+        model: "gemini-3.5-flash",
+      });
+
+      const draft = await service.suggestDraft(lecturerId, {
+        reviewSubmissionId: submissionId,
+        locale: "en",
+      });
+      expect(draft).toEqual({
+        suggestedText: "Qualitative feedback draft for Review Study.",
+        model: "gemini-3.5-flash",
+      });
+      expect(mockDbService.getClient).not.toHaveBeenCalled();
     });
   });
 });

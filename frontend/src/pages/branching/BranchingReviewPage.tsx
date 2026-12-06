@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { ArrowRight, CircleAlert, CircleCheck, Flag, GitBranch, PenLine } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Flag, GitBranch, Lock, MessageSquareText, PenLine } from "lucide-react";
 import { AiOriginBadge, Button, Field, StatusPill, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState } from "@/components/feedback";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
@@ -85,8 +85,20 @@ function ReviewContent({
   const [open, setOpen] = useState<number | null>(steps.length > 0 ? 0 : null);
   const [launchingStep, setLaunchingStep] = useState<number | null>(null);
   const [challengeError, setChallengeError] = useState<{ stepIndex: number; message: string } | null>(null);
-  const reasoned = steps.filter((s) => Boolean(s.reasoningText)).length;
-  const goReflect = () => navigate(buildPath(PATHS.STUDENT.REFLECTION, { caseId, attemptId: attempt.id }));
+  const [pivotalNotice, setPivotalNotice] = useState<string | null>(null);
+  const reasoned = steps.filter((s) => Boolean(s.reasoningText?.trim())).length;
+  const reflectionLocked = attempt.reflectionStatus === "SUBMITTED";
+  const missingPivotalIndices = steps
+    .map((s, idx) => (s.isPivotal && !(s.reasoningText ?? "").trim() ? idx : -1))
+    .filter((idx) => idx >= 0);
+  const goReflect = () => {
+    if (!reflectionLocked && missingPivotalIndices.length > 0) {
+      setOpen(missingPivotalIndices[0]);
+      setPivotalNotice(t("g5.review.pivotalRequiredBanner", { count: missingPivotalIndices.length }));
+      return;
+    }
+    navigate(buildPath(PATHS.STUDENT.REFLECTION, { caseId, attemptId: attempt.id }));
+  };
   const outcomeIndex = steps.length;
 
   async function handleOpenChallenge(index: number) {
@@ -145,6 +157,11 @@ function ReviewContent({
             <h3 className="text-[14px] leading-5 font-normal text-ink">{t("g5.review.outcomeTitle")}</h3>
             <p className="text-ink-secondary">{t("g5.review.outcomeNote")}</p>
           </div>
+          {!reflectionLocked && missingPivotalIndices.length > 0 && (
+            <p role="status" className="rounded-eb-md border border-warning-border bg-warning-bg px-3 py-2 text-[12px] leading-4 text-warning-text">
+              {pivotalNotice ?? t("g5.review.pivotalRequiredBanner", { count: missingPivotalIndices.length })}
+            </p>
+          )}
           <Button leadingIcon={ArrowRight} className="w-full" onClick={goReflect}>
             {t("g5.review.toReflection")}
           </Button>
@@ -171,12 +188,38 @@ function ReviewContent({
         </Card>
       </div>
 
-      <Card className="min-w-0 flex-1 gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-5">
+        {attempt.lecturerFeedback && (
+          <Card className="gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MessageSquareText aria-hidden="true" size={18} className="shrink-0 text-link" />
+                <CardTitle>{t("g5.review.lecturerFeedbackCardTitle")}</CardTitle>
+              </div>
+              <span className="text-[12px] leading-4 text-ink-secondary">
+                {[
+                  attempt.lecturerFeedback.lecturerName
+                    ? t("g5.review.lecturerFeedbackBy", { name: attempt.lecturerFeedback.lecturerName })
+                    : null,
+                  formatAttemptTime(attempt.lecturerFeedback.updatedAt ?? attempt.lecturerFeedback.createdAt),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </div>
+            <div className="rounded-eb-lg bg-selected px-4 py-3.5 text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+              {attempt.lecturerFeedback.feedbackText}
+            </div>
+          </Card>
+        )}
+
+        <Card className="min-w-0 flex-1 gap-4">
         <CardTitle>{t("g5.review.detailsTitle")}</CardTitle>
         <div className="flex flex-col gap-2">
           {steps.map((step, index) => {
             const title = `${index + 1} · ${step.situation}`;
             const expanded = open === index;
+            const hasTrimmedReasoning = Boolean(step.reasoningText?.trim());
             return (
               <AccordionSection
                 key={step.nodeId}
@@ -185,21 +228,32 @@ function ReviewContent({
                 toggleLabel={t(expanded ? "g5.common.collapse" : "g5.common.expand", { title })}
                 title={title}
                 meta={
-                  step.reasoningText ? (
-                    <SectionPill icon={CircleCheck} strokeWidth={0.85} muted={!expanded}>
-                      {t("g5.review.hasReasoning")}
-                    </SectionPill>
-                  ) : (
-                    <SectionPill icon={PenLine} strokeWidth={1.5} muted={!expanded}>
-                      {t("g5.review.noReasoning")}
-                    </SectionPill>
-                  )
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {step.isPivotal && (
+                      <StatusPill tone={hasTrimmedReasoning ? "info" : "warning"}>
+                        {t("g5.review.pivotalShort")}
+                      </StatusPill>
+                    )}
+                    {hasTrimmedReasoning ? (
+                      <SectionPill icon={CircleCheck} strokeWidth={0.85} muted={!expanded}>
+                        {t("g5.review.hasReasoning")}
+                      </SectionPill>
+                    ) : (
+                      <SectionPill icon={step.isPivotal ? CircleAlert : PenLine} strokeWidth={1.5} muted={!expanded}>
+                        {t("g5.review.noReasoning")}
+                      </SectionPill>
+                    )}
+                  </span>
                 }
               >
                 <StepBody
                   attemptId={attempt.id}
                   step={step}
-                  onSaved={onSaved}
+                  locked={reflectionLocked}
+                  onSaved={() => {
+                    setPivotalNotice(null);
+                    onSaved();
+                  }}
                   onChallenge={() => void handleOpenChallenge(index)}
                   challengeLaunching={launchingStep === index}
                   challengeError={challengeError?.stepIndex === index ? challengeError.message : null}
@@ -226,6 +280,7 @@ function ReviewContent({
           )}
         </div>
       </Card>
+      </div>
     </div>
   );
 }
@@ -243,6 +298,7 @@ function Panel({ label, tone, children }: { label: string; tone: "canvas" | "sel
 function StepBody({
   attemptId,
   step,
+  locked = false,
   onSaved,
   onChallenge,
   challengeLaunching = false,
@@ -250,27 +306,32 @@ function StepBody({
 }: {
   attemptId: string;
   step: AttemptStep;
+  locked?: boolean;
   onSaved: () => void;
   onChallenge: () => void;
   challengeLaunching?: boolean;
   challengeError?: string | null;
 }) {
   const { t } = useTranslation();
-  const [editing, setEditing] = useState(!step.reasoningText);
+  const [editing, setEditing] = useState(!locked && !step.reasoningText);
   const [text, setText] = useState(step.reasoningText ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     setText(step.reasoningText ?? "");
-    setEditing(!step.reasoningText);
-  }, [step.reasoningText]);
+    setEditing(!locked && !step.reasoningText);
+  }, [locked, step.reasoningText]);
 
   const length = text.trim().length;
   const invalid = length < REASONING_MIN_LENGTH || text.length > REASONING_MAX_LENGTH;
 
   async function save() {
+    if (locked) {
+      setError(t("g5.review.lockedAfterReflection"));
+      return;
+    }
     if (invalid) {
-      setError(t("g5.review.reasoningLength", { min: REASONING_MIN_LENGTH, max: REASONING_MAX_LENGTH }));
+      setError(t("g5.review.reasoningNonEmpty", { max: REASONING_MAX_LENGTH }));
       return;
     }
     setSaving(true);
@@ -279,13 +340,23 @@ function StepBody({
       await branchingAttemptService.saveReasoning(attemptId, step.nodeId, text.trim());
       onSaved();
     } catch (e) {
-      setError(t("g5.review.saveFailed", { code: errorCode(e) ?? "—" }));
+      if (errorCode(e) === 409) {
+        setError(t("g5.review.lockedAfterReflection"));
+      } else {
+        setError(t("g5.review.saveFailed", { code: errorCode(e) ?? "—" }));
+      }
       setSaving(false);
     }
   }
 
   return (
     <>
+      {step.isPivotal && (
+        <div className="flex items-center gap-2 rounded-eb-md border border-warning-border bg-warning-bg px-3 py-2 text-[12px] leading-4 font-medium text-warning-text">
+          <CircleAlert aria-hidden="true" size={14} className="shrink-0" />
+          <span>{t("g5.review.pivotalBadge")}</span>
+        </div>
+      )}
       <Panel label={t("g5.review.chosenOption")} tone="canvas">
         {step.selectedOptionText}
       </Panel>
@@ -295,7 +366,7 @@ function StepBody({
       <div className="flex flex-col gap-3">
         <SubPanel title={t("g5.review.yourReasoning")}>
           <div className="flex flex-col gap-0 px-2 py-3">
-            {editing ? (
+            {editing && !locked ? (
               <div className="flex flex-col gap-3">
                 <Field
                   multiline
@@ -321,14 +392,23 @@ function StepBody({
             ) : (
               <>
                 <span className="text-[12px] leading-4 font-medium text-ink-secondary">{t("g5.review.reasoningLabel")}</span>
-                <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{step.reasoningText}</p>
-                <button
-                  type="button"
-                  onClick={() => setEditing(true)}
-                  className={cx("mt-2 self-start cursor-pointer rounded-sm text-[12px] leading-4 font-medium text-link", FOCUS_RING)}
-                >
-                  {t("g5.review.editReasoning")}
-                </button>
+                <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+                  {step.reasoningText?.trim() ? step.reasoningText : "—"}
+                </p>
+                {locked ? (
+                  <p className="mt-2 flex items-center gap-1.5 text-[12px] leading-4 text-ink-muted">
+                    <Lock aria-hidden="true" size={12} className="shrink-0" />
+                    <span>{t("g5.review.lockedAfterReflection")}</span>
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setEditing(true)}
+                    className={cx("mt-2 self-start cursor-pointer rounded-sm text-[12px] leading-4 font-medium text-link", FOCUS_RING)}
+                  >
+                    {t("g5.review.editReasoning")}
+                  </button>
+                )}
               </>
             )}
           </div>

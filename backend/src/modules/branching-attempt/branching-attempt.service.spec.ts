@@ -551,4 +551,148 @@ describe('BranchingAttemptService', () => {
       );
     });
   });
+
+  describe('Spec 024 (C3, C4, C5/BE-A02, BE-A09)', () => {
+    it('C4: startAttempt rejects with 409 MAX_ATTEMPTS_REACHED when total_count >= max_attempts', async () => {
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'student-1' }] });
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'case-1',
+              status: 'PUBLISHED',
+              learning_mode: 'BRANCHING_STUDY',
+              root_node_id: 'n-1',
+              max_attempts: 2,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] })
+        .mockResolvedValueOnce({ rows: [{ total_count: 2, max_num: '2' }] });
+
+      try {
+        await service.startAttempt('case-1', 'student-1');
+        fail('Expected ConflictException');
+      } catch (err: any) {
+        expect(err).toBeInstanceOf(ConflictException);
+        expect(err.getResponse()).toMatchObject({
+          code: 'MAX_ATTEMPTS_REACHED',
+          maxAttempts: 2,
+        });
+      }
+      expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
+    });
+
+    it('BE-A09: saveRetrospectiveReasoning rejects with 409 REASONING_LOCKED_AFTER_REFLECTION after reflection SUBMITTED', async () => {
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              student_id: 'student-1',
+              case_id: 'case-1',
+              is_completed: true,
+              reflection_status: 'SUBMITTED',
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] });
+
+      try {
+        await service.saveRetrospectiveReasoning('att-1', 'student-1', {
+          nodeId: 'n-1',
+          reasoningText: 'Attempt to mutate after reflection',
+        });
+        fail('Expected ConflictException');
+      } catch (err: any) {
+        expect(err).toBeInstanceOf(ConflictException);
+        expect(err.getResponse()).toMatchObject({
+          code: 'REASONING_LOCKED_AFTER_REFLECTION',
+        });
+      }
+      expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
+    });
+
+    it('C3: submitReflection rejects with 400 PIVOTAL_REASONING_REQUIRED when a pivotal step has empty reasoning', async () => {
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              student_id: 'student-1',
+              case_id: 'case-1',
+              is_completed: true,
+              reflection_status: 'NOT_STARTED',
+              missing_pivotal_node_ids: ['node-piv-1'],
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] });
+
+      try {
+        await service.submitReflection('att-1', 'student-1', {
+          reflectionText: 'Overall reflection before pivotal reasoning',
+        });
+        fail('Expected BadRequestException');
+      } catch (err: any) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect(err.getResponse()).toMatchObject({
+          code: 'PIVOTAL_REASONING_REQUIRED',
+          missingNodeIds: ['node-piv-1'],
+        });
+      }
+      expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
+    });
+
+    it('C5/BE-A02: getAttempt includes lecturerFeedback and step.isPivotal on completed attempts', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'att-1',
+              case_id: 'case-1',
+              student_id: 'student-1',
+              case_status: 'PUBLISHED',
+              case_max_attempts: 3,
+              is_completed: true,
+              outcome_node_id: 'n-end',
+              feedback_id: 'fb-1',
+              feedback_lecturer_id: 'lect-1',
+              feedback_lecturer_name: 'TS. Nguyễn Minh',
+              feedback_text: 'Nhận xét chi tiết cho hành trình quyết định.',
+              feedback_created_at: '2026-12-06T10:00:00.000Z',
+              feedback_updated_at: '2026-12-06T10:00:00.000Z',
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              reasoning_id: 'r-1',
+              node_id: 'n-1',
+              selected_option_id: 'opt-1',
+              option_text: 'Option 1',
+              consequence: 'Consequence 1',
+              is_pivotal: true,
+              situation: 'Pivotal dilemma',
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] }) // otherOptions
+        .mockResolvedValueOnce({ rows: [{ id: 'n-end', situation: 'Outcome', is_terminal: true }] });
+
+      const res = await service.getAttempt('att-1', 'student-1');
+      expect(res.maxAttempts).toBe(3);
+      expect(res.steps[0].isPivotal).toBe(true);
+      expect(res.lecturerFeedback).toEqual({
+        id: 'fb-1',
+        lecturerId: 'lect-1',
+        lecturerName: 'TS. Nguyễn Minh',
+        feedbackText: 'Nhận xét chi tiết cho hành trình quyết định.',
+        createdAt: '2026-12-06T10:00:00.000Z',
+        updatedAt: '2026-12-06T10:00:00.000Z',
+      });
+    });
+  });
 });

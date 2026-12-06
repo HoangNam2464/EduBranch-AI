@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { toReviewStudySubmission, type ReviewStudySubmissionRow } from "./reviewStudy";
+import { toLecturerFeedback, toReviewStudySubmission, type ReviewStudySubmissionRow } from "./reviewStudy";
 
 describe("toReviewStudySubmission", () => {
   it("maps snake_case database row to camelCase domain model", () => {
@@ -71,5 +71,28 @@ describe("toReviewStudySubmission", () => {
       () => toReviewStudySubmission(row),
       /Missing required field: submittedAt/,
     );
+  });
+
+  it("maps lecturerName in toLecturerFeedback for both camelCase and snake_case wire payloads (Spec 024 / 06.3)", () => {
+    const mappedCamel = toLecturerFeedback({
+      id: "fb-1",
+      lecturerId: "lec-1",
+      lecturerName: "PGS.TS Lê Thu Hà",
+      reviewSubmissionId: "sub-101",
+      feedbackText: "Nhận xét chi tiết.",
+      createdAt: "2026-12-06T10:00:00.000Z",
+    });
+    assert.equal(mappedCamel?.lecturerName, "PGS.TS Lê Thu Hà");
+
+    const mappedSnake = toLecturerFeedback({
+      id: "fb-2",
+      lecturer_id: "lec-1",
+      lecturer_name: "TS. Nguyễn Minh",
+      review_submission_id: "sub-102",
+      feedback_text: "Nhận xét thứ hai.",
+      created_at: "2026-12-06T11:00:00.000Z",
+    });
+    assert.equal(mappedSnake?.lecturerName, "TS. Nguyễn Minh");
+    assert.equal(toLecturerFeedback(null), null);
   });
 });

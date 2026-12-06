@@ -102,6 +102,10 @@ app.include_router(generation_router, prefix="/internal/v1/generation", tags=["G
 from app.challenge_support.router import router as challenge_support_router
 app.include_router(challenge_support_router, prefix="/internal/v1/challenge-support", tags=["Challenge Support"])
 
+# Flow 4: Qualitative Lecturer Feedback Assist (Spec 024 / C8 — Zero AI Grading)
+from app.feedback_assist.router import router as feedback_assist_router
+app.include_router(feedback_assist_router, prefix="/internal/v1/feedback-assist", tags=["Feedback Assist"])
+
 
 # ==============================================================================
 # Global exception handler

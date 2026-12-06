@@ -115,4 +115,44 @@ describe("toAttemptDetail (GET /branching-attempts/:id → AttemptDetail)", () =
     const { steps: _steps, ...noSteps } = inProgress;
     assert.deepEqual(toAttemptDetail(noSteps).steps, []);
   });
+
+  it("maps Spec 024 lecturerFeedback, maxAttempts, and step.isPivotal on completed attempts", () => {
+    const detail = toAttemptDetail({
+      ...inProgress,
+      maxAttempts: 2,
+      isCompleted: true,
+      currentNode: null,
+      lecturerFeedback: {
+        id: "fb-1",
+        lecturerId: "lec-1",
+        lecturerName: "TS. Trần Minh",
+        branchingAttemptId: "a2",
+        feedbackText: "Nhận xét định tính sâu sắc.",
+        createdAt: "2026-12-06T09:00:00.000Z",
+        updatedAt: "2026-12-06T09:00:00.000Z",
+      },
+      steps: [{ ...inProgress.steps![0], isPivotal: true, consequence: "Cons", reasoningText: "R" }],
+    });
+    assert.equal(detail.maxAttempts, 2);
+    assert.equal(detail.steps[0].isPivotal, true);
+    assert.equal(detail.lecturerFeedback?.lecturerName, "TS. Trần Minh");
+    assert.equal(detail.lecturerFeedback?.feedbackText, "Nhận xét định tính sâu sắc.");
+
+    const summary = toAttemptSummary({
+      id: "a2",
+      attempt_number: 1,
+      is_completed: true,
+      reflection_status: "SUBMITTED",
+      started_at: "2026-12-06T08:00:00.000Z",
+      completed_at: "2026-12-06T08:30:00.000Z",
+      lecturerFeedback: {
+        id: "fb-1",
+        lecturerId: "lec-1",
+        lecturerName: "TS. Trần Minh",
+        feedbackText: "Nhận xét định tính sâu sắc.",
+        createdAt: "2026-12-06T09:00:00.000Z",
+      },
+    });
+    assert.equal(summary.lecturerFeedback?.lecturerName, "TS. Trần Minh");
+  });
 });
