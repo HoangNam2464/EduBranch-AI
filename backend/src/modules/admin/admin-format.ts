@@ -14,6 +14,8 @@ const EVENT_SEARCH_LABELS: Record<AuditEventType, string[]> = {
   USER_ROLE_CHANGED: ["đổi vai trò người dùng", "user role changed"],
   LECTURER_VERIFIED: ["xác minh giảng viên", "duyệt giảng viên", "lecturer verified"],
   LECTURER_REJECTED: ["từ chối xác minh giảng viên", "lecturer verification rejected", "lecturer rejected"],
+  COURSE_ARCHIVED: ["lưu trữ khóa học", "đóng khóa học", "course archived"],
+  COURSE_RESTORED: ["khôi phục khóa học", "mở lại khóa học", "course restored"],
   CASE_GENERATED: ["sinh case bằng ai", "ai case generated", "case generated"],
   CASE_GENERATION_FAILED: ["sinh case bằng ai thất bại", "ai case generation failed", "case generation failed"],
   CASE_STATUS_CHANGED: ["đổi trạng thái case", "case status changed"],
@@ -81,6 +83,8 @@ type Meta = Record<string, unknown>;
 export function describeEventMeta(meta: Meta | null | undefined): string {
   if (!meta) return "";
   const parts: string[] = [];
+  if (typeof meta.courseCode === "string" && meta.courseCode) parts.push(meta.courseCode);
+  if (typeof meta.courseName === "string" && meta.courseName) parts.push(meta.courseName);
   if (typeof meta.caseTitle === "string") parts.push(meta.caseTitle);
   if (typeof meta.fileName === "string") parts.push(meta.fileName);
   if (typeof meta.from === "string" && typeof meta.to === "string") parts.push(`${meta.from} → ${meta.to}`);

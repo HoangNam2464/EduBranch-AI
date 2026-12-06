@@ -1,7 +1,7 @@
 /**
  * EduBranch AI — Course Service
  * Lecturer course operations (backend `CourseController`, prefix /courses): list, read,
- * create, update, archive, and invite-code management.
+ * create, update, archive, restore, and invite-code management.
  * Student course operations: join by invite code, my courses, and student desk dashboard.
  */
 
@@ -10,10 +10,65 @@ import { Course } from "@/types";
 import { toCourse, type CourseRow, type EnrolledCourse } from "@/services/mappers/course";
 import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
 
-interface CreateCourseRequest {
+export interface CreateCourseRequest {
   name: string;
   description?: string;
-  courseCode?: string;
+  courseCode: string;
+}
+
+export interface UpdateCourseRequest {
+  name?: string;
+  description?: string;
+  courseCode: string;
+}
+
+export type CourseFormValidationIssue = "nameRequired" | "codeRequired" | "codeMaxLength";
+
+export interface ValidatedCourseFormResult {
+  valid: boolean;
+  errors: {
+    name?: CourseFormValidationIssue;
+    code?: CourseFormValidationIssue;
+  };
+  payload: {
+    name: string;
+    courseCode: string;
+    description?: string;
+  };
+}
+
+/**
+ * Shared client-side validation & normalization for Create / Edit Course modals (Spec 022 B1).
+ * Enforces trimmed `name` (>= 2 chars) and mandatory trimmed `courseCode` (1..32 chars).
+ */
+export function validateCourseModalInput(raw: {
+  name: string;
+  courseCode: string;
+  description?: string;
+}): ValidatedCourseFormResult {
+  const trimmedName = (raw.name ?? "").trim();
+  const trimmedCode = (raw.courseCode ?? "").trim();
+  const trimmedDescription = (raw.description ?? "").trim();
+
+  const errors: ValidatedCourseFormResult["errors"] = {};
+  if (trimmedName.length < 2) {
+    errors.name = "nameRequired";
+  }
+  if (trimmedCode.length === 0) {
+    errors.code = "codeRequired";
+  } else if (trimmedCode.length > 32) {
+    errors.code = "codeMaxLength";
+  }
+
+  return {
+    valid: !errors.name && !errors.code,
+    errors,
+    payload: {
+      name: trimmedName,
+      courseCode: trimmedCode,
+      description: trimmedDescription || undefined,
+    },
+  };
 }
 
 export interface StudentDashboardCase {
@@ -71,9 +126,17 @@ export interface InviteCodeResult {
 type Envelope<T> = { status: string; data: T };
 
 export const courseService = {
-  /** Courses owned by the signed-in lecturer (`GET /courses`, LECTURER only). */
-  async getMyCourses(): Promise<Course[]> {
-    const res = await apiClient.get<Envelope<CourseRow[]>>("/courses");
+  /**
+   * Courses owned by the signed-in lecturer (`GET /courses`, LECTURER only).
+   * Defaults to active courses (`includeArchived` omitted); pass `{ includeArchived: true }`
+   * on Course Management (`02.1`) to display and restore archived courses.
+   */
+  async getMyCourses(options?: { includeArchived?: boolean }): Promise<Course[]> {
+    const res = options?.includeArchived
+      ? await apiClient.get<Envelope<CourseRow[]>>("/courses", {
+          params: { includeArchived: "true" },
+        })
+      : await apiClient.get<Envelope<CourseRow[]>>("/courses");
     return res.data.data.map(toCourse);
   },
 
@@ -88,7 +151,7 @@ export const courseService = {
     return toCourse(res.data.data);
   },
 
-  async updateCourse(courseId: string, data: Partial<CreateCourseRequest>): Promise<Course> {
+  async updateCourse(courseId: string, data: UpdateCourseRequest): Promise<Course> {
     const res = await apiClient.put<Envelope<CourseRow>>(`/courses/${courseId}`, data);
     invalidateLecturerCourseCases();
     return toCourse(res.data.data);
@@ -96,11 +159,19 @@ export const courseService = {
 
   /**
    * Archives a course (`PATCH /courses/:courseId/archive`, owner lecturer, idempotent).
-   * Courses are archived, never deleted (PO decision C1-B / OPD-014): materials and cases are kept,
-   * the course leaves `GET /courses`, and uploads / case generation on it return 409.
+   * Materials and cases are preserved; editing, material uploads, and case generation return 409 until restored.
    */
   async archiveCourse(courseId: string): Promise<Course> {
     const res = await apiClient.patch<Envelope<CourseRow>>(`/courses/${courseId}/archive`);
+    invalidateLecturerCourseCases();
+    return toCourse(res.data.data);
+  },
+
+  /**
+   * Restores an archived course (`PATCH /courses/:courseId/restore`, owner lecturer, Spec 022 B6).
+   */
+  async restoreCourse(courseId: string): Promise<Course> {
+    const res = await apiClient.patch<Envelope<CourseRow>>(`/courses/${courseId}/restore`);
     invalidateLecturerCourseCases();
     return toCourse(res.data.data);
   },

@@ -16,6 +16,7 @@ describe("CourseController", () => {
     getCourseForViewer: jest.fn(),
     updateCourse: jest.fn(),
     archiveCourse: jest.fn(),
+    restoreCourse: jest.fn(),
     enrollStudentByInviteCode: jest.fn(),
     getInviteCode: jest.fn(),
     getOrGenerateInviteCode: jest.fn(),
@@ -89,6 +90,25 @@ describe("CourseController", () => {
         data: mockCourses,
       });
     });
+
+    it("should forward includeArchived=true to courseService when requested (Spec 022)", async () => {
+      const mockCourses = [
+        { id: "c-1", name: "Course A", lecturer_id: "lecturer-1", is_active: true },
+        { id: "c-2", name: "Archived Course", lecturer_id: "lecturer-1", is_active: false },
+      ];
+      mockCourseService.getCoursesByLecturer.mockResolvedValueOnce(mockCourses);
+
+      const response = await controller.getMyCourses(
+        { id: "lecturer-1", role: "LECTURER" },
+        "true",
+      );
+
+      expect(mockCourseService.getCoursesByLecturer).toHaveBeenCalledWith("lecturer-1", true);
+      expect(response).toEqual({
+        status: "SUCCESS",
+        data: mockCourses,
+      });
+    });
   });
 
   describe("GET /api/v1/courses/:courseId (getCourse)", () => {
@@ -110,6 +130,7 @@ describe("CourseController", () => {
       "getCourse",
       "updateCourse",
       "archiveCourse",
+      "restoreCourse",
       "getInviteCode",
       "rotateInviteCode",
       "disableInviteCode",
@@ -122,8 +143,13 @@ describe("CourseController", () => {
 
   describe("PUT /api/v1/courses/:courseId (updateCourse)", () => {
     it("should delegate update to courseService with ownership check", async () => {
-      const dto: UpdateCourseDto = { name: "New Name" };
-      const mockUpdated = { id: "c-1", name: "New Name", lecturer_id: "lecturer-1" };
+      const dto: UpdateCourseDto = { name: "New Name", courseCode: "ACC-101" };
+      const mockUpdated = {
+        id: "c-1",
+        name: "New Name",
+        course_code: "ACC-101",
+        lecturer_id: "lecturer-1",
+      };
 
       mockCourseService.updateCourse.mockResolvedValueOnce(mockUpdated);
 
@@ -159,6 +185,24 @@ describe("CourseController", () => {
 
     it("exposes no delete handler (C1-B: no DELETE /courses/:courseId)", () => {
       expect((controller as unknown as Record<string, unknown>).deleteCourse).toBeUndefined();
+    });
+  });
+
+  describe("PATCH /api/v1/courses/:courseId/restore (restoreCourse — Spec 022 B6)", () => {
+    it("should delegate restore to courseService with the authenticated lecturer id", async () => {
+      const mockRestored = { id: "c-1", is_active: true, active: true };
+      mockCourseService.restoreCourse.mockResolvedValueOnce(mockRestored);
+
+      const response = await controller.restoreCourse("c-1", {
+        id: "lecturer-1",
+        role: "LECTURER",
+      });
+
+      expect(mockCourseService.restoreCourse).toHaveBeenCalledWith("c-1", "lecturer-1");
+      expect(response).toEqual({
+        status: "SUCCESS",
+        data: mockRestored,
+      });
     });
   });
 

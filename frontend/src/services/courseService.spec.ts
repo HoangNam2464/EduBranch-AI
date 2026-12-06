@@ -174,4 +174,100 @@ describe("courseService (BE-029 / FE-028 API Client)", () => {
       apiClient.delete = originalDelete;
     }
   });
+
+  it("getMyCourses, updateCourse, archiveCourse & restoreCourse support includeArchived, mandatory courseCode, and legacy null course_code (Spec 022)", async () => {
+    const originalGet = apiClient.get;
+    const originalPut = apiClient.put;
+    const originalPatch = apiClient.patch;
+    try {
+      const getCalls: Array<{ url: string; config: unknown }> = [];
+      apiClient.get = (async (url: string, config?: unknown) => {
+        getCalls.push({ url, config });
+        return {
+          data: {
+            status: "SUCCESS",
+            data: [
+              {
+                id: "c-legacy",
+                name: "Legacy Seminar",
+                course_code: null,
+                lecturer_id: "lec-1",
+                is_active: false,
+                active: false,
+                created_at: "2026-11-10T00:00:00Z",
+                updated_at: "2026-11-10T00:00:00Z",
+              },
+            ],
+          },
+        };
+      }) as any;
+
+      const defaultList = await courseService.getMyCourses();
+      assert.equal(getCalls[0].url, "/courses");
+      assert.equal(getCalls[0].config, undefined);
+      assert.equal(defaultList[0].courseCode, undefined);
+
+      const allList = await courseService.getMyCourses({ includeArchived: true });
+      assert.equal(getCalls[1].url, "/courses");
+      assert.deepEqual(getCalls[1].config, { params: { includeArchived: "true" } });
+      assert.equal(allList[0].active, false);
+
+      apiClient.put = (async (url: string, data: any) => {
+        assert.equal(url, "/courses/c-legacy");
+        assert.deepEqual(data, { name: "Legacy Seminar", courseCode: "SEM101" });
+        return {
+          data: {
+            status: "SUCCESS",
+            data: {
+              id: "c-legacy",
+              name: "Legacy Seminar",
+              course_code: "SEM101",
+              lecturer_id: "lec-1",
+              is_active: true,
+              active: true,
+              created_at: "2026-11-10T00:00:00Z",
+              updated_at: "2026-12-06T00:00:00Z",
+            },
+          },
+        };
+      }) as any;
+
+      const updated = await courseService.updateCourse("c-legacy", {
+        name: "Legacy Seminar",
+        courseCode: "SEM101",
+      });
+      assert.equal(updated.courseCode, "SEM101");
+
+      const patchUrls: string[] = [];
+      apiClient.patch = (async (url: string) => {
+        patchUrls.push(url);
+        const restored = url.endsWith("/restore");
+        return {
+          data: {
+            status: "SUCCESS",
+            data: {
+              id: "c-legacy",
+              name: "Legacy Seminar",
+              course_code: "SEM101",
+              lecturer_id: "lec-1",
+              is_active: restored,
+              active: restored,
+              created_at: "2026-11-10T00:00:00Z",
+              updated_at: "2026-12-06T00:00:00Z",
+            },
+          },
+        };
+      }) as any;
+
+      const archived = await courseService.archiveCourse("c-legacy");
+      assert.equal(archived.active, false);
+      const restored = await courseService.restoreCourse("c-legacy");
+      assert.equal(restored.active, true);
+      assert.deepEqual(patchUrls, ["/courses/c-legacy/archive", "/courses/c-legacy/restore"]);
+    } finally {
+      apiClient.get = originalGet;
+      apiClient.put = originalPut;
+      apiClient.patch = originalPatch;
+    }
+  });
 });

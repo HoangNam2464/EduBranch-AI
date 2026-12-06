@@ -7,6 +7,7 @@ import {
   Delete,
   Param,
   Body,
+  Query,
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
@@ -29,6 +30,7 @@ import { Roles } from "../auth/decorators/roles.decorator";
  * GET    /api/v1/courses/:courseId     — Get course details
  * PUT    /api/v1/courses/:courseId     — Update course (Lecturer)
  * PATCH  /api/v1/courses/:courseId/archive — Archive course (Lecturer, soft, C1-B / OPD-014)
+ * PATCH  /api/v1/courses/:courseId/restore — Restore archived course (Lecturer, Spec 022 B6)
  * GET    /api/v1/courses/:courseId/invite-code — Get or generate invite code (Lecturer)
  * POST   /api/v1/courses/:courseId/invite-code — Rotate invite code (Lecturer)
  * DELETE /api/v1/courses/:courseId/invite-code — Disable invite code (Lecturer)
@@ -50,8 +52,14 @@ export class CourseController {
 
   @Roles("LECTURER")
   @Get()
-  async getMyCourses(@CurrentUser() user: { id: string; role: string }) {
-    const courses = await this.courseService.getCoursesByLecturer(user.id);
+  async getMyCourses(
+    @CurrentUser() user: { id: string; role: string },
+    @Query("includeArchived") includeArchived?: string,
+  ) {
+    const courses =
+      includeArchived === "true"
+        ? await this.courseService.getCoursesByLecturer(user.id, true)
+        : await this.courseService.getCoursesByLecturer(user.id);
     return { status: "SUCCESS", data: courses };
   }
 
@@ -97,6 +105,17 @@ export class CourseController {
     @CurrentUser() user: { id: string; role: string },
   ) {
     const course = await this.courseService.archiveCourse(courseId, user.id);
+    return { status: "SUCCESS", data: course };
+  }
+
+  @Roles("LECTURER")
+  @Patch(":courseId/restore")
+  @HttpCode(HttpStatus.OK)
+  async restoreCourse(
+    @Param("courseId", ParseUUIDPipe) courseId: string,
+    @CurrentUser() user: { id: string; role: string },
+  ) {
+    const course = await this.courseService.restoreCourse(courseId, user.id);
     return { status: "SUCCESS", data: course };
   }
 

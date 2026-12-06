@@ -389,14 +389,14 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
         await request(app.getHttpServer())
           .post("/api/v1/courses")
           .set("Authorization", `Bearer ${lecturerToken}`)
-          .send({ name: "Kinh tế vĩ mô" })
+          .send({ name: "Kinh tế vĩ mô", courseCode: "ECN101" })
           .expect(201);
 
         // STUDENT
         const res = await request(app.getHttpServer())
           .post("/api/v1/courses")
           .set("Authorization", `Bearer ${studentToken}`)
-          .send({ name: "Kinh tế vĩ mô" })
+          .send({ name: "Kinh tế vĩ mô", courseCode: "ECN101" })
           .expect(403);
 
         expect(res.body.message).toContain("Forbidden resource");
@@ -598,7 +598,20 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
         await request(app.getHttpServer())
           .post("/api/v1/courses")
           .set("Authorization", `Bearer ${ownerToken}`)
-          .send({ name: "A" })
+          .send({ name: "A", courseCode: "FIN-401" })
+          .expect(400);
+
+        // Missing or whitespace-only courseCode (Spec 022 B1)
+        await request(app.getHttpServer())
+          .post("/api/v1/courses")
+          .set("Authorization", `Bearer ${ownerToken}`)
+          .send({ name: "Phân tích tài chính doanh nghiệp" })
+          .expect(400);
+
+        await request(app.getHttpServer())
+          .post("/api/v1/courses")
+          .set("Authorization", `Bearer ${ownerToken}`)
+          .send({ name: "Phân tích tài chính doanh nghiệp", courseCode: "   " })
           .expect(400);
       });
 
@@ -627,14 +640,14 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
         const res = await request(app.getHttpServer())
           .put(`/api/v1/courses/${validCourseId}`)
           .set("Authorization", `Bearer ${ownerToken}`)
-          .send({ name: "Tên khóa học đã cập nhật" })
+          .send({ name: "Tên khóa học đã cập nhật", courseCode: "FIN-401" })
           .expect(200);
 
         expect(res.body.status).toBe("SUCCESS");
         expect(mockCourseService.updateCourse).toHaveBeenCalledWith(
           validCourseId,
           "lecturer-owner-a",
-          expect.objectContaining({ name: "Tên khóa học đã cập nhật" }),
+          expect.objectContaining({ name: "Tên khóa học đã cập nhật", courseCode: "FIN-401" }),
         );
       });
 
@@ -642,7 +655,7 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
         const res = await request(app.getHttpServer())
           .put(`/api/v1/courses/${validCourseId}`)
           .set("Authorization", `Bearer ${intruderToken}`)
-          .send({ name: "Tên bị giả mạo" })
+          .send({ name: "Tên bị giả mạo", courseCode: "FIN-401" })
           .expect(403);
 
         expect(res.body.message).toBe("You can only edit your own courses");

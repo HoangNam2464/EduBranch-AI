@@ -5,12 +5,14 @@
  *
  * Real data only: GET /courses/:id, GET /courses/:id/materials, GET /courses/:id/cases,
  * POST /courses/:id/materials (upload + synchronous AI ingestion), DELETE /materials/:id.
- * Not rendered because the API has no source for them: indexing progress percentage and the
- * "Thử lại" (re-index) action of failed files.
+ * Spec 022 (OPT-D B3 & UI-MAT-01): FAILED rows offer "Tải lên lại" / "Re-upload" with automatic
+ * replacement cleanup upon COMPLETED upload, and HTTP 400 upload errors show dedicated file-format
+ * and 50 MB guidance instead of a misleading network error.
  */
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { isAxiosError } from "axios";
 import { ChevronDown, ChevronUp, CircleAlert, CircleCheck, Clock, CloudUpload, Database, File, FileText, GitBranch, LoaderCircle, Trash2, Upload, X } from "lucide-react";
 import { Button, CaseStatusBadge, CourseOverview, Dialog, FilterControl, Toast, ToastRegion, cx, FOCUS_RING, type CaseStatus as CaseBadgeStatus } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
@@ -50,11 +52,13 @@ function FeatureLine({ label, children }: { label: string; children: ReactNode }
 function MaterialRow({
   material,
   courseId,
+  courseActive,
   onDelete,
   onRetry,
 }: {
   material: TeachingMaterial;
   courseId: string;
+  courseActive: boolean;
   onDelete: () => void;
   onRetry: () => void;
 }) {
@@ -66,9 +70,7 @@ function MaterialRow({
   const status = material.processingStatus;
   const meta =
     status === "FAILED"
-      ? // processing_error holds the raw server exception (English, technical): it stays in the tooltip only,
-        // so the row keeps one language (R01).
-        t("g2.materials.statusFailedReason")
+      ? t("g2.materials.statusFailedReason")
       : status === "COMPLETED" && material.chunkCount !== undefined
         ? `${t("g2.materials.chunks", { count: material.chunkCount })} · ${size} · ${uploaded}`
         : `${size} · ${uploaded}`;
@@ -93,7 +95,7 @@ function MaterialRow({
     );
   } else if (status === "FAILED") {
     indicator = (
-      <Button variant="secondary" size="sm" onClick={onRetry}>
+      <Button variant="secondary" size="sm" onClick={onRetry} disabled={!courseActive}>
         {t("g2.materials.retry")}
       </Button>
     );
@@ -101,7 +103,6 @@ function MaterialRow({
 
   return (
     <li className="border-b border-canvas">
-      {/* Figma draws the first row hovered: canvas fill, 8px inset, trash replaces the status. */}
       <div className="group/row flex h-[67px] items-center gap-3 rounded-[10px] py-2.5 hover:bg-canvas hover:px-2 has-[:focus-visible]:bg-canvas has-[:focus-visible]:px-2">
         <span aria-hidden="true" className="flex size-10 shrink-0 flex-col items-center justify-center rounded-eb-md bg-selected text-link">
           <File size={14} absoluteStrokeWidth strokeWidth={1.5} />
@@ -143,24 +144,36 @@ function MaterialRow({
 interface QueuedFile {
   key: string;
   file: File;
-  error?: "invalidType" | "tooLarge" | "failed";
+  error?: "invalidType" | "tooLarge" | "invalidFileRejected" | "archivedRejected" | "failed";
   progress?: number;
   done?: boolean;
+}
+
+interface ReuploadTarget {
+  id: string;
+  name: string;
 }
 
 function UploadDialog({
   courseId,
   onClose,
   onUploaded,
-  reuploadOf,
+  reuploadTarget,
+  onDeferReplaceCleanup,
   onResult,
 }: {
   courseId: string;
   onClose: () => void;
-  onUploaded: () => void;
-  /** File name of the FAILED material being re-uploaded (PO Q3), if any. */
-  reuploadOf?: string | null;
-  onResult?: (result: { uploaded: number; failed: number }) => void;
+  onUploaded: () => Promise<void>;
+  /** FAILED material record being replaced via "Tải lên lại" / "Re-upload" (Spec 022 B3). */
+  reuploadTarget?: ReuploadTarget | null;
+  onDeferReplaceCleanup?: (newMaterialId: string, oldFailedId: string) => void;
+  onResult?: (result: {
+    uploaded: number;
+    failed: number;
+    invalidRejected: number;
+    reuploaded: boolean;
+  }) => void;
 }) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -175,7 +188,7 @@ function UploadDialog({
       file,
       error: !isAcceptedFile(file) ? "invalidType" : file.size > MAX_BYTES ? "tooLarge" : undefined,
     }));
-    setQueue((prev) => [...prev, ...next]);
+    setQueue((prev) => (reuploadTarget ? next.slice(-1) : [...prev, ...next]));
   }
 
   async function upload() {
@@ -183,22 +196,54 @@ function UploadDialog({
     let anyUploaded = false;
     let uploaded = 0;
     let failed = 0;
+    let invalidRejected = 0;
+    let reuploaded = false;
+    let pendingReplaceCleaned = false;
+
     for (const item of valid) {
-      const update = (patch: Partial<QueuedFile>) => setQueue((prev) => prev.map((q) => (q.key === item.key ? { ...q, ...patch } : q)));
+      const update = (patch: Partial<QueuedFile>) =>
+        setQueue((prev) => prev.map((q) => (q.key === item.key ? { ...q, ...patch } : q)));
       update({ progress: 0 });
       try {
-        await materialService.uploadMaterial(courseId, item.file, (percent) => update({ progress: percent }));
+        const created = await materialService.uploadMaterial(courseId, item.file, (percent) =>
+          update({ progress: percent }),
+        );
         update({ done: true, progress: undefined });
         anyUploaded = true;
         uploaded++;
-      } catch {
-        update({ error: "failed", progress: undefined });
-        failed++;
+        if (reuploadTarget && !pendingReplaceCleaned && created.id !== reuploadTarget.id) {
+          if (created.processingStatus === "COMPLETED") {
+            pendingReplaceCleaned = true;
+            await materialService.deleteMaterial(reuploadTarget.id).catch(() => undefined);
+            reuploaded = true;
+          } else if (
+            created.processingStatus === "PENDING" ||
+            created.processingStatus === "PROCESSING"
+          ) {
+            pendingReplaceCleaned = true;
+            onDeferReplaceCleanup?.(created.id, reuploadTarget.id);
+          }
+        }
+      } catch (err: unknown) {
+        const status = isAxiosError(err) ? (err.response?.status ?? 0) : 0;
+        if (status === 400 || status === 413 || status === 415 || status === 422) {
+          update({ error: "invalidFileRejected", progress: undefined });
+          invalidRejected++;
+        } else if (status === 409) {
+          update({ error: "archivedRejected", progress: undefined });
+          failed++;
+        } else {
+          update({ error: "failed", progress: undefined });
+          failed++;
+        }
       }
     }
     setUploading(false);
-    if (anyUploaded) onUploaded();
-    onResult?.({ uploaded, failed });
+    if (anyUploaded) {
+      await onUploaded();
+      if (reuploaded) onClose();
+    }
+    onResult?.({ uploaded, failed, invalidRejected, reuploaded });
   }
 
   return (
@@ -219,9 +264,9 @@ function UploadDialog({
         </>
       }
     >
-      {reuploadOf && (
+      {reuploadTarget && (
         <p role="note" className="rounded-eb-md bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">
-          {t("g2.materials.reuploadNotice", { name: reuploadOf })}
+          {t("g2.materials.reuploadReplaceNotice", { name: reuploadTarget.name })}
         </p>
       )}
       <button
@@ -233,7 +278,18 @@ function UploadDialog({
         <X aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.33} />
       </button>
       <div className="flex flex-col gap-3">
-        <input ref={inputRef} type="file" multiple accept={ACCEPTED.join(",")} className="sr-only" tabIndex={-1} onChange={(e: ChangeEvent<HTMLInputElement>) => { add(e.target.files); e.target.value = ""; }} />
+        <input
+          ref={inputRef}
+          type="file"
+          multiple={!reuploadTarget}
+          accept={ACCEPTED.join(",")}
+          className="sr-only"
+          tabIndex={-1}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => {
+            add(e.target.files);
+            e.target.value = "";
+          }}
+        />
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
@@ -272,6 +328,11 @@ function UploadDialog({
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate text-[14px] leading-5 font-medium text-ink">{q.file.name}</span>
                     <span className={cx("text-[12px] leading-4", failed ? "text-error" : "text-ink-secondary")}>{line}</span>
+                    {q.error === "invalidFileRejected" && (
+                      <span className="text-[12px] leading-4 text-ink-secondary">
+                        {t("g2.materials.uploadDialog.invalidFileRejectedHint")}
+                      </span>
+                    )}
                     {q.progress !== undefined && (
                       <span className="mt-0.5 h-1 rounded-[2px] bg-surface-muted">
                         <span className="block h-1 rounded-[2px] bg-accent" style={{ width: `${q.progress}%` }} />
@@ -288,7 +349,7 @@ function UploadDialog({
                       }
                       className={cx("text-[12px] leading-4 font-medium text-ink hover:underline cursor-pointer", FOCUS_RING)}
                     >
-                      {t("g2.materials.retry")}
+                      {t("g2.common.retry")}
                     </button>
                   )}
                   <button
@@ -329,9 +390,12 @@ export function MaterialsPage() {
   const [uploadExpanded, setUploadExpanded] = useState(true);
   const [casesExpanded, setCasesExpanded] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [reuploadOf, setReuploadOf] = useState<string | null>(null);
+  const [reuploadTarget, setReuploadTarget] = useState<ReuploadTarget | null>(null);
+  const deferredReplaceRef = useRef<{
+    newMaterialId: string;
+    oldFailedId: string;
+  } | null>(null);
   const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
-  // FE-004: client-side filters by processing status and file type.
   const [statusFilter, setStatusFilter] = useState<MaterialStatusFilter>("ALL");
   const [typeFilter, setTypeFilter] = useState<MaterialTypeFilter>("ALL");
   const [toDelete, setToDelete] = useState<TeachingMaterial | null>(null);
@@ -342,12 +406,11 @@ export function MaterialsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([courseService.getCourseById(courseId), loadCourseInsights(courseId), courseService.getMyCourses()])
+    Promise.all([courseService.getCourseById(courseId), loadCourseInsights(courseId), courseService.getMyCourses({ includeArchived: true })])
       .then(([c, ins, mine]) => {
         if (cancelled) return;
         setCourse(c);
         setInsights(ins);
-        // Same decorative cover as the course's card on 02.1 (position in the lecturer's list).
         setCourseIndex(Math.max(0, mine.findIndex((m) => m.id === c.id)));
         setLoadError(false);
         setLoadErrorCode(undefined);
@@ -380,6 +443,24 @@ export function MaterialsPage() {
 
     return () => window.clearInterval(interval);
   }, [insights?.materials, refreshMaterials]);
+
+  useEffect(() => {
+    const pending = deferredReplaceRef.current;
+    if (!pending || !insights) return;
+    const replacement = insights.materials.find((m) => m.id === pending.newMaterialId);
+    if (!replacement) return;
+    if (replacement.processingStatus === "COMPLETED") {
+      const oldId = pending.oldFailedId;
+      deferredReplaceRef.current = null;
+      void materialService
+        .deleteMaterial(oldId)
+        .catch(() => undefined)
+        .then(() => refreshMaterials())
+        .then(() => setToast({ type: "success", title: t("g2.materials.toast.reuploaded") }));
+    } else if (replacement.processingStatus === "FAILED") {
+      deferredReplaceRef.current = null;
+    }
+  }, [insights, refreshMaterials, t]);
 
   async function confirmDelete() {
     if (!toDelete) return;
@@ -430,8 +511,6 @@ export function MaterialsPage() {
   ];
 
   return (
-    // Figma 02.4 is two columns at 1440 (379 + fluid); below 1440 the course column stacks above the materials so
-    // the upload area keeps a usable width and nothing scrolls sideways (R01, 1024–1920).
     <div className="flex flex-col gap-5 min-[1440px]:flex-row min-[1440px]:items-start">
       {/* ── Course information (379) ── */}
       <div className="flex w-full flex-col gap-5 min-[1440px]:w-[379px] min-[1440px]:shrink-0">
@@ -529,16 +608,19 @@ export function MaterialsPage() {
                   <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-[9px] bg-surface p-4">
                     <p className="text-[12px] leading-4 text-ink-secondary">{t("g2.materials.newUpload")}</p>
                     <hr className="h-px border-0 bg-canvas" />
-                    <div className="flex h-[248px] flex-col items-center justify-center gap-2.5 rounded-eb-lg border-[1.5px] border-dashed border-line-strong bg-canvas">
+                    <div className="flex h-[248px] flex-col items-center justify-center gap-2.5 rounded-eb-lg border-[1.5px] border-dashed border-line-strong bg-canvas px-4 text-center">
                       <CloudUpload aria-hidden="true" size={32} absoluteStrokeWidth strokeWidth={1.09} className="text-link" />
                       <p className="text-[14px] leading-5 font-medium text-ink">{t("g2.materials.dropTitle")}</p>
-                      <p className="text-[12px] leading-4 text-ink-secondary">{t("g2.materials.dropHint")}</p>
+                      <p className="text-[12px] leading-4 text-ink-secondary">
+                        {course.active ? t("g2.materials.dropHint") : t("g2.materials.archivedUploadLocked")}
+                      </p>
                       <Button
                         variant="primary"
                         size="sm"
                         leadingIcon={Upload}
+                        disabled={!course.active}
                         onClick={() => {
-                          setReuploadOf(null);
+                          setReuploadTarget(null);
                           setUploadOpen(true);
                         }}
                       >
@@ -640,12 +722,13 @@ export function MaterialsPage() {
                   key={m.id}
                   material={m}
                   courseId={courseId}
+                  courseActive={course.active}
                   onDelete={() => {
                     setDeleteError(null);
                     setToDelete(m);
                   }}
                   onRetry={() => {
-                    setReuploadOf(m.originalFilename);
+                    setReuploadTarget({ id: m.id, name: m.originalFilename });
                     setUploadOpen(true);
                   }}
                 />
@@ -658,12 +741,28 @@ export function MaterialsPage() {
       {uploadOpen && (
         <UploadDialog
           courseId={courseId}
-          reuploadOf={reuploadOf}
-          onClose={() => setUploadOpen(false)}
-          onUploaded={() => void refreshMaterials()}
-          onResult={({ uploaded, failed }) => {
-            if (failed > 0) setToast({ type: "error", title: t("g2.materials.toast.uploadFailed", { count: failed }) });
-            else if (uploaded > 0) setToast({ type: "success", title: t("g2.materials.toast.uploaded", { count: uploaded }) });
+          reuploadTarget={reuploadTarget}
+          onClose={() => {
+            setUploadOpen(false);
+            setReuploadTarget(null);
+          }}
+          onUploaded={refreshMaterials}
+          onDeferReplaceCleanup={(newMaterialId, oldFailedId) => {
+            deferredReplaceRef.current = { newMaterialId, oldFailedId };
+          }}
+          onResult={({ uploaded, failed, invalidRejected, reuploaded }) => {
+            if (invalidRejected > 0 && failed === 0) {
+              setToast({ type: "error", title: t("g2.materials.toast.uploadInvalidFile") });
+            } else if (failed + invalidRejected > 0) {
+              setToast({
+                type: "error",
+                title: t("g2.materials.toast.uploadFailed", { count: failed + invalidRejected }),
+              });
+            } else if (reuploaded) {
+              setToast({ type: "success", title: t("g2.materials.toast.reuploaded") });
+            } else if (uploaded > 0) {
+              setToast({ type: "success", title: t("g2.materials.toast.uploaded", { count: uploaded }) });
+            }
           }}
         />
       )}

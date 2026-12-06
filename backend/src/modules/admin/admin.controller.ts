@@ -21,6 +21,8 @@ import {
  * PATCH /api/v1/admin/users/:id/status    10.4 lock / unlock
  * PATCH /api/v1/admin/users/:id/role      role change (PO 2026-11-21)
  * GET   /api/v1/admin/courses             10.5
+ * PATCH /api/v1/admin/courses/:courseId/archive 10.5 soft-archive (Spec 022 B5)
+ * PATCH /api/v1/admin/courses/:courseId/restore 10.5 restore (Spec 022 B6)
  * GET   /api/v1/admin/cases               10.6
  * GET   /api/v1/admin/ai-service          10.7 (read-only, OPD-013)
  * GET   /api/v1/admin/logs                10.9
@@ -75,6 +77,22 @@ export class AdminController {
   @Get("courses")
   async courses(@Query() query: AdminCoursesQueryDto) {
     return { status: "SUCCESS", data: await this.admin.listCourses(query) };
+  }
+
+  @Patch("courses/:courseId/archive")
+  async archiveCourse(
+    @CurrentUser() user: { id: string },
+    @Param("courseId", ParseUUIDPipe) courseId: string,
+  ) {
+    return { status: "SUCCESS", data: await this.admin.archiveCourse(user.id, courseId) };
+  }
+
+  @Patch("courses/:courseId/restore")
+  async restoreCourse(
+    @CurrentUser() user: { id: string },
+    @Param("courseId", ParseUUIDPipe) courseId: string,
+  ) {
+    return { status: "SUCCESS", data: await this.admin.restoreCourse(user.id, courseId) };
   }
 
   @Get("cases")

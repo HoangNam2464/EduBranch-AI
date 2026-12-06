@@ -215,4 +215,121 @@ describe("AdminService — status and role (BE-032)", () => {
       expect(customSettings.limits.maxFileSize).toBe("25 MB");
     });
   });
+
+  describe("archiveCourse, restoreCourse & legacy null courseCode (Spec 022 B1, B5, B6)", () => {
+    it("archives an active course, writes COURSE_ARCHIVED to audit_events, and stays idempotent when already archived", async () => {
+      const db = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce({
+            rows: [{ id: "c-1", name: "Corporate Law", course_code: "LAW301", is_active: true }],
+          })
+          .mockResolvedValueOnce({
+            rows: [{ id: "c-1", name: "Corporate Law", course_code: "LAW301" }],
+          })
+          .mockResolvedValueOnce({
+            rows: [{ id: "c-1", name: "Corporate Law", course_code: "LAW301", is_active: false }],
+          }),
+        getClient: jest.fn(),
+      };
+      const audit = { record: jest.fn().mockResolvedValue(undefined) };
+      const service = new AdminService(db as any, audit as any, { check: jest.fn() } as any);
+
+      const res1 = await service.archiveCourse("admin-1", "c-1");
+      expect(res1).toEqual({
+        id: "c-1",
+        name: "Corporate Law",
+        courseCode: "LAW301",
+        status: "ARCHIVED",
+        active: false,
+        is_active: false,
+      });
+      expect(audit.record).toHaveBeenCalledTimes(1);
+      expect(audit.record).toHaveBeenCalledWith({
+        type: "COURSE_ARCHIVED",
+        outcome: "SUCCESS",
+        actorId: "admin-1",
+        targetId: "c-1",
+        meta: { courseName: "Corporate Law", courseCode: "LAW301" },
+      });
+
+      const res2 = await service.archiveCourse("admin-1", "c-1");
+      expect(res2.status).toBe("ARCHIVED");
+      expect(audit.record).toHaveBeenCalledTimes(1);
+    });
+
+    it("restores an archived legacy course (course_code = null), writes COURSE_RESTORED without fabricated code, and throws 404 when missing", async () => {
+      const db = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce({
+            rows: [{ id: "c-legacy", name: "Legacy Seminar", course_code: null, is_active: false }],
+          })
+          .mockResolvedValueOnce({
+            rows: [{ id: "c-legacy", name: "Legacy Seminar", course_code: null }],
+          })
+          .mockResolvedValueOnce({ rows: [] }),
+        getClient: jest.fn(),
+      };
+      const audit = { record: jest.fn().mockResolvedValue(undefined) };
+      const service = new AdminService(db as any, audit as any, { check: jest.fn() } as any);
+
+      const restored = await service.restoreCourse("admin-1", "c-legacy");
+      expect(restored).toEqual({
+        id: "c-legacy",
+        name: "Legacy Seminar",
+        courseCode: null,
+        status: "ACTIVE",
+        active: true,
+        is_active: true,
+      });
+      expect(audit.record).toHaveBeenCalledWith({
+        type: "COURSE_RESTORED",
+        outcome: "SUCCESS",
+        actorId: "admin-1",
+        targetId: "c-legacy",
+        meta: { courseName: "Legacy Seminar" },
+      });
+
+      await expect(service.restoreCourse("admin-1", "missing-id")).rejects.toThrow("Course missing-id not found");
+    });
+
+    it("preserves null courseCode on listCourses for historical rows and matches VI/EN course log labels", async () => {
+      const db = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce({
+            rows: [
+              {
+                id: "c-legacy",
+                name: "Legacy Seminar",
+                course_code: null,
+                description: null,
+                is_active: true,
+                created_at: new Date(),
+                lecturer_name: "Dr. Tran",
+                materials_count: "0",
+                materials_ready: "0",
+                materials_failed: "0",
+                cases_count: "0",
+                attempts_count: "0",
+                total: "1",
+              },
+            ],
+          })
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({ rows: [{ events_today: "0", logins: "0", generations: "0", errors: "0" }] })
+          .mockResolvedValueOnce({ rows: [{ total: "0" }] }),
+        getClient: jest.fn(),
+      };
+      const service = new AdminService(db as any, { record: jest.fn() } as any, { check: jest.fn() } as any);
+
+      const list = await service.listCourses({});
+      expect(list.courses[0].courseCode).toBeNull();
+
+      await service.listLogs({ search: "Khôi phục khóa học" });
+      const [, logParams] = db.query.mock.calls[1] as [string, unknown[]];
+      expect(logParams).toContainEqual(["COURSE_RESTORED"]);
+    });
+  });
 });
