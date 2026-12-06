@@ -195,3 +195,19 @@ Tiếp tục từ checkpoint hiện hành đến khi hoàn thành tối đa toà
 ### 5. Báo cáo tối giản (`Minimal Control Report`)
 - Chỉ báo cáo khi: hoàn thành một khối công việc, cần quyết định nghiệp vụ, cần phê duyệt bắt buộc (`G7`/`QG4`/`QG6`), có blocker không thể tự giải quyết, hoặc có phiên bản sản phẩm sẵn sàng bàn giao.
 - Mỗi báo cáo luôn cung cấp gọn: **URL website đang chạy**, **tài khoản kiểm thử**, **chức năng `Browser Live PASS`**, **chức năng `FAIL`**, **findings còn `OPEN`** và **công việc tiếp theo** (không yêu cầu PO đọc toàn bộ log kỹ thuật dài).
+
+---
+
+## Phần IV — Chỉ thị Song hành Triển khai Sản phẩm & Chốt Hồ sơ Nộp Word/Excel (`EDUBRANCH AI — DOCUMENTATION FREEZE & CONTINUOUS DELIVERY` — PO `2026-12-06`)
+
+### 1. Hai luồng công việc song song bắt buộc ngày `06/12/2026`
+1. **`WORKSTREAM A — PRODUCT DEVELOPMENT`**:
+   - Trình bảng `PROPOSED` English L10N keys + hồ sơ `QG4` cho `Spec 020` (`specs/020-rag-chunks-and-ai-review-study/qg4-dossier.md`); sau khi PO phê duyệt đầy đủ, hoàn tất tích hợp `Spec 020` vào `develop`, `QG5` CI, `QG6` Merge, `QG7` hậu kiểm + Browser QA hậu kiểm và đồng bộ Jira.
+   - Ghi nhận trung thực mọi blocker ngoài phạm vi hoặc chưa kiểm chứng (`OpenAI Cloud` thiếu khóa `sk-...`, `Figma MCP` `Q7`, `43` Backend `QA_LIVE` & `3` AI `QA_LIVE`); **tuyệt đối không tuyên bố nghiệm thu các hạng mục chưa được kiểm chứng**.
+   - Tiếp tục triển khai `Spec 021–025` ngay khi được cấp `G7` & phạm vi `ADR-003 §2.3–§2.6`, và chuẩn bị sẵn hồ sơ `G0–G6` cho `Spec 026–027`.
+2. **`WORKSTREAM B — DOCUMENTATION FINALIZATION` (Hạn nộp Word & Excel trước `21:00` ngày `06/12/2026`)**:
+   - Neo ngay vào baseline chính thức đã nghiệm thu trên `origin/develop`: **`fa781014e38e4ce3dcdabaff9a9d66069d7b5068` (`fa78101`, sau `PR #114` `QG7 PASS`)** để các thành viên làm ngay, không phải chờ `Spec 020–027`. *(Nếu `Spec 020` hợp nhất và đạt `QG7` kịp thời trước hạn nộp tối `06/12/2026` và PO chọn nâng mốc, chỉ cập nhật baseline tài liệu đúng một lần và chốt cố định).*
+   - **`B1` (Source code, môi trường, dữ liệu mẫu & hướng dẫn 3 vai trò)**: Cung cấp chính xác nhánh, commit SHA, hướng dẫn pull & chạy Docker đã xác minh từ repo, script dữ liệu học thuật mẫu idempotent và hướng dẫn demo 3 vai trò — **tuyệt đối không chia sẻ secrets, API keys hay dữ liệu cá nhân**.
+   - **`B2` (Bộ hồ sơ bàn giao `14` hạng mục trên ổ `D:`)**: Duy trì đồng bộ `docs/DOCUMENTATION-HANDOFF.md`, `docs/master-execution/09-WORD-EXCEL-HANDOFF-2026-12-06.md` và thư mục tổng hợp **`D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/`** (gồm đủ 14 hạng mục + sơ đồ `.mmd`/`.png`/`.svg` + ảnh giao diện thật tại `fa78101`, dùng hardlink NTFS không sao chép lãng phí ổ đĩa).
+   - **`B3` (Kiểm toán tài liệu Word/Excel thành viên)**: Ngay khi thành viên đặt tệp `.docx`/`.xlsx` vào `D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/team-drafts/` (hoặc gửi đường dẫn), lập bảng đối chiếu chuẩn: `Tên file | Trang/Sheet | Nội dung hiện tại | Sai lệch | Nội dung đề xuất sửa | Bằng chứng | Mức độ`.
+   - **`B4` (Hậu kiểm tài liệu độc lập — `Independent Documentation QA`)**: Bắt buộc giao tác nhân độc lập rà soát lại bộ `.docx`/`.xlsx` sau chỉnh sửa (thuật ngữ, sơ đồ, số bảng/cột DB, số endpoint API, luồng nghiệp vụ, số liệu test/Jira, tính trung thực trạng thái). **Tuyệt đối không đánh dấu `B4 = PASS` khi chưa trực tiếp kiểm tra tệp Word/Excel thật của thành viên.**
