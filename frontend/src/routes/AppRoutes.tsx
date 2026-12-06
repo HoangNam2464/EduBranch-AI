@@ -23,6 +23,8 @@ import { LoginPage } from "@/pages/auth/LoginPage";
 import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
+import { OAuthCallbackPage } from "@/pages/auth/OAuthCallbackPage";
+import { LecturerPendingVerificationPage } from "@/pages/auth/LecturerPendingVerificationPage";
 import { AdminLoginPage } from "@/pages/auth/AdminLoginPage";
 import { ProfileEditPage } from "@/pages/profile/ProfileEditPage";
 
@@ -74,7 +76,17 @@ const router = createBrowserRouter([
       { path: AUTH.REGISTER, element: <RegisterPage /> },
       { path: AUTH.FORGOT_PASSWORD, element: <ForgotPasswordPage /> },
       { path: AUTH.RESET_PASSWORD, element: <ResetPasswordPage /> },
+      { path: AUTH.OAUTH_CALLBACK, element: <OAuthCallbackPage /> },
     ],
+  },
+  {
+    path: L.PENDING_VERIFICATION,
+    element: (
+      <PrivateRoute role="LECTURER" allowUnverifiedLecturer>
+        <LecturerPendingVerificationPage />
+      </PrivateRoute>
+    ),
+    errorElement: <RouteErrorPage />,
   },
   {
     path: AUTH.ADMIN_LOGIN,

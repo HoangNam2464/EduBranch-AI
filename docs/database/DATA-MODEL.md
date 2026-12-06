@@ -2,7 +2,7 @@
 
 > **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
 
-> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V10` active: `18` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
+> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V11` active: `22` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
 
 ---
 
@@ -11,6 +11,10 @@
 ```mermaid
 erDiagram
     USERS ||--o{ COURSES : "lecturer_id"
+    USERS ||--o{ AUTH_SESSIONS : "user_id (V11)"
+    USERS ||--o{ USER_OAUTH_ACCOUNTS : "user_id (V11)"
+    USERS ||--o{ OAUTH_LINK_VERIFICATIONS : "user_id (V11)"
+    USERS ||--o{ PASSWORD_RESET_TOKENS : "user_id (V11)"
     USERS ||--o{ COURSE_ENROLLMENTS : "student_id"
     COURSES ||--o{ COURSE_ENROLLMENTS : "course_id (V5)"
     COURSES ||--o{ TEACHING_MATERIALS : "course_id"
@@ -37,7 +41,11 @@ erDiagram
 
 | Table | Description | Learning Mode |
 |---|---|---|
-| `users` | All users with role RBAC (`LECTURER`, `STUDENT`, `ADMIN`) and lock state `is_active` | Shared |
+| `users` | All users with role RBAC (`LECTURER`, `STUDENT`, `ADMIN`), lock state `is_active`, optional `password_hash` (OAuth support), `student_code`, `department`, and `lecturer_verification_status` (`NOT_APPLICABLE`/`PENDING`/`VERIFIED`/`REJECTED`) — extended in V11 | Shared |
+| `auth_sessions` | Stateful session ledger for `Remember Me` (`8h` vs `30d`) and immediate server-side revocation (`revoked_at`) — V11 | Shared |
+| `user_oauth_accounts` | Verified Google & Microsoft OIDC provider links (`UNIQUE(provider, provider_subject)`, `UNIQUE(user_id, provider)`) — V11 | Shared |
+| `oauth_link_verifications` | Short-lived ownership verification tickets & single-use email link hashes when OAuth email collides with an existing account (`A4`) — V11 | Shared |
+| `password_reset_tokens` | Single-use `SHA-256` hashed password recovery tokens (`30m` TTL, `consumed_at`) — V11 | Shared |
 | `courses` | Lecturer courses scoped to `lecturer_id`, with `invite_code`, `invite_code_active`, soft-archive `is_active` | Shared |
 | `course_enrollments` | Student class enrollments (`course_id`, `student_id`, `UNIQUE(course_id, student_id)`) — V5 | Shared |
 | `teaching_materials` | Uploaded PDF/DOCX materials stored in MinIO, metadata in PostgreSQL | Shared |
@@ -140,6 +148,19 @@ erDiagram
   - `idx_case_gen_req_expires_at ON case_generation_requests (expires_at)`
   - `idx_case_gen_req_case_id ON case_generation_requests (case_id) WHERE case_id IS NOT NULL`
 
+### 3.9 `users` Extensions & Auth/OAuth/Recovery Tables (V11)
+- `users`:
+  - `password_hash`: VARCHAR(255) NULL (nullable for OAuth-created accounts; checked non-null before BCrypt comparison on password login)
+  - `student_code`: VARCHAR(64) NULL (`A5` — student identifier)
+  - `department`: VARCHAR(255) NULL (`A5` — faculty/department)
+  - `lecturer_verification_status`: VARCHAR(24) NOT NULL DEFAULT `'NOT_APPLICABLE'` CHECK (`IN ('NOT_APPLICABLE', 'PENDING', 'VERIFIED', 'REJECTED')`) (`A1` / `OPD-008`; pre-V11 lecturers backfilled `'VERIFIED'`, new self-registered lecturers start `'PENDING'`)
+  - `lecturer_verified_at`: TIMESTAMPTZ NULL
+  - `lecturer_verified_by`: UUID FK → `users(id)` ON DELETE SET NULL
+- `auth_sessions`: `id`, `user_id` FK → `users(id)` ON DELETE CASCADE, `remember_me` BOOLEAN, `ip_address`, `user_agent`, `created_at`, `expires_at`, `revoked_at` (`idx_auth_sessions_user_active` partial index `WHERE revoked_at IS NULL`)
+- `user_oauth_accounts`: `user_id` FK → `users(id)` ON DELETE CASCADE, `provider` CHECK (`IN ('GOOGLE', 'MICROSOFT')`), `provider_subject`, `provider_email`, `uq_oauth_provider_subject UNIQUE (provider, provider_subject)`, `uq_oauth_user_provider UNIQUE (user_id, provider)`
+- `oauth_link_verifications`: `user_id` FK → `users(id)` ON DELETE CASCADE, `provider`, `provider_subject`, `provider_email`, `ticket_hash` UNIQUE, `email_token_hash` UNIQUE, `expires_at`, `consumed_at`
+- `password_reset_tokens`: `user_id` FK → `users(id)` ON DELETE CASCADE, `token_hash` VARCHAR(64) UNIQUE (`SHA-256`), `expires_at`, `consumed_at` (`idx_password_reset_user` partial index `WHERE consumed_at IS NULL`)
+
 ---
 
 ## 4. Migrations
@@ -153,7 +174,8 @@ Migrations are maintained in SQL files executed against PostgreSQL:
 - **V5__course_enrollments.sql**: `courses.invite_code` (unique) and `invite_code_active`; `course_enrollments(course_id, student_id)` with `UNIQUE(course_id, student_id)` (BE-029, OPD-001 → A)
 - **V6–V8**: See Section 6 below (`preferred_language`, `audit_events`, `system_settings`, `case_rubric_evaluations`).
 - **V9__legacy_cleanup_and_constraints.sql**: Fail-closed empty-table verification and removal of the 4 retired V1 skeleton tables (`debate_messages`, `debate_sessions`, `student_arguments`, `simulation_sessions`), plus upgrade of `lecturer_feedback` partial indexes to physical `UNIQUE` partial indexes (`uq_feedback_branching_attempt`, `uq_feedback_review_submission`) (Spec 019 / `OPT-D T6`).
-- **V10__generation_idempotency_and_chunk_meta.sql**: Creates `case_generation_requests` (`UNIQUE(lecturer_id, idempotency_key)`) for persistent AI case generation deduplication across restarts (`OPT-D T1`), adds `token_count` and `embedding_model DEFAULT 'gemini-embedding-001'` (with `(course_id, embedding_model)` index and safe legacy `token_count` backfill) to `document_chunks` (`OPT-D T2, T3` / Spec 020), bringing active schema to `18` business tables + `schema_migrations` (`19` physical tables, `0` legacy V1 tables).
+- **V10__generation_idempotency_and_chunk_meta.sql**: Creates `case_generation_requests` (`UNIQUE(lecturer_id, idempotency_key)`) for persistent AI case generation deduplication across restarts (`OPT-D T1`), adds `token_count` and `embedding_model DEFAULT 'gemini-embedding-001'` (with `(course_id, embedding_model)` index and safe legacy `token_count` backfill) to `document_chunks` (`OPT-D T2, T3` / Spec 020).
+- **V11__auth_verification_oauth_and_recovery.sql**: Extends `users` (`password_hash` nullable, `student_code`, `department`, `lecturer_verification_status` + `'VERIFIED'` backfill), creates `auth_sessions`, `user_oauth_accounts`, `oauth_link_verifications`, and `password_reset_tokens`, and widens `audit_events.event_type` for `LECTURER_VERIFIED` / `LECTURER_REJECTED` (Spec 021 / `OPT-D A1–A7`), bringing active schema to `22` business tables + `schema_migrations` (`23` physical tables, `0` legacy V1 tables).
 
 ---
 
@@ -174,7 +196,7 @@ Source: `specs/007-mvp-completion-backend/data-model.md`. All additive; no exist
 | Migration | Table / column | Purpose |
 |---|---|---|
 | **V6__user_preferred_language.sql** | `users.preferred_language` `VARCHAR(5) NOT NULL DEFAULT 'vi'`, `CHECK IN ('vi','en')` | Interface language of the profile (BE-031) |
-| **V7__audit_events_and_settings.sql** | `audit_events(id, event_type, outcome, actor_id → users ON DELETE SET NULL, target_id, meta JSONB, created_at)` with a `CHECK` on the 10 event types | System activity log for Admin 10.2 / 10.7 / 10.9 (BE-032). `meta` holds non-sensitive context only: no passwords, tokens, typed e-mails of failed logins or student text |
+| **V7__audit_events_and_settings.sql** | `audit_events(id, event_type, outcome, actor_id → users ON DELETE SET NULL, target_id, meta JSONB, created_at)` with a `CHECK` on event types (`10` in V7; widened to `12` with `LECTURER_VERIFIED`/`LECTURER_REJECTED` in V11) | System activity log for Admin 10.2 / 10.7 / 10.9 (BE-032). `meta` holds non-sensitive context only: no passwords, tokens, typed e-mails of failed logins or student text |
 | | `system_settings(key PK CHECK IN 5 keys, value, updated_by, updated_at)` | Editable platform information for Admin 10.10 (BE-032) |
 | **V8__case_rubric_evaluations.sql** | `case_rubric_evaluations(case_id → cases ON DELETE CASCADE, evaluator_id → users, realism/difficulty/alignment_score SMALLINT 1–5, notes ≤ 2000, UNIQUE(case_id, evaluator_id))` | Case quality rubric (BE-033, FR-EVAL-01, OPD-011 → A). Rates the case, never a student |
 

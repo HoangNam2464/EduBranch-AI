@@ -1,10 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { isAxiosError } from "axios";
 import { Info } from "lucide-react";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/stores/authStore";
-import type { RegisterRequest } from "@/types";
+import {
+  FACULTY_CATALOG,
+  OTHER_FACULTY_KEY,
+  type OAuthProvider,
+  type RegisterRequest,
+} from "@/types";
 import { LanguageSwitcher, SocialSignIn } from "@/components/ds";
 import { resolveSafeReturnUrl } from "@/utils/navigation";
 import { PATHS } from "@/routes/paths";
@@ -23,40 +29,6 @@ import { RoleSelector, type RegisterRole } from "@/pages/auth/components/RoleSel
 import showcaseStudent from "@/pages/auth/assets/showcase-register-student.webp";
 import showcaseLecturer from "@/pages/auth/assets/showcase-register-lecturer.webp";
 
-const OTHER_DEPARTMENT = "Đơn vị / Khoa khác...";
-
-const FACULTY_OPTIONS = [
-  { category: "engineering", key: "computerScience", value: "Khoa Công nghệ Thông tin & Khoa học Máy tính" },
-  { category: "engineering", key: "softwareSecurity", value: "Khoa Kỹ thuật Phần mềm & An toàn Thông tin" },
-  { category: "engineering", key: "electronics", value: "Khoa Điện - Điện tử & Viễn thông" },
-  { category: "engineering", key: "mechanical", value: "Khoa Cơ khí, Ô tô & Tự động hóa" },
-  { category: "engineering", key: "construction", value: "Khoa Xây dựng & Kỹ thuật Công trình" },
-  { category: "engineering", key: "architecture", value: "Khoa Kiến trúc, Mỹ thuật & Thiết kế Số" },
-  { category: "business", key: "management", value: "Khoa Quản trị Kinh doanh" },
-  { category: "business", key: "economics", value: "Khoa Kinh tế & Thương mại Quốc tế" },
-  { category: "business", key: "finance", value: "Khoa Tài chính - Ngân hàng" },
-  { category: "business", key: "accounting", value: "Khoa Kế toán & Kiểm toán" },
-  { category: "business", key: "marketing", value: "Khoa Marketing & Truyền thông số" },
-  { category: "business", key: "logistics", value: "Khoa Logistics & Quản lý Chuỗi Cung ứng" },
-  { category: "law", key: "law", value: "Khoa Luật (Kinh tế, Dân sự & Quốc tế)" },
-  { category: "law", key: "publicPolicy", value: "Khoa Quản trị Công & Chính sách Công" },
-  { category: "health", key: "medicine", value: "Khoa Y (Y Đa khoa, Răng Hàm Mặt)" },
-  { category: "health", key: "pharmacy", value: "Khoa Dược" },
-  { category: "health", key: "nursing", value: "Khoa Điều dưỡng & Kỹ thuật Y học" },
-  { category: "health", key: "publicHealth", value: "Khoa Y tế Công cộng & Quản trị Bệnh viện" },
-  { category: "humanities", key: "languages", value: "Khoa Ngoại ngữ & Ngôn ngữ học Ứng dụng" },
-  { category: "humanities", key: "tourism", value: "Khoa Du lịch, Khách sạn & Nhà hàng" },
-  { category: "humanities", key: "communications", value: "Khoa Báo chí, Truyền thông & Quan hệ Công chúng" },
-  { category: "humanities", key: "socialScience", value: "Khoa Khoa học Xã hội & Nhân văn (Tâm lý, Xã hội)" },
-  { category: "education", key: "basicScience", value: "Khoa Khoa học Cơ bản & Ứng dụng (Toán, Lý, Hóa, Sinh)" },
-  { category: "education", key: "education", value: "Khoa Sư phạm & Khoa học Giáo dục" },
-  { category: "education", key: "environment", value: "Khoa Môi trường & Quản trị Tài nguyên" },
-  { category: "institutes", key: "international", value: "Viện Đào tạo Quốc tế" },
-  { category: "institutes", key: "postgraduate", value: "Viện Đào tạo Sau Đại học" },
-  { category: "institutes", key: "research", value: "Phòng / Ban / Trung tâm Nghiên cứu" },
-  { category: "institutes", key: "other", value: OTHER_DEPARTMENT },
-] as const;
-
 export function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -65,7 +37,8 @@ export function RegisterPage() {
   const login = useAuthStore((s) => s.login);
 
   // The role lives in the URL (?role=lecturer|student) so 00.4 / 00.5 are linkable.
-  const role: RegisterRole = searchParams.get("role")?.toUpperCase() === "LECTURER" ? "LECTURER" : "STUDENT";
+  const role: RegisterRole =
+    searchParams.get("role")?.toUpperCase() === "LECTURER" ? "LECTURER" : "STUDENT";
 
   const [form, setForm] = useState<RegisterRequest>({
     email: "",
@@ -74,12 +47,12 @@ export function RegisterPage() {
     role: "STUDENT",
   });
 
-  // Role-specific fields (collected in the UI; not part of RegisterRequest yet — see report)
   const [studentId, setStudentId] = useState("");
   const [department, setDepartment] = useState("");
   const [customDepartment, setCustomDepartment] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<{ id: string; key: string } | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -103,7 +76,7 @@ export function RegisterPage() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (loading) return;
+    if (loading || oauthLoading) return;
     const formElement = e.currentTarget;
     const showError = (id: string, key: string) => {
       setError(null);
@@ -123,9 +96,15 @@ export function RegisterPage() {
       showError("register-student-id", "g1.errors.studentIdRequired");
       return;
     }
-    const finalDepartment = department === OTHER_DEPARTMENT ? customDepartment.trim() : department.trim();
+    const finalDepartment =
+      department === OTHER_FACULTY_KEY ? customDepartment.trim() : department.trim();
     if (role === "LECTURER" && !finalDepartment) {
-      showError(department === OTHER_DEPARTMENT ? "register-custom-department" : "register-department", "g1.errors.departmentRequired");
+      showError(
+        department === OTHER_FACULTY_KEY
+          ? "register-custom-department"
+          : "register-department",
+        "g1.errors.departmentRequired",
+      );
       return;
     }
     if (form.password.length < 8) {
@@ -144,12 +123,23 @@ export function RegisterPage() {
 
     try {
       const result = await authService.register({
-        ...form,
-        role,
         email: form.email.trim(),
+        password: form.password,
         fullName: form.fullName.trim(),
+        role,
+        ...(role === "STUDENT" ? { studentCode: studentId.trim() } : {}),
+        ...(role === "LECTURER" ? { department: finalDepartment } : {}),
       });
-      login(result.user, result.accessToken);
+      login(result.user, result.accessToken, { rememberMe: false });
+
+      if (
+        result.user.role === "LECTURER" &&
+        result.user.lecturerVerificationStatus !== "VERIFIED"
+      ) {
+        navigate(PATHS.LECTURER.PENDING_VERIFICATION, { replace: true });
+        return;
+      }
+
       const destination = resolveSafeReturnUrl(returnUrl, result.user.role);
       navigate(destination, { replace: true });
     } catch (err) {
@@ -159,19 +149,75 @@ export function RegisterPage() {
     }
   }
 
-  const handleSso = () => {
-    setInfoMsg(t("g1.info.ssoPending"));
+  const handleOAuth = async (provider: OAuthProvider) => {
+    if (loading || oauthLoading) return;
+    setOauthLoading(provider);
+    setError(null);
+    setInfoMsg(null);
+
+    try {
+      const redirectUri =
+        typeof window !== "undefined"
+          ? `${window.location.origin}${PATHS.AUTH.OAUTH_CALLBACK}`
+          : undefined;
+      const res = await authService.getOAuthAuthorizationUrl(provider, {
+        redirectUri,
+        roleHint: role,
+        returnUrl: returnUrl ?? undefined,
+      });
+      if (typeof window !== "undefined") {
+        try {
+          window.sessionStorage?.setItem(
+            "edubranch-oauth-context",
+            JSON.stringify({
+              provider,
+              roleHint: role,
+              rememberMe: false,
+              returnUrl: returnUrl ?? null,
+            }),
+          );
+        } catch {
+          // ignore storage errors
+        }
+        window.location.assign(res.authorizationUrl);
+      }
+    } catch (err) {
+      if (
+        isAxiosError(err) &&
+        err.response?.status === 503 &&
+        err.response?.data?.code === "OAUTH_PROVIDER_NOT_CONFIGURED"
+      ) {
+        setInfoMsg(
+          t("g1.oauth.providerNotConfigured", {
+            provider: provider === "google" ? "Google" : "Microsoft",
+          }),
+        );
+      } else {
+        setError(authErrorMessage(err, t, "register"));
+      }
+      setOauthLoading(null);
+    }
   };
 
   const isStudent = role === "STUDENT";
+  const isBusy = loading || oauthLoading !== null;
 
   return (
     <AuthSplitLayout showcaseImage={isStudent ? showcaseStudent : showcaseLecturer}>
-      <form onSubmit={handleSubmit} noValidate
+      <form
+        onSubmit={handleSubmit}
+        noValidate
         onChange={(event) => {
-          if (fieldError && event.target instanceof HTMLElement && event.target.id === fieldError.id) setFieldError(null);
+          if (
+            fieldError &&
+            event.target instanceof HTMLElement &&
+            event.target.id === fieldError.id
+          ) {
+            setFieldError(null);
+          }
         }}
-        className="relative flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-5">
+        className="relative flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-5"
+      >
         <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
         <AuthFormHeading
           title={t("g1.register.title")}
@@ -229,19 +275,24 @@ export function RegisterPage() {
               value={department}
               onChange={(e) => {
                 setDepartment(e.target.value);
-                if (fieldError?.id === "register-department" || fieldError?.id === "register-custom-department") setFieldError(null);
-                if (e.target.value !== OTHER_DEPARTMENT) {
+                if (
+                  fieldError?.id === "register-department" ||
+                  fieldError?.id === "register-custom-department"
+                ) {
+                  setFieldError(null);
+                }
+                if (e.target.value !== OTHER_FACULTY_KEY) {
                   setCustomDepartment("");
                 }
               }}
               placeholder={t("g1.register.departmentSelectPlaceholder")}
-              options={FACULTY_OPTIONS.map(({ category, key, value }) => ({
+              options={FACULTY_CATALOG.map(({ category, key }) => ({
                 category: t("g1.register.facultyCategories." + category),
                 label: t("g1.register.faculties." + key),
-                value,
+                value: key,
               }))}
             />
-            {department === OTHER_DEPARTMENT && (
+            {department === OTHER_FACULTY_KEY && (
               <AuthTextField
                 id="register-custom-department"
                 error={errorFor("register-custom-department")}
@@ -288,23 +339,31 @@ export function RegisterPage() {
               strokeWidth={1.3}
               className="shrink-0 text-status-approved-text"
             />
-            <p className="min-w-0 flex-1 text-[12px] leading-4 font-normal text-ink">{t("g1.register.lecturerNote")}</p>
+            <p className="min-w-0 flex-1 text-[12px] leading-4 font-normal text-ink">
+              {t("g1.register.lecturerNote")}
+            </p>
           </div>
         )}
 
-        <AuthSubmitButton disabled={loading}>{loading ? t("g1.register.submitting") : t("g1.register.submit")}</AuthSubmitButton>
+        <AuthSubmitButton disabled={isBusy}>
+          {loading ? t("g1.register.submitting") : t("g1.register.submit")}
+        </AuthSubmitButton>
 
         <div className="pt-1">
           <SocialSignIn
             dividerLabel={t("g1.social.divider")}
             googleLabel={t("g1.social.google")}
             microsoftLabel={t("g1.social.microsoft")}
-            onGoogle={handleSso}
-            onMicrosoft={handleSso}
+            onGoogle={() => void handleOAuth("google")}
+            onMicrosoft={() => void handleOAuth("microsoft")}
           />
         </div>
 
-        <AuthAccountSwitch prompt={t("g1.register.haveAccount")} linkLabel={t("g1.register.loginLink")} to={PATHS.AUTH.LOGIN} />
+        <AuthAccountSwitch
+          prompt={t("g1.register.haveAccount")}
+          linkLabel={t("g1.register.loginLink")}
+          to={PATHS.AUTH.LOGIN}
+        />
       </form>
     </AuthSplitLayout>
   );

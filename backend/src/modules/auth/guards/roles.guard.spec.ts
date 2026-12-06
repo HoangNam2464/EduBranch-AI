@@ -13,10 +13,17 @@ describe("RolesGuard", () => {
     guard = new RolesGuard(reflector);
   });
 
-  const createMockContext = (user?: any): ExecutionContext => {
+  class AuthController {}
+  class CourseController {}
+  class MaterialController {}
+
+  const createMockContext = (
+    user?: any,
+    controllerClass: any = CourseController,
+  ): ExecutionContext => {
     return {
       getHandler: jest.fn(),
-      getClass: jest.fn(),
+      getClass: jest.fn().mockReturnValue(controllerClass),
       switchToHttp: jest.fn().mockReturnValue({
         getRequest: jest.fn().mockReturnValue({ user }),
       }),
@@ -114,6 +121,100 @@ describe("RolesGuard", () => {
     expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
     expect(() => guard.canActivate(context)).toThrow(
       "Forbidden resource: requires role LECTURER",
+    );
+  });
+
+  it("blocks PENDING or REJECTED LECTURER on @Roles('LECTURER') endpoints with 403 LECTURER_NOT_VERIFIED while allowing VERIFIED lecturers (Spec 021 A1)", () => {
+    jest.spyOn(reflector, "getAllAndOverride").mockImplementation((key) => {
+      if (key === IS_PUBLIC_KEY) return false;
+      if (key === ROLES_KEY) return ["LECTURER"];
+      return undefined;
+    });
+
+    for (const status of ["PENDING", "REJECTED"] as const) {
+      const ctx = createMockContext({
+        id: "lec-pending",
+        role: "LECTURER",
+        lecturerVerificationStatus: status,
+      });
+      let caught: any;
+      try {
+        guard.canActivate(ctx);
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(ForbiddenException);
+      expect(caught.getResponse()).toMatchObject({
+        statusCode: 403,
+        code: "LECTURER_NOT_VERIFIED",
+      });
+    }
+
+    const verifiedCtx = createMockContext({
+      id: "lec-verified",
+      role: "LECTURER",
+      lecturerVerificationStatus: "VERIFIED",
+    });
+    expect(guard.canActivate(verifiedCtx)).toBe(true);
+  });
+
+  it("blocks PENDING or REJECTED LECTURER on non-@Roles business controllers (F-QG2-01) while allowing AuthController (/auth/me, /auth/logout) and preserving role-mismatch 403", () => {
+    jest.spyOn(reflector, "getAllAndOverride").mockImplementation((key) => {
+      if (key === IS_PUBLIC_KEY) return false;
+      if (key === ROLES_KEY) return undefined;
+      return undefined;
+    });
+
+    for (const status of ["PENDING", "REJECTED"] as const) {
+      for (const ctrl of [CourseController, MaterialController]) {
+        const businessCtx = createMockContext(
+          {
+            id: "lec-unverified",
+            role: "LECTURER",
+            lecturerVerificationStatus: status,
+          },
+          ctrl,
+        );
+        let caught: any;
+        try {
+          guard.canActivate(businessCtx);
+        } catch (err) {
+          caught = err;
+        }
+        expect(caught).toBeInstanceOf(ForbiddenException);
+        expect(caught.getResponse()).toMatchObject({
+          statusCode: 403,
+          code: "LECTURER_NOT_VERIFIED",
+        });
+      }
+
+      const authCtrlCtx = createMockContext(
+        {
+          id: "lec-unverified",
+          role: "LECTURER",
+          lecturerVerificationStatus: status,
+        },
+        AuthController,
+      );
+      expect(guard.canActivate(authCtrlCtx)).toBe(true);
+    }
+
+    // On @Roles('ADMIN'), PENDING lecturer still receives role-mismatch 403 rather than LECTURER_NOT_VERIFIED
+    jest.spyOn(reflector, "getAllAndOverride").mockImplementation((key) => {
+      if (key === IS_PUBLIC_KEY) return false;
+      if (key === ROLES_KEY) return ["ADMIN"];
+      return undefined;
+    });
+    const adminRouteCtx = createMockContext(
+      {
+        id: "lec-pending",
+        role: "LECTURER",
+        lecturerVerificationStatus: "PENDING",
+      },
+      CourseController,
+    );
+    expect(() => guard.canActivate(adminRouteCtx)).toThrow(
+      "Forbidden resource: requires role ADMIN",
     );
   });
 });

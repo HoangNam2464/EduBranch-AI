@@ -134,7 +134,12 @@
       "subtitle": "Enter your registered email to receive a recovery link.",
       "emailLabel": "Your email",
       "emailPlaceholder": "name@duytan.edu.vn",
-      "submit": "Send password reset link"
+      "submit": "Send password reset link",
+      "submitting": "Sending recovery link...",
+      "sentTitle": "Check your inbox",
+      "sentDescription": "If {{email}} is registered on the platform, we have sent a password reset link valid for 30 minutes.",
+      "sentHint": "Check your Spam or Promotions folder if the email does not arrive within a few minutes. Each link can only be used once.",
+      "tryAnotherEmail": "Try another email address"
     },
     "reset": {
       "title": "Set a new password",
@@ -143,7 +148,14 @@
       "passwordPlaceholder": "At least 8 characters",
       "confirmLabel": "Confirm new password",
       "confirmPlaceholder": "Re-enter your new password",
-      "submit": "Save new password"
+      "submit": "Save new password",
+      "submitting": "Updating password...",
+      "successTitle": "Password updated",
+      "successDescription": "Your account password has been updated and previous sign-in sessions have been signed out. Please sign in with your new password.",
+      "signInNow": "Sign in now",
+      "expiredTitle": "Recovery link expired or already used",
+      "expiredDescription": "This password reset link is invalid, expired after 30 minutes, or was already used. Request a new link to continue.",
+      "requestNewLink": "Request a new link"
     }
   },
   "caseReview": {
@@ -473,6 +485,37 @@
     },
     "info": {
       "ssoPending": "Duy Tan University Google Workspace sign-in (SSO) is being set up for the new semester."
+    },
+    "oauth": {
+      "providerNotConfigured": "Sign-in with {{provider}} is not configured in this environment. Please sign in with your email and password.",
+      "verifying": "Verifying your sign-in account...",
+      "cancelledOrFailed": "Sign-in was cancelled or returned an error from the provider. Please try again.",
+      "linkTokenExpired": "The account linking verification link is invalid or has expired. Please sign in again to retry.",
+      "missingCallbackParams": "Missing authentication details from the sign-in provider. Please return to the sign-in page and try again.",
+      "exchangeFailed": "Could not verify your sign-in session with the provider. Please try again.",
+      "onboardingTitle": "Complete your account setup",
+      "onboardingSubtitle": "Confirm your role and academic details for {{email}} before entering the platform.",
+      "completeOnboarding": "Complete setup & continue",
+      "onboardingExpired": "Your onboarding session has expired. Please return to sign in and try again.",
+      "linkVerifyTitle": "Confirm linking to your existing account",
+      "linkVerifySubtitle": "An EduBranch AI account already exists for {{email}}. To protect your account, confirm ownership before linking {{provider}}.",
+      "linkEmailSent": "A one-time verification link has been sent to {{email}}. Open the email to finish linking your account.",
+      "currentPasswordLabel": "Current EduBranch AI account password",
+      "verifyPasswordAndLink": "Verify password & link {{provider}}",
+      "sendVerificationEmail": "Send verification link by email",
+      "errorTitle": "Unable to complete sign-in"
+    },
+    "pendingVerification": {
+      "badgePending": "Pending verification",
+      "badgeRejected": "Verification declined",
+      "title": "Lecturer account awaiting verification",
+      "description": "Your account has been created. A system administrator will verify your faculty details before unlocking course creation, material uploads, and Case Study authoring.",
+      "rejectedTitle": "Lecturer verification request was not approved",
+      "rejectedDescription": "An administrator could not verify lecturer credentials for this account. Please contact academic administration to review and activate your access.",
+      "stillPending": "Your account is still awaiting administrator approval.",
+      "stillRejected": "Your verification status is still marked as not approved.",
+      "checking": "Checking status...",
+      "checkStatus": "Refresh verification status"
     },
     "dev": {
       "lecturer": "Demo lecturer",
@@ -1604,6 +1647,8 @@
       "coursesError": "Could not load courses",
       "noCourses": "You do not teach any course yet.",
       "email": "Email",
+      "studentCode": "Student ID",
+      "department": "Faculty / Department",
       "role": "Role",
       "joined": "Joined on",
       "courseActive": "Active",
@@ -2150,6 +2195,17 @@
         "active": "Active",
         "locked": "Locked"
       },
+      "filterVerificationAria": "Filter by lecturer verification",
+      "filterVerification": {
+        "all": "All verification statuses",
+        "pending": "Pending lecturers",
+        "verified": "Verified lecturers",
+        "rejected": "Declined lecturers"
+      },
+      "verification": {
+        "pending": "Pending verification",
+        "rejected": "Declined"
+      },
       "sortAria": "Sort",
       "sort": {
         "newest": "Sort: Newest",
@@ -2170,7 +2226,9 @@
       },
       "action": {
         "lock": "Lock account",
-        "unlock": "Unlock account"
+        "unlock": "Unlock account",
+        "verifyLecturer": "Verify lecturer",
+        "rejectLecturer": "Decline"
       },
       "status": {
         "active": "Active",
@@ -2188,11 +2246,19 @@
         "unlockDescription": "The user will be able to sign in again and access courses normally.",
         "lockConfirm": "Lock account",
         "unlockConfirm": "Unlock",
+        "verifyTitle": "Verify lecturer account {{name}}?",
+        "verifyDescription": "Once verified, the lecturer will have full access to create courses, upload teaching materials, and author Case Studies.",
+        "verifyConfirm": "Approve lecturer",
+        "rejectTitle": "Decline lecturer verification for {{name}}?",
+        "rejectDescription": "The account will be marked as declined and will remain blocked from the lecturer workspace until approved later.",
+        "rejectConfirm": "Decline verification",
         "cancel": "Cancel"
       },
       "toast": {
         "lockSuccess": "Locked account {{name}}",
         "unlockSuccess": "Unlocked account {{name}}",
+        "verifySuccess": "Verified lecturer account {{name}}",
+        "rejectSuccess": "Declined lecturer verification for {{name}}",
         "actionError": "An error occurred while changing user account status."
       },
       "coursesTaught": "{{count}} courses taught",
@@ -2424,6 +2490,8 @@
         "USER_LOCKED": "Account locked",
         "USER_UNLOCKED": "Account unlocked",
         "USER_ROLE_CHANGED": "User role changed",
+        "LECTURER_VERIFIED": "Lecturer account verified",
+        "LECTURER_REJECTED": "Lecturer verification declined",
         "CASE_GENERATED": "AI case generated",
         "CASE_GENERATION_FAILED": "AI case generation failed",
         "CASE_STATUS_CHANGED": "Case status changed",

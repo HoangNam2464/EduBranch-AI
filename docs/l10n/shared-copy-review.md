@@ -2163,3 +2163,63 @@
 | `ragInspector.info.totalTokens` | Tổng số token | Total tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `ragInspector.info.tokensValue` | ~{{count}} token | ~{{count}} tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `ragInspector.info.embeddingModel` | Mô hình vector | Embedding model | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `authRecovery.forgot.submitting` | Đang gửi liên kết... | Sending recovery link... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.forgot.sentTitle` | Kiểm tra hộp thư của bạn | Check your inbox | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.forgot.sentDescription` | Nếu {{email}} đã được đăng ký trên hệ thống, chúng tôi đã gửi liên kết đặt lại mật khẩu có hiệu lực trong 30 phút. | If {{email}} is registered on the platform, we have sent a password reset link valid for 30 minutes. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.forgot.sentHint` | Kiểm tra thêm thư mục Spam hoặc Quảng cáo nếu chưa thấy email sau vài phút. Mỗi liên kết chỉ sử dụng được một lần. | Check your Spam or Promotions folder if the email does not arrive within a few minutes. Each link can only be used once. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.forgot.tryAnotherEmail` | Nhập địa chỉ email khác | Try another email address | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.reset.submitting` | Đang cập nhật mật khẩu... | Updating password... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.reset.successTitle` | Đã cập nhật mật khẩu mới | Password updated | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.reset.successDescription` | Mật khẩu tài khoản đã được thay đổi và các phiên đăng nhập cũ đã được đăng xuất. Vui lòng đăng nhập lại bằng mật khẩu mới. | Your account password has been updated and previous sign-in sessions have been signed out. Please sign in with your new password. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.reset.signInNow` | Đăng nhập ngay | Sign in now | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.reset.expiredTitle` | Liên kết khôi phục không còn hiệu lực | Recovery link expired or already used | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.reset.expiredDescription` | Liên kết đặt lại mật khẩu này không hợp lệ, đã hết hạn sau 30 phút hoặc đã được sử dụng trước đó. Hãy yêu cầu một liên kết mới. | This password reset link is invalid, expired after 30 minutes, or was already used. Request a new link to continue. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.reset.requestNewLink` | Yêu cầu liên kết mới | Request a new link | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.providerNotConfigured` | Đăng nhập bằng {{provider}} chưa được bật trên môi trường này. Vui lòng đăng nhập bằng email và mật khẩu. | Sign-in with {{provider}} is not configured in this environment. Please sign in with your email and password. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.verifying` | Đang xác thực tài khoản đăng nhập... | Verifying your sign-in account... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.cancelledOrFailed` | Phiên đăng nhập đã bị hủy hoặc nhà cung cấp trả về lỗi. Vui lòng thử lại. | Sign-in was cancelled or returned an error from the provider. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.linkTokenExpired` | Liên kết xác nhận liên kết tài khoản không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại để thực hiện lại. | The account linking verification link is invalid or has expired. Please sign in again to retry. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.missingCallbackParams` | Thiếu thông tin xác thực từ nhà cung cấp đăng nhập. Vui lòng quay lại trang đăng nhập và thử lại. | Missing authentication details from the sign-in provider. Please return to the sign-in page and try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.exchangeFailed` | Không thể xác thực phiên đăng nhập với nhà cung cấp. Vui lòng thử lại. | Could not verify your sign-in session with the provider. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.onboardingTitle` | Hoàn tất thông tin tài khoản | Complete your account setup | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.onboardingSubtitle` | Xác nhận vai trò và thông tin học thuật cho {{email}} trước khi vào hệ thống. | Confirm your role and academic details for {{email}} before entering the platform. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.completeOnboarding` | Hoàn tất & tiếp tục | Complete setup & continue | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.onboardingExpired` | Phiên thiết lập tài khoản đã hết hạn. Vui lòng quay lại trang đăng nhập và thực hiện lại. | Your onboarding session has expired. Please return to sign in and try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.linkVerifyTitle` | Xác nhận liên kết tài khoản hiện có | Confirm linking to your existing account | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.linkVerifySubtitle` | Địa chỉ {{email}} đã có tài khoản trên EduBranch AI. Để bảo vệ tài khoản, hãy xác nhận quyền sở hữu trước khi liên kết với {{provider}}. | An EduBranch AI account already exists for {{email}}. To protect your account, confirm ownership before linking {{provider}}. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.linkEmailSent` | Đã gửi liên kết xác nhận một lần tới {{email}}. Hãy mở email để hoàn tất liên kết tài khoản. | A one-time verification link has been sent to {{email}}. Open the email to finish linking your account. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.currentPasswordLabel` | Mật khẩu hiện tại của tài khoản EduBranch AI | Current EduBranch AI account password | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.verifyPasswordAndLink` | Xác nhận mật khẩu & liên kết {{provider}} | Verify password & link {{provider}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.sendVerificationEmail` | Gửi liên kết xác nhận qua email | Send verification link by email | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.errorTitle` | Không thể hoàn tất đăng nhập | Unable to complete sign-in | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.badgePending` | Chờ xác minh | Pending verification | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.badgeRejected` | Từ chối xác minh | Verification declined | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.title` | Tài khoản giảng viên đang chờ xác minh | Lecturer account awaiting verification | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.description` | Tài khoản của bạn đã được tạo thành công. Quản trị viên hệ thống sẽ đối chiếu thông tin công tác trước khi mở quyền tạo khóa học, tải học liệu và biên soạn Case Study. | Your account has been created. A system administrator will verify your faculty details before unlocking course creation, material uploads, and Case Study authoring. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.rejectedTitle` | Yêu cầu xác minh giảng viên chưa được chấp thuận | Lecturer verification request was not approved | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.rejectedDescription` | Quản trị viên chưa thể xác nhận thông tin giảng viên cho tài khoản này. Vui lòng liên hệ bộ phận quản trị học thuật để được kiểm tra và kích hoạt lại. | An administrator could not verify lecturer credentials for this account. Please contact academic administration to review and activate your access. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.stillPending` | Tài khoản hiện vẫn đang chờ quản trị viên phê duyệt. | Your account is still awaiting administrator approval. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.stillRejected` | Trạng thái xác minh hiện tại vẫn là chưa được chấp thuận. | Your verification status is still marked as not approved. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.checking` | Đang kiểm tra trạng thái... | Checking status... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.checkStatus` | Kiểm tra lại trạng thái | Refresh verification status | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g4.profile.studentCode` | Mã số sinh viên | Student ID | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g4.profile.department` | Khoa / Đơn vị công tác | Faculty / Department | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.filterVerificationAria` | Lọc theo xác minh giảng viên | Filter by lecturer verification | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.filterVerification.all` | Mọi trạng thái xác minh | All verification statuses | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.filterVerification.pending` | GV chờ xác minh | Pending lecturers | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.filterVerification.verified` | GV đã xác minh | Verified lecturers | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.filterVerification.rejected` | GV bị từ chối | Declined lecturers | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.verification.pending` | Chờ xác minh | Pending verification | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.verification.rejected` | Đã từ chối | Declined | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.action.verifyLecturer` | Xác minh GV | Verify lecturer | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.action.rejectLecturer` | Từ chối | Decline | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.dialog.verifyTitle` | Xác minh tài khoản giảng viên {{name}}? | Verify lecturer account {{name}}? | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.dialog.verifyDescription` | Sau khi xác minh, giảng viên sẽ có toàn quyền tạo khóa học, tải học liệu nguồn và biên soạn Case Study trên hệ thống. | Once verified, the lecturer will have full access to create courses, upload teaching materials, and author Case Studies. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.dialog.verifyConfirm` | Xác nhận phê duyệt | Approve lecturer | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.dialog.rejectTitle` | Từ chối xác minh giảng viên {{name}}? | Decline lecturer verification for {{name}}? | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.dialog.rejectDescription` | Tài khoản sẽ chuyển sang trạng thái từ chối xác minh và không thể truy cập không gian làm việc của giảng viên cho tới khi được phê duyệt lại. | The account will be marked as declined and will remain blocked from the lecturer workspace until approved later. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.dialog.rejectConfirm` | Từ chối xác minh | Decline verification | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.toast.verifySuccess` | Đã xác minh tài khoản giảng viên {{name}} | Verified lecturer account {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.users.toast.rejectSuccess` | Đã từ chối xác minh giảng viên {{name}} | Declined lecturer verification for {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.logs.events.LECTURER_VERIFIED` | Xác minh tài khoản giảng viên | Lecturer account verified | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g6.logs.events.LECTURER_REJECTED` | Từ chối xác minh giảng viên | Lecturer verification declined | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |

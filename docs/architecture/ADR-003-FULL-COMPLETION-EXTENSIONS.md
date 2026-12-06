@@ -49,15 +49,15 @@ Ngày `06/12/2026`, Product Owner phê duyệt **Phương án D — Full Product
     - **Rào chắn Sư phạm (`Zero AI Grading`)**: Bọc bài làm của sinh viên trong thẻ dữ liệu không tin cậy; schema đầu ra và bộ lọc hậu kiểm từ chối mọi con số điểm (`8/10`, `85%`), xếp loại (`Đạt`, `Trượt`, `Giỏi`, `Kém`, `Pass`, `Fail`) hoặc phán xét đúng/sai tuyệt đối. API chỉ trả về bản nháp gợi ý định tính để đổ vào ô soạn thảo trên giao diện; **không tự ghi vào bảng `lecturer_feedback`** cho đến khi Giảng viên xem xét, chỉnh sửa và bấm gửi xác nhận.
 
 ### 2.4. Dịch vụ Gửi Email Giao dịch & Bộ Lập lịch Nhắc hạn (`#6, #9` — `A4, A6, E5`) — `[APPROVED FOR SPEC 021 & SPEC 025 G7 — PO 2026-12-06]`
-- **Phân loại**: `[B. Project-Owner Decision: A4, A6, E5]` · `[E. Candidate Dependency Approval: nodemailer + Mailpit]`
-- **Thiết kế đề xuất (`SLICE-03` & `SLICE-07`)**:
+- **Phân loại**: `[B. Project-Owner Decision: A4, A6, E5]` · `[E. Approved Dependency for Spec 021/025: nodemailer + Mailpit]` · **`[APPROVED — PO 2026-12-06]`**
+- **Thiết kế đã duyệt (`SLICE-03 / Spec 021` & `SLICE-07 / Spec 025`)**:
   - **Thư viện gửi thư**: Sử dụng `nodemailer` gọn nhẹ trong module dùng chung `backend/src/common/mail/` (kết nối SMTP chuẩn cấu hình qua `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`). Không cài đặt framework queue nặng.
   - **Môi trường phát triển & kiểm thử tự động**: Bổ sung dịch vụ nhẹ `axllent/mailpit` vào cấu hình dev/test Compose để bắt toàn bộ email khôi phục mật khẩu, xác minh liên kết tài khoản trùng email và nhắc hạn phục vụ kiểm thử E2E mà không phát tán thư ra ngoài.
   - **Lập lịch nhắc hạn (`SLICE-07`)**: Sử dụng vòng quét định kỳ nhẹ (`setInterval` quản lý theo vòng đời `OnModuleInit`/`OnModuleDestroy` của NestJS) kết hợp `pg_try_advisory_lock` và bảng `notification_deliveries` có ràng buộc `UNIQUE` để đảm bảo mỗi mốc nhắc hạn chỉ tạo tối đa 1 thông báo In-App và 1 Email cho mỗi sinh viên/tình huống.
 
 ### 2.5. Xác thực Google / Microsoft OAuth 2.0 & Liên kết Tài khoản An toàn (`#4, #5` — `A1–A4`) — `[APPROVED FOR SPEC 021 G7 — PO 2026-12-06]`
-- **Phân loại**: `[B. Project-Owner Decision: A1–A4]` · `[E. Candidate Dependency Approval: google-auth-library / jose]`
-- **Thiết kế đề xuất (`SLICE-03` · Migration `V11`)**:
+- **Phân loại**: `[B. Project-Owner Decision: A1–A4]` · `[E. Approved Dependency for Spec 021: google-auth-library / jose]` · **`[APPROVED — PO 2026-12-06]`**
+- **Thiết kế đã duyệt (`SLICE-03 / Spec 021` · Migration `V11`)**:
   - Backend Gateway xác thực trực tiếp Authorization Code / OIDC ID Token với Google (`google-auth-library`) và Microsoft Entra ID (`jose` / OIDC JWKS chuẩn, chấp nhận cả tài khoản cá nhân lẫn tổ chức `common` tenant theo `A3`), sau đó cấp JWT nội bộ của EduBranch-AI.
   - **Chống chiếm đoạt tài khoản trùng email (`A4`)**: Nếu email từ Google/Microsoft trùng với một tài khoản đã tồn tại trong bảng `users` mà chưa từng liên kết provider đó, Gateway **tuyệt đối không tự động đăng nhập/gộp ngay**, mà trả trạng thái `LINK_VERIFICATION_REQUIRED` yêu cầu người dùng xác minh quyền sở hữu (nhập mật khẩu hiện tại của tài khoản đó hoặc xác nhận qua liên kết gửi tới chính hộp thư đó) trước khi ghi dòng liên kết vào `user_oauth_accounts`.
 

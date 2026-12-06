@@ -19,6 +19,7 @@ import { NotificationModule } from "./modules/notification/notification.module";
 import { EvaluationModule } from "./modules/evaluation/evaluation.module";
 
 import { AuditModule } from "./common/audit/audit.module";
+import { MailModule } from "./common/mail/mail.module";
 import { AdminModule } from "./modules/admin/admin.module";
 
 import { validateEnvironment } from "./common/config/env.validation";
@@ -32,6 +33,7 @@ import { validateEnvironment } from "./common/config/env.validation";
     }),
     DatabaseModule,
     AuditModule,
+    MailModule,
     MinioModule,
     AiClientModule,
     HealthModule,

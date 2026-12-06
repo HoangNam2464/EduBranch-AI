@@ -134,7 +134,12 @@
       "subtitle": "Nhập email đăng ký để nhận liên kết khôi phục.",
       "emailLabel": "Email của bạn",
       "emailPlaceholder": "name@duytan.edu.vn",
-      "submit": "Gửi liên kết đặt lại mật khẩu"
+      "submit": "Gửi liên kết đặt lại mật khẩu",
+      "submitting": "Đang gửi liên kết...",
+      "sentTitle": "Kiểm tra hộp thư của bạn",
+      "sentDescription": "Nếu {{email}} đã được đăng ký trên hệ thống, chúng tôi đã gửi liên kết đặt lại mật khẩu có hiệu lực trong 30 phút.",
+      "sentHint": "Kiểm tra thêm thư mục Spam hoặc Quảng cáo nếu chưa thấy email sau vài phút. Mỗi liên kết chỉ sử dụng được một lần.",
+      "tryAnotherEmail": "Nhập địa chỉ email khác"
     },
     "reset": {
       "title": "Thiết lập mật khẩu mới",
@@ -143,7 +148,14 @@
       "passwordPlaceholder": "Tối thiểu 8 ký tự",
       "confirmLabel": "Xác nhận mật khẩu mới",
       "confirmPlaceholder": "Nhập lại mật khẩu mới",
-      "submit": "Lưu mật khẩu mới"
+      "submit": "Lưu mật khẩu mới",
+      "submitting": "Đang cập nhật mật khẩu...",
+      "successTitle": "Đã cập nhật mật khẩu mới",
+      "successDescription": "Mật khẩu tài khoản đã được thay đổi và các phiên đăng nhập cũ đã được đăng xuất. Vui lòng đăng nhập lại bằng mật khẩu mới.",
+      "signInNow": "Đăng nhập ngay",
+      "expiredTitle": "Liên kết khôi phục không còn hiệu lực",
+      "expiredDescription": "Liên kết đặt lại mật khẩu này không hợp lệ, đã hết hạn sau 30 phút hoặc đã được sử dụng trước đó. Hãy yêu cầu một liên kết mới.",
+      "requestNewLink": "Yêu cầu liên kết mới"
     }
   },
   "caseReview": {
@@ -473,6 +485,37 @@
     },
     "info": {
       "ssoPending": "Cổng xác thực Google Workspace Đại học Duy Tân (SSO) đang được đồng bộ cho kỳ học mới."
+    },
+    "oauth": {
+      "providerNotConfigured": "Đăng nhập bằng {{provider}} chưa được bật trên môi trường này. Vui lòng đăng nhập bằng email và mật khẩu.",
+      "verifying": "Đang xác thực tài khoản đăng nhập...",
+      "cancelledOrFailed": "Phiên đăng nhập đã bị hủy hoặc nhà cung cấp trả về lỗi. Vui lòng thử lại.",
+      "linkTokenExpired": "Liên kết xác nhận liên kết tài khoản không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại để thực hiện lại.",
+      "missingCallbackParams": "Thiếu thông tin xác thực từ nhà cung cấp đăng nhập. Vui lòng quay lại trang đăng nhập và thử lại.",
+      "exchangeFailed": "Không thể xác thực phiên đăng nhập với nhà cung cấp. Vui lòng thử lại.",
+      "onboardingTitle": "Hoàn tất thông tin tài khoản",
+      "onboardingSubtitle": "Xác nhận vai trò và thông tin học thuật cho {{email}} trước khi vào hệ thống.",
+      "completeOnboarding": "Hoàn tất & tiếp tục",
+      "onboardingExpired": "Phiên thiết lập tài khoản đã hết hạn. Vui lòng quay lại trang đăng nhập và thực hiện lại.",
+      "linkVerifyTitle": "Xác nhận liên kết tài khoản hiện có",
+      "linkVerifySubtitle": "Địa chỉ {{email}} đã có tài khoản trên EduBranch AI. Để bảo vệ tài khoản, hãy xác nhận quyền sở hữu trước khi liên kết với {{provider}}.",
+      "linkEmailSent": "Đã gửi liên kết xác nhận một lần tới {{email}}. Hãy mở email để hoàn tất liên kết tài khoản.",
+      "currentPasswordLabel": "Mật khẩu hiện tại của tài khoản EduBranch AI",
+      "verifyPasswordAndLink": "Xác nhận mật khẩu & liên kết {{provider}}",
+      "sendVerificationEmail": "Gửi liên kết xác nhận qua email",
+      "errorTitle": "Không thể hoàn tất đăng nhập"
+    },
+    "pendingVerification": {
+      "badgePending": "Chờ xác minh",
+      "badgeRejected": "Từ chối xác minh",
+      "title": "Tài khoản giảng viên đang chờ xác minh",
+      "description": "Tài khoản của bạn đã được tạo thành công. Quản trị viên hệ thống sẽ đối chiếu thông tin công tác trước khi mở quyền tạo khóa học, tải học liệu và biên soạn Case Study.",
+      "rejectedTitle": "Yêu cầu xác minh giảng viên chưa được chấp thuận",
+      "rejectedDescription": "Quản trị viên chưa thể xác nhận thông tin giảng viên cho tài khoản này. Vui lòng liên hệ bộ phận quản trị học thuật để được kiểm tra và kích hoạt lại.",
+      "stillPending": "Tài khoản hiện vẫn đang chờ quản trị viên phê duyệt.",
+      "stillRejected": "Trạng thái xác minh hiện tại vẫn là chưa được chấp thuận.",
+      "checking": "Đang kiểm tra trạng thái...",
+      "checkStatus": "Kiểm tra lại trạng thái"
     },
     "dev": {
       "lecturer": "Giảng viên Demo",
@@ -1604,6 +1647,8 @@
       "coursesError": "Không tải được khóa học",
       "noCourses": "Bạn chưa phụ trách khóa học nào.",
       "email": "Email",
+      "studentCode": "Mã số sinh viên",
+      "department": "Khoa / Đơn vị công tác",
       "role": "Vai trò",
       "joined": "Ngày tham gia",
       "courseActive": "Đang dạy",
@@ -2150,6 +2195,17 @@
         "active": "Hoạt động",
         "locked": "Đã khóa"
       },
+      "filterVerificationAria": "Lọc theo xác minh giảng viên",
+      "filterVerification": {
+        "all": "Mọi trạng thái xác minh",
+        "pending": "GV chờ xác minh",
+        "verified": "GV đã xác minh",
+        "rejected": "GV bị từ chối"
+      },
+      "verification": {
+        "pending": "Chờ xác minh",
+        "rejected": "Đã từ chối"
+      },
       "sortAria": "Sắp xếp",
       "sort": {
         "newest": "Sắp xếp: Mới tạo",
@@ -2170,7 +2226,9 @@
       },
       "action": {
         "lock": "Khóa tài khoản",
-        "unlock": "Mở khóa"
+        "unlock": "Mở khóa",
+        "verifyLecturer": "Xác minh GV",
+        "rejectLecturer": "Từ chối"
       },
       "status": {
         "active": "Hoạt động",
@@ -2188,11 +2246,19 @@
         "unlockDescription": "Người dùng sẽ có thể đăng nhập lại và tiếp tục truy cập các học phần bình thường.",
         "lockConfirm": "Khóa tài khoản",
         "unlockConfirm": "Mở khóa",
+        "verifyTitle": "Xác minh tài khoản giảng viên {{name}}?",
+        "verifyDescription": "Sau khi xác minh, giảng viên sẽ có toàn quyền tạo khóa học, tải học liệu nguồn và biên soạn Case Study trên hệ thống.",
+        "verifyConfirm": "Xác nhận phê duyệt",
+        "rejectTitle": "Từ chối xác minh giảng viên {{name}}?",
+        "rejectDescription": "Tài khoản sẽ chuyển sang trạng thái từ chối xác minh và không thể truy cập không gian làm việc của giảng viên cho tới khi được phê duyệt lại.",
+        "rejectConfirm": "Từ chối xác minh",
         "cancel": "Hủy bỏ"
       },
       "toast": {
         "lockSuccess": "Đã khóa tài khoản {{name}}",
         "unlockSuccess": "Đã mở khóa tài khoản {{name}}",
+        "verifySuccess": "Đã xác minh tài khoản giảng viên {{name}}",
+        "rejectSuccess": "Đã từ chối xác minh giảng viên {{name}}",
         "actionError": "Có lỗi xảy ra khi thay đổi trạng thái tài khoản."
       },
       "coursesTaught": "{{count}} khóa học phụ trách",
@@ -2424,6 +2490,8 @@
         "USER_LOCKED": "Khóa tài khoản",
         "USER_UNLOCKED": "Mở khóa tài khoản",
         "USER_ROLE_CHANGED": "Đổi vai trò người dùng",
+        "LECTURER_VERIFIED": "Xác minh tài khoản giảng viên",
+        "LECTURER_REJECTED": "Từ chối xác minh giảng viên",
         "CASE_GENERATED": "Sinh case bằng AI",
         "CASE_GENERATION_FAILED": "Sinh case bằng AI thất bại",
         "CASE_STATUS_CHANGED": "Đổi trạng thái case",

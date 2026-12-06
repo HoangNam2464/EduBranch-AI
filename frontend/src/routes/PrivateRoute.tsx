@@ -9,21 +9,34 @@ interface PrivateRouteProps {
   children: ReactNode;
   /** Role required to enter the wrapped route tree. Omit to only require sign-in. */
   role?: Role;
+  /** True only on `/lecturer/pending-verification` so pending lecturers can view their status screen. */
+  allowUnverifiedLecturer?: boolean;
 }
 
 /**
- * Shared role guard for the Lecturer, Student and Admin route trees.
- * UI-only: every protected API call is still authorized by the backend.
+ * Shared role & lecturer-verification guard for the Lecturer, Student and Admin route trees.
+ * UI-only: every protected API call is still authorized by the backend (`JwtAuthGuard` + `RolesGuard`).
  */
-export function PrivateRoute({ children, role }: PrivateRouteProps) {
+export function PrivateRoute({
+  children,
+  role,
+  allowUnverifiedLecturer = false,
+}: PrivateRouteProps) {
   const { isAuthenticated, user } = useAuthStore();
   const location = useLocation();
-  const decision = evaluateRouteGuard(isAuthenticated, user?.role, role);
+  const decision = evaluateRouteGuard(isAuthenticated, user?.role, role, {
+    lecturerVerificationStatus: user?.lecturerVerificationStatus,
+    allowUnverifiedLecturer,
+  });
 
   if (decision.allowed) return <>{children}</>;
 
   if (decision.kind === "signIn") {
     return <Navigate to={decision.redirectTo} state={{ from: location }} replace />;
+  }
+
+  if (decision.kind === "pendingVerification") {
+    return <Navigate to={decision.redirectTo} replace />;
   }
 
   return <ForbiddenPage requiredRole={decision.requiredRole} />;

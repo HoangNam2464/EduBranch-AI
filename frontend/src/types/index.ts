@@ -9,12 +9,24 @@
 // ============================================================================
 export type Role = "LECTURER" | "STUDENT" | "ADMIN";
 
+export type LecturerVerificationStatus =
+  | "NOT_APPLICABLE"
+  | "PENDING"
+  | "VERIFIED"
+  | "REJECTED";
+
+export type OAuthProvider = "google" | "microsoft";
+export type OAuthProviderCode = "GOOGLE" | "MICROSOFT";
+
 export interface User {
   id: string;
   email: string;
   fullName: string;
   role: Role;
   avatarUrl?: string;
+  studentCode?: string | null;
+  department?: string | null;
+  lecturerVerificationStatus?: LecturerVerificationStatus;
 }
 
 export interface AuthTokens {
@@ -26,6 +38,7 @@ export interface AuthTokens {
 export interface LoginRequest {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 export interface RegisterRequest {
@@ -33,6 +46,8 @@ export interface RegisterRequest {
   password: string;
   fullName: string;
   role: Role;
+  studentCode?: string;
+  department?: string;
 }
 
 export interface AuthResponse {
@@ -40,6 +55,105 @@ export interface AuthResponse {
   tokenType: string;
   expiresIn: number;
   user: User;
+}
+
+export interface OAuthAuthorizeResponse {
+  provider: OAuthProviderCode;
+  authorizationUrl: string;
+  state: string;
+  redirectUri: string;
+}
+
+export type OAuthExchangeResponse =
+  | ({ outcome: "AUTHENTICATED" } & AuthResponse)
+  | {
+      outcome: "ONBOARDING_REQUIRED";
+      onboardingToken: string;
+      provider: OAuthProviderCode;
+      roleHint?: "STUDENT" | "LECTURER";
+      profile: {
+        email: string;
+        fullName: string;
+      };
+    }
+  | {
+      outcome: "LINK_VERIFICATION_REQUIRED";
+      linkTicket: string;
+      maskedEmail: string;
+      provider: OAuthProviderCode;
+      hasPassword: boolean;
+      methods: Array<"PASSWORD" | "EMAIL">;
+    };
+
+export interface OAuthCompleteOnboardingRequest {
+  onboardingToken: string;
+  role: "STUDENT" | "LECTURER";
+  fullName: string;
+  studentCode?: string;
+  department?: string;
+  rememberMe?: boolean;
+}
+
+/**
+ * Canonical 29-item University Faculty/Department catalog (Spec 021 A5 / FE-A02).
+ * Values are language-neutral keys (`computerScience`, `law`, `other`, etc.);
+ * UI screens always render `t("g1.register.faculties." + key)` so switching VI/EN
+ * translates stored department codes cleanly without hardcoded Vietnamese strings.
+ */
+export const OTHER_FACULTY_KEY = "other" as const;
+
+export const FACULTY_CATALOG = [
+  { category: "engineering", key: "computerScience", legacyVi: "Khoa Công nghệ Thông tin & Khoa học Máy tính" },
+  { category: "engineering", key: "softwareSecurity", legacyVi: "Khoa Kỹ thuật Phần mềm & An toàn Thông tin" },
+  { category: "engineering", key: "electronics", legacyVi: "Khoa Điện - Điện tử & Viễn thông" },
+  { category: "engineering", key: "mechanical", legacyVi: "Khoa Cơ khí, Ô tô & Tự động hóa" },
+  { category: "engineering", key: "construction", legacyVi: "Khoa Xây dựng & Kỹ thuật Công trình" },
+  { category: "engineering", key: "architecture", legacyVi: "Khoa Kiến trúc, Mỹ thuật & Thiết kế Số" },
+  { category: "business", key: "management", legacyVi: "Khoa Quản trị Kinh doanh" },
+  { category: "business", key: "economics", legacyVi: "Khoa Kinh tế & Thương mại Quốc tế" },
+  { category: "business", key: "finance", legacyVi: "Khoa Tài chính - Ngân hàng" },
+  { category: "business", key: "accounting", legacyVi: "Khoa Kế toán & Kiểm toán" },
+  { category: "business", key: "marketing", legacyVi: "Khoa Marketing & Truyền thông số" },
+  { category: "business", key: "logistics", legacyVi: "Khoa Logistics & Quản lý Chuỗi Cung ứng" },
+  { category: "law", key: "law", legacyVi: "Khoa Luật (Kinh tế, Dân sự & Quốc tế)" },
+  { category: "law", key: "publicPolicy", legacyVi: "Khoa Quản trị Công & Chính sách Công" },
+  { category: "health", key: "medicine", legacyVi: "Khoa Y (Y Đa khoa, Răng Hàm Mặt)" },
+  { category: "health", key: "pharmacy", legacyVi: "Khoa Dược" },
+  { category: "health", key: "nursing", legacyVi: "Khoa Điều dưỡng & Kỹ thuật Y học" },
+  { category: "health", key: "publicHealth", legacyVi: "Khoa Y tế Công cộng & Quản trị Bệnh viện" },
+  { category: "humanities", key: "languages", legacyVi: "Khoa Ngoại ngữ & Ngôn ngữ học Ứng dụng" },
+  { category: "humanities", key: "tourism", legacyVi: "Khoa Du lịch, Khách sạn & Nhà hàng" },
+  { category: "humanities", key: "communications", legacyVi: "Khoa Báo chí, Truyền thông & Quan hệ Công chúng" },
+  { category: "humanities", key: "socialScience", legacyVi: "Khoa Khoa học Xã hội & Nhân văn (Tâm lý, Xã hội)" },
+  { category: "education", key: "basicScience", legacyVi: "Khoa Khoa học Cơ bản & Ứng dụng (Toán, Lý, Hóa, Sinh)" },
+  { category: "education", key: "education", legacyVi: "Khoa Sư phạm & Khoa học Giáo dục" },
+  { category: "education", key: "environment", legacyVi: "Khoa Môi trường & Quản trị Tài nguyên" },
+  { category: "institutes", key: "international", legacyVi: "Viện Đào tạo Quốc tế" },
+  { category: "institutes", key: "postgraduate", legacyVi: "Viện Đào tạo Sau Đại học" },
+  { category: "institutes", key: "research", legacyVi: "Phòng / Ban / Trung tâm Nghiên cứu" },
+  { category: "institutes", key: OTHER_FACULTY_KEY, legacyVi: "Đơn vị / Khoa khác..." },
+] as const;
+
+export function resolveFacultyKey(rawDepartment?: string | null): string | null {
+  const trimmed = (rawDepartment ?? "").trim();
+  if (!trimmed) return null;
+  const matched = FACULTY_CATALOG.find(
+    (item) => item.key === trimmed || item.legacyVi === trimmed,
+  );
+  return matched ? matched.key : null;
+}
+
+export function resolveDepartmentLabel(
+  rawDepartment: string | null | undefined,
+  t: (key: string) => string,
+): string {
+  const trimmed = (rawDepartment ?? "").trim();
+  if (!trimmed) return "";
+  const matchedKey = resolveFacultyKey(trimmed);
+  if (matchedKey && matchedKey !== OTHER_FACULTY_KEY) {
+    return t(`g1.register.faculties.${matchedKey}`);
+  }
+  return trimmed;
 }
 
 // ============================================================================

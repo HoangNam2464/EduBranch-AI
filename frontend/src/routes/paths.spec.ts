@@ -33,7 +33,7 @@ describe("PATHS dictionary", () => {
   });
 
   it("maps each role to a home inside its own tree", () => {
-    assert.equal(ROLE_HOME.LECTURER, "/lecturer/courses");
+    assert.equal(ROLE_HOME.LECTURER, "/lecturer/dashboard");
     assert.equal(ROLE_HOME.STUDENT, "/student");
     assert.equal(ROLE_HOME.ADMIN, "/admin/dashboard");
     for (const role of ["LECTURER", "STUDENT", "ADMIN"] as const) {

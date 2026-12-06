@@ -20,6 +20,20 @@ export interface EnvironmentConfig {
   AI_INGESTION_TIMEOUT_MS?: number;
   MINIO_HOST?: string;
   MINIO_PORT?: number;
+  FRONTEND_URL?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_REDIRECT_URI?: string;
+  MICROSOFT_CLIENT_ID?: string;
+  MICROSOFT_CLIENT_SECRET?: string;
+  MICROSOFT_TENANT_ID?: string;
+  MICROSOFT_REDIRECT_URI?: string;
+  SMTP_HOST?: string;
+  SMTP_PORT?: number;
+  SMTP_SECURE?: boolean;
+  SMTP_USER?: string;
+  SMTP_PASS?: string;
+  MAIL_FROM?: string;
   [key: string]: any;
 }
 
@@ -123,6 +137,24 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     errors.push(`AI_CHALLENGE_TIMEOUT_MS must be a positive number (received: "${aiChallengeTimeoutRaw}").`);
   }
 
+  // Optional SMTP & OAuth configuration validation (Spec 021)
+  const smtpPortRaw = config.SMTP_PORT ?? process.env.SMTP_PORT;
+  const smtpPort =
+    smtpPortRaw !== undefined && String(smtpPortRaw).trim() !== "" ? Number(smtpPortRaw) : 1025;
+  if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+    errors.push(`SMTP_PORT must be a valid port number between 1 and 65535 (received: "${smtpPortRaw}").`);
+  }
+  const smtpSecureRaw = String(config.SMTP_SECURE ?? process.env.SMTP_SECURE ?? "false")
+    .trim()
+    .toLowerCase();
+  const smtpSecure = smtpSecureRaw === "true" || smtpSecureRaw === "1" || smtpPort === 465;
+  const frontendUrl = String(
+    config.FRONTEND_URL ?? process.env.FRONTEND_URL ?? "http://localhost:5173",
+  ).trim();
+  const microsoftTenantId = String(
+    config.MICROSOFT_TENANT_ID ?? process.env.MICROSOFT_TENANT_ID ?? "common",
+  ).trim() || "common";
+
   // 5. Production Internal Service & Storage Secret Guardrails (BE-A04)
   if (isProduction) {
     const aiApiKey = String(config.AI_SERVICE_API_KEY ?? process.env.AI_SERVICE_API_KEY ?? "").trim();
@@ -164,5 +196,9 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     JWT_SECRET: String(jwtSecret),
     AI_SERVICE_TIMEOUT_MS: aiServiceTimeoutMs,
     AI_CHALLENGE_TIMEOUT_MS: aiChallengeTimeoutMs,
+    SMTP_PORT: smtpPort,
+    SMTP_SECURE: smtpSecure,
+    FRONTEND_URL: frontendUrl,
+    MICROSOFT_TENANT_ID: microsoftTenantId,
   };
 }

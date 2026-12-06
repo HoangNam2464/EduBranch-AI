@@ -211,11 +211,16 @@ export class AdminService {
       where.push(`u.role = $${params.length}`);
     }
     if (q.status) where.push(q.status === "ACTIVE" ? "u.is_active = TRUE" : "u.is_active = FALSE");
+    if (q.verificationStatus) {
+      params.push(q.verificationStatus);
+      where.push(`u.lecturer_verification_status = $${params.length}`);
+    }
     params.push(size, offset);
 
     const [rows, metrics] = await Promise.all([
       this.db.query(
         `SELECT u.id, u.full_name, u.email, u.role, u.is_active, u.created_at,
+                u.student_code, u.department, u.lecturer_verification_status, u.lecturer_verified_at,
                 CASE u.role
                   WHEN 'LECTURER' THEN (SELECT COUNT(*) FROM courses c WHERE c.lecturer_id = u.id)
                   WHEN 'STUDENT'  THEN (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.student_id = u.id)
@@ -233,7 +238,8 @@ export class AdminService {
         `SELECT COUNT(*) AS total,
                 COUNT(*) FILTER (WHERE role = 'LECTURER') AS lecturers,
                 COUNT(*) FILTER (WHERE role = 'STUDENT')  AS students,
-                COUNT(*) FILTER (WHERE is_active = FALSE) AS locked
+                COUNT(*) FILTER (WHERE is_active = FALSE) AS locked,
+                COUNT(*) FILTER (WHERE role = 'LECTURER' AND lecturer_verification_status = 'PENDING') AS pending_lecturers
            FROM users`,
       ),
     ]);
@@ -249,6 +255,12 @@ export class AdminService {
         createdAt: r.created_at,
         coursesInfo: String(toInt(r.courses_count)),
         attemptCount: toInt(r.attempt_count),
+        studentCode: r.student_code ?? null,
+        department: r.department ?? null,
+        lecturerVerificationStatus:
+          r.lecturer_verification_status ??
+          (r.role === "LECTURER" ? "VERIFIED" : "NOT_APPLICABLE"),
+        lecturerVerifiedAt: r.lecturer_verified_at ?? null,
       })),
       metrics: {
         totalUsers: toInt(m.total),
@@ -256,6 +268,7 @@ export class AdminService {
         students: toInt(m.students),
         lockedUsers: toInt(m.locked),
       },
+      pendingLecturers: toInt(m.pending_lecturers),
       total: await this.pageTotal(
         rows.rows,
         `FROM users u ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`,
@@ -286,6 +299,12 @@ export class AdminService {
       if (user.is_active === active) return { user, changed: false };
       if (!active && user.role === "ADMIN") await this.assertAnotherActiveAdmin(client, targetId);
       await client.query("UPDATE users SET is_active = $2, updated_at = NOW() WHERE id = $1", [targetId, active]);
+      if (!active) {
+        await client.query(
+          "UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL",
+          [targetId],
+        );
+      }
       return { user, changed: true };
     });
 
@@ -309,7 +328,18 @@ export class AdminService {
     const target = await this.inUserTransaction(targetId, async (client, user) => {
       if (user.role === role) return { user, changed: false };
       if (user.role === "ADMIN" && user.is_active) await this.assertAnotherActiveAdmin(client, targetId);
-      await client.query("UPDATE users SET role = $2, updated_at = NOW() WHERE id = $1", [targetId, role]);
+      const isNewLecturer = role === "LECTURER";
+      const nextVerStatus = isNewLecturer ? "VERIFIED" : "NOT_APPLICABLE";
+      await client.query(
+        `UPDATE users
+            SET role = $2,
+                lecturer_verification_status = $3,
+                lecturer_verified_at = CASE WHEN $4::boolean THEN NOW() ELSE lecturer_verified_at END,
+                lecturer_verified_by = CASE WHEN $4::boolean THEN $5::uuid ELSE lecturer_verified_by END,
+                updated_at = NOW()
+          WHERE id = $1`,
+        [targetId, role, nextVerStatus, isNewLecturer, actorId],
+      );
       return { user, changed: true };
     });
 
@@ -323,6 +353,52 @@ export class AdminService {
       });
     }
     return { id: targetId, role };
+  }
+
+  /** Spec 021 A1 / Contract §3: verify or reject a LECTURER account on 10.3. */
+  async setLecturerVerification(
+    actorId: string,
+    targetId: string,
+    status: "VERIFIED" | "REJECTED",
+    note?: string,
+  ) {
+    const target = await this.inUserTransaction(targetId, async (client, user) => {
+      if (user.role !== "LECTURER") {
+        throw conflict("Target account is not a lecturer", "NOT_A_LECTURER");
+      }
+      const updated = await client.query(
+        `UPDATE users
+            SET lecturer_verification_status = $2,
+                lecturer_verified_at = NOW(),
+                lecturer_verified_by = $3,
+                updated_at = NOW()
+          WHERE id = $1
+        RETURNING lecturer_verified_at`,
+        [targetId, status, actorId],
+      );
+      return {
+        user,
+        verifiedAt: updated.rows[0]?.lecturer_verified_at ?? new Date(),
+      };
+    });
+
+    await this.audit.record({
+      type: status === "VERIFIED" ? "LECTURER_VERIFIED" : "LECTURER_REJECTED",
+      outcome: status === "VERIFIED" ? "SUCCESS" : "WARNING",
+      actorId,
+      targetId,
+      meta: {
+        targetName: target.user.full_name,
+        ...(note ? { reason: note } : {}),
+      },
+    });
+
+    return {
+      id: targetId,
+      lecturerVerificationStatus: status,
+      lecturerVerifiedAt: target.verifiedAt,
+      lecturerVerifiedBy: actorId,
+    };
   }
 
   private async inUserTransaction<T>(

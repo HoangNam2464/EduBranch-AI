@@ -1,9 +1,8 @@
 /**
  * Admin · Quản lý người dùng — Figma page EduBranch AI – Screens, frames 10.3 (533:7204) and 10.4 (534:7373, lock dialog).
  *
- * Real data integration with BE-032 (`adminService.getUsers`, `adminService.toggleUserLock`).
- * Includes KPI metrics cards, filter by search/role/status, straight column alignment,
- * lock/unlock confirmation dialog (10.4), loading/empty/error states, and pagination.
+ * Spec 021 (A1 / OPD-008): adds Lecturer verification filter (`PENDING` / `VERIFIED` / `REJECTED`),
+ * localized department/studentCode subtitles, and Admin Verify / Reject confirmation actions.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -16,9 +15,18 @@ import {
   Users,
 } from "lucide-react";
 import { Dialog, MetricCard, Toast, ToastRegion, cx } from "@/components/ds";
-import { EmptyState, ErrorState, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
+import {
+  EmptyState,
+  ErrorState,
+  SkeletonRegion,
+  formatDateTime,
+  isValidDate,
+} from "@/components/feedback";
 import { adminService, type AdminUserItem } from "@/services/adminService";
+import { resolveDepartmentLabel } from "@/types";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
+
+type UserActionType = "LOCK" | "UNLOCK" | "VERIFY_LECTURER" | "REJECT_LECTURER";
 
 export function AdminUsersPage() {
   const { t } = useTranslation();
@@ -41,13 +49,16 @@ export function AdminUsersPage() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [verificationFilter, setVerificationFilter] = useState<
+    "ALL" | "PENDING" | "VERIFIED" | "REJECTED"
+  >("ALL");
   const [sortOrder, setSortOrder] = useState("NEWEST");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-  // Dialog State (Figma 10.4)
+  // Dialog State (Figma 10.4 + Lecturer Verification A1)
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
-  const [actionType, setActionType] = useState<"LOCK" | "UNLOCK">("LOCK");
+  const [actionType, setActionType] = useState<UserActionType>("LOCK");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -64,6 +75,7 @@ export function AdminUsersPage() {
         search: search.trim() || undefined,
         role: roleFilter !== "ALL" ? roleFilter : undefined,
         status: statusFilter !== "ALL" ? statusFilter : undefined,
+        verificationStatus: verificationFilter !== "ALL" ? verificationFilter : undefined,
         page: currentPage,
         size: pageSize,
       })
@@ -84,9 +96,8 @@ export function AdminUsersPage() {
     return () => {
       cancelled = true;
     };
-  }, [search, roleFilter, statusFilter, currentPage, reloadToken]);
+  }, [search, roleFilter, statusFilter, verificationFilter, currentPage, reloadToken]);
 
-  // Client-side filtering when mock/local data is active
   const filteredUsers = useMemo(() => {
     let result = [...users];
     if (search.trim()) {
@@ -101,32 +112,56 @@ export function AdminUsersPage() {
     if (statusFilter !== "ALL") {
       result = result.filter((u) => u.status === statusFilter);
     }
+    if (verificationFilter !== "ALL") {
+      result = result.filter((u) => u.lecturerVerificationStatus === verificationFilter);
+    }
     return result;
-  }, [users, search, roleFilter, statusFilter]);
+  }, [users, search, roleFilter, statusFilter, verificationFilter]);
 
-  const handleOpenDialog = (user: AdminUserItem) => {
+  const handleOpenDialog = (user: AdminUserItem, action: UserActionType) => {
     setSelectedUser(user);
-    setActionType(user.status === "LOCKED" ? "UNLOCK" : "LOCK");
+    setActionType(action);
     setIsDialogOpen(true);
   };
 
   const handleConfirmAction = async () => {
     if (!selectedUser) return;
-    const newIsLocked = actionType === "LOCK";
     try {
-      await adminService.toggleUserLock(selectedUser.id, newIsLocked);
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === selectedUser.id
-            ? { ...u, status: newIsLocked ? "LOCKED" : "ACTIVE" }
-            : u,
-        ),
-      );
-      setToastMessage(
-        newIsLocked
-          ? t("g6.users.toast.lockSuccess", { name: selectedUser.name })
-          : t("g6.users.toast.unlockSuccess", { name: selectedUser.name }),
-      );
+      if (actionType === "VERIFY_LECTURER" || actionType === "REJECT_LECTURER") {
+        const nextVerStatus = actionType === "VERIFY_LECTURER" ? "VERIFIED" : "REJECTED";
+        const updated = await adminService.verifyLecturer(selectedUser.id, nextVerStatus);
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.id === selectedUser.id
+              ? {
+                  ...u,
+                  lecturerVerificationStatus: updated.lecturerVerificationStatus,
+                  lecturerVerifiedAt: updated.lecturerVerifiedAt,
+                }
+              : u,
+          ),
+        );
+        setToastMessage(
+          nextVerStatus === "VERIFIED"
+            ? t("g6.users.toast.verifySuccess", { name: selectedUser.name })
+            : t("g6.users.toast.rejectSuccess", { name: selectedUser.name }),
+        );
+      } else {
+        const newIsLocked = actionType === "LOCK";
+        await adminService.toggleUserLock(selectedUser.id, newIsLocked);
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.id === selectedUser.id
+              ? { ...u, status: newIsLocked ? "LOCKED" : "ACTIVE" }
+              : u,
+          ),
+        );
+        setToastMessage(
+          newIsLocked
+            ? t("g6.users.toast.lockSuccess", { name: selectedUser.name })
+            : t("g6.users.toast.unlockSuccess", { name: selectedUser.name }),
+        );
+      }
     } catch {
       setToastMessage(t("g6.users.toast.actionError"));
     } finally {
@@ -134,6 +169,34 @@ export function AdminUsersPage() {
       setSelectedUser(null);
     }
   };
+
+  const dialogTitle = selectedUser
+    ? actionType === "VERIFY_LECTURER"
+      ? t("g6.users.dialog.verifyTitle", { name: selectedUser.name })
+      : actionType === "REJECT_LECTURER"
+      ? t("g6.users.dialog.rejectTitle", { name: selectedUser.name })
+      : actionType === "LOCK"
+      ? t("g6.users.dialog.lockTitle", { name: selectedUser.name })
+      : t("g6.users.dialog.unlockTitle", { name: selectedUser.name })
+    : "";
+
+  const dialogDescription =
+    actionType === "VERIFY_LECTURER"
+      ? t("g6.users.dialog.verifyDescription")
+      : actionType === "REJECT_LECTURER"
+      ? t("g6.users.dialog.rejectDescription")
+      : actionType === "LOCK"
+      ? t("g6.users.dialog.lockDescription")
+      : t("g6.users.dialog.unlockDescription");
+
+  const dialogConfirmLabel =
+    actionType === "VERIFY_LECTURER"
+      ? t("g6.users.dialog.verifyConfirm")
+      : actionType === "REJECT_LECTURER"
+      ? t("g6.users.dialog.rejectConfirm")
+      : actionType === "LOCK"
+      ? t("g6.users.dialog.lockConfirm")
+      : t("g6.users.dialog.unlockConfirm");
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
@@ -175,13 +238,16 @@ export function AdminUsersPage() {
       {/* Filter and Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-card">
         {/* Search */}
-        <div className="relative flex min-w-[280px] flex-1 items-center">
+        <div className="relative flex min-w-[260px] flex-1 items-center">
           <Search size={16} className="absolute left-3 text-ink-muted" />
           <input
             type="text"
             placeholder={t("g6.users.searchPlaceholder")}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
             className="w-full rounded-eb-md border border-line bg-canvas py-2 pr-3 pl-9 text-[14px] text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none"
           />
         </div>
@@ -190,7 +256,10 @@ export function AdminUsersPage() {
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
+            onChange={(e) => {
+              setRoleFilter(e.target.value);
+              setCurrentPage(1);
+            }}
             aria-label={t("g6.users.filterRoleAria")}
             className="rounded-eb-md border border-line bg-canvas px-3 py-2 text-[14px] text-ink focus:border-primary focus:outline-none"
           >
@@ -201,8 +270,26 @@ export function AdminUsersPage() {
           </select>
 
           <select
+            value={verificationFilter}
+            onChange={(e) => {
+              setVerificationFilter(e.target.value as typeof verificationFilter);
+              setCurrentPage(1);
+            }}
+            aria-label={t("g6.users.filterVerificationAria")}
+            className="rounded-eb-md border border-line bg-canvas px-3 py-2 text-[14px] text-ink focus:border-primary focus:outline-none"
+          >
+            <option value="ALL">{t("g6.users.filterVerification.all")}</option>
+            <option value="PENDING">{t("g6.users.filterVerification.pending")}</option>
+            <option value="VERIFIED">{t("g6.users.filterVerification.verified")}</option>
+            <option value="REJECTED">{t("g6.users.filterVerification.rejected")}</option>
+          </select>
+
+          <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setCurrentPage(1);
+            }}
             aria-label={t("g6.users.filterStatusAria")}
             className="rounded-eb-md border border-line bg-canvas px-3 py-2 text-[14px] text-ink focus:border-primary focus:outline-none"
           >
@@ -261,13 +348,16 @@ export function AdminUsersPage() {
               <tbody className="divide-y divide-line">
                 {filteredUsers.map((user) => {
                   const isLocked = user.status === "LOCKED";
-                  const initials = user.name
-                    .split(" ")
-                    .filter(Boolean)
-                    .slice(-2)
-                    .map((w) => w[0])
-                    .join("")
-                    .toUpperCase() || "ND";
+                  const initials =
+                    user.name
+                      .split(" ")
+                      .filter(Boolean)
+                      .slice(-2)
+                      .map((w) => w[0])
+                      .join("")
+                      .toUpperCase() || "ND";
+                  const verStatus = user.lecturerVerificationStatus;
+                  const deptLabel = resolveDepartmentLabel(user.department, t);
 
                   return (
                     <tr
@@ -282,31 +372,66 @@ export function AdminUsersPage() {
                           </span>
                           <div className="flex min-w-0 flex-col">
                             <span className="truncate font-medium text-ink">{user.name}</span>
-                            <span className="max-w-[180px] truncate text-[12px] text-ink-secondary xl:max-w-none" title={user.email}>{user.email}</span>
+                            <span
+                              className="max-w-[180px] truncate text-[12px] text-ink-secondary xl:max-w-none"
+                              title={user.email}
+                            >
+                              {user.email}
+                            </span>
+                            {user.role === "STUDENT" && user.studentCode && (
+                              <span className="truncate text-[12px] text-ink-secondary">
+                                {user.studentCode}
+                              </span>
+                            )}
+                            {user.role === "LECTURER" && deptLabel && (
+                              <span
+                                className="max-w-[240px] truncate text-[12px] text-ink-secondary"
+                                title={deptLabel}
+                              >
+                                {deptLabel}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </td>
 
                       {/* Column 2: Created Date */}
                       <td className="hidden px-3 py-3.5 xl:px-4 whitespace-nowrap text-ink-secondary xl:table-cell">
-                        {isValidDate(new Date(user.createdAt)) ? formatDateTime(new Date(user.createdAt)) : "—"}
+                        {isValidDate(new Date(user.createdAt))
+                          ? formatDateTime(new Date(user.createdAt))
+                          : "—"}
                       </td>
 
                       {/* Column 3: Role & Courses */}
                       <td className="px-3 py-3.5 xl:px-4">
-                        <div className="flex flex-col">
-                          <span className="font-medium text-ink">
-                            {user.role === "LECTURER"
-                              ? t("g6.users.role.lecturer")
-                              : user.role === "ADMIN"
-                              ? t("g6.users.role.admin")
-                              : t("g6.users.role.student")}
-                          </span>
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium text-ink">
+                              {user.role === "LECTURER"
+                                ? t("g6.users.role.lecturer")
+                                : user.role === "ADMIN"
+                                ? t("g6.users.role.admin")
+                                : t("g6.users.role.student")}
+                            </span>
+                            {user.role === "LECTURER" && verStatus === "PENDING" && (
+                              <span className="inline-flex shrink-0 items-center rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-warning-text">
+                                {t("g6.users.verification.pending")}
+                              </span>
+                            )}
+                            {user.role === "LECTURER" && verStatus === "REJECTED" && (
+                              <span className="inline-flex shrink-0 items-center rounded-full bg-error-bg px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-error-text">
+                                {t("g6.users.verification.rejected")}
+                              </span>
+                            )}
+                          </div>
                           {user.coursesInfo !== undefined && user.role !== "ADMIN" && (
                             <span className="text-[12px] whitespace-nowrap text-ink-secondary">
-                              {t(user.role === "LECTURER" ? "g6.users.coursesTaught" : "g6.users.coursesJoined", {
-                                count: Number(user.coursesInfo) || 0,
-                              })}
+                              {t(
+                                user.role === "LECTURER"
+                                  ? "g6.users.coursesTaught"
+                                  : "g6.users.coursesJoined",
+                                { count: Number(user.coursesInfo) || 0 },
+                              )}
                             </span>
                           )}
                           {user.role === "STUDENT" && user.attemptCount !== undefined && (
@@ -322,27 +447,50 @@ export function AdminUsersPage() {
                         {user.attemptCount !== undefined ? user.attemptCount : "—"}
                       </td>
 
-                      {/* Column 5: Action Button */}
+                      {/* Column 5: Action Buttons */}
                       <td className="px-3 py-3.5 xl:px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenDialog(user)}
-                          className={cx(
-                            "rounded-eb-md border px-3 py-1 text-[13px] font-medium whitespace-nowrap transition-colors",
-                            isLocked
-                              ? "border-primary text-primary hover:bg-primary-subtle"
-                              : "border-line text-ink hover:bg-canvas hover:text-error",
+                        <div className="inline-flex flex-wrap items-center justify-center gap-1.5">
+                          {user.role === "LECTURER" &&
+                            (verStatus === "PENDING" || verStatus === "REJECTED") && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenDialog(user, "VERIFY_LECTURER")}
+                                className="rounded-eb-md border border-primary bg-primary px-3 py-1 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:opacity-90 transition-opacity"
+                              >
+                                {t("g6.users.action.verifyLecturer")}
+                              </button>
+                            )}
+                          {user.role === "LECTURER" && verStatus === "PENDING" && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDialog(user, "REJECT_LECTURER")}
+                              className="rounded-eb-md border border-line px-2.5 py-1 text-[13px] font-medium whitespace-nowrap text-error hover:bg-error-bg/50 transition-colors"
+                            >
+                              {t("g6.users.action.rejectLecturer")}
+                            </button>
                           )}
-                        >
-                          {isLocked ? t("g6.users.action.unlock") : t("g6.users.action.lock")}
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenDialog(user, isLocked ? "UNLOCK" : "LOCK")
+                            }
+                            className={cx(
+                              "rounded-eb-md border px-3 py-1 text-[13px] font-medium whitespace-nowrap transition-colors",
+                              isLocked
+                                ? "border-primary text-primary hover:bg-primary-subtle"
+                                : "border-line text-ink hover:bg-canvas hover:text-error",
+                            )}
+                          >
+                            {isLocked ? t("g6.users.action.unlock") : t("g6.users.action.lock")}
+                          </button>
+                        </div>
                       </td>
 
                       {/* Column 6: Status Pill */}
                       <td className="py-3.5 pr-5 pl-4 text-right">
                         <span
                           className={cx(
-                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
+                            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
                             isLocked
                               ? "bg-error-bg text-error-text"
                               : "bg-success-bg text-success-text",
@@ -399,29 +547,21 @@ export function AdminUsersPage() {
         </div>
       </div>
 
-      {/* User Lock / Unlock Confirmation Dialog (Figma 10.4) */}
+      {/* Confirmation Dialog (10.4 Lock/Unlock & Spec 021 Lecturer Verification) */}
       {selectedUser && (
         <Dialog
           open={isDialogOpen}
           onClose={() => setIsDialogOpen(false)}
-          type={actionType === "LOCK" ? "destructive" : "confirm"}
-          title={
-            actionType === "LOCK"
-              ? t("g6.users.dialog.lockTitle", { name: selectedUser.name })
-              : t("g6.users.dialog.unlockTitle", { name: selectedUser.name })
+          type={
+            actionType === "LOCK" || actionType === "REJECT_LECTURER"
+              ? "destructive"
+              : "confirm"
           }
-          description={
-            actionType === "LOCK"
-              ? t("g6.users.dialog.lockDescription")
-              : t("g6.users.dialog.unlockDescription")
-          }
-          confirmLabel={
-            actionType === "LOCK"
-              ? t("g6.users.dialog.lockConfirm")
-              : t("g6.users.dialog.unlockConfirm")
-          }
+          title={dialogTitle}
+          description={dialogDescription}
+          confirmLabel={dialogConfirmLabel}
           cancelLabel={t("g6.users.dialog.cancel")}
-          onConfirm={handleConfirmAction}
+          onConfirm={() => void handleConfirmAction()}
         />
       )}
     </div>

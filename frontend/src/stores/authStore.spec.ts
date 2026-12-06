@@ -1,35 +1,45 @@
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
-// Mock localStorage and window for Node test environment
-const mockStorage = new Map<string, string>();
-const fakeLocalStorage = {
-  getItem: (key: string) => mockStorage.get(key) ?? null,
-  setItem: (key: string, value: string) => mockStorage.set(key, value),
-  removeItem: (key: string) => mockStorage.delete(key),
-  clear: () => mockStorage.clear(),
-  key: (i: number) => Array.from(mockStorage.keys())[i] ?? null,
-  get length() {
-    return mockStorage.size;
-  },
-};
+// Mock localStorage and sessionStorage for Node test environment
+const mockLocalMap = new Map<string, string>();
+const mockSessionMap = new Map<string, string>();
+
+function makeStorage(map: Map<string, string>) {
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => map.set(key, value),
+    removeItem: (key: string) => map.delete(key),
+    clear: () => map.clear(),
+    key: (i: number) => Array.from(map.keys())[i] ?? null,
+    get length() {
+      return map.size;
+    },
+  };
+}
+
+const fakeLocalStorage = makeStorage(mockLocalMap);
+const fakeSessionStorage = makeStorage(mockSessionMap);
 
 (globalThis as any).localStorage = fakeLocalStorage;
+(globalThis as any).sessionStorage = fakeSessionStorage;
 if (typeof (globalThis as any).window === "undefined") {
   (globalThis as any).window = globalThis;
 }
 (globalThis as any).window.localStorage = fakeLocalStorage;
+(globalThis as any).window.sessionStorage = fakeSessionStorage;
 
-// Dynamic import so authStore initializes after localStorage and window are available
-const { useAuthStore } = await import("@/stores/authStore");
+// Dynamic import so authStore initializes after storages and window are available
+const { useAuthStore, AUTH_STORAGE_KEY } = await import("@/stores/authStore");
 import type { User } from "@/types";
 
-describe("authStore (Session State & Persistence)", () => {
+describe("authStore (Session State & Remember Me Dual Storage — Spec 021 A7)", () => {
   const dummyLecturer: User = {
     id: "lec-1",
     email: "lecturer@university.edu.vn",
     fullName: "TS. Nguyen Van A",
     role: "LECTURER",
+    lecturerVerificationStatus: "VERIFIED",
   };
 
   const dummyStudent: User = {
@@ -37,11 +47,13 @@ describe("authStore (Session State & Persistence)", () => {
     email: "student@university.edu.vn",
     fullName: "Tran Van Sinh Vien",
     role: "STUDENT",
+    studentCode: "22IT001",
   };
 
   beforeEach(() => {
     useAuthStore.getState().logout();
-    mockStorage.clear();
+    mockLocalMap.clear();
+    mockSessionMap.clear();
   });
 
   it("should initialize with unauthenticated empty state", () => {
@@ -75,25 +87,26 @@ describe("authStore (Session State & Persistence)", () => {
     assert.equal(state.isStudent(), true);
   });
 
-  it("should clear session and tokens upon logout", () => {
-    useAuthStore.getState().login(dummyLecturer, "token-to-clear");
-    assert.equal(useAuthStore.getState().isAuthenticated, true);
+  it("persists to localStorage when rememberMe is true (or omitted) and to sessionStorage when rememberMe is false, clearing both on logout", () => {
+    useAuthStore.getState().login(dummyLecturer, "short-lived-8h", { rememberMe: false });
+    assert.equal(mockSessionMap.has(AUTH_STORAGE_KEY), true, "sessionStorage must hold 8h session");
+    assert.equal(mockLocalMap.has(AUTH_STORAGE_KEY), false, "localStorage must be empty when rememberMe=false");
+
+    useAuthStore.getState().login(dummyLecturer, "remembered-30d", { rememberMe: true });
+    assert.equal(mockLocalMap.has(AUTH_STORAGE_KEY), true, "localStorage must hold 30d session");
+    assert.equal(mockSessionMap.has(AUTH_STORAGE_KEY), false, "sessionStorage must be cleared when rememberMe=true");
 
     useAuthStore.getState().logout();
-
-    const state = useAuthStore.getState();
-    assert.equal(state.isAuthenticated, false);
-    assert.equal(state.user, null);
-    assert.equal(state.accessToken, null);
-    assert.equal(state.refreshToken, null);
-    assert.equal(state.isLecturer(), false);
-    assert.equal(state.isStudent(), false);
+    assert.equal(mockLocalMap.has(AUTH_STORAGE_KEY), false);
+    assert.equal(mockSessionMap.has(AUTH_STORAGE_KEY), false);
+    assert.equal(useAuthStore.getState().isAuthenticated, false);
+    assert.equal(useAuthStore.getState().accessToken, null);
   });
 
-  it("should persist session state to storage for reload recovery", () => {
+  it("should persist session state to localStorage by default for 2-arg login reload recovery", () => {
     useAuthStore.getState().login(dummyLecturer, "persisted-token");
 
-    const persistedRaw = mockStorage.get("edubranch-auth");
+    const persistedRaw = mockLocalMap.get(AUTH_STORAGE_KEY);
     assert.ok(persistedRaw, "edubranch-auth localStorage key should exist");
 
     const parsed = JSON.parse(persistedRaw);

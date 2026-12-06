@@ -48,12 +48,38 @@ describe("AdminService — status and role (BE-032)", () => {
     expect(client.query).toHaveBeenCalledWith("ROLLBACK");
   });
 
-  it("locks a student, commits and logs USER_LOCKED", async () => {
+  it("locks a student, revokes active auth_sessions, commits and logs USER_LOCKED", async () => {
     const { service, client, audit } = make(target("STUDENT"));
     await expect(service.setUserStatus("a-1", "t-1", "LOCKED")).resolves.toEqual({ id: "t-1", status: "LOCKED" });
     expect(client.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE users SET is_active"), ["t-1", false]);
+    expect(client.query).toHaveBeenCalledWith(
+      expect.stringContaining("UPDATE auth_sessions SET revoked_at = NOW()"),
+      ["t-1"],
+    );
     expect(client.query).toHaveBeenCalledWith("COMMIT");
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ type: "USER_LOCKED", targetId: "t-1" }));
+  });
+
+  it("verifies or rejects a LECTURER account and rejects non-lecturer targets with 409 NOT_A_LECTURER (Spec 021 A1)", async () => {
+    const { service, client, audit } = make(target("LECTURER"));
+    const res = await service.setLecturerVerification("a-1", "t-1", "VERIFIED");
+    expect(res).toMatchObject({
+      id: "t-1",
+      lecturerVerificationStatus: "VERIFIED",
+      lecturerVerifiedBy: "a-1",
+    });
+    expect(client.query).toHaveBeenCalledWith(
+      expect.stringContaining("SET lecturer_verification_status = $2"),
+      ["t-1", "VERIFIED", "a-1"],
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "LECTURER_VERIFIED", outcome: "SUCCESS", actorId: "a-1", targetId: "t-1" }),
+    );
+
+    const { service: nonLectSvc } = make(target("STUDENT"));
+    const err = await nonLectSvc.setLecturerVerification("a-1", "t-1", "VERIFIED").catch((e) => e);
+    expect(err).toBeInstanceOf(ConflictException);
+    expect(err.getResponse()).toMatchObject({ code: "NOT_A_LECTURER" });
   });
 
   it("does not log when the status does not change", async () => {
