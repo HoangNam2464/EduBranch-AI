@@ -1,13 +1,40 @@
-# Implementation Plan & Allowlist: `BLOCK 05–06 / Spec 027` (`Live QA Closure, Docs/Jira Sync, Repo Consolidation & Release Readiness`)
+# Implementation Plan & Allowlist: `BLOCK 05–06 / Spec 027` (`Live QA Closure, Load/WCAG/Clean-Room, Docs/Jira Sync & Release Readiness`)
 
-**Branch**: `chore/qa-governance-release-consolidation` | **Migrations**: `None` | **Spec**: [spec.md](spec.md)
+**Branch**: `chore/qa-governance-release-consolidation` | **Migrations**: `None` (`V1..V15` verified) | **Spec**: [spec.md](spec.md)
 
-## Source Code & Documentation Allowlist (Proposed for `G7` Approval)
+## Source Code, QA Harness & Documentation Allowlist (`G7` Authorized by PO `2026-12-07`)
 ```text
-docker-compose.yml                                                       [MODIFY — public MinIO image cgr.dev/chainguard/minio:latest + user: "0:0" for clean-room install]
-ai-service/tests/test_generation/test_live_flow2.py                      [MODIFY — F-QG2-09 real query-compatible embedding in QA_LIVE test]
-backend/test/load/**                                                     [NEW — selective port of 7 QA-016 files from 13a99f9]
-scripts/**                                                               [MODIFY — DOC-01 screenshot script & link checker]
-README.md                                                                [MODIFY — final architecture, migrations V1..V15 & setup sync]
-docs/**                                                                  [MODIFY — DOC-03..06, JIRA-KEY-MAP.md, final Capstone Defense package]
+docker-compose.yml                                                       [MODIFY — cgr.dev/chainguard/minio:latest + user: "0:0" + /usr/bin/minio --version healthcheck for clean-room install]
+ai-service/tests/test_generation/test_live_flow2.py                      [MODIFY — F-QG2-09 real Gemini 768d embedding instead of static [0.05]*768 + VERIFIED lecturer]
+backend/test/helpers/qa-live.ts                                          [MODIFY — V11 lecturer_verification_status = 'VERIFIED' promotion for live QA lecturers]
+backend/test/reasoning-access.live.spec.ts                               [MODIFY — V11 VERIFIED lecturer seed compatibility if needed]
+backend/test/feedback-stats.live.spec.ts                                 [MODIFY — V11 VERIFIED lecturer seed compatibility if needed]
+frontend/src/pages/admin/AdminUsersPage.tsx                              [MODIFY — QA-018 explicit aria-label & focus-visible on toolbar search]
+frontend/src/pages/admin/AdminCoursesPage.tsx                            [MODIFY — QA-018 explicit aria-label & focus-visible on toolbar search]
+frontend/src/pages/admin/AdminCasesPage.tsx                              [MODIFY — QA-018 explicit aria-label & focus-visible on toolbar search]
+frontend/src/pages/admin/AdminLogsPage.tsx                               [MODIFY — QA-018 explicit aria-label & focus-visible on toolbar search]
+scripts/qa-016/load-test.mjs                                             [NEW — ported from 13a99f9 (Nguyen Duc Anh) + controlled live AI telemetry stage]
+scripts/qa-016/summarize-results.mjs                                     [NEW — ported from 13a99f9 (Nguyen Duc Anh)]
+scripts/qa-016/seed-load-users.sql                                       [NEW — ported from 13a99f9 + V11..V15 schema compatibility]
+scripts/qa-016/cleanup-load-users.sql                                    [NEW — ported from 13a99f9 + V11..V15 FK cleanup]
+scripts/check-doc-links.mjs                                              [NEW — automated Markdown relative link verifier across README.md & living docs]
+README.md                                                                [MODIFY — final V1..V15 architecture, typography & clean-room setup sync]
+docs/README.md                                                           [MODIFY — catalog & Spec 019..027 index sync]
+docs/PROJECT_OVERVIEW.md                                                 [MODIFY — live develop status V1..V15 & 35-scope summary]
+docs/architecture/SYSTEM-ARCHITECTURE.md                                 [MODIFY — JQA-11 SDK/provider abstraction, Redis auth_sessions & V1..V15 sync]
+docs/architecture/SERVICE-BOUNDARIES.md                                  [MODIFY — sync internal/public endpoints through Spec 025]
+docs/requirements/REQUIREMENT-TRACEABILITY.md                            [MODIFY — trace Proposal V1.2 + Option D through Spec 027]
+docs/04_JIRA/JIRA-KEY-MAP.md                                             [MODIFY — 105-issue final status reconciliation]
+docs/qa/QA-016-LOAD-TEST-REPORT.md                                       [NEW — ported from 13a99f9 + fresh V1..V15 50-student & live AI telemetry run]
+docs/qa/evidence/QA-016/container-resource-summary.json                  [NEW — container CPU/RAM telemetry from V1..V15 load run]
+docs/qa/evidence/QA-016/load-summary.json                                [NEW — compact p50/p95/p99 + AI token/latency summary JSON]
+docs/qa/WCAG-21-AA-AUDIT-REPORT.md                                       [NEW — QA-018 WCAG 2.1 AA + Chrome/Edge/390px cross-browser compliance report]
+docs/qa/CLEAN-ROOM-AND-BACKUP-RESTORE-REPORT.md                          [NEW — QA-019 clean-room Docker install + pg_dump/pg_restore HNSW verification report]
+docs/qa/LIVE-QA-CLOSURE-REPORT.md                                        [NEW — 43 Backend QA_LIVE + 3 AI QA_LIVE (F-QG2-09) execution evidence report]
+docs/qa/HUMAN-UAT-READINESS-PACK.md                                      [NEW — QA-017 scenario pack & sign-off sheet for Ngoc Duc & real human participants]
+docs/master-execution/07-EXECUTION-STATE.yaml                            [MODIFY — final checkpoint state]
+docs/master-execution/11-PR-CONSOLIDATION-AND-JQA-LEDGER.md              [MODIFY — final JQA-01..13 & PR #102/#103/#111 closure ledger]
+docs/master-execution/DEVELOP-QA-READINESS.md                            [MODIFY — Wave 5 Spec 026–027 SHA & readiness sync]
+docs/master-execution/FEATURE-DELIVERY-AND-QA-BOARD.md                   [MODIFY — 35/35 scope status sync]
+specs/027-qa-governance-release-consolidation/**                         [MODIFY — tasks, qg4-dossier & record]
 ```

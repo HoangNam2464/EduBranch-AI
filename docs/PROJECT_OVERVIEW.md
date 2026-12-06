@@ -61,13 +61,13 @@ flowchart TD
 
 | Layer | Technology | Role |
 |---|---|---|
-| Frontend | React 19 + Vite + TypeScript + TailwindCSS v4 + ReactFlow | Lecturer, Student & Admin UI (`Plus Jakarta Sans` + `Inter` target, Light-only) |
-| Backend Gateway | Node.js (NestJS 10 + TypeScript, raw SQL `pg`) | API Gateway, business state, persistence (`V1`–`V8`) |
-| AI Service | FastAPI (Python 3.12) + Pydantic v2 | Document parsing, RAG, case generation, challenge support (Internal) |
-| Vector DB | PostgreSQL 16 + pgvector | Embeddings (`vector(768)`) + relational business data |
-| Cache & Session | Redis 7 | Caching, session store |
-| Object Storage | MinIO | PDF/DOCX teaching material storage |
-| LLM | Gemini 3.5 Flash (`gemini-3.5-flash`; embeddings `gemini-embedding-001` 768-dim) / OpenAI GPT-4o-mini | Provider abstraction (`providers/factory.py`) |
+| Frontend | React 19 + Vite + TypeScript + TailwindCSS v4 + ReactFlow | Lecturer, Student & Admin UI (`Plus Jakarta Sans` + `Inter` via `@fontsource/*`, Light-only, `ErrorBoundary` `/500`) |
+| Backend Gateway | Node.js (NestJS 10 + TypeScript, raw SQL `pg`) | API Gateway, stateful `auth_sessions`, RBAC, business state, persistence (`V1`–`V15`, `24` domain tables) |
+| AI Service | FastAPI (Python 3.12) + Pydantic v2 + LangChain | Document parsing, RAG, dual-mode case generation, 2-round challenge & feedback suggest (Internal) |
+| Vector DB | PostgreSQL 16 + pgvector | HNSW embeddings (`vector(768)`) + relational business data (`V1`–`V15`) |
+| Cache & Health | Redis 7 | Health readiness & transient cache (durable session revocation stored in PG `auth_sessions`) |
+| Object Storage | MinIO (`cgr.dev/chainguard/minio:latest`) | PDF/DOCX teaching material storage |
+| LLM | Gemini 3.5 Flash (`google-generativeai`; `gemini-embedding-001` 768-dim) / OpenAI GPT-4o-mini (`openai`) | Unified provider abstraction (`providers/factory.py`) |
 
 ---
 
@@ -77,37 +77,30 @@ Use [`docs/README.md`](README.md) as the unified Documentation Hub for the full 
 
 ---
 
-## Feature Status (as of 2026-11-29)
+## Feature Status (as of 2026-12-07)
 
-> **Baseline**: `origin/develop` HEAD `d03e369` (post-Wave 1 merges: PR `#99` `d03e369`, PR `#100` `62821c4`, PR `#101` `832daba` **MERGED** after the earlier `cf3a6a5` MVP baseline). Active open PRs on `develop`: `#102` (`BE-015`), `#103` (`OPS-001` / `BE-017` / `BE-032`), `#104` (`FE-006/014/015/017` responsive), `#105` (this docs/specs sync). Live Jira reconciled across `105` canonical issues (`EBA-1`–`EBA-106`, skipping `EBA-13`; `EBA-107`–`EBA-121` consolidated into canonical QA tasks). Historical `cf3a6a5` baseline: [`docs/qa/MVP-BASELINE-QG7-REPORT.md`](qa/MVP-BASELINE-QG7-REPORT.md).
+> **Baseline**: `origin/develop` (`31c438b`, integrating **Wave 1–5** `Specs 019–026` through `PR #114`–`#121`) + **`Spec 027`** Live QA Closure, `QA-016` Load Benchmark, `QA-018` WCAG 2.1 AA Audit & `QA-019` Clean-Room/Restore Drill. Sequential PostgreSQL migrations **`V1`–`V15`** (`24` domain tables + `schema_migrations`) apply automatically on clean-room startup.
 >
-> Status words:
-> - **Implemented**: code on `develop` with automated tests.
-> - **Partial**: some flows or backend endpoints are missing.
-> - **Documented / Skeleton**: boundary only.
->
-> Implemented never means PO-accepted or Done in Jira (`AGENTS.md` rule 10).
->
-> Live verified baseline on `develop` `d03e369`:
-> - backend unit `430/430` pass; `statistics-aggregation.integration` `3/3` pass (PG16); `migration.integration` `4/4` pass (PG16); `ai-service` ingestion PG16 `14/14` pass;
-> - frontend `npm run lint` 0 errors, `npm run build` exit 0 (`335/335` unit tests verified in PR `#101`);
-> - `Backend CI #46184406481` success on `develop` (`d03e369`). Historical full QG7 run at `cf3a6a5`: [`MVP-BASELINE-QG7-REPORT.md`](qa/MVP-BASELINE-QG7-REPORT.md).
+> **Strict Evidence Separation (`AGENTS.md` Rules 8 & 10)**:
+> - `Implemented` + `Agent Autonomous Browser QA PASS` **never** substitutes for **Human UAT (`QA-017` / `EBA-82`)**, which remains **`PENDING HUMAN EXECUTION`** by **Ngọc Đức** and real university lecturers/students ([`docs/qa/HUMAN-UAT-READINESS-PACK.md`](qa/HUMAN-UAT-READINESS-PACK.md)).
+> - External cloud integrations requiring third-party production credentials (`Google`/`Microsoft` Cloud OAuth consent, `OPENAI_API_KEY` live fallback, Production SMTP relay, Figma Cloud workspace quota) are verified against local wire/OIDC/Mailpit harnesses and kept honestly `BLOCKED_ON_CLOUD_CREDENTIAL` until Pilot credentials are provisioned.
 
-| Feature Area | Status | Evidence / gap |
+| Feature Area | Status | Verified Evidence & Honest Remaining Boundary |
 |---|---|---|
-| Authentication & Roles | Implemented (email/password, JWT, RBAC, rate limit) | Google/Microsoft sign-in (`BE-034`, `EBA-101` `In Progress`) not on `develop`; forgot/reset password UI is MVP (PO 2026-11-25), backend reset API and `rememberMe` TTL not on `develop` (rule B4); Landing/Auth Wave 2 fixes open (`EBA-87`) |
-| Course Context & Enrollment | Implemented | Soft archive (`OPD-014`), invite code + student desk (`BE-029`, `V5`); course read ownership in SQL (H3, PR #88); `QA-021` (`EBA-103`) `In Progress` |
-| Teaching Materials & Upload | Implemented | MinIO storage, PDF/DOCX validation, RAG source inspector UI; `FE-003/004/005/026` **MERGED** via PR `#101` (`832daba`), awaiting `test:visual`, EN `APPROVED` (`QA-024`), `C1–C3` PO confirmation; `FE-006` `1024px` fix **OPEN** in PR `#104` + `BE-PROP-1` (`GET /materials/:id/chunks`) `WAITING PO` |
-| Document Processing & RAG | Implemented | parse → chunk → embed (768) → pgvector; `<sources>` boundary tests pass (F-07 fixed in PR #92); `QA-005` atomic failed cleanup (`chunk_count = 0`) **MERGED** via PR `#100` (`62821c4`, `69/69` ingestion PG16); live Gemini QA (`QA_LIVE=1` / `test_live_flow2`) still `NOT VERIFIED`; `BE-009` (`DEC-03`) chunk unit `WAITING PO` |
-| AI Case Generation | Implemented | 3-color DFS DAG validation, grounded prompting (`gemini-3.5-flash`); `DEC-01 → A` (mandatory `>= 1` `COMPLETED` course material with chunks, fail-closed AI/BE/FE, zero canned fallback, Gateway `source_chunks` verification) implemented in `specs/014-grounded-generation` (`RCV-01`, branch `fix/grounded-generation-rebased` pending QG2–QG7 — not yet merged on `develop`); `DEC-02` (`V9` idempotency) & `DEC-03` (`BE-009` chunking) remain `OPEN` |
-| Decision Tree / Case Editor | Implemented | node save with topology checks (`BE-017`), editor (`FE-009/010`); `findTreeViolation` null-target edge alignment (consolidated into `QA-008` `EBA-47`) **OPEN** in PR `#103` |
-| Lecturer Review & Publishing | Implemented | lifecycle state machine; published-only student gate (`INV-01`) for case reads/listings (H1–H2, PR #88) and existing attempts (`specs/013`, PR #95): `PUBLISHED` case with an attempt cannot return to `DRAFT` (D5, PO 2026-11-27); `REVIEW_STUDY` D5 parity `WAITING PO` (`DEC-06`); `OPD-007` Post-MVP |
-| Branching Case Player & Attempts | Implemented | play → review → reflect → retry; attempt creation transactional (PR #88); in-progress attempts continue to terminal (`OPD-003`, PO 2026-11-27); `FE-014/015/017` `1024px` fixes **OPEN** in PR `#104`; `FE-012/013/016` `1024px` fixes queued for Wave 2; retry limit `OPD-004` open |
-| Review Study | Implemented (core) | `BE-025` + FE `ReviewStudyPage` & `ReviewFeedbackPage` (`PR #69`); `FE-020` **MERGED** via PR `#101` (`832daba`); MVP scope confirmed (`P4` `(LATER)` removed per PO `2026-11-25`); `D4-13` remains `OPEN PO DECISION`; `test:visual` & EN `APPROVED` pending |
-| AI Challenge Support | Implemented | 2-round cap in gateway and AI service (`BE-027`, `FE-021`); real seeded `/challenge/:sid` UI flow `NOT VERIFIED` + Wave 2 responsive fixes pending (`EBA-65`) |
-| Lecturer Feedback & Statistics | Implemented (core) | `BE-026/028` (`PR #76` & stats E2E **PR `#99` `d03e369` MERGED**) + `FE-019`/`FE-022` (**PR `#101` `832daba` MERGED**); route convention `/lecturer/feedback` vs `/lecturer/cases/:caseId/feedback`, `D-04`, `OPD-010` remain `OPEN PO DECISION`; `test:visual` & EN `APPROVED` pending |
-| Lecturer Dashboard | Implemented | FE (`PR #73`) + aggregation API `BE-030` (`GET /lecturer/dashboard`, PR #80); default lecturer route after login still an open PO item (`ROLE_HOME.LECTURER`); `FE-027` Wave 2 `1024px` & VQA pending |
-| Profile | Implemented | view + update (`GET`/`PATCH /users/me`, `BE-031`, PR #80); `FE-030` (`EBA-94`) `1024px` horizontal overflow queued for Wave 2 |
-| Admin Portal | Implemented | admin screens for Figma frames 10.1–10.10 (`FE-031`/`FE-032` **MERGED** via PR `#101` `832daba`, real data only) on admin APIs `BE-032` (PR #80); `10.9` log label search **OPEN** in PR `#103`; `10.2` weekly series (`DEC-06`) `WAITING PO`; `10.9` date-cell wrap (N1) & `/admin/403` queued for Wave 2 |
-| Evaluation & Rubric | Implemented | rubric storage + anonymized CSV `BE-033` (PR #80); rubric UI `FE-029` (07.8 / 10.8) on that API (PR #89); `EBA-93` pending EN `APPROVED` & VQA |
-| Notifications | Documented / Skeleton | `backend/src/modules/notification/` has no endpoints (Phase 2; `PSD-03` open) |
+| Authentication, Verification & Recovery | **Implemented** (`Spec 021` `V11`) | Email/password JWT + `auth_sessions` (`8h` / `30d` Remember Me & instant lock revocation), Student Code + 29 bilingual Departments, Lecturer Admin Verification Gate (`/lecturer/pending-verification`), single-use SHA-256 Password Recovery (Mailpit E2E `PASS`), and OAuth/OIDC backend + anti-hijacking email-link flow (Local OIDC `PASS`; Cloud Google/Microsoft consent pending production Client ID/Secret). |
+| Course Context, Archive & Restore | **Implemented** (`Spec 022` `V12`) | Mandatory `courseCode` on new/edited courses (legacy `NULL` courses preserved), invite-code enrollment + Student Desk, soft archive (`OPD-014`) + Lecturer/Admin Restore (`PATCH /courses/:id/restore`) + `COURSE_ARCHIVED`/`COURSE_RESTORED` audit logs. |
+| Teaching Materials & RAG Inspector | **Implemented** (`Specs 020, 022, 026`) | MinIO S3 upload (`<= 50 MB`, magic-byte header verification), `FAILED` material in-place Re-upload, real `GET /materials/:id/chunks` RAG Source Inspector (`02.7`), and `43/43` Backend `QA_LIVE` tests (`QA-003/004/005`) `PASS`. |
+| Document Processing & RAG | **Implemented** (`Specs 019, 020, 027`) | PDF/DOCX parsing → recursive chunking → `gemini-embedding-001` (`vector(768)`) → `pgvector` HNSW cosine retrieval with `<sources>` boundary + `V10` embedding metadata isolation; live Gemini `test_live_flow1.py` `PASS`. |
+| AI Case Generation (Dual Mode) | **Implemented** (`Specs 014, 020, 027`) | Grounded `BRANCHING_STUDY` (3-color DFS `Terminal A` DAG) and `REVIEW_STUDY` draft generation (`gemini-3.5-flash`), `DEC-01 → A` fail-closed source requirement, `V10` `case_generation_requests` DB idempotency, and live Gemini `test_live_flow2.py` (`F-QG2-09` real 768d embedding) `PASS`. |
+| Decision Tree / Case Editor | **Implemented** (`Specs 023–026`) | ReactFlow canvas + side-by-side node/option editor (`03.4`), `isPivotal` node toggle, `maxAttempts` ceiling, `dueAt`/`latePolicy` configuration, and live cited source excerpt preview (`UI-CR-01`) linking to `02.7`. |
+| Case Lifecycle & Immutable Versioning | **Implemented** (`Spec 023` `V13`) | `DRAFT → REVIEWED → APPROVED → PUBLISHED` + `REVIEWED → DRAFT` return, `INV-01` SQL-level student gate, and immutable `v1 → v2` lineage (`case_group_id`, `parent_case_id`) preserving historical attempts on `v1`. |
+| Branching Case Player & Attempts | **Implemented** (`Specs 019, 024, 026`) | 3-phase flow (Experience with option confirmation & zero mid-flow consequence leak → Journey Review with `isPivotal` reasoning gate → Reflection & Retry with `maxAttempts` cap) + `50`-student concurrent load benchmark (`QA-016` `PASS`). |
+| Review Study | **Implemented** (`Specs 020, 023–026`) | Student analysis/solution/reasoning workspace (`06.1–06.3`), direct routing from Student Desk (`UI-SD-02`), case-family single-submission lock (`F-QG2-01` deadlock-free), deadline enforcement, and reflection lifecycle. |
+| AI Challenge Support | **Implemented** (`Specs 020, 024, 027`) | Dual-mode (`BRANCHING_STUDY` & `REVIEW_STUDY`) Socratic counter-questions (`<= 2` rounds hard cap, Zero AI Grading), verified end-to-end with live Gemini in `test_live_qa015.py` (`PASS`). |
+| Lecturer Feedback & AI Draft Suggest | **Implemented** (`Spec 024`) | Qualitative faculty feedback queue & detail (`04.1/04.2`), non-persisted Zero-Grading AI Draft Suggest (`POST /lecturer-feedback/suggest`), and student feedback display (`lecturerName` + `feedbackText`) across `05.4, 05.8, 05.9, 06.3`. |
+| Lecturer Dashboard & Statistics | **Implemented** | Upcoming deadlines & course overview (`07.1`) + anonymized cohort & branch selection statistics (`07.7`). |
+| Student Desk & Profile | **Implemented** (`Specs 021, 026`) | Responsive `EN/VI` KPI grid at `1024px–1920px`, single-language attempt badges (`UI-SD-01`), direct `REVIEW_STUDY` links, and self-service profile editing (`/users/me`). |
+| Admin Portal & Activity Telemetry | **Implemented** (`Specs 019, 021, 022, 025`) | Dedicated `/admin/login` isolation, real `7d`/`30d` 3-series activity chart (`10.2`, `R01 §2`), Lecturer Verification & instant `lockedUsers` KPI (`10.3`), Course Restore (`10.4`), bilingual System Logs (`10.5`), and `50 MB` Settings (`10.6`). |
+| Evaluation & Rubric | **Implemented** | 5-criterion case quality rubric (`07.8` / `10.8`) and anonymized research CSV export (`BE-033`); classroom statistical survey remains an offline post-deployment study. |
+| Deadlines & Notifications | **Implemented** (`Spec 025` `V15`) | Case `due_at` + `ALLOW_LATE_WITH_TAG` / `CLOSE_AFTER_DEADLINE`, Header In-App Notification Bell (`/notifications`), and deduplicated `24H`/`2H` email + in-app reminder scheduler (`UNIQUE` delivery ledger). |
+| Typography, L10N, Responsive & WCAG | **Implemented** (`Specs 026, 027`) | Self-hosted `Plus Jakarta Sans` + `Inter` (`.woff2` Vietnamese subsets), `2,329/2,329` `APPROVED` EN keys (`--release` `0` errors / `0` warnings), `390px` mobile public/auth overflow-free, and `WCAG 2.1 AA` audit (`QA-018`). |

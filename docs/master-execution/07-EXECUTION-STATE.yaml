@@ -2,8 +2,8 @@
 # Single source of truth for session resumption across models/agents.
 # Includes CONSOLIDATED AUTHORIZATION & CONTINUOUS DELIVERY (2026-12-07T02:27:37+07:00).
 
-schema_version: "1.7"
-updated_at: "2026-12-07T03:45:00+07:00"
+schema_version: "1.8"
+updated_at: "2026-12-07T06:00:00+07:00"
 project: "EduBranch-AI"
 program: "Option D — Final Master Execution: P0 Integration (021-025) -> Spec 026 -> Spec 027 -> Pilot Release"
 defense_deadline: "2026-12-15"
@@ -19,15 +19,16 @@ autonomous_qa_policy:
 
 baseline:
   develop_branch: "origin/develop"
-  pre_025_develop_sha: "ebf98d76de64ddf8ffb19ac47a3917ee108f533b"
-  merged_prs_wave1_to_wave4:
+  develop_sha: "31c438b15eb756b5a65e6ca239ba455ad5a4d9cc"
+  merged_prs_wave1_to_wave5:
     - "PR #114 (Spec 019) -> fa781014e38e4ce3dcdabaff9a9d66069d7b5068 (QG7 PASS)"
     - "PR #115 (Spec 020) -> 72bee84ab5d5c503456c8aa2fa0d448e0e9e429f (V10, QG7 PASS)"
     - "PR #116 (Spec 021) -> ee30250d24f5e060d64420882a3464d947aa88f7 (V11, QG7 4/4 PASS, EBA-3/4/5/91 Done)"
     - "PR #117 (Spec 022) -> cddc7f39267ce6ba78c66bde76059609f2803a18 (V12, QG7 5/5 PASS, EBA-12/15/16/89 Done)"
     - "PR #118 (Spec 023) -> 2fb25c1eaeff767ab40d3a55e6136e604664c81e (V13, QG7 4/4 PASS, EBA-36..39/43/47 Done)"
     - "PR #119 (Spec 024) -> ebf98d76de64ddf8ffb19ac47a3917ee108f533b (V14, QG7 4/4 PASS, EBA-76/77 Done)"
-    - "PR #120 (Spec 025) -> integrating V15 into origin/develop (2332/2332 L10N keys APPROVED, 0 release errors)"
+    - "PR #120 (Spec 025) -> f63b87e447360fe659593dcc0de5809f62009ede (V15, QG7 PASS)"
+    - "PR #121 (Spec 026) -> 31c438b15eb756b5a65e6ca239ba455ad5a4d9cc (Typography, 390-1920px Responsive, DS Motion & L10N Cleanup, QG7 PASS)"
   main_branch: "origin/main"
   main_sha: "a463436915086b21609ecd6546f7d82bdc2518ef"
   canonical_proposal_path: "D:/CAPSTONE_2026/EduBranch-AI/docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx"
@@ -37,16 +38,13 @@ l10n_183_po_approval:
   status: "APPROVED_BY_PO_CONSOLIDATED_DIRECTIVE_2026_12_07"
   approved_by: "Nguyễn Hoàng Nam"
   approved_date: "2026-12-07"
-  total_approved_en_keys_in_release: 2332
-  release_checker_result: "EXIT=0 (2332 en keys, 2362 registered, 2332 approved, 0 errors, 30 legacy STALE warnings scheduled for cleanup in Spec 026)"
+  total_approved_en_keys_in_release: 2329
+  release_checker_result: "EXIT=0 (2329 en keys, 2329 registered, 2329 approved, 0 errors, 0 warnings in --release mode)"
 
-next_authorized_waves:
-  - spec: "026-design-typography-responsive-l10n"
-    target_branch: "fix/design-typography-responsive-l10n"
-    po_gate: "G7_GRANTED (includes selective safe Design System micro-interactions from PR #111 with Baohy-14 Co-authored-by, reduced-motion & keyboard safe)"
+active_consolidation_wave:
   - spec: "027-qa-governance-release-consolidation"
     target_branch: "chore/qa-governance-release-consolidation"
-    po_gate: "G7_GRANTED (43 BE QA_LIVE + 3 AI QA_LIVE + QA-016 Load + QA-018 WCAG 2.1 AA + QA-019 Clean-room/pg_restore + 35-scope regression + 105 Jira sync + PR #102/#103/#111 closure + single-repo consolidation)"
+    po_gate: "G7_GRANTED — T001..T004 executed & verified (43/43 BE QA_LIVE + 3/3 AI QA_LIVE + QA-016 50-VU/Live AI Load + QA-018 WCAG 2.1 AA + QA-019 Clean-Room/pg_restore + Living Docs Sync); awaiting T005..T007 (single-repo consolidation, PR #102/#103/#111 closure, QG2/QG3, Human UAT QA-017 & Release PR)"
 
 external_blockers_kept_honest:
   - "EXT-OPENAI-KEY: OpenAI Cloud provider live verification pending OPENAI_API_KEY"

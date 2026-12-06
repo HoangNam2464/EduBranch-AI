@@ -56,13 +56,13 @@ The platform includes embedded **AI Reasoning & Challenge Support** (1–2 round
 
 ## 📌 Current Status
 
-> **Active MVP Build on `develop`** — Core flows are connected end-to-end across Frontend (React 19), Backend Gateway (NestJS 10), and Internal AI Service (FastAPI + PostgreSQL/pgvector):
-> - ✅ **Frontend (`frontend/`)**: Connected to Backend REST API (`/api/v1/*`), Vietnamese-default UI with VI/EN `i18next` switch, Light-only theme, Zustand auth store, and ReactFlow tree editor.
-> - ✅ **Backend Gateway (`backend/`)**: Database migrations `V1`–`V8` active (`V1__init_schema.sql`..`V8__case_rubric_evaluations.sql`), JWT + RBAC (`LECTURER`, `STUDENT`, `ADMIN`), 13/14 modules implemented (`auth`, `user`, `admin`, `course`, `material`, `case`, `branching-attempt`, `reasoning`, `challenge-support`, `review-study`, `lecturer-feedback`, `statistics`, `evaluation`).
-> - ✅ **AI Service (`ai-service/`)**: FastAPI internal service implementing PDF/DOCX parsing, chunking, `gemini-embedding-001` (`vector(768)`), pgvector cosine retrieval with `<sources>` boundary, structured case generation (`gemini-3.5-flash`), and 2-round Socratic challenge support.
-> - ⏳ **Remaining open items**: `notification` remains a Phase 2 skeleton; Google/Microsoft OAuth (`BE-034`, `In Progress` / `BLOCKED`), backend password-reset / `rememberMe` TTL (rule B4), live Gemini verification, open PRs (`#102`–`#104`), and Wave 2 responsive/l10n items remain open per [`docs/04_JIRA/JIRA-KEY-MAP.md`](docs/04_JIRA/JIRA-KEY-MAP.md).
+> **Release-Ready MVP Baseline on `develop` (`V1`–`V15`)** — All 14 Backend modules, Internal FastAPI AI/RAG pipelines, and Bilingual (`VI`/`EN`) React 19 UI screens are integrated end-to-end:
+> - ✅ **Frontend (`frontend/`)**: React 19 + TypeScript 6 + TailwindCSS v4 SPA with local `@fontsource/plus-jakarta-sans` + `@fontsource/inter` typography (`Spec 026`), Light-only academic palette (`#2A4E7F` / `#00A5F5`), `2,329/2,329` PO-approved `VI/EN` localization keys (`0` release errors/warnings), responsive `390px–1920px` layouts, global `ErrorBoundary` (`/500`), and ReactFlow tree editor.
+> - ✅ **Backend Gateway (`backend/`)**: Sequential SQL migrations `V1`–`V15` (`24` domain tables + `schema_migrations`), stateful JWT + `auth_sessions` (`8h`/`30d` Remember Me & instant lock revocation), Lecturer Admin Verification Gate (`V11`), OIDC OAuth & SHA-256 Password Recovery, Course Archive/Restore (`V12`), Immutable Case Versioning `v1 → v2` (`V13`), Pivotal Decision Nodes & Attempt Caps (`V14`), and Case Deadlines + `24H`/`2H` Deduplicated In-App/Email Reminders (`V15`) across all **14/14** domain modules.
+> - ✅ **AI Service (`ai-service/`)**: Internal FastAPI microservice (`X-Internal-API-Key`) using `google-generativeai` (`gemini-3.5-flash` + `gemini-embedding-001` `768d`) and `openai` fallback via `providers/factory.py`, supporting PDF/DOCX ingestion, course-scoped `pgvector` HNSW retrieval with `<sources>` isolation, grounded `BRANCHING_STUDY` & `REVIEW_STUDY` generation (`V10` DB idempotency), 2-round Socratic Challenge Support, and Zero-Grading Lecturer Feedback Draft Suggest.
+> - ⏳ **Honest External & Human Gates**: Live Cloud OAuth consent (`Google`/`Microsoft` production Client ID/Secret), Cloud `OPENAI_API_KEY` fallback verification, and Production SMTP relay remain gated on deployment credentials (verified locally via Local OIDC & Mailpit); **Human UAT (`QA-017` / `EBA-82`)** remains `PENDING HUMAN EXECUTION` by **Ngọc Đức** and real university lecturers/students ([`docs/qa/HUMAN-UAT-READINESS-PACK.md`](docs/qa/HUMAN-UAT-READINESS-PACK.md)).
 >
-> See [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) for full implementation details, and [`docs/README.md`](docs/README.md) as the single master entry point for all rules, architecture, design specs, and open PO decisions.
+> See [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) for full implementation details, and [`docs/README.md`](docs/README.md) as the single master entry point for all rules, architecture, design specs, and QA verification reports.
 
 ---
 
@@ -120,18 +120,18 @@ The system strictly enforces a three-tier architecture:
 | Layer | Technology | Details / Purpose |
 | :--- | :--- | :--- |
 | **Frontend** | React 19, TypeScript 6.x, Vite 8 | Client SPA |
-| **Styling & Typography**| TailwindCSS v4 (`@theme`), `Plus Jakarta Sans` + `Inter` target | Light-only theme (`#2A4E7F` Navy / `#00A5F5` Sky); PO 2026-11-25 font alignment |
+| **Styling & Typography**| TailwindCSS v4 (`@theme`), `Plus Jakarta Sans` + `Inter` (`@fontsource/*`) | Light-only theme (`#2A4E7F` Navy / `#00A5F5` Sky); self-hosted Vietnamese-complete fonts (`Spec 026`) |
 | **Tree Visualizer** | ReactFlow 11.x | Decision tree canvas in Lecturer's Case Review editor |
 | **State Management**| Zustand | Lightweight client stores (Auth, UI state) |
 | **HTTP Client** | Axios | Centralized client with JWT auth interceptors |
-| **Backend Gateway** | Node.js 20 LTS, NestJS 10, TypeScript, raw SQL (`pg`) | REST API Gateway, Auth, RBAC (`LECTURER`, `STUDENT`, `ADMIN`), Business State |
-| **AI / RAG Service** | Python 3.12, FastAPI, LangChain | Internal AI microservice, document chunking, RAG |
-| **LLM Providers** | Gemini 3.5 Flash (`gemini-3.5-flash`) / OpenAI GPT-4o-mini | Unified via Provider Abstraction (`providers/factory.py`) |
-| **Relational & Vector**| PostgreSQL 16 + pgvector | Relational entities & `vector(768)` embeddings (`gemini-embedding-001`) |
-| **Cache & Sessions** | Redis 7 | Revocation blacklist, transient session cache |
-| **Object Storage** | MinIO (S3 Compatible) | PDF / DOCX teaching syllabus uploads |
-| **Infrastructure** | Docker, Docker Compose | Multi-container local development stack |
-| **Database Migrations**| Plain SQL + built-in runner (`MigrationRunner`) | `backend/migrations/V<n>__*.sql`, applied on backend start under an advisory lock (`common/database/migration-runner.ts`) |
+| **Backend Gateway** | Node.js 20 LTS, NestJS 10, TypeScript, raw SQL (`pg`) | REST API Gateway, Auth (`auth_sessions`), RBAC (`LECTURER`, `STUDENT`, `ADMIN`), Business State |
+| **AI / RAG Service** | Python 3.12, FastAPI, Pydantic v2, LangChain | Internal AI microservice, PDF/DOCX parsing, recursive chunking, RAG |
+| **LLM Providers** | Gemini 3.5 Flash (`google-generativeai`) / OpenAI GPT-4o-mini (`openai`) | Unified via Provider Abstraction (`providers/factory.py`) |
+| **Relational & Vector**| PostgreSQL 16 + pgvector | `24` domain tables (`V1..V15`) & HNSW `vector(768)` embeddings (`gemini-embedding-001`) |
+| **Cache & Health** | Redis 7 | Health readiness & transient cache (durable session revocation stored in PG `auth_sessions`) |
+| **Object Storage** | MinIO (`cgr.dev/chainguard/minio:latest`) | S3-compatible PDF / DOCX teaching material storage |
+| **Infrastructure** | Docker, Docker Compose | Zero-friction 6-service clean-room stack (`docker compose up -d --build`) |
+| **Database Migrations**| Plain SQL + built-in runner (`MigrationRunner`) | `backend/migrations/V1__*.sql .. V15__*.sql`, applied on backend start under PostgreSQL advisory lock |
 
 ---
 
@@ -140,26 +140,26 @@ The system strictly enforces a three-tier architecture:
 ```
 EduBranch-AI/
 ├── backend/                         ← NestJS 10 Backend Gateway (Node.js 20, raw SQL pg)
-│   ├── migrations/                  ← Active SQL migrations (V1__init_schema.sql .. V8__case_rubric_evaluations.sql)
+│   ├── migrations/                  ← Active SQL migrations (V1__init_schema.sql .. V15__case_deadlines_and_notifications.sql)
 │   ├── src/
 │   │   ├── app.module.ts            ← Main application module
 │   │   ├── main.ts                  ← Bootstrap entry point (Port 8080, /api/v1)
-│   │   ├── common/                  ← ai-client, audit, config, database, health, minio (legacy storage/ queued for removal in PR 2)
-│   │   └── modules/                 ← Domain modules
-│   │       ├── admin/               ← Admin users, courses, cases, logs & settings (BE-032)
-│   │       ├── auth/                ← JWT authentication, login/register, rate limiter
+│   │   ├── common/                  ← ai-client, audit, config, database, health, mail, minio
+│   │   └── modules/                 ← 14 active domain modules
+│   │       ├── admin/               ← Admin users, lecturer verification, courses, cases, 7d/30d chart, logs & settings
+│   │       ├── auth/                ← JWT + auth_sessions (8h/30d), OAuth/OIDC, SHA-256 password recovery, rate limiter
 │   │       ├── user/                ← User profile & language preference (BE-031)
-│   │       ├── course/              ← Course metadata, invite code, enrollment, archive
-│   │       ├── material/            ← Teaching material files & ingestion dispatch
-│   │       ├── case/                ← Case lifecycle & decision tree graphs
-│   │       ├── branching-attempt/   ← Branching Study student attempts & navigation
-│   │       ├── reasoning/           ← Student reasoning (captured in REVIEW phase)
-│   │       ├── challenge-support/   ← AI Reasoning/Challenge Support session state
-│   │       ├── review-study/        ← Review Study submissions & workflow
-│   │       ├── lecturer-feedback/   ← Lecturer Review/Feedback on student work
-│   │       ├── statistics/          ← Basic learning-flow statistics & lecturer dashboard
+│   │       ├── course/              ← Course metadata, mandatory courseCode, invite code, enrollment, archive & restore
+│   │       ├── material/            ← Teaching material files, FAILED re-upload, RAG chunk proxy & ingestion dispatch
+│   │       ├── case/                ← Case lifecycle, immutable v1->v2 versioning, deadlines & decision tree graphs
+│   │       ├── branching-attempt/   ← Branching Study student attempts, retry cap & navigation
+│   │       ├── reasoning/           ← Student reasoning (pivotal gate & retrospective REVIEW capture)
+│   │       ├── challenge-support/   ← AI Reasoning/Challenge Support session state (max 2 rounds)
+│   │       ├── review-study/        ← Review Study submissions, version-family uniqueness & reflection workflow
+│   │       ├── lecturer-feedback/   ← Lecturer qualitative feedback & Zero-Grading AI draft suggest
+│   │       ├── statistics/          ← Cohort & branch selection statistics + lecturer dashboard
 │   │       ├── evaluation/          ← Case-quality rubric & anonymized CSV export (BE-033)
-│   │       └── notification/        ← Notification extension boundary (Phase 2 Skeleton)
+│   │       └── notification/        ← In-app notification bell & deduplicated 24H/2H deadline reminder scheduler (V15)
 │   └── package.json
 │
 ├── ai-service/                      ← FastAPI AI Service (Python 3.12 — Internal)
