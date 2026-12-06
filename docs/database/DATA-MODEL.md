@@ -2,7 +2,7 @@
 
 > **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
 
-> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V11` active: `22` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
+> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V12` active: `22` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
 
 ---
 
@@ -46,7 +46,7 @@ erDiagram
 | `user_oauth_accounts` | Verified Google & Microsoft OIDC provider links (`UNIQUE(provider, provider_subject)`, `UNIQUE(user_id, provider)`) — V11 | Shared |
 | `oauth_link_verifications` | Short-lived ownership verification tickets & single-use email link hashes when OAuth email collides with an existing account (`A4`) — V11 | Shared |
 | `password_reset_tokens` | Single-use `SHA-256` hashed password recovery tokens (`30m` TTL, `consumed_at`) — V11 | Shared |
-| `courses` | Lecturer courses scoped to `lecturer_id`, with `invite_code`, `invite_code_active`, soft-archive `is_active` | Shared |
+| `courses` | Lecturer courses scoped to `lecturer_id`, with `course_code` (required on create/edit via DTO `B1`, nullable in SQL for historical compatibility), `invite_code`, `invite_code_active`, and soft-archive/restore `is_active` (`B2, B5, B6`) | Shared |
 | `course_enrollments` | Student class enrollments (`course_id`, `student_id`, `UNIQUE(course_id, student_id)`) — V5 | Shared |
 | `teaching_materials` | Uploaded PDF/DOCX materials stored in MinIO, metadata in PostgreSQL | Shared |
 | `cases` | Case studies supporting both `BRANCHING_STUDY` and `REVIEW_STUDY` | Shared |
@@ -176,6 +176,7 @@ Migrations are maintained in SQL files executed against PostgreSQL:
 - **V9__legacy_cleanup_and_constraints.sql**: Fail-closed empty-table verification and removal of the 4 retired V1 skeleton tables (`debate_messages`, `debate_sessions`, `student_arguments`, `simulation_sessions`), plus upgrade of `lecturer_feedback` partial indexes to physical `UNIQUE` partial indexes (`uq_feedback_branching_attempt`, `uq_feedback_review_submission`) (Spec 019 / `OPT-D T6`).
 - **V10__generation_idempotency_and_chunk_meta.sql**: Creates `case_generation_requests` (`UNIQUE(lecturer_id, idempotency_key)`) for persistent AI case generation deduplication across restarts (`OPT-D T1`), adds `token_count` and `embedding_model DEFAULT 'gemini-embedding-001'` (with `(course_id, embedding_model)` index and safe legacy `token_count` backfill) to `document_chunks` (`OPT-D T2, T3` / Spec 020).
 - **V11__auth_verification_oauth_and_recovery.sql**: Extends `users` (`password_hash` nullable, `student_code`, `department`, `lecturer_verification_status` + `'VERIFIED'` backfill), creates `auth_sessions`, `user_oauth_accounts`, `oauth_link_verifications`, and `password_reset_tokens`, and widens `audit_events.event_type` for `LECTURER_VERIFIED` / `LECTURER_REJECTED` (Spec 021 / `OPT-D A1–A7`), bringing active schema to `22` business tables + `schema_migrations` (`23` physical tables, `0` legacy V1 tables).
+- **V12__course_audit_event_types.sql**: Widens `audit_events_event_type_check` to `14` event types by adding `'COURSE_ARCHIVED'` and `'COURSE_RESTORED'` for Admin course archive/restore auditing on `10.5` / `10.9`, while keeping `courses.course_code` nullable in SQL so historical rows without a course code continue to read cleanly without fabricated codes (Spec 022 / `OPT-D B1, B5, B6`).
 
 ---
 
@@ -196,7 +197,7 @@ Source: `specs/007-mvp-completion-backend/data-model.md`. All additive; no exist
 | Migration | Table / column | Purpose |
 |---|---|---|
 | **V6__user_preferred_language.sql** | `users.preferred_language` `VARCHAR(5) NOT NULL DEFAULT 'vi'`, `CHECK IN ('vi','en')` | Interface language of the profile (BE-031) |
-| **V7__audit_events_and_settings.sql** | `audit_events(id, event_type, outcome, actor_id → users ON DELETE SET NULL, target_id, meta JSONB, created_at)` with a `CHECK` on event types (`10` in V7; widened to `12` with `LECTURER_VERIFIED`/`LECTURER_REJECTED` in V11) | System activity log for Admin 10.2 / 10.7 / 10.9 (BE-032). `meta` holds non-sensitive context only: no passwords, tokens, typed e-mails of failed logins or student text |
+| **V7__audit_events_and_settings.sql** | `audit_events(id, event_type, outcome, actor_id → users ON DELETE SET NULL, target_id, meta JSONB, created_at)` with a `CHECK` on event types (`10` in V7; widened to `12` with `LECTURER_VERIFIED`/`LECTURER_REJECTED` in V11, and to `14` with `COURSE_ARCHIVED`/`COURSE_RESTORED` in V12) | System activity log for Admin 10.2 / 10.5 / 10.7 / 10.9 (BE-032). `meta` holds non-sensitive context only: no passwords, tokens, typed e-mails of failed logins or student text |
 | | `system_settings(key PK CHECK IN 5 keys, value, updated_by, updated_at)` | Editable platform information for Admin 10.10 (BE-032) |
 | **V8__case_rubric_evaluations.sql** | `case_rubric_evaluations(case_id → cases ON DELETE CASCADE, evaluator_id → users, realism/difficulty/alignment_score SMALLINT 1–5, notes ≤ 2000, UNIQUE(case_id, evaluator_id))` | Case quality rubric (BE-033, FR-EVAL-01, OPD-011 → A). Rates the case, never a student |
 
