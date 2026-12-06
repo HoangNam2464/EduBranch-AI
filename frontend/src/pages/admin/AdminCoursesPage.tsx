@@ -166,16 +166,17 @@ export function AdminCoursesPage() {
         <div className="flex flex-wrap items-center gap-3">
           {/* Search */}
           <div className="relative flex min-w-[240px] items-center">
-            <Search size={16} className="absolute left-3 text-ink-muted" />
+            <Search aria-hidden="true" size={16} className="absolute left-3 text-ink-muted" />
             <input
-              type="text"
+              type="search"
+              aria-label={t("g6.courses.searchPlaceholder")}
               placeholder={t("g6.courses.searchPlaceholder")}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full rounded-eb-md border border-line bg-canvas py-1.5 pr-3 pl-9 text-[14px] text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none"
+              className="w-full rounded-eb-md border border-line bg-canvas py-1.5 pr-3 pl-9 text-[14px] text-ink placeholder:text-ink-muted focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             />
           </div>
 

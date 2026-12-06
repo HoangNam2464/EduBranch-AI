@@ -1,38 +1,100 @@
-> **HISTORICAL REPORT** — candidate `13a99f9`, author Nguyen Duc Anh. Original results below describe the member run, not current recovery PASS.
-
 # QA-016 — Cross-Role Integration, Security & Performance Load Test
+
+> **Master Task:** `QA-016` (`EBA-81` / Master `EBA-432`) · **Sprint:** Sprint 4 — Learning & Review · **Release Sync:** `Spec 027` (`T002`)
+> **Original Author & Baseline Run (`2026-11-28`):** **Nguyễn Đức Anh** (commit `13a99f9`)
+> **Post-Consolidation `V1..V15` + Live Gemini AI Run (`2026-12-07`):** Executed on isolated 6-service Clean-Room stack (`eba-cleanroom-027`) with `QA016_WITH_LIVE_AI=1`.
+> **Overall Verdict:** **PASS** for the local `50`-concurrent-student classroom workload, `22/22` RBAC/ownership boundary probes, and `3/3` concurrent Live Gemini AI qualitative draft calls (scoped strictly to local containerized infrastructure; no unsupported production SLA claimed).
+
+---
+
+## Part A — Post-Consolidation `V1..V15` + Live Gemini AI Benchmark (`2026-12-07`, `Spec 027`)
+
+### A.1 Environment & Configuration (`eba-cleanroom-027`)
+
+| Item | Value |
+|---|---|
+| Host & Engine | Windows 11 · Docker Compose 6-service clean-room project (`eba-cleanroom-027`) |
+| Schema Baseline | PostgreSQL 16 + `pgvector` with **`15` sequential migrations (`V1..V15`)** (`24` domain tables + `schema_migrations`) |
+| Services Under Test | NestJS 10 Gateway (`cr027_backend` `:58082`), FastAPI AI (`cr027_ai_service`), PostgreSQL 16 (`cr027_postgres`), Redis 7 (`cr027_redis`), Chainguard MinIO (`cr027_minio`), Nginx/React 19 (`cr027_frontend`) |
+| Concurrent Users | `50` enrolled `STUDENT` virtual users (`qa016.student.01..50`) + `1` owner `LECTURER` (`5` read sessions) + `1` foreign `LECTURER` (`VERIFIED` under `V11`) |
+| Ramp & Soak Profile | Ramp `1 → 10 → 25 → 50` concurrent Student VUs, followed by **`60`-second `50`-VU steady-state soak** |
+| Stage 4 Live AI Profile | `3` concurrent `POST /api/v1/lecturer-feedback/suggest` calls against completed student attempts using live Google Gemini (`gemini-3.1-flash-lite`, Zero AI Grading) |
+
+### A.2 Stage-by-Stage Throughput & Latency (`10,498` Functional Requests · `0.00%` Error Rate)
+
+| Stage | Student Concurrency | Duration | Requests | Functional `p50` | Functional `p95` | Throughput | Failed Requests |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Ramp 1 | `1` | `0.29 s` | `10` | `10.07 ms` | `230.96 ms` | `34.31 req/s` | `0` |
+| Ramp 2 | `10` | `0.90 s` | `72` | `28.80 ms` | `671.66 ms` | `80.20 req/s` | `0` |
+| Ramp 3 | `25` | `1.13 s` | `174` | `38.71 ms` | `790.02 ms` | `153.54 req/s` | `0` |
+| Ramp 4 (+ `22` Security Probes) | `50` | `2.08 s` | `362` | `139.50 ms` | `815.89 ms` | `173.92 req/s` | `0` |
+| **60s Steady-State Soak** | **`50`** | **`61.12 s`** | **`9,894`** | **`117.78 ms`** | **`341.25 ms`** | **`161.89 req/s`** | **`0`** |
+
+During the `61.12 s` soak, the `50` concurrent students completed **`1,579` full end-to-end Branching Study traversals** (start attempt → root choice → terminal choice → `GET /branching-attempts/:id` Journey Review) alongside **`140` concurrent Lecturer read cycles**, with **`0` failed virtual users** and **`0` HTTP 5xx/429 errors**.
+
+### A.3 Per-Endpoint Latency Breakdown (`V1..V15`)
+
+| Endpoint Operation | Requests | `p50` | `p95` | `p99` | `Max` | Errors |
+|---|---:|---:|---:|---:|---:|---:|
+| Student Course Case list (`GET /courses/:id/cases`) | `1,665` | `69.14 ms` | `166.90 ms` | `249.43 ms` | `789.73 ms` | `0` |
+| Student published Case detail (`GET /cases/:id`) | `1,665` | `58.67 ms` | `116.83 ms` | `168.13 ms` | `184.09 ms` | `0` |
+| Create Branching Attempt (`POST /cases/:id/branching-attempts`) | `1,665` | `288.95 ms` | `441.70 ms` | `566.82 ms` | `647.09 ms` | `0` |
+| Choose root option (`POST /branching-attempts/:id/step`) | `1,665` | `191.60 ms` | `361.70 ms` | `476.50 ms` | `633.45 ms` | `0` |
+| Choose terminal option (`POST /branching-attempts/:id/step`) | `1,665` | `207.26 ms` | `317.16 ms` | `369.30 ms` | `563.18 ms` | `0` |
+| Journey Review (`GET /branching-attempts/:id`) | `1,665` | `96.75 ms` | `202.28 ms` | `250.87 ms` | `273.15 ms` | `0` |
+| Retrospective Reasoning update (`PUT /reasoning/:id`) | `3` | `10.32 ms` | `11.20 ms` | `11.20 ms` | `11.20 ms` | `0` |
+| Lecturer owned-Course list (`GET /courses`) | `150` | `45.57 ms` | `110.77 ms` | `114.15 ms` | `114.16 ms` | `0` |
+| Lecturer owned-Course Case list (`GET /courses/:id/cases`) | `150` | `52.84 ms` | `156.23 ms` | `637.71 ms` | `651.96 ms` | `0` |
+| Lecturer owned Case detail (`GET /cases/:id`) | `150` | `58.22 ms` | `177.46 ms` | `236.56 ms` | `236.80 ms` | `0` |
+| Student logins + `auth_sessions` write (`POST /auth/login`) | `50` | `810.22 ms` | `1,834.73 ms` | `1,923.96 ms` | `1,923.96 ms` | `0` |
+| **Live Gemini AI Feedback Draft (`POST /lecturer-feedback/suggest`)** | **`3`** | **`5,645.82 ms`** | **`11,898.81 ms`** | **`11,898.81 ms`** | **`11,898.81 ms`** | **`0`** |
+
+### A.4 Authentication, RBAC & Ownership Under `50`-VU Contention (`22 / 22 PASS`)
+- `5 / 5` missing-token probes → **`401 Unauthorized`** (`p95 = 9.63 ms`)
+- `5 / 5` Student attempts to list Lecturer-only `/courses` → **`403 Forbidden`** (`p95 = 43.12 ms`)
+- `5 / 5` Student direct reads of `DRAFT` case (`INV-01`) → **`403 Forbidden`** (`p95 = 46.50 ms`)
+- `5 / 5` Student attempts to call `/cases/generate` → **`403 Forbidden`** (`p95 = 19.90 ms`)
+- `1 / 1` non-owner `VERIFIED` Lecturer direct Case read → **`403 Forbidden`** (`122.60 ms`)
+- `1 / 1` non-owner `VERIFIED` Lecturer Course Case list → **`403 Forbidden`** (`130.89 ms`)
+
+### A.5 Stage 4 Controlled Live Gemini AI Telemetry & Container Resources (`153` Samples/Container)
+
+- **Live AI Latency & Token Telemetry (`3` Concurrent Calls)**:
+  - Wall-clock completion for all `3` concurrent calls: **`11,899.08 ms`** (`min = 4,349.46 ms`, `p50 = 5,645.82 ms`, `max = 11,898.81 ms`, `0` errors).
+  - Model observed: `gemini-3.1-flash-lite` (qualitative Vietnamese feedback drafts of `1,302`, `1,059`, and `1,299` characters; `0` scores/grades).
+  - Estimated token consumption (`~4 chars/token` heuristic over prompt envelope + measured completion text): **`~900` input tokens + `~916` output tokens = `~1,816` total tokens** across `3` drafts (`~605` tokens/request; negligible sub-cent cost on Gemini Flash-Lite tier).
+- **Container Resource Summary (`153` `docker stats` samples per container)**:
+
+| Container | Average CPU | `p95` CPU | Peak CPU | Peak Memory |
+|---|---:|---:|---:|---:|
+| `cr027_backend` | `71.84%` | `240.27%` | `525.31%` | `89.64 MiB` |
+| `cr027_postgres` | `37.10%` | `72.17%` | `76.69%` | `161.20 MiB` |
+| `cr027_ai_service` | `2.48%` | `7.60%` | `68.40%` | `85.64 MiB` |
+| `cr027_minio` | `3.47%` | `32.79%` | `38.15%` | `75.70 MiB` |
+| `cr027_redis` | `0.92%` | `4.84%` | `6.19%` | `3.91 MiB` |
+| `cr027_frontend` | `0.25%` | `3.68%` | `4.33%` | `10.74 MiB` |
+
+- **Evidence Files**:
+  - [`docs/qa/evidence/QA-016/load-summary.json`](evidence/QA-016/load-summary.json) — compact stage, endpoint, security & Live AI telemetry JSON.
+  - [`docs/qa/evidence/QA-016/container-resource-summary.json`](evidence/QA-016/container-resource-summary.json) — per-endpoint percentiles & `153`-sample Docker CPU/RAM telemetry.
+  - `D:/CAPSTONE_2026/EduBranch-AI-evidence/spec-027-2026-12-07/qa-016/load-results.json` — full per-request raw log (`10,529` request records + `918` raw container samples).
+
+---
+
+## Part B — Original Baseline Load Test Record (`2026-11-28`, Author: Nguyễn Đức Anh, `13a99f9`)
+
+> *Preserved below verbatim for attribution and historical comparison against `Part A` above.*
 
 > **Master Task:** EBA-432 · **Sprint:** Sprint 4 — Learning & Review
 > **Run date:** 2026-11-28 (Asia/Saigon), 02:50–02:51
 > **Branch:** feature/material-backend · **API:** local Docker Compose stack
 > **Scope:** HTTP API integration, authentication/RBAC/ownership and a 50-Student load profile. No production systems were used.
 
-## Result
+### Result (`2026-11-28` Baseline)
 
 **PASS WITH CONDITIONS for the tested local API workload.** The run completed the 50-Student steady-state profile with zero unexpected API errors and all authorization probes returned their expected status. This is an observation about this machine, local configuration and one Branching Study fixture; it is not an SLA or a guarantee for a production classroom.
 
-LLM token and provider-cost measurement is **NOT AVAILABLE** in the inspected application telemetry. This profile made no AI/LLM calls, so no provider usage was generated by this run. No claim is made about cost or behavior for AI-backed endpoints.
-
-## Environment and test configuration
-
-| Item | Value |
-|---|---|
-| Host | Windows 11, Docker Desktop 29.9.2 |
-| Docker engine | 29.9.2 · 12 CPUs · 7.61 GiB available to Docker |
-| Test driver | Node.js 24.14.0 on host |
-| Application containers | Backend Node.js 20.20.2; frontend Nginx; AI service FastAPI |
-| Data services | PostgreSQL 16 + pgvector, Redis 7, RustFS |
-| Target | http://localhost:8080/api/v1 |
-| Users | 50 distinct enrolled Students; Lecturer owner plus one non-owner Lecturer |
-| Ramp profile | 1 → 10 → 25 → 50 concurrent Student VUs |
-| Steady state | 50 Student VUs for 60 seconds; five concurrent Lecturer read sessions |
-| Student flow | Login → list enrolled Course Cases → read published Case → create attempt → choose two options to terminal → GET Journey Review |
-| Data | Local published Branching Study fixture with two decision points; QA identities and their attempts were temporary |
-| AI calls | None in the selected learning path |
-
-The load driver reuses each Student's JWT after login during steady state. All 50 Student accounts logged in during the ramp profile; at the final 50-VU stage, 25 previously unauthenticated Students logged in concurrently while the other 25 reused their tokens. Lecturer work was read-only: list owned Courses, list Course Cases and read an owned Case. No Case generation or mutating Lecturer action was run.
-
-## Load results
+### Baseline Load Results (`2026-11-28`)
 
 | Student concurrency | Duration | Requests | Successful flow p95 | Errors |
 |---:|---:|---:|---:|---:|
@@ -42,103 +104,11 @@ The load driver reuses each Student's JWT after login during steady state. All 5
 | 50 | 1.32 s | 362 | 408.30 ms | 0 |
 | 50 steady state | 60.93 s | 11,925 | 177.65 ms | 0 |
 
-Steady-state throughput was **195.73 requests/second**. The 50-Student soak completed **1,915 end-to-end student flows** and **145 Lecturer read cycles**. Across the full run, including ramp-up and login, there were 12,545 requests; 12,523 functional requests had a **0.00% unexpected error rate**. Expected authorization denials are reported separately.
+Steady-state throughput was **195.73 requests/second** (`1,915` student flows, `145` Lecturer read cycles, `12,523` functional requests with **`0.00%` error rate**, `22/22` RBAC checks `PASS`). The single condition from `2026-11-28` (*no live AI calls measured*) is now closed in **Part A (`2026-12-07`)** above.
 
-### Latency by learning endpoint
+### Reproduction Commands (`V1..V15`)
 
-| Endpoint operation | Requests | p50 | p95 | p99 | Max |
-|---|---:|---:|---:|---:|---:|
-| Student Course Case list | 2,001 | 54.86 ms | 99.72 ms | 125.03 ms | 614.82 ms |
-| Student published Case detail | 2,001 | 48.10 ms | 69.65 ms | 84.32 ms | 489.37 ms |
-| Create Branching Attempt | 2,001 | 154.72 ms | 209.54 ms | 250.41 ms | 303.78 ms |
-| Choose first option | 2,001 | 129.13 ms | 181.52 ms | 212.50 ms | 282.04 ms |
-| Choose terminal option | 2,001 | 138.51 ms | 183.04 ms | 207.63 ms | 251.98 ms |
-| Journey Review | 2,001 | 53.88 ms | 92.85 ms | 105.53 ms | 387.77 ms |
-| Lecturer owned-Course list | 155 | 17.97 ms | 93.99 ms | 100.37 ms | 100.43 ms |
-| Lecturer owned-Course Case list | 155 | 12.14 ms | 81.83 ms | 95.05 ms | 211.27 ms |
-| Lecturer owned Case detail | 155 | 11.49 ms | 94.96 ms | 106.15 ms | 106.61 ms |
-| Student logins across ramp (50 total) | 50 | 585.44 ms | 1,112.96 ms | 1,286.77 ms | 1,286.77 ms |
-
-The full-run p95 is influenced by the final ramp's 25-login concurrent bcrypt burst. During steady state, authenticated Course/Case reads and attempt traversal had a p95 below 210 ms in this run.
-
-## Authentication, RBAC and ownership evidence
-
-All **22/22** negative authorization checks returned the expected status under the 50-VU stage:
-
-- 5 missing-token requests → **401**.
-- 5 Student attempts to list Lecturer-only Courses → **403**.
-- 5 Student direct reads of a DRAFT Case → **403**.
-- 5 Student attempts to call Case generation → **403**.
-- 1 non-owner Lecturer direct Case read → **403**.
-- 1 non-owner Lecturer Course Case list → **403**.
-
-Student Case-list responses excluded the DRAFT Case. Student Case-detail responses did not expose nodes, options, consequences or next-node references. Successful Student flows read the completed Journey Review only after terminal completion. Lecturer owner requests remained successful concurrently with Student traffic.
-
-No matching ERROR, exception, timeout or 429 lines were found in backend logs during the measured window.
-
-## Container resource samples and bottleneck observations
-
-Docker stats were sampled continuously during the run; the summary contains 126 samples per container.
-
-| Container | Average CPU | p95 CPU | Peak CPU | Peak memory |
-|---|---:|---:|---:|---:|
-| Backend | 58.09% | 80.48% | 464.10% | 90.56 MiB |
-| PostgreSQL | 29.05% | 47.38% | 51.98% | 107.60 MiB |
-| Frontend | 0.28% | 3.30% | 5.46% | 12.93 MiB |
-| AI service | 0.34% | 2.62% | 3.97% | 59.14 MiB |
-| Redis | 0.85% | 3.48% | 4.54% | 11.48 MiB |
-| RustFS | 0.35% | 3.23% | 3.71% | 39.82 MiB |
-
-Peak backend CPU can exceed 100% because Docker reports CPU across cores. The data suggests two areas to profile in a longer run:
-
-1. **Concurrent authentication:** login p95 was 1.11 s and the maximum was 1.29 s. This was the highest observed endpoint latency; bcrypt work is a likely contributor, but this run did not isolate CPU time per function.
-2. **Database-backed writes:** attempt creation and option selection had p95 around 182–210 ms while PostgreSQL CPU peaked at 51.98%. This is a candidate database/query/pool bottleneck, not a proven saturation point.
-
-No agreed SLA, capacity threshold or production-sized hardware profile was supplied. The figures therefore describe observed behavior only.
-
-## LLM token and cost accounting
-
-No LLM endpoint was called in the Branching Study traversal profile. A code search did not find application-level token-usage or provider-cost telemetry in the backend/AI service paths inspected. Consequently:
-
-- LLM requests made by this run: **0**.
-- Tokens/cost attributable to this run: **none**, because no provider request was made.
-- Token/cost visibility for AI-backed flows: **not verified / not instrumented in this evidence**.
-
-## Acceptance criteria assessment
-
-| Criterion | Result | Evidence / limitation |
-|---|---|---|
-| 40–50 concurrent Students | PASS | 50 distinct Students, 60.93-second steady state |
-| Lecturer and Student flows under load | PASS (API scope) | Student traversal plus five concurrent Lecturer read sessions; no browser/UI load profile |
-| Authentication, RBAC and Course Ownership | PASS | 50 logins; 22/22 expected 401/403 probes |
-| API latency and request errors | PASS for this run | 12,523 functional requests, 0 unexpected failures; raw per-request timings retained |
-| LLM token and cost monitoring | NOT MEASURED | No LLM calls in this workload; no app usage telemetry found |
-| Environment, concurrency and duration recorded | PASS | This report and raw JSON evidence |
-| No unsupported SLA claim | PASS | Results are scoped to the local environment; no SLA declared |
-| Bottlenecks and risks recorded | PASS | Login latency and DB-backed write paths identified for follow-up profiling |
-| Report and evidence saved | PASS | Files listed below |
-
-## Evidence and reproduction
-
-- docs/qa/evidence/QA-016/load-results.json — raw per-request status/latency, stage data, security probes and Docker samples.
-- docs/qa/evidence/QA-016/container-resource-summary.json — parsed endpoint, status-code and container resource summaries.
-- scripts/qa-016/load-test.mjs — ramp and 60-second steady-state load driver.
-- scripts/qa-016/seed-load-users.sql — creates only the disposable QA identities and enrollments.
-- scripts/qa-016/cleanup-load-users.sql — deletes only qa016.*@load.edubranch.test users, enrollments and their attempts.
-- scripts/qa-016/summarize-results.mjs — derives the resource and endpoint summary from raw evidence.
-
-Reproduction from the repository root with the local Compose stack healthy:
-
-1. Copy scripts/qa-016/seed-load-users.sql into the PostgreSQL container and run it with psql using ON_ERROR_STOP=1.
-2. Run node scripts/qa-016/load-test.mjs.
-3. Run node scripts/qa-016/summarize-results.mjs.
-4. Copy scripts/qa-016/cleanup-load-users.sql into PostgreSQL and run it with psql.
-
-The run used the sample Case fixture in the local development database. Temporary QA accounts, enrollments, Branching Attempts and student_reasoning rows were removed after evidence was captured; the pre-existing demo accounts and Case fixture were retained.
-
-
-## Recovery addendum — 2026-11-30 / spec015
-
-- Candidate author/date/SHA and original evidence are preserved; Jira QA assignee Nam Hoàng is separate. Codex fallback adapted harness/fixtures/docs, without claiming original member execution.
-- New evidence lives under `docs/qa/evidence/recovery-enrollment/`. Current API/browser execution is NOT VERIFIED by this addendum; see `specs/015-enrollment-access-qa/record.md` for revision/commands and independent verification.
-- Exactly seven files ported from13a99f9; no legacy V6 migration or superseded branch code. Driver only permits offline --review in RCV-03; seed/cleanup require isolated sentinel and exact manifest identities. No campaign rerun. Historical50 users/12523 functional requests/0 unexpected failures are not current proof; AIcalls0 is not cost0, token/cost NOT MEASURED. SQL adaptation has not been executed.
+1. Seed disposable identities & fixture: `psql -v ON_ERROR_STOP=1 -U edubranch -d edubranch_ai < scripts/qa-016/seed-load-users.sql`
+2. Run load + Live AI benchmark: `QA016_WITH_LIVE_AI=1 node scripts/qa-016/load-test.mjs`
+3. Generate resource summary: `node scripts/qa-016/summarize-results.mjs`
+4. Clean up disposable load rows: `psql -v ON_ERROR_STOP=1 -U edubranch -d edubranch_ai < scripts/qa-016/cleanup-load-users.sql`

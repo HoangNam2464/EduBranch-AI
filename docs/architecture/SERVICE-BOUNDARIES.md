@@ -25,25 +25,26 @@ flowchart LR
 
 | Concern / Responsibility | Frontend | Backend Gateway | FastAPI AI Service | PostgreSQL / MinIO |
 | :--- | :---: | :---: | :---: | :---: |
-| **User Authentication & JWT Issuance** | ❌ (View only) | ✅ **Sole Owner** | ❌ Forbidden | Database (`users`) |
-| **Role Authorization (Lecturer vs. Student)** | ❌ (Client guard) | ✅ **Sole Owner** | ❌ Forbidden | Database (`users.role`) |
-| **Course & Material Metadata Management** | ❌ | ✅ **Sole Owner** | ❌ Forbidden | Database (`courses`, `teaching_materials`) |
+| **User Authentication, Stateful Sessions & OAuth/Recovery** | ❌ (View only) | ✅ **Sole Owner** | ❌ Forbidden | Database (`users`, `auth_sessions`, `user_oauth_accounts`, `password_reset_tokens`) |
+| **Role & Lecturer Verification Gates (`V11`)** | ❌ (Client guard) | ✅ **Sole Owner** | ❌ Forbidden | Database (`users.role`, `lecturer_verification_status`) |
+| **Course Metadata, Archive & Restore (`V12`)** | ❌ | ✅ **Sole Owner** | ❌ Forbidden | Database (`courses`, `teaching_materials`) |
 | **Binary File Upload & Storage** | Form upload | ✅ Verifies & Streams | ❌ Forbidden | MinIO (`edubranch-materials`) |
 | **Document Text Parsing (PDF/DOCX)** | ❌ | ❌ Delegated | ✅ **Sole Owner** | Streams from MinIO |
 | **Document Chunking & Token Splitting** | ❌ | ❌ Delegated | ✅ **Sole Owner** | Memory |
-| **Vector Embedding Generation** | ❌ | ❌ Delegated | ✅ **Sole Owner** | Provider API |
-| **Vector Indexing & Similarity Retrieval** | ❌ | ❌ Delegated | ✅ **Sole Owner** | PostgreSQL (`document_chunks`) |
-| **Decision Tree Generation Prompting** | ❌ | ❌ Delegated | ✅ **Sole Owner** | Provider API |
+| **Vector Embedding Generation** | ❌ | ❌ Delegated | ✅ **Sole Owner** | Provider API (`gemini-embedding-001` 768d) |
+| **Vector Indexing & Similarity Retrieval** | ❌ | ✅ Read-only chunk proxy (`/materials/:id/chunks`) | ✅ **Sole Owner** | PostgreSQL (`document_chunks` + `V10` metadata) |
+| **Case Generation Prompting (`Branching` & `Review Study`)** | ❌ | ✅ DB Idempotency (`case_generation_requests`) | ✅ **Sole Owner** | Provider API |
 | **Decision Tree Schema & Cycle Validation**| ❌ | ✅ Double-checks | ✅ **Sole Owner** | Memory (Pydantic / DFS) |
-| **Case Lifecycle (DRAFT → PUBLISHED)** | ❌ | ✅ **Sole Owner** | ❌ Forbidden | Database (`cases.status`) |
+| **Case Lifecycle, Versioning (`v1->v2`) & Deadlines (`V13–V15`)** | ❌ | ✅ **Sole Owner** | ❌ Forbidden | Database (`cases`, `case_nodes`, `case_options`) |
 | **Interactive Tree Rendering (ReactFlow)** | ✅ **Sole Owner** | ❌ (Supplies JSON) | ❌ Forbidden | Client DOM |
-| **Branching Attempt & Node Navigation** | ❌ (Renders node)| ✅ **Sole Owner** | ❌ Forbidden | Database (`branching_attempts`)|
-| **Student Reasoning Persistence** | Form submit | ✅ **Sole Owner** | ❌ Forbidden | Database (`student_reasoning`) |
+| **Branching Attempt, Retry Cap & Node Navigation** | ❌ (Renders node)| ✅ **Sole Owner** | ❌ Forbidden | Database (`branching_attempts`)|
+| **Student Reasoning & Pivotal Gate (`V14`)** | Form submit | ✅ **Sole Owner** | ❌ Forbidden | Database (`student_reasoning`) |
 | **Review Study Submission Persistence** | Form submit | ✅ **Sole Owner** | ❌ Forbidden | Database (`review_study_submissions`) |
 | **AI Challenge Prompting & Counter-Questions**| ❌ | ❌ Calls AI service| ✅ **Sole Owner** | Provider API |
 | **Challenge Support Max 2 Rounds Enforcement**| UI disable | ✅ **Hard Enforcer** | ✅ **Schema Gate** | Database (`challenge_support_sessions`) |
-| **Lecturer Feedback & Open Review** | Form submit | ✅ **Sole Owner** | ❌ Forbidden | Database (`lecturer_feedback`) |
-| **Lecturer Branch & Choice Statistics** | Visual charts | ✅ **Sole Owner** | ❌ Forbidden | Database Aggregations |
+| **Lecturer Feedback & Zero-Grading AI Draft Suggest** | Form submit | ✅ **Sole Owner** (persists human feedback only) | ✅ **Draft Generator** (`/internal/v1/feedback/suggest`) | Database (`lecturer_feedback`) |
+| **In-App Notifications & 24H/2H Reminder Ledger (`V15`)** | Bell tray UI | ✅ **Sole Owner** | ❌ Forbidden | Database (`notifications`, `notification_deliveries`) + SMTP |
+| **Lecturer Branch & Admin 7d/30d Activity Statistics** | Visual charts | ✅ **Sole Owner** | ❌ Forbidden | Database Aggregations |
 | **Research Dataset Export** | ❌ | ✅ **Sole Owner** | ❌ Forbidden | Anonymized CSV/JSON |
 
 ---
@@ -114,7 +115,7 @@ backend/src/
 
 | Concern | Guardrail / Anti-Pattern | Current State (`develop`) | Target Architecture & Contracts (`PR 2` Scope) | Practical Benefit & Impact Scope |
 |---|---|---|---|---|
-| **Runtime, ORM & DB** | Never introduce TypeORM, Prisma, query builders, or external schema migration CLIs | NestJS 10 + TS, raw parameterized `pg` Pool (`DatabaseService`), advisory-locked `MigrationRunner` (`V1..V8`) | **Keep baseline untouched** | Full SQL control over `pgvector`, atomic transactions, and `INV-01` constraints |
+| **Runtime, ORM & DB** | Never introduce TypeORM, Prisma, query builders, or external schema migration CLIs | NestJS 10 + TS, raw parameterized `pg` Pool (`DatabaseService`), advisory-locked `MigrationRunner` (`V1..V15`) | **Keep baseline untouched** | Full SQL control over `pgvector`, atomic transactions, and `INV-01` constraints |
 | **Exception & Response Envelope** | Never leak SQL syntax, stack traces, or invent non-standard success wrappers | 2xx `{ status: "SUCCESS", data }` across controllers; **missing** `common/exception/` & global filter | Add `common/exception/http-exception.filter.ts` (`app.useGlobalFilters(...)`) emitting `{ status: "ERROR", statusCode, errorCode, message, path, timestamp }`, scrubbing internal 5xx/DB details (logged server-side only) + `common/dto/api-response.ts` `ok(data)` helper preserving `{ status: "SUCCESS", data }` | Uniform sanitized error JSON compatible with FE `apiClient` (`common/exception/`, `common/dto/`, `main.ts`) |
 | **Security & Audit Infrastructure** | Never pass unsanitized prompt text to AI or log secrets/tokens/passwords | Auth/ownership checks inline across modules; no centralized `[SECURITY_AUDIT]` logger or gateway sanitizer | Add `common/security/input-sanitizer.ts` (strip control/CRLF log-injection chars, neutralize `<sources>`/`</sources>` spoof tags, enforce max lengths prior to `AiClientService`) + `security-audit.logger.ts` structured `[SECURITY_AUDIT]` events (`AUTH_LOGIN_FAILED`, `ACCESS_DENIED_OWNERSHIP`, `INV01_UNPUBLISHED_ACCESS`, `RATE_LIMIT_EXCEEDED`, `AI_BOUNDARY_SANITIZED`) | Defense-in-depth before AI calls & redacted security telemetry (`common/security/`, `auth/`, `case/`, `challenge-support/`) |
 | **Shared Storage & Config** | Never keep parallel storage wrappers or catch-all folders (`Rule B2`, `Rule N2`) | Unused `common/storage/` (`0` external imports verified) alongside active `common/minio/` | **Delete `common/storage/`**; keep `common/minio/` and scoped `common/{ai-client,config,database,dto,exception,health,security}` | Eliminates dead storage duplicate (`common/storage/`) |
@@ -153,5 +154,5 @@ frontend/src/
 
 1. **Survey Before Moving/Deleting**: Inspect target modules, cross-file imports (`git grep` / IDE symbol trace), route references (`paths.ts`, `AppRoutes.tsx`), and explicit test paths (`frontend/package.json` `"test"` / `backend/test/`) before touching any file.
 2. **Do Not Preserve Broken Legacy Structure**: Never leave deprecated shims, unused `common/storage/`, `App.css`, or vague `*Parts`/`*Helpers` names untouched out of habit once executing an authorized target refactor PR (`PR 2` or `PR 4`).
-3. **Protect Critical Boundaries**: Leave `.env*` secrets, `backend/migrations/V1..V8`, Docker volume names (`casetree-ai_postgres_data`), `JwtAuthGuard` / `RolesGuard`, `INV-01` SQL isolation (`WHERE status = 'PUBLISHED'`), `ai-service` internal API-key checks, and unrelated team PR files completely intact.
+3. **Protect Critical Boundaries**: Leave `.env*` secrets, `backend/migrations/V1..V15`, Docker volume names (`casetree-ai_postgres_data`), `JwtAuthGuard` / `RolesGuard`, `INV-01` SQL isolation (`WHERE status = 'PUBLISHED'`), `ai-service` internal API-key checks, and unrelated team PR files completely intact.
 4. **Full Post-Refactor Verification**: Re-run `npm run build` + runtime smoke (`node dist/main` resolve check for BE) + unit/E2E/negative role tests (`BE`), plus `npm run lint && npm test && npm run build` + multi-viewport VI/EN browser checks (`FE`, `R01 §8`).

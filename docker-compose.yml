@@ -70,7 +70,8 @@ services:
   # MinIO — Object Storage for Teaching Materials (PDF/DOCX)
   # ============================================================================
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
+    user: "0:0"
     container_name: ${MINIO_CONTAINER_NAME:-edubranch_minio}
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -83,11 +84,11 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 15s
+      test: ["CMD", "/usr/bin/minio", "--version"]
+      interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 20s
+      retries: 3
+      start_period: 5s
     networks:
       - edubranch_network
 

@@ -1,7 +1,7 @@
 # EduBranch AI — System Architecture
 
 > - **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` · **Diagram SSOT**: Canonical 3-Tier Topology Diagram
-> - **Implementation Status**: Core 3-Tier Architecture Active on `develop` (see [`docs/PROJECT_OVERVIEW.md`](../PROJECT_OVERVIEW.md) for per-feature status and open items)
+> - **Implementation Status**: Full 3-Tier Architecture Active on `develop` (`Migrations V1..V15`, `24` domain tables + `schema_migrations`; see [`docs/PROJECT_OVERVIEW.md`](../PROJECT_OVERVIEW.md) for live per-feature verification status and external cloud credential boundaries)
 
 ---
 
@@ -10,46 +10,50 @@
 ```mermaid
 flowchart TD
     subgraph Client ["Client Tier (Browser)"]
-        FE["React 19 SPA + TypeScript + TailwindCSS v4\n• ReactFlow Decision Tree Editor (Case Review)\n• Lecturer Studio & Student Learning Players\n• Calls ONLY /api/v1/* via apiClient"]
+        FE["React 19 SPA + TypeScript + TailwindCSS v4\n• Local Typography: Plus Jakarta Sans + Inter (@fontsource/*)\n• Light-Only Academic Theme (#2A4E7F / #00A5F5) + VI/EN i18next\n• ReactFlow Decision Tree Editor & Dual-Mode Learning Players\n• Global ErrorBoundary (/500) · Calls ONLY /api/v1/* via apiClient"]
     end
 
     subgraph Gateway ["Backend Gateway (Node.js 20 LTS + NestJS 10)"]
-        BG["NestJS REST API Gateway\n• Auth, JWT & RBAC (LECTURER / STUDENT / ADMIN)\n• Courses, Enrollments & Material Metadata\n• Case Lifecycle & DAG Validation (Two Learning Modes)\n• Attempts, Retrospective Reasoning & Reflections\n• Review Submissions, Feedback & Statistics\n• Challenge Support Orchestrator (Max 2 Rounds)"]
+        BG["NestJS REST API Gateway (/api/v1/*)\n• Auth, JWT + Stateful Sessions (auth_sessions 8h/30d), OAuth/OIDC & Password Recovery\n• RBAC (LECTURER / STUDENT / ADMIN) + Verified Lecturer Gate (V11)\n• Courses (Archive/Restore), Invite Codes, Materials & RAG Chunk Proxy\n• Case Lifecycle, Immutable Versioning (v1->v2) & Deadlines / Late Policies\n• Branching Study (Pivotal Nodes, Retry Cap), Review Study, Feedback & Stats\n• 2-Round Challenge Orchestrator + 24H/2H Deduplicated Reminder Scheduler"]
     end
 
     subgraph Storage ["Persistence, Cache & Object Storage"]
-        PG[("PostgreSQL 16 + pgvector\nRelational Schema V1..V8 & vector(768)")]
-        REDIS[("Redis 7\nCache & Session Store")]
-        MINIO[("MinIO Object Storage\nPDF / DOCX Teaching Materials")]
+        PG[("PostgreSQL 16 + pgvector\nSequential Migrations V1..V15 (24 Domain Tables)\n& HNSW vector(768) Index")]
+        REDIS[("Redis 7\nHealth Probe & Transient Cache\n(Session Revocation Persisted in PG auth_sessions)")]
+        MINIO[("MinIO S3 Object Storage\n(cgr.dev/chainguard/minio)\nPDF / DOCX Teaching Materials")]
     end
 
-    subgraph InternalAI ["AI Service (Python 3.12 + FastAPI — Internal Only)"]
-        AI["FastAPI AI / RAG Service\n• PDF / DOCX Parsing & LangChain Chunking\n• Gemini Embedding Generation (768 dims)\n• Course-Scoped pgvector Retrieval + sources Wrapper\n• Structured Case Draft Generation + 3-Color DFS\n• 2-Round Socratic Challenge Support"]
+    subgraph InternalAI ["AI Service (Python 3.12 + FastAPI — Internal Network Only)"]
+        AI["FastAPI AI / RAG Service (/internal/v1/*)\n• PDF (PyMuPDF) / DOCX Parsing & LangChain RecursiveCharacterTextSplitter\n• Embeddings: gemini-embedding-001 (768d) via google-generativeai SDK\n• Course-Scoped pgvector Cosine Retrieval + <sources> Untrusted Wrapper\n• Grounded Case Generation (Branching DAG + Review Study) + 3-Color DFS\n• 2-Round Socratic Challenge Support & Zero-Grading Feedback Draft Suggest"]
     end
 
-    subgraph Providers ["External LLM Providers"]
-        LLM["Gemini 3.5 Flash / OpenAI GPT-4o-mini\n(via app/providers/factory.py)"]
+    subgraph Providers ["External LLM Providers & SMTP"]
+        LLM["Google Gemini 3.5 Flash (google-generativeai SDK)\n/ OpenAI GPT-4o-mini Fallback (openai SDK)\nvia app/providers/factory.py"]
+        SMTP["SMTP / Mailpit Relay\nPassword Recovery, OAuth Link & 24H/2H Reminders"]
     end
 
-    FE -->|"HTTPS REST + JWT"| BG
-    BG -->|"Parameterized SQL (pg Pool)"| PG
-    BG -->|"Cache / Rate Limit"| REDIS
+    FE -->|"HTTPS REST + Bearer JWT"| BG
+    BG -->|"Parameterized Raw SQL (pg Pool)"| PG
+    BG -->|"Cache / Health Ping"| REDIS
     BG -->|"S3 Object Stream"| MINIO
+    BG -->|"Nodemailer SMTP"| SMTP
     BG -->|"Internal HTTP + X-Internal-API-Key"| AI
-    AI -->|"pgvector Cosine Retrieval"| PG
-    AI -->|"Structured Prompt + sources"| LLM
+    AI -->|"asyncpg pgvector Cosine Query"| PG
+    AI -->|"MinIO Object Read"| MINIO
+    AI -->|"Structured JSON Schema + <sources>"| LLM
 ```
 
-## Architecture Principles
+## Architecture & SDK Accuracy Notes (`JQA-11`)
 
-1. **Frontend → Backend only**: React communicates exclusively with the Backend Gateway via REST API; it never calls FastAPI directly.
-2. **FastAPI is internal**: Never exposed to the public internet; requires `X-Internal-API-Key` authentication.
-3. **Untrusted document content**: Retrieved chunks always wrapped in `<sources>...</sources>` boundary.
-4. **Human-in-the-loop**: All AI-generated cases start as `DRAFT`; a lecturer must explicitly approve before publication.
-5. **AI does not grade**: Challenge Support generates targeted counter-questions only (no grades, no scores, no pass/fail).
+1. **Frontend → Backend Gateway Only (`FND §3`)**: The React 19 SPA communicates exclusively with `/api/v1/*` on the NestJS Gateway. FastAPI (`ai-service`) is bound strictly to the internal Docker network (`expose: ["8000"]`, zero host port mapping in `docker-compose.yml`) and protected by constant-time `X-Internal-API-Key` verification.
+2. **Exact AI SDK & Provider Abstraction**: `ai-service` uses `google-generativeai` (`genai.GenerativeModel` with `gemini-3.5-flash` and `genai.embed_content_async` with `gemini-embedding-001` at `output_dimensionality=768`) as primary provider, plus `openai` (`AsyncOpenAI` with `gpt-4o-mini` and `text-embedding-3-small` at `dimensions=768`) behind `app/providers/factory.py`, paired with `V10` `embedding_model` and `token_count` metadata isolation (`idx_document_chunks_course_model (course_id, embedding_model)`) on `document_chunks`.
+3. **Stateful Session & Cache Split**: Durable `Remember Me` (`8h` vs `30d`), immediate account-lock revocation, OAuth link tickets, and SHA-256 password-reset tokens are enforced transactionally in PostgreSQL (`auth_sessions`, `oauth_link_verifications`, `password_reset_tokens` — `V11`), while Redis 7 serves operational cache and readiness health checks (`/api/v1/health`).
+4. **Untrusted Data & Pedagogical Guardrails**: Retrieved course chunks are wrapped inside `<sources>...</sources>` tags (`INV-05`), AI-generated cases always start in `DRAFT` (`INV-01` `WHERE status = 'PUBLISHED'` enforced in SQL for students), AI Challenge Support is hard-capped at `2` Socratic counter-question rounds, and AI Feedback Suggest produces non-persisted qualitative drafts with **Zero AI Grading**.
 
 ## See Also
 
 - [ADR-001-TECHNOLOGY-STACK.md](ADR-001-TECHNOLOGY-STACK.md)
+- [ADR-002-FRAMER-MOTION.md](ADR-002-FRAMER-MOTION.md)
+- [ADR-003-FULL-COMPLETION-EXTENSIONS.md](ADR-003-FULL-COMPLETION-EXTENSIONS.md)
 - [SERVICE-BOUNDARIES.md](SERVICE-BOUNDARIES.md)
 - [DATA-FLOW.md](DATA-FLOW.md)

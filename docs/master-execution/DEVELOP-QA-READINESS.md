@@ -1,13 +1,13 @@
 # EDUBRANCH AI — DEVELOP QA READINESS & CONTINUOUS TEAM QA HANDOFF
 
 > - **Document Class**: `[TEAM QA CONTINUOUS HANDOFF — LIVE DEVELOP]`
-> - **Cập nhật mới nhất**: `2026-12-07 03:45 +07:00`
-> - **Nhánh tích hợp chuẩn cho Team QA**: `origin/develop` (đã hợp nhất tuần tự **Wave 1** `PR #114` `fa78101`, **Wave 2** `PR #115` `72bee84`, **Wave 3** `PR #116` `ee30250` → `PR #117` `cddc7f3` → `PR #118` `2fb25c1`, và **Wave 4** `PR #119` `ebf98d7` → `PR #120` `Spec 025`, áp dụng tự động `Migrations V1..V15`).
-> - **Đối soát Chính xác Số lượng Feature IDs Wave 1 + Wave 2**:
+> - **Cập nhật mới nhất**: `2026-12-07` (`Wave 5` `Spec 026` merged @ `31c438b` + `Spec 027` Live QA / Load / WCAG / Clean-Room verified)
+> - **Nhánh tích hợp chuẩn cho Team QA**: `origin/develop` (đã hợp nhất tuần tự **Wave 1** `PR #114` `fa78101`, **Wave 2** `PR #115` `72bee84`, **Wave 3** `PR #116` `ee30250` → `PR #117` `cddc7f3` → `PR #118` `2fb25c1`, **Wave 4** `PR #119` `ebf98d7` → `PR #120` `f63b87e`, và **Wave 5** `PR #121` `31c438b` `Spec 026`, áp dụng tự động `Migrations V1..V15`).
+> - **Đối soát Chính xác Số lượng Feature IDs Wave 1 → Wave 5 (`35/35` Phạm vi)**:
 >   - **Wave 1 (`Spec 019` — `fa78101`)**: **`4` Feature IDs** (`F08`, `F21`, `F25`, `F26`).
 >   - **Wave 2 (`Spec 020` — `72bee84`)**: **`6` Feature IDs** (`F09`, `F10`, `F11`, `F12`, `F19`, `F35`).
->   - **Tổng cộng Wave 1 + Wave 2**: **`10` Feature IDs** (kèm các luồng nền tảng đã ổn định từ trước `F04`, `F06`, `F22`, `F23`).
->   - **Sau khi hoàn tất Wave 3 (`Specs 021–023`) + Wave 4 (`Specs 024–025`)**: Mở khóa thêm **`20` Feature IDs** (`F01, F02, F03, F05, F07, F13, F14, F15, F16, F17, F18, F20, F24, F27, F28, F29, F30, F31, F33, F34`) → Tổng cộng **`34/35` phạm vi chức năng (`F01–F31, F33–F35`) sẵn sàng cho Team QA trên `origin/develop`**, còn `F32` (Typography, Responsive `390px` & WCAG `2.1 AA` toàn hệ thống) hoàn tất ở **Wave 5 (`Spec 026` + `Spec 027`)**.
+>   - **Wave 3 (`Specs 021–023`) + Wave 4 (`Specs 024–025`)**: Mở khóa thêm **`20` Feature IDs** + `4` luồng nền tảng (`F04, F06, F22, F23`) = `34/35`.
+>   - **Wave 5 (`Spec 026` `31c438b` + `Spec 027`)**: Hoàn tất **`F32`** (`Plus Jakarta Sans` + `Inter`, `2,329/2,329` khóa `APPROVED` `0` lỗi/cảnh báo `--release`, responsive `390px–1920px`, `ErrorBoundary` `/500`, `WCAG 2.1 AA` `QA-018`) → **Trọn vẹn `35/35` phạm vi chức năng (`F01–F35`) sẵn sàng cho Team QA & Human UAT (`QA-017`) trên `origin/develop`!**
 > - **Ranh giới Phân loại Bắt buộc (`Directive §3 & Addendum §1`)**:
 >   - Kết quả `QG3` / `QG7` do Antigravity thực hiện là **`AGENT AUTONOMOUS BROWSER QA`** (`BROWSER LIVE PASS`), **tuyệt đối không đánh đồng với `Team QA PASS` hay `Human UAT` (`QA-017`/`EBA-82`)**.
 >   - Các tích hợp phụ thuộc khóa dịch vụ đám mây bên ngoài (`OpenAI Cloud`, `Google/Microsoft Cloud OAuth`, `Production SMTP`, `Figma Workspace Quota`) giữ đúng nhãn `BLOCKED` cho đến khi cấu hình khóa thật trên môi trường Pilot.
@@ -53,7 +53,9 @@ docker compose up -d --build
 | **Wave 3B — `Spec 022`** | `PR #117` → `cddc7f39267ce6ba78c66bde76059609f2803a18` | `V12` | **`4` IDs**: `F05, F06, F07, F29` (nâng cấp `F08`) | `QG5 6/6 GREEN`; `QG7` `V11→V12` live upgrade + E2E `PASS`; Chrome Smoke `5/5 PASS` (`/assets/index-DV8IpWTy.js`, đóng `UI-MAT-01`). | Khóa học lịch sử `course_code = NULL` được bảo toàn nguyên vẹn khi đọc. |
 | **Wave 3C — `Spec 023`** | `PR #118` → `2fb25c1eaeff767ab40d3a55e6136e604664c81e` | `V13` | **`3` IDs**: `F13, F14, F30` (nâng cấp `F18`) | `QG5 6/6 GREEN`; `QG7` `V12→V13` live upgrade + `case-versioning` E2E `PASS`; Chrome Smoke `4/4 PASS` (`/assets/index-BgQFWrlE.js`, `0` lộ bản nháp `INV-01`). | Bản `PUBLISHED` là bất biến; chỉnh sửa sâu tạo phiên bản mới `v(N+1) DRAFT`. |
 | **Wave 4A — `Spec 024`** | `PR #119` → `ebf98d76de64ddf8ffb19ac47a3917ee108f533b` | `V14` | **`5` IDs**: `F15, F16, F17, F20, F33` | `QG5 6/6 GREEN`; `QG7` `V13→V14` live upgrade + `27/27` AI `feedback_assist` pytest + Chrome & Live Gemini `4/4 PASS` (`/assets/index-BKV3DNjH.js`, đóng `UI-DC-01`). | AI chỉ gợi ý nhận xét nháp định tính (`Zero AI Grading`), giảng viên duyệt & lưu 100%. |
-| **Wave 4B — `Spec 025`** | `PR #120` → hợp nhất trực tiếp lên `origin/develop` | `V15` | **`4` IDs**: `F03, F18, F24, F31, F34` | `QG1` (`587` BE unit, `459` E2E, `411` FE unit) + `QG2 4/4` + `QG3 6/6` Chrome/Mailpit `PASS`; `QG5–QG7` thực thi ngay khi mở `PR #120`. | Nhắc hạn `24H`/`2H` khử trùng tuyệt đối bằng `UNIQUE(user_id, case_id, notification_type)`. |
+| **Wave 4B — `Spec 025`** | `PR #120` → `f63b87e447360fe659593dcc0de5809f62009ede` | `V15` | **`5` IDs**: `F03, F18, F24, F31, F34` | `QG5 6/6 GREEN`; `QG7` `V14→V15` live upgrade + Chrome/Mailpit `6/6 PASS`. | Nhắc hạn `24H`/`2H` khử trùng tuyệt đối bằng `uq_notification_delivery_once`. |
+| **Wave 5A — `Spec 026`** | `PR #121` → `31c438b15eb756b5a65e6ca239ba455ad5a4d9cc` | `None` | **`F32`** + nâng cấp `F04, F10, F21` | `QG5 6/6 GREEN`; `l10n --release` `2,329/2,329 APPROVED` (`0` errors, `0` warnings); Chrome `390–1920px` `VI/EN` `PASS`. | Đóng `FE-A01`, `FE-A05`, `FE-A06`, `UI-SD-01/02`, `UI-CR-01`, `RUN-01`, `RUN-05`. |
+| **Wave 5B — `Spec 027`** | `chore/qa-governance-release-consolidation` | `None` (`V1..V15`) | Khép kín `QA_LIVE`, `QA-016`, `QA-018`, `QA-019` & gói `QA-017` | `43/43` BE `QA_LIVE` + `3/3` AI `QA_LIVE` `PASS`; `QA-016` `50` SV + Live AI `PASS`; `QA-019` Clean-Room + `pg_restore` `PASS`; `WCAG 2.1 AA` `PASS`. | **`QA-017` (`Human UAT`) giữ nguyên `PENDING HUMAN EXECUTION` cho Ngọc Đức & người dùng thật.** |
 
 ---
 

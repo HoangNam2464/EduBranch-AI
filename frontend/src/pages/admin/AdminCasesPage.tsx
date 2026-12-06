@@ -235,13 +235,14 @@ export function AdminCasesPage() {
           <div className="flex items-center gap-3">
             <h3 className="text-[16px] font-semibold text-ink">{t("g6.cases.library")}</h3>
             <div className="relative flex min-w-[220px] items-center">
-              <Search size={15} className="absolute left-3 text-ink-muted" />
+              <Search aria-hidden="true" size={15} className="absolute left-3 text-ink-muted" />
               <input
-                type="text"
+                type="search"
+                aria-label={t("g6.cases.searchPlaceholder")}
                 placeholder={t("g6.cases.searchPlaceholder")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-eb-md border border-line bg-canvas py-1.5 pr-3 pl-8 text-[13px] text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none"
+                className="w-full rounded-eb-md border border-line bg-canvas py-1.5 pr-3 pl-8 text-[13px] text-ink placeholder:text-ink-muted focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               />
             </div>
           </div>

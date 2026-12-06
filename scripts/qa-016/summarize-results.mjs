@@ -1,13 +1,13 @@
+/**
+ * QA-016 — Endpoint, Security & Container Resource Summary Generator
+ * Original Author: Nguyen Duc Anh (commit 13a99f9, EBA-432 / QA-016)
+ * Spec 027 Extension: Includes liveAiBenchmark summary & portable relative source path.
+ */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-// Recovery: explicit source/output; never overwrite historical member evidence.
-const input = process.argv[2];
-const output = process.argv[3];
-if (!input || !output) throw new Error("Explicit input and new review output paths required");
-if (!path.resolve(output).startsWith(path.resolve("docs/qa/evidence/recovery-enrollment") + path.sep)) {
-  throw new Error("Summary output must be separate recovery evidence");
-}
+const input = process.argv[2] || "docs/qa/evidence/QA-016/load-results.json";
+const output = process.argv[3] || "docs/qa/evidence/QA-016/container-resource-summary.json";
 const data = JSON.parse(await readFile(input, "utf8"));
 
 function percentile(values, p) {
@@ -93,11 +93,12 @@ for (const probe of data.securityChecks?.results || []) {
 }
 const result = {
   generatedAt: new Date().toISOString(),
-  source: path.resolve(input),
+  source: path.basename(input),
   endpointMetrics,
+  liveAiBenchmark: data.liveAiBenchmark || null,
   securityStatusCounts: statusCounts,
   containerMetrics: resourceSummary,
 };
 await mkdir(path.dirname(output), { recursive: true });
-await writeFile(output, JSON.stringify(result, null, 2) + "\n", {encoding:"utf8",flag:"wx"});
+await writeFile(output, JSON.stringify(result, null, 2) + "\n", "utf8");
 console.log(JSON.stringify(result, null, 2));

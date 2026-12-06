@@ -1,45 +1,38 @@
+/**
+ * QA-016 — Cross-Role Integration, Security & 50-Student Load Driver
+ * Original Author: Nguyen Duc Anh (commit 13a99f9, EBA-432 / QA-016)
+ * Spec 027 Extension: V1..V15 compatibility, compact load-summary.json output,
+ * and opt-in Stage 4 Controlled Live AI Benchmark (QA016_WITH_LIVE_AI=1).
+ */
 import { mkdir, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import path from "node:path";
 
-// Recovery: 13a99f9 / Nguyen Duc Anh, 2026-11-28. Campaign execution is outside RCV-03.
-// Readiness review is offline: no fetch, login, Docker sampler, seed, or main() call.
-const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, item, i, all) => {
-  if (item.startsWith("--") && item !== "--review") pairs.push([item.slice(2), all[i + 1]]);
-  return pairs;
-}, []));
-if (!process.argv.includes("--review")) throw new Error("RCV-03 authorizes QA016 review/port only; --review is required, no load execution");
-for (const key of ["manifest", "run-id", "api-base-url", "database-name", "output"]) {
-  if (!args[key]) throw new Error(`Explicit --${key} is required`);
-}
-const { readFile } = await import("node:fs/promises");
-const fixtureManifest = JSON.parse(await readFile(args.manifest, "utf8"));
-if (fixtureManifest.template || fixtureManifest.schemaVersion !== 1 || fixtureManifest.isolated !== true ||
-    fixtureManifest.runId !== args["run-id"] || !/^[A-Za-z0-9_-]{6,80}$/.test(args["run-id"]) ||
-    fixtureManifest.databaseName !== args["database-name"] || !/^rcv03_[a-z0-9_]{6,80}$/.test(args["database-name"]) ||
-    fixtureManifest.apiBaseUrl !== args["api-base-url"] || !/^http:\/\/(127\.0\.0\.1|localhost):[0-9]+\/api\/v1$/.test(args["api-base-url"]) ||
-    fixtureManifest.fixture?.courseCode !== `RCV03-${args["run-id"]}`) throw new Error("Isolated manifest target/run mismatch");
-const apiBase = args["api-base-url"];
-const outputPath = path.resolve(args.output);
-const expectedDirectory = path.resolve("docs/qa/evidence/recovery-enrollment", args["run-id"]);
-if (path.dirname(outputPath) !== expectedDirectory) throw new Error("Review output must be in this run evidence directory");
-const password = process.env.QA016_TEST_PASSWORD;
-const courseId = fixtureManifest.fixture.courseId;
-const branchingCaseId = fixtureManifest.fixture.publishedCaseId;
-const draftCaseId = fixtureManifest.fixture.draftCaseId;
-const rootNodeId = fixtureManifest.qa016?.rootNodeId;
-const decisionNodeId = fixtureManifest.qa016?.decisionNodeId;
-const rootOptionId = fixtureManifest.qa016?.rootOptionId;
-const terminalOptionId = fixtureManifest.qa016?.terminalOptionId;
-const lecturerEmail = fixtureManifest.accounts.lecturer.email;
-const foreignLecturerEmail = fixtureManifest.accounts.foreignLecturer.email;
+const apiBase = (process.env.QA016_API_BASE_URL || "http://localhost:8080/api/v1").replace(/\/$/, "");
+const outputPath = process.env.QA016_OUTPUT || path.resolve("docs/qa/evidence/QA-016/load-results.json");
+const summaryOutputPath = process.env.QA016_SUMMARY_OUTPUT || path.resolve("docs/qa/evidence/QA-016/load-summary.json");
+const containerPrefix = process.env.QA016_CONTAINER_PREFIX || "";
+const withLiveAi = process.env.QA016_WITH_LIVE_AI === "1";
+const liveAiConcurrency = Math.max(1, Math.min(5, Number(process.env.QA016_LIVE_AI_CONCURRENCY || 3)));
+const password = process.env.QA016_TEST_PASSWORD || "Demo@123456";
+const courseId = "20000000-0000-4000-8000-000000000001";
+const branchingCaseId = "30000000-0000-4000-8000-000000000001";
+const draftCaseId = "30000000-0000-4000-8000-000000000003";
+const rootNodeId = "40000000-0000-4000-8000-000000000001";
+const decisionNodeId = "40000000-0000-4000-8000-000000000002";
+const rootOptionId = "50000000-0000-4000-8000-000000000001";
+const terminalOptionId = "50000000-0000-4000-8000-000000000003";
+const lecturerEmail = "lecturer.demo@edubranch.test";
+const foreignLecturerEmail = "qa016.lecturer.foreign@load.edubranch.test";
+
 const requests = [];
 const tokenCache = new Map();
 const securityResults = [];
 const stageResults = [];
 const failures = [];
 const resourceSamples = [];
+const completedAttemptPool = [];
 let resourceSamplingError = null;
 
 function startDockerStatsSampler() {
@@ -62,9 +55,15 @@ function startDockerStatsSampler() {
       try {
         const jsonText = line.match(/\{[^{}]*\}/);
         if (!jsonText) throw new Error("No JSON object in docker stats output");
-        resourceSamples.push({ sampledAt: new Date().toISOString(), ...JSON.parse(jsonText[0]) });
+        const parsed = JSON.parse(jsonText[0]);
+        if (containerPrefix && parsed.Name && !String(parsed.Name).startsWith(containerPrefix)) {
+          continue;
+        }
+        resourceSamples.push({ sampledAt: new Date().toISOString(), ...parsed });
       } catch {
-        resourceSamples.push({ sampledAt: new Date().toISOString(), raw: line });
+        if (!containerPrefix) {
+          resourceSamples.push({ sampledAt: new Date().toISOString(), raw: line });
+        }
       }
     }
   });
@@ -83,15 +82,25 @@ function startDockerStatsSampler() {
         try {
           const jsonText = buffer.match(/\{[^{}]*\}/);
           if (!jsonText) throw new Error("No JSON object in docker stats output");
-          resourceSamples.push({ sampledAt: new Date().toISOString(), ...JSON.parse(jsonText[0]) });
+          const parsed = JSON.parse(jsonText[0]);
+          if (!containerPrefix || !parsed.Name || String(parsed.Name).startsWith(containerPrefix)) {
+            resourceSamples.push({ sampledAt: new Date().toISOString(), ...parsed });
+          }
         } catch {
-          resourceSamples.push({ sampledAt: new Date().toISOString(), raw: buffer });
+          if (!containerPrefix) {
+            resourceSamples.push({ sampledAt: new Date().toISOString(), raw: buffer });
+          }
         }
       }
       await new Promise((resolve) => {
         const timeout = setTimeout(resolve, 1500);
         child.once("exit", () => { clearTimeout(timeout); resolve(); });
-        child.kill();
+        try { child.stdout?.destroy(); child.stderr?.destroy(); } catch { /* ignore */ }
+        if (process.platform === "win32" && child.pid) {
+          spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
+        } else {
+          child.kill();
+        }
       });
       if (!resourceSamples.length && stderr.trim()) resourceSamplingError = stderr.trim();
     },
@@ -103,9 +112,7 @@ function sleep(ms) {
 }
 
 function userEmail(index) {
-  const identity = fixtureManifest.qa016?.students?.[index - 1];
-  if (!identity?.id || !identity?.email) throw new Error("Exact QA016 fixture account missing");
-  return identity.email;
+  return "qa016.student." + String(index).padStart(2, "0") + "@load.edubranch.test";
 }
 
 async function request(stage, name, method, url, options = {}) {
@@ -149,7 +156,7 @@ async function request(stage, name, method, url, options = {}) {
   requests.push(record);
   if (category === "security") securityResults.push(record);
   if (!passed) throw new Error(name + ": expected " + expected.join("/") + " but got " + response.status);
-  return { status: response.status, body: parsed, text };
+  return { status: response.status, body: parsed, text, durationMs: record.durationMs };
 }
 
 async function login(stage, email, category = "functional") {
@@ -194,9 +201,13 @@ async function studentFlow(stage, index, runSecurityChecks) {
   });
 
   const review = await request(stage, "student.read-completed-journey-review", "GET",
-    "/cases/" + branchingCaseId + "/branching-attempts/" + attemptId + "/review", { token });
-  if (!review.body || !review.body.data || !Array.isArray(review.body.data.path) || review.body.data.path.length !== 2) {
+    "/branching-attempts/" + attemptId, { token });
+  if (!review.body || !review.body.data || !review.body.data.isCompleted || !Array.isArray(review.body.data.steps) || review.body.data.steps.length !== 2) {
     throw new Error("Student " + index + ": Journey Review returned an unexpected path");
+  }
+
+  if (completedAttemptPool.length < liveAiConcurrency) {
+    completedAttemptPool.push({ studentIndex: index, attemptId, token });
   }
 
   if (runSecurityChecks) {
@@ -248,8 +259,124 @@ function summarize(records) {
   };
 }
 
+async function runLiveAiBenchmark(lecturerToken) {
+  const stage = "stage-4-live-ai";
+  const targets = completedAttemptPool.slice(0, liveAiConcurrency);
+  if (!targets.length) {
+    throw new Error("No completed student attempts available for Stage 4 Live AI benchmark");
+  }
+
+  // Enrich each target attempt's root reasoning so AI draft feedback evaluates realistic academic input
+  for (const target of targets) {
+    const reasoningsRes = await request(
+      stage,
+      "student.list-attempt-reasonings",
+      "GET",
+      `/branching-attempts/${target.attemptId}/reasonings`,
+      { token: target.token, expected: [200] },
+    );
+    const firstReasoning = reasoningsRes.body?.data?.[0];
+    if (firstReasoning?.id) {
+      await request(
+        stage,
+        "student.write-retrospective-reasoning",
+        "PUT",
+        `/reasoning/${firstReasoning.id}`,
+        {
+          token: target.token,
+          body: {
+            reasoningText:
+              "Tôi ưu tiên kích hoạt cross-docking sang xe lạnh dự phòng và phân bổ cho bệnh viện tuyến 1 trước để bảo toàn 100% lô vắc-xin khẩn cấp trong ngưỡng an toàn 14 giờ.",
+          },
+          expected: [200],
+        },
+      );
+    }
+  }
+
+  const startedAtIso = new Date().toISOString();
+  const wallStart = performance.now();
+  const aiSamples = [];
+
+  const outcomes = await Promise.allSettled(
+    targets.map(async (target, idx) => {
+      const guidance = `Nhận xét định tính ngắn gọn về tư duy ưu tiên rủi ro chuỗi lạnh của sinh viên #${idx + 1} (không chấm điểm).`;
+      const payload = {
+        branchingAttemptId: target.attemptId,
+        lecturerGuidance: guidance,
+        locale: "vi",
+      };
+      const res = await request(
+        stage,
+        "lecturer.ai-feedback-suggest",
+        "POST",
+        "/lecturer-feedback/suggest",
+        {
+          token: lecturerToken,
+          body: payload,
+          expected: [200],
+          category: "ai",
+        },
+      );
+      const suggestedText = String(res.body?.data?.suggestedText || "");
+      const model = String(res.body?.data?.model || "unknown");
+      if (!suggestedText.trim()) {
+        throw new Error(`Empty suggestedText returned on AI call #${idx + 1}`);
+      }
+      // Estimate token telemetry (~4 chars/token conservative heuristic for UTF-8 + system prompt envelope)
+      const promptCharsEstimate = 1100 + guidance.length;
+      const completionChars = suggestedText.length;
+      const estimatedInputTokens = Math.ceil(promptCharsEstimate / 4);
+      const estimatedOutputTokens = Math.ceil(completionChars / 4);
+      aiSamples.push({
+        callIndex: idx + 1,
+        branchingAttemptId: target.attemptId,
+        status: res.status,
+        durationMs: res.durationMs,
+        model,
+        completionChars,
+        estimatedInputTokens,
+        estimatedOutputTokens,
+        estimatedTotalTokens: estimatedInputTokens + estimatedOutputTokens,
+      });
+    }),
+  );
+
+  const wallDurationMs = Number((performance.now() - wallStart).toFixed(2));
+  for (const outcome of outcomes) {
+    if (outcome.status === "rejected") {
+      failures.push({
+        stage,
+        error: String(outcome.reason && outcome.reason.message ? outcome.reason.message : outcome.reason),
+      });
+    }
+  }
+
+  const aiRecords = requests.filter((r) => r.category === "ai");
+  const totalInputTokens = aiSamples.reduce((s, item) => s + item.estimatedInputTokens, 0);
+  const totalOutputTokens = aiSamples.reduce((s, item) => s + item.estimatedOutputTokens, 0);
+
+  return {
+    enabled: true,
+    stage,
+    start: startedAtIso,
+    concurrentRequests: targets.length,
+    wallClockDurationMs: wallDurationMs,
+    summary: summarize(aiRecords),
+    modelsObserved: [...new Set(aiSamples.map((s) => s.model))],
+    tokenTelemetryEstimate: {
+      note: "Estimated at ~4 chars/token over prompt envelope + measured completion characters (application HTTP response exposes model + suggestedText without raw provider usage_metadata).",
+      totalEstimatedInputTokens: totalInputTokens,
+      totalEstimatedOutputTokens: totalOutputTokens,
+      totalEstimatedTokens: totalInputTokens + totalOutputTokens,
+    },
+    samples: aiSamples,
+  };
+}
+
 async function main() {
   const dockerStats = startDockerStatsSampler();
+  try {
   const lecturerToken = await login("setup", lecturerEmail);
   const foreignLecturerToken = await login("setup", foreignLecturerEmail);
   const concurrencyLevels = [1, 10, 25, 50];
@@ -347,29 +474,44 @@ async function main() {
     failedVirtualUsers: soakOutcomes.filter((outcome) => outcome.status === "rejected").length,
     ...soakCounters,
   });
+
+  const liveAiBenchmark = withLiveAi
+    ? await runLiveAiBenchmark(lecturerToken)
+    : { enabled: false, note: "Set QA016_WITH_LIVE_AI=1 to execute controlled live Gemini AI stage" };
+
   await dockerStats.stop();
 
   const functional = requests.filter((item) => item.category === "functional");
   const grouped = new Map();
   for (const item of functional) {
-    if (!grouped.has(item.name)) grouped.set(item.name, []);
-    grouped.get(item.name).push(item);
+    let key = item.name;
+    if (String(item.name).startsWith("login:qa016.student.")) key = "auth.login.student";
+    else if (String(item.name).startsWith("login:")) key = "auth.login.lecturer";
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(item);
   }
   const endpointMetrics = {};
   for (const [name, records] of grouped.entries()) endpointMetrics[name] = summarize(records);
 
-  const result = {
-    task: "QA-016 / EBA-432",
+  const compactSummary = {
+    task: "QA-016 / EBA-81 (EBA-432)",
     generatedAt: new Date().toISOString(),
     apiBase,
     configuration: {
       plannedConcurrency: concurrencyLevels,
       maxStudentVirtualUsers: 50,
       testPassword: "[redacted]",
-      phases: ["login", "published case read", "attempt initialization", "two option selections", "Journey Review"],
+      phases: [
+        "login",
+        "published case read",
+        "attempt initialization",
+        "two option selections",
+        "Journey Review",
+        ...(withLiveAi ? ["controlled live Gemini AI feedback draft x" + liveAiConcurrency] : []),
+      ],
       steadyStateSeconds: soakSeconds,
       lecturerReadSessionsDuringSteadyState: 5,
-      aiCalls: "None in this load profile",
+      aiCalls: withLiveAi ? `${liveAiConcurrency} concurrent POST /lecturer-feedback/suggest calls` : "None in this load profile",
     },
     stages: stageResults,
     functionalOverall: summarize(functional),
@@ -379,48 +521,54 @@ async function main() {
       failed: securityResults.filter((item) => !item.passed).length,
       results: securityResults.map(({ stage, name, status, durationMs, passed }) => ({ stage, name, status, durationMs, passed })),
     },
+    liveAiBenchmark,
     endpointMetrics,
+    dockerResourceSampleCount: resourceSamples.length,
+    dockerResourceSamplingError: resourceSamplingError,
+    virtualUserFailures: failures,
+  };
+
+  const fullResult = {
+    ...compactSummary,
     dockerResourceSampling: {
       sampleCount: resourceSamples.length,
       samplingError: resourceSamplingError,
       samples: resourceSamples,
     },
-    virtualUserFailures: failures,
     requestSamples: requests,
   };
 
   await mkdir(path.dirname(outputPath), { recursive: true });
-  await writeFile(outputPath, JSON.stringify(result, null, 2) + "\n", "utf8");
+  await writeFile(outputPath, JSON.stringify(fullResult, null, 2) + "\n", "utf8");
+  await mkdir(path.dirname(summaryOutputPath), { recursive: true });
+  await writeFile(summaryOutputPath, JSON.stringify(compactSummary, null, 2) + "\n", "utf8");
+
   console.log(JSON.stringify({
     outputPath,
+    summaryOutputPath,
     stages: stageResults,
-    functionalOverall: result.functionalOverall,
-    securityChecks: result.securityChecks,
+    functionalOverall: compactSummary.functionalOverall,
+    securityChecks: {
+      checks: compactSummary.securityChecks.checks,
+      passed: compactSummary.securityChecks.passed,
+      failed: compactSummary.securityChecks.failed,
+    },
+    liveAiBenchmark,
     virtualUserFailures: failures,
     dockerResourceSampleCount: resourceSamples.length,
     dockerResourceSamplingError: resourceSamplingError,
   }, null, 2));
-  if (failures.length || result.securityChecks.failed || result.functionalOverall.failedRequests) process.exitCode = 1;
+
+  const aiFailed = liveAiBenchmark.enabled ? (liveAiBenchmark.summary?.failedRequests || 0) : 0;
+  if (failures.length || compactSummary.securityChecks.failed || compactSummary.functionalOverall.failedRequests || aiFailed) {
+    process.exitCode = 1;
+  }
+  } finally {
+    await dockerStats.stop();
+  }
 }
 
-async function reviewOnly() {
-  const students = fixtureManifest.qa016?.students;
-  const readiness = Array.isArray(students) && students.length === 50 && new Set(students.map(s => s.id)).size === 50 &&
-    students.every(s => typeof s.email === "string" && s.email.startsWith(`qa016.${fixtureManifest.runId}.`));
-  const result = {
-    task: "QA-016 review/port", runId: fixtureManifest.runId, candidate: "13a99f98569588675323f73d3b91fc1e1123c5b5",
-    author: "Nguyen Duc Anh", originalDate: "2026-11-28", generatedAt: new Date().toISOString(),
-    campaignExecuted: false, networkRequests: 0, databaseMutations: 0,
-    fixtureReadiness: readiness ? "50 exact planned accounts; seeding/API not verified" : "NOT VERIFIED: 50-account load manifest absent",
-    currentLoad: "NOT VERIFIED", llmTokensAndCost: "NOT MEASURED",
-    historical: { concurrency: 50, functionalRequests: 12523, unexpectedFailures: 0, aiCalls: 0, verifiedCurrent: false },
-    limits: ["No load campaign authorized in RCV-03", "Historical metrics are not a retest", "AI calls=0 is not provider cost proof"],
-  };
-  await mkdir(path.dirname(outputPath), {recursive:true});
-  await writeFile(outputPath, JSON.stringify(result,null,2)+"\n", {encoding:"utf8",flag:"wx"});
-  console.log(JSON.stringify({reviewOnly:true,campaignExecuted:false,outputPath}));
-}
-reviewOnly().catch((error) => {
+main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });

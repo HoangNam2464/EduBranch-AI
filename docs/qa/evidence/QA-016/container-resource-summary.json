@@ -1,53 +1,53 @@
 {
-  "generatedAt": "2026-11-27T19:53:12.870Z",
-  "source": "D:\\Capstone1\\NDA\\EduBranch-AI\\docs\\qa\\evidence\\QA-016\\load-results.json",
+  "generatedAt": "2026-12-06T23:07:30.374Z",
+  "source": "load-results.json",
   "endpointMetrics": {
     "auth.login.lecturer": {
       "requests": 2,
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 196.96,
-        "p95": 277,
-        "p99": 277,
-        "max": 277,
-        "mean": 236.98
+        "p50": 233.82,
+        "p95": 309.24,
+        "p99": 309.24,
+        "max": 309.24,
+        "mean": 271.53
       }
     },
     "lecturer.list-own-courses": {
-      "requests": 155,
+      "requests": 150,
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 17.97,
-        "p95": 93.99,
-        "p99": 100.37,
-        "max": 100.43,
-        "mean": 28.36
+        "p50": 45.57,
+        "p95": 110.77,
+        "p99": 114.15,
+        "max": 114.16,
+        "mean": 46.62
       }
     },
     "lecturer.list-own-course-cases": {
-      "requests": 155,
+      "requests": 150,
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 12.14,
-        "p95": 81.83,
-        "p99": 95.05,
-        "max": 211.27,
-        "mean": 29.01
+        "p50": 52.84,
+        "p95": 156.23,
+        "p99": 637.71,
+        "max": 651.96,
+        "mean": 66.28
       }
     },
     "lecturer.read-own-case": {
-      "requests": 155,
+      "requests": 150,
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 11.49,
-        "p95": 94.96,
-        "p99": 106.15,
-        "max": 106.61,
-        "mean": 32.28
+        "p50": 58.22,
+        "p95": 177.46,
+        "p99": 236.56,
+        "max": 236.8,
+        "mean": 69.66
       }
     },
     "auth.login.student": {
@@ -55,83 +55,83 @@
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 585.44,
-        "p95": 1112.96,
-        "p99": 1286.77,
-        "max": 1286.77,
-        "mean": 584.68
+        "p50": 810.22,
+        "p95": 1834.73,
+        "p99": 1923.96,
+        "max": 1923.96,
+        "mean": 916.35
       }
     },
     "student.list-course-cases": {
-      "requests": 2001,
+      "requests": 1665,
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 54.86,
-        "p95": 99.72,
-        "p99": 125.03,
-        "max": 614.82,
-        "mean": 54.65
+        "p50": 69.14,
+        "p95": 166.9,
+        "p99": 249.43,
+        "max": 789.73,
+        "mean": 74.34
       }
     },
     "student.read-published-case": {
-      "requests": 2001,
+      "requests": 1665,
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 48.1,
-        "p95": 69.65,
-        "p99": 84.32,
-        "max": 489.37,
-        "mean": 48.25
+        "p50": 58.67,
+        "p95": 116.83,
+        "p99": 168.13,
+        "max": 184.09,
+        "mean": 59.29
       }
     },
     "student.start-attempt": {
-      "requests": 2001,
+      "requests": 1665,
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 154.72,
-        "p95": 209.54,
-        "p99": 250.41,
-        "max": 303.78,
-        "mean": 154.44
+        "p50": 288.95,
+        "p95": 441.7,
+        "p99": 566.82,
+        "max": 647.09,
+        "mean": 273.69
       }
     },
     "student.choose-root-option": {
-      "requests": 2001,
+      "requests": 1665,
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 129.13,
-        "p95": 181.52,
-        "p99": 212.5,
-        "max": 282.04,
-        "mean": 128.17
+        "p50": 191.6,
+        "p95": 361.7,
+        "p99": 476.5,
+        "max": 633.45,
+        "mean": 194.69
       }
     },
     "student.choose-terminal-option": {
-      "requests": 2001,
+      "requests": 1665,
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 138.51,
-        "p95": 183.04,
-        "p99": 207.63,
-        "max": 251.98,
-        "mean": 135.97
+        "p50": 207.26,
+        "p95": 317.16,
+        "p99": 369.3,
+        "max": 563.18,
+        "mean": 193.4
       }
     },
     "student.read-completed-journey-review": {
-      "requests": 2001,
+      "requests": 1665,
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 53.88,
-        "p95": 92.85,
-        "p99": 105.53,
-        "max": 387.77,
-        "mean": 53.85
+        "p50": 96.75,
+        "p95": 202.28,
+        "p99": 250.87,
+        "max": 273.15,
+        "mean": 95.78
       }
     },
     "security.foreign-lecturer-case-denied": {
@@ -139,11 +139,11 @@
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 50.81,
-        "p95": 50.81,
-        "p99": 50.81,
-        "max": 50.81,
-        "mean": 50.81
+        "p50": 122.6,
+        "p95": 122.6,
+        "p99": 122.6,
+        "max": 122.6,
+        "mean": 122.6
       }
     },
     "security.foreign-lecturer-course-cases-denied": {
@@ -151,11 +151,11 @@
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 58.62,
-        "p95": 58.62,
-        "p99": 58.62,
-        "max": 58.62,
-        "mean": 58.62
+        "p50": 130.89,
+        "p95": 130.89,
+        "p99": 130.89,
+        "max": 130.89,
+        "mean": 130.89
       }
     },
     "security.student-cannot-list-lecturer-courses": {
@@ -163,11 +163,11 @@
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 6.51,
-        "p95": 46.61,
-        "p99": 46.61,
-        "max": 46.61,
-        "mean": 15.27
+        "p50": 20.34,
+        "p95": 43.12,
+        "p99": 43.12,
+        "max": 43.12,
+        "mean": 22.12
       }
     },
     "security.student-cannot-read-draft-case": {
@@ -175,11 +175,11 @@
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 5.09,
-        "p95": 42.11,
-        "p99": 42.11,
-        "max": 42.11,
-        "mean": 13.44
+        "p50": 27.47,
+        "p95": 46.5,
+        "p99": 46.5,
+        "max": 46.5,
+        "mean": 30.45
       }
     },
     "security.missing-token-rejected": {
@@ -187,11 +187,11 @@
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 2.68,
-        "p95": 23.18,
-        "p99": 23.18,
-        "max": 23.18,
-        "mean": 6.37
+        "p50": 7.26,
+        "p95": 9.63,
+        "p99": 9.63,
+        "max": 9.63,
+        "mean": 6.74
       }
     },
     "security.student-cannot-generate-case": {
@@ -199,78 +199,178 @@
       "failed": 0,
       "errorRatePct": 0,
       "latencyMs": {
-        "p50": 7.86,
-        "p95": 17.89,
-        "p99": 17.89,
-        "max": 17.89,
-        "mean": 8.14
+        "p50": 13.56,
+        "p95": 19.9,
+        "p99": 19.9,
+        "max": 19.9,
+        "mean": 14.18
+      }
+    },
+    "student.list-attempt-reasonings": {
+      "requests": 3,
+      "failed": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "p50": 6.47,
+        "p95": 6.82,
+        "p99": 6.82,
+        "max": 6.82,
+        "mean": 6.16
+      }
+    },
+    "student.write-retrospective-reasoning": {
+      "requests": 3,
+      "failed": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "p50": 10.32,
+        "p95": 11.2,
+        "p99": 11.2,
+        "max": 11.2,
+        "mean": 10.03
+      }
+    },
+    "lecturer.ai-feedback-suggest": {
+      "requests": 3,
+      "failed": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "p50": 5645.82,
+        "p95": 11898.81,
+        "p99": 11898.81,
+        "max": 11898.81,
+        "mean": 7298.03
       }
     }
+  },
+  "liveAiBenchmark": {
+    "enabled": true,
+    "stage": "stage-4-live-ai",
+    "start": "2026-12-06T23:07:17.976Z",
+    "concurrentRequests": 3,
+    "wallClockDurationMs": 11899.08,
+    "summary": {
+      "requests": 3,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 4349.46,
+        "p50": 5645.82,
+        "p95": 11898.81,
+        "p99": 11898.81,
+        "max": 11898.81,
+        "mean": 7298.03
+      }
+    },
+    "modelsObserved": [
+      "gemini-3.1-flash-lite"
+    ],
+    "tokenTelemetryEstimate": {
+      "note": "Estimated at ~4 chars/token over prompt envelope + measured completion characters (application HTTP response exposes model + suggestedText without raw provider usage_metadata).",
+      "totalEstimatedInputTokens": 900,
+      "totalEstimatedOutputTokens": 916,
+      "totalEstimatedTokens": 1816
+    },
+    "samples": [
+      {
+        "callIndex": 2,
+        "branchingAttemptId": "54ad1ba2-46ba-4802-9b5c-cb2516f3f804",
+        "status": 200,
+        "durationMs": 4349.46,
+        "model": "gemini-3.1-flash-lite",
+        "completionChars": 1302,
+        "estimatedInputTokens": 300,
+        "estimatedOutputTokens": 326,
+        "estimatedTotalTokens": 626
+      },
+      {
+        "callIndex": 3,
+        "branchingAttemptId": "02ae818d-755f-4231-a181-28fad26a06e9",
+        "status": 200,
+        "durationMs": 5645.82,
+        "model": "gemini-3.1-flash-lite",
+        "completionChars": 1059,
+        "estimatedInputTokens": 300,
+        "estimatedOutputTokens": 265,
+        "estimatedTotalTokens": 565
+      },
+      {
+        "callIndex": 1,
+        "branchingAttemptId": "c216bf6d-a5c9-4714-81d6-ea728e7631b2",
+        "status": 200,
+        "durationMs": 11898.81,
+        "model": "gemini-3.1-flash-lite",
+        "completionChars": 1299,
+        "estimatedInputTokens": 300,
+        "estimatedOutputTokens": 325,
+        "estimatedTotalTokens": 625
+      }
+    ]
   },
   "securityStatusCounts": {
     "401": 5,
     "403": 17
   },
   "containerMetrics": {
-    "edubranch_frontend": {
-      "samples": 126,
+    "cr027_backend": {
+      "samples": 153,
       "cpuPct": {
-        "average": 0.28,
-        "p95": 3.3,
-        "max": 5.46
+        "average": 71.84,
+        "p95": 240.27,
+        "max": 525.31
       },
-      "memoryPctMax": 0.17,
-      "memoryUsageMaxMiB": 12.93
+      "memoryPctMax": 1.14,
+      "memoryUsageMaxMiB": 89.64
     },
-    "edubranch_backend": {
-      "samples": 126,
+    "cr027_ai_service": {
+      "samples": 153,
       "cpuPct": {
-        "average": 58.09,
-        "p95": 80.48,
-        "max": 464.1
+        "average": 2.48,
+        "p95": 7.6,
+        "max": 68.4
       },
-      "memoryPctMax": 1.16,
-      "memoryUsageMaxMiB": 90.56
+      "memoryPctMax": 1.09,
+      "memoryUsageMaxMiB": 85.64
     },
-    "edubranch_ai_service": {
-      "samples": 126,
+    "cr027_frontend": {
+      "samples": 153,
       "cpuPct": {
-        "average": 0.34,
-        "p95": 2.62,
-        "max": 3.97
+        "average": 0.25,
+        "p95": 3.68,
+        "max": 4.33
       },
-      "memoryPctMax": 0.76,
-      "memoryUsageMaxMiB": 59.14
+      "memoryPctMax": 0.14,
+      "memoryUsageMaxMiB": 10.74
     },
-    "edubranch_redis": {
-      "samples": 126,
+    "cr027_redis": {
+      "samples": 153,
       "cpuPct": {
-        "average": 0.85,
-        "p95": 3.48,
-        "max": 4.54
+        "average": 0.92,
+        "p95": 4.84,
+        "max": 6.19
       },
-      "memoryPctMax": 0.15,
-      "memoryUsageMaxMiB": 11.48
+      "memoryPctMax": 0.05,
+      "memoryUsageMaxMiB": 3.91
     },
-    "edubranch_minio": {
-      "samples": 126,
+    "cr027_postgres": {
+      "samples": 153,
       "cpuPct": {
-        "average": 0.35,
-        "p95": 3.23,
-        "max": 3.71
+        "average": 37.1,
+        "p95": 72.17,
+        "max": 76.69
       },
-      "memoryPctMax": 0.51,
-      "memoryUsageMaxMiB": 39.82
+      "memoryPctMax": 2.05,
+      "memoryUsageMaxMiB": 161.2
     },
-    "edubranch_postgres": {
-      "samples": 126,
+    "cr027_minio": {
+      "samples": 153,
       "cpuPct": {
-        "average": 29.05,
-        "p95": 47.38,
-        "max": 51.98
+        "average": 3.47,
+        "p95": 32.79,
+        "max": 38.15
       },
-      "memoryPctMax": 1.38,
-      "memoryUsageMaxMiB": 107.6
+      "memoryPctMax": 0.96,
+      "memoryUsageMaxMiB": 75.7
     }
   }
 }
