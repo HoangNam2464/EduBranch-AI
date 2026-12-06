@@ -7,6 +7,7 @@ import {
   AdminCoursesQueryDto,
   AdminLogsQueryDto,
   AdminUsersQueryDto,
+  UpdateLecturerVerificationDto,
   UpdateSettingsDto,
   UpdateUserRoleDto,
   UpdateUserStatusDto,
@@ -57,6 +58,18 @@ export class AdminController {
     @Body() dto: UpdateUserRoleDto,
   ) {
     return { status: "SUCCESS", data: await this.admin.setUserRole(user.id, id, dto.role) };
+  }
+
+  @Patch("users/:id/lecturer-verification")
+  async verifyLecturer(
+    @CurrentUser() user: { id: string },
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateLecturerVerificationDto,
+  ) {
+    return {
+      status: "SUCCESS",
+      data: await this.admin.setLecturerVerification(user.id, id, dto.status, dto.note),
+    };
   }
 
   @Get("courses")

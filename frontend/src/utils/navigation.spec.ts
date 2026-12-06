@@ -15,7 +15,7 @@ describe('resolveSafeReturnUrl (Role-Aware Return URL & Open Redirect Defense)',
     const raw = '/student/cases/c1/branching-play';
     const result = resolveSafeReturnUrl(raw, 'LECTURER');
     assert.equal(result, DEFAULT_ROLE_REDIRECT.LECTURER);
-    assert.equal(result, '/lecturer/courses');
+    assert.equal(result, '/lecturer/dashboard');
   });
 
   // 3. Student + direct-link thuộc luồng lecturer
@@ -29,7 +29,7 @@ describe('resolveSafeReturnUrl (Role-Aware Return URL & Open Redirect Defense)',
   // 4. URL bắt đầu bằng //
   it('should reject protocol-relative URLs starting with //', () => {
     assert.equal(resolveSafeReturnUrl('//evil.example/malicious', 'STUDENT'), '/student');
-    assert.equal(resolveSafeReturnUrl('//google.com', 'LECTURER'), '/lecturer/courses');
+    assert.equal(resolveSafeReturnUrl('//google.com', 'LECTURER'), '/lecturer/dashboard');
     assert.equal(resolveSafeReturnUrl('///evil.example', 'STUDENT'), '/student');
   });
 
@@ -57,8 +57,8 @@ describe('resolveSafeReturnUrl (Role-Aware Return URL & Open Redirect Defense)',
     assert.equal(resolveSafeReturnUrl(123 as any, 'STUDENT'), '/student');
     assert.equal(resolveSafeReturnUrl({ from: '/student' } as any, 'STUDENT'), '/student');
 
-    assert.equal(resolveSafeReturnUrl(null, 'LECTURER'), '/lecturer/courses');
-    assert.equal(resolveSafeReturnUrl(undefined, 'LECTURER'), '/lecturer/courses');
+    assert.equal(resolveSafeReturnUrl(null, 'LECTURER'), '/lecturer/dashboard');
+    assert.equal(resolveSafeReturnUrl(undefined, 'LECTURER'), '/lecturer/dashboard');
   });
 
   // 7. Pathname có query và hash
@@ -85,7 +85,7 @@ describe('resolveSafeReturnUrl (Role-Aware Return URL & Open Redirect Defense)',
 
     // Simulating post-registration redirect for lecturer
     const defaultLecturerDestination = resolveSafeReturnUrl(null, 'LECTURER');
-    assert.equal(defaultLecturerDestination, '/lecturer/courses');
+    assert.equal(defaultLecturerDestination, '/lecturer/dashboard');
   });
 
   // 9. Ngăn chặn truy cập vào route đã bị loại bỏ khỏi scope MVP (/student/cases)

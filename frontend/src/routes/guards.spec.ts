@@ -3,19 +3,74 @@ import assert from "node:assert/strict";
 import { evaluateRouteGuard, resolvePortal } from "@/routes/guards";
 import { describeRouteError } from "@/pages/errors/describeRouteError";
 
-describe("evaluateRouteGuard (shared PrivateRoute rules)", () => {
-  it("sends signed-out users to /login (PrivateRoute remembers the target route)", () => {
-    assert.deepEqual(evaluateRouteGuard(false, undefined, "STUDENT"), { allowed: false, kind: "signIn", redirectTo: "/login" });
+describe("evaluateRouteGuard (shared PrivateRoute rules + Spec 021 RUN-06 & A1)", () => {
+  it("sends signed-out users to /login for student/lecturer routes", () => {
+    assert.deepEqual(evaluateRouteGuard(false, undefined, "STUDENT"), {
+      allowed: false,
+      kind: "signIn",
+      redirectTo: "/login",
+    });
+    assert.deepEqual(evaluateRouteGuard(false, undefined, "LECTURER"), {
+      allowed: false,
+      kind: "signIn",
+      redirectTo: "/login",
+    });
+  });
+
+  it("sends signed-out users opening /admin/* directly to /admin/login (RUN-06)", () => {
+    assert.deepEqual(evaluateRouteGuard(false, undefined, "ADMIN"), {
+      allowed: false,
+      kind: "signIn",
+      redirectTo: "/admin/login",
+    });
+    assert.deepEqual(evaluateRouteGuard(true, undefined, "ADMIN"), {
+      allowed: false,
+      kind: "signIn",
+      redirectTo: "/admin/login",
+    });
   });
 
   it("treats a session without a role as signed out", () => {
-    assert.deepEqual(evaluateRouteGuard(true, undefined, "LECTURER"), { allowed: false, kind: "signIn", redirectTo: "/login" });
+    assert.deepEqual(evaluateRouteGuard(true, undefined, "LECTURER"), {
+      allowed: false,
+      kind: "signIn",
+      redirectTo: "/login",
+    });
   });
 
-  it("allows each role into its own area", () => {
-    assert.deepEqual(evaluateRouteGuard(true, "LECTURER", "LECTURER"), { allowed: true });
+  it("allows each verified role into its own area", () => {
+    assert.deepEqual(
+      evaluateRouteGuard(true, "LECTURER", "LECTURER", { lecturerVerificationStatus: "VERIFIED" }),
+      { allowed: true },
+    );
     assert.deepEqual(evaluateRouteGuard(true, "STUDENT", "STUDENT"), { allowed: true });
     assert.deepEqual(evaluateRouteGuard(true, "ADMIN", "ADMIN"), { allowed: true });
+  });
+
+  it("redirects PENDING or REJECTED lecturers to /lecturer/pending-verification unless allowUnverifiedLecturer is set (A1)", () => {
+    assert.deepEqual(
+      evaluateRouteGuard(true, "LECTURER", "LECTURER", { lecturerVerificationStatus: "PENDING" }),
+      {
+        allowed: false,
+        kind: "pendingVerification",
+        redirectTo: "/lecturer/pending-verification",
+      },
+    );
+    assert.deepEqual(
+      evaluateRouteGuard(true, "LECTURER", "LECTURER", { lecturerVerificationStatus: "REJECTED" }),
+      {
+        allowed: false,
+        kind: "pendingVerification",
+        redirectTo: "/lecturer/pending-verification",
+      },
+    );
+    assert.deepEqual(
+      evaluateRouteGuard(true, "LECTURER", "LECTURER", {
+        lecturerVerificationStatus: "PENDING",
+        allowUnverifiedLecturer: true,
+      }),
+      { allowed: true },
+    );
   });
 
   it("allows any signed-in role when no role is required", () => {
@@ -24,13 +79,21 @@ describe("evaluateRouteGuard (shared PrivateRoute rules)", () => {
 
   it("shows 403 (Figma 01.4) when a STUDENT opens a lecturer page, with a link to /student", () => {
     assert.deepEqual(evaluateRouteGuard(true, "STUDENT", "LECTURER"), {
-      allowed: false, kind: "forbidden", home: "/student", requiredRole: "LECTURER", userRole: "STUDENT",
+      allowed: false,
+      kind: "forbidden",
+      home: "/student",
+      requiredRole: "LECTURER",
+      userRole: "STUDENT",
     });
   });
 
-  it("shows 403 when a LECTURER opens a student page, with a link to /lecturer/courses", () => {
+  it("shows 403 when a verified LECTURER opens a student page, with a link to /lecturer/dashboard (E1)", () => {
     assert.deepEqual(evaluateRouteGuard(true, "LECTURER", "STUDENT"), {
-      allowed: false, kind: "forbidden", home: "/lecturer/courses", requiredRole: "STUDENT", userRole: "LECTURER",
+      allowed: false,
+      kind: "forbidden",
+      home: "/lecturer/dashboard",
+      requiredRole: "STUDENT",
+      userRole: "LECTURER",
     });
   });
 
@@ -46,8 +109,8 @@ describe("resolvePortal (404 and error page 'back' button)", () => {
     assert.deepEqual(resolvePortal(false, undefined), { path: "/login", labelKey: "login" });
   });
 
-  it("sends a LECTURER to /lecturer/courses", () => {
-    assert.deepEqual(resolvePortal(true, "LECTURER"), { path: "/lecturer/courses", labelKey: "lecturer" });
+  it("sends a LECTURER to /lecturer/dashboard (E1)", () => {
+    assert.deepEqual(resolvePortal(true, "LECTURER"), { path: "/lecturer/dashboard", labelKey: "lecturer" });
   });
 
   it("sends a STUDENT to /student", () => {

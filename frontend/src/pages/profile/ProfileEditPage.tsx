@@ -1,12 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ChartColumn, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
+import { BookOpen, ChartColumn, GraduationCap, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
 import { Button, Dialog, Field, SectionHeading, StatusPill, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState, SkeletonLine, SkeletonRegion, StateCard } from "@/components/feedback";
 import { userService } from "@/services/userService";
 import { courseService } from "@/services/courseService";
 import type { UserProfile } from "@/services/mappers/user";
 import type { EnrolledCourse } from "@/services/mappers/course";
+import {
+  FACULTY_CATALOG,
+  OTHER_FACULTY_KEY,
+  resolveDepartmentLabel,
+  resolveFacultyKey,
+} from "@/types";
 import { useAuthStore } from "@/stores/authStore";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { formatDate } from "@/pages/profile/components/calendar";
@@ -122,9 +128,26 @@ interface EditProfileDialogProps {
   onProfileUpdated: (updated: UserProfile) => void;
 }
 
+function initialDepartmentSelection(rawDepartment?: string | null): {
+  selectValue: string;
+  customValue: string;
+} {
+  const trimmed = (rawDepartment ?? "").trim();
+  if (!trimmed) return { selectValue: "", customValue: "" };
+  const matchedKey = resolveFacultyKey(trimmed);
+  if (matchedKey && matchedKey !== OTHER_FACULTY_KEY) {
+    return { selectValue: matchedKey, customValue: "" };
+  }
+  return { selectValue: OTHER_FACULTY_KEY, customValue: trimmed };
+}
+
 function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditProfileDialogProps) {
   const { t, i18n } = useTranslation();
   const [fullName, setFullName] = useState(profile.fullName);
+  const [studentCode, setStudentCode] = useState(profile.studentCode ?? "");
+  const initDept = initialDepartmentSelection(profile.department);
+  const [departmentKey, setDepartmentKey] = useState(initDept.selectValue);
+  const [customDepartment, setCustomDepartment] = useState(initDept.customValue);
   const [selectedLang, setSelectedLang] = useState<"vi" | "en">(
     (i18n.resolvedLanguage === "en" ? "en" : "vi") as "vi" | "en",
   );
@@ -134,6 +157,10 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
   useEffect(() => {
     if (open) {
       setFullName(profile.fullName);
+      setStudentCode(profile.studentCode ?? "");
+      const nextDept = initialDepartmentSelection(profile.department);
+      setDepartmentKey(nextDept.selectValue);
+      setCustomDepartment(nextDept.customValue);
       setSelectedLang((i18n.resolvedLanguage === "en" ? "en" : "vi") as "vi" | "en");
       setError(null);
     }
@@ -151,6 +178,21 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
       return;
     }
 
+    const trimmedStudentCode = studentCode.trim();
+    if (profile.role === "STUDENT" && !trimmedStudentCode) {
+      setError(t("g1.errors.studentIdRequired"));
+      return;
+    }
+
+    const finalDepartment =
+      departmentKey === OTHER_FACULTY_KEY
+        ? customDepartment.trim()
+        : departmentKey.trim();
+    if (profile.role === "LECTURER" && !finalDepartment) {
+      setError(t("g1.errors.departmentRequired"));
+      return;
+    }
+
     setSaving(true);
     setError(null);
 
@@ -160,6 +202,10 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
         updatedUser = await userService.updateMyProfile({
           fullName: trimmed,
           language: selectedLang,
+          ...(profile.role === "STUDENT" && trimmedStudentCode
+            ? { studentCode: trimmedStudentCode }
+            : {}),
+          ...(finalDepartment ? { department: finalDepartment } : {}),
         });
       } catch (err: unknown) {
         const status = httpStatusOf(err);
@@ -168,6 +214,8 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
           updatedUser = {
             ...profile,
             fullName: trimmed,
+            ...(profile.role === "STUDENT" ? { studentCode: trimmedStudentCode } : {}),
+            ...(finalDepartment ? { department: finalDepartment } : {}),
           };
         } else {
           throw err;
@@ -180,6 +228,12 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
         useAuthStore.getState().setUser({
           ...currentUser,
           fullName: updatedUser.fullName,
+          ...(updatedUser.studentCode !== undefined
+            ? { studentCode: updatedUser.studentCode }
+            : {}),
+          ...(updatedUser.department !== undefined
+            ? { department: updatedUser.department }
+            : {}),
         });
       }
       onClose();
@@ -219,6 +273,56 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
           placeholder={t("g4.profile.fullNamePlaceholder")}
           required
         />
+
+        {profile.role === "STUDENT" && (
+          <Field
+            label={t("g4.profile.studentCode")}
+            value={studentCode}
+            onChange={(e) => {
+              setStudentCode(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder={t("g1.register.studentIdPlaceholder")}
+            required
+          />
+        )}
+
+        {(profile.role === "LECTURER" || profile.role === "STUDENT") && (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="profile-department-select" className="text-[13px] font-medium text-ink-secondary">
+              {t("g4.profile.department")}
+            </label>
+            <select
+              id="profile-department-select"
+              value={departmentKey}
+              onChange={(e) => {
+                setDepartmentKey(e.target.value);
+                if (e.target.value !== OTHER_FACULTY_KEY) setCustomDepartment("");
+                if (error) setError(null);
+              }}
+              className="h-10 w-full rounded-eb-md border border-line bg-surface px-3 text-[14px] text-ink focus:border-primary focus:outline-none"
+            >
+              <option value="">{t("g1.register.departmentSelectPlaceholder")}</option>
+              {FACULTY_CATALOG.map(({ key }) => (
+                <option key={key} value={key}>
+                  {t(`g1.register.faculties.${key}`)}
+                </option>
+              ))}
+            </select>
+            {departmentKey === OTHER_FACULTY_KEY && (
+              <Field
+                label={t("g1.register.customDepartmentLabel")}
+                value={customDepartment}
+                onChange={(e) => {
+                  setCustomDepartment(e.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder={t("g1.register.customDepartmentPlaceholder")}
+                required={profile.role === "LECTURER"}
+              />
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <label className="text-[13px] font-medium text-ink-secondary">{t("g4.profile.email")}</label>
@@ -357,6 +461,15 @@ function AccountCard({
             <Detail label={t("g4.profile.email")} value={profile.email} />
             <span aria-hidden="true" className="h-[50px] w-px shrink-0 bg-line-soft" />
             <Detail label={t("g4.profile.role")} value={role} />
+            {(profile.role === "LECTURER" || Boolean(profile.department)) && (
+              <>
+                <span aria-hidden="true" className="h-[50px] w-px shrink-0 bg-line-soft" />
+                <Detail
+                  label={t("g4.profile.department")}
+                  value={resolveDepartmentLabel(profile.department, t) || "—"}
+                />
+              </>
+            )}
             <span aria-hidden="true" className="h-[50px] w-px shrink-0 bg-line-soft" />
             <Detail label={t("g4.profile.joined")} value={joined} />
           </div>
@@ -626,6 +739,18 @@ function StudentProfile({ profile, onEdit }: { profile: UserProfile; onEdit: () 
         </div>
         <ul className="flex flex-col gap-4 rounded-eb-lg bg-surface p-4 shadow-eb-card" aria-label={t("g4.profile.accountLabel")}>
           <ContactRow icon={Mail} label={t("g4.profile.email")} value={profile.email} />
+          <ContactRow
+            icon={GraduationCap}
+            label={t("g4.profile.studentCode")}
+            value={profile.studentCode || "—"}
+          />
+          {profile.department && (
+            <ContactRow
+              icon={BookOpen}
+              label={t("g4.profile.department")}
+              value={resolveDepartmentLabel(profile.department, t)}
+            />
+          )}
           <ContactRow icon={Phone} label={t("g4.profile.role")} value={role} />
           <ContactRow icon={MapPin} label={t("g4.profile.joined")} value={joined} />
         </ul>

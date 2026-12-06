@@ -1,8 +1,24 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { I18nextProvider } from "react-i18next";
 import { LANDING_ANCHORS } from "../landing/landingConstants.ts";
 import { authErrorMessage } from "./components/authErrors.ts";
 import { AxiosError, type AxiosResponse } from "axios";
+import i18n from "@/lib/i18n";
+import apiClient from "@/services/apiClient";
+import { authService, resolveOAuthCallbackErrorKey } from "@/services/authService";
+import { useAuthStore } from "@/stores/authStore";
+import { PATHS, ROLE_HOME } from "@/routes/paths";
+import {
+  FACULTY_CATALOG,
+  OTHER_FACULTY_KEY,
+  resolveDepartmentLabel,
+  resolveFacultyKey,
+} from "@/types";
+import { LecturerPendingVerificationContent } from "./LecturerPendingVerificationPage";
 import vi from "@/locales/vi.json";
 import en from "@/locales/en.json";
 
@@ -174,6 +190,331 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
       assert.ok(vi.g1.register.roleLecturer);
       assert.ok(en.g1.register.roleStudent);
       assert.ok(en.g1.register.roleLecturer);
+    });
+  });
+
+  describe("Spec 021: Localized Faculty Catalog, Auth Service Contracts & Pending/Recovery/OAuth UI", () => {
+    const viT = (key: string) => resolveKey(vi as Record<string, any>, key);
+    const enT = (key: string) => resolveKey(en as Record<string, any>, key);
+
+    it("resolves all 29 university faculties cleanly in VI and EN without hardcoded Vietnamese leaks", () => {
+      assert.equal(FACULTY_CATALOG.length, 29);
+
+      for (const item of FACULTY_CATALOG) {
+        const viLabel = viT(`g1.register.faculties.${item.key}`);
+        const enLabel = enT(`g1.register.faculties.${item.key}`);
+        assert.notEqual(viLabel, `g1.register.faculties.${item.key}`);
+        assert.notEqual(enLabel, `g1.register.faculties.${item.key}`);
+        assert.equal(enLabel.includes("Khoa "), false, `${item.key} leaked 'Khoa ' in EN`);
+        assert.equal(enLabel.includes("Viện "), false, `${item.key} leaked 'Viện ' in EN`);
+      }
+
+      // Canonical key -> localized label
+      assert.equal(
+        resolveDepartmentLabel("computerScience", enT),
+        "Faculty of Information Technology & Computer Science",
+      );
+      // Legacy Vietnamese DB value -> localized English label
+      assert.equal(
+        resolveFacultyKey("Khoa Luật (Kinh tế, Dân sự & Quốc tế)"),
+        "law",
+      );
+      assert.equal(
+        resolveDepartmentLabel("Khoa Luật (Kinh tế, Dân sự & Quốc tế)", enT),
+        "Faculty of Law (Economic, Civil & International Law)",
+      );
+      // Custom faculty entered via OTHER_FACULTY_KEY passes through intact
+      assert.equal(OTHER_FACULTY_KEY, "other");
+      assert.equal(
+        resolveDepartmentLabel("School of Interdisciplinary AI", enT),
+        "School of Interdisciplinary AI",
+      );
+    });
+
+    it("wires authService methods to the canonical Spec 021 Backend Gateway endpoints", async () => {
+      const origPost = apiClient.post;
+      const origGet = apiClient.get;
+      const prevStore = useAuthStore.getState();
+      const calls: Array<{ method: string; url: string; data?: any; params?: any }> = [];
+
+      try {
+        useAuthStore.setState({ accessToken: "active-session-jwt", isAuthenticated: true });
+        apiClient.post = (async (url: string, data?: any) => {
+          calls.push({ method: "POST", url, data });
+          return {
+            data: {
+              status: "SUCCESS",
+              data: {
+                outcome: "AUTHENTICATED",
+                accessToken: "jwt-123",
+                tokenType: "Bearer",
+                expiresIn: 2592000,
+                revoked: true,
+                accepted: true,
+                reset: true,
+                sent: true,
+                user: {
+                  id: "u-1",
+                  email: "sv@duytan.edu.vn",
+                  fullName: "Nguyễn Văn A",
+                  role: "STUDENT",
+                  studentCode: "2721120001",
+                },
+              },
+            },
+          };
+        }) as any;
+
+        apiClient.get = (async (url: string, config?: any) => {
+          calls.push({ method: "GET", url, params: config?.params });
+          return {
+            data: {
+              status: "SUCCESS",
+              data: {
+                provider: "GOOGLE",
+                authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?state=s1",
+                state: "s1",
+                redirectUri: "http://localhost:5173/auth/oauth/callback",
+              },
+            },
+          };
+        }) as any;
+
+        await authService.login({
+          email: "sv@duytan.edu.vn",
+          password: "Password123!",
+          rememberMe: true,
+        });
+        await authService.register({
+          email: "sv@duytan.edu.vn",
+          password: "Password123!",
+          fullName: "Nguyễn Văn A",
+          role: "STUDENT",
+          studentCode: "2721120001",
+        });
+        await authService.logout();
+        await authService.forgotPassword("sv@duytan.edu.vn", "en");
+        await authService.resetPassword("tok-1234567890123456", "NewPass123!");
+        await authService.getOAuthAuthorizationUrl("google", {
+          roleHint: "LECTURER",
+          rememberMe: true,
+        });
+        await authService.exchangeOAuth("microsoft", {
+          code: "ms-code",
+          state: "s1",
+          rememberMe: false,
+        });
+        await authService.completeOAuthOnboarding({
+          onboardingToken: "onb-jwt",
+          role: "LECTURER",
+          fullName: "TS. Trần B",
+          department: "computerScience",
+        });
+        await authService.verifyOAuthLinkPassword({
+          linkTicket: "ticket-1",
+          password: "Password123!",
+        });
+        await authService.requestOAuthLinkEmail({
+          linkTicket: "ticket-1",
+          locale: "vi",
+        });
+        await authService.confirmOAuthLinkEmail({
+          token: "email-link-token-123456",
+        });
+
+        assert.deepEqual(
+          calls.map((c) => `${c.method} ${c.url}`),
+          [
+            "POST /auth/login",
+            "POST /auth/register",
+            "POST /auth/logout",
+            "POST /auth/forgot-password",
+            "POST /auth/reset-password",
+            "GET /auth/oauth/google/authorize",
+            "POST /auth/oauth/microsoft/exchange",
+            "POST /auth/oauth/complete-onboarding",
+            "POST /auth/oauth/verify-link-password",
+            "POST /auth/oauth/request-link-email",
+            "POST /auth/oauth/confirm-link-email",
+          ],
+        );
+        assert.equal(calls[0].data.rememberMe, true);
+        assert.equal(calls[1].data.studentCode, "2721120001");
+        assert.equal(calls[3].data.locale, "en");
+      } finally {
+        apiClient.post = origPost;
+        apiClient.get = origGet;
+        useAuthStore.setState(prevStore);
+      }
+    });
+
+    it("renders LecturerPendingVerificationContent in VI & EN for PENDING and REJECTED lecturers", async () => {
+      try {
+        await i18n.changeLanguage("vi");
+        const htmlPendingVi = renderToStaticMarkup(
+          React.createElement(
+            I18nextProvider,
+            { i18n },
+            React.createElement(
+              MemoryRouter,
+              { initialEntries: ["/lecturer/pending-verification"] },
+              React.createElement(LecturerPendingVerificationContent, {
+                user: {
+                  id: "lect-pending",
+                  email: "lecturer@duytan.edu.vn",
+                  fullName: "TS. Lê Hoàng",
+                  role: "LECTURER",
+                  department: "management",
+                  lecturerVerificationStatus: "PENDING",
+                },
+              }),
+            ),
+          ),
+        );
+        assert.ok(htmlPendingVi.includes(vi.g1.pendingVerification.title));
+        assert.ok(htmlPendingVi.includes(vi.g1.register.faculties.management));
+
+        await i18n.changeLanguage("en");
+        const htmlRejectedEn = renderToStaticMarkup(
+          React.createElement(
+            I18nextProvider,
+            { i18n },
+            React.createElement(
+              MemoryRouter,
+              { initialEntries: ["/lecturer/pending-verification"] },
+              React.createElement(LecturerPendingVerificationContent, {
+                user: {
+                  id: "lect-rejected",
+                  email: "lecturer@duytan.edu.vn",
+                  fullName: "TS. Lê Hoàng",
+                  role: "LECTURER",
+                  department: "management",
+                  lecturerVerificationStatus: "REJECTED",
+                },
+              }),
+            ),
+          ),
+        );
+        assert.ok(htmlRejectedEn.includes(en.g1.pendingVerification.rejectedTitle));
+        assert.ok(htmlRejectedEn.includes(en.g1.register.faculties.management));
+        assert.equal(htmlRejectedEn.includes("Khoa "), false);
+      } finally {
+        await i18n.changeLanguage("vi");
+      }
+    });
+
+    it("defines complete VI & EN localization parity and canonical routes for Recovery, OAuth, and Lecturer Verification", () => {
+      assert.equal(PATHS.AUTH.OAUTH_CALLBACK, "/auth/oauth/callback");
+      assert.equal(PATHS.LECTURER.PENDING_VERIFICATION, "/lecturer/pending-verification");
+      assert.equal(ROLE_HOME.LECTURER, "/lecturer/dashboard");
+
+      const spec021Keys = [
+        "authRecovery.forgot.submitting",
+        "authRecovery.forgot.sentTitle",
+        "authRecovery.forgot.sentDescription",
+        "authRecovery.forgot.sentHint",
+        "authRecovery.forgot.tryAnotherEmail",
+        "authRecovery.reset.submitting",
+        "authRecovery.reset.successTitle",
+        "authRecovery.reset.successDescription",
+        "authRecovery.reset.signInNow",
+        "authRecovery.reset.expiredTitle",
+        "authRecovery.reset.expiredDescription",
+        "authRecovery.reset.requestNewLink",
+        "g1.oauth.providerNotConfigured",
+        "g1.oauth.verifying",
+        "g1.oauth.cancelledOrFailed",
+        "g1.oauth.linkTokenExpired",
+        "g1.oauth.missingCallbackParams",
+        "g1.oauth.exchangeFailed",
+        "g1.oauth.onboardingTitle",
+        "g1.oauth.onboardingSubtitle",
+        "g1.oauth.completeOnboarding",
+        "g1.oauth.onboardingExpired",
+        "g1.oauth.linkVerifyTitle",
+        "g1.oauth.linkVerifySubtitle",
+        "g1.oauth.linkEmailSent",
+        "g1.oauth.currentPasswordLabel",
+        "g1.oauth.verifyPasswordAndLink",
+        "g1.oauth.sendVerificationEmail",
+        "g1.oauth.errorTitle",
+        "g1.pendingVerification.badgePending",
+        "g1.pendingVerification.badgeRejected",
+        "g1.pendingVerification.title",
+        "g1.pendingVerification.description",
+        "g1.pendingVerification.rejectedTitle",
+        "g1.pendingVerification.rejectedDescription",
+        "g1.pendingVerification.stillPending",
+        "g1.pendingVerification.stillRejected",
+        "g1.pendingVerification.checking",
+        "g1.pendingVerification.checkStatus",
+        "g4.profile.studentCode",
+        "g4.profile.department",
+        "g6.users.filterVerificationAria",
+        "g6.users.action.verifyLecturer",
+        "g6.users.action.rejectLecturer",
+        "g6.logs.events.LECTURER_VERIFIED",
+        "g6.logs.events.LECTURER_REJECTED",
+      ];
+
+      for (const key of spec021Keys) {
+        const vVal = viT(key);
+        const eVal = enT(key);
+        assert.notEqual(vVal, key, `vi.json missing ${key}`);
+        assert.notEqual(eVal, key, `en.json missing ${key}`);
+        assert.notEqual(vVal.trim(), "");
+        assert.notEqual(eVal.trim(), "");
+      }
+    });
+
+    it("maps OAuthCallbackPage HTTP status codes to specific error keys instead of collapsing 409/429/network (F-QG2-05)", () => {
+      const mkAxiosErr = (status?: number, data?: Record<string, unknown>) =>
+        status === undefined
+          ? new AxiosError("Network Error")
+          : new AxiosError("HTTP Error", String(status), undefined, undefined, {
+              status,
+              data: data ?? {},
+            } as AxiosResponse);
+
+      assert.equal(
+        resolveOAuthCallbackErrorKey(mkAxiosErr(429), "linkEmail").key,
+        "g1.errors.tooManyAttempts",
+      );
+      assert.equal(
+        resolveOAuthCallbackErrorKey(mkAxiosErr(409), "onboarding").key,
+        "g1.errors.emailTaken",
+      );
+      assert.equal(
+        resolveOAuthCallbackErrorKey(mkAxiosErr(409), "verifyPassword").key,
+        "g1.errors.emailTaken",
+      );
+      assert.equal(
+        resolveOAuthCallbackErrorKey(mkAxiosErr(undefined), "linkEmail").key,
+        "g1.errors.network",
+      );
+      assert.equal(
+        resolveOAuthCallbackErrorKey(mkAxiosErr(502), "onboarding").key,
+        "g1.errors.network",
+      );
+      assert.equal(
+        resolveOAuthCallbackErrorKey(mkAxiosErr(401), "verifyPassword").key,
+        "g1.errors.invalidCredentials",
+      );
+      assert.equal(
+        resolveOAuthCallbackErrorKey(mkAxiosErr(400), "onboarding").key,
+        "g1.oauth.onboardingExpired",
+      );
+      assert.equal(
+        resolveOAuthCallbackErrorKey(mkAxiosErr(400), "linkEmail").key,
+        "g1.oauth.linkTokenExpired",
+      );
+      assert.equal(
+        resolveOAuthCallbackErrorKey(
+          mkAxiosErr(503, { code: "OAUTH_PROVIDER_NOT_CONFIGURED" }),
+          "exchange",
+        ).key,
+        "g1.oauth.providerNotConfigured",
+      );
     });
   });
 });

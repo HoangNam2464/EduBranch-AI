@@ -1,10 +1,12 @@
-/** Event types stored in `audit_events` (migration V7; spec 007 AC-A9, AC-A13). */
+/** Event types stored in `audit_events` (migration V7 + V11; spec 007 AC-A9, AC-A13, Spec 021 A1). */
 export const AUDIT_EVENT_TYPES = [
   "LOGIN_SUCCEEDED",
   "LOGIN_FAILED",
   "USER_LOCKED",
   "USER_UNLOCKED",
   "USER_ROLE_CHANGED",
+  "LECTURER_VERIFIED",
+  "LECTURER_REJECTED",
   "CASE_GENERATED",
   "CASE_GENERATION_FAILED",
   "CASE_STATUS_CHANGED",

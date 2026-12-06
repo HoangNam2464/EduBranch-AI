@@ -1,13 +1,20 @@
 /**
- * EduBranch AI — Authentication State Store (Zustand + persist)
+ * EduBranch AI — Authentication State Store (Zustand + Dual Storage Persist)
  *
- * Token is persisted to localStorage so the user stays logged in on page refresh.
- * Only the token and role are persisted — full user profile is fetched on mount.
+ * Spec 021 (OPT-D A7):
+ * - When `rememberMe !== false` (or when `sessionStorage` is unavailable in Node test harnesses),
+ *   persists session to `localStorage`.
+ * - When `rememberMe === false` and `sessionStorage` is available, persists session exclusively
+ *   to `sessionStorage` (removing any stale `localStorage` entry).
+ * - Hydration checks `localStorage` first, then `sessionStorage`.
+ * - `logout()` clears both storages synchronously.
  */
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import type { User } from "@/types";
+
+export const AUTH_STORAGE_KEY = "edubranch-auth";
 
 const logoutListeners = new Set<() => void>();
 
@@ -19,10 +26,74 @@ export function onAuthLogout(callback: () => void): () => void {
   };
 }
 
+function getLocalStorageSafe(): Storage | null {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) return window.localStorage;
+    if (typeof globalThis !== "undefined" && (globalThis as any).localStorage) {
+      return (globalThis as any).localStorage as Storage;
+    }
+  } catch {
+    // ignore storage access errors
+  }
+  return null;
+}
+
+function getSessionStorageSafe(): Storage | null {
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) return window.sessionStorage;
+    if (typeof globalThis !== "undefined" && (globalThis as any).sessionStorage) {
+      return (globalThis as any).sessionStorage as Storage;
+    }
+  } catch {
+    // ignore storage access errors
+  }
+  return null;
+}
+
+const dualAuthStorage: StateStorage = {
+  getItem: (name: string): string | null => {
+    const local = getLocalStorageSafe();
+    const fromLocal = local?.getItem(name) ?? null;
+    if (fromLocal !== null) return fromLocal;
+    const session = getSessionStorageSafe();
+    return session?.getItem(name) ?? null;
+  },
+  setItem: (name: string, value: string): void => {
+    const local = getLocalStorageSafe();
+    const session = getSessionStorageSafe();
+    let rememberMe = true;
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed?.state && typeof parsed.state.rememberMe === "boolean") {
+        rememberMe = parsed.state.rememberMe;
+      }
+    } catch {
+      rememberMe = true;
+    }
+
+    if (rememberMe === false && session) {
+      session.setItem(name, value);
+      local?.removeItem(name);
+    } else if (local) {
+      local.setItem(name, value);
+      session?.removeItem(name);
+    }
+  },
+  removeItem: (name: string): void => {
+    getLocalStorageSafe()?.removeItem(name);
+    getSessionStorageSafe()?.removeItem(name);
+  },
+};
+
+export interface LoginPersistOptions {
+  rememberMe?: boolean;
+}
+
 interface AuthState {
   user: User | null;
   accessToken: string | null;
   refreshToken: string | null;
+  rememberMe: boolean;
   isAuthenticated: boolean;
   /** True after an API call returned 401 while signed in (Figma 01.6 dialog). Not persisted. */
   sessionExpired: boolean;
@@ -30,7 +101,12 @@ interface AuthState {
   // Actions
   setUser: (user: User) => void;
   setTokens: (accessToken: string, refreshToken?: string) => void;
-  login: (user: User, accessToken: string, refreshToken?: string) => void;
+  login: (
+    user: User,
+    accessToken: string,
+    refreshTokenOrOptions?: string | LoginPersistOptions,
+    options?: LoginPersistOptions,
+  ) => void;
   logout: () => void;
   markSessionExpired: () => void;
 
@@ -45,6 +121,7 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       accessToken: null,
       refreshToken: null,
+      rememberMe: true,
       isAuthenticated: false,
       sessionExpired: false,
 
@@ -53,14 +130,25 @@ export const useAuthStore = create<AuthState>()(
       setTokens: (accessToken, refreshToken) =>
         set({ accessToken, refreshToken: refreshToken ?? null }),
 
-      login: (user, accessToken, refreshToken) =>
+      login: (user, accessToken, refreshTokenOrOptions, options) => {
+        const refreshToken =
+          typeof refreshTokenOrOptions === "string" ? refreshTokenOrOptions : null;
+        const resolvedOptions =
+          typeof refreshTokenOrOptions === "object" && refreshTokenOrOptions !== null
+            ? refreshTokenOrOptions
+            : options;
+        const rememberMe =
+          resolvedOptions?.rememberMe !== undefined ? Boolean(resolvedOptions.rememberMe) : true;
+
         set({
           user,
           accessToken,
-          refreshToken: refreshToken ?? null,
+          refreshToken,
+          rememberMe,
           isAuthenticated: true,
           sessionExpired: false,
-        }),
+        });
+      },
 
       logout: () => {
         logoutListeners.forEach((fn) => {
@@ -74,9 +162,11 @@ export const useAuthStore = create<AuthState>()(
           user: null,
           accessToken: null,
           refreshToken: null,
+          rememberMe: true,
           isAuthenticated: false,
           sessionExpired: false,
         });
+        dualAuthStorage.removeItem(AUTH_STORAGE_KEY);
       },
 
       markSessionExpired: () => {
@@ -87,10 +177,12 @@ export const useAuthStore = create<AuthState>()(
       isStudent: () => get().user?.role === "STUDENT",
     }),
     {
-      name: "edubranch-auth",   // localStorage key
+      name: AUTH_STORAGE_KEY,
+      storage: createJSONStorage(() => dualAuthStorage),
       partialize: (state) => ({
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,
+        rememberMe: state.rememberMe,
         user: state.user,
         isAuthenticated: state.isAuthenticated,
       }),

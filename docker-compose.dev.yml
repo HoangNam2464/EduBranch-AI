@@ -1,10 +1,11 @@
 # ==============================================================================
-# EduBranch-AI — Local Host Development Override (Spec 019, Q19-3 -> A)
+# EduBranch-AI — Local Host Development Override (Spec 019, Q19-3 -> A; Spec 021 Mailpit)
 # ==============================================================================
 # By default, `docker-compose.yml` keeps `ai-service` strictly inside the internal
 # Docker network (`expose: ["8000"]`, zero host port bindings) per FND §3.
 #
-# When host-side development or live integration scripts need loopback access:
+# When host-side development or live integration scripts need loopback access
+# and local Mailpit SMTP/Web UI (`1025` / `8025`):
 #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
 # ==============================================================================
 
@@ -12,3 +13,13 @@ services:
   ai-service:
     ports:
       - "127.0.0.1:${AI_SERVICE_PORT:-8000}:8000"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ${MAILPIT_CONTAINER_NAME:-edubranch_mailpit}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    networks:
+      - edubranch_network

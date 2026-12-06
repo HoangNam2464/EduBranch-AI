@@ -1,6 +1,7 @@
 import { Transform, Type } from "class-transformer";
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsIn,
   IsInt,
@@ -49,6 +50,10 @@ export class AdminUsersQueryDto extends PageQueryDto {
   @IsIn(["ACTIVE", "LOCKED"])
   status?: "ACTIVE" | "LOCKED";
 
+  @IsOptional()
+  @IsIn(["PENDING", "VERIFIED", "REJECTED", "NOT_APPLICABLE"])
+  verificationStatus?: "PENDING" | "VERIFIED" | "REJECTED" | "NOT_APPLICABLE";
+
   /** Accepted for FE compatibility; ordering is fixed to newest first. */
   @IsOptional()
   @IsString()
@@ -94,6 +99,7 @@ export class AdminLogsQueryDto extends PageQueryDto {
   @IsOptional()
   @Transform(toEventTypeList)
   @IsArray()
+  @ArrayUnique()
   @ArrayMaxSize(AUDIT_EVENT_TYPES.length)
   @IsIn(AUDIT_EVENT_TYPES, { each: true })
   eventType?: string[] | string;
@@ -116,6 +122,17 @@ export class UpdateUserStatusDto {
 export class UpdateUserRoleDto {
   @IsIn(["STUDENT", "LECTURER", "ADMIN"])
   role!: "STUDENT" | "LECTURER" | "ADMIN";
+}
+
+export class UpdateLecturerVerificationDto {
+  @IsIn(["VERIFIED", "REJECTED"])
+  status!: "VERIFIED" | "REJECTED";
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 }
 
 /** Absent is allowed; an explicit null is validated (and rejected), unlike @IsOptional(). */

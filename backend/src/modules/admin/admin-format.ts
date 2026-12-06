@@ -12,6 +12,8 @@ const EVENT_SEARCH_LABELS: Record<AuditEventType, string[]> = {
   USER_LOCKED: ["khóa tài khoản", "account locked"],
   USER_UNLOCKED: ["mở khóa tài khoản", "account unlocked"],
   USER_ROLE_CHANGED: ["đổi vai trò người dùng", "user role changed"],
+  LECTURER_VERIFIED: ["xác minh giảng viên", "duyệt giảng viên", "lecturer verified"],
+  LECTURER_REJECTED: ["từ chối xác minh giảng viên", "lecturer verification rejected", "lecturer rejected"],
   CASE_GENERATED: ["sinh case bằng ai", "ai case generated", "case generated"],
   CASE_GENERATION_FAILED: ["sinh case bằng ai thất bại", "ai case generation failed", "case generation failed"],
   CASE_STATUS_CHANGED: ["đổi trạng thái case", "case status changed"],

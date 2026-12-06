@@ -1,10 +1,12 @@
 import { useId, type MouseEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { SHELL_ICONS } from "@/layouts/shell/icons";
 import type { ShellNav, ShellNavItem } from "@/layouts/shell/shellRoutes";
+import { authService } from "@/services/authService";
+import { PATHS } from "@/routes/paths";
 
 /*
  * Figma: component `Navigation/Sidebar` (Role × Collapsed) + `Navigation/Nav Item`
@@ -89,8 +91,24 @@ export function Sidebar({
   onNavigate,
 }: SidebarProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const navigationId = useId();
+  const isAdminWorkspace =
+    nav.workspaceKey === "shell.workspace.admin" || homePath.startsWith(PATHS.ADMIN.ROOT);
+
+  const handleSignOut = async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // Proceed with local sign-out even if server session already expired
+    }
+    onSignOut();
+    if (isAdminWorkspace) {
+      navigate(PATHS.AUTH.ADMIN_LOGIN, { replace: true });
+    }
+  };
+
   const handleBrandClick = (e: MouseEvent<HTMLAnchorElement>) => {
     onNavigate?.(e);
     if (window.location.pathname === homePath) {
@@ -175,7 +193,7 @@ export function Sidebar({
           </div>
           <button
             type="button"
-            onClick={onSignOut}
+            onClick={() => void handleSignOut()}
             aria-label={t("common.logout")}
             title={t("common.logout")}
             className={`flex h-9 w-12 items-center justify-center rounded-eb-md text-ink-secondary hover:bg-canvas ${FOCUS}`}
@@ -206,7 +224,7 @@ export function Sidebar({
           </div>
           <button
             type="button"
-            onClick={onSignOut}
+            onClick={() => void handleSignOut()}
             className={`flex h-9 w-full items-center gap-[14px] rounded-eb-md px-3 text-left text-sm leading-5 font-normal text-ink-secondary hover:bg-canvas ${FOCUS}`}
           >
             <LogOut size={16} strokeWidth={2} aria-hidden="true" />

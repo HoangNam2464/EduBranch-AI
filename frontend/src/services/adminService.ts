@@ -33,6 +33,10 @@ export interface AdminUserItem {
   coursesInfo?: string;
   attemptCount?: number;
   status: "ACTIVE" | "LOCKED";
+  studentCode?: string | null;
+  department?: string | null;
+  lecturerVerificationStatus?: "NOT_APPLICABLE" | "PENDING" | "VERIFIED" | "REJECTED";
+  lecturerVerifiedAt?: string | null;
 }
 
 export interface AdminUsersResponse {
@@ -43,6 +47,7 @@ export interface AdminUsersResponse {
     students: number;
     lockedUsers: number;
   };
+  pendingLecturers?: number;
   total: number;
   page: number;
   size: number;
@@ -215,12 +220,38 @@ export const adminService = {
     search?: string;
     role?: string;
     status?: string;
+    verificationStatus?: "PENDING" | "VERIFIED" | "REJECTED" | "NOT_APPLICABLE";
     page?: number;
     size?: number;
     sort?: string;
   }): Promise<AdminUsersResponse> {
     const res = await apiClient.get<Envelope<AdminUsersResponse>>("/admin/users", { params });
     return extractData<AdminUsersResponse>(res);
+  },
+
+  /**
+   * Verify or reject a self-registered Lecturer account (`PATCH /admin/users/:id/lecturer-verification`, Spec 021 A1 / 10.3).
+   */
+  async verifyLecturer(
+    userId: string,
+    status: "VERIFIED" | "REJECTED",
+    note?: string,
+  ): Promise<{
+    id: string;
+    lecturerVerificationStatus: "VERIFIED" | "REJECTED";
+    lecturerVerifiedAt: string;
+  }> {
+    const res = await apiClient.patch<
+      Envelope<{
+        id: string;
+        lecturerVerificationStatus: "VERIFIED" | "REJECTED";
+        lecturerVerifiedAt: string;
+      }>
+    >(`/admin/users/${userId}/lecturer-verification`, {
+      status,
+      ...(note ? { note } : {}),
+    });
+    return extractData(res);
   },
 
   /**

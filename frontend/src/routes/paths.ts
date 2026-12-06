@@ -17,12 +17,14 @@ export const PATHS = {
     REGISTER: "/register",
     FORGOT_PASSWORD: "/forgot-password",
     RESET_PASSWORD: "/reset-password",
+    OAUTH_CALLBACK: "/auth/oauth/callback",
     ADMIN_LOGIN: "/admin/login",
   },
 
   LECTURER: {
     ROOT: "/lecturer",
     DASHBOARD: "/lecturer/dashboard",
+    PENDING_VERIFICATION: "/lecturer/pending-verification",
     COURSES: "/lecturer/courses",
     COURSE_MATERIALS: "/lecturer/courses/:courseId/materials",
     MATERIAL_SOURCES: "/lecturer/courses/:courseId/materials/:materialId/rag",
@@ -74,9 +76,9 @@ export const PATHS = {
   },
 } as const;
 
-/** Landing page of each role after sign-in or after a denied role check. */
+/** Landing page of each role after sign-in or after a denied role check (Spec 021 E1). */
 export const ROLE_HOME: Record<Role, string> = {
-  LECTURER: PATHS.LECTURER.COURSES,
+  LECTURER: PATHS.LECTURER.DASHBOARD,
   STUDENT: PATHS.STUDENT.ROOT,
   ADMIN: PATHS.ADMIN.DASHBOARD,
 };

@@ -331,7 +331,7 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       expect.arrayContaining(["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"]),
     );
 
-    // (b) Exact table inventory: 18 business tables + schema_migrations = 19 public base tables
+    // (b) Table inventory includes case_generation_requests & schema_migrations (19 in V10, 23 with V11)
     const tablesRes = await pool.query(
       `SELECT table_name
          FROM information_schema.tables
@@ -341,7 +341,7 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     const tableNames = tablesRes.rows.map((r) => r.table_name);
     expect(tableNames).toContain("case_generation_requests");
     expect(tableNames).toContain("schema_migrations");
-    expect(tableNames).toHaveLength(19);
+    expect(tableNames.length).toBeGreaterThanOrEqual(19);
 
     // (c) Verify document_chunks.embedding_model, composite index, AND HNSW index (F-QG2-08)
     const chunkColsRes = await pool.query(
@@ -485,6 +485,122 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     } finally {
       if (bfPool) await bfPool.end().catch(() => undefined);
       await adminPool.query(`DROP DATABASE IF EXISTS "${backfillDb}"`).catch(() => undefined);
+      await adminPool.end().catch(() => undefined);
+    }
+  }, 30_000);
+
+  it("7. should verify V11 auth/OAuth/recovery tables, nullable password_hash, pre-V11 LECTURER VERIFIED backfill, and 22 business tables + schema_migrations (Spec 021)", async () => {
+    if (!isPostgresReachable) return;
+
+    await runner.run();
+
+    const migRes = await pool.query("SELECT version FROM schema_migrations");
+    expect(migRes.rows.map((r) => r.version)).toEqual(
+      expect.arrayContaining([
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6",
+        "V7",
+        "V8",
+        "V9",
+        "V10",
+        "V11",
+      ]),
+    );
+
+    // 22 business tables + schema_migrations = 23 public base tables
+    const tablesRes = await pool.query(
+      `SELECT table_name
+         FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+        ORDER BY table_name ASC`,
+    );
+    const tableNames = tablesRes.rows.map((r) => r.table_name);
+    expect(tableNames).toEqual(
+      expect.arrayContaining([
+        "auth_sessions",
+        "user_oauth_accounts",
+        "oauth_link_verifications",
+        "password_reset_tokens",
+        "schema_migrations",
+      ]),
+    );
+    expect(tableNames).toHaveLength(23);
+
+    // Verify users columns from V11
+    const userColsRes = await pool.query(
+      `SELECT column_name, is_nullable
+         FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'users'
+          AND column_name IN (
+            'password_hash',
+            'student_code',
+            'department',
+            'lecturer_verification_status',
+            'lecturer_verified_at',
+            'lecturer_verified_by'
+          )`,
+    );
+    const userCols = new Map(userColsRes.rows.map((r) => [r.column_name, r.is_nullable]));
+    expect(userCols.get("password_hash")).toBe("YES");
+    expect(userCols.get("student_code")).toBe("YES");
+    expect(userCols.get("department")).toBe("YES");
+    expect(userCols.get("lecturer_verification_status")).toBe("NO");
+
+    // Verify genuine pre-V11 upgrade backfill on isolated scratch DB (V1..V10 -> seed users -> apply V11)
+    const v11Db = `edubranch_v11_backfill_it_${process.pid}`;
+    const adminPool = new Pool({ ...dbConfig, database: "postgres" });
+    let bfPool: Pool | undefined;
+    try {
+      await adminPool.query(`DROP DATABASE IF EXISTS "${v11Db}"`);
+      await adminPool.query(`CREATE DATABASE "${v11Db}"`);
+      bfPool = new Pool({ ...dbConfig, database: v11Db });
+      await bfPool.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await bfPool.query("CREATE EXTENSION IF NOT EXISTS vector");
+
+      const migDir = runner.getMigrationsDirectory();
+      const allMigs = runner.discoverMigrations(migDir);
+      for (const m of allMigs.filter((x) => Number(x.version.slice(1)) <= 10)) {
+        await bfPool.query(fs.readFileSync(m.filepath, "utf8"));
+      }
+
+      const preLectId = crypto.randomUUID();
+      const preStuId = crypto.randomUUID();
+      await bfPool.query(
+        `INSERT INTO users (id, email, password_hash, full_name, role)
+         VALUES ($1, 'prelect@test.local', 'h', 'Pre Lect', 'LECTURER'),
+                ($2, 'prestu@test.local', 'h', 'Pre Stu', 'STUDENT')`,
+        [preLectId, preStuId],
+      );
+
+      const v11File = allMigs.find((x) => x.version === "V11")!;
+      await bfPool.query(fs.readFileSync(v11File.filepath, "utf8"));
+
+      const upgradedUsers = await bfPool.query(
+        `SELECT id, role, lecturer_verification_status, lecturer_verified_at
+           FROM users
+          WHERE id = ANY($1::uuid[])`,
+        [[preLectId, preStuId]],
+      );
+      const byId = new Map(upgradedUsers.rows.map((r) => [r.id, r]));
+      expect(byId.get(preLectId)?.lecturer_verification_status).toBe("VERIFIED");
+      expect(byId.get(preLectId)?.lecturer_verified_at).not.toBeNull();
+      expect(byId.get(preStuId)?.lecturer_verification_status).toBe("NOT_APPLICABLE");
+
+      // Also verify widened audit_events accepts LECTURER_VERIFIED & LECTURER_REJECTED
+      await bfPool.query(
+        `INSERT INTO audit_events (event_type, outcome, target_id, meta)
+         VALUES ('LECTURER_VERIFIED', 'SUCCESS', $1, '{}'::jsonb),
+                ('LECTURER_REJECTED', 'WARNING', $1, '{}'::jsonb)`,
+        [preLectId],
+      );
+    } finally {
+      if (bfPool) await bfPool.end().catch(() => undefined);
+      await adminPool.query(`DROP DATABASE IF EXISTS "${v11Db}"`).catch(() => undefined);
       await adminPool.end().catch(() => undefined);
     }
   }, 30_000);

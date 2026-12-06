@@ -6,29 +6,61 @@
  * The backend still enforces authorization; these rules only steer the UI.
  */
 
-import type { Role } from "@/types";
+import type { LecturerVerificationStatus, Role } from "@/types";
 import { PATHS, ROLE_HOME } from "@/routes/paths";
 
 export type GuardDecision =
   | { allowed: true }
   | { allowed: false; kind: "signIn"; redirectTo: string }
+  | { allowed: false; kind: "pendingVerification"; redirectTo: string }
   | { allowed: false; kind: "forbidden"; home: string; requiredRole: Role; userRole: Role };
 
+export interface RouteGuardOptions {
+  lecturerVerificationStatus?: LecturerVerificationStatus;
+  allowUnverifiedLecturer?: boolean;
+}
+
 /**
- * - Not signed in → login page, remembering where the user wanted to go.
+ * - Not signed in → `/admin/login` when `requiredRole === "ADMIN"` (RUN-06), else `/login`.
  * - Signed in with another role → 403 page (Figma 01.4) with a link to the user's own home.
+ * - Signed in as unverified `LECTURER` (`PENDING` / `REJECTED`) → `/lecturer/pending-verification` (A1).
  * - Otherwise → allowed.
  */
 export function evaluateRouteGuard(
   isAuthenticated: boolean,
   userRole: Role | undefined,
   requiredRole?: Role,
+  options?: RouteGuardOptions,
 ): GuardDecision {
   if (!isAuthenticated || !userRole) {
-    return { allowed: false, kind: "signIn", redirectTo: PATHS.AUTH.LOGIN };
+    return {
+      allowed: false,
+      kind: "signIn",
+      redirectTo: requiredRole === "ADMIN" ? PATHS.AUTH.ADMIN_LOGIN : PATHS.AUTH.LOGIN,
+    };
   }
   if (requiredRole && userRole !== requiredRole) {
-    return { allowed: false, kind: "forbidden", home: ROLE_HOME[userRole], requiredRole, userRole };
+    const lecturerUnverified =
+      userRole === "LECTURER" &&
+      (options?.lecturerVerificationStatus === "PENDING" ||
+        options?.lecturerVerificationStatus === "REJECTED");
+    const home = lecturerUnverified
+      ? PATHS.LECTURER.PENDING_VERIFICATION
+      : ROLE_HOME[userRole];
+    return { allowed: false, kind: "forbidden", home, requiredRole, userRole };
+  }
+  if (
+    userRole === "LECTURER" &&
+    requiredRole === "LECTURER" &&
+    !options?.allowUnverifiedLecturer &&
+    (options?.lecturerVerificationStatus === "PENDING" ||
+      options?.lecturerVerificationStatus === "REJECTED")
+  ) {
+    return {
+      allowed: false,
+      kind: "pendingVerification",
+      redirectTo: PATHS.LECTURER.PENDING_VERIFICATION,
+    };
   }
   return { allowed: true };
 }
