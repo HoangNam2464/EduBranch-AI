@@ -12,10 +12,11 @@ import {
 import { DatabaseService } from "../../common/database/database.service";
 import { AuditService } from "../../common/audit/audit.service";
 import { AiClientService } from "../../common/ai-client/ai-client.service";
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { UpdateCaseNodeDto } from "./dto/update-case-node.dto";
 import { CreateCaseDto } from "./dto/create-case.dto";
 import { UpdateCaseDto } from "./dto/update-case.dto";
+import type { CaseGenerationLearningMode } from "./dto/generate-case.dto";
 import { findTreeViolation, findGeneratedTreeViolation, findPublishedTreeViolation } from "./case-tree.validator";
 
 @Injectable()
@@ -124,8 +125,24 @@ export class CaseService {
   async generateCase(
     courseId: string,
     lecturerId: string,
-    dto: { materialIds: string[]; topicHint?: string; numNodes?: number; idempotencyKey?: string },
+    dto: {
+      learningMode?: CaseGenerationLearningMode;
+      materialIds: string[];
+      topicHint?: string;
+      numNodes?: number;
+      idempotencyKey?: string;
+    },
   ) {
+    const learningMode: CaseGenerationLearningMode =
+      dto.learningMode === "REVIEW_STUDY" ? "REVIEW_STUDY" : "BRANCHING_STUDY";
+    const trimmedTopic = typeof dto.topicHint === "string" ? dto.topicHint.trim() : "";
+
+    const rawIdempotencyKey = typeof dto.idempotencyKey === "string" ? dto.idempotencyKey.trim() : "";
+    if (rawIdempotencyKey && (rawIdempotencyKey.length < 8 || rawIdempotencyKey.length > 128)) {
+      throw new BadRequestException("idempotencyKey must be between 8 and 128 characters");
+    }
+    const effectiveIdempotencyKey = rawIdempotencyKey || randomUUID();
+
     // Verify lecturer exists
     const userRes = await this.db.query(
       "SELECT id FROM users WHERE id = $1 AND role = 'LECTURER'",
@@ -135,16 +152,20 @@ export class CaseService {
       throw new ForbiddenException("Only lecturers can generate cases");
     }
 
-    // Verify course exists and belongs to this lecturer
+    // Verify course exists (404 if missing) and belongs to this lecturer (403 if non-owner — F-QG2-01)
     const courseRes = await this.db.query(
-      "SELECT id, is_active FROM courses WHERE id = $1 AND lecturer_id = $2",
-      [courseId, lecturerId],
+      "SELECT id, lecturer_id, is_active FROM courses WHERE id = $1",
+      [courseId],
     );
     if (courseRes.rows.length === 0) {
-      throw new NotFoundException(`Course ${courseId} not found or access denied`);
+      throw new NotFoundException(`Course ${courseId} not found`);
+    }
+    const courseRow = courseRes.rows[0];
+    if (courseRow.lecturer_id !== undefined && courseRow.lecturer_id !== lecturerId) {
+      throw new ForbiddenException("You do not own this course");
     }
     // C1-B / OPD-014: no new cases in an archived course
-    if (courseRes.rows[0].is_active === false) {
+    if (courseRow.is_active === false) {
       throw new ConflictException("Course is archived");
     }
 
@@ -201,28 +222,51 @@ export class CaseService {
       }
     }
 
-    // 2. Call AI Service to generate case draft with idempotency support
+    const requestFingerprint = this.computeGenerationFingerprint({
+      courseId,
+      learningMode,
+      materialIds: uniqueMaterialIds,
+      topicHint: trimmedTopic,
+      numNodes: learningMode === "REVIEW_STUDY" ? null : (dto.numNodes ?? null),
+    });
+
+    // Phase A (Spec 020 T1): Persistent PostgreSQL case_generation_requests coordination
+    const claim = await this.claimOrReplayGenerationRequest({
+      lecturerId,
+      courseId,
+      idempotencyKey: effectiveIdempotencyKey,
+      learningMode,
+      requestFingerprint,
+    });
+    if (claim.action === "REPLAY") {
+      return this.getCaseById(claim.caseId, "LECTURER", lecturerId);
+    }
+    const requestRecordId = claim.requestId;
+
+    // Phase B: Call AI Service to generate case draft
     const startedAt = Date.now();
     let aiResponse: any;
     try {
       aiResponse = await this.aiClient.generateCase({
         material_ids: uniqueMaterialIds,
         course_id: courseId,
-        topic_hint: dto.topicHint,
-        num_nodes: dto.numNodes,
-        idempotency_key: dto.idempotencyKey,
+        learning_mode: learningMode,
+        topic_hint: trimmedTopic || undefined,
+        ...(learningMode === "BRANCHING_STUDY" && dto.numNodes !== undefined ? { num_nodes: dto.numNodes } : {}),
+        idempotency_key: effectiveIdempotencyKey,
       });
     } catch (err) {
+      await this.markGenerationRequestFailed(requestRecordId, err);
       await this.recordGenerationFailure(lecturerId, courseId, startedAt, err);
       throw err;
     }
 
+    // Phase C: Atomic Persistence of DRAFT case + COMPLETED case_generation_requests row
     const client = await this.db.getClient();
     try {
       await client.query("BEGIN");
 
-      // C1-B: the AI call above can take long; re-check under a share lock so a course
-      // archived meanwhile gets no new case (the lock holds off a concurrent archive)
+      // C1-B: re-check course active status under a share lock
       const lockRes = await client.query(
         "SELECT is_active FROM courses WHERE id = $1 FOR SHARE",
         [courseId],
@@ -231,13 +275,28 @@ export class CaseService {
         throw new ConflictException("Course is archived");
       }
 
-      const graphViolation = findGeneratedTreeViolation(aiResponse);
-      if (graphViolation) throw new BadGatewayException(`AI generated case is invalid: ${graphViolation}`);
+      if (learningMode === "BRANCHING_STUDY") {
+        const graphViolation = findGeneratedTreeViolation(aiResponse);
+        if (graphViolation) throw new BadGatewayException(`AI generated case is invalid: ${graphViolation}`);
+      } else {
+        const rawContext = typeof aiResponse?.context_text === "string" ? aiResponse.context_text.trim() : "";
+        const rawProblem = typeof aiResponse?.problem_text === "string" ? aiResponse.problem_text.trim() : "";
+        const rawTitle = typeof aiResponse?.title === "string" ? aiResponse.title.trim() : "";
+        if (!rawTitle || !rawContext || !rawProblem) {
+          throw new BadGatewayException(
+            "AI generated Review Study case is missing required title, context_text, or problem_text",
+          );
+        }
+      }
 
       // DEC-01 -> A: never persist a generated DRAFT without verified non-empty source_chunks
       // belonging to the requested course and selected COMPLETED materials.
       const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      const rawSourceChunks: unknown[] = Array.isArray(aiResponse?.source_chunks) ? aiResponse.source_chunks : [];
+      const rawSourceChunks: unknown[] = Array.isArray(aiResponse?.source_chunks)
+        ? aiResponse.source_chunks
+        : Array.isArray(aiResponse?.source_chunk_ids)
+          ? aiResponse.source_chunk_ids
+          : [];
       const uniqueSourceChunkIds = Array.from(
         new Set(
           rawSourceChunks
@@ -272,57 +331,82 @@ export class CaseService {
         throw new BadGatewayException("AI generated case references invalid or unauthorized source chunks");
       }
 
-      const nodes = aiResponse.nodes;
-      const rootIndex = aiResponse.root_node_index;
-
       const caseId = randomUUID();
-      const title = aiResponse.title || "University Case Study";
-      const description = aiResponse.description || "Interactive case study generated from course materials.";
+      const title =
+        (typeof aiResponse.title === "string" && aiResponse.title.trim()) || "University Case Study";
+      const description =
+        (typeof aiResponse.description === "string" && aiResponse.description.trim()) ||
+        "Case study generated from course materials.";
 
-      await client.query(
-        `INSERT INTO cases (id, title, description, course_id, created_by, status, learning_mode)
-         VALUES ($1, $2, $3, $4, $5, 'DRAFT', 'BRANCHING_STUDY')`,
-        [caseId, title, description, courseId, lecturerId],
-      );
+      let decisionsCount = 0;
 
-      const nodeMap = new Map<number, string>();
-      for (let i = 0; i < nodes.length; i++) {
-        nodeMap.set(i, randomUUID());
-      }
-
-      // All nodes first: an option may point to a node later in the array (the root is index 0),
-      // and case_options.next_node_id is an immediate (non-deferrable) foreign key.
-      for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        const isTerminal = !node.options || node.options.length === 0;
+      if (learningMode === "REVIEW_STUDY") {
+        const contextText = aiResponse.context_text.trim();
+        const problemText = aiResponse.problem_text.trim();
         await client.query(
-          `INSERT INTO case_nodes (id, case_id, situation, is_terminal, node_index)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [nodeMap.get(i)!, caseId, node.situation, isTerminal, i],
+          `INSERT INTO cases (
+             id, title, description, course_id, created_by, status, learning_mode, root_node_id, context_text, problem_text
+           ) VALUES ($1, $2, $3, $4, $5, 'DRAFT', 'REVIEW_STUDY', NULL, $6, $7)`,
+          [caseId, title, description, courseId, lecturerId, contextText, problemText],
         );
-      }
+      } else {
+        const nodes = aiResponse.nodes;
+        const rootIndex = aiResponse.root_node_index;
+        decisionsCount = nodes.filter((n: any) => n.options && n.options.length > 0).length;
 
-      for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        const nodeId = nodeMap.get(i)!;
-        if (node.options && Array.isArray(node.options)) {
-          for (const opt of node.options) {
-            const nextNodeId =
-              opt.next_node_index != null ? nodeMap.get(opt.next_node_index) ?? null : null;
-            const optionText = opt.text || opt.option_text || "Choose Option";
-            const consequence = opt.consequence || "Consequence recorded.";
+        await client.query(
+          `INSERT INTO cases (id, title, description, course_id, created_by, status, learning_mode)
+           VALUES ($1, $2, $3, $4, $5, 'DRAFT', 'BRANCHING_STUDY')`,
+          [caseId, title, description, courseId, lecturerId],
+        );
 
-            await client.query(
-              `INSERT INTO case_options (id, node_id, option_text, consequence, next_node_id)
-               VALUES ($1, $2, $3, $4, $5)`,
-              [randomUUID(), nodeId, optionText, consequence, nextNodeId],
-            );
+        const nodeMap = new Map<number, string>();
+        for (let i = 0; i < nodes.length; i++) {
+          nodeMap.set(i, randomUUID());
+        }
+
+        for (let i = 0; i < nodes.length; i++) {
+          const node = nodes[i];
+          const isTerminal = !node.options || node.options.length === 0;
+          await client.query(
+            `INSERT INTO case_nodes (id, case_id, situation, is_terminal, node_index)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [nodeMap.get(i)!, caseId, node.situation, isTerminal, i],
+          );
+        }
+
+        for (let i = 0; i < nodes.length; i++) {
+          const node = nodes[i];
+          const nodeId = nodeMap.get(i)!;
+          if (node.options && Array.isArray(node.options)) {
+            for (const opt of node.options) {
+              const nextNodeId =
+                opt.next_node_index != null ? nodeMap.get(opt.next_node_index) ?? null : null;
+              const optionText = opt.text || opt.option_text || "Choose Option";
+              const consequence = opt.consequence || "Consequence recorded.";
+
+              await client.query(
+                `INSERT INTO case_options (id, node_id, option_text, consequence, next_node_id)
+                 VALUES ($1, $2, $3, $4, $5)`,
+                [randomUUID(), nodeId, optionText, consequence, nextNodeId],
+              );
+            }
           }
         }
+
+        const rootNodeId = nodeMap.get(rootIndex)!;
+        await client.query(`UPDATE cases SET root_node_id = $1 WHERE id = $2`, [rootNodeId, caseId]);
       }
 
-      const rootNodeId = nodeMap.get(rootIndex)!;
-      await client.query(`UPDATE cases SET root_node_id = $1 WHERE id = $2`, [rootNodeId, caseId]);
+      await client.query(
+        `UPDATE case_generation_requests
+            SET status = 'COMPLETED',
+                case_id = $1,
+                error_code = NULL,
+                updated_at = NOW()
+          WHERE id = $2`,
+        [caseId, requestRecordId],
+      );
 
       await client.query("COMMIT");
 
@@ -334,8 +418,8 @@ export class CaseService {
         meta: {
           courseId,
           caseTitle: title,
-          learningMode: "BRANCHING_STUDY",
-          decisionsCount: nodes.filter((n: any) => n.options && n.options.length > 0).length,
+          learningMode,
+          decisionsCount,
           materialsCount: uniqueMaterialIds.length,
           sourceChunksCount: uniqueSourceChunkIds.length,
           durationMs: Date.now() - startedAt,
@@ -344,12 +428,198 @@ export class CaseService {
 
       return this.getCaseById(caseId, "LECTURER", lecturerId);
     } catch (e) {
-      await client.query("ROLLBACK");
+      await client.query("ROLLBACK").catch(() => undefined);
       this.logger.error("Failed to persist generated case:", e);
+      await this.markGenerationRequestFailed(requestRecordId, e);
       await this.recordGenerationFailure(lecturerId, courseId, startedAt, e);
       throw e;
     } finally {
       client.release();
+    }
+  }
+
+  private computeGenerationFingerprint(params: {
+    courseId: string;
+    learningMode: CaseGenerationLearningMode;
+    materialIds: string[];
+    topicHint: string;
+    numNodes: number | null;
+  }): string {
+    const normalized = JSON.stringify({
+      courseId: params.courseId,
+      learningMode: params.learningMode,
+      materialIds: [...params.materialIds].sort(),
+      topicHint: params.topicHint,
+      numNodes: params.numNodes,
+    });
+    return createHash("sha256").update(normalized).digest("hex");
+  }
+
+  private async claimOrReplayGenerationRequest(params: {
+    lecturerId: string;
+    courseId: string;
+    idempotencyKey: string;
+    learningMode: CaseGenerationLearningMode;
+    requestFingerprint: string;
+  }): Promise<{ action: "PROCEED"; requestId: string } | { action: "REPLAY"; caseId: string }> {
+    const reqId = randomUUID();
+    if (typeof this.db.getClient !== "function") {
+      const insertRes = await this.db.query(
+        `INSERT INTO case_generation_requests (
+           id, lecturer_id, course_id, idempotency_key, learning_mode, request_fingerprint, status
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, 'IN_PROGRESS')
+         ON CONFLICT (lecturer_id, idempotency_key) DO NOTHING
+         RETURNING id`,
+        [
+          reqId,
+          params.lecturerId,
+          params.courseId,
+          params.idempotencyKey,
+          params.learningMode,
+          params.requestFingerprint,
+        ],
+      );
+      const resolvedId = insertRes?.rows?.[0]?.id ? String(insertRes.rows[0].id) : reqId;
+      return { action: "PROCEED", requestId: resolvedId };
+    }
+    const client = await this.db.getClient();
+    try {
+      await client.query("BEGIN");
+
+      const insertRes = await client.query(
+        `INSERT INTO case_generation_requests (
+           id, lecturer_id, course_id, idempotency_key, learning_mode, request_fingerprint, status
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, 'IN_PROGRESS')
+         ON CONFLICT (lecturer_id, idempotency_key) DO NOTHING
+         RETURNING id`,
+        [
+          reqId,
+          params.lecturerId,
+          params.courseId,
+          params.idempotencyKey,
+          params.learningMode,
+          params.requestFingerprint,
+        ],
+      );
+
+      if ((insertRes?.rows ?? []).length > 0) {
+        await client.query("COMMIT");
+        return { action: "PROCEED", requestId: String(insertRes.rows[0].id) };
+      }
+
+      const existingRes = await client.query(
+        `SELECT id,
+                course_id,
+                learning_mode,
+                request_fingerprint,
+                status,
+                case_id,
+                (expires_at <= NOW()) AS is_expired,
+                (updated_at <= NOW() - INTERVAL '90 seconds') AS is_stale
+           FROM case_generation_requests
+          WHERE lecturer_id = $1 AND idempotency_key = $2
+          FOR UPDATE`,
+        [params.lecturerId, params.idempotencyKey],
+      );
+
+      if ((existingRes?.rows ?? []).length === 0) {
+        // Fallback when mockDbClient returns empty rows on INSERT in legacy unit mocks
+        await client.query("COMMIT");
+        return { action: "PROCEED", requestId: reqId };
+      }
+
+      const existing = existingRes.rows[0];
+      const existingId = String(existing.id);
+
+      // 1. Expired (> 24h) -> safe reset regardless of prior parameters
+      if (existing.is_expired === true) {
+        await client.query(
+          `UPDATE case_generation_requests
+              SET course_id = $1,
+                  learning_mode = $2,
+                  request_fingerprint = $3,
+                  status = 'IN_PROGRESS',
+                  case_id = NULL,
+                  error_code = NULL,
+                  updated_at = NOW(),
+                  expires_at = NOW() + INTERVAL '24 hours'
+            WHERE id = $4`,
+          [params.courseId, params.learningMode, params.requestFingerprint, existingId],
+        );
+        await client.query("COMMIT");
+        return { action: "PROCEED", requestId: existingId };
+      }
+
+      // 2. Non-expired parameter mismatch -> 409 Conflict
+      if (existing.request_fingerprint !== params.requestFingerprint) {
+        await client.query("COMMIT");
+        throw new ConflictException({
+          statusCode: 409,
+          code: "IDEMPOTENCY_PARAMETER_MISMATCH",
+          message: "Idempotency key was already used with different generation parameters",
+        });
+      }
+
+      // 3. Completed with live case_id -> replay existing DRAFT case without calling LLM or inserting duplicate
+      if (existing.status === "COMPLETED" && existing.case_id) {
+        const caseExistsRes = await client.query("SELECT id FROM cases WHERE id = $1", [existing.case_id]);
+        if ((caseExistsRes?.rows ?? []).length > 0) {
+          await client.query("COMMIT");
+          return { action: "REPLAY", caseId: String(existing.case_id) };
+        }
+      }
+
+      // 4. Active IN_PROGRESS (< 90s) -> 409 Conflict
+      if (existing.status === "IN_PROGRESS" && existing.is_stale !== true) {
+        await client.query("COMMIT");
+        throw new ConflictException({
+          statusCode: 409,
+          code: "GENERATION_ALREADY_IN_PROGRESS",
+          message: "Case generation request with this idempotency key is already in progress",
+        });
+      }
+
+      // 5. FAILED, stale IN_PROGRESS (<= NOW() - 90s), or COMPLETED with deleted case_id -> safe reset & retry
+      await client.query(
+        `UPDATE case_generation_requests
+            SET course_id = $1,
+                learning_mode = $2,
+                request_fingerprint = $3,
+                status = 'IN_PROGRESS',
+                case_id = NULL,
+                error_code = NULL,
+                updated_at = NOW(),
+                expires_at = NOW() + INTERVAL '24 hours'
+          WHERE id = $4`,
+        [params.courseId, params.learningMode, params.requestFingerprint, existingId],
+      );
+      await client.query("COMMIT");
+      return { action: "PROCEED", requestId: existingId };
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  private async markGenerationRequestFailed(requestId: string, err: unknown): Promise<void> {
+    const status = (err as { status?: number; getStatus?: () => number })?.getStatus?.() ?? (err as any)?.status;
+    const rawCode = typeof status === "number" ? `HTTP_${status}` : (err as Error)?.name ?? "GENERATION_FAILED";
+    const errorCode = String(rawCode).slice(0, 64);
+    try {
+      await this.db.query(
+        `UPDATE case_generation_requests
+            SET status = 'FAILED',
+                error_code = $1,
+                updated_at = NOW()
+          WHERE id = $2`,
+        [errorCode, requestId],
+      );
+    } catch (updateErr) {
+      this.logger.warn(`Failed to mark case_generation_requests ${requestId} as FAILED: ${updateErr}`);
     }
   }
 

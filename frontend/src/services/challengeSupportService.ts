@@ -18,11 +18,18 @@ import {
 
 type Envelope<T> = { status: string; data: T };
 
-function challengeLocaleConfig() {
+/**
+ * Spec 020 T4 Timeout Hierarchy:
+ * AI Service (22s) < Backend Gateway (30s) < Frontend SPA (40s).
+ */
+export const CHALLENGE_SUPPORT_TIMEOUT_MS = 40_000;
+
+function challengeRequestConfig() {
   const locale = i18n.resolvedLanguage ?? i18n.language;
-  return locale === "vi" || locale === "en"
-    ? { headers: { "X-Challenge-Locale": locale } }
-    : undefined;
+  return {
+    timeout: CHALLENGE_SUPPORT_TIMEOUT_MS,
+    ...(locale === "vi" || locale === "en" ? { headers: { "X-Challenge-Locale": locale } } : {}),
+  };
 }
 
 export type CreateChallengeSessionTarget =
@@ -59,7 +66,7 @@ export const challengeSupportService = {
     const res = await apiClient.post<Envelope<ChallengeSessionRow>>(
       "/challenge-support/sessions",
       payload,
-      challengeLocaleConfig(),
+      challengeRequestConfig(),
     );
     return toChallengeSession(res.data.data);
   },
@@ -73,7 +80,7 @@ export const challengeSupportService = {
     const res = await apiClient.post<Envelope<ChallengeSessionRow>>(
       `/challenge-support/sessions/${sessionId}/replies`,
       { reply },
-      challengeLocaleConfig(),
+      challengeRequestConfig(),
     );
     return toChallengeSession(res.data.data);
   },

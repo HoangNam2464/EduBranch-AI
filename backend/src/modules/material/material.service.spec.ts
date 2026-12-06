@@ -1,5 +1,5 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { MaterialService, hasValidMaterialSignature } from "./material.service";
 import { DatabaseService } from "../../common/database/database.service";
 import { MinioService } from "../../common/minio/minio.service";
@@ -147,5 +147,137 @@ describe("MaterialService.uploadMaterial — archived course (C1-B)", () => {
     );
     expect(mockDbService.query).not.toHaveBeenCalled();
     expect(mockMinio.putObject).not.toHaveBeenCalled();
+  });
+
+  describe("getMaterialChunks (OPT-D B4 / Spec 020)", () => {
+    const materialId = "22222222-2222-4222-8222-222222222222";
+    const courseId = "11111111-1111-4111-8111-111111111111";
+
+    it("returns ordered PDF chunks with pageCount, totalTokens, and embeddingModel for the course owner", async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{ id: materialId, course_id: courseId, processing_status: "COMPLETED", lecturer_id: "lecturer-1" }],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: "c-0",
+              chunk_index: 0,
+              page_number: 1,
+              token_count: 590,
+              embedding_model: "gemini-embedding-001",
+              chunk_text: "First academic chunk",
+              created_at: new Date("2026-12-06T01:00:00.000Z"),
+            },
+            {
+              id: "c-1",
+              chunk_index: 1,
+              page_number: 4,
+              token_count: 510,
+              embedding_model: "gemini-embedding-001",
+              chunk_text: "Second academic chunk",
+              created_at: "2026-12-06T01:00:02.000Z",
+            },
+          ],
+        });
+
+      const res = await service.getMaterialChunks(materialId, "lecturer-1");
+      expect(res).toEqual({
+        materialId,
+        courseId,
+        processingStatus: "COMPLETED",
+        chunkCount: 2,
+        pageCount: 4,
+        totalTokens: 1100,
+        embeddingModel: "gemini-embedding-001",
+        chunks: [
+          {
+            id: "c-0",
+            chunkIndex: 0,
+            pageNumber: 1,
+            tokenCount: 590,
+            embeddingModel: "gemini-embedding-001",
+            chunkText: "First academic chunk",
+            createdAt: "2026-12-06T01:00:00.000Z",
+          },
+          {
+            id: "c-1",
+            chunkIndex: 1,
+            pageNumber: 4,
+            tokenCount: 510,
+            embeddingModel: "gemini-embedding-001",
+            chunkText: "Second academic chunk",
+            createdAt: "2026-12-06T01:00:02.000Z",
+          },
+        ],
+      });
+      expect(mockDbService.query.mock.calls[1][0]).toContain("ORDER BY chunk_index ASC");
+      expect(mockDbService.query.mock.calls[1][1]).toEqual([materialId, courseId]);
+    });
+
+    it("returns pageCount: null when DOCX chunks have null page_number", async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{ id: materialId, course_id: courseId, processing_status: "COMPLETED", lecturer_id: "lecturer-1" }],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: "c-docx-0",
+              chunk_index: 0,
+              page_number: null,
+              token_count: 450,
+              embedding_model: "text-embedding-3-small",
+              chunk_text: "DOCX section without page numbers",
+              created_at: "2026-12-06T02:00:00.000Z",
+            },
+          ],
+        });
+
+      const res = await service.getMaterialChunks(materialId, "lecturer-1");
+      expect(res.pageCount).toBeNull();
+      expect(res.totalTokens).toBe(450);
+      expect(res.embeddingModel).toBe("text-embedding-3-small");
+      expect(res.chunks[0].pageNumber).toBeNull();
+    });
+
+    it.each(["PENDING", "PROCESSING", "FAILED"] as const)(
+      "returns empty chunks summary with null pageCount and embeddingModel when status is %s",
+      async (status) => {
+        mockDbService.query
+          .mockResolvedValueOnce({
+            rows: [{ id: materialId, course_id: courseId, processing_status: status, lecturer_id: "lecturer-1" }],
+          })
+          .mockResolvedValueOnce({ rows: [] });
+
+        const res = await service.getMaterialChunks(materialId, "lecturer-1");
+        expect(res).toEqual({
+          materialId,
+          courseId,
+          processingStatus: status,
+          chunkCount: 0,
+          pageCount: null,
+          totalTokens: 0,
+          embeddingModel: null,
+          chunks: [],
+        });
+      },
+    );
+
+    it("throws 403 ForbiddenException when requester does not own the course", async () => {
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [{ id: materialId, course_id: courseId, processing_status: "COMPLETED", lecturer_id: "owner-1" }],
+      });
+
+      await expect(service.getMaterialChunks(materialId, "intruder-lecturer")).rejects.toThrow(ForbiddenException);
+      expect(mockDbService.query).toHaveBeenCalledTimes(1);
+    });
+
+    it("throws 404 NotFoundException when material does not exist", async () => {
+      mockDbService.query.mockResolvedValueOnce({ rows: [] });
+
+      await expect(service.getMaterialChunks(materialId, "lecturer-1")).rejects.toThrow(NotFoundException);
+      expect(mockDbService.query).toHaveBeenCalledTimes(1);
+    });
   });
 });

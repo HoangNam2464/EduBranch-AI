@@ -700,13 +700,14 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       }
     });
 
-    itDb("a student, admin, or a non-owner lecturer cannot generate (403/404); the AI service is not called", async () => {
-      const send = (who: string) =>
-        http().post(`/api/v1/cases/generate`).set("Authorization", who).send({ courseId: courseA, materialIds: [readyMaterialId] });
-      // Student & Admin: refused by the role guard. Other lecturer: the course is not theirs and is reported as not found.
+    itDb("a student, admin, or a non-owner lecturer cannot generate (403), unknown course returns 404; the AI service is not called", async () => {
+      const send = (who: string, targetCourseId = courseA) =>
+        http().post(`/api/v1/cases/generate`).set("Authorization", who).send({ courseId: targetCourseId, materialIds: [readyMaterialId] });
+      // Student & Admin: refused by the role guard. Non-owner lecturer: refused with 403 Forbidden. Missing course: 404 Not Found.
       expect((await send(auth.stu)).status).toBe(403);
       expect((await send(auth.admin)).status).toBe(403);
-      expect((await send(auth.lectB)).status).toBe(404);
+      expect((await send(auth.lectB)).status).toBe(403);
+      expect((await send(auth.lectA, randomUUID())).status).toBe(404);
       expect(aiCalls()).toBe(0);
     });
   });

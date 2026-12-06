@@ -117,8 +117,8 @@
 | `EMBEDDING_PROVIDER` | `ai-service` | `""` *(kế thừa `LLM_PROVIDER`, cho phép ghim riêng `gemini` hoặc `openai`)* | Cho phép fallback riêng tầng sinh văn bản sang OpenAI mà vẫn giữ kho vector Gemini hiện có (`T3`). |
 | `AI_CASE_GEN_MODEL` | `ai-service` | `gemini-3.5-flash` *(hoặc `gpt-4o-mini` khi provider là `openai`)* | Chọn model chuyên biệt cho sinh Case (`T10`). |
 | `AI_CHALLENGE_MODEL` | `ai-service` | `gemini-3.5-flash` *(hoặc `gpt-4o-mini` khi provider là `openai`)* | Chọn model chuyên biệt cho phản biện Socratic (`T10`). |
-| `AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS` | `ai-service` | `45.0` | Trần tổng thời gian xử lý sinh tình huống (kể cả retry) ở tầng AI (`T4`). |
-| `AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS` | `ai-service` | `22.0` | Trần thời gian cho mỗi một lượt gọi LLM sinh tình huống (`T4`). |
+| `AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS` | `ai-service` | `45.0` | Trần tổng thời gian xử lý sinh tình huống (kể cả truy xuất RAG & retry) ở tầng AI (`T4`). |
+| `AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS` | `ai-service` | `38.0` | Trần thời gian cho mỗi một lượt gọi LLM sinh tình huống (`38.0s <= remaining_budget`, đủ chứa các lượt gọi `gemini-3.5-flash` `11s–35s` mà vẫn khóa tổng ngân sách `<= 45.0s` — `T4` / `F-QG2-04`). |
 | `AI_INGESTION_INTERNAL_TIMEOUT_SECONDS` | `ai-service` | `50.0` | Trần thời gian nội bộ pipeline nạp tài liệu (`< 60s` của Gateway). |
 | `AI_CHALLENGE_LLM_TIMEOUT_SECONDS` | `ai-service` | `22.0` | Trần thời gian gọi LLM phản biện Socratic (`< 30s` của Gateway). |
 | `AI_SERVICE_TIMEOUT_MS` | `backend` | `65000` (`65s`) | Timeout của `AiClientService.generateCase` (`< 90s` của Frontend). |

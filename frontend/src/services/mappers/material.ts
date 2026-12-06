@@ -1,4 +1,4 @@
-import type { ProcessingStatus, TeachingMaterial } from "@/types";
+import type { MaterialChunk, MaterialChunksSummary, ProcessingStatus, TeachingMaterial } from "@/types";
 
 /**
  * Wire format of a teaching material as the backend returns it today (raw SQL
@@ -39,5 +39,52 @@ export function toMaterial(row: MaterialRow): TeachingMaterial {
     processingError: row.processing_error ?? undefined,
     uploadedAt: row.uploaded_at,
     updatedAt: row.updated_at,
+  };
+}
+
+export interface MaterialChunkItemDto {
+  id: string;
+  chunkIndex: number;
+  pageNumber: number | null;
+  tokenCount: number;
+  embeddingModel: string;
+  chunkText: string;
+  createdAt: string;
+}
+
+export interface MaterialChunksResponseDto {
+  materialId: string;
+  courseId: string;
+  processingStatus: ProcessingStatus;
+  chunkCount: number;
+  pageCount: number | null;
+  totalTokens: number;
+  embeddingModel: string | null;
+  chunks: MaterialChunkItemDto[];
+}
+
+export function toMaterialChunk(dto: MaterialChunkItemDto): MaterialChunk {
+  return {
+    id: String(dto.id),
+    chunkIndex: toNumber(dto.chunkIndex),
+    pageNumber: typeof dto.pageNumber === "number" && Number.isFinite(dto.pageNumber) ? dto.pageNumber : null,
+    tokenCount: toNumber(dto.tokenCount),
+    embeddingModel: String(dto.embeddingModel || "gemini-embedding-001"),
+    chunkText: String(dto.chunkText ?? ""),
+    createdAt: String(dto.createdAt ?? ""),
+  };
+}
+
+export function toMaterialChunksSummary(dto: MaterialChunksResponseDto): MaterialChunksSummary {
+  const chunks = Array.isArray(dto.chunks) ? dto.chunks.map(toMaterialChunk) : [];
+  return {
+    materialId: String(dto.materialId),
+    courseId: String(dto.courseId),
+    processingStatus: dto.processingStatus,
+    chunkCount: typeof dto.chunkCount === "number" ? dto.chunkCount : chunks.length,
+    pageCount: typeof dto.pageCount === "number" && Number.isFinite(dto.pageCount) ? dto.pageCount : null,
+    totalTokens: typeof dto.totalTokens === "number" && Number.isFinite(dto.totalTokens) ? dto.totalTokens : 0,
+    embeddingModel: dto.embeddingModel ? String(dto.embeddingModel) : null,
+    chunks,
   };
 }

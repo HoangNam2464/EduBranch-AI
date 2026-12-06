@@ -12,11 +12,20 @@
  */
 
 import apiClient from "@/services/apiClient";
-import type { Case, CaseDetail, CaseStatus } from "@/types";
+import type { Case, CaseDetail, CaseStatus, GenerateCaseRequest } from "@/types";
 import { toCase, toCaseDetail, type CaseDetailRow, type CaseRow } from "@/services/mappers/case";
 import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
 
+export type { GenerateCaseRequest };
+
 type Envelope<T> = { status: string; data: T };
+
+/**
+ * Spec 020 T4 Timeout Hierarchy:
+ * AI Service (45s total budget) < Backend Gateway (65s) < Frontend SPA (90s),
+ * ensuring upstream 422/504 responses reach the UI before Axios aborts locally.
+ */
+export const CASE_GENERATION_TIMEOUT_MS = 90_000;
 
 export interface CreateCaseRequest {
   courseId: string;
@@ -25,13 +34,6 @@ export interface CreateCaseRequest {
   description?: string;
   contextText?: string;
   problemText?: string;
-}
-
-export interface GenerateCaseRequest {
-  courseId: string;
-  materialIds: string[];
-  topicHint?: string;
-  numNodes?: number;
 }
 
 /** Fields `PUT /cases/:id` actually persists (case metadata, Review Study texts, or Branching nodes). */
@@ -84,7 +86,11 @@ export const caseService = {
   },
 
   async generateCase(data: GenerateCaseRequest): Promise<CaseDetail> {
-    const res = await apiClient.post<Envelope<CaseDetailRow>>("/cases/generate", data);
+    const headers = data.idempotencyKey ? { "Idempotency-Key": data.idempotencyKey } : undefined;
+    const res = await apiClient.post<Envelope<CaseDetailRow>>("/cases/generate", data, {
+      timeout: CASE_GENERATION_TIMEOUT_MS,
+      ...(headers ? { headers } : {}),
+    });
     invalidateLecturerCourseCases();
     return toCaseDetail(res.data.data);
   },

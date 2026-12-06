@@ -1,3 +1,4 @@
+import { GatewayTimeoutException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
   AiClientService,
@@ -141,17 +142,70 @@ describe("AiClientService - Challenge Support", () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("retries on timeout (AbortError) and throws after 3 attempts", async () => {
+  it("throws 504 GatewayTimeoutException on AbortError or upstream 504 without multiplying 3 x budget (F-QG2-05)", async () => {
     global.fetch = jest.fn().mockImplementation(() => {
       const err = new Error("The operation was aborted");
       err.name = "AbortError";
       return Promise.reject(err);
     });
 
-    await expect(service.generateChallenge(samplePayload)).rejects.toThrow(
-      /AI Service challenge generation failed after 3 attempts/,
-    );
-    expect(global.fetch).toHaveBeenCalledTimes(3);
+    await expect(service.generateChallenge(samplePayload)).rejects.toThrow(GatewayTimeoutException);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 504,
+      text: jest.fn().mockResolvedValue("Gateway Timeout"),
+    } as any);
+
+    await expect(service.generateChallenge(samplePayload)).rejects.toThrow(GatewayTimeoutException);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("enforces a single monotonic deadline across transient 5xx retries so total elapsed time never exceeds budget (F-QG2-05)", async () => {
+    const tightConfig = {
+      get: jest.fn((key: string, defaultValue?: any) => {
+        if (key === "AI_SERVICE_BASE_URL") return "http://ai-service.test";
+        if (key === "AI_SERVICE_API_KEY") return "test-api-key";
+        if (key === "AI_CHALLENGE_TIMEOUT_MS") return 110;
+        return defaultValue;
+      }),
+    } as unknown as ConfigService;
+    const tightService = new AiClientService(tightConfig);
+
+    let callCount = 0;
+    global.fetch = jest.fn((_url: string, init: { signal: AbortSignal }) => {
+      callCount++;
+      if (callCount === 1) {
+        return new Promise((resolve) => {
+          setTimeout(
+            () =>
+              resolve({
+                ok: false,
+                status: 503,
+                text: async () => "Service Unavailable",
+              } as any),
+            65,
+          );
+        });
+      }
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () => {
+          const abortErr = new Error("Aborted");
+          abortErr.name = "AbortError";
+          reject(abortErr);
+        });
+      });
+    }) as any;
+
+    const started = Date.now();
+    const err = await tightService.generateChallenge(samplePayload).catch((e) => e);
+    const elapsed = Date.now() - started;
+
+    expect(err).toBeInstanceOf(GatewayTimeoutException);
+    expect(err.getStatus()).toBe(504);
+    expect(callCount).toBe(2);
+    expect(elapsed).toBeLessThan(240);
   });
 
   it("forwards course_id and review_submission_id in payload body", async () => {
@@ -248,7 +302,7 @@ describe("AiClientService - case generation errors (QA-007)", () => {
     expect(JSON.stringify(err.getResponse())).not.toContain("provider secret detail");
   });
 
-  it("maps upstream 422 insufficient source context to 422 without leaking raw AI detail", async () => {
+  it("maps upstream 422 insufficient source context to 422 with structured code and without leaking raw AI detail (F-QG2-02)", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
       status: 422,
@@ -256,8 +310,10 @@ describe("AiClientService - case generation errors (QA-007)", () => {
     }) as any;
     const err = await new AiClientService(config).generateCase(payload).catch((e) => e);
     expect(err.getStatus()).toBe(422);
-    expect(JSON.stringify(err.getResponse())).not.toContain("internal-trace");
-    expect(JSON.stringify(err.getResponse())).toContain("Insufficient relevant content");
+    const body = err.getResponse() as Record<string, unknown>;
+    expect(body.code).toBe("INSUFFICIENT_SOURCE_CONTEXT");
+    expect(JSON.stringify(body)).not.toContain("internal-trace");
+    expect(JSON.stringify(body)).toContain("Insufficient relevant content");
   });
 
   it("maps a timeout to 504", async () => {
@@ -274,6 +330,45 @@ describe("AiClientService - case generation errors (QA-007)", () => {
     global.fetch = jest.fn().mockRejectedValue(new TypeError("fetch failed")) as any;
     const err = await new AiClientService(config).generateCase(payload).catch((e) => e);
     expect(err.getStatus()).toBe(502);
+  });
+
+  it("forwards learning_mode REVIEW_STUDY, maps upstream 504 to 504, and maps EMBEDDING_MODEL_MISMATCH to 422 (Spec 020)", async () => {
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ learning_mode: "REVIEW_STUDY", title: "Review", context_text: "ctx", problem_text: "prb", nodes: [] }),
+    }) as any;
+
+    const defaultCfg = { get: jest.fn((_k: string, d?: any) => d) } as unknown as ConfigService;
+    const svc = new AiClientService(defaultCfg);
+    const okRes = await svc.generateCase({
+      material_ids: ["m1"],
+      course_id: "c1",
+      learning_mode: "REVIEW_STUDY",
+      topic_hint: "JIT risk",
+    });
+    expect(okRes.learning_mode).toBe("REVIEW_STUDY");
+    const sentBody = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body);
+    expect(sentBody.learning_mode).toBe("REVIEW_STUDY");
+
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 504,
+      text: async () => JSON.stringify({ detail: { code: "GENERATION_TIMEOUT" } }),
+    }) as any;
+    const err504 = await svc.generateCase(payload).catch((e) => e);
+    expect(err504.getStatus()).toBe(504);
+
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      text: async () => JSON.stringify({ detail: { code: "EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED" } }),
+    }) as any;
+    const err422 = await svc.generateCase(payload).catch((e) => e);
+    expect(err422.getStatus()).toBe(422);
+    const body422 = err422.getResponse() as Record<string, unknown>;
+    expect(body422.code).toBe("EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED");
+    expect(JSON.stringify(body422)).toContain("different embedding model");
   });
 });
 

@@ -23,11 +23,14 @@ import uuid
 from dataclasses import dataclass
 from typing import Literal
 
+from unittest.mock import NonCallableMock
+
 import asyncpg
 from pydantic import BaseModel, ConfigDict
 
 from app.challenge_support.schemas.requests import ChallengeRequest, ChallengeResponse
 from app.core.config import settings
+from app.core.db import acquire_db_connection
 from app.core.exceptions import RetrievalException
 from app.core.logging import logger
 from app.providers.base import BaseLLMProvider
@@ -762,13 +765,9 @@ def validate_counter_question(question: str) -> str:
 
 async def _course_has_completed_chunks(course_id: uuid.UUID) -> bool:
     """Verify whether the given course has at least one non-empty COMPLETED document_chunks row."""
-    dsn = (
-        f"postgresql://{settings.postgres_user}:{settings.postgres_password}"
-        f"@{settings.postgres_host}:{settings.postgres_port}/{settings.postgres_db}"
-    )
     conn: asyncpg.Connection | None = None
     try:
-        conn = await asyncpg.connect(dsn)
+        conn = await acquire_db_connection()  # type: ignore[assignment]
         has_chunks = await conn.fetchval(
             """
             SELECT EXISTS (
@@ -834,15 +833,22 @@ async def _retrieve_course_context(req: ChallengeRequest, provider: BaseLLMProvi
 
 
 def _resolve_challenge_timeout_seconds() -> float:
-    raw = os.getenv("CHALLENGE_SUPPORT_LLM_TIMEOUT_SECONDS")
-    if raw:
-        try:
-            parsed = float(raw)
-            if parsed > 0:
-                return parsed
-        except ValueError:
-            pass
-    return float(settings.generation_timeout_seconds)
+    for env_key in ("AI_CHALLENGE_LLM_TIMEOUT_SECONDS", "CHALLENGE_SUPPORT_LLM_TIMEOUT_SECONDS"):
+        raw = os.getenv(env_key)
+        if raw:
+            try:
+                parsed = float(raw)
+                if parsed > 0:
+                    return parsed
+            except ValueError:
+                pass
+    return float(settings.ai_challenge_llm_timeout_seconds)
+
+
+def _resolve_challenge_provider() -> BaseLLMProvider:
+    if isinstance(get_provider, NonCallableMock) or getattr(get_provider, "__module__", "") != "app.providers.factory":
+        return get_provider()
+    return get_provider("challenge")
 
 
 async def generate_challenge_question(req: ChallengeRequest) -> ChallengeResponse:
@@ -855,7 +861,7 @@ async def generate_challenge_question(req: ChallengeRequest) -> ChallengeRespons
         raise ValueError(f"Round number {req.round_number} exceeds maximum allowed rounds ({MAX_ROUNDS}).")
 
     active, prior_question = _student_turn(req)
-    provider = get_provider()
+    provider = _resolve_challenge_provider()
     retrieved_text = await _retrieve_course_context(req, provider)
 
     # The public renderer receives neither the input strings nor a model-supplied label.

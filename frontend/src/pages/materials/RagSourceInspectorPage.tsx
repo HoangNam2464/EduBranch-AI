@@ -8,29 +8,49 @@
  *    "Đoạn trích đã lập chỉ mục" card → "Tài liệu khác trong khóa (n)" card (white radius 18, padding 20).
  *  - Right: "Thông tin tài liệu" card → "Cách AI dùng nguồn" card (white radius 18, padding 20, gap 20).
  *
- * Real data only. The material (GET /materials/:id) is the primary request: the page shows a
- * page-level error only when it fails. The course (GET /courses/:id) and the other documents
- * (GET /courses/:id/materials) load independently and fail inside their own Figma slot.
- * No backend source: indexed chunk texts (no chunk endpoint) and the page count → the slots stay,
- * with "—" / an empty-state message.
+ * Real data only (Spec 020 OPT-D B4):
+ *  - Primary request: GET /materials/:id
+ *  - Indexed chunks & summary metrics: GET /materials/:id/chunks
+ *  - Course & sibling documents: GET /courses/:id and GET /courses/:id/materials
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CloudUpload, Database, FileText, RotateCcw, type LucideIcon } from "lucide-react";
-import { AiOriginBadge, Button, ProcessingBadge, SectionHeading, cx, FOCUS_RING } from "@/components/ds";
-import { EmptyState, ErrorState, SkeletonBadge, SkeletonBlock, SkeletonLine, SkeletonRegion, StateCard } from "@/components/feedback";
+import {
+  AiOriginBadge,
+  Button,
+  FOCUS_RING,
+  Pagination,
+  ProcessingBadge,
+  ResultCount,
+  SearchField,
+  SectionHeading,
+  cx,
+} from "@/components/ds";
+import {
+  EmptyState,
+  ErrorState,
+  NoResultsState,
+  SkeletonBadge,
+  SkeletonBlock,
+  SkeletonLine,
+  SkeletonRegion,
+  StateCard,
+} from "@/components/feedback";
 import { isValidDate } from "@/components/feedback/stateFormat";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
 import { PATHS, buildPath } from "@/routes/paths";
-import type { Course, ProcessingStatus, TeachingMaterial } from "@/types";
+import type { Course, MaterialChunk, MaterialChunksSummary, ProcessingStatus, TeachingMaterial } from "@/types";
 import { formatFileSize } from "@/pages/courses/courseInsights";
 
 type BadgeStatus = "pending" | "processing" | "completed" | "failed";
 const toBadgeStatus = (status: ProcessingStatus): BadgeStatus => status.toLowerCase() as BadgeStatus;
 
-type Load<T> = { state: "loading" } | { state: "error"; code?: number; at: Date } | { state: "ready"; data: T };
+export type Load<T> = { state: "loading" } | { state: "error"; code?: number; at: Date } | { state: "ready"; data: T };
+
+const CHUNK_PAGE_SIZES = [10, 20, 50];
 
 function errorCodeOf(error: unknown): number | undefined {
   return (error as { response?: { status?: number } } | null)?.response?.status;
@@ -50,7 +70,18 @@ function fileTypeOf(material: TeachingMaterial): string {
   if (dot !== -1 && dot < material.originalFilename.length - 1) {
     return material.originalFilename.slice(dot + 1).toUpperCase();
   }
+  if (material.mimeType === "application/pdf") return "PDF";
+  if (material.mimeType.includes("wordprocessingml")) return "DOCX";
   return material.mimeType;
+}
+
+function filterChunksByKeyword(chunks: MaterialChunk[], keyword: string): MaterialChunk[] {
+  const q = keyword.trim().toLowerCase();
+  if (!q) return chunks;
+  return chunks.filter((chunk) => {
+    const idxLabel = `#${pad2(chunk.chunkIndex + 1)}`.toLowerCase();
+    return chunk.chunkText.toLowerCase().includes(q) || idxLabel.includes(q);
+  });
 }
 
 /** Loads one request (`load` must be memoised); `reload` restarts it. Stale responses are ignored. */
@@ -78,7 +109,19 @@ function useLoad<T>(load: () => Promise<T>): [Load<T>, () => void] {
 }
 
 /** Figma 02.7 summary card: white, radius 12, padding 20, column gap 12; icon tile 40 #DFEDF9 radius 8. */
-function SummaryCard({ icon: Icon, iconStrokeWidth, label, value, hint }: { icon: LucideIcon; iconStrokeWidth: number; label: string; value: ReactNode; hint: ReactNode }) {
+function SummaryCard({
+  icon: Icon,
+  iconStrokeWidth,
+  label,
+  value,
+  hint,
+}: {
+  icon: LucideIcon;
+  iconStrokeWidth: number;
+  label: string;
+  value: ReactNode;
+  hint: ReactNode;
+}) {
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-eb-lg bg-surface p-5">
       <div className="flex items-center gap-3">
@@ -127,20 +170,83 @@ export function RagSourceInspectorPage() {
 }
 
 function RagSourceInspector({ courseId, materialId }: { courseId: string; materialId: string }) {
-  const { t } = useTranslation();
-  const [material, reloadMaterial] = useLoad<TeachingMaterial>(useCallback(() => materialService.getMaterialById(materialId), [materialId]));
+  const [material, reloadMaterial] = useLoad<TeachingMaterial>(
+    useCallback(() => materialService.getMaterialById(materialId), [materialId]),
+  );
+  const [chunks, reloadChunks] = useLoad<MaterialChunksSummary>(
+    useCallback(() => materialService.getMaterialChunks(materialId), [materialId]),
+  );
   const [course, reloadCourse] = useLoad<Course>(useCallback(() => courseService.getCourseById(courseId), [courseId]));
-  const [materials, reloadMaterials] = useLoad<TeachingMaterial[]>(useCallback(() => materialService.getMaterialsByCourse(courseId), [courseId]));
+  const [materials, reloadMaterials] = useLoad<TeachingMaterial[]>(
+    useCallback(() => materialService.getMaterialsByCourse(courseId), [courseId]),
+  );
+
+  return (
+    <RagSourceInspectorContent
+      courseId={courseId}
+      material={material}
+      onRetryMaterial={reloadMaterial}
+      chunks={chunks}
+      onRetryChunks={reloadChunks}
+      course={course}
+      onRetryCourse={reloadCourse}
+      materials={materials}
+      onRetryMaterials={reloadMaterials}
+    />
+  );
+}
+
+export interface RagSourceInspectorContentProps {
+  courseId: string;
+  material: Load<TeachingMaterial>;
+  onRetryMaterial: () => void;
+  chunks: Load<MaterialChunksSummary>;
+  onRetryChunks: () => void;
+  course: Load<Course>;
+  onRetryCourse: () => void;
+  materials: Load<TeachingMaterial[]>;
+  onRetryMaterials: () => void;
+  initialSearch?: string;
+  initialPage?: number;
+  initialPageSize?: number;
+}
+
+export function RagSourceInspectorContent({
+  courseId,
+  material,
+  onRetryMaterial,
+  chunks,
+  onRetryChunks,
+  course,
+  onRetryCourse,
+  materials,
+  onRetryMaterials,
+  initialSearch = "",
+  initialPage = 1,
+  initialPageSize = CHUNK_PAGE_SIZES[0],
+}: RagSourceInspectorContentProps) {
+  const { t } = useTranslation();
+  const [search, setSearch] = useState(initialSearch);
+  const [page, setPage] = useState(initialPage);
+  const [pageSize, setPageSize] = useState(initialPageSize);
+
+  const chunksSummary = chunks.state === "ready" ? chunks.data : null;
+  const allChunks = useMemo(() => chunksSummary?.chunks ?? [], [chunksSummary]);
+  const filteredChunks = useMemo(() => filterChunksByKeyword(allChunks, search), [allChunks, search]);
+  const pageCount = Math.max(1, Math.ceil(filteredChunks.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleChunks = filteredChunks.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   if (material.state === "loading") return <InspectorSkeleton label={t("ragInspector.loading")} />;
 
   if (material.state === "error") {
+    const isForbidden = material.code === 403;
     return (
       <div className="flex flex-1 flex-col">
         <ErrorState
-          title={t("ragInspector.error.title")}
-          description={t("ragInspector.error.description")}
-          onRetry={reloadMaterial}
+          title={t(isForbidden ? "states.forbidden.title" : "ragInspector.error.title")}
+          description={t(isForbidden ? "states.forbidden.description" : "ragInspector.error.description")}
+          onRetry={onRetryMaterial}
           errorCode={material.code}
           occurredAt={material.at}
         />
@@ -150,7 +256,147 @@ function RagSourceInspector({ courseId, materialId }: { courseId: string; materi
 
   const doc = material.data;
   const uploaded = formatUploadDate(doc.uploadedAt);
-  const chunkHint = t(`ragInspector.metrics.chunksHint.${doc.processingStatus}`);
+  const docType = fileTypeOf(doc);
+
+  const chunkCountValue = chunksSummary ? chunksSummary.chunkCount : (doc.chunkCount ?? "—");
+  const chunkHint =
+    doc.processingStatus === "COMPLETED" && chunksSummary && chunksSummary.totalTokens > 0
+      ? t("ragInspector.metrics.chunksTokensHint", { tokens: chunksSummary.totalTokens })
+      : t(`ragInspector.metrics.chunksHint.${doc.processingStatus}`);
+
+  const pagesValue = chunksSummary?.pageCount != null ? chunksSummary.pageCount : "—";
+  const pagesHint =
+    chunksSummary?.pageCount != null
+      ? t("ragInspector.metrics.pagesCountHint")
+      : docType === "DOCX"
+        ? t("ragInspector.metrics.pagesDocxHint")
+        : doc.processingStatus === "COMPLETED"
+          ? t("ragInspector.metrics.pagesUnavailable")
+          : t("ragInspector.metrics.pagesPendingHint");
+
+  let chunksBody: ReactNode;
+  if (chunks.state === "loading") {
+    chunksBody = (
+      <SkeletonRegion label={t("ragInspector.chunks.loading")} className="flex flex-col gap-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex flex-col gap-2.5 rounded-eb-lg bg-canvas px-4 py-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <SkeletonBadge width={52} />
+              <SkeletonLine width={72} size="sm" />
+            </div>
+            <SkeletonLine width="95%" size="sm" />
+            <SkeletonLine width="75%" size="sm" />
+          </div>
+        ))}
+      </SkeletonRegion>
+    );
+  } else if (chunks.state === "error") {
+    const isChunksForbidden = chunks.code === 403;
+    chunksBody = (
+      <ErrorState
+        framed={false}
+        title={t(isChunksForbidden ? "states.forbidden.title" : "ragInspector.chunks.errorTitle")}
+        description={t(isChunksForbidden ? "states.forbidden.description" : "ragInspector.error.description")}
+        onRetry={onRetryChunks}
+        errorCode={chunks.code}
+        occurredAt={chunks.at}
+      />
+    );
+  } else if (allChunks.length === 0) {
+    const isProcessing = doc.processingStatus === "PENDING" || doc.processingStatus === "PROCESSING";
+    const isFailed = doc.processingStatus === "FAILED";
+    chunksBody = (
+      <div className="flex justify-center">
+        <StateCard
+          tone="empty"
+          icon={FileText}
+          iconStrokeWidth={1.7}
+          titleAs="h3"
+          title={
+            isProcessing
+              ? t("ragInspector.chunks.processingTitle")
+              : isFailed
+                ? t("ragInspector.chunks.failedTitle")
+                : t("ragInspector.chunks.emptyTitle")
+          }
+          description={
+            isProcessing
+              ? t("ragInspector.chunks.processingDescription")
+              : isFailed
+                ? t("ragInspector.chunks.failedDescription")
+                : t("ragInspector.chunks.emptyDescription")
+          }
+        />
+      </div>
+    );
+  } else if (filteredChunks.length === 0) {
+    chunksBody = (
+      <NoResultsState
+        framed={false}
+        keyword={search.trim()}
+        onClear={() => {
+          setSearch("");
+          setPage(1);
+        }}
+      />
+    );
+  } else {
+    chunksBody = (
+      <>
+        <ol className="flex flex-col gap-3">
+          {visibleChunks.map((chunk) => (
+            <li
+              key={chunk.id}
+              className="flex flex-col gap-2.5 rounded-eb-lg border border-line-soft bg-canvas px-4 py-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="shrink-0 whitespace-nowrap rounded-eb-sm bg-selected px-2 py-0.5 text-[12px] leading-4 font-semibold text-link">
+                    {t("ragInspector.chunks.indexBadge", { index: pad2(chunk.chunkIndex + 1) })}
+                  </span>
+                  {chunk.pageNumber !== null && (
+                    <span className="shrink-0 whitespace-nowrap rounded-eb-sm border border-line-soft bg-surface px-2 py-0.5 text-[12px] leading-4 text-ink-secondary">
+                      {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
+                    </span>
+                  )}
+                </div>
+                <span className="shrink-0 whitespace-nowrap text-[12px] leading-4 text-ink-secondary">
+                  {t("ragInspector.chunks.tokenBadge", { count: chunk.tokenCount })}
+                </span>
+              </div>
+              <p className="min-w-0 whitespace-pre-line break-words text-[14px] leading-6 text-ink">
+                {chunk.chunkText}
+              </p>
+            </li>
+          ))}
+        </ol>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <ResultCount
+            leadingLabel={t("ragInspector.chunks.showing")}
+            trailingLabel={t("ragInspector.chunks.ofTotal", { count: filteredChunks.length })}
+            pageSize={pageSize}
+            pageSizeOptions={CHUNK_PAGE_SIZES}
+            onPageSizeChange={(n) => {
+              setPageSize(n);
+              setPage(1);
+            }}
+            pageSizeLabel={t("ragInspector.chunks.pageSize")}
+          />
+          <Pagination
+            page={currentPage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            labels={{
+              nav: t("ragInspector.chunks.pagination"),
+              previous: t("ragInspector.chunks.previous"),
+              next: t("ragInspector.chunks.next"),
+              page: (n) => t("ragInspector.chunks.page", { page: n }),
+            }}
+          />
+        </div>
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
@@ -161,43 +407,49 @@ function RagSourceInspector({ courseId, materialId }: { courseId: string; materi
             icon={Database}
             iconStrokeWidth={2}
             label={t("ragInspector.metrics.chunks")}
-            value={doc.chunkCount ?? "—"}
+            value={chunkCountValue}
             hint={chunkHint}
           />
           <SummaryCard
             icon={FileText}
             iconStrokeWidth={1.7}
             label={t("ragInspector.metrics.pages")}
-            value="—"
-            hint={t("ragInspector.metrics.pagesUnavailable")}
+            value={pagesValue}
+            hint={pagesHint}
           />
           <SummaryCard
             icon={CloudUpload}
             iconStrokeWidth={1.088}
             label={t("ragInspector.metrics.size")}
             value={formatFileSize(doc.sizeBytes, t)}
-            hint={t("ragInspector.metrics.sizeHint", { type: fileTypeOf(doc) })}
+            hint={t("ragInspector.metrics.sizeHint", { type: docType })}
           />
         </div>
 
-        {/* Indexed chunks: no backend API returns chunk texts yet. */}
+        {/* Indexed chunks (GET /materials/:id/chunks, Spec 020 B4). */}
         <SectionCard labelledBy="rag-chunks-title" gap="gap-4">
-          <SectionHeading id="rag-chunks-title" title={t("ragInspector.chunks.title")} />
-          <p className="text-[12px] leading-4 text-ink-secondary">{t("ragInspector.chunks.subtitle")}</p>
-          <div className="flex justify-center">
-            <StateCard
-              tone="empty"
-              icon={FileText}
-              iconStrokeWidth={1.7}
-              titleAs="h3"
-              title={t("ragInspector.chunks.unavailableTitle")}
-              description={t("ragInspector.chunks.unavailableDescription")}
-            />
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <SectionHeading id="rag-chunks-title" title={t("ragInspector.chunks.title")} />
+              <p className="text-[12px] leading-4 text-ink-secondary">{t("ragInspector.chunks.subtitle")}</p>
+            </div>
+            {allChunks.length > 0 && (
+              <SearchField
+                label={t("ragInspector.chunks.searchLabel")}
+                placeholder={t("ragInspector.chunks.searchPlaceholder")}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+            )}
           </div>
+          {chunksBody}
         </SectionCard>
 
         {/* Other documents of the course (GET /courses/:id/materials). */}
-        <OtherMaterials courseId={courseId} materialId={doc.id} result={materials} onRetry={reloadMaterials} />
+        <OtherMaterials courseId={courseId} materialId={doc.id} result={materials} onRetry={onRetryMaterials} />
       </div>
 
       {/* ── Right column ── */}
@@ -206,12 +458,22 @@ function RagSourceInspector({ courseId, materialId }: { courseId: string; materi
           <SectionHeading id="rag-info-title" title={t("ragInspector.info.title")} />
           <dl className="contents">
             <InfoRow label={t("ragInspector.info.file")}>
-              <span className="block truncate" title={doc.originalFilename}>{doc.originalFilename}</span>
+              <span className="block truncate" title={doc.originalFilename}>
+                {doc.originalFilename}
+              </span>
             </InfoRow>
             <InfoRow label={t("ragInspector.info.course")}>
-              <CourseValue result={course} onRetry={reloadCourse} />
+              <CourseValue result={course} onRetry={onRetryCourse} />
             </InfoRow>
             <InfoRow label={t("ragInspector.info.uploadedAt")}>{uploaded ?? "—"}</InfoRow>
+            {chunksSummary && chunksSummary.totalTokens > 0 && (
+              <InfoRow label={t("ragInspector.info.totalTokens")}>
+                {t("ragInspector.info.tokensValue", { count: chunksSummary.totalTokens })}
+              </InfoRow>
+            )}
+            {chunksSummary?.embeddingModel && (
+              <InfoRow label={t("ragInspector.info.embeddingModel")}>{chunksSummary.embeddingModel}</InfoRow>
+            )}
           </dl>
           <ProcessingBadge status={toBadgeStatus(doc.processingStatus)} className="self-start">
             {t(`ragInspector.status.${doc.processingStatus}`)}
@@ -220,7 +482,7 @@ function RagSourceInspector({ courseId, materialId }: { courseId: string; materi
             <div role="alert" className="flex flex-col gap-0.5 rounded-eb-lg bg-error-bg px-3.5 py-3">
               <p className="text-[12px] leading-4 font-medium text-error-text">{t("ragInspector.info.processingError")}</p>
               <p className="text-[14px] leading-5 break-words text-ink">
-                {t("ragInspector.info.processingErrorUnknown")}
+                {doc.processingError || t("ragInspector.info.processingErrorUnknown")}
               </p>
             </div>
           )}
@@ -263,10 +525,23 @@ function CourseValue({ result, onRetry }: { result: Load<Course>; onRetry: () =>
   return <>{courseCode ? `${courseCode} · ${name}` : name}</>;
 }
 
-function OtherMaterials({ courseId, materialId, result, onRetry }: { courseId: string; materialId: string; result: Load<TeachingMaterial[]>; onRetry: () => void }) {
+function OtherMaterials({
+  courseId,
+  materialId,
+  result,
+  onRetry,
+}: {
+  courseId: string;
+  materialId: string;
+  result: Load<TeachingMaterial[]>;
+  onRetry: () => void;
+}) {
   const { t } = useTranslation();
   const others = result.state === "ready" ? result.data.filter((item) => item.id !== materialId) : [];
-  const title = result.state === "ready" ? t("ragInspector.others.title", { count: others.length }) : t("ragInspector.others.titleNoCount");
+  const title =
+    result.state === "ready"
+      ? t("ragInspector.others.title", { count: others.length })
+      : t("ragInspector.others.titleNoCount");
 
   let body: ReactNode;
   if (result.state === "loading") {
@@ -295,7 +570,13 @@ function OtherMaterials({ courseId, materialId, result, onRetry }: { courseId: s
     );
   } else if (others.length === 0) {
     body = (
-      <EmptyState framed={false} icon={FileText} iconStrokeWidth={1.7} title={t("ragInspector.others.empty")} className="self-center" />
+      <EmptyState
+        framed={false}
+        icon={FileText}
+        iconStrokeWidth={1.7}
+        title={t("ragInspector.others.empty")}
+        className="self-center"
+      />
     );
   } else {
     body = (
@@ -304,10 +585,15 @@ function OtherMaterials({ courseId, materialId, result, onRetry }: { courseId: s
           <li key={item.id}>
             <Link
               to={buildPath(PATHS.LECTURER.MATERIAL_SOURCES, { courseId, materialId: item.id })}
-              className={cx("flex items-center gap-3 rounded-eb-lg bg-canvas px-3.5 py-3 transition-colors hover:bg-surface-hover", FOCUS_RING)}
+              className={cx(
+                "flex items-center gap-3 rounded-eb-lg bg-canvas px-3.5 py-3 transition-colors hover:bg-surface-hover",
+                FOCUS_RING,
+              )}
             >
               <FileTile />
-              <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium text-ink">{item.originalFilename}</span>
+              <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium text-ink">
+                {item.originalFilename}
+              </span>
               <ProcessingBadge status={toBadgeStatus(item.processingStatus)}>
                 {t(`ragInspector.status.${item.processingStatus}`)}
               </ProcessingBadge>
@@ -338,14 +624,22 @@ function InspectorSkeleton({ label }: { label: string }) {
                 <SkeletonBlock width={40} height={40} className="rounded-eb-md bg-selected" />
                 <SkeletonLine width={80} />
               </div>
-              <div className="flex h-7 items-center"><SkeletonLine width={56} /></div>
-              <div className="flex h-4 items-center"><SkeletonLine width={140} size="sm" /></div>
+              <div className="flex h-7 items-center">
+                <SkeletonLine width={56} />
+              </div>
+              <div className="flex h-4 items-center">
+                <SkeletonLine width={140} size="sm" />
+              </div>
             </div>
           ))}
         </div>
         <div className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5">
-          <div className="flex h-6 items-center"><SkeletonLine width={200} /></div>
-          <div className="flex h-4 items-center"><SkeletonLine width={260} size="sm" /></div>
+          <div className="flex h-6 items-center">
+            <SkeletonLine width={200} />
+          </div>
+          <div className="flex h-4 items-center">
+            <SkeletonLine width={260} size="sm" />
+          </div>
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex gap-3 rounded-eb-lg bg-canvas px-3.5 py-3">
               <SkeletonBlock width={36} height={36} className="rounded-eb-md bg-selected" />
@@ -360,7 +654,9 @@ function InspectorSkeleton({ label }: { label: string }) {
       </div>
       <div className="flex w-full flex-col gap-5 xl:w-[379px] xl:shrink-0">
         <div className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5">
-          <div className="flex h-6 items-center"><SkeletonLine width={140} /></div>
+          <div className="flex h-6 items-center">
+            <SkeletonLine width={140} />
+          </div>
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex flex-col gap-2">
               <SkeletonLine width={48} size="sm" />
@@ -370,7 +666,9 @@ function InspectorSkeleton({ label }: { label: string }) {
           <SkeletonBadge width={56} />
         </div>
         <div className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5">
-          <div className="flex h-6 items-center"><SkeletonLine width={160} /></div>
+          <div className="flex h-6 items-center">
+            <SkeletonLine width={160} />
+          </div>
           <SkeletonLine size="sm" />
           <SkeletonLine size="sm" width="70%" />
         </div>

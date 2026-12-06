@@ -5,15 +5,20 @@ All configuration is loaded from environment variables.
 Never hardcode secrets or API keys here.
 """
 
-from pydantic import model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Literal
+from pydantic import AliasChoices, Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables / .env file."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        populate_by_name=True,
+    )
 
     # =========================================================================
     # Application
@@ -37,6 +42,8 @@ class Settings(BaseSettings):
     postgres_db: str = "edubranch_ai"
     postgres_user: str = "edubranch"
     postgres_password: str = "changeme_db_password"
+    db_pool_min_size: int = 1
+    db_pool_max_size: int = 10
 
     @property
     def database_url(self) -> str:
@@ -45,20 +52,81 @@ class Settings(BaseSettings):
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
         )
 
-    # =========================================================================
-    # LLM Provider
-    # =========================================================================
-    ai_provider: Literal["openai", "gemini"] = "gemini"
+    @property
+    def postgres_dsn(self) -> str:
+        return (
+            f"postgresql://{self.postgres_user}:{self.postgres_password}"
+            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+        )
 
-    # OpenAI
+    # =========================================================================
+    # LLM & Embedding Providers (Spec 020: supports both LLM_PROVIDER & AI_PROVIDER)
+    # =========================================================================
+    ai_provider: Literal["openai", "gemini"] = Field(
+        default="gemini",
+        validation_alias=AliasChoices("LLM_PROVIDER", "AI_PROVIDER", "llm_provider", "ai_provider"),
+    )
+    embedding_provider: Literal["", "openai", "gemini"] = Field(
+        default="",
+        validation_alias=AliasChoices("EMBEDDING_PROVIDER", "embedding_provider"),
+    )
+
+    # OpenAI (controlled fallback — 768d text-embedding-3-small + gpt-4o-mini)
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
     openai_embedding_model: str = "text-embedding-3-small"
 
-    # Google Gemini
+    # Google Gemini (primary — pinned gemini-3.5-flash & 768d gemini-embedding-001)
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash"  # pinned; 2.0-flash retired (PO 2026-11-17)
     gemini_embedding_model: str = "gemini-embedding-001"
+
+    # Task-scoped LLM model overrides (Spec 020 T10)
+    ai_case_gen_model: str = ""
+    ai_challenge_model: str = ""
+
+    @property
+    def llm_provider(self) -> Literal["openai", "gemini"]:
+        return self.ai_provider
+
+    @llm_provider.setter
+    def llm_provider(self, value: Literal["openai", "gemini"]) -> None:
+        self.ai_provider = value
+
+    @property
+    def effective_embedding_provider(self) -> Literal["openai", "gemini"]:
+        override = (self.embedding_provider or "").strip().lower()
+        if override in ("openai", "gemini"):
+            return override  # type: ignore[return-value]
+        return self.ai_provider
+
+    @property
+    def effective_embedding_model_name(self) -> str:
+        if self.effective_embedding_provider == "openai":
+            return self.openai_embedding_model.strip()
+        raw = self.gemini_embedding_model.strip()
+        return raw.removeprefix("models/")
+
+    def resolve_task_model(
+        self,
+        task: Literal["default", "case_gen", "challenge"] = "default",
+        provider_override: Literal["openai", "gemini"] | None = None,
+    ) -> str:
+        active = provider_override or self.ai_provider
+        default_model = self.gemini_model if active == "gemini" else self.openai_model
+        candidate = ""
+        if task == "case_gen":
+            candidate = (self.ai_case_gen_model or "").strip()
+        elif task == "challenge":
+            candidate = (self.ai_challenge_model or "").strip()
+
+        if not candidate:
+            return default_model
+        if active == "openai" and candidate.lower().startswith("gemini"):
+            return self.openai_model
+        if active == "gemini" and candidate.lower().startswith(("gpt-", "o1-", "o3-", "text-")):
+            return self.gemini_model
+        return candidate
 
     # =========================================================================
     # MinIO — Object Storage
@@ -70,20 +138,24 @@ class Settings(BaseSettings):
     minio_secure: bool = False  # True in production (HTTPS)
 
     # =========================================================================
-    # RAG Configuration (AC-1: 500-1000 tokens/chars, overlap 100)
+    # RAG Configuration (Spec 020 T2: 600 tokens / 100 token overlap)
     # =========================================================================
-    rag_chunk_size: int = 800
+    rag_chunk_size: int = 600
     rag_chunk_overlap: int = 100
     rag_top_k: int = 5
-    rag_min_similarity: float = 0.0  # Calibrate > 0 via RAG_MIN_SIMILARITY after live embedding eval
+    rag_min_similarity: float = 0.0
 
     # =========================================================================
-    # AI Case Generation & Provider Limits [BE-015] (AC-4, AC-5, AC-6)
+    # End-to-End Timeout Ladder & Retry Limits (Spec 020 T4: FE 90s > BE 65s > AI 45s)
     # =========================================================================
-    generation_timeout_seconds: float = 45.0  # Configurable timeout, default 45s (30s-60s per AC-4)
-    generation_max_attempts: int = 3  # 1 initial + max 2 retries (total 3 attempts per AC-5)
-    generation_retry_base_delay: float = 0.5  # Base delay for exponential backoff
-    generation_idempotency_ttl_seconds: int = 3600  # 1 hour TTL for idempotency deduplication cache
+    ai_case_gen_total_timeout_seconds: float = 45.0
+    ai_case_gen_attempt_timeout_seconds: float = 38.0
+    ai_ingestion_internal_timeout_seconds: float = 50.0
+    ai_challenge_llm_timeout_seconds: float = 22.0
+
+    generation_timeout_seconds: float = 45.0
+    generation_max_attempts: int = 3
+    generation_retry_base_delay: float = 0.5
 
     # =========================================================================
     # AI Reasoning / Challenge Support

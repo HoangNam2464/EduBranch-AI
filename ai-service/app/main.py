@@ -15,6 +15,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from app.core.config import settings
+from app.core.db import close_db_pool, init_db_pool
 from app.core.logging import configure_logging, logger
 
 
@@ -22,14 +23,18 @@ from app.core.logging import configure_logging, logger
 async def lifespan(app: FastAPI):
     """Application startup and shutdown lifecycle."""
     configure_logging(debug=settings.debug)
+    await init_db_pool(strict=False)
     logger.info(
         "ai_service_startup",
         service=settings.app_name,
         version=settings.app_version,
         provider=settings.ai_provider,
     )
-    yield
-    logger.info("ai_service_shutdown")
+    try:
+        yield
+    finally:
+        await close_db_pool()
+        logger.info("ai_service_shutdown")
 
 
 app = FastAPI(

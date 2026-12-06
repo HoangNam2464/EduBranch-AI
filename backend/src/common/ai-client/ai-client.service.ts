@@ -1,5 +1,6 @@
 import {
   BadGatewayException,
+  ConflictException,
   GatewayTimeoutException,
   HttpException,
   Injectable,
@@ -112,14 +113,17 @@ export class AiClientService {
   async generateCase(payload: {
     material_ids: string[];
     course_id: string;
+    learning_mode?: "BRANCHING_STUDY" | "REVIEW_STUDY";
     topic_hint?: string;
     num_nodes?: number;
     idempotency_key?: string;
   }): Promise<any> {
     const url = `${this.baseUrl}/internal/v1/generation/generate-case`;
-    this.logger.log(`Invoking AI Service case generation: ${url} for course ${payload.course_id}`);
+    this.logger.log(
+      `Invoking AI Service case generation: ${url} for course ${payload.course_id} (mode=${payload.learning_mode ?? "BRANCHING_STUDY"})`,
+    );
 
-    const timeoutMs = this.resolveTimeoutMs("AI_SERVICE_TIMEOUT_MS", 60000);
+    const timeoutMs = this.resolveTimeoutMs("AI_SERVICE_TIMEOUT_MS", 65000);
     const controller = new AbortController();
     const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -134,15 +138,64 @@ export class AiClientService {
         signal: controller.signal,
       });
 
-      // QA-007: upstream 5xx reaches the lecturer as 502 (504 on timeout), never as 500;
-      // 422 (e.g. insufficient RAG context under DEC-01) surfaces as 422 without leaking raw upstream text.
+      // QA-007 & Spec 020 T4: upstream 504 -> 504 GatewayTimeoutException;
+      // upstream 422 -> sanitized 422 UnprocessableEntityException; other non-OK -> 502 BadGatewayException.
       if (!response.ok) {
         const errText = await response.text();
         this.logger.error(`AI Service generation failed (${response.status}): ${errText}`);
+        if (response.status === 504) {
+          throw new GatewayTimeoutException("The AI service did not answer in time");
+        }
+        if (response.status === 409) {
+          let conflictCode = "";
+          try {
+            const parsed = JSON.parse(errText);
+            conflictCode = String(parsed?.detail?.code ?? parsed?.code ?? "").trim();
+          } catch {
+            conflictCode = "";
+          }
+          const safe409Codes = new Set([
+            "GENERATION_ALREADY_IN_PROGRESS",
+            "IDEMPOTENCY_PARAMETER_MISMATCH",
+          ]);
+          const code = safe409Codes.has(conflictCode) ? conflictCode : undefined;
+          throw new ConflictException({
+            statusCode: 409,
+            error: "Conflict",
+            ...(code ? { code } : {}),
+            message: "Case generation request conflicts with an active or existing request.",
+          });
+        }
         if (response.status === 422) {
-          throw new UnprocessableEntityException(
-            "Insufficient relevant content was found in the selected teaching materials to generate this case. Please check the materials or refine the topic.",
-          );
+          let upstreamCode = "";
+          try {
+            const parsed = JSON.parse(errText);
+            upstreamCode = String(parsed?.detail?.code ?? parsed?.code ?? "").trim();
+          } catch {
+            upstreamCode = "";
+          }
+          if (upstreamCode === "EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED") {
+            throw new UnprocessableEntityException({
+              statusCode: 422,
+              error: "Unprocessable Entity",
+              code: "EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED",
+              message:
+                "Selected teaching materials were indexed with a different embedding model and must be re-uploaded before generating a case.",
+            });
+          }
+          const safe422Codes = new Set([
+            "INSUFFICIENT_GROUNDING",
+            "INSUFFICIENT_SOURCE_CONTEXT",
+            "GENERATION_VALIDATION_FAILED",
+          ]);
+          const code = safe422Codes.has(upstreamCode) ? upstreamCode : undefined;
+          throw new UnprocessableEntityException({
+            statusCode: 422,
+            error: "Unprocessable Entity",
+            ...(code ? { code } : {}),
+            message:
+              "Insufficient relevant content was found in the selected teaching materials to generate this case. Please check the materials or refine the topic.",
+          });
         }
         throw new BadGatewayException("The AI service could not generate the case");
       }
@@ -238,16 +291,31 @@ export class AiClientService {
       `Invoking AI Service challenge support: ${url} for session ${payload.session_id} (round ${payload.round_number})`,
     );
 
-    const timeoutMs = this.resolveTimeoutMs("CHALLENGE_SUPPORT_TIMEOUT_MS", 30000, "AI_SERVICE_TIMEOUT_MS");
+    const challengeTimeoutMs = this.resolveTimeoutMs(
+      "AI_CHALLENGE_TIMEOUT_MS",
+      30000,
+      "CHALLENGE_SUPPORT_TIMEOUT_MS",
+    );
+    const deadlineMs = Date.now() + challengeTimeoutMs;
 
-    const maxRetries = 2; // 1 initial + up to 2 retries = 3 attempts total
+    const maxRetries = 2; // 1 initial + up to 2 retries = 3 attempts total within single <= 30s deadline
     let attempt = 0;
     let lastError: Error | null = null;
 
     while (attempt <= maxRetries) {
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs <= 0) {
+        this.logger.warn(
+          `AI Service challenge support budget (${challengeTimeoutMs}ms) exhausted before attempt ${attempt + 1}`,
+        );
+        throw new GatewayTimeoutException(
+          `AI Service challenge support timed out after ${challengeTimeoutMs}ms`,
+        );
+      }
+
       attempt++;
       const controller = new AbortController();
-      const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
+      const timeoutHandle = setTimeout(() => controller.abort(), remainingMs);
 
       try {
         const response = await fetch(url, {
@@ -264,6 +332,15 @@ export class AiClientService {
           const status = response.status;
           const errText = await response.text();
 
+          if (status === 504) {
+            this.logger.warn(
+              `AI Service challenge support returned HTTP 504 (attempt ${attempt}/${maxRetries + 1}): ${errText}`,
+            );
+            throw new GatewayTimeoutException(
+              `AI Service challenge support timed out after ${challengeTimeoutMs}ms`,
+            );
+          }
+
           if (this.isChallengePolicyRejection(status, errText)) {
             this.logger.error(
               `AI Service challenge support rejected output by policy (HTTP ${status}): ${errText}`,
@@ -271,7 +348,7 @@ export class AiClientService {
             throw new Error(`AI Service non-transient error (${status}): CHALLENGE_OUTPUT_REJECTED`);
           }
 
-          // 5xx status codes are transient, eligible for retry
+          // 5xx status codes are transient, eligible for retry within remaining monotonic budget
           if (status >= 500 && status < 600) {
             this.logger.warn(
               `AI Service challenge support failed with transient HTTP ${status} (attempt ${attempt}/${maxRetries + 1}): ${errText}`,
@@ -296,20 +373,22 @@ export class AiClientService {
           return data;
         }
       } catch (err: any) {
-        if (err.name === "AbortError") {
+        if (err instanceof GatewayTimeoutException) {
+          throw err;
+        }
+        if (err?.name === "AbortError") {
           this.logger.warn(
-            `AI Service challenge support timed out after ${timeoutMs}ms (attempt ${attempt}/${maxRetries + 1})`,
+            `AI Service challenge support timed out within ${challengeTimeoutMs}ms budget (attempt ${attempt}/${maxRetries + 1})`,
           );
-          lastError = new Error(`AI Service challenge support timed out after ${timeoutMs}ms`);
-          if (attempt <= maxRetries) {
-            continue;
-          }
-        } else if (err.message && err.message.startsWith("AI Service non-transient error")) {
+          throw new GatewayTimeoutException(
+            `AI Service challenge support timed out after ${challengeTimeoutMs}ms`,
+          );
+        } else if (err?.message && err.message.startsWith("AI Service non-transient error")) {
           throw err;
         } else {
-          // Network errors (e.g. fetch failed) are transient
+          // Network errors (e.g. fetch failed) are transient within remaining monotonic budget
           this.logger.warn(
-            `AI Service challenge support network/transient error (attempt ${attempt}/${maxRetries + 1}): ${err.message}`,
+            `AI Service challenge support network/transient error (attempt ${attempt}/${maxRetries + 1}): ${err?.message}`,
           );
           lastError = err;
           if (attempt <= maxRetries) {

@@ -14,7 +14,7 @@ import { isAxiosError } from "axios";
 import { BookOpen, Check, CircleAlert, FileText, Info } from "lucide-react";
 import { AiOriginBadge, Field, OptionCard, cx } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
-import { caseService } from "@/services/caseService";
+import { caseService, type GenerateCaseRequest } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
 import { PATHS, buildPath } from "@/routes/paths";
@@ -24,9 +24,30 @@ import { ConfigRow, StepRow, StudioCard, WizardActions, type StepState } from "@
 import { canAdvanceStudioStep, isMaterialReady, type StudioStep } from "@/pages/cases/aiStudioValidation";
 
 type Step = StudioStep;
-/** Branching Study uses AI generation (DEC-01 A); Manual mode creates a REVIEW_STUDY draft (D-07 A). */
+/** Branching Study & Review Study use AI generation (DEC-01 A, OPT-D C7); Manual mode creates a REVIEW_STUDY draft (D-07 A). */
 export type StudioMode = "BRANCHING" | "REVIEW" | "MANUAL";
 export const MANUAL_TITLE_MAX = 500;
+
+export function createStudioIdempotencyKey(): string {
+  return `studio-${crypto.randomUUID()}`;
+}
+
+export function buildStudioGenerateRequest(params: {
+  courseId: string;
+  mode: Exclude<StudioMode, "MANUAL">;
+  materialIds: string[];
+  topic: string;
+  idempotencyKey?: string;
+}): GenerateCaseRequest {
+  const trimmedTopic = params.topic.trim();
+  return {
+    courseId: params.courseId,
+    learningMode: params.mode === "REVIEW" ? "REVIEW_STUDY" : "BRANCHING_STUDY",
+    materialIds: params.materialIds,
+    topicHint: trimmedTopic || undefined,
+    idempotencyKey: params.idempotencyKey ?? createStudioIdempotencyKey(),
+  };
+}
 
 export function canCreateManualReviewCase(params: {
   hasCourse: boolean;
@@ -65,7 +86,6 @@ export function AiStudioPage() {
   const location = useLocation();
   const preselected = (location.state as { courseId?: string } | null)?.courseId ?? "";
   const courseSelectId = useId();
-  const modeNoteId = useId();
 
   const [step, setStep] = useState<Step>(1);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -126,16 +146,28 @@ export function AiStudioPage() {
     [materials, selectedReadyIds],
   );
   const stepLabels = [t("g3.studio.step1"), t("g3.studio.step2"), t("g3.studio.step3")];
+  const selectedKeySignature = selectedReadyIds.join(",");
+  const idempotencyKey = useMemo(
+    () => createStudioIdempotencyKey(),
+    // Regenerate key whenever Studio generation inputs change so modified parameters never collide on 409
+    [courseId, mode, topic, selectedKeySignature],
+  );
 
   function toggle(id: string) {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
   function generate() {
-    if (!course || !topic.trim() || selectedReadyIds.length === 0) return;
+    if (!course || mode === "MANUAL" || !topic.trim() || selectedReadyIds.length === 0) return;
     const state: CaseGenerationState = {
       generate: {
-        request: { courseId: course.id, materialIds: selectedReadyIds, topicHint: topic.trim() || undefined },
+        request: buildStudioGenerateRequest({
+          courseId: course.id,
+          mode,
+          materialIds: selectedReadyIds,
+          topic,
+          idempotencyKey,
+        }),
         materialCount: selectedReadyIds.length,
       },
     };
@@ -184,7 +216,8 @@ export function AiStudioPage() {
   if (loadError) return <ErrorState className="self-center" title={t("g3.studio.loadError")} onRetry={() => void loadCourses()} />;
 
   const isManual = mode === "MANUAL";
-  const modeLabel = isManual ? t("g3.mode.REVIEW_STUDY") : t("g3.mode.BRANCHING_STUDY");
+  const isReviewAi = mode === "REVIEW";
+  const modeLabel = mode === "BRANCHING" ? t("g3.mode.BRANCHING_STUDY") : t("g3.mode.REVIEW_STUDY");
   const topicValue = topic.trim();
 
   const config = (
@@ -245,7 +278,7 @@ export function AiStudioPage() {
                   </select>
                 </div>
               </div>
-              <div role="radiogroup" aria-label={t("g3.studio.modeLabel")} aria-describedby={modeNoteId} className="flex flex-col gap-6">
+              <div role="radiogroup" aria-label={t("g3.studio.modeLabel")} className="flex flex-col gap-6">
                 <p className="text-[12px] leading-4 font-medium text-ink">{t("g3.studio.modeLabel")} *</p>
                 <OptionCard
                   optionKey="A"
@@ -258,7 +291,15 @@ export function AiStudioPage() {
                 >
                   {t("g3.studio.modeBranching")}
                 </OptionCard>
-                <OptionCard optionKey="B" selected={false} disabled>
+                <OptionCard
+                  optionKey="B"
+                  selected={mode === "REVIEW"}
+                  disabled={creatingManual}
+                  onSelect={() => {
+                    setMode("REVIEW");
+                    setCreateErrorKey(null);
+                  }}
+                >
                   {t("g3.studio.modeReview")}
                 </OptionCard>
                 <OptionCard
@@ -272,9 +313,6 @@ export function AiStudioPage() {
                 >
                   {t("g3.studio.modeManual")}
                 </OptionCard>
-                <p id={modeNoteId} className="sr-only">
-                  {t("g3.studio.modeUnavailable")}
-                </p>
               </div>
               {isManual && (
                 <div className="flex flex-col gap-3">
@@ -351,7 +389,7 @@ export function AiStudioPage() {
                 )}
                 <p className="flex gap-2 rounded-eb-lg bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">
                   <Info aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.3} className="shrink-0" />
-                  {t("g3.studio.note")}
+                  {t(isReviewAi ? "g3.studio.noteReview" : "g3.studio.note")}
                 </p>
               </StudioCard>
             </>
@@ -376,7 +414,12 @@ export function AiStudioPage() {
               </StudioCard>
               <StudioCard title={t("g3.studio.after")}>
                 <ol className="flex flex-col gap-[23px]">
-                  {[t("g3.studio.after1"), t("g3.studio.after2"), t("g3.studio.after3"), t("g3.studio.after4")].map((label, i) => (
+                  {[
+                    t("g3.studio.after1"),
+                    t(isReviewAi ? "g3.studio.after2Review" : "g3.studio.after2"),
+                    t(isReviewAi ? "g3.studio.after3Review" : "g3.studio.after3"),
+                    t("g3.studio.after4"),
+                  ].map((label, i) => (
                     <StepRow key={label} index={i + 1} state="plain">
                       {label}
                     </StepRow>

@@ -1077,6 +1077,9 @@
       "failedMaterialNotReady": "Tài liệu nguồn chưa xử lý xong hoặc khóa học đã lưu trữ. Hãy kiểm tra lại tài liệu của khóa học.",
       "failedInvalidRequest": "Yêu cầu sinh case không hợp lệ hoặc tài liệu nguồn không thuộc khóa học đã chọn.",
       "failedTimeout": "Dịch vụ AI phản hồi quá thời gian chờ. Vui lòng thử lại sau.",
+      "failedEmbeddingMismatch": "Tài liệu nguồn được lập chỉ mục bằng mô hình vector khác với cấu hình hiện tại. Vui lòng tải lại tài liệu để lập chỉ mục lại.",
+      "failedAlreadyInProgress": "Yêu cầu sinh case này đang được xử lý. Vui lòng đợi trong giây lát.",
+      "failedIdempotencyConflict": "Khóa chống trùng lặp đã được dùng cho cấu hình khác. Hãy thử bấm sinh lại bản nháp.",
       "close": "Đóng thông báo",
       "stepRetrieve_one": "Đang truy xuất đoạn liên quan từ {{count}} tài liệu đã chọn",
       "stepRetrieve_other": "Đang truy xuất đoạn liên quan từ {{count}} tài liệu đã chọn"
@@ -1228,7 +1231,10 @@
       "createDraft": "Tạo bản nháp",
       "creatingDraft": "Đang tạo bản nháp…",
       "manualHelp": "Sau khi tạo, bạn có thể soạn bối cảnh và câu hỏi trong trình chỉnh sửa Case Study.",
-      "manualProgress": "Bản nháp thủ công"
+      "manualProgress": "Bản nháp thủ công",
+      "noteReview": "Lưu ý: AI sẽ tổng hợp bối cảnh tình huống và câu hỏi phân tích mở từ tài liệu nguồn đã chọn (không chấm điểm, không sinh lời giải mẫu).",
+      "after2Review": "Tổng hợp bối cảnh học thuật, dữ kiện và vấn đề mở cần phân tích",
+      "after3Review": "Kiểm tra trích dẫn nguồn tài liệu và quy tắc không sinh lời giải mẫu hay thang điểm"
     },
     "rubric": {
       "title": "Rubric nghiên cứu chất lượng tình huống",
@@ -2496,8 +2502,12 @@
         "COMPLETED": "Sẵn sàng để AI trích dẫn",
         "FAILED": "Lập chỉ mục thất bại"
       },
+      "chunksTokensHint": "~{{tokens}} token · sẵn sàng để AI trích dẫn",
       "pages": "Số trang",
       "pagesUnavailable": "Hệ thống chưa ghi nhận số trang",
+      "pagesCountHint": "Trích xuất từ tệp PDF có đánh số trang",
+      "pagesDocxHint": "Tệp DOCX không cố định số trang",
+      "pagesPendingHint": "Hiển thị sau khi lập chỉ mục PDF hoàn tất",
       "size": "Dung lượng",
       "sizeHint": "{{type}} · giới hạn 50 MB mỗi tệp"
     },
@@ -2505,7 +2515,27 @@
       "title": "Đoạn trích đã lập chỉ mục",
       "subtitle": "Nguồn AI dùng để trích dẫn khi sinh case",
       "unavailableTitle": "Chưa xem được nội dung đoạn trích",
-      "unavailableDescription": "Chưa có API xem đoạn trích của tài liệu."
+      "unavailableDescription": "Chưa có API xem đoạn trích của tài liệu.",
+      "loading": "Đang tải danh sách đoạn trích…",
+      "errorTitle": "Không tải được danh sách đoạn trích",
+      "processingTitle": "Tài liệu đang chờ lập chỉ mục",
+      "processingDescription": "Các đoạn trích sẽ hiển thị tại đây ngay khi quá trình tách đoạn và tạo vector hoàn tất.",
+      "failedTitle": "Lập chỉ mục không thành công",
+      "failedDescription": "Tài liệu chưa có đoạn trích nào. Kiểm tra chi tiết lỗi ở cột bên phải và tải lại tệp hợp lệ.",
+      "emptyTitle": "Chưa có đoạn trích nào được lưu",
+      "emptyDescription": "Tài liệu không có nội dung văn bản trích xuất được để AI lập chỉ mục.",
+      "searchLabel": "Tìm trong đoạn trích",
+      "searchPlaceholder": "Tìm từ khóa trong đoạn trích…",
+      "indexBadge": "#{{index}}",
+      "pageBadge": "Trang {{page}}",
+      "tokenBadge": "~{{count}} token",
+      "showing": "Hiển thị",
+      "ofTotal": "trên {{count}} đoạn trích",
+      "pageSize": "Số đoạn mỗi trang",
+      "pagination": "Phân trang đoạn trích",
+      "previous": "Trang trước",
+      "next": "Trang sau",
+      "page": "Trang {{page}}"
     },
     "others": {
       "title": "Tài liệu khác trong khóa ({{count}})",
@@ -2522,6 +2552,9 @@
       "file": "Tệp",
       "course": "Khóa học",
       "uploadedAt": "Tải lên",
+      "totalTokens": "Tổng số token",
+      "tokensValue": "~{{count}} token",
+      "embeddingModel": "Mô hình vector",
       "processingError": "Lỗi xử lý",
       "processingErrorUnknown": "Không thể xử lý tài liệu này. Mở trang tài liệu của học phần để kiểm tra tệp."
     },

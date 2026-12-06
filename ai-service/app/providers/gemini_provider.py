@@ -5,7 +5,9 @@ Implements BaseLLMProvider using the Google Generative AI SDK.
 Used when app.core.config.settings.ai_provider == "gemini".
 """
 
+import asyncio
 import json
+import time
 from typing import Any
 
 import google.generativeai as genai
@@ -19,6 +21,11 @@ def _model_path(name: str) -> str:
     """The Gemini SDK needs a resource name ("models/<id>"); accept a bare id from the env too."""
     name = name.strip()
     return name if name.startswith(("models/", "tunedModels/")) else f"models/{name}"
+
+
+def _canonical_embedding_id(name: str) -> str:
+    cleaned = name.strip()
+    return cleaned.removeprefix("models/")
 
 
 def _sanitize_schema_for_gemini(schema: dict[str, Any]) -> dict[str, Any]:
@@ -44,7 +51,9 @@ def _sanitize_schema_for_gemini(schema: dict[str, Any]) -> dict[str, Any]:
             res: dict[str, Any] = {}
             for k, v in obj.items():
                 if k == "properties" and isinstance(v, dict):
-                    res["properties"] = {prop_name: resolve_and_filter(prop_schema) for prop_name, prop_schema in v.items()}
+                    res["properties"] = {
+                        prop_name: resolve_and_filter(prop_schema) for prop_name, prop_schema in v.items()
+                    }
                 elif k in allowed:
                     res[k] = resolve_and_filter(v)
             return res
@@ -56,57 +65,95 @@ def _sanitize_schema_for_gemini(schema: dict[str, Any]) -> dict[str, Any]:
 
 
 class GeminiProvider(BaseLLMProvider):
-    """Google Gemini provider using Gemini Flash for generation."""
+    """Google Gemini provider using Gemini 3.5 Flash for generation and gemini-embedding-001 (768d)."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        model_name: str | None = None,
+        embedding_model: str | None = None,
+    ) -> None:
         if not settings.gemini_api_key:
             raise ProviderException("GEMINI_API_KEY is not configured")
         genai.configure(api_key=settings.gemini_api_key)
-        self._model_name = settings.gemini_model
-        self._embedding_model = _model_path(settings.gemini_embedding_model)
+        self._model_name = (model_name or settings.gemini_model).strip()
+        raw_emb = embedding_model or settings.gemini_embedding_model
+        self._embedding_model_id = _canonical_embedding_id(raw_emb)
+        self._embedding_model = _model_path(raw_emb)
+
+    @property
+    def model_name(self) -> str:
+        return self._model_name
+
+    @property
+    def embedding_model(self) -> str:
+        return self._embedding_model_id
 
     @property
     def embedding_dimension(self) -> int:
         """Embeddings are requested at 768 dimensions to match document_chunks.embedding vector(768)."""
         return 768
 
-    def _embed_kwargs(self) -> dict[str, Any]:
-        # text-embedding-004 was retired by Google (404 on embedContent). gemini-embedding-001
-        # defaults to 3072 dimensions, so the output size is pinned to the column size.
+    def _embed_kwargs(self, task_type: str = "retrieval_document") -> dict[str, Any]:
         return {
             "model": self._embedding_model,
-            "task_type": "retrieval_document",
+            "task_type": task_type,
             "output_dimensionality": self.embedding_dimension,
         }
 
     async def generate_text(
-        self, prompt: str, system_prompt: str | None = None, *, json_mode: bool = False, **kwargs,
+        self,
+        prompt: str,
+        system_prompt: str | None = None,
+        *,
+        json_mode: bool = False,
+        **kwargs,
     ) -> str:
+        timeout_seconds = kwargs.pop("timeout_seconds", None)
         try:
             model = genai.GenerativeModel(
                 model_name=self._model_name,
                 system_instruction=system_prompt,
             )
             if json_mode:
-                response = await model.generate_content_async(
-                    prompt, generation_config=genai.GenerationConfig(response_mime_type="application/json"),
+                coro = model.generate_content_async(
+                    prompt,
+                    generation_config=genai.GenerationConfig(response_mime_type="application/json"),
                 )
-                # An unusable response supplies no JSON text to the caller's validator.
+                response = (
+                    await asyncio.wait_for(coro, timeout=float(timeout_seconds))
+                    if timeout_seconds is not None
+                    else await coro
+                )
                 candidates = response.candidates
                 if len(candidates) != 1:
                     return ""
                 parts = candidates[0].content.parts
                 if any("text" not in part for part in parts):
                     return ""
-                # The SDK's response.text inserts newlines between parts, even
-                # when Gemini splits a JSON key or value at that boundary.
                 return "".join(part.text for part in parts)
-            response = await model.generate_content_async(prompt)
+
+            coro = model.generate_content_async(prompt)
+            response = (
+                await asyncio.wait_for(coro, timeout=float(timeout_seconds))
+                if timeout_seconds is not None
+                else await coro
+            )
             return response.text or ""
+        except asyncio.TimeoutError as e:
+            if timeout_seconds is not None:
+                raise
+            raise ProviderException(f"Gemini text generation failed: {e}") from e
         except Exception as e:
             raise ProviderException(f"Gemini text generation failed: {e}") from e
 
-    async def generate_structured(self, prompt: str, schema: dict[str, Any], system_prompt: str | None = None, **kwargs) -> dict[str, Any]:
+    async def generate_structured(
+        self,
+        prompt: str,
+        schema: dict[str, Any],
+        system_prompt: str | None = None,
+        **kwargs,
+    ) -> dict[str, Any]:
+        timeout_seconds = kwargs.pop("timeout_seconds", None)
         try:
             sanitized_schema = _sanitize_schema_for_gemini(schema)
             model = genai.GenerativeModel(
@@ -117,28 +164,87 @@ class GeminiProvider(BaseLLMProvider):
                     response_schema=sanitized_schema,
                 ),
             )
-            response = await model.generate_content_async(prompt)
+            coro = model.generate_content_async(prompt)
+            response = (
+                await asyncio.wait_for(coro, timeout=float(timeout_seconds))
+                if timeout_seconds is not None
+                else await coro
+            )
             return json.loads(response.text or "{}")
+        except asyncio.TimeoutError as e:
+            if timeout_seconds is not None:
+                raise
+            raise ProviderException(f"Gemini structured generation failed: {e}") from e
         except Exception as e:
             raise ProviderException(f"Gemini structured generation failed: {e}") from e
 
-    async def generate_embedding(self, text: str) -> list[float]:
+    async def generate_embedding(self, text: str, *, timeout_seconds: float | None = None) -> list[float]:
+        effective_timeout = (
+            float(timeout_seconds)
+            if timeout_seconds is not None
+            else float(settings.ai_ingestion_internal_timeout_seconds)
+        )
         try:
-            result = await genai.embed_content_async(content=text, **self._embed_kwargs())
+            result = await asyncio.wait_for(
+                genai.embed_content_async(
+                    content=text,
+                    **self._embed_kwargs("retrieval_document"),
+                ),
+                timeout=effective_timeout,
+            )
             return result["embedding"]
         except Exception as e:
             raise ProviderException(f"Gemini embedding failed: {e}") from e
 
-    async def generate_embeddings_batch(self, texts: list[str]) -> list[list[float]]:
+    async def generate_query_embedding(self, text: str, *, timeout_seconds: float | None = None) -> list[float]:
+        effective_timeout = (
+            float(timeout_seconds)
+            if timeout_seconds is not None
+            else min(
+                float(settings.ai_case_gen_attempt_timeout_seconds),
+                float(settings.ai_challenge_llm_timeout_seconds),
+            )
+        )
+        try:
+            result = await asyncio.wait_for(
+                genai.embed_content_async(
+                    content=text,
+                    **self._embed_kwargs("retrieval_query"),
+                ),
+                timeout=effective_timeout,
+            )
+            return result["embedding"]
+        except Exception as e:
+            raise ProviderException(f"Gemini query embedding failed: {e}") from e
+
+    async def generate_embeddings_batch(
+        self,
+        texts: list[str],
+        *,
+        timeout_seconds: float | None = None,
+    ) -> list[list[float]]:
         if not texts:
             return []
+        total_budget = (
+            float(timeout_seconds)
+            if timeout_seconds is not None
+            else float(settings.ai_ingestion_internal_timeout_seconds)
+        )
+        deadline = time.monotonic() + total_budget
         try:
             results: list[list[float]] = []
             batch_size = 50
+            doc_kwargs = self._embed_kwargs("retrieval_document")
             for i in range(0, len(texts), batch_size):
                 batch = texts[i : i + batch_size]
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f"Gemini batch embedding timed out after {total_budget}s")
                 try:
-                    res = await genai.embed_content_async(content=batch, **self._embed_kwargs())
+                    res = await asyncio.wait_for(
+                        genai.embed_content_async(content=batch, **doc_kwargs),
+                        timeout=remaining,
+                    )
                     embs = res.get("embedding", [])
                     if isinstance(embs, list) and len(embs) > 0 and isinstance(embs[0], list):
                         results.extend(embs)
@@ -146,11 +252,20 @@ class GeminiProvider(BaseLLMProvider):
                         results.append(embs)
                     else:
                         raise ValueError("Unexpected embedding response structure from Gemini API")
+                except (asyncio.TimeoutError, TimeoutError):
+                    raise
                 except Exception:
-                    # Fallback to single-item generation if batch payload format fails
                     for text in batch:
-                        single_res = await genai.embed_content_async(content=text, **self._embed_kwargs())
+                        rem_single = deadline - time.monotonic()
+                        if rem_single <= 0:
+                            raise TimeoutError(f"Gemini batch embedding timed out after {total_budget}s")
+                        single_res = await asyncio.wait_for(
+                            genai.embed_content_async(content=text, **doc_kwargs),
+                            timeout=rem_single,
+                        )
                         results.append(single_res["embedding"])
             return results
         except Exception as e:
             raise ProviderException(f"Gemini batch embedding failed: {e}") from e
+
+    embed_documents = generate_embeddings_batch

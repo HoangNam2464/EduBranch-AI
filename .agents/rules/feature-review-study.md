@@ -6,11 +6,14 @@ trigger: model_decision
 # Feature Rules: Review Study Learning Mode
 
 ## Scope
-Backend Gateway (NestJS `backend/`) — `review-study/` module.
-Frontend — `pages/review-study/ReviewStudyPage.tsx` and `pages/feedback/ReviewFeedbackPage.tsx`.
+Backend Gateway (NestJS `backend/`) — `case/` and `review-study/` modules.
+Internal AI Service (FastAPI `ai-service/`) — `generation/` package (`learning_mode = "REVIEW_STUDY"`).
+Frontend — `pages/cases/AiStudioPage.tsx` (`OptionCard B` AI + `OptionCard C` Manual), `pages/review-study/ReviewStudyPage.tsx`, and `pages/feedback/ReviewFeedbackPage.tsx`.
 
 ## Included
-- Lecturer Manual Draft authoring in MVP (`D-07 -> A`, PO 2026-12-02): `POST /api/v1/cases` (`learning_mode = 'REVIEW_STUDY'`, `root_node_id = NULL`, archived course `409`, `0` `CASE_GENERATED` audit rows) and `PUT /api/v1/cases/:id` editing `context_text` / `problem_text`; advancing `DRAFT -> REVIEWED -> APPROVED -> PUBLISHED` requires non-empty `context_text` & `problem_text`
+- **Dual Draft Authoring (`OPT-D C7`, `T5`, `DEC-01 -> A`, `ADR-003 §2.3`, PO 2026-12-06; extends `D-07 -> A`)**:
+  - **AI-Generated `REVIEW_STUDY` Drafts (`OptionCard B` on `07.6`)**: `POST /api/v1/cases/generate` with `learningMode = 'REVIEW_STUDY'` and `>= 1` `COMPLETED` course material (`chunk_count > 0`), retrieving `<sources>`-bounded chunks, validating `ReviewCaseGenerationOutput` (`title`, `description`, `context_text`, `problem_text`, `source_chunks` subset check, strict Zero-Grading & Non-Solution guardrails), and persisting in `DRAFT` (`root_node_id = NULL`, `0` tree nodes) coordinated by PostgreSQL `case_generation_requests` (`T1`).
+  - **Lecturer Manual Draft Authoring (`OptionCard C` on `07.6`, `D-07 -> A`)**: `POST /api/v1/cases` (`learning_mode = 'REVIEW_STUDY'`, `root_node_id = NULL`, archived course `409`, `0` `CASE_GENERATED` audit rows) and `PUT /api/v1/cases/:id` editing `context_text` / `problem_text`; advancing `DRAFT -> REVIEWED -> APPROVED -> PUBLISHED` requires non-empty `context_text` & `problem_text`.
 - Student accesses a `PUBLISHED` case with `learning_mode = 'REVIEW_STUDY'`
 - Case presents `context_text` (case context/data) and `problem_text` (problem/question to analyze)
 - Student submits their proposed solution and reasoning:
@@ -26,7 +29,7 @@ Frontend — `pages/review-study/ReviewStudyPage.tsx` and `pages/feedback/Review
 - Student Feedback & Reflection view (`06.3`, `ReviewFeedbackPage.tsx`): must bind authorized submission `caseId`, route `:caseId`, owner identity, and `INV-01` (`PUBLISHED`) before rendering E5 feedback or E4 reflection form, and invalidate stale state on route/user change.
 
 ## Excluded
-- AI-generated `REVIEW_STUDY` drafts (`D-07 -> A`, PO 2026-12-02): **Post-MVP (`DEFERRED / NOT PASS` in MVP)**
+- Pre-written sample student solutions or model answers inside AI-generated `context_text` / `problem_text` (strictly forbidden)
 - Decision tree navigation or branching nodes (Review Study does not use `case_nodes` / `case_options`)
 - Automated grading or scoring of solutions/reasoning
 - Automatic correctness determination

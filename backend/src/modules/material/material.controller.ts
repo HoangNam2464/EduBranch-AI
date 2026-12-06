@@ -111,6 +111,22 @@ export class MaterialController {
     };
   }
 
+  @Roles("LECTURER")
+  @Get("materials/:id/chunks")
+  async getMaterialChunks(
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: { id: string; role: string },
+  ) {
+    if (user.role !== "LECTURER") {
+      throw new ForbiddenException("Only the course-owning lecturer can view material chunks");
+    }
+    const chunksSummary = await this.materialService.getMaterialChunks(id, user.id);
+    return {
+      status: "SUCCESS",
+      data: chunksSummary,
+    };
+  }
+
   @Delete("materials/:id")
   async deleteMaterial(
     @Param("id", new ParseUUIDPipe()) id: string,

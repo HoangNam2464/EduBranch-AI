@@ -67,7 +67,7 @@
     1. **Sinh Case (`POST /cases/generate`)**:
        - Frontend (`caseService.generateCase`): `CASE_GENERATION_TIMEOUT_MS = 90_000` (`90s`, ghi đè mức mặc định `30s` của `apiClient`).
        - Backend Gateway (`AI_SERVICE_TIMEOUT_MS`): mặc định nâng từ `60_000` lên **`65_000` (`65s`)**; khi nhận `AbortError` hoặc HTTP `504` từ `ai-service`, Gateway đánh dấu `case_generation_requests.status = 'FAILED'` và trả HTTP **`504 GatewayTimeoutException`** (khớp chính xác `resolveGenerationErrorKey(504) -> "g3.generation.failedTimeout"` trên màn `03.3`!).
-       - FastAPI AI Service (`AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS = 45.0`, `AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS = 22.0`, tối đa `2` lần gọi LLM trong ngân sách tổng `45.0s` tính bằng `time.monotonic()`): trước mỗi lượt gọi LLM, tính `remaining = deadline - time.monotonic()`; nếu `remaining < 4.0s` thì dừng ngay không mở lượt retry vô ích, nếu vượt ngân sách trả HTTP `504` trước mốc `45s`.
+       - FastAPI AI Service (`AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS = 45.0`, `AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS = 38.0`, mỗi lượt gọi bị kẹp tại `min(38.0, remaining)` trong ngân sách tổng `45.0s` tính bằng `time.monotonic()` bao trùm cả bước `retrieve_chunks`): cho phép lượt gọi `gemini-3.5-flash` hợp lệ `11s–35s` hoàn tất ngay ở lượt đầu mà không bị cắt sớm ở `22s`, đồng thời trước mỗi lượt retry kiểm tra `remaining >= 4.0s` và trả HTTP `504` trước mốc `45s`.
     2. **Nạp tài liệu (`POST /courses/:courseId/materials`)**:
        - Frontend: `MATERIAL_UPLOAD_TIMEOUT_MS = 75_000` (`75s`, đã có từ `Spec 019 F-07`).
        - Backend Gateway: `AI_INGESTION_TIMEOUT_MS = 60_000` (`60s`).

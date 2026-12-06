@@ -75,6 +75,27 @@ export interface TeachingMaterial {
   updatedAt?: string;
 }
 
+export interface MaterialChunk {
+  id: string;
+  chunkIndex: number;
+  pageNumber: number | null;
+  tokenCount: number;
+  embeddingModel: string;
+  chunkText: string;
+  createdAt: string;
+}
+
+export interface MaterialChunksSummary {
+  materialId: string;
+  courseId: string;
+  processingStatus: ProcessingStatus;
+  chunkCount: number;
+  pageCount: number | null;
+  totalTokens: number;
+  embeddingModel: string | null;
+  chunks: MaterialChunk[];
+}
+
 // ============================================================================
 // Learning Mode
 // ============================================================================
@@ -127,6 +148,15 @@ export interface CaseOption {
 /** Lecturer view of a case: metadata plus the full decision tree (GET /cases/:id). */
 export interface CaseDetail extends Case {
   nodes: CaseNode[];
+}
+
+export interface GenerateCaseRequest {
+  courseId: string;
+  learningMode?: LearningMode;
+  materialIds: string[];
+  topicHint?: string;
+  numNodes?: number;
+  idempotencyKey?: string;
 }
 
 // ============================================================================

@@ -205,6 +205,88 @@ describe("MaterialController", () => {
     });
   });
 
+  describe("getMaterialChunks (OPT-D B4 / Spec 020)", () => {
+    const matId = "22222222-2222-4222-8222-222222222222";
+    const courseId = "11111111-1111-4111-8111-111111111111";
+
+    it("returns ordered chunks and aggregated metrics for the course-owning lecturer", async () => {
+      mockDb.query
+        .mockResolvedValueOnce({
+          rows: [{ id: matId, course_id: courseId, processing_status: "COMPLETED", lecturer_id: "lecturer-1" }],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: "33333333-3333-4333-8333-333333333331",
+              chunk_index: 0,
+              page_number: 1,
+              token_count: 580,
+              embedding_model: "gemini-embedding-001",
+              chunk_text: "Chunk zero text",
+              created_at: new Date("2026-12-06T03:00:00.000Z"),
+            },
+            {
+              id: "33333333-3333-4333-8333-333333333332",
+              chunk_index: 1,
+              page_number: 3,
+              token_count: 420,
+              embedding_model: "gemini-embedding-001",
+              chunk_text: "Chunk one text",
+              created_at: new Date("2026-12-06T03:00:01.000Z"),
+            },
+          ],
+        });
+
+      const response = await controller.getMaterialChunks(matId, { id: "lecturer-1", role: "LECTURER" });
+      expect(response.status).toBe("SUCCESS");
+      expect(response.data).toEqual({
+        materialId: matId,
+        courseId,
+        processingStatus: "COMPLETED",
+        chunkCount: 2,
+        pageCount: 3,
+        totalTokens: 1000,
+        embeddingModel: "gemini-embedding-001",
+        chunks: [
+          {
+            id: "33333333-3333-4333-8333-333333333331",
+            chunkIndex: 0,
+            pageNumber: 1,
+            tokenCount: 580,
+            embeddingModel: "gemini-embedding-001",
+            chunkText: "Chunk zero text",
+            createdAt: "2026-12-06T03:00:00.000Z",
+          },
+          {
+            id: "33333333-3333-4333-8333-333333333332",
+            chunkIndex: 1,
+            pageNumber: 3,
+            tokenCount: 420,
+            embeddingModel: "gemini-embedding-001",
+            chunkText: "Chunk one text",
+            createdAt: "2026-12-06T03:00:01.000Z",
+          },
+        ],
+      });
+    });
+
+    it.each(["STUDENT", "ADMIN"])("rejects %s role from viewing material chunks with 403", async (role) => {
+      await expect(controller.getMaterialChunks(matId, { id: "u-1", role })).rejects.toThrow(ForbiddenException);
+      expect(mockDb.query).not.toHaveBeenCalled();
+    });
+
+    it("rejects a non-owning lecturer with 403 without querying document_chunks", async () => {
+      mockDb.query.mockResolvedValueOnce({
+        rows: [{ id: matId, course_id: courseId, processing_status: "COMPLETED", lecturer_id: "owner-1" }],
+      });
+
+      await expect(controller.getMaterialChunks(matId, { id: "lecturer-2", role: "LECTURER" })).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockDb.query).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("updateMaterial", () => {
     it("renames material metadata for its owner", async () => {
       mockDb.query
@@ -312,13 +394,14 @@ describe("MaterialController", () => {
 
       const prevMax = process.env.MAX_UPLOAD_SIZE_MB;
       try {
-        // 1. All 5 endpoints reject non-UUID path params with 400 Bad Request
+        // 1. All 6 endpoints reject non-UUID path params with 400 Bad Request
         await request(app.getHttpServer()).get("/api/v1/courses/not-a-uuid/materials").expect(400);
         await request(app.getHttpServer())
           .post("/api/v1/courses/not-a-uuid/materials")
           .attach("file", Buffer.from("%PDF-1.4\ntest"), { filename: "a.pdf", contentType: "application/pdf" })
           .expect(400);
         await request(app.getHttpServer()).get("/api/v1/materials/not-a-uuid").expect(400);
+        await request(app.getHttpServer()).get("/api/v1/materials/not-a-uuid/chunks").expect(400);
         await request(app.getHttpServer())
           .patch("/api/v1/materials/not-a-uuid")
           .send({ originalFilename: "ok.pdf" })

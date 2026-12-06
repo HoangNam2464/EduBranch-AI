@@ -1,25 +1,25 @@
 """
-EduBranch AI — Case Generation Router [BE-015].
+EduBranch AI — Case Generation Router [BE-015 / Spec 020].
 
 Exposes internal generation endpoint:
   POST /internal/v1/generation/generate-case
 
-Protected by X-Internal-API-Key. Handles structured exception mapping to standard HTTP status codes:
-  - 504 Gateway Timeout for provider timeouts (AC-4, AC-8)
-  - 503 Service Unavailable for transient retry exhaustion (AC-5, AC-6, AC-8)
-  - 502 Bad Gateway for structural output validation failures (AC-3, AC-8)
-  - 400 Bad Request for non-retryable 4xx provider failures (AC-7)
-  - 409 Conflict for idempotency key parameter mismatches (AC-9)
+Protected by X-Internal-API-Key. Maps structured exceptions to standard HTTP status codes:
+  - 504 Gateway Timeout for monotonic/attempt timeouts (<= 45s budget)
+  - 503 Service Unavailable for transient retry exhaustion or provider/retrieval outage
+  - 422 Unprocessable Entity for insufficient source context, embedding_model mismatch,
+        or structural/pedagogical validation failures after bounded retries
+  - 400 Bad Request for non-retryable 4xx provider errors
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.exceptions import (
+    EmbeddingModelMismatchError,
     GenerationProviderUnavailableError,
     GenerationRetryExhaustedError,
     GenerationTimeoutError,
     GenerationValidationError,
     GroundingRetrievalUnavailableError,
-    IdempotencyConflictError,
     InsufficientGroundingContextError,
     NonRetryableProviderError,
 )
@@ -40,17 +40,45 @@ router = APIRouter(
 @router.post("/generate-case", response_model=CaseGenerationResponse)
 async def generate_case_endpoint(request: CaseGenerationRequest):
     """
-    Generate a Case Draft.
-    This is an internal API protected by X-Internal-API-Key.
+    Generate a grounded BRANCHING_STUDY or REVIEW_STUDY Case Draft.
+    Internal API protected exclusively by X-Internal-API-Key.
     """
     try:
         return await generate_case(request)
+    except EmbeddingModelMismatchError as e:
+        logger.warning(
+            "generation_embedding_model_mismatch",
+            course_id=str(request.course_id),
+            learning_mode=request.learning_mode,
+            reason=str(e),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED",
+                "message": "Selected course materials were indexed under a different embedding model and require re-indexing.",
+            },
+        )
     except InsufficientGroundingContextError:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={
                 "code": "INSUFFICIENT_SOURCE_CONTEXT",
                 "message": "No usable course material was found for this request.",
+            },
+        )
+    except GenerationValidationError as e:
+        logger.error(
+            "generation_api_validation_failed",
+            error=str(e),
+            course_id=str(request.course_id),
+            learning_mode=request.learning_mode,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "INVALID_GENERATED_STRUCTURE",
+                "message": "Generated case output did not satisfy structural or pedagogical guardrails.",
             },
         )
     except GroundingRetrievalUnavailableError:
@@ -82,27 +110,15 @@ async def generate_case_endpoint(request: CaseGenerationRequest):
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={"code": "RETRY_EXHAUSTED", "message": str(e)},
         )
-    except GenerationValidationError as e:
-        logger.error("generation_api_validation_failed", error=str(e), course_id=str(request.course_id))
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail={"code": "INVALID_GENERATED_STRUCTURE", "message": str(e)},
-        )
     except NonRetryableProviderError as e:
         logger.error("generation_api_non_retryable_error", error=str(e), course_id=str(request.course_id))
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"code": "PROVIDER_FATAL_ERROR", "message": str(e)},
         )
-    except IdempotencyConflictError as e:
-        logger.error("generation_api_idempotency_conflict", error=str(e), idempotency_key=request.idempotency_key)
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={"code": "IDEMPOTENCY_CONFLICT", "message": str(e)},
-        )
     except Exception as e:
         logger.error("generation_api_unexpected_failure", error=str(e))
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"code": "INTERNAL_GENERATION_ERROR", "message": str(e)},
+            detail={"code": "INTERNAL_GENERATION_ERROR", "message": "Internal generation error."},
         )

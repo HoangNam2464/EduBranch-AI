@@ -9,6 +9,7 @@ import {
   BadRequestException,
   BadGatewayException,
   ConflictException,
+  GatewayTimeoutException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 
@@ -86,7 +87,10 @@ describe('CaseService', () => {
         .mockResolvedValueOnce({ rows: [{ id: 'opt-1', node_id: 'node-1' }] }); // getCaseById optionsRes
 
       mockDbClient.query
-        .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'req-1' }] }) // Phase A INSERT case_generation_requests
+        .mockResolvedValueOnce(undefined) // Phase A COMMIT
+        .mockResolvedValueOnce(undefined) // Phase C BEGIN
         .mockResolvedValueOnce({ rows: [{ is_active: true }] }) // FOR SHARE re-check
         .mockResolvedValueOnce({ rows: [{ id: CHUNK_1 }] }); // source_chunks provenance verify
 
@@ -130,7 +134,10 @@ describe('CaseService', () => {
         .mockResolvedValueOnce({ rows: [{ id: 'case-1', status: 'DRAFT', lecturer_id: 'lecturer-1' }] })
         .mockResolvedValueOnce({ rows: [] });
       mockDbClient.query
-        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'req-1' }] }) // Phase A INSERT
+        .mockResolvedValueOnce(undefined) // Phase A COMMIT
+        .mockResolvedValueOnce(undefined) // Phase C BEGIN
         .mockResolvedValueOnce({ rows: [{ is_active: true }] })
         .mockResolvedValueOnce({ rows: [{ id: CHUNK_1 }] });
 
@@ -147,12 +154,32 @@ describe('CaseService', () => {
     it('rejects generation in an archived course with 409 before calling the AI service (C1-B)', async () => {
       mockDbService.query
         .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] }) // user check
-        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: false }] }); // course check
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', lecturer_id: 'lecturer-1', is_active: false }] }); // course check
 
       await expect(
         service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1'] }),
       ).rejects.toThrow(new ConflictException('Course is archived'));
       expect(mockDbService.query.mock.calls[1][0]).toContain('is_active');
+      expect(mockAiClientService.generateCase).not.toHaveBeenCalled();
+      expect(mockDbService.getClient).not.toHaveBeenCalled();
+    });
+
+    it('F-QG2-01: throws 404 when course does not exist and 403 ForbiddenException when course belongs to another lecturer', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      await expect(
+        service.generateCase('missing-course', 'lecturer-1', { learningMode: 'REVIEW_STUDY', materialIds: ['m1'] }),
+      ).rejects.toThrow(NotFoundException);
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-2' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', lecturer_id: 'lecturer-owner-1', is_active: false }] });
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-2', { learningMode: 'REVIEW_STUDY', materialIds: ['m1'] }),
+      ).rejects.toThrow(new ForbiddenException('You do not own this course'));
       expect(mockAiClientService.generateCase).not.toHaveBeenCalled();
       expect(mockDbService.getClient).not.toHaveBeenCalled();
     });
@@ -166,7 +193,10 @@ describe('CaseService', () => {
           rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
         }); // material check
       mockDbClient.query
-        .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'req-1' }] }) // Phase A INSERT
+        .mockResolvedValueOnce(undefined) // Phase A COMMIT
+        .mockResolvedValueOnce(undefined) // Phase C BEGIN
         .mockResolvedValueOnce({ rows: [{ is_active: false }] }); // archived meanwhile
 
       await expect(
@@ -209,14 +239,17 @@ describe('CaseService', () => {
           rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
         });
       mockDbClient.query
-        .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'req-1' }] }) // Phase A INSERT
+        .mockResolvedValueOnce(undefined) // Phase A COMMIT
+        .mockResolvedValueOnce(undefined) // Phase C BEGIN
         .mockResolvedValueOnce({ rows: [{ is_active: true }] }); // FOR SHARE
 
       await expect(
         service.generateCase('course-1', 'lecturer-1', { materialIds: ['m1'] }),
       ).rejects.toThrow(BadGatewayException);
       expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
-      expect(mockDbClient.query).not.toHaveBeenCalledWith('COMMIT');
+      expect(mockDbClient.query).toHaveBeenLastCalledWith('ROLLBACK');
       expect(mockDbClient.query).not.toHaveBeenCalledWith(expect.stringContaining('INSERT INTO cases'), expect.anything());
       expect(mockDbClient.release).toHaveBeenCalled();
       expect(mockAuditService.record).toHaveBeenCalledWith(
@@ -327,7 +360,10 @@ describe('CaseService', () => {
           rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
         });
       mockDbClient.query
-        .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'req-1' }] }) // Phase A INSERT
+        .mockResolvedValueOnce(undefined) // Phase A COMMIT
+        .mockResolvedValueOnce(undefined) // Phase C BEGIN
         .mockResolvedValueOnce({ rows: [{ is_active: true }] }); // FOR SHARE
 
       await expect(
@@ -351,7 +387,10 @@ describe('CaseService', () => {
           rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
         });
       mockDbClient.query
-        .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'req-1' }] }) // Phase A INSERT
+        .mockResolvedValueOnce(undefined) // Phase A COMMIT
+        .mockResolvedValueOnce(undefined) // Phase C BEGIN
         .mockResolvedValueOnce({ rows: [{ is_active: true }] }) // FOR SHARE
         .mockResolvedValueOnce({ rows: [] }); // 0 matching chunks in DB
 
@@ -360,6 +399,340 @@ describe('CaseService', () => {
       ).rejects.toThrow(BadGatewayException);
       expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
       expect(mockDbClient.query).not.toHaveBeenCalledWith(expect.stringContaining('INSERT INTO cases'), expect.anything());
+    });
+
+    it('C7: generates a REVIEW_STUDY DRAFT case with root_node_id=NULL, zero case_nodes, context_text and problem_text', async () => {
+      mockAiClientService.generateCase.mockResolvedValueOnce({
+        title: 'Khủng hoảng thanh khoản ngân hàng',
+        description: 'Phân tích quản trị rủi ro thanh khoản dựa trên học liệu.',
+        context_text: 'Ngân hàng thương mại X ghi nhận tỷ lệ dự trữ thanh khoản giảm mạnh trong quý III.',
+        problem_text: 'Hội đồng quản trị cần đánh giá các đánh đổi chiến lược nào để ổn định thanh khoản?',
+        source_chunks: [CHUNK_1],
+      });
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 3, indexed_chunk_count: 3 }],
+        })
+        .mockResolvedValueOnce({
+          rows: [{
+            id: 'case-rev-1',
+            status: 'DRAFT',
+            learning_mode: 'REVIEW_STUDY',
+            root_node_id: null,
+            context_text: 'Ngân hàng thương mại X ghi nhận tỷ lệ dự trữ thanh khoản giảm mạnh trong quý III.',
+            problem_text: 'Hội đồng quản trị cần đánh giá các đánh đổi chiến lược nào để ổn định thanh khoản?',
+            lecturer_id: 'lecturer-1',
+          }],
+        })
+        .mockResolvedValueOnce({ rows: [] }); // 0 case_nodes
+
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'req-rev-1' }] }) // Phase A INSERT
+        .mockResolvedValueOnce(undefined) // Phase A COMMIT
+        .mockResolvedValueOnce(undefined) // Phase C BEGIN
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] }) // FOR SHARE
+        .mockResolvedValueOnce({ rows: [{ id: CHUNK_1 }] }); // source_chunks verify
+
+      const result = await service.generateCase('course-1', 'lecturer-1', {
+        learningMode: 'REVIEW_STUDY',
+        materialIds: ['m1'],
+        topicHint: 'Rủi ro thanh khoản',
+        idempotencyKey: 'studio-gen-review-001',
+      });
+
+      expect(mockAiClientService.generateCase).toHaveBeenCalledWith({
+        material_ids: ['m1'],
+        course_id: 'course-1',
+        learning_mode: 'REVIEW_STUDY',
+        topic_hint: 'Rủi ro thanh khoản',
+        idempotency_key: 'studio-gen-review-001',
+      });
+      expect(result.status).toBe('DRAFT');
+      expect(result.learning_mode).toBe('REVIEW_STUDY');
+      expect(result.root_node_id).toBeNull();
+      expect(result.nodes).toEqual([]);
+      expect(mockDbClient.query).toHaveBeenCalledWith(
+        expect.stringContaining("'DRAFT', 'REVIEW_STUDY', NULL"),
+        expect.arrayContaining([
+          'Khủng hoảng thanh khoản ngân hàng',
+          'Phân tích quản trị rủi ro thanh khoản dựa trên học liệu.',
+          'course-1',
+          'lecturer-1',
+        ]),
+      );
+      expect(mockDbClient.query).not.toHaveBeenCalledWith(expect.stringContaining('INSERT INTO case_nodes'), expect.anything());
+      expect(mockDbClient.query).toHaveBeenCalledWith(
+        expect.stringContaining("SET status = 'COMPLETED'"),
+        expect.arrayContaining(['req-rev-1']),
+      );
+    });
+
+    it('C7: rejects AI REVIEW_STUDY response missing context_text or problem_text with 502 BadGatewayException', async () => {
+      mockAiClientService.generateCase.mockResolvedValueOnce({
+        title: 'Incomplete Review Case',
+        context_text: '   ',
+        problem_text: 'Valid open problem',
+        source_chunks: [CHUNK_1],
+      });
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        });
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'req-rev-bad' }] }) // Phase A INSERT
+        .mockResolvedValueOnce(undefined) // Phase A COMMIT
+        .mockResolvedValueOnce(undefined) // Phase C BEGIN
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] }); // FOR SHARE
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-1', {
+          learningMode: 'REVIEW_STUDY',
+          materialIds: ['m1'],
+          idempotencyKey: 'studio-gen-review-bad',
+        }),
+      ).rejects.toThrow(BadGatewayException);
+      expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
+      expect(mockDbService.query).toHaveBeenCalledWith(
+        expect.stringContaining("SET status = 'FAILED'"),
+        ['HTTP_502', 'req-rev-bad'],
+      );
+    });
+
+    it('T1: replays existing DRAFT case when case_generation_requests row is COMPLETED with matching fingerprint', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'case-existing-1', status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lecturer-1' }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const expectedFingerprint = (service as any).computeGenerationFingerprint({
+        courseId: 'course-1',
+        learningMode: 'REVIEW_STUDY',
+        materialIds: ['m1'],
+        topicHint: 'Topic A',
+        numNodes: null,
+      });
+
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // INSERT ON CONFLICT DO NOTHING -> conflict
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'req-existing-1',
+              course_id: 'course-1',
+              learning_mode: 'REVIEW_STUDY',
+              request_fingerprint: expectedFingerprint,
+              status: 'COMPLETED',
+              case_id: 'case-existing-1',
+              is_expired: false,
+              is_stale: false,
+            },
+          ],
+        }) // SELECT ... FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ id: 'case-existing-1' }] }) // verify case still exists
+        .mockResolvedValueOnce(undefined); // COMMIT
+
+      const replayed = await service.generateCase('course-1', 'lecturer-1', {
+        learningMode: 'REVIEW_STUDY',
+        materialIds: ['m1'],
+        topicHint: 'Topic A',
+        idempotencyKey: 'studio-gen-replay-001',
+      });
+
+      expect(replayed.id).toBe('case-existing-1');
+      expect(mockAiClientService.generateCase).not.toHaveBeenCalled();
+      expect(mockDbClient.query).not.toHaveBeenCalledWith(expect.stringContaining('INSERT INTO cases'), expect.anything());
+    });
+
+    it('T1: rejects non-expired idempotency key reuse with different parameters (409 IDEMPOTENCY_PARAMETER_MISMATCH)', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        });
+
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // ON CONFLICT DO NOTHING
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'req-mismatch',
+              course_id: 'course-1',
+              learning_mode: 'BRANCHING_STUDY',
+              request_fingerprint: 'different-fingerprint-sha256',
+              status: 'COMPLETED',
+              case_id: 'case-1',
+              is_expired: false,
+              is_stale: false,
+            },
+          ],
+        })
+        .mockResolvedValueOnce(undefined); // COMMIT before throwing 409
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-1', {
+          learningMode: 'REVIEW_STUDY',
+          materialIds: ['m1'],
+          idempotencyKey: 'studio-gen-mismatch-01',
+        }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'IDEMPOTENCY_PARAMETER_MISMATCH' }),
+      });
+      expect(mockAiClientService.generateCase).not.toHaveBeenCalled();
+    });
+
+    it('T1: rejects active IN_PROGRESS (< 90s) idempotency key with 409 GENERATION_ALREADY_IN_PROGRESS', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        });
+
+      const expectedFingerprint = (service as any).computeGenerationFingerprint({
+        courseId: 'course-1',
+        learningMode: 'BRANCHING_STUDY',
+        materialIds: ['m1'],
+        topicHint: '',
+        numNodes: null,
+      });
+
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // ON CONFLICT
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'req-active',
+              course_id: 'course-1',
+              learning_mode: 'BRANCHING_STUDY',
+              request_fingerprint: expectedFingerprint,
+              status: 'IN_PROGRESS',
+              case_id: null,
+              is_expired: false,
+              is_stale: false,
+            },
+          ],
+        })
+        .mockResolvedValueOnce(undefined); // COMMIT
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-1', {
+          materialIds: ['m1'],
+          idempotencyKey: 'studio-gen-active-01',
+        }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'GENERATION_ALREADY_IN_PROGRESS' }),
+      });
+      expect(mockAiClientService.generateCase).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['FAILED row', { status: 'FAILED', case_id: null, is_expired: false, is_stale: false }],
+      ['stale IN_PROGRESS (> 90s)', { status: 'IN_PROGRESS', case_id: null, is_expired: false, is_stale: true }],
+      ['expired (> 24h) row even with old fingerprint', { status: 'COMPLETED', case_id: 'old', is_expired: true, is_stale: true, request_fingerprint: 'expired-fp' }],
+    ])('T1: resets and retries safely for %s', async (_label, override) => {
+      mockAiClientService.generateCase.mockResolvedValueOnce({
+        title: 'Retried Review Case',
+        description: 'Desc',
+        context_text: 'Context after retry',
+        problem_text: 'Problem after retry',
+        source_chunks: [CHUNK_1],
+      });
+
+      const fp = (service as any).computeGenerationFingerprint({
+        courseId: 'course-1',
+        learningMode: 'REVIEW_STUDY',
+        materialIds: ['m1'],
+        topicHint: '',
+        numNodes: null,
+      });
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'case-retried', status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lecturer-1' }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // ON CONFLICT DO NOTHING
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'req-retry-1',
+              course_id: 'course-1',
+              learning_mode: 'REVIEW_STUDY',
+              request_fingerprint: fp,
+              ...override,
+            },
+          ],
+        }) // SELECT ... FOR UPDATE
+        .mockResolvedValueOnce(undefined) // UPDATE reset to IN_PROGRESS
+        .mockResolvedValueOnce(undefined) // Phase A COMMIT
+        .mockResolvedValueOnce(undefined) // Phase C BEGIN
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] }) // FOR SHARE
+        .mockResolvedValueOnce({ rows: [{ id: CHUNK_1 }] }); // verified chunks
+
+      const res = await service.generateCase('course-1', 'lecturer-1', {
+        learningMode: 'REVIEW_STUDY',
+        materialIds: ['m1'],
+        idempotencyKey: 'studio-gen-retry-001',
+      });
+
+      expect(res.id).toBe('case-retried');
+      expect(mockAiClientService.generateCase).toHaveBeenCalledTimes(1);
+    });
+
+    it('T4/T5: marks case_generation_requests FAILED with HTTP_504 when AI service times out', async () => {
+      mockAiClientService.generateCase.mockRejectedValueOnce(
+        new GatewayTimeoutException('AI Case Generation timed out after 65000ms'),
+      );
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lecturer-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        })
+        .mockResolvedValueOnce({ rows: [] }); // UPDATE case_generation_requests SET status = 'FAILED'
+
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined) // Phase A BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'req-timeout-1' }] }) // Phase A INSERT
+        .mockResolvedValueOnce(undefined); // Phase A COMMIT
+
+      await expect(
+        service.generateCase('course-1', 'lecturer-1', {
+          learningMode: 'REVIEW_STUDY',
+          materialIds: ['m1'],
+          idempotencyKey: 'studio-gen-timeout-01',
+        }),
+      ).rejects.toThrow(GatewayTimeoutException);
+
+      expect(mockDbService.query).toHaveBeenCalledWith(
+        expect.stringContaining("SET status = 'FAILED'"),
+        ['HTTP_504', 'req-timeout-1'],
+      );
     });
   });
 

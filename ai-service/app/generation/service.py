@@ -1,9 +1,9 @@
 """
-EduBranch AI — Case Generation Service Layer [BE-015].
+EduBranch AI — Case Generation Service Layer [BE-015 / Spec 020].
 
-Provides high-level functional facade for case generation, delegating
-to the robust CaseGenerator engine with retry, timeout, DAG validation,
-and idempotency controls.
+Dispatches grounded BRANCHING_STUDY and REVIEW_STUDY generation requests
+through CaseGenerator with monotonic <= 45.0s budget, schema/DAG/Zero-Grading
+validation, and <sources> boundary protection.
 """
 
 from app.generation.case_generator import (
@@ -19,8 +19,7 @@ from app.generation.schemas.requests import (
 
 async def generate_case(request: CaseGenerationRequest) -> CaseGenerationResponse:
     """
-    Generate a decision tree case based on requested materials and topic.
-    Delegates to default_case_generator (CaseGenerator).
+    Generate a grounded BRANCHING_STUDY or REVIEW_STUDY case draft.
     """
     return await default_case_generator.generate(request)
 

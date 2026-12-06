@@ -2130,3 +2130,36 @@
 | `g4.detail.sendFeedback` | Gửi phản hồi | Send feedback | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g5.feedback.expandText` | Xem thêm: {{title}} | Show more: {{title}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g5.feedback.collapseText` | Thu gọn: {{title}} | Show less: {{title}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g3.generation.failedEmbeddingMismatch` | Tài liệu nguồn được lập chỉ mục bằng mô hình vector khác với cấu hình hiện tại. Vui lòng tải lại tài liệu để lập chỉ mục lại. | Selected materials were indexed with a different embedding model than the active configuration. Re-upload the materials to re-index them. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `g3.generation.failedAlreadyInProgress` | Yêu cầu sinh case này đang được xử lý. Vui lòng đợi trong giây lát. | This case generation request is already in progress. Please wait a moment. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `g3.generation.failedIdempotencyConflict` | Khóa chống trùng lặp đã được dùng cho cấu hình khác. Hãy thử bấm sinh lại bản nháp. | The idempotency key was already used with different settings. Please try generating the draft again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `g3.studio.noteReview` | Lưu ý: AI sẽ tổng hợp bối cảnh tình huống và câu hỏi phân tích mở từ tài liệu nguồn đã chọn (không chấm điểm, không sinh lời giải mẫu). | Note: AI synthesizes the case context and open-ended analytical questions from your selected materials (no grading or sample solutions). | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `g3.studio.after2Review` | Tổng hợp bối cảnh học thuật, dữ kiện và vấn đề mở cần phân tích | Synthesizes the academic context, relevant facts, and an open-ended problem for analysis. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `g3.studio.after3Review` | Kiểm tra trích dẫn nguồn tài liệu và quy tắc không sinh lời giải mẫu hay thang điểm | Verifies source citations and ensures that no sample solutions or grading rubrics are generated. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.metrics.chunksTokensHint` | ~{{tokens}} token · sẵn sàng để AI trích dẫn | ~{{tokens}} tokens · ready for AI citations | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.metrics.pagesCountHint` | Trích xuất từ tệp PDF có đánh số trang | Extracted from a paginated PDF document. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.metrics.pagesDocxHint` | Tệp DOCX không cố định số trang | DOCX files do not have fixed page numbers | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.metrics.pagesPendingHint` | Hiển thị sau khi lập chỉ mục PDF hoàn tất | Available once PDF indexing finishes | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.loading` | Đang tải danh sách đoạn trích… | Loading indexed chunks… | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.errorTitle` | Không tải được danh sách đoạn trích | Couldn't load the indexed chunks | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.processingTitle` | Tài liệu đang chờ lập chỉ mục | Material is awaiting indexing | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.processingDescription` | Các đoạn trích sẽ hiển thị tại đây ngay khi quá trình tách đoạn và tạo vector hoàn tất. | Indexed chunks will appear here as soon as chunking and vector embedding complete. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.failedTitle` | Lập chỉ mục không thành công | Indexing failed | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.failedDescription` | Tài liệu chưa có đoạn trích nào. Kiểm tra chi tiết lỗi ở cột bên phải và tải lại tệp hợp lệ. | No chunks were indexed for this file. Check the error details on the right and upload a valid file. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.emptyTitle` | Chưa có đoạn trích nào được lưu | No indexed chunks found | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.emptyDescription` | Tài liệu không có nội dung văn bản trích xuất được để AI lập chỉ mục. | No extractable text chunks were stored for this material. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.searchLabel` | Tìm trong đoạn trích | Search chunks | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.searchPlaceholder` | Tìm từ khóa trong đoạn trích… | Search for keywords in chunks… | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.indexBadge` | #{{index}} | #{{index}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.pageBadge` | Trang {{page}} | Page {{page}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.tokenBadge` | ~{{count}} token | ~{{count}} tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.showing` | Hiển thị | Showing | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.ofTotal` | trên {{count}} đoạn trích | of {{count}} chunks | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.pageSize` | Số đoạn mỗi trang | Chunks per page | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.pagination` | Phân trang đoạn trích | Chunk pagination | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.previous` | Trang trước | Previous page | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.next` | Trang sau | Next page | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.page` | Trang {{page}} | Page {{page}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.info.totalTokens` | Tổng số token | Total tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.info.tokensValue` | ~{{count}} token | ~{{count}} tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.info.embeddingModel` | Mô hình vector | Embedding model | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |

@@ -110,7 +110,11 @@ export function CasesPage() {
       .then((created) => navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id })))
       .catch((error: unknown) => {
         const status = isAxiosError(error) ? error.response?.status ?? 0 : 0;
-        setGenerationError(t(resolveGenerationErrorKey(status)));
+        const data = isAxiosError(error)
+          ? (error.response?.data as { code?: string; detail?: { code?: string } } | undefined)
+          : undefined;
+        const errorCode = data?.code ?? data?.detail?.code;
+        setGenerationError(t(resolveGenerationErrorKey(status, errorCode)));
       })
       .finally(() => setGenerating(null));
   }, [location.state, location.pathname, navigate, t]);

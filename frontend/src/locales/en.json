@@ -1077,6 +1077,9 @@
       "failedMaterialNotReady": "Selected source materials are not ready yet or the course is archived. Check the course materials and try again.",
       "failedInvalidRequest": "The generation request is invalid or the selected materials do not belong to this course.",
       "failedTimeout": "The AI service timed out while generating the draft. Please try again.",
+      "failedEmbeddingMismatch": "Selected materials were indexed with a different embedding model than the active configuration. Re-upload the materials to re-index them.",
+      "failedAlreadyInProgress": "This case generation request is already in progress. Please wait a moment.",
+      "failedIdempotencyConflict": "The idempotency key was already used with different settings. Please try generating the draft again.",
       "close": "Dismiss message",
       "stepRetrieve_one": "Retrieving relevant excerpts from {{count}} selected material",
       "stepRetrieve_other": "Retrieving relevant excerpts from {{count}} selected materials"
@@ -1228,7 +1231,10 @@
       "createDraft": "Create draft",
       "creatingDraft": "Creating draft…",
       "manualHelp": "After creating the draft, write the context and prompt in the Case Study editor.",
-      "manualProgress": "Manual draft"
+      "manualProgress": "Manual draft",
+      "noteReview": "Note: AI synthesizes the case context and open-ended analytical questions from your selected materials (no grading or sample solutions).",
+      "after2Review": "Synthesizes the academic context, relevant facts, and an open-ended problem for analysis.",
+      "after3Review": "Verifies source citations and ensures that no sample solutions or grading rubrics are generated."
     },
     "rubric": {
       "title": "Case quality research rubric",
@@ -2496,8 +2502,12 @@
         "COMPLETED": "Ready for AI citations",
         "FAILED": "Indexing failed"
       },
+      "chunksTokensHint": "~{{tokens}} tokens · ready for AI citations",
       "pages": "Pages",
       "pagesUnavailable": "The system does not record a page count yet",
+      "pagesCountHint": "Extracted from a paginated PDF document.",
+      "pagesDocxHint": "DOCX files do not have fixed page numbers",
+      "pagesPendingHint": "Available once PDF indexing finishes",
       "size": "Size",
       "sizeHint": "{{type}} · 50 MB limit per file"
     },
@@ -2505,7 +2515,27 @@
       "title": "Indexed chunks",
       "subtitle": "Sources the AI cites when it generates a case",
       "unavailableTitle": "Chunk contents can't be shown yet",
-      "unavailableDescription": "There is no API yet for viewing a document's chunks."
+      "unavailableDescription": "There is no API yet for viewing a document's chunks.",
+      "loading": "Loading indexed chunks…",
+      "errorTitle": "Couldn't load the indexed chunks",
+      "processingTitle": "Material is awaiting indexing",
+      "processingDescription": "Indexed chunks will appear here as soon as chunking and vector embedding complete.",
+      "failedTitle": "Indexing failed",
+      "failedDescription": "No chunks were indexed for this file. Check the error details on the right and upload a valid file.",
+      "emptyTitle": "No indexed chunks found",
+      "emptyDescription": "No extractable text chunks were stored for this material.",
+      "searchLabel": "Search chunks",
+      "searchPlaceholder": "Search for keywords in chunks…",
+      "indexBadge": "#{{index}}",
+      "pageBadge": "Page {{page}}",
+      "tokenBadge": "~{{count}} tokens",
+      "showing": "Showing",
+      "ofTotal": "of {{count}} chunks",
+      "pageSize": "Chunks per page",
+      "pagination": "Chunk pagination",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}"
     },
     "others": {
       "title": "Other documents in this course ({{count}})",
@@ -2522,6 +2552,9 @@
       "file": "File",
       "course": "Course",
       "uploadedAt": "Uploaded",
+      "totalTokens": "Total tokens",
+      "tokensValue": "~{{count}} tokens",
+      "embeddingModel": "Embedding model",
       "processingError": "Processing error",
       "processingErrorUnknown": "This material could not be processed. Open the course materials page to check the file."
     },
