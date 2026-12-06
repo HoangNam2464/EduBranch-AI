@@ -66,24 +66,39 @@ export class AiClientService {
     const url = `${this.baseUrl}/internal/v1/ingestion/process`;
     this.logger.log(`Invoking AI Service ingestion: ${url} for material ${payload.material_id}`);
 
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Internal-API-Key": this.apiKey,
-      },
-      body: JSON.stringify(payload),
-    });
+    const timeoutMs = this.resolveTimeoutMs("AI_INGESTION_TIMEOUT_MS", 60000);
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
-    if (!response.ok) {
-      const errText = await response.text();
-      this.logger.error(`AI Service ingestion failed (${response.status}): ${errText}`);
-      throw new Error(`AI Service error (${response.status}): ${errText}`);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Internal-API-Key": this.apiKey,
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        this.logger.error(`AI Service ingestion failed (${response.status}): ${errText}`);
+        throw new Error(`AI Service error (${response.status}): ${errText}`);
+      }
+
+      const data = (await response.json()) as ProcessIngestionResult;
+      this.logger.log(`AI Service ingestion succeeded: ${data.chunk_count} chunks processed`);
+      return data;
+    } catch (err: any) {
+      if (err?.name === "AbortError") {
+        this.logger.error(`AI Service ingestion timed out after ${timeoutMs}ms for material ${payload.material_id}`);
+        throw new Error(`AI Service ingestion timed out after ${timeoutMs}ms`);
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeoutHandle);
     }
-
-    const data = (await response.json()) as ProcessIngestionResult;
-    this.logger.log(`AI Service ingestion succeeded: ${data.chunk_count} chunks processed`);
-    return data;
   }
 
   private resolveTimeoutMs(primaryKey: string, fallbackMs: number, secondaryKey?: string): number {

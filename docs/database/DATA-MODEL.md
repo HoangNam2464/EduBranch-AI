@@ -2,7 +2,7 @@
 
 > **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
 
-> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V8` active, executed by Backend Gateway `MigrationRunner`)
+> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V9` active, executed by Backend Gateway `MigrationRunner`)
 
 ---
 
@@ -116,21 +116,24 @@ erDiagram
 - `branching_attempt_id`: UUID FK → `branching_attempts(id)` (nullable)
 - `review_submission_id`: UUID FK → `review_study_submissions(id)` (nullable)
 - `feedback_text`: TEXT NOT NULL
-- **Constraint**: `chk_feedback_one_target CHECK ((branching_attempt_id IS NOT NULL AND review_submission_id IS NULL) OR (branching_attempt_id IS NULL AND review_submission_id IS NOT NULL))`
+- **Constraints**:
+  - `chk_feedback_one_target CHECK ((branching_attempt_id IS NOT NULL AND review_submission_id IS NULL) OR (branching_attempt_id IS NULL AND review_submission_id IS NOT NULL))`
+  - `uq_feedback_branching_attempt UNIQUE (branching_attempt_id) WHERE branching_attempt_id IS NOT NULL` (V9)
+  - `uq_feedback_review_submission UNIQUE (review_submission_id) WHERE review_submission_id IS NOT NULL` (V9)
 
 ---
 
 ## 4. Migrations
 
 Migrations are maintained in SQL files executed against PostgreSQL:
-- Backend migrations directory: `backend/migrations/` — the only directory the migration runner reads (`backend/src/common/database/migration-runner.ts`, advisory lock, on backend start when `AUTO_MIGRATE` is not false).
-- `infrastructure/postgres/migrations/` is a stale copy (V1–V4, no V5–V8) that nothing executes; do not edit it as a source. Compose mounts only `infrastructure/postgres/init/` (extensions).
+- Backend migrations directory: `backend/migrations/` — the **sole authoritative directory** the migration runner reads (`backend/src/common/database/migration-runner.ts`, advisory lock, on backend start when `AUTO_MIGRATE` is not false). The obsolete stale copy `infrastructure/postgres/migrations/` was removed in Spec 019 (`BE-A08`). Compose mounts only `infrastructure/postgres/init/` (extensions).
 - **V1__init_schema.sql**: Initial baseline schema
 - **V2__new_flow_schema.sql**: Proposal V1.2 flow schema (cases extensions, branching_attempts, student_reasoning, review_study_submissions, challenge_support_sessions, challenge_messages, lecturer_feedback)
 - **V3__add_admin_role.sql**: Updates `users.role` check constraint to support `ADMIN` (matches Proposal V1.2 System Context Diagram)
 - **V4__document_chunks.sql**: `document_chunks` with `vector(768)` embeddings for RAG (Gemini `gemini-embedding-001`, 768 dims; the file header still names the retired `text-embedding-004`)
 - **V5__course_enrollments.sql**: `courses.invite_code` (unique) and `invite_code_active`; `course_enrollments(course_id, student_id)` with `UNIQUE(course_id, student_id)` (BE-029, OPD-001 → A)
-- V1 still creates the retired tables `simulation_sessions`, `student_arguments`, `debate_sessions`, `debate_messages`; no code uses them.
+- **V6–V8**: See Section 6 below (`preferred_language`, `audit_events`, `system_settings`, `case_rubric_evaluations`).
+- **V9__legacy_cleanup_and_constraints.sql**: Fail-closed empty-table verification and removal of the 4 retired V1 skeleton tables (`debate_messages`, `debate_sessions`, `student_arguments`, `simulation_sessions`), plus upgrade of `lecturer_feedback` partial indexes to physical `UNIQUE` partial indexes (`uq_feedback_branching_attempt`, `uq_feedback_review_submission`) (Spec 019 / `OPT-D T6`).
 
 ---
 

@@ -6,6 +6,7 @@ import { AuditService } from "../src/common/audit/audit.service";
 import { CaseService } from "../src/modules/case/case.service";
 import { BranchingAttemptService } from "../src/modules/branching-attempt/branching-attempt.service";
 import { ChallengeSupportService } from "../src/modules/challenge-support/challenge-support.service";
+import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
  * D5 / INV-01 (PO decision 2026-11-27), real PostgreSQL 16:
@@ -70,15 +71,17 @@ describe("D5 publish lock + INV-01 for attempts — real PostgreSQL", () => {
 
   beforeAll(async () => {
     const admin0 = new Pool({ ...base, database: "postgres" });
+    const ok = await verifyPostgresOrFailClosed(admin0, "attempt-publish-lock.integration.e2e-spec");
+    if (!ok) {
+      await admin0.end().catch(() => undefined);
+      return;
+    }
     try {
       await admin0.query(`DROP DATABASE IF EXISTS ${DB_NAME}`);
       await admin0.query(`CREATE DATABASE ${DB_NAME}`);
       pool = new Pool({ ...base, database: DB_NAME, max: 20 });
       await new MigrationRunner(pool).run();
       reachable = true;
-    } catch (err: any) {
-      console.warn(`[publish-lock integration] PostgreSQL not available (${err.message}); skipping.`);
-      return;
     } finally {
       await admin0.end().catch(() => undefined);
     }

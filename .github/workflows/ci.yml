@@ -12,24 +12,110 @@ jobs:
   backend:
     name: Backend (NestJS)
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: edubranch_ci_test
+          POSTGRES_USER: edubranch_ci
+          POSTGRES_PASSWORD: ci_ephemeral_pg_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U edubranch_ci -d edubranch_ci_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+          --health-start-period 10s
+
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: edubranch_ci_test
+      POSTGRES_USER: edubranch_ci
+      POSTGRES_PASSWORD: ci_ephemeral_pg_password
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
           cache: npm
-          cache-dependency-path: backend/package.json
-      - name: Install, build and test
+          cache-dependency-path: backend/package-lock.json
+      - name: Install, lint, build and test on PostgreSQL 16
         working-directory: backend
         run: |
           npm ci
+          npm run lint
           npm run build
+          test -f dist/main.js
           npm test -- --runInBand
-          npm run test:e2e -- --runInBand
+          node -e '
+            const { Client } = require("pg");
+            (async () => {
+              for (const db of ["template1", process.env.POSTGRES_DB]) {
+                const c = new Client({
+                  host: process.env.POSTGRES_HOST,
+                  port: Number(process.env.POSTGRES_PORT),
+                  database: db,
+                  user: process.env.POSTGRES_USER,
+                  password: process.env.POSTGRES_PASSWORD,
+                });
+                await c.connect();
+                await c.query("CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\"");
+                await c.query("CREATE EXTENSION IF NOT EXISTS vector");
+                await c.end();
+              }
+            })();
+          '
+      - name: HTTP Security & PostgreSQL E2E Tests (Fail-Closed)
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run test:e2e -- --runInBand 2>&1 | tee /tmp/backend-e2e.log
+          if grep -E "PostgreSQL not available|Live PostgreSQL unavailable|Skipping live database integration tests|Skipping because ALLOW_SKIP_DB_TESTS" /tmp/backend-e2e.log; then
+            echo "::error::One or more PostgreSQL integration E2E suites silently skipped!"
+            exit 1
+          fi
 
   ai-service:
     name: AI Service (FastAPI)
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: edubranch_ai
+          POSTGRES_USER: edubranch
+          POSTGRES_PASSWORD: ci_ephemeral_pg_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U edubranch -d edubranch_ai"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+          --health-start-period 10s
+
+    env:
+      AI_SERVICE_API_KEY: ci-test-key
+      AI_PROVIDER: gemini
+      GEMINI_API_KEY: ci-fake-key-not-called-in-unit-tests
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: edubranch_ai
+      POSTGRES_USER: edubranch
+      POSTGRES_PASSWORD: ci_ephemeral_pg_password
+      MINIO_ENDPOINT: 127.0.0.1:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: ci_ephemeral_minio_password
+      MINIO_BUCKET_MATERIALS: edubranch-materials
+      MINIO_SECURE: "false"
+      QA_LIVE: "0"
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,15 +123,67 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: ai-service/requirements.txt
-      - name: Install and test
-        working-directory: ai-service
+      - name: Start ephemeral MinIO service (fail-closed)
+        shell: bash
         run: |
+          docker rm -f ci-minio 2>/dev/null || true
+          docker run -d --name ci-minio \
+            -p 127.0.0.1:9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=ci_ephemeral_minio_password \
+            minio/minio:latest server /data
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null; then
+              echo "MinIO healthy on 127.0.0.1:9000"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Ephemeral MinIO service did not become healthy in time"
+          docker logs ci-minio || true
+          exit 1
+      - name: Install, migrate V1..V9 and test (Fail-Closed on DB/MinIO skips)
+        working-directory: ai-service
+        shell: bash
+        run: |
+          set -euo pipefail
           pip install -r requirements.txt
-          pytest -v
-        env:
-          AI_SERVICE_API_KEY: ci-test-key
-          AI_PROVIDER: gemini
-          GEMINI_API_KEY: ci-fake-key-not-called-in-unit-tests
+          python - <<'PY'
+          import asyncio, os, re
+          from pathlib import Path
+          import asyncpg
+
+          async def main():
+              dsn = (
+                  f"postgresql://{os.environ['POSTGRES_USER']}:{os.environ['POSTGRES_PASSWORD']}"
+                  f"@{os.environ['POSTGRES_HOST']}:{os.environ['POSTGRES_PORT']}/{os.environ['POSTGRES_DB']}"
+              )
+              conn = await asyncpg.connect(dsn)
+              try:
+                  await conn.execute('CREATE EXTENSION IF NOT EXISTS "uuid-ossp";')
+                  await conn.execute('CREATE EXTENSION IF NOT EXISTS vector;')
+                  files = []
+                  for f in Path("../backend/migrations").glob("V*.sql"):
+                      m = re.match(r"^V(\d+(?:_\d+)*)__(.+)\.sql$", f.name, re.I)
+                      if m:
+                          files.append((tuple(int(p) for p in m.group(1).split("_")), f))
+                  for _, sql_file in sorted(files, key=lambda x: x[0]):
+                      async with conn.transaction():
+                          await conn.execute(sql_file.read_text(encoding="utf-8"))
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          PY
+          pytest -rs -v 2>&1 | tee /tmp/ai-pytest.log
+          if grep -E "PostgreSQL not available|PostgreSQL unavailable|DB unavailable|PostgreSQL/MinIO not available|Infrastructure \(Postgres/MinIO\) not available|SKIPPED \[[0-9]+\] tests/(test_retrieval_boundary|test_challenge_support/test_challenge_retrieval_db|test_ingestion/test_ingestion_edge_live|test_ingestion/test_live_flow1)\.py" /tmp/ai-pytest.log; then
+            echo "::error::Required PostgreSQL/pgvector or MinIO tests were unexpectedly skipped!"
+            exit 1
+          fi
+      - name: Cleanup ephemeral MinIO
+        if: always()
+        shell: bash
+        run: docker rm -f ci-minio 2>/dev/null || true
 
   frontend:
     name: Frontend (React)
@@ -56,13 +194,14 @@ jobs:
         with:
           node-version: "20"
           cache: npm
-          cache-dependency-path: frontend/package.json
-      - name: Install, lint, test and build
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install, lint, test, l10n release check and build
         working-directory: frontend
         run: |
           npm ci
           npm run lint
           npm test
+          node ../scripts/l10n-approval-check.mjs --release
           npm run build
         env:
           VITE_API_BASE_URL: http://localhost:8080/api/v1

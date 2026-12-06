@@ -111,7 +111,8 @@ async def _update_material_status(
     status: str,
     chunk_count: int | None = None,
     error: str | None = None,
-) -> None:
+    allowed_statuses: tuple[str, ...] | None = None,
+) -> str | None:
     """Update processing_status (and optionally chunk_count / processing_error) on teaching_materials."""
     assignments = ["processing_status = $1", "updated_at = NOW()"]
     params: list = [status]
@@ -122,10 +123,18 @@ async def _update_material_status(
         params.append(error)
         assignments.append(f"processing_error = ${len(params)}")
     params.append(uuid.UUID(material_id))
-    await conn.execute(
-        f"UPDATE teaching_materials SET {', '.join(assignments)} WHERE id = ${len(params)}",
+    where_clauses = [f"id = ${len(params)}"]
+    if allowed_statuses:
+        params.append(list(allowed_statuses))
+        where_clauses.append(f"processing_status = ANY(${len(params)}::text[])")
+    return await conn.execute(
+        f"UPDATE teaching_materials SET {', '.join(assignments)} WHERE {' AND '.join(where_clauses)}",
         *params,
     )
+
+
+class StaleIngestionError(Exception):
+    """Raised when the material status transitioned away (e.g. caller timeout FAILED) before completion."""
 
 
 async def _mark_failed(conn: asyncpg.Connection, material_id: str, error: str) -> None:
@@ -166,8 +175,17 @@ async def ingest_document(
     try:
         conn = await _get_db_connection()
 
-        # Mark as PROCESSING
-        await _update_material_status(conn, material_id, "PROCESSING")
+        # Mark as PROCESSING unless caller already marked FAILED (e.g. Gateway ingestion timeout race, F-07)
+        start_result = await _update_material_status(
+            conn,
+            material_id,
+            "PROCESSING",
+            allowed_statuses=("PENDING", "PROCESSING", "COMPLETED"),
+        )
+        if isinstance(start_result, str) and start_result.strip().upper() == "UPDATE 0":
+            raise StaleIngestionError(
+                "Material ingestion aborted because status was already marked FAILED before processing started."
+            )
 
         # Step 1: Download from MinIO
         logger.info("ingestion_start", material_id=material_id, s3_key=s3_object_key)
@@ -197,7 +215,17 @@ async def ingest_document(
         async with conn.transaction():
             await _delete_existing_chunks(conn, material_id)
             inserted = await _insert_chunks(conn, material_id, course_id, chunk_texts, embeddings)
-            await _update_material_status(conn, material_id, "COMPLETED", chunk_count=inserted)
+            completed_result = await _update_material_status(
+                conn,
+                material_id,
+                "COMPLETED",
+                chunk_count=inserted,
+                allowed_statuses=("PENDING", "PROCESSING"),
+            )
+            if isinstance(completed_result, str) and completed_result.strip().upper() == "UPDATE 0":
+                raise StaleIngestionError(
+                    "Material ingestion aborted because status transitioned before completion (e.g. caller timeout)."
+                )
 
         logger.info(
             "ingestion_complete",
@@ -205,6 +233,19 @@ async def ingest_document(
             chunk_count=inserted,
         )
         return {"status": "COMPLETED", "chunk_count": inserted}
+
+    except StaleIngestionError as e:
+        error_msg = str(e)
+        logger.warning("ingestion_stale_aborted", material_id=material_id, reason=error_msg)
+        if conn:
+            async with conn.transaction():
+                await _delete_existing_chunks(conn, material_id)
+                await conn.execute(
+                    "UPDATE teaching_materials SET chunk_count = 0, updated_at = NOW() "
+                    "WHERE id = $1 AND processing_status = 'FAILED'",
+                    uuid.UUID(material_id),
+                )
+        raise
 
     except DocumentParsingException as e:
         error_msg = str(e)

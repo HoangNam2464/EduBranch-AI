@@ -6,19 +6,56 @@ on:
       - develop
       - "feature/**"
       - "fix/**"
+      - "refactor/**"
     paths:
       - "ai-service/**"
+      - "backend/migrations/**"
+      - ".github/workflows/ai-service-ci.yml"
   pull_request:
     branches:
       - develop
       - main
     paths:
       - "ai-service/**"
+      - "backend/migrations/**"
+      - ".github/workflows/ai-service-ci.yml"
 
 jobs:
   test:
     name: FastAPI Tests (Python 3.12)
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: edubranch_ai
+          POSTGRES_USER: edubranch
+          POSTGRES_PASSWORD: ci_ephemeral_pg_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U edubranch -d edubranch_ai"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+          --health-start-period 10s
+
+    env:
+      AI_SERVICE_API_KEY: ci-test-key
+      AI_PROVIDER: gemini
+      GEMINI_API_KEY: ci-fake-key-not-called-in-unit-tests
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: edubranch_ai
+      POSTGRES_USER: edubranch
+      POSTGRES_PASSWORD: ci_ephemeral_pg_password
+      MINIO_ENDPOINT: 127.0.0.1:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: ci_ephemeral_minio_password
+      MINIO_BUCKET_MATERIALS: edubranch-materials
+      MINIO_SECURE: "false"
+      QA_LIVE: "0"
 
     steps:
       - name: Checkout
@@ -35,18 +72,85 @@ jobs:
         working-directory: ai-service
         run: pip install -r requirements.txt
 
-      - name: Run tests
+      - name: Apply Backend Migrations V1..V9 on PostgreSQL 16 + pgvector
         working-directory: ai-service
-        run: pytest --cov=app --cov-report=xml -v
-        env:
-          AI_SERVICE_API_KEY: ci-test-key
-          AI_PROVIDER: gemini
-          GEMINI_API_KEY: ci-fake-key-not-called-in-unit-tests
-          POSTGRES_HOST: localhost
-          POSTGRES_PORT: 5432
-          POSTGRES_DB: edubranch_ai
-          POSTGRES_USER: edubranch
-          POSTGRES_PASSWORD: test
+        run: |
+          python - <<'PY'
+          import asyncio, os, re
+          from pathlib import Path
+          import asyncpg
+
+          async def main():
+              dsn = (
+                  f"postgresql://{os.environ['POSTGRES_USER']}:{os.environ['POSTGRES_PASSWORD']}"
+                  f"@{os.environ['POSTGRES_HOST']}:{os.environ['POSTGRES_PORT']}/{os.environ['POSTGRES_DB']}"
+              )
+              conn = None
+              for _ in range(15):
+                  try:
+                      conn = await asyncpg.connect(dsn)
+                      break
+                  except Exception:
+                      await asyncio.sleep(1)
+              if conn is None:
+                  raise RuntimeError("Could not connect to PostgreSQL 16 service")
+              try:
+                  await conn.execute('CREATE EXTENSION IF NOT EXISTS "uuid-ossp";')
+                  await conn.execute('CREATE EXTENSION IF NOT EXISTS vector;')
+                  mig_dir = Path("../backend/migrations")
+                  files = []
+                  for f in mig_dir.glob("V*.sql"):
+                      m = re.match(r"^V(\d+(?:_\d+)*)__(.+)\.sql$", f.name, re.I)
+                      if m:
+                          parts = tuple(int(p) for p in m.group(1).split("_"))
+                          files.append((parts, f))
+                  files.sort(key=lambda x: x[0])
+                  for _, sql_file in files:
+                      sql = sql_file.read_text(encoding="utf-8")
+                      async with conn.transaction():
+                          await conn.execute(sql)
+                      print("Applied:", sql_file.name)
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          PY
+
+      - name: Start ephemeral MinIO service (fail-closed)
+        shell: bash
+        run: |
+          docker rm -f ci-minio 2>/dev/null || true
+          docker run -d --name ci-minio \
+            -p 127.0.0.1:9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=ci_ephemeral_minio_password \
+            minio/minio:latest server /data
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null; then
+              echo "MinIO healthy on 127.0.0.1:9000"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Ephemeral MinIO service did not become healthy in time"
+          docker logs ci-minio || true
+          exit 1
+
+      - name: Run unit, pgvector & MinIO ingestion tests (Fail-Closed on DB/MinIO skips)
+        working-directory: ai-service
+        shell: bash
+        run: |
+          set -euo pipefail
+          pytest --cov=app --cov-report=xml -rs -v 2>&1 | tee /tmp/ai-pytest.log
+          if grep -E "PostgreSQL not available|PostgreSQL unavailable|DB unavailable|PostgreSQL/MinIO not available|Infrastructure \(Postgres/MinIO\) not available|SKIPPED \[[0-9]+\] tests/(test_retrieval_boundary|test_challenge_support/test_challenge_retrieval_db|test_ingestion/test_ingestion_edge_live|test_ingestion/test_live_flow1)\.py" /tmp/ai-pytest.log; then
+            echo "::error::Required PostgreSQL/pgvector or MinIO tests were unexpectedly skipped!"
+            exit 1
+          fi
+
+      - name: Cleanup ephemeral MinIO
+        if: always()
+        shell: bash
+        run: docker rm -f ci-minio 2>/dev/null || true
 
       - name: Upload coverage
         if: always()

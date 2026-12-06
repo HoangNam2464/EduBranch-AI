@@ -3,9 +3,13 @@ import { ValidationPipe } from "@nestjs/common";
 import { AppModule } from "./app.module";
 import { JwtAuthGuard } from "./modules/auth/jwt-auth.guard";
 import { RolesGuard } from "./modules/auth/guards/roles.guard";
+import { configureTrustProxy } from "./common/config/trusted-proxy";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // BE-A06 / F-02: Only trust X-Forwarded-For hop when explicitly behind a verified reverse proxy
+  configureTrustProxy(app.getHttpAdapter().getInstance());
 
   // Global prefix for all API endpoints
   app.setGlobalPrefix("api/v1");

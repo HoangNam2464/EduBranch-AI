@@ -22,6 +22,7 @@ import { CourseController } from "../src/modules/course/course.controller";
 import { CourseService } from "../src/modules/course/course.service";
 import { BranchingAttemptController } from "../src/modules/branching-attempt/branching-attempt.controller";
 import { BranchingAttemptService } from "../src/modules/branching-attempt/branching-attempt.service";
+import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
  * QA-009 (EBA-48) case lifecycle state machine, QA-010 (EBA-49) student access to unpublished cases,
@@ -121,15 +122,17 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
 
   beforeAll(async () => {
     const admin0 = new Pool({ ...base, database: "postgres" });
+    const ok = await verifyPostgresOrFailClosed(admin0, "case-lifecycle-http.integration.e2e-spec");
+    if (!ok) {
+      await admin0.end().catch(() => undefined);
+      return;
+    }
     try {
       await admin0.query(`DROP DATABASE IF EXISTS ${DB_NAME}`);
       await admin0.query(`CREATE DATABASE ${DB_NAME}`);
       pool = new Pool({ ...base, database: DB_NAME, max: 10 });
       await new MigrationRunner(pool).run();
       reachable = true;
-    } catch (err: any) {
-      console.warn(`[case-lifecycle integration] PostgreSQL not available (${err.message}); skipping.`);
-      return;
     } finally {
       await admin0.end().catch(() => undefined);
     }

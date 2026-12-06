@@ -6,6 +6,7 @@ on:
       - develop
       - "feature/**"
       - "fix/**"
+      - "refactor/**"
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
@@ -54,15 +55,21 @@ jobs:
         with:
           node-version: "20"
           cache: npm
-          cache-dependency-path: backend/package.json
+          cache-dependency-path: backend/package-lock.json
 
       - name: Install dependencies
         working-directory: backend
         run: npm ci
 
-      - name: Build
+      - name: Lint
         working-directory: backend
-        run: npm run build
+        run: npm run lint
+
+      - name: Build & Verify dist/main.js Entry Point (Rule B1)
+        working-directory: backend
+        run: |
+          npm run build
+          test -f dist/main.js
 
       - name: Unit Tests
         working-directory: backend
@@ -93,6 +100,11 @@ jobs:
                   }
                   await c.query("CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\"");
                   await c.query("CREATE EXTENSION IF NOT EXISTS vector");
+                  const t1 = new Client({ ...cfg, database: "template1" });
+                  await t1.connect();
+                  await t1.query("CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\"");
+                  await t1.query("CREATE EXTENSION IF NOT EXISTS vector");
+                  await t1.end();
                   const exts = (await c.query(
                     "SELECT extname, extversion FROM pg_extension WHERE extname = ANY($1::text[]) ORDER BY extname",
                     [["vector", "uuid-ossp"]]
@@ -115,13 +127,13 @@ jobs:
             })();
           '
 
-      - name: HTTP Security & PostgreSQL E2E Tests
+      - name: HTTP Security & PostgreSQL E2E Tests (Fail-Closed)
         working-directory: backend
         shell: bash
         run: |
           set -euo pipefail
           npm run test:e2e -- --runInBand 2>&1 | tee /tmp/backend-e2e.log
-          if grep -E "PostgreSQL not available|Live PostgreSQL unavailable|Skipping live database integration tests" /tmp/backend-e2e.log; then
+          if grep -E "PostgreSQL not available|Live PostgreSQL unavailable|Skipping live database integration tests|Skipping because ALLOW_SKIP_DB_TESTS" /tmp/backend-e2e.log; then
             echo "::error::One or more PostgreSQL integration E2E suites silently skipped!"
             exit 1
           fi

@@ -10,6 +10,7 @@ import { AuditService } from "../src/common/audit/audit.service";
 import { CaseService } from "../src/modules/case/case.service";
 import { CourseService } from "../src/modules/course/course.service";
 import { BranchingAttemptService } from "../src/modules/branching-attempt/branching-attempt.service";
+import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
  * Real PostgreSQL 16 integration tests for CASE-ACCESS-HARDENING (H1–H3, G, H, I).
@@ -59,16 +60,18 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
   };
 
   beforeAll(async () => {
-    const admin0 = new Pool({ ...base, database: process.env.POSTGRES_DB || "edubranch_ai" });
+    const admin0 = new Pool({ ...base, database: "postgres" });
+    const ok = await verifyPostgresOrFailClosed(admin0, "case-access.integration.e2e-spec");
+    if (!ok) {
+      await admin0.end().catch(() => undefined);
+      return;
+    }
     try {
       await admin0.query(`DROP DATABASE IF EXISTS ${DB_NAME}`);
       await admin0.query(`CREATE DATABASE ${DB_NAME}`);
       pool = new Pool({ ...base, database: DB_NAME });
       await new MigrationRunner(pool).run();
       reachable = true;
-    } catch (err: any) {
-      console.warn(`[case-access integration] PostgreSQL not available (${err.message}); skipping.`);
-      return;
     } finally {
       await admin0.end().catch(() => undefined);
     }

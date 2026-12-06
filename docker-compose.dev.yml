@@ -1,0 +1,14 @@
+# ==============================================================================
+# EduBranch-AI — Local Host Development Override (Spec 019, Q19-3 -> A)
+# ==============================================================================
+# By default, `docker-compose.yml` keeps `ai-service` strictly inside the internal
+# Docker network (`expose: ["8000"]`, zero host port bindings) per FND §3.
+#
+# When host-side development or live integration scripts need loopback access:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# ==============================================================================
+
+services:
+  ai-service:
+    ports:
+      - "127.0.0.1:${AI_SERVICE_PORT:-8000}:8000"

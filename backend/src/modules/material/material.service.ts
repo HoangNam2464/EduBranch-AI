@@ -19,7 +19,37 @@ const ALLOWED_MIME_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
 
-export const MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50MB
+const PDF_MAGIC = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d]); // "%PDF-"
+const DOCX_ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]); // "PK\x03\x04"
+
+export function resolveMaxUploadMb(): number {
+  const raw = Number(process.env.MAX_UPLOAD_SIZE_MB);
+  return Number.isFinite(raw) && raw > 0 ? raw : 50;
+}
+
+export function resolveMaxUploadBytes(): number {
+  return Math.floor(resolveMaxUploadMb() * 1024 * 1024);
+}
+
+export const MAX_SIZE_BYTES = 50 * 1024 * 1024; // Default 50MB baseline constant
+
+/**
+ * Q19-2 -> A (PO confirmed 2026-12-06):
+ * Verify binary magic-byte signatures at Gateway before uploading to MinIO or inserting DB rows,
+ * while keeping full structural/content validation in the ai-service parser.
+ */
+export function hasValidMaterialSignature(mimetype: string, buffer?: Buffer): boolean {
+  if (!Buffer.isBuffer(buffer)) {
+    return false;
+  }
+  if (mimetype === "application/pdf") {
+    return buffer.length >= PDF_MAGIC.length && buffer.subarray(0, PDF_MAGIC.length).equals(PDF_MAGIC);
+  }
+  if (mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    return buffer.length >= DOCX_ZIP_MAGIC.length && buffer.subarray(0, DOCX_ZIP_MAGIC.length).equals(DOCX_ZIP_MAGIC);
+  }
+  return false;
+}
 
 @Injectable()
 export class MaterialService {
@@ -47,8 +77,16 @@ export class MaterialService {
       );
     }
 
-    if (file.size > MAX_SIZE_BYTES) {
-      throw new BadRequestException("File exceeds maximum allowed size (50MB)");
+    const maxMb = resolveMaxUploadMb();
+    const maxBytes = resolveMaxUploadBytes();
+    if (file.size > maxBytes) {
+      throw new BadRequestException(`File exceeds maximum allowed size (${maxMb}MB)`);
+    }
+
+    if (!hasValidMaterialSignature(file.mimetype, file.buffer)) {
+      throw new BadRequestException(
+        "Invalid file signature: content header does not match declared PDF (%PDF-) or DOCX (PK) format.",
+      );
     }
 
     // Verify course exists and belongs to the uploader

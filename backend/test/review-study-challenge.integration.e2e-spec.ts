@@ -28,6 +28,7 @@ import { ChallengeSupportController } from "../src/modules/challenge-support/cha
 import { ChallengeSupportService } from "../src/modules/challenge-support/challenge-support.service";
 import { BranchingAttemptController } from "../src/modules/branching-attempt/branching-attempt.controller";
 import { BranchingAttemptService } from "../src/modules/branching-attempt/branching-attempt.service";
+import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
  * RCV-04 Real PostgreSQL 16 + Real NestJS HTTP Integration Suite [T020]
@@ -263,6 +264,7 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
 
   beforeAll(async () => {
     const admin = new Pool({ ...base, database: "postgres" });
+    await verifyPostgresOrFailClosed(admin, "review-study-challenge.integration.e2e-spec");
     try {
       await admin.query(`CREATE DATABASE ${QUOTED_DB_NAME}`);
       dbCreated = true;

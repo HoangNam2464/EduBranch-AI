@@ -56,8 +56,12 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
   const pgPassword = config.POSTGRES_PASSWORD || process.env.POSTGRES_PASSWORD;
   if (!pgPassword || String(pgPassword).trim() === "") {
     errors.push("POSTGRES_PASSWORD is required but was not provided or is empty.");
-  } else if (isProduction && pgPassword === "changeme_db_password") {
-    errors.push("POSTGRES_PASSWORD cannot use default 'changeme_db_password' in production.");
+  } else if (isProduction && String(pgPassword).toLowerCase().startsWith("changeme")) {
+    errors.push(
+      pgPassword === "changeme_db_password"
+        ? "POSTGRES_PASSWORD cannot use default 'changeme_db_password' in production."
+        : "POSTGRES_PASSWORD cannot use default 'changeme*' placeholder in production.",
+    );
   }
 
   // 2. Redis Mandatory Configuration
@@ -80,7 +84,7 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     errors.push("JWT_SECRET must be at least 16 characters long for cryptographic security.");
   } else if (
     isProduction &&
-    (jwtSecret === "changeme_generate_a_strong_random_jwt_secret_min_64_chars" ||
+    (String(jwtSecret).toLowerCase().startsWith("changeme") ||
       jwtSecret === "edubranch-dev-secret-change-in-prod" ||
       jwtSecret === "edubranch_dev_jwt_secret_key_super_secure_32chars")
   ) {
@@ -92,6 +96,24 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
   const serverPort = serverPortRaw !== undefined ? Number(serverPortRaw) : 8080;
   if (isNaN(serverPort) || serverPort < 1 || serverPort > 65535) {
     errors.push(`SERVER_PORT must be a valid port number between 1 and 65535 (received: "${serverPortRaw}").`);
+  }
+
+  // 5. Production Internal Service & Storage Secret Guardrails (BE-A04)
+  if (isProduction) {
+    const aiApiKey = String(config.AI_SERVICE_API_KEY ?? process.env.AI_SERVICE_API_KEY ?? "").trim();
+    if (!aiApiKey || aiApiKey.toLowerCase().startsWith("changeme") || aiApiKey === "ci-test-key") {
+      errors.push("AI_SERVICE_API_KEY cannot be empty or use default 'changeme*' placeholder in production.");
+    }
+
+    const redisPassword = String(config.REDIS_PASSWORD ?? process.env.REDIS_PASSWORD ?? "").trim();
+    if (!redisPassword || redisPassword.toLowerCase().startsWith("changeme")) {
+      errors.push("REDIS_PASSWORD cannot be empty or use default 'changeme*' placeholder in production.");
+    }
+
+    const minioPassword = String(config.MINIO_ROOT_PASSWORD ?? process.env.MINIO_ROOT_PASSWORD ?? "").trim();
+    if (!minioPassword || minioPassword.toLowerCase().startsWith("changeme") || minioPassword === "minioadmin") {
+      errors.push("MINIO_ROOT_PASSWORD cannot be empty or use default 'changeme*' / 'minioadmin' placeholder in production.");
+    }
   }
 
   if (errors.length > 0) {

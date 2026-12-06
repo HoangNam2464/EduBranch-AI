@@ -9,13 +9,15 @@ import * as path from "path";
 import { DatabaseService } from "../../common/database/database.service";
 import { AuditService } from "../../common/audit/audit.service";
 import { AiHealthService } from "./ai-health.service";
-import { MAX_SIZE_BYTES } from "../material/material.service";
+import { resolveMaxUploadMb } from "../material/material.service";
 import {
   APP_TIME_ZONE,
   describeEventMeta,
   eventCode,
   generationStatus,
   likePattern,
+  matchingAuditEventTypes,
+  matchingLoginFailureReasons,
   pageParams,
   percentages,
   toInt,
@@ -593,11 +595,25 @@ export class AdminService {
     if (q.search) {
       params.push(likePattern(q.search));
       const n = params.length;
-      where.push(
-        `(u.full_name ILIKE $${n} ESCAPE '\\' OR u.email ILIKE $${n} ESCAPE '\\' OR ae.event_type ILIKE $${n} ESCAPE '\\'
-          OR ae.meta->>'caseTitle' ILIKE $${n} ESCAPE '\\' OR ae.meta->>'fileName' ILIKE $${n} ESCAPE '\\'
-          OR ae.meta->>'targetName' ILIKE $${n} ESCAPE '\\')`,
-      );
+      const clauses = [
+        `u.full_name ILIKE $${n} ESCAPE '\\'`,
+        `u.email ILIKE $${n} ESCAPE '\\'`,
+        `ae.event_type ILIKE $${n} ESCAPE '\\'`,
+        `ae.meta->>'caseTitle' ILIKE $${n} ESCAPE '\\'`,
+        `ae.meta->>'fileName' ILIKE $${n} ESCAPE '\\'`,
+        `ae.meta->>'targetName' ILIKE $${n} ESCAPE '\\'`,
+      ];
+      const matchedTypes = matchingAuditEventTypes(q.search);
+      if (matchedTypes.length > 0) {
+        params.push(matchedTypes);
+        clauses.push(`ae.event_type = ANY($${params.length}::text[])`);
+      }
+      const matchedReasons = matchingLoginFailureReasons(q.search);
+      if (matchedReasons.length > 0) {
+        params.push(matchedReasons);
+        clauses.push(`ae.meta->>'reason' = ANY($${params.length}::text[])`);
+      }
+      where.push(`(${clauses.join(" OR ")})`);
     }
     // A filter group (e.g. sign-in = LOGIN_SUCCEEDED + LOGIN_FAILED) arrives as a list; one type still works.
     const eventTypes = q.eventType === undefined ? [] : Array.isArray(q.eventType) ? q.eventType : [q.eventType];
@@ -693,8 +709,8 @@ export class AdminService {
       ...values,
       limits: {
         fileFormats: "PDF, DOCX",
-        // The limit MaterialService enforces after upload (multer sets no early limit; spec 007 record §4).
-        maxFileSize: `${MAX_SIZE_BYTES / (1024 * 1024)} MB`,
+        // Dynamic limit matching MaterialService + Multer (MAX_UPLOAD_SIZE_MB, default 50 MB; Spec 019 F-01/F-07).
+        maxFileSize: `${resolveMaxUploadMb()} MB`,
         registration: "OPEN_LECTURER_STUDENT",
         version: this.version,
         timezone: APP_TIME_ZONE,

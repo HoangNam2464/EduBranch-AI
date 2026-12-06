@@ -276,3 +276,33 @@ describe("AiClientService - case generation errors (QA-007)", () => {
     expect(err.getStatus()).toBe(502);
   });
 });
+
+describe("AiClientService - material ingestion timeout (BE-A03)", () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("aborts stalled ingestion calls after AI_INGESTION_TIMEOUT_MS with a clear timeout error", async () => {
+    const cfg = {
+      get: jest.fn((key: string, d?: any) => (key === "AI_INGESTION_TIMEOUT_MS" ? 40 : d)),
+    } as unknown as ConfigService;
+
+    global.fetch = jest.fn((_url: string, init: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) =>
+        init.signal.addEventListener("abort", () =>
+          reject(Object.assign(new Error("aborted"), { name: "AbortError" })),
+        ),
+      ),
+    ) as any;
+
+    await expect(
+      new AiClientService(cfg).processMaterial({
+        material_id: "m-1",
+        s3_object_key: "materials/c-1/m-1/doc.pdf",
+        course_id: "c-1",
+        mime_type: "application/pdf",
+      }),
+    ).rejects.toThrow(/AI Service ingestion timed out after 40ms/);
+  });
+});

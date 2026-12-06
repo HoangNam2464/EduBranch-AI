@@ -9,7 +9,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 coverage
+coverage/
 test
-**/*.spec.ts
+test/
+**/*spec.ts
 *.tsbuildinfo
 

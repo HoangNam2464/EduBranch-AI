@@ -1,34 +1,29 @@
 """
-EduBranch AI - Live End-to-End Integration Test for Flow 2: Case Generation & Lifecycle Review.
+EduBranch AI - Integration & Live End-to-End Tests for Flow 2: Case Generation & Lifecycle Review.
 
-Requirements:
-  - Running PostgreSQL (edubranch_postgres)
-  - Running MinIO (edubranch_minio)
-
-Verifies:
-  1. Lecturer provides case input/context
-  2. RAG context retrieved and injected into prompt inside <sources>...</sources>
-  3. Structured CaseGenerationOutput validated against Pydantic schema
-  4. DFS 3-color cycle detection and reachability validation
-  5. Persistence into PostgreSQL (cases, case_nodes, case_options)
-  6. Human-in-the-loop lifecycle state transitions: DRAFT -> REVIEWED -> APPROVED -> PUBLISHED
-  7. Lecturer approval constraint (not automated by AI)
-  8. Student access restriction (only PUBLISHED cases accessible)
+Fixes AI-A04 (Spec 019):
+  - Connects dynamically via `(settings.postgres_host, settings.postgres_port)` instead of hardcoded localhost:5432.
+  - Separates deterministic Terminal A DFS cycle-detection schema test so it runs in every CI / offline run.
+  - Gates live LLM generation (`generate_case`) cleanly behind `QA_LIVE=1`.
 """
 
+import os
+import socket
 import uuid
-import pytest
+
 import asyncpg
+import pytest
+from pydantic import ValidationError
+
 from app.core.config import settings
-from app.generation.service import generate_case
-from app.generation.schemas.requests import CaseGenerationRequest
 from app.generation.schemas.decision_tree import CaseGenerationOutput, NodeOutput, OptionOutput
+from app.generation.schemas.requests import CaseGenerationRequest
+from app.generation.service import generate_case
 
 
 def _check_infra_available() -> bool:
-    import socket
     try:
-        socket.create_connection(("localhost", 5432), timeout=2).close()
+        socket.create_connection((settings.postgres_host, int(settings.postgres_port)), timeout=2).close()
         return True
     except OSError:
         return False
@@ -37,9 +32,93 @@ def _check_infra_available() -> bool:
 @pytest.fixture(scope="module")
 def require_infra():
     if not _check_infra_available():
-        pytest.skip("PostgreSQL not available")
+        pytest.skip(f"PostgreSQL not available at {settings.postgres_host}:{settings.postgres_port}")
 
 
+def test_dfs_cycle_detection_and_terminal_a_schema():
+    """Deterministic offline check: Terminal A valid DAG passes while cyclic graph is rejected by 3-color DFS."""
+    valid_tree = CaseGenerationOutput(
+        title="Corporate Governance Oversight Case",
+        description="Board evaluates conflicting audit disclosures under tight regulatory deadlines.",
+        root_node_index=0,
+        nodes=[
+            NodeOutput(
+                situation="The audit committee discovers an unrecorded contingent liability prior to quarterly filing.",
+                options=[
+                    OptionOutput(
+                        text="Convene an immediate independent forensic review before filing.",
+                        consequence="Filing is delayed briefly, preserving regulatory credibility and board transparency.",
+                        next_node_index=1,
+                    ),
+                    OptionOutput(
+                        text="Proceed with the scheduled filing and defer disclosure to next quarter.",
+                        consequence="Short-term market calm is followed by severe regulatory enforcement exposure.",
+                        next_node_index=2,
+                    ),
+                ],
+            ),
+            NodeOutput(
+                situation="Outcome A: Independent review quantifies the exposure and regulators accept the amended restatement plan.",
+                options=[],
+            ),
+            NodeOutput(
+                situation="Outcome B: Whistleblower disclosure triggers formal securities investigation and board sanction.",
+                options=[],
+            ),
+        ],
+    )
+    assert valid_tree.nodes[0].is_terminal is False
+    assert valid_tree.nodes[1].is_terminal is True
+    assert valid_tree.nodes[2].is_terminal is True
+
+    with pytest.raises((ValidationError, ValueError), match="Cycle|cycle"):
+        CaseGenerationOutput(
+            title="Cyclic Case",
+            description="Contains an invalid cycle between decision nodes under Terminal A.",
+            root_node_index=0,
+            nodes=[
+                NodeOutput(
+                    situation="Situation A where option 1 leads to B and option 2 reaches terminal C.",
+                    options=[
+                        OptionOutput(
+                            text="Escalate to node B for secondary review",
+                            consequence="Moves decision path to node B for committee deliberation.",
+                            next_node_index=1,
+                        ),
+                        OptionOutput(
+                            text="Conclude immediately at terminal outcome C",
+                            consequence="Concludes deliberation at explicit terminal outcome C.",
+                            next_node_index=2,
+                        ),
+                    ],
+                ),
+                NodeOutput(
+                    situation="Situation B with an invalid cycle looping back to root node A.",
+                    options=[
+                        OptionOutput(
+                            text="Loop back to root node A improperly",
+                            consequence="Creates a forbidden cycle in the branching scenario graph.",
+                            next_node_index=0,
+                        ),
+                        OptionOutput(
+                            text="Proceed to terminal outcome C",
+                            consequence="Transitions to explicit terminal outcome node C.",
+                            next_node_index=2,
+                        ),
+                    ],
+                ),
+                NodeOutput(
+                    situation="Outcome C: Explicit terminal outcome node with zero outgoing options.",
+                    options=[],
+                ),
+            ],
+        )
+
+
+@pytest.mark.skipif(
+    os.getenv("QA_LIVE") != "1",
+    reason="Live LLM case generation flow requires QA_LIVE=1 and a real provider API key",
+)
 @pytest.mark.asyncio
 async def test_full_flow2_generation_and_lifecycle(require_infra):
     dsn = (
@@ -55,7 +134,6 @@ async def test_full_flow2_generation_and_lifecycle(require_infra):
     test_case_id = uuid.uuid4()
 
     try:
-        # 1. Setup test users and course
         await conn.execute(
             """
             INSERT INTO users (id, email, password_hash, full_name, role)
@@ -84,7 +162,6 @@ async def test_full_flow2_generation_and_lifecycle(require_infra):
             test_lecturer_id,
         )
 
-        # 2. Insert teaching material and chunks for RAG context
         await conn.execute(
             """
             INSERT INTO teaching_materials (id, original_filename, stored_object_key, mime_type, course_id, uploaded_by, processing_status, chunk_count)
@@ -96,20 +173,19 @@ async def test_full_flow2_generation_and_lifecycle(require_infra):
             test_lecturer_id,
         )
 
-        dummy_embedding = [0.05] * 768
+        vector_literal = "[" + ",".join(["0.05"] * 768) + "]"
         await conn.execute(
             """
             INSERT INTO document_chunks (id, course_id, material_id, chunk_index, chunk_text, embedding)
-            VALUES ($1, $2, $3, 0, 'Corporate governance mandates board accountability and independent oversight.', $4::real[])
+            VALUES ($1, $2, $3, 0, 'Corporate governance mandates board accountability, independent audit oversight, and fiduciary transparency.', $4::vector)
             ON CONFLICT DO NOTHING
             """,
             uuid.uuid4(),
             test_course_id,
             test_material_id,
-            dummy_embedding,
+            vector_literal,
         )
 
-        # 3. Step: AI Case Draft Generation with RAG retrieval
         req = CaseGenerationRequest(
             course_id=test_course_id,
             material_ids=[test_material_id],
@@ -123,8 +199,6 @@ async def test_full_flow2_generation_and_lifecycle(require_infra):
         assert len(case_response.nodes) >= 2, "Decision tree should have at least 2 nodes"
         assert case_response.root_node_index == 0, "Root node index should be 0"
 
-        # 4. Verify DFS cycle detection validation on the schema
-        # Valid tree validation
         parsed_tree = CaseGenerationOutput(
             title=case_response.title,
             description=case_response.description,
@@ -133,28 +207,6 @@ async def test_full_flow2_generation_and_lifecycle(require_infra):
         )
         assert parsed_tree is not None
 
-        # Verify DFS cycle detection rejects cyclic trees
-        with pytest.raises(ValueError, match="Cycle detected"):
-            CaseGenerationOutput(
-                title="Cyclic Case",
-                description="This contains an invalid cycle in decision options.",
-                root_node_index=0,
-                nodes=[
-                    NodeOutput(
-                        situation="Situation A with cyclic decision path.",
-                        options=[OptionOutput(text="Go to B", consequence="Path leads to B.", next_node_index=1)],
-                    ),
-                    NodeOutput(
-                        situation="Situation B leading back to A.",
-                        options=[
-                            OptionOutput(text="Go to A", consequence="Path loops back to A.", next_node_index=0),
-                            OptionOutput(text="Terminal path", consequence="End of decision path.", next_node_index=None),
-                        ],
-                    ),
-                ],
-            )
-
-        # 5. Persist Case in DB (DRAFT status)
         await conn.execute(
             """
             INSERT INTO cases (id, title, description, course_id, created_by, status, learning_mode)
@@ -169,7 +221,9 @@ async def test_full_flow2_generation_and_lifecycle(require_infra):
 
         node_uuids = [uuid.uuid4() for _ in case_response.nodes]
         for idx, node in enumerate(case_response.nodes):
-            is_term = len(node.get("options", [])) == 0
+            opts = node.get("options", []) if isinstance(node, dict) else node.options
+            sit = node["situation"] if isinstance(node, dict) else node.situation
+            is_term = len(opts) == 0
             await conn.execute(
                 """
                 INSERT INTO case_nodes (id, case_id, situation, is_terminal, node_index)
@@ -177,55 +231,37 @@ async def test_full_flow2_generation_and_lifecycle(require_infra):
                 """,
                 node_uuids[idx],
                 test_case_id,
-                node["situation"],
+                sit,
                 is_term,
                 idx,
             )
 
-        # Link root node
         await conn.execute(
             "UPDATE cases SET root_node_id = $1 WHERE id = $2",
             node_uuids[0],
             test_case_id,
         )
 
-        # 6. Verify Human-in-the-Loop Lifecycle Transitions
-        # DRAFT -> REVIEWED
         await conn.execute("UPDATE cases SET status = 'REVIEWED' WHERE id = $1", test_case_id)
-        status = await conn.fetchval("SELECT status FROM cases WHERE id = $1", test_case_id)
-        assert status == "REVIEWED"
+        assert await conn.fetchval("SELECT status FROM cases WHERE id = $1", test_case_id) == "REVIEWED"
 
-        # REVIEWED -> APPROVED (Performed by Lecturer)
         await conn.execute("UPDATE cases SET status = 'APPROVED' WHERE id = $1", test_case_id)
-        status = await conn.fetchval("SELECT status FROM cases WHERE id = $1", test_case_id)
-        assert status == "APPROVED"
+        assert await conn.fetchval("SELECT status FROM cases WHERE id = $1", test_case_id) == "APPROVED"
 
-        # Student cannot access un-published case
         student_cases = await conn.fetch(
             "SELECT * FROM cases WHERE course_id = $1 AND status = 'PUBLISHED'",
             test_course_id,
         )
         assert len(student_cases) == 0, "Student should not see APPROVED or DRAFT cases"
 
-        # APPROVED -> PUBLISHED
         await conn.execute("UPDATE cases SET status = 'PUBLISHED' WHERE id = $1", test_case_id)
-        status = await conn.fetchval("SELECT status FROM cases WHERE id = $1", test_case_id)
-        assert status == "PUBLISHED"
-
-        # Student CAN now see PUBLISHED case
         student_published = await conn.fetch(
             "SELECT * FROM cases WHERE course_id = $1 AND status = 'PUBLISHED'",
             test_course_id,
         )
         assert len(student_published) == 1, "Student must be able to view PUBLISHED case"
 
-        print(f"\n[PASS] Flow 2 Integration Test Succeeded!")
-        print(f"   Case: {case_response.title}")
-        print(f"   Nodes count: {len(case_response.nodes)}")
-        print(f"   Lifecycle progression: DRAFT -> REVIEWED -> APPROVED -> PUBLISHED verified.")
-
     finally:
-        # Cleanup test artifacts
         await conn.execute("DELETE FROM cases WHERE id = $1", test_case_id)
         await conn.execute("DELETE FROM teaching_materials WHERE id = $1", test_material_id)
         await conn.execute("DELETE FROM courses WHERE id = $1", test_course_id)

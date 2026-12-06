@@ -1,4 +1,4 @@
-﻿name: Frontend CI
+name: Frontend CI
 
 on:
   push:
@@ -6,14 +6,23 @@ on:
       - develop
       - "feature/**"
       - "fix/**"
+      - "refactor/**"
     paths:
       - "frontend/**"
+      - "scripts/l10n-approval-check*"
+      - "docs/l10n/**"
+      - "specs/*/l10n-copy-review.md"
+      - ".github/workflows/frontend-ci.yml"
   pull_request:
     branches:
       - develop
       - main
     paths:
       - "frontend/**"
+      - "scripts/l10n-approval-check*"
+      - "docs/l10n/**"
+      - "specs/*/l10n-copy-review.md"
+      - ".github/workflows/frontend-ci.yml"
 
 jobs:
   build:
@@ -43,8 +52,14 @@ jobs:
         working-directory: frontend
         run: npm test
 
-      - name: Type check
+      - name: Localization Approval Gate (Release Mode)
+        working-directory: frontend
+        run: |
+          node --test ../scripts/l10n-approval-check.test.mjs
+          node ../scripts/l10n-approval-check.mjs --release
+
+      - name: Type check & Production Build
         working-directory: frontend
         run: npm run build
         env:
-          VITE_API_BASE_URL: http://localhost:8080/api
+          VITE_API_BASE_URL: http://localhost:8080/api/v1

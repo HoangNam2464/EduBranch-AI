@@ -16,6 +16,7 @@ import { JwtStrategy } from "../src/modules/auth/jwt.strategy";
 import { AuthService } from "../src/modules/auth/auth.service";
 import { StatisticsController } from "../src/modules/statistics/statistics.controller";
 import { StatisticsService } from "../src/modules/statistics/statistics.service";
+import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
  * BE-028 (Jira EBA-75) AC: aggregation checked on a defined sample dataset on real PostgreSQL 16 —
@@ -115,15 +116,17 @@ describe("BE-028 statistics aggregation — real HTTP on PostgreSQL", () => {
 
   beforeAll(async () => {
     const admin0 = new Pool({ ...base, database: "postgres" });
+    const ok = await verifyPostgresOrFailClosed(admin0, "statistics-aggregation.integration.e2e-spec");
+    if (!ok) {
+      await admin0.end().catch(() => undefined);
+      return;
+    }
     try {
       await admin0.query(`DROP DATABASE IF EXISTS ${DB_NAME}`);
       await admin0.query(`CREATE DATABASE ${DB_NAME}`);
       pool = new Pool({ ...base, database: DB_NAME, max: 10 });
       await new MigrationRunner(pool).run();
       reachable = true;
-    } catch (err: any) {
-      console.warn(`[statistics integration] PostgreSQL not available (${err.message}); skipping.`);
-      return;
     } finally {
       await admin0.end().catch(() => undefined);
     }
@@ -189,19 +192,16 @@ describe("BE-028 statistics aggregation — real HTTP on PostgreSQL", () => {
     const c = await tree();
     // s1: #1 A→C (completed, reflected), #2 B (completed); s2: #1 A→D (completed); s3: #1 A (still at mid).
     const s1a1 = await attempt(c.id, u.s1, 1, [[c.n.root, c.o.a], [c.n.mid, c.o.c]], c.n.endC, true);
-    await attempt(c.id, u.s1, 2, [[c.n.root, c.o.b]], c.n.endB);
+    const s1a2 = await attempt(c.id, u.s1, 2, [[c.n.root, c.o.b]], c.n.endB);
     const s2a1 = await attempt(c.id, u.s2, 1, [[c.n.root, c.o.a], [c.n.mid, c.o.d]], c.n.endD);
     await attempt(c.id, u.s3, 1, [[c.n.root, c.o.a]], null, false, c.n.mid);
-    // Regression guard: the service does not join these tables today. Several rows per attempt/reasoning make any
-    // future un-aggregated JOIN on feedback, Challenge Support sessions or messages visible as inflated counts.
-    // The DB has no unique key on lecturer_feedback per attempt (one-per-target is enforced in the service), so two
-    // rows on the same attempt are possible in data and must not double that attempt.
-    await q(`INSERT INTO lecturer_feedback (lecturer_id, branching_attempt_id, feedback_text) VALUES ($1,$3,'Good'), ($2,$3,'Also good'), ($1,$4,'Fine')`, [
-      u.lect,
-      u.lectB,
-      s1a1.id,
-      s2a1.id,
-    ]);
+    // Regression guard: attach feedback across completed attempts plus multi-row Challenge Support sessions & messages
+    // per attempt/reasoning so any future un-aggregated JOIN would surface as inflated counts.
+    // Since V9 (Spec 019 / T6), uq_feedback_branching_attempt enforces physical one-feedback-per-attempt uniqueness.
+    await q(
+      `INSERT INTO lecturer_feedback (lecturer_id, branching_attempt_id, feedback_text) VALUES ($1,$3,'Good'), ($2,$4,'Also good'), ($1,$5,'Fine')`,
+      [u.lect, u.lectB, s1a1.id, s1a2.id, s2a1.id],
+    );
     for (const rid of [...s1a1.reasoningIds, ...s2a1.reasoningIds]) {
       const sid = randomUUID();
       await q(`INSERT INTO challenge_support_sessions (id, reasoning_id, current_round, is_completed) VALUES ($1,$2,2,TRUE)`, [sid, rid]);

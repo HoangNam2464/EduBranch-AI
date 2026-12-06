@@ -508,14 +508,47 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         totalPublishedCases: 1,
       });
 
-      // Verify Fix 1: query uses ba.student_id = $1, NOT ba.user_id
+      // Verify Fix 1 + BE-A01 (Q19-1 -> B): query uses ba.student_id = $1 without Cartesian JOIN to course_enrollments
       const queryCalls = mockDbService.query.mock.calls;
       const attemptsCall = queryCalls.find(
         (call: any[]) => typeof call[0] === "string" && call[0].includes("branching_attempts"),
       );
       expect(attemptsCall).toBeDefined();
       expect(attemptsCall[0]).toContain("ba.student_id = $1");
+      expect(attemptsCall[0]).toContain("ba.is_completed = FALSE");
+      expect(attemptsCall[0]).toContain("cs.status = 'PUBLISHED'");
+      expect(attemptsCall[0]).toContain("c.is_active = TRUE");
+      expect(attemptsCall[0]).not.toContain("course_enrollments");
       expect(attemptsCall[0]).not.toContain("ba.user_id");
+    });
+
+    it("includes student's own in-progress direct-link PUBLISHED attempt without widening enrolledCourses or recentCases (BE-A01, Q19-1 -> B)", async () => {
+      const directAttempt = {
+        id: "att-direct-1",
+        case_id: "case-direct-pub",
+        attempt_number: 1,
+        current_node_id: "node-1",
+        is_completed: false,
+        started_at: new Date(),
+        completed_at: null,
+        case_title: "Direct Link Published Case",
+        course_name: "Unenrolled Course",
+      };
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [] }) // enrolledCourses = 0
+        .mockResolvedValueOnce({ rows: [] }) // recentCases = 0
+        .mockResolvedValueOnce({ rows: [directAttempt] }); // activeCases = 1 direct-link attempt
+
+      const result = await service.getStudentDashboard("student-direct");
+      expect(result.enrolledCourses).toEqual([]);
+      expect(result.recentCases).toEqual([]);
+      expect(result.activeCases).toEqual([directAttempt]);
+      expect(result.stats).toEqual({
+        totalEnrolled: 0,
+        totalActiveCases: 1,
+        totalPublishedCases: 0,
+      });
     });
   });
 

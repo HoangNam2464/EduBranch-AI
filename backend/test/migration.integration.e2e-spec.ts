@@ -7,6 +7,7 @@ import {
   MIGRATION_LOCK_ID_1,
   MIGRATION_LOCK_ID_2,
 } from "../src/common/database/migration-runner";
+import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
  * PostgreSQL Real Integration Test Suite
@@ -34,18 +35,14 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
   };
 
   beforeAll(async () => {
-    try {
-      pool = new Pool(dbConfig);
-      const res = await pool.query("SELECT version()");
-      console.log(`[Real Integration Test] Connected to: ${res.rows[0].version}`);
-      isPostgresReachable = true;
+    pool = new Pool(dbConfig);
+    isPostgresReachable = await verifyPostgresOrFailClosed(
+      pool,
+      "migration.integration.e2e-spec",
+      `${dbConfig.host}:${dbConfig.port}`,
+    );
+    if (isPostgresReachable) {
       runner = new MigrationRunner(pool);
-    } catch (err: any) {
-      console.warn(
-        `[Real Integration Test] Real PostgreSQL not available at ${dbConfig.host}:${dbConfig.port} (${err.message}). ` +
-          `Skipping live database integration tests in this environment.`,
-      );
-      isPostgresReachable = false;
     }
   });
 
@@ -180,5 +177,145 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     // Verify recovery after restoring valid checksum
     const recoveryRun = await runner.run();
     expect(recoveryRun.skipped).toContain("V1");
+  });
+
+  it("5. should verify V9 drops all 4 empty legacy V1 tables, enforces UNIQUE partial indexes on lecturer_feedback, and aborts safely if legacy rows exist (T6, BE-A08)", async () => {
+    if (!isPostgresReachable) return;
+
+    await runner.run();
+
+    // (a) V1..V9 recorded in schema_migrations
+    const migRes = await pool.query("SELECT version FROM schema_migrations ORDER BY version ASC");
+    const versions = migRes.rows.map((r) => r.version);
+    expect(versions).toEqual(expect.arrayContaining(["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9"]));
+
+    // (b) 0 forbidden V1 skeleton tables remain
+    const legacyRes = await pool.query(
+      `SELECT table_name
+         FROM information_schema.tables
+        WHERE table_schema = 'public'
+          AND table_name = ANY($1::text[])`,
+      [["simulation_sessions", "student_arguments", "debate_sessions", "debate_messages"]],
+    );
+    expect(legacyRes.rows).toEqual([]);
+
+    // (c) Physical UNIQUE partial indexes exist on lecturer_feedback and enforce 23505
+    const idxRes = await pool.query(
+      `SELECT indexname, indexdef
+         FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'lecturer_feedback'`,
+    );
+    const idxNames = idxRes.rows.map((r) => r.indexname);
+    expect(idxNames).toContain("uq_feedback_branching_attempt");
+    expect(idxNames).toContain("uq_feedback_review_submission");
+    expect(idxNames).not.toContain("idx_feedback_attempt_id");
+    expect(idxNames).not.toContain("idx_feedback_submission_id");
+
+    const lectId = crypto.randomUUID();
+    const stuId = crypto.randomUUID();
+    const courseId = crypto.randomUUID();
+    const caseBranchId = crypto.randomUUID();
+    const caseRevId = crypto.randomUUID();
+    const attId = crypto.randomUUID();
+    const subId = crypto.randomUUID();
+    try {
+      await pool.query(
+        `INSERT INTO users (id, email, password_hash, full_name, role) VALUES
+           ($1, $3, 'h', 'Lect V9', 'LECTURER'),
+           ($2, $4, 'h', 'Stu V9', 'STUDENT')`,
+        [lectId, stuId, `lect_${lectId}@test.local`, `stu_${stuId}@test.local`],
+      );
+      await pool.query(`INSERT INTO courses (id, name, course_code, lecturer_id) VALUES ($1, 'V9 C', 'V901', $2)`, [
+        courseId,
+        lectId,
+      ]);
+      await pool.query(
+        `INSERT INTO cases (id, title, description, course_id, created_by, status, learning_mode) VALUES
+           ($1, 'Branch', 'd', $3, $4, 'PUBLISHED', 'BRANCHING_STUDY'),
+           ($2, 'Review', 'd', $3, $4, 'PUBLISHED', 'REVIEW_STUDY')`,
+        [caseBranchId, caseRevId, courseId, lectId],
+      );
+      await pool.query(
+        `INSERT INTO branching_attempts (id, student_id, case_id, attempt_number, is_completed) VALUES ($1, $2, $3, 1, TRUE)`,
+        [attId, stuId, caseBranchId],
+      );
+      await pool.query(
+        `INSERT INTO review_study_submissions (id, student_id, case_id, proposed_solution, reasoning_text)
+         VALUES ($1, $2, $3, 'sol', 'reas')`,
+        [subId, stuId, caseRevId],
+      );
+      await pool.query(
+        `INSERT INTO lecturer_feedback (id, lecturer_id, branching_attempt_id, feedback_text) VALUES ($1, $2, $3, 'first')`,
+        [crypto.randomUUID(), lectId, attId],
+      );
+      await expect(
+        pool.query(
+          `INSERT INTO lecturer_feedback (id, lecturer_id, branching_attempt_id, feedback_text) VALUES ($1, $2, $3, 'dup')`,
+          [crypto.randomUUID(), lectId, attId],
+        ),
+      ).rejects.toMatchObject({ code: "23505" });
+
+      await pool.query(
+        `INSERT INTO lecturer_feedback (id, lecturer_id, review_submission_id, feedback_text) VALUES ($1, $2, $3, 'first rev')`,
+        [crypto.randomUUID(), lectId, subId],
+      );
+      await expect(
+        pool.query(
+          `INSERT INTO lecturer_feedback (id, lecturer_id, review_submission_id, feedback_text) VALUES ($1, $2, $3, 'dup rev')`,
+          [crypto.randomUUID(), lectId, subId],
+        ),
+      ).rejects.toMatchObject({ code: "23505" });
+    } finally {
+      await pool.query(`DELETE FROM lecturer_feedback WHERE lecturer_id = $1`, [lectId]);
+      await pool.query(`DELETE FROM review_study_submissions WHERE id = $1`, [subId]);
+      await pool.query(`DELETE FROM branching_attempts WHERE id = $1`, [attId]);
+      await pool.query(`DELETE FROM cases WHERE id IN ($1, $2)`, [caseBranchId, caseRevId]);
+      await pool.query(`DELETE FROM courses WHERE id = $1`, [courseId]);
+      await pool.query(`DELETE FROM users WHERE id IN ($1, $2)`, [lectId, stuId]);
+    }
+
+    // (d) Negative guard test on isolated scratch DB: V9 MUST abort & rollback when any legacy table has rows
+    const guardDb = `edubranch_v9_guard_it_${process.pid}`;
+    const adminPool = new Pool({ ...dbConfig, database: "postgres" });
+    let guardPool: Pool | undefined;
+    try {
+      await adminPool.query(`DROP DATABASE IF EXISTS "${guardDb}"`);
+      await adminPool.query(`CREATE DATABASE "${guardDb}"`);
+      guardPool = new Pool({ ...dbConfig, database: guardDb });
+      await guardPool.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await guardPool.query("CREATE EXTENSION IF NOT EXISTS vector");
+
+      const migDir = runner.getMigrationsDirectory();
+      const allMigs = runner.discoverMigrations(migDir);
+      for (const m of allMigs.filter((x) => x.version !== "V9")) {
+        await guardPool.query(fs.readFileSync(m.filepath, "utf8"));
+      }
+      // Seed 1 row into legacy simulation_sessions
+      const gUser = crypto.randomUUID();
+      const gCourse = crypto.randomUUID();
+      const gCase = crypto.randomUUID();
+      await guardPool.query(
+        `INSERT INTO users (id, email, password_hash, full_name, role) VALUES ($1, 'g@test.local', 'h', 'G', 'STUDENT')`,
+        [gUser],
+      );
+      await guardPool.query(`INSERT INTO courses (id, name, lecturer_id) VALUES ($1, 'GC', $2)`, [gCourse, gUser]);
+      await guardPool.query(
+        `INSERT INTO cases (id, title, description, course_id, created_by, status) VALUES ($1, 'C', 'D', $2, $3, 'PUBLISHED')`,
+        [gCase, gCourse, gUser],
+      );
+      await guardPool.query(`INSERT INTO simulation_sessions (student_id, case_id) VALUES ($1, $2)`, [gUser, gCase]);
+
+      const v9File = allMigs.find((x) => x.version === "V9")!;
+      const v9Sql = fs.readFileSync(v9File.filepath, "utf8");
+      await expect(guardPool.query(v9Sql)).rejects.toThrow(/V9 legacy cleanup aborted.*simulation_sessions/i);
+
+      // Verify rollback preserved simulation_sessions and its row intact!
+      const stillThere = await guardPool.query(`SELECT COUNT(*)::int AS cnt FROM simulation_sessions`);
+      expect(stillThere.rows[0].cnt).toBe(1);
+    } finally {
+      if (guardPool) await guardPool.end().catch(() => undefined);
+      await adminPool.query(`DROP DATABASE IF EXISTS "${guardDb}"`).catch(() => undefined);
+      await adminPool.end().catch(() => undefined);
+    }
   });
 });

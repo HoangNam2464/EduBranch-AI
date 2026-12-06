@@ -27,12 +27,23 @@ import pytest
 # If an LLM API key is present, real embeddings are generated; otherwise deterministic mock embeddings are used.
 
 
+def _parse_minio_host_port(endpoint: str) -> tuple[str, int]:
+    cleaned = endpoint.replace("http://", "").replace("https://", "").split("/")[0]
+    if ":" in cleaned:
+        host, port_str = cleaned.rsplit(":", 1)
+        return host, int(port_str)
+    return cleaned, 9000
+
+
 def _check_infra_available() -> bool:
-    """Return True if PostgreSQL and MinIO are reachable."""
+    """Return True if configured PostgreSQL and MinIO endpoints are reachable."""
     import socket
+    from app.core.config import settings
+
+    minio_host, minio_port = _parse_minio_host_port(settings.minio_endpoint)
     try:
-        socket.create_connection(("localhost", 5432), timeout=2).close()
-        socket.create_connection(("localhost", 9000), timeout=2).close()
+        socket.create_connection((settings.postgres_host, settings.postgres_port), timeout=2).close()
+        socket.create_connection((minio_host, minio_port), timeout=2).close()
         return True
     except OSError:
         return False
@@ -86,7 +97,8 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
     from app.retrieval.service import retrieve_chunks, build_rag_context
     from app.providers.factory import get_provider
 
-    has_api_key = bool(os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY"))
+    qa_live = os.getenv("QA_LIVE", "").strip().lower() in ("1", "true", "yes")
+    has_api_key = qa_live and bool(os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY"))
     patchers = []
     if not has_api_key:
         import hashlib
