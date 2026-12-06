@@ -16,9 +16,9 @@ import { DISPLAY_FONT, LANDING_ANCHORS } from "@/pages/landing/landingConstants"
 import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion";
 
 /**
- * 00.2 Hero Section — High-Engagement Automated Branching Scenario Simulation.
+ * 00.2 Hero Section — High-Engagement Automated Branching Study Preview.
  * Styled as a modern, high-polish App Studio Mockup Window:
- * - Hands-free cinematic auto-play with Hover-to-Pause and Click-to-Jump controls
+ * - Hands-free cinematic auto-play with Hover-to-Pause controls
  * - Full pedagogical story arc: Situation -> Option B Chosen -> Consequence -> Next Decision & Terminal Outcome on Attempt 2
  * - Smooth Bezier paths and clean layered design system styling
  */
@@ -27,31 +27,31 @@ export function HeroSection() {
   const reducedMotion = usePrefersReducedMotion();
 
   return (
-    <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#F8FAFC] via-[#F3F6FD] to-[#F1F5FB] pt-10 pb-20 transition-colors duration-300">
+    <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#F8FAFC] via-[#F3F6FD] to-[#F1F5FB] pt-8 pb-16 transition-colors duration-300 sm:pt-10 sm:pb-20">
       {/* Soft Ambient Light behind Hero */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-sky-200/40 via-blue-100/20 to-transparent blur-3xl -z-10"
       />
 
-      <div className="mx-auto flex min-h-[720px] max-w-7xl flex-col items-center justify-between gap-12 px-6 lg:flex-row lg:px-12">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-10 px-4 sm:px-8 lg:px-12 xl:min-h-[720px] xl:flex-row xl:gap-12">
         {/* Left Column: Hero Copy & Value Props */}
         <motion.div
           initial={reducedMotion ? false : { opacity: 0, x: -28 }}
           animate={{ opacity: 1, x: 0 }}
           transition={reducedMotion ? { duration: 0 } : { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="flex min-w-0 flex-1 flex-col gap-6"
+          className="flex w-full min-w-0 flex-1 flex-col gap-5 sm:gap-6"
         >
           {/* Category Chip */}
-          <div className="inline-flex items-center gap-2 self-start rounded-full bg-surface-muted/95 border border-line px-3.5 py-1.5 text-[13px] font-medium text-primary shadow-xs backdrop-blur-sm">
-            <GraduationCap className="h-4 w-4 text-primary" />
-            <span>{t("g1.landing.hero.category")}</span>
+          <div className="inline-flex max-w-full items-center gap-2 self-start rounded-full border border-line bg-surface-muted/95 px-3.5 py-1.5 text-[12px] font-medium text-primary shadow-xs backdrop-blur-sm sm:text-[13px]">
+            <GraduationCap className="h-4 w-4 shrink-0 text-primary" />
+            <span className="min-w-0">{t("g1.landing.hero.category")}</span>
           </div>
 
           {/* Heading */}
           <h1
             className={cx(
-              "text-[38px] leading-[46px] sm:text-[44px] sm:leading-[52px] lg:text-[48px] lg:leading-[56px] font-semibold text-ink tracking-tight",
+              "text-[30px] leading-[38px] sm:text-[44px] sm:leading-[52px] lg:text-[48px] lg:leading-[56px] font-semibold text-ink tracking-tight",
               DISPLAY_FONT,
             )}
           >
@@ -59,12 +59,12 @@ export function HeroSection() {
           </h1>
 
           {/* Subtitle */}
-          <p className="max-w-[560px] text-[16px] leading-7 font-normal text-ink-secondary">
+          <p className="max-w-[560px] text-[15px] leading-7 font-normal text-ink-secondary sm:text-[16px]">
             {t("g1.landing.hero.lead")}
           </p>
 
           {/* Action CTAs */}
-          <div className="flex flex-wrap items-center gap-4 pt-2">
+          <div className="flex flex-wrap items-center gap-3 pt-1 sm:gap-4 sm:pt-2">
             <PublicButton variant="primary" size="md" to={PATHS.AUTH.REGISTER}>
               <span className="flex items-center gap-2">
                 <span>{t("g1.landing.hero.register")}</span>
@@ -80,28 +80,28 @@ export function HeroSection() {
           </div>
 
           {/* Trust Proof Badges */}
-          <div className="flex flex-wrap items-center gap-6 pt-4 text-[13px] text-ink-secondary border-t border-line">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-line pt-4 text-[13px] text-ink-secondary">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-success" />
+              <ShieldCheck className="h-4 w-4 shrink-0 text-success" />
               <span>{t("g1.landing.hero.badges.grounded")}</span>
             </div>
             <div className="flex items-center gap-2">
-              <GitBranch className="h-4 w-4 text-primary" />
+              <GitBranch className="h-4 w-4 shrink-0 text-primary" />
               <span>{t("g1.landing.hero.badges.pedagogical")}</span>
             </div>
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-primary" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
               <span>{t("g1.landing.hero.badges.approved")}</span>
             </div>
           </div>
         </motion.div>
 
-        {/* Right Column: Studio Mockup Window with Automated Simulation */}
+        {/* Right Column: Studio Mockup Window with Branching Case Player Preview */}
         <motion.div
           initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={reducedMotion ? { duration: 0 } : { duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          className="shrink-0"
+          className="w-full max-w-[620px] shrink-0 xl:w-[620px]"
         >
           <StudioMockupWindow />
         </motion.div>
@@ -146,46 +146,46 @@ function StudioMockupWindow() {
       aria-label={k("ariaLabel")}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="relative h-[620px] w-[620px] overflow-hidden rounded-[24px] bg-[#162947] border border-white/20 shadow-2xl shadow-primary/30 flex flex-col text-white transition-colors duration-300"
+      className="relative flex w-full max-w-[620px] flex-col overflow-hidden rounded-[20px] border border-white/20 bg-[#162947] text-white shadow-2xl shadow-primary/30 transition-colors duration-300 min-[680px]:h-[620px] min-[680px]:w-[620px] min-[680px]:rounded-[24px]"
     >
       {/* ─── Studio Window Titlebar ─── */}
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-white/10 bg-white/5 px-4 backdrop-blur-md">
+      <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/5 px-3.5 py-2 backdrop-blur-md sm:h-12 sm:flex-nowrap sm:px-4 sm:py-0">
         {/* Left: Window Dots */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="size-3 rounded-full bg-[#FF5F56] border border-black/10 inline-block" />
-            <span className="size-3 rounded-full bg-[#FFBD2E] border border-black/10 inline-block" />
-            <span className="size-3 rounded-full bg-[#27C93F] border border-black/10 inline-block" />
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="inline-block size-3 rounded-full border border-black/10 bg-[#FF5F56]" />
+            <span className="inline-block size-3 rounded-full border border-black/10 bg-[#FFBD2E]" />
+            <span className="inline-block size-3 rounded-full border border-black/10 bg-[#27C93F]" />
           </div>
-          <span className="ml-2 flex items-center gap-1.5 text-[12px] font-medium text-white/80">
-            <GitBranch size={13} className="text-accent" />
-            <span>EduBranch · Decision Studio</span>
+          <span className="ml-1 flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-white/80 sm:ml-2">
+            <GitBranch size={13} className="shrink-0 text-accent" />
+            <span className="truncate">EduBranch · Decision Studio</span>
           </span>
         </div>
 
-        {/* Right: Clean Live Simulator Badge */}
-        <div className="flex items-center gap-1.5 text-[12px] text-white/75 font-medium bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
-          <span className="size-2 rounded-full bg-accent animate-pulse" />
-          <span>{k("simulationBadge")}</span>
+        {/* Right: Canonical Learning Mode Badge */}
+        <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-[12px] font-medium text-white/80">
+          <span className="size-2 rounded-full bg-accent motion-safe:animate-pulse" />
+          <span>{t("g1.landing.modes.branching.title")}</span>
         </div>
       </div>
 
       {/* ─── Studio Canvas Interior ─── */}
-      <div className="relative flex-1 p-5 overflow-hidden">
+      <div className="relative flex flex-col gap-3 overflow-hidden p-4 min-[680px]:block min-[680px]:flex-1 min-[680px]:p-5">
         {/* Subtle dot-grid canvas background */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(#ffffff14_1px,transparent_1px)] [background-size:18px_18px] pointer-events-none"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(#ffffff14_1px,transparent_1px)] [background-size:18px_18px]"
         />
 
-        {/* Dynamic Curved Flow Connectors */}
+        {/* Dynamic Curved Flow Connectors (Desktop Canvas) */}
         <svg
           aria-hidden="true"
           width="580"
           height="510"
           viewBox="0 0 580 510"
           fill="none"
-          className="absolute inset-0 pointer-events-none"
+          className="pointer-events-none absolute inset-0 hidden min-[680px]:block"
         >
           <defs>
             <linearGradient id="active-branch" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -256,74 +256,78 @@ function StudioMockupWindow() {
         {/* 1. TOP NODE: Tình huống nghiệp vụ (Situation) */}
         <div
           className={cx(
-            "absolute top-2 left-[50px] w-[480px] rounded-[16px] border p-3.5 backdrop-blur-md shadow-lg transition-all duration-500",
-            phase === 0 ? "border-accent bg-white/20 scale-[1.01]" : "border-white/15 bg-white/10",
+            "relative z-10 w-full rounded-[16px] border p-3.5 shadow-lg backdrop-blur-md transition-all duration-500 min-[680px]:absolute min-[680px]:top-2 min-[680px]:left-[50px] min-[680px]:w-[480px]",
+            phase === 0 ? "border-accent bg-white/20 min-[680px]:scale-[1.01]" : "border-white/15 bg-white/10",
           )}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-sky-300 uppercase tracking-wider flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-accent" />
-              {k("situationLabel")} · {k("decisionPoint1")}
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-[12px] font-semibold tracking-wider text-sky-300 uppercase">
+              <span className="size-2 shrink-0 rounded-full bg-accent" />
+              <span>
+                {k("situationLabel")} · {k("decisionPoint1")}
+              </span>
             </span>
             {phase === 0 && !reducedMotion && (
-              <span className="flex size-2 rounded-full bg-accent animate-ping" />
+              <span className="flex size-2 shrink-0 rounded-full bg-accent animate-ping" />
             )}
           </div>
           <p className="mt-1 text-[14px] leading-5 font-medium text-white">{k("situation")}</p>
         </div>
 
         {/* 2. MIDDLE ROW: 3 Option Cards */}
-        {/* Option A (Left) */}
-        <div className="absolute top-[134px] left-[16px] min-h-[114px] w-[172px] rounded-[14px] border border-white/12 bg-white/6 p-3 text-left opacity-55">
-          <p className="text-[12px] leading-4 font-medium text-white/50">{k("optionA")}</p>
-          <p className="mt-1 text-[12px] leading-4.5 text-white/75">{k("optionAText")}</p>
-        </div>
-
-        {/* Option B (Center - Selected & Highlighted) */}
-        <div
-          className={cx(
-            "absolute top-[134px] left-[204px] min-h-[114px] w-[172px] rounded-[14px] p-3 text-left transition-all duration-500 shadow-xl",
-            phase >= 1
-              ? "border-2 border-accent bg-white text-slate-900 scale-[1.04] z-10 shadow-accent/20"
-              : "border border-white/20 bg-white/10 text-white",
-          )}
-        >
-          <div className="flex items-center justify-between">
-            <p className={cx("text-[12px] leading-4 font-semibold", phase >= 1 ? "text-[#00699E]" : "text-white/60")}>
-              {k("chosen")}
-            </p>
-            {phase >= 1 && (
-              <span className="flex size-4 items-center justify-center rounded-full bg-accent text-white">
-                <Check size={11} strokeWidth={2.5} />
-              </span>
-            )}
+        <div className="relative z-10 grid grid-cols-1 gap-2.5 min-[680px]:contents">
+          {/* Option A (Left) */}
+          <div className="w-full rounded-[14px] border border-white/12 bg-white/6 p-3 text-left opacity-65 min-[680px]:absolute min-[680px]:top-[134px] min-[680px]:left-[16px] min-[680px]:min-h-[114px] min-[680px]:w-[172px] min-[680px]:opacity-55">
+            <p className="text-[12px] leading-4 font-medium text-white/60">{k("optionA")}</p>
+            <p className="mt-1 text-[12px] leading-4.5 text-white/80">{k("optionAText")}</p>
           </div>
-          <p className={cx("mt-1 text-[12px] leading-4.5 font-medium", phase >= 1 ? "text-slate-900" : "text-white/85")}>
-            {k("optionBText")}
-          </p>
-        </div>
 
-        {/* Option C (Right) */}
-        <div className="absolute top-[134px] left-[392px] min-h-[114px] w-[172px] rounded-[14px] border border-white/12 bg-white/6 p-3 text-left opacity-55">
-          <p className="text-[12px] leading-4 font-medium text-white/50">{k("optionC")}</p>
-          <p className="mt-1 text-[12px] leading-4.5 text-white/75">{k("optionCText")}</p>
+          {/* Option B (Center - Selected & Highlighted) */}
+          <div
+            className={cx(
+              "w-full rounded-[14px] p-3 text-left shadow-xl transition-all duration-500 min-[680px]:absolute min-[680px]:top-[134px] min-[680px]:left-[204px] min-[680px]:min-h-[114px] min-[680px]:w-[172px]",
+              phase >= 1
+                ? "z-10 border-2 border-accent bg-white text-slate-900 shadow-accent/20 min-[680px]:scale-[1.04]"
+                : "border border-white/20 bg-white/10 text-white",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className={cx("text-[12px] leading-4 font-semibold", phase >= 1 ? "text-[#00699E]" : "text-white/60")}>
+                {k("chosen")}
+              </p>
+              {phase >= 1 && (
+                <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+                  <Check size={11} strokeWidth={2.5} />
+                </span>
+              )}
+            </div>
+            <p className={cx("mt-1 text-[12px] leading-4.5 font-medium", phase >= 1 ? "text-slate-900" : "text-white/85")}>
+              {k("optionBText")}
+            </p>
+          </div>
+
+          {/* Option C (Right) */}
+          <div className="w-full rounded-[14px] border border-white/12 bg-white/6 p-3 text-left opacity-65 min-[680px]:absolute min-[680px]:top-[134px] min-[680px]:left-[392px] min-[680px]:min-h-[114px] min-[680px]:w-[172px] min-[680px]:opacity-55">
+            <p className="text-[12px] leading-4 font-medium text-white/60">{k("optionC")}</p>
+            <p className="mt-1 text-[12px] leading-4.5 text-white/80">{k("optionCText")}</p>
+          </div>
         </div>
 
         {/* 3. CONSEQUENCE NODE: Hồi cứu hành trình */}
         <div
           className={cx(
-            "absolute top-[278px] left-[50px] w-[480px] rounded-[16px] border p-3.5 backdrop-blur-md transition-all duration-500 shadow-lg",
+            "relative z-10 w-full rounded-[16px] border p-3.5 shadow-lg backdrop-blur-md transition-all duration-500 min-[680px]:absolute min-[680px]:top-[278px] min-[680px]:left-[50px] min-[680px]:w-[480px]",
             phase >= 2
-              ? "border-accent/60 bg-sky-950/50 scale-[1.01]"
-              : "border-white/12 bg-white/6 opacity-40",
+              ? "border-accent/60 bg-sky-950/50 min-[680px]:scale-[1.01]"
+              : "border-white/12 bg-white/6 opacity-50 min-[680px]:opacity-40",
           )}
         >
-          <div className="flex items-center justify-between">
-            <p className="flex items-center gap-1.5 text-[11.5px] leading-4 font-semibold text-sky-300">
-              <Compass size={13} className="text-accent" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-[12px] leading-4 font-semibold text-sky-300">
+              <Compass size={13} className="shrink-0 text-accent" />
               <span>{k("consequenceLabel")}</span>
             </p>
-            <span className="text-[10.5px] font-medium text-sky-400/90">
+            <span className="text-[12px] font-medium text-sky-400/90">
               {k("journeyReview")}
             </span>
           </div>
@@ -335,16 +339,16 @@ function StudioMockupWindow() {
         {/* 4. ATTEMPT 2 TERMINAL OUTCOME NODE */}
         <div
           className={cx(
-            "absolute top-[402px] left-[50px] w-[480px] rounded-[16px] border p-3.5 backdrop-blur-md transition-all duration-500 shadow-xl",
+            "relative z-10 w-full rounded-[16px] border p-3.5 shadow-xl backdrop-blur-md transition-all duration-500 min-[680px]:absolute min-[680px]:top-[402px] min-[680px]:left-[50px] min-[680px]:w-[480px]",
             phase >= 3
-              ? "border-emerald-400/60 bg-emerald-950/60 scale-[1.01]"
-              : "border-white/12 bg-white/6 opacity-35",
+              ? "border-emerald-400/60 bg-emerald-950/60 min-[680px]:scale-[1.01]"
+              : "border-white/12 bg-white/6 opacity-45 min-[680px]:opacity-35",
           )}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <CheckCircle2 size={14} className="text-emerald-400" />
-              <p className="text-[11.5px] leading-4 font-semibold text-emerald-300">
+              <CheckCircle2 size={14} className="shrink-0 text-emerald-400" />
+              <p className="text-[12px] leading-4 font-semibold text-emerald-300">
                 {k("attempt2Title")}
               </p>
             </div>
@@ -359,16 +363,12 @@ function StudioMockupWindow() {
       </div>
 
       {/* ─── Bottom Status Footer ─── */}
-      <figcaption className="h-10 shrink-0 border-t border-white/10 bg-black/20 px-5 flex items-center justify-between text-[11.5px] text-white/70">
-        <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-accent animate-pulse" />
-          <span>
-            {isPaused || reducedMotion
-              ? k("statusPaused")
-              : k("statusPlaying")}
-          </span>
+      <figcaption className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/20 px-4 py-2 text-[12px] text-white/75 sm:h-10 sm:flex-nowrap sm:px-5 sm:py-0">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="size-2 shrink-0 rounded-full bg-accent motion-safe:animate-pulse" />
+          <span className="truncate">{k("caption")}</span>
         </span>
-        <span className="text-white/50 text-[10.5px]">
+        <span className="shrink-0 text-[12px] text-white/60">
           {t("g1.landing.hero.diagram.phaseProgress", { current: phase + 1, total: 4 })}
         </span>
       </figcaption>

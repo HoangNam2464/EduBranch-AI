@@ -5,7 +5,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
 const BASE =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-eb-md font-medium transition-colors select-none " +
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-eb-md font-medium transition-[background-color,box-shadow,transform] duration-150 select-none " +
   FOCUS_RING;
 
 const SIZES: Record<ButtonSize, string> = {
@@ -30,14 +30,14 @@ const DISABLED: Record<ButtonVariant, string> = {
 };
 
 export function buttonClassName(variant: ButtonVariant, size: ButtonSize, disabled = false): string {
-  return cx(BASE, SIZES[size], disabled ? DISABLED[variant] : ENABLED[variant]);
+  return cx(BASE, SIZES[size], disabled ? DISABLED[variant] : cx(ENABLED[variant], "active:scale-[0.98] motion-reduce:active:scale-100"));
 }
 
 export type PublicButtonVariant = "primary" | "secondary" | "tonal" | "danger" | "ghost";
 export type PublicButtonSize = "sm" | "md";
 
 const PUBLIC_BASE =
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-eb-sm font-medium transition-colors select-none " +
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-eb-sm font-medium transition-[background-color,box-shadow,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:active:scale-100 select-none " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 " +
   FOCUS_RING;
 

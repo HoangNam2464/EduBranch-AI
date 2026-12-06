@@ -53,7 +53,7 @@ function FooterLink({ to, children }: { to: string; children: ReactNode }) {
 export function PublicFooter({ brandName, homeTo, description, columns, copyright, contactEmail, className }: PublicFooterProps) {
   return (
     <footer className={cx("w-full border-t border-line bg-canvas", className)}>
-      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-6 pt-14 pb-8 sm:px-8 lg:px-12">
+      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 pt-12 pb-8 sm:px-8 sm:pt-14 lg:px-12">
         <div className="flex flex-wrap items-start gap-6 xl:flex-nowrap xl:gap-16">
           <div className="flex w-full max-w-[360px] shrink-0 flex-col items-start gap-3 xl:w-[360px]">
             <PublicBrand brandName={brandName} homeTo={homeTo} />
@@ -71,8 +71,8 @@ export function PublicFooter({ brandName, homeTo, description, columns, copyrigh
             </nav>
           ))}
         </div>
-        <div className="flex items-center gap-4 border-t border-line pt-5">
-          <p className="min-w-0 flex-1 text-[12px] leading-4 font-normal text-ink-secondary">{copyright}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+          <p className="min-w-0 text-[12px] leading-4 font-normal text-ink-secondary">{copyright}</p>
           {contactEmail && (
             <a href={`mailto:${contactEmail}`} className={cx("rounded-eb-sm text-[12px] leading-4 font-normal text-ink-secondary hover:text-ink", FOCUS_RING)}>
               {contactEmail}

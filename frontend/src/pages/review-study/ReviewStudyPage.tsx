@@ -145,12 +145,12 @@ function AnswerCard({
           aria-describedby={`${id}-count ${error ? `${id}-error` : ""}`}
           aria-invalid={Boolean(error)}
           className={`min-h-[88px] w-full resize-y rounded-eb-md border px-4 py-3 text-[14px] leading-5 text-ink outline-none transition-colors placeholder:text-ink-muted focus:shadow-eb-focus disabled:bg-surface-muted disabled:text-ink-secondary ${
-            error ? "border-danger focus:border-danger" : "border-line-strong bg-surface focus:border-accent"
+            error ? "border-error focus:border-error" : "border-line-strong bg-surface focus:border-accent"
           }`}
         />
         <div className="flex items-center justify-between">
           {error ? (
-            <span id={`${id}-error`} role="alert" className="flex items-center gap-1 text-[12px] leading-4 text-danger">
+            <span id={`${id}-error`} role="alert" className="flex items-center gap-1 text-[12px] leading-4 text-error-text">
               <AlertCircle size={14} className="shrink-0" />
               {error}
             </span>
@@ -431,9 +431,9 @@ function Workspace({
       {apiError && (
         <div
           role="alert"
-          className="mb-5 flex items-start gap-3 rounded-eb-xl border border-danger/30 bg-danger-bg p-4 text-danger-text"
+          className="mb-5 flex items-start gap-3 rounded-eb-xl border border-error-border bg-error-bg p-4 text-error-text"
         >
-          <AlertCircle size={20} className="shrink-0 mt-0.5 text-danger" />
+          <AlertCircle size={20} className="mt-0.5 shrink-0 text-error" />
           <div className="flex-1 text-[14px] leading-5">
             <p className="font-medium">{t("g5.reviewStudy.submitFailedGeneric")}</p>
             <p className="mt-1 text-[12px] opacity-90">{apiError}</p>

@@ -6,6 +6,7 @@
  */
 
 import apiClient from "@/services/apiClient";
+import { PATHS, buildPath } from "@/routes/paths";
 import { Course } from "@/types";
 import { toCourse, type CourseRow, type EnrolledCourse } from "@/services/mappers/course";
 import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
@@ -76,12 +77,29 @@ export interface StudentDashboardCase {
   title: string;
   description: string | null;
   learning_mode: string;
+  learningMode?: string;
   course_id: string;
   status: string;
   course_name: string;
   course_code: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * Resolves the direct Student Desk destination for a published case (`UI-SD-02` / `RUN-03`):
+ * `REVIEW_STUDY` cases open `/student/cases/:caseId/review-study` directly instead of routing
+ * through `/branching-play`.
+ */
+export function resolveStudentDeskCasePath(caseItem: {
+  id: string;
+  learning_mode?: string | null;
+  learningMode?: string | null;
+}): string {
+  const mode = (caseItem.learning_mode ?? caseItem.learningMode ?? "BRANCHING_STUDY").toUpperCase();
+  return mode === "REVIEW_STUDY"
+    ? buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: caseItem.id })
+    : buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseItem.id });
 }
 
 export interface StudentDashboardAttempt {
@@ -195,9 +213,17 @@ export const courseService = {
   /** Get student dashboard data (`GET /student/dashboard`). */
   async getStudentDashboard(): Promise<StudentDashboardData> {
     const res = await apiClient.get<Envelope<StudentDashboardRow>>("/student/dashboard");
+    const recentCases = (res.data.data.recentCases ?? []).map((cs) => {
+      const normalizedMode = cs.learning_mode ?? cs.learningMode ?? "BRANCHING_STUDY";
+      return {
+        ...cs,
+        learning_mode: normalizedMode,
+        learningMode: normalizedMode,
+      };
+    });
     return {
       enrolledCourses: res.data.data.enrolledCourses.map(toCourse),
-      recentCases: res.data.data.recentCases,
+      recentCases,
       activeCases: res.data.data.activeCases,
       stats: res.data.data.stats,
     };

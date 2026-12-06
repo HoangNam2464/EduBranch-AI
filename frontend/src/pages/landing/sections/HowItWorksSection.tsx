@@ -57,21 +57,21 @@ export function HowItWorksSection() {
   return (
     <section
       id={LANDING_ANCHORS.how}
-      className="w-full scroll-mt-[72px] py-24"
+      className="w-full scroll-mt-[72px] py-16 sm:py-24"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-8 px-6 sm:px-8 lg:px-12">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 sm:px-8 lg:px-12">
         <div className="flex flex-col items-center gap-2 text-center">
-          <SectionTitle>{t("g1.landing.how.title")}</SectionTitle>
+          <SectionTitle className="max-sm:text-[28px] max-sm:leading-[36px]">{t("g1.landing.how.title")}</SectionTitle>
           <p className="text-[15px] leading-6 font-normal text-ink-secondary">{t("g1.landing.how.subtitle")}</p>
         </div>
 
-        <ol aria-label={t("g1.landing.how.stepsLabel")} className="grid grid-cols-1 sm:grid-cols-2 lg:flex w-full items-stretch gap-4 lg:gap-0">
+        <ol aria-label={t("g1.landing.how.stepsLabel")} className="grid w-full grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:flex xl:gap-0">
           {steps.map((step, i) => (
             <li key={step.title} className="flex min-w-0 flex-1">
               {i > 0 && (
-                <span className="hidden lg:flex items-center">
+                <span className="hidden items-center xl:flex">
                   <StepConnector state={i <= current ? "done" : i - 1 === current ? "active" : "next"} />
                 </span>
               )}
@@ -81,19 +81,20 @@ export function HowItWorksSection() {
                 state={stateOf(i)}
                 onSelect={() => setActive(i)}
                 activeDuration={STEP_MS}
+                reducedMotion={reducedMotion}
               />
             </li>
           ))}
         </ol>
 
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex items-center gap-2">
+        <div className="flex w-full flex-col items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {steps.map((step, i) => (
               <div key={step.chip} className="contents">
                 {i > 0 && (
                   <span
                     aria-hidden="true"
-                    className={cx("h-0.5 w-4 rounded-[1px] transition-colors duration-300", i <= current ? "bg-primary" : "bg-line")}
+                    className={cx("hidden h-0.5 w-4 rounded-[1px] transition-colors duration-300 md:inline-block", i <= current ? "bg-primary" : "bg-line")}
                   />
                 )}
                 <ProgressChip
@@ -106,7 +107,7 @@ export function HowItWorksSection() {
               </div>
             ))}
           </div>
-          <p aria-live="polite" className="text-[14px] leading-5 font-normal text-ink-secondary">
+          <p aria-live="polite" className="text-center text-[14px] leading-5 font-normal text-ink-secondary">
             {current < steps.length ? steps[current].status : t("g1.landing.how.allDone")}
           </p>
         </div>
@@ -149,12 +150,14 @@ function StepCard({
   state,
   onSelect,
   activeDuration,
+  reducedMotion,
 }: {
   index: number;
   step: StepCopy;
   state: StepState;
   onSelect: () => void;
   activeDuration: number;
+  reducedMotion: boolean;
 }) {
   const { t } = useTranslation();
   const { icon: Icon, stroke } = STEP_ICONS[index];
@@ -169,14 +172,14 @@ function StepCard({
       className={cx(
         "relative flex min-w-0 flex-1 cursor-pointer flex-col gap-3 rounded-[20px] bg-surface p-5 text-left transition-all duration-300 overflow-hidden",
         active
-          ? "border-2 border-accent shadow-[0_12px_28px_-6px_rgba(42,78,127,0.18)] scale-[1.02] z-10"
+          ? "border-2 border-accent shadow-[0_12px_28px_-6px_rgba(42,78,127,0.18)] xl:scale-[1.02] z-10"
           : "border border-line hover:border-line-strong hover:shadow-eb-hover",
         state === "next" && "opacity-75 hover:opacity-100",
         FOCUS_RING,
       )}
     >
       {/* Top Animated Active Progress Line */}
-      {active && (
+      {active && !reducedMotion && (
         <motion.div
           key={index}
           initial={{ width: "0%" }}
@@ -298,7 +301,7 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
         </span>
         <span
           className={cx(
-            "rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors",
+            "rounded-full px-2 py-0.5 text-[12px] font-medium transition-colors",
             isDoneOrActive ? "bg-success-bg text-success-text" : "bg-surface-muted text-ink-secondary",
           )}
         >

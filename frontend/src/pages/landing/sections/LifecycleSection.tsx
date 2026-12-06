@@ -28,15 +28,15 @@ export function LifecycleSection() {
   const { t } = useTranslation();
   const states = t("g1.landing.lifecycle.states", { returnObjects: true }) as StateCopy[];
   return (
-    <section className="w-full bg-primary py-24 border-y border-transparent transition-colors duration-300">
-      <div className="mx-auto flex max-w-7xl flex-col gap-12 px-6 sm:px-8 lg:px-12">
+    <section className="w-full border-y border-transparent bg-primary py-16 transition-colors duration-300 sm:py-24">
+      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 sm:gap-12 sm:px-8 lg:px-12">
         <div className="flex max-w-3xl flex-col gap-4">
-          <h2 className={cx(DISPLAY_FONT, "text-[28px] leading-[38px] font-medium tracking-[-0.01em] whitespace-pre-line text-ink-inverse")}>
+          <h2 className={cx(DISPLAY_FONT, "text-[24px] leading-[34px] font-medium tracking-[-0.01em] whitespace-pre-line text-ink-inverse sm:text-[28px] sm:leading-[38px]")}>
             {t("g1.landing.lifecycle.title")}
           </h2>
-          <p className="text-[18px] leading-7 font-normal text-white/80">{t("g1.landing.lifecycle.subtitle")}</p>
+          <p className="text-[16px] leading-7 font-normal text-white/80 sm:text-[18px]">{t("g1.landing.lifecycle.subtitle")}</p>
         </div>
-        <ol className="flex w-full items-center">
+        <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:flex xl:items-stretch xl:gap-0">
           {states.map((state, i) => {
             const last = i === states.length - 1;
             return (
@@ -55,7 +55,7 @@ export function LifecycleSection() {
 
 function Chevron() {
   return (
-    <span aria-hidden="true" className="flex w-9 shrink-0 justify-center px-2">
+    <span aria-hidden="true" className="hidden w-9 shrink-0 items-center justify-center px-2 xl:flex">
       <ChevronRight size={20} absoluteStrokeWidth strokeWidth={1.33} className="text-ink-inverse" />
     </span>
   );
@@ -63,8 +63,8 @@ function Chevron() {
 
 function Gate({ label }: { label: string }) {
   return (
-    <span className="flex w-[76px] shrink-0 flex-col items-center gap-1.5 px-2">
-      <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-accent">
+    <span className="col-span-full flex items-center justify-center gap-2 py-1 xl:w-[76px] xl:shrink-0 xl:flex-col xl:gap-1.5 xl:px-2 xl:py-0">
+      <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent">
         <LockOpen size={16} absoluteStrokeWidth strokeWidth={1.94} className="text-ink-inverse" />
       </span>
       <span className="text-[12px] leading-4 whitespace-nowrap text-white/80">{label}</span>
@@ -77,7 +77,7 @@ function StateCard({ index, copy, total, published }: { index: number; copy: Sta
   return (
     <div
       className={cx(
-        "flex h-[214px] min-w-0 flex-1 flex-col gap-3 rounded-[20px] p-6 transition-all duration-300",
+        "flex min-h-[196px] min-w-0 flex-1 flex-col gap-3 rounded-[20px] p-5 transition-all duration-300 sm:p-6 xl:min-h-[214px]",
         published
           ? "bg-surface shadow-xl"
           : "border border-white/16 bg-white/8",

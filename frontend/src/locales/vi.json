@@ -602,14 +602,11 @@
           "consequenceLabel": "Hệ quả",
           "consequence": "Không đơn hàng nào bị mất, nhưng cứ 8 khách thì có 1 người rời đi vì phải chờ. Bạn xử lý phần khách rời đi thế nào?",
           "caption": "Điểm quyết định 2 trên lượt làm thứ hai",
-          "simulationBadge": "Mô phỏng tự động",
           "decisionPoint1": "Điểm quyết định 1",
           "journeyReview": "Hồi cứu hành trình",
           "attempt2Title": "Lượt làm 2 · Hành động tiếp theo & Kết cục",
           "retrospective": "Rút kinh nghiệm",
           "attempt2Text": "Tự động gửi voucher xin lỗi cho khách hàng phải chờ ➔ Giữ chân khách hàng và biến sự cố thành cơ hội củng cố sự hài lòng.",
-          "statusPaused": "Đang tạm dừng — Bỏ chuột để tiếp tục",
-          "statusPlaying": "Tự động trình diễn mô phỏng (Rê chuột để tạm dừng)",
           "phaseProgress": "Pha {{current}} trên {{total}}"
         }
       },
@@ -1795,7 +1792,7 @@
       "notGraded": "Không chấm điểm",
       "modeBranching": "Branching Study",
       "modeReview": "Review Study",
-      "aiAssisted": "AI-assisted",
+      "aiAssisted": "AI hỗ trợ",
       "attemptN": "Lần làm #{{n}}",
       "attemptRun": "Lượt làm #{{n}}",
       "decisionPoint": "Điểm quyết định {{n}}",

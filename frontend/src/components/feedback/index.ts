@@ -26,6 +26,8 @@ export { NotFoundStatusPage } from "@/components/feedback/NotFoundStatusPage";
 export type { NotFoundStatusPageProps } from "@/components/feedback/NotFoundStatusPage";
 export { ServerErrorStatusPage } from "@/components/feedback/ServerErrorStatusPage";
 export type { ServerErrorStatusPageProps } from "@/components/feedback/ServerErrorStatusPage";
+export { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
+export type { ErrorBoundaryProps, ErrorBoundaryState } from "@/components/feedback/ErrorBoundary";
 export { SessionExpiredDialog } from "@/components/feedback/SessionExpiredDialog";
 export type { SessionExpiredDialogProps } from "@/components/feedback/SessionExpiredDialog";
 export {

@@ -258,7 +258,7 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
     >
       <div className="flex flex-col gap-4 py-2">
         {error && (
-          <div className="rounded-eb-md bg-error-surface p-3 text-[13px] leading-5 text-error-text">
+          <div role="alert" className="rounded-eb-md border border-error-border bg-error-bg p-3 text-[13px] leading-5 text-error-text">
             {error}
           </div>
         )}
@@ -411,10 +411,10 @@ function AccountCard({
   const codes = active.map(({ course }) => course.courseCode).filter(Boolean).join(" · ");
 
   return (
-    <section className="flex gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card" aria-label={t("g4.profile.accountLabel")}>
-      <Portrait name={profile.fullName} className="size-48 rounded-eb-lg text-[48px] leading-[56px]" />
+    <section className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card sm:flex-row" aria-label={t("g4.profile.accountLabel")}>
+      <Portrait name={profile.fullName} className="size-28 rounded-eb-lg text-[36px] leading-[44px] sm:size-36 2xl:size-48 2xl:text-[48px] 2xl:leading-[56px]" />
       <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <div className="flex h-[26px] items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="min-w-0 flex-1 truncate text-[22px] leading-7 font-normal text-ink">{profile.fullName}</h2>
           <StatusPill tone="info" size="xs">
             {role}
@@ -436,7 +436,7 @@ function AccountCard({
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="text-[12px] leading-4 text-ink-secondary">{t("g4.profile.teaching")}</p>
                   {courses.status === "ready" ? (
-                    <div className="flex h-5 items-center justify-between gap-3">
+                    <div className="flex min-h-5 flex-wrap items-center justify-between gap-2">
                       <p className="text-[12px] leading-4 text-ink">{t("g4.profile.teachingCount", { count: active.length })}</p>
                       {codes && (
                         <StatusPill tone="info" size="xs">
@@ -452,25 +452,25 @@ function AccountCard({
                     <p className="h-5 text-[12px] leading-4 text-error-text">{t("g4.profile.coursesError")}</p>
                   )}
                 </div>
-                <span aria-hidden="true" className="h-[42px] w-px shrink-0 bg-line-soft" />
+                <span aria-hidden="true" className="hidden h-[42px] w-px shrink-0 bg-line-soft 2xl:block" />
               </div>
               <span aria-hidden="true" className="h-px bg-line-soft" />
             </>
           )}
-          <div className="flex gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:flex 2xl:items-center 2xl:gap-4">
             <Detail label={t("g4.profile.email")} value={profile.email} />
-            <span aria-hidden="true" className="h-[50px] w-px shrink-0 bg-line-soft" />
+            <span aria-hidden="true" className="hidden h-[50px] w-px shrink-0 bg-line-soft 2xl:block" />
             <Detail label={t("g4.profile.role")} value={role} />
             {(profile.role === "LECTURER" || Boolean(profile.department)) && (
               <>
-                <span aria-hidden="true" className="h-[50px] w-px shrink-0 bg-line-soft" />
+                <span aria-hidden="true" className="hidden h-[50px] w-px shrink-0 bg-line-soft 2xl:block" />
                 <Detail
                   label={t("g4.profile.department")}
                   value={resolveDepartmentLabel(profile.department, t) || "—"}
                 />
               </>
             )}
-            <span aria-hidden="true" className="h-[50px] w-px shrink-0 bg-line-soft" />
+            <span aria-hidden="true" className="hidden h-[50px] w-px shrink-0 bg-line-soft 2xl:block" />
             <Detail label={t("g4.profile.joined")} value={joined} />
           </div>
         </div>
@@ -488,7 +488,7 @@ function MaterialReadiness({ percent }: { percent: number | null }) {
   const { t } = useTranslation();
   const value = percent ?? 0;
   return (
-    <span className="flex w-[250px] shrink-0 items-center gap-2">
+    <span className="flex min-w-0 items-center gap-2 sm:w-[220px] 2xl:w-[250px] 2xl:shrink-0">
       <span
         role="progressbar"
         aria-valuemin={0}
@@ -519,11 +519,11 @@ function CourseRow({ item }: { item: CourseWithCases }) {
   const { t } = useTranslation();
   const { course, cases } = item;
   return (
-    <li className="flex h-24 items-center gap-4 rounded-eb-lg bg-canvas p-4">
+    <li className="flex min-h-24 flex-wrap items-center gap-4 rounded-eb-lg bg-canvas p-4 2xl:flex-nowrap">
       <span aria-hidden="true" className="inline-flex size-16 shrink-0 items-center justify-center rounded-eb-md bg-selected">
         <BookOpen size={24} absoluteStrokeWidth strokeWidth={1.7} className="text-link" />
       </span>
-      <div className="flex w-[152px] shrink-0 flex-col items-start gap-2.5">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5 2xl:w-[152px] 2xl:flex-none">
         {course.courseCode && (
           <StatusPill tone="info" size="xs">
             {course.courseCode}
@@ -532,14 +532,14 @@ function CourseRow({ item }: { item: CourseWithCases }) {
         <p className="line-clamp-2 text-[16px] leading-5 text-ink">{course.name}</p>
       </div>
       {/* Figma "Course statistics": material readiness 250 · status slot 96 · case count 130, gap 20. */}
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-5">
+      <div className="flex w-full flex-wrap items-center justify-between gap-3 2xl:w-auto 2xl:min-w-0 2xl:flex-1 2xl:flex-nowrap 2xl:justify-end 2xl:gap-5">
         <MaterialReadiness percent={materialReadiness(item.materials)} />
-        <span className="flex w-24 shrink-0 items-center">
+        <span className="flex shrink-0 items-center 2xl:w-24">
           <StatusPill tone={course.active ? "success" : "neutral"} size="xs">
             {t(course.active ? "g4.profile.courseActive" : "g4.profile.courseInactive")}
           </StatusPill>
         </span>
-        <p className="w-[130px] text-right text-[18px] leading-5 font-medium text-link">
+        <p className="text-right text-[16px] leading-5 font-medium text-link 2xl:w-[130px] 2xl:text-[18px]">
           {cases.length > 0 ? t("g4.profile.caseCount", { count: cases.length }) : t("g4.profile.noCases")}
         </p>
       </div>
@@ -576,16 +576,16 @@ function LecturerProfile({ profile, onEdit }: { profile: UserProfile; onEdit: ()
   const todos = state.status === "ready" ? lecturerTodos(state.data) : [];
 
   return (
-    <div className="flex items-start gap-5">
+    <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         <AccountCard profile={profile} courses={state} onEdit={onEdit} />
         <Card title={t("g4.profile.teachingTitle")}>{courseList}</Card>
-        <div className="flex gap-5">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <ChartPanel title={t("g4.profile.completionTitle")} />
           <ChartPanel title={t("g4.profile.activityTitle")} />
         </div>
       </div>
-      <aside className="flex w-80 shrink-0 flex-col gap-5">
+      <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-80">
         <Card>
           <MiniCalendar variant="profile" />
           <span aria-hidden="true" className="h-px bg-line-soft" />
@@ -720,12 +720,12 @@ function StudentProfile({ profile, onEdit }: { profile: UserProfile; onEdit: () 
   }
 
   return (
-    <div className="flex items-start gap-5 pb-5">
-      <div className="flex w-[379px] shrink-0 flex-col gap-2 rounded-eb-xl bg-primary p-2 shadow-eb-card">
+    <div className="flex flex-col gap-5 pb-5 xl:flex-row xl:items-start">
+      <div className="flex w-full shrink-0 flex-col gap-2 rounded-eb-xl bg-primary p-2 shadow-eb-card xl:w-[379px]">
         <div className="flex flex-col items-center py-3 text-center">
           <Portrait name={profile.fullName} className="size-20 rounded-eb-lg text-[24px] leading-8" />
           <h2 className="mt-[18px] text-[20px] leading-[23px] font-normal text-ink-inverse">{profile.fullName}</h2>
-          <p className="mt-2 text-[13px] leading-[15px] whitespace-pre text-ink-inverse">{t("g4.profile.studentMeta", { role, date: joined })}</p>
+          <p className="mt-2 text-[13px] leading-[15px] whitespace-pre-line text-ink-inverse">{t("g4.profile.studentMeta", { role, date: joined })}</p>
           <button
             type="button"
             onClick={onEdit}
@@ -763,7 +763,7 @@ function StudentProfile({ profile, onEdit }: { profile: UserProfile; onEdit: () 
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         <Card title={t("g4.profile.myCoursesTitle")}>{coursesContent}</Card>
-        <div className="flex gap-5">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <ChartPanel title={t("g4.profile.activityTitle")} tall />
           <ChartPanel title={t("g4.profile.courseProgressTitle")} tall />
         </div>

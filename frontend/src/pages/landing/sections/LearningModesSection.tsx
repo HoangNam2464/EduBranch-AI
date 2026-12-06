@@ -20,13 +20,13 @@ export function LearningModesSection() {
   const branching = t("g1.landing.modes.branching", { returnObjects: true }) as ModeCopy;
   const review = t("g1.landing.modes.review", { returnObjects: true }) as ModeCopy;
   return (
-    <section id={LANDING_ANCHORS.modes} className="w-full scroll-mt-[72px] py-24">
-      <div className="mx-auto flex max-w-7xl flex-col gap-12 px-6 sm:px-8 lg:px-12">
+    <section id={LANDING_ANCHORS.modes} className="w-full scroll-mt-[72px] py-16 sm:py-24">
+      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 sm:gap-12 sm:px-8 lg:px-12">
         <div className="flex max-w-3xl flex-col gap-4">
-          <SectionTitle>{t("g1.landing.modes.title")}</SectionTitle>
-          <p className="text-[18px] leading-7 font-normal text-ink-secondary">{t("g1.landing.modes.subtitle")}</p>
+          <SectionTitle className="max-sm:text-[28px] max-sm:leading-[36px]">{t("g1.landing.modes.title")}</SectionTitle>
+          <p className="text-[16px] leading-7 font-normal text-ink-secondary sm:text-[18px]">{t("g1.landing.modes.subtitle")}</p>
         </div>
-        <div className="flex gap-16">
+        <div className="flex flex-col gap-10 lg:flex-row lg:gap-16">
           <Mode copy={branching} visual={<DecisionPathVisual />} />
           <Mode copy={review} visual={<SubmissionVisual />} />
         </div>
@@ -91,11 +91,11 @@ function DecisionPathVisual() {
 function SubmissionVisual() {
   const { t } = useTranslation();
   return (
-    <div aria-hidden="true" className="flex h-[180px] w-full flex-col justify-between rounded-[20px] bg-surface p-5 shadow-eb-card border border-line-soft hover:shadow-eb-hover transition-shadow">
-      <div className="flex flex-col gap-2.5 rounded-eb-lg bg-canvas p-4 border border-line-soft">
-        <div className="flex items-center justify-between">
+    <div aria-hidden="true" className="flex min-h-[180px] w-full flex-col justify-between gap-3 rounded-[20px] border border-line-soft bg-surface p-5 shadow-eb-card transition-shadow hover:shadow-eb-hover">
+      <div className="flex flex-col gap-2.5 rounded-eb-lg border border-line-soft bg-canvas p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[12px] leading-4 font-medium text-ink-secondary">{t("g1.landing.modes.review.answerLabel")}</p>
-          <span className="text-[12px] font-medium text-success-text bg-success-bg px-2 py-0.5 rounded-full border border-success-border">
+          <span className="rounded-full border border-success-border bg-success-bg px-2 py-0.5 text-[12px] font-medium text-success-text">
             {t("g1.landing.modes.review.completed")}
           </span>
         </div>
@@ -103,12 +103,12 @@ function SubmissionVisual() {
         <span className="h-2 w-full max-w-[280px] rounded-[4px] bg-line-strong/60" />
         <span className="h-2 w-full max-w-[200px] rounded-[4px] bg-line-strong/60" />
       </div>
-      <div className="flex items-center justify-between px-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <p className="flex items-center gap-2 text-[12px] leading-4 text-ink-secondary">
-          <span className="size-2 rounded-full bg-accent animate-pulse" />
-          {t("g1.landing.modes.review.sent")}
+          <span className="size-2 shrink-0 rounded-full bg-accent motion-safe:animate-pulse" />
+          <span>{t("g1.landing.modes.review.sent")}</span>
         </p>
-        <span className="text-[12px] text-primary font-medium">
+        <span className="text-[12px] font-medium text-primary">
           {t("g1.landing.modes.review.receiveFeedback")}
         </span>
       </div>

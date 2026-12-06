@@ -12,7 +12,11 @@ import { Button, cx, FOCUS_RING } from "@/components/ds";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { PATHS, buildPath } from "@/routes/paths";
 import { Card, CardTitle } from "@/pages/branching/components/parts";
-import { courseService, type StudentDashboardData } from "@/services/courseService";
+import {
+  courseService,
+  resolveStudentDeskCasePath,
+  type StudentDashboardData,
+} from "@/services/courseService";
 
 export function StudentDeskPage() {
   const { t } = useTranslation();
@@ -44,7 +48,7 @@ export function StudentDeskPage() {
       data.stats.totalPublishedCases > 0);
 
   return (
-    <div className="flex items-start gap-5 pt-2">
+    <div className="flex flex-col gap-5 pt-2 xl:flex-row xl:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-5 self-stretch">
         {loading ? (
           <div className="flex flex-col gap-5">
@@ -98,18 +102,18 @@ export function StudentDeskPage() {
                   {data.activeCases.map((attempt) => (
                     <div
                       key={attempt.id}
-                      className="flex items-center justify-between rounded-eb-md border border-line bg-surface p-4 transition-shadow hover:shadow-eb-card"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-eb-md border border-line bg-surface p-4 transition-shadow hover:shadow-eb-card sm:flex-nowrap"
                     >
-                      <div className="flex min-w-0 flex-col gap-1">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="truncate text-[15px] font-medium text-ink">
                           {attempt.case_title}
                         </span>
-                        <div className="flex items-center gap-2 text-[12px] text-ink-secondary">
+                        <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-secondary">
                           <span className="rounded bg-surface-muted px-1.5 py-0.5 font-medium text-ink">
                             {attempt.course_name}
                           </span>
-                          <span>·</span>
-                          <span>Lượt làm #{attempt.attempt_number}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{t("g5.common.attemptRun", { n: attempt.attempt_number })}</span>
                         </div>
                       </div>
                       <Button
@@ -165,7 +169,7 @@ export function StudentDeskPage() {
         )}
       </div>
 
-      <aside className="flex w-80 shrink-0 flex-col gap-5 rounded-eb-xl bg-surface p-2 shadow-eb-card">
+      <aside className="flex w-full shrink-0 flex-col gap-5 rounded-eb-xl bg-surface p-2 shadow-eb-card xl:w-80">
         <MonthCalendar />
         <div className="px-3 pt-2.5">
           <h2 className="text-[16px] leading-6 font-normal text-ink">{t("g5.desk.newCases")}</h2>
@@ -175,7 +179,7 @@ export function StudentDeskPage() {
             {data.recentCases.slice(0, 5).map((cs) => (
               <Link
                 key={cs.id}
-                to={buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: cs.id })}
+                to={resolveStudentDeskCasePath(cs)}
                 className={cx(
                   "flex flex-col rounded-eb-sm p-2 transition-colors hover:bg-surface-hover",
                   FOCUS_RING,
@@ -204,13 +208,13 @@ function MetricTile({
   value: number;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-eb-lg border border-line bg-surface p-4 shadow-eb-card">
+    <div className="flex min-w-0 items-center gap-3 rounded-eb-lg border border-line bg-surface p-4 shadow-eb-card">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-eb-md bg-selected text-link">
         <Icon size={22} />
       </span>
-      <div className="flex flex-col">
-        <span className="text-[12px] text-ink-secondary">{label}</span>
-        <span className="text-[22px] font-semibold text-ink">{value}</span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[12px] leading-4 break-words text-ink-secondary">{label}</span>
+        <span className="text-[22px] leading-7 font-semibold tabular-nums text-ink">{value}</span>
       </div>
     </div>
   );

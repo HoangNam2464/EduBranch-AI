@@ -10,14 +10,14 @@ import { SectionTitle } from "@/pages/landing/landingShared";
 export function CtaSection() {
   const { t } = useTranslation();
   return (
-    <section className="w-full pb-20">
-      <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-        <div className="flex items-center gap-12 rounded-[32px] bg-primary-subtle p-12 lg:p-14 shadow-eb-card">
+    <section className="w-full pb-16 sm:pb-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
+        <div className="flex flex-col items-start gap-6 rounded-[24px] bg-primary-subtle p-6 shadow-eb-card sm:rounded-[32px] sm:p-12 lg:flex-row lg:items-center lg:gap-12 lg:p-14">
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <SectionTitle>{t("g1.landing.cta.title")}</SectionTitle>
-            <p className="text-[18px] leading-7 font-normal text-ink-secondary">{t("g1.landing.cta.subtitle")}</p>
+            <SectionTitle className="max-sm:text-[28px] max-sm:leading-[36px]">{t("g1.landing.cta.title")}</SectionTitle>
+            <p className="text-[16px] leading-7 font-normal text-ink-secondary sm:text-[18px]">{t("g1.landing.cta.subtitle")}</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <PublicButton variant="secondary" to={PATHS.AUTH.LOGIN}>
               {t("g1.landing.cta.login")}
             </PublicButton>
