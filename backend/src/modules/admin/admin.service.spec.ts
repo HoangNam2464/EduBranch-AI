@@ -84,4 +84,109 @@ describe("AdminService — status and role (BE-032)", () => {
       expect.objectContaining({ type: "USER_ROLE_CHANGED", meta: { targetName: "Tran B", from: "STUDENT", to: "LECTURER" } }),
     );
   });
+
+  // Selective port from PR #103 (EBA-114, Co-authored-by: Nguyen Duc Anh) + wildcard escaping check
+  describe("listLogs translated event search (EBA-114)", () => {
+    function makeLogDb() {
+      const db = {
+        query: jest.fn(async (sql: string, _params?: unknown[]) => {
+          if (sql.includes("COUNT(*) FILTER")) {
+            return { rows: [{ events_today: "0", logins: "0", generations: "0", errors: "0" }] };
+          }
+          if (sql.startsWith("SELECT COUNT(*) AS total")) {
+            return { rows: [{ total: "0" }] };
+          }
+          return { rows: [] };
+        }),
+        getClient: jest.fn(),
+      };
+      const service = new AdminService(db as any, { record: jest.fn() } as any, { check: jest.fn() } as any);
+      return { service, db };
+    }
+
+    it("matches Vietnamese event titles and login failure reasons in parameterized SQL", async () => {
+      const { service, db } = makeLogDb();
+      await service.listLogs({ search: "Đăng nhập thất bại" });
+      const [listSql, listParams] = db.query.mock.calls[0] as [string, unknown[]];
+      expect(listSql).toContain("ae.event_type = ANY($2::text[])");
+      expect(listParams).toContainEqual(["LOGIN_FAILED"]);
+
+      db.query.mockClear();
+      await service.listLogs({ search: "Khóa tài khoản" });
+      const [lockSql, lockParams] = db.query.mock.calls[0] as [string, unknown[]];
+      expect(lockSql).toContain("ae.event_type = ANY($2::text[])");
+      expect(lockParams).toContainEqual(["USER_LOCKED", "USER_UNLOCKED"]);
+
+      db.query.mockClear();
+      await service.listLogs({ search: "Tài khoản đang bị khóa" });
+      const [reasonSql, reasonParams] = db.query.mock.calls[0] as [string, unknown[]];
+      expect(reasonSql).toContain("ae.meta->>'reason' = ANY($2::text[])");
+      expect(reasonParams).toContainEqual(["ACCOUNT_LOCKED"]);
+    });
+
+    it("matches Vietnamese reason label 'Sai mật khẩu' against meta->>'reason'", async () => {
+      const { service, db } = makeLogDb();
+      await service.listLogs({ search: "Sai mật khẩu" });
+      const [listSql, listParams] = db.query.mock.calls[0] as [string, unknown[]];
+      expect(listSql).toContain("ae.meta->>'reason' = ANY($2::text[])");
+      expect(listParams).toContainEqual(["BAD_PASSWORD"]);
+    });
+
+    it("matches English event titles including hyphenated Sign-in labels and escapes SQL LIKE wildcards", async () => {
+      const { service, db } = makeLogDb();
+      await service.listLogs({ search: "Case generated" });
+      const [, params] = db.query.mock.calls[0] as [string, unknown[]];
+      expect(params).toContainEqual(["CASE_GENERATED"]);
+
+      db.query.mockClear();
+      await service.listLogs({ search: "Sign-in failed" });
+      const [signInFailSql, signInFailParams] = db.query.mock.calls[0] as [string, unknown[]];
+      expect(signInFailSql).toContain("ae.event_type = ANY($2::text[])");
+      expect(signInFailParams).toContainEqual(["LOGIN_FAILED"]);
+
+      db.query.mockClear();
+      await service.listLogs({ search: "Sign-in succeeded" });
+      const [, signInOkParams] = db.query.mock.calls[0] as [string, unknown[]];
+      expect(signInOkParams).toContainEqual(["LOGIN_SUCCEEDED"]);
+
+      db.query.mockClear();
+      await service.listLogs({ search: "Account is locked" });
+      const [lockedSql, lockedParams] = db.query.mock.calls[0] as [string, unknown[]];
+      expect(lockedSql).toContain("ae.meta->>'reason' = ANY($2::text[])");
+      expect(lockedParams).toContainEqual(["ACCOUNT_LOCKED"]);
+
+      db.query.mockClear();
+      await service.listLogs({ search: "100%_test\\raw" });
+      const [wildSql, wildParams] = db.query.mock.calls[0] as [string, unknown[]];
+      expect(wildSql).toContain("ESCAPE '\\'");
+      expect(wildParams[0]).toBe("%100\\%\\_test\\\\raw%");
+      expect(wildSql).not.toContain("ae.event_type = ANY");
+      expect(wildSql).not.toContain("meta->>'reason'");
+    });
+  });
+
+  describe("getSettings upload limit synchronization (F-07)", () => {
+    const prevMax = process.env.MAX_UPLOAD_SIZE_MB;
+
+    afterEach(() => {
+      if (prevMax === undefined) {
+        delete process.env.MAX_UPLOAD_SIZE_MB;
+      } else {
+        process.env.MAX_UPLOAD_SIZE_MB = prevMax;
+      }
+    });
+
+    it("reflects dynamic MAX_UPLOAD_SIZE_MB in limits.maxFileSize and defaults to 50 MB", async () => {
+      const db = { query: jest.fn().mockResolvedValue({ rows: [] }), getClient: jest.fn() };
+      const service = new AdminService(db as any, { record: jest.fn() } as any, { check: jest.fn() } as any);
+
+      delete process.env.MAX_UPLOAD_SIZE_MB;
+      const defaultSettings = await service.getSettings();
+      expect(defaultSettings.limits.maxFileSize).toBe("50 MB");
+
+      process.env.MAX_UPLOAD_SIZE_MB = "25";
+      const customSettings = await service.getSettings();
+      expect(customSettings.limits.maxFileSize).toBe("25 MB");
+    });
+  });
 });

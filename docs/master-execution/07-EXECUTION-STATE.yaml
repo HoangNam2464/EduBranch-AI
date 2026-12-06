@@ -1,0 +1,113 @@
+# EDUBRANCH MASTER EXECUTION — MACHINE & AGENT CHECKPOINT STATE
+# Single source of truth for session resumption across models/agents.
+# Includes MASTER EXECUTION ADDENDUM — AUTONOMOUS QA & CONTINUOUS DELIVERY (2026-12-06).
+
+schema_version: "1.2"
+updated_at: "2026-12-06T09:22:00+07:00"
+project: "EduBranch-AI"
+program: "Option D — Full Product Completion"
+defense_deadline: "2026-12-15"
+documentation_handoff_deadline: "2026-12-06 (COMPLETED — docs/DOCUMENTATION-HANDOFF.md + docs/master-execution/09-WORD-EXCEL-HANDOFF-2026-12-06.md)"
+
+autonomous_qa_policy:
+  enabled: true
+  source: "docs/master-execution/00-MASTER-DIRECTIVE.md#Phần-III"
+  qa_classification_label: "AGENT_AUTONOMOUS_BROWSER_QA (NEVER record as Human UAT or Direct PO Acceptance)"
+  browser_tooling: "Chrome DevTools MCP primary; Playwright headed on D: fallback"
+  mandatory_viewports: ["1024px", "1280px", "1440px", "1920px", "390px (public/auth)"]
+  mandatory_languages: ["vi", "en"]
+  gate_escalation_mode: "SINGLE_CONSOLIDATED_BATCH_ONLY_AFTER_ALL_PERMITTED_INDEPENDENT_WORK"
+
+baseline:
+  develop_branch: "origin/develop"
+  develop_sha: "33d9aea5bc5af51b060f31c9c699a462c0d67670"
+  main_branch: "origin/main"
+  main_sha: "a463436915086b21609ecd6546f7d82bdc2518ef"
+  canonical_proposal_path: "D:/CAPSTONE_2026/EduBranch-AI/docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx"
+  canonical_proposal_sha256: "a85279c6a227345dee5d29bd7077e751eddfe92d557909e378ce44f309fac917"
+
+storage_and_workspaces:
+  allowed_drive: "D:"
+  forbid_c_drive_storage: true
+  forbid_extra_worktrees: true
+  drive_d_free_gb: 5.17
+  po_main_checkout:
+    path: "D:/CAPSTONE_2026/EduBranch-AI"
+    branch: "fix/recovery-backend"
+    head_sha: "6260d85652cc1d0dd17c6d168eb125611b85f1a4"
+    note: "Untouched until PR #103 selective port merges and Block 05 consolidates to single repo."
+  active_execution_worktree:
+    path: "D:/CAPSTONE_2026/EduBranch-AI-full-audit"
+    branch: "fix/core-hardening-backend"
+    base_sha: "33d9aea5bc5af51b060f31c9c699a462c0d67670"
+  immutable_archive_dir: "D:/CAPSTONE_2026/EduBranch-AI-archive/backup-2026-12-06-pre-option-d"
+  evidence_root_dir: "D:/CAPSTONE_2026/EduBranch-AI-evidence"
+
+blocks_status:
+  SLICE_00_PREPARATION:
+    status: "COMPLETED"
+  BLOCK_01_CORE_FOUNDATION:
+    specs: ["019-core-hardening-db-ci"]
+    migration: "V9__legacy_cleanup_and_constraints.sql"
+    status: "QG1_QG2_QG3_COMPLETE_QG4_DOSSIER_READY_AWAITING_COMMIT_MERGE_AUTH"
+    qg4_dossier_path: "D:/CAPSTONE_2026/EduBranch-AI-full-audit/specs/019-core-hardening-db-ci/qg4-dossier.md"
+    candidate:
+      remediation_patch_sha256: "ed2a4ccb834edcbcf276e3c609dfa038ef00a3bfc380a7804e58351d87d30fe9"
+      product_and_test_files_unchanged_since_qg2: true
+      tasks_completed: "34/34 (T001-T034)"
+      reviewer_checklist: "24/24 [x] (specs/019-core-hardening-db-ci/checklists/security-db-ci.md)"
+    quality_gates:
+      QG1_developer_tests: "PASS (BE 501/501 unit, 430/430 PG16 E2E [43 QA_LIVE OPEN]; AI 794 passed [3 QA_LIVE LLM OPEN]; FE 373/373 unit; L10N 2116/2116 APPROVED)"
+      QG2_independent_review: "PASS (spec-independent-reviewer 6891040a)"
+      QG3_agent_autonomous_browser_qa: "PASS_WITH_CONDITIONS (Full Chrome pass + supplemental pass across 390/1024/1280/1440/1920px VI/EN, login/logout/relogin 3 roles, PDF + DOCX upload, delete modal + F5, 10.9 filter/pagination/Esc modal/code-column breakpoint, 07.2->05.1 enrolled & direct-link regression; 0 JS errors, 0 5xx; NOT Human UAT)"
+      QG4_release_gate: "DOSSIER_READY_AWAITING_PO_QG4_CONFIRMATION (l10n --release exit 0)"
+      QG5_github_ci: "READY_TO_RUN_ON_PR_PUSH"
+      QG6_merge_to_develop: "AWAITING_PO_PER_PR_MERGE_ORDER"
+      QG7_post_merge_develop_retest: "QUEUED_IMMEDIATELY_AFTER_QG6"
+    open_out_of_scope_findings_deferred_cleanly:
+      - "UI-SD-01 (OPEN -> Spec 026): 'Lượt làm #1' badge untranslated in EN on 07.2"
+      - "UI-SD-02 (OPEN -> Spec 026): KPI card label overflow +14..19px on 07.2 at EN 1024px only (0px at 1280/1440/1920px)"
+      - "UI-MAT-01 (OPEN -> Spec 022): Upload modal secondary error hint on HTTP 400"
+      - "UI-ADM-01 / RUN-06 (OPEN -> Spec 021): Admin logout & unauthenticated /admin/* redirect to /login instead of /admin/login"
+      - "UI-DC-01 (OPEN -> Spec 024): Auxiliary GET /courses/:id 403 console log when Student plays direct-link case in un-enrolled course"
+  BLOCK_02_AI_AND_RAG:
+    specs: ["020-rag-chunks-and-ai-review-study"]
+    migration: "V10__generation_idempotency_and_chunk_meta.sql"
+    status: "G0_TO_G6_ANALYZE_PASS_AWAITING_PO_G7"
+    artifacts_dir: "D:/CAPSTONE_2026/EduBranch-AI-full-audit/specs/020-rag-chunks-and-ai-review-study"
+  BLOCK_03_AUTH_AND_COURSES:
+    specs: ["021-auth-oauth-recovery-verification", "022-course-archive-restore-materials"]
+    migration: "V11 (Spec 021); 0 migrations (Spec 022)"
+    status: "CLARIFIED_AND_READ_ONLY_DISCOVER_COMPLETE_AWAITING_G0_G6_BATCH"
+  BLOCK_04_LEARNING_EXPERIENCE:
+    specs: ["023-case-versioning", "024-pedagogical-flows-ai-feedback", "025-deadlines-notifications-admin-chart"]
+    migration: "V12 -> V13 -> V14"
+    status: "CLARIFIED_AND_READ_ONLY_DISCOVER_COMPLETE_AWAITING_G0_G6_BATCH"
+  BLOCK_05_SYNC_AND_CLEANUP:
+    specs: ["026-design-typography-figma-polish", "027-governance-sync-part1"]
+    migration: null
+    status: "QUEUED_AFTER_BLOCK_04"
+  BLOCK_06_ACCEPTANCE_AND_RELEASE:
+    specs: ["027-qa-cleanup-pilot-release"]
+    migration: null
+    status: "QUEUED_AFTER_BLOCK_05"
+
+live_docker_runtime:
+  stack_project: "eba-spec019-qg3"
+  frontend_url: "http://127.0.0.1:55175"
+  backend_direct_url: "http://127.0.0.1:58081/api/v1"
+  ai_service_isolation: "8000/tcp internal-only"
+  containers_healthy: 6
+  test_accounts:
+    shared_password: "EduBranch@2026"
+    admin: "admin.qtht@vku.udn.vn (http://127.0.0.1:55175/admin/login)"
+    lecturer: "gv.tranminhkhoi@vku.udn.vn (http://127.0.0.1:55175/login)"
+    student_primary: "sv.nguyenminhanh@vku.udn.vn (http://127.0.0.1:55175/login)"
+
+consolidated_single_batch_po_gate_request:
+  - gate_id: "BATCH-1-SPEC019-INTEGRATION"
+    scope: "Confirm QG4 PASS WITH CONDITIONS for Spec 019 (keeping UI-SD-01/02, UI-MAT-01, UI-ADM-01/RUN-06, UI-DC-01, 43 BE QA_LIVE & 3 AI LLM tests OPEN) and authorize Commit + Push + PR + QG5 CI + QG6 Merge (including per-PR admin-merge into develop once QG5 CI passes) + QG7 post-merge retest."
+  - gate_id: "BATCH-2-SPEC020-G7"
+    scope: "Grant G7 Implementation Authorization for BLOCK 02 / Spec 020 (T001-T029 within the 54-path allowlist in specs/020-rag-chunks-and-ai-review-study/plan.md) to run Implement -> Docker -> Independent Review -> Autonomous Browser QA end-to-end."
+  - gate_id: "BATCH-3-BLOCKS-03-04-G0-TO-G6"
+    scope: "Grant G0 + batched G1-G6 (including ADR-003 §2.3-§2.6 Plan review) for BLOCK 03 (Spec 021, Spec 022) and BLOCK 04 (Spec 023, Spec 024, Spec 025) so specification & planning run continuously without intermediate gate stops."

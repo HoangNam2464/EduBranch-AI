@@ -12,6 +12,7 @@ import { LecturerDashboardService } from "../src/modules/course/lecturer-dashboa
 import { LecturerFeedbackService } from "../src/modules/lecturer-feedback/lecturer-feedback.service";
 import { EvaluationService } from "../src/modules/evaluation/evaluation.service";
 import { attemptBand, decisionCountBand, pseudonymFactory, wordCount, wordCountBand } from "../src/modules/evaluation/research-export";
+import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
  * Spec 007 on a real PostgreSQL 16 database (migrations V1-V8 applied to a fresh
@@ -87,16 +88,18 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
   const asUser = (uid: string, role: string) => ({ id: uid, role });
 
   beforeAll(async () => {
-    const admin0 = new Pool({ ...base, database: process.env.POSTGRES_DB || "edubranch_ai" });
+    const admin0 = new Pool({ ...base, database: "postgres" });
+    const ok = await verifyPostgresOrFailClosed(admin0, "mvp-completion.integration.e2e-spec");
+    if (!ok) {
+      await admin0.end().catch(() => undefined);
+      return;
+    }
     try {
       await admin0.query(`DROP DATABASE IF EXISTS ${DB_NAME}`);
       await admin0.query(`CREATE DATABASE ${DB_NAME}`);
       pool = new Pool({ ...base, database: DB_NAME });
       await new MigrationRunner(pool).run();
       reachable = true;
-    } catch (err: any) {
-      console.warn(`[spec 007 integration] PostgreSQL not available (${err.message}); skipping.`);
-      return;
     } finally {
       await admin0.end().catch(() => undefined);
     }
@@ -166,9 +169,12 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       [id.r3, id.a4, id.n4, id.o3]);
     await q(`INSERT INTO challenge_support_sessions (reasoning_id, current_round) VALUES ($1, 2)`, [id.r1]);
 
-    // Two feedback rows on the same attempt: must not double any count (AC-D3).
-    await q(`INSERT INTO lecturer_feedback (lecturer_id, branching_attempt_id, feedback_text) VALUES ($1,$2,'good'),($1,$2,'more')`,
+    // Physical uniqueness per attempt enforced by V9 uq_feedback_branching_attempt (Spec 019 / T6):
+    await q(`INSERT INTO lecturer_feedback (lecturer_id, branching_attempt_id, feedback_text) VALUES ($1,$2,'good')`,
       [id.lect1, id.a1]);
+    await expect(
+      q(`INSERT INTO lecturer_feedback (lecturer_id, branching_attempt_id, feedback_text) VALUES ($1,$2,'more')`, [id.lect1, id.a1]),
+    ).rejects.toMatchObject({ code: "23505" });
 
     await q(`INSERT INTO review_study_submissions (id, student_id, case_id, proposed_solution, reasoning_text, submission_status, reflection_text)
              VALUES ($1,$2,$3,'Giai phap mot hai','Ly do ${PII.stu1.email}','SUBMITTED',NULL)`, [id.s1, id.stu1, id.k2]);
@@ -804,6 +810,38 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       await expect(evaluation.remove(asUser(id.lect2, "LECTURER"), rubricId)).rejects.toBeInstanceOf(ForbiddenException);
       await expect(evaluation.remove(asUser(id.lect1, "LECTURER"), rubricId)).resolves.toEqual({ id: rubricId });
       await expect(evaluation.getById(asUser(id.lect1, "LECTURER"), rubricId)).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    itDb("searches Admin 10.9 audit logs by Vietnamese & English event/reason labels and escapes SQL wildcards on real PostgreSQL (EBA-114)", async () => {
+      const evFailPw = randomUUID();
+      const evLocked = randomUUID();
+      const evWildcard = randomUUID();
+      try {
+        await pool.query(
+          `INSERT INTO audit_events (id, event_type, outcome, actor_id, meta) VALUES
+             ($1, 'LOGIN_FAILED', 'WARNING', NULL, '{"reason":"BAD_PASSWORD"}'::jsonb),
+             ($2, 'USER_LOCKED', 'SUCCESS', $4, '{"targetName":"Locked Target"}'::jsonb),
+             ($3, 'SETTINGS_UPDATED', 'SUCCESS', $4, '{"targetName":"Literal 100%_check"}'::jsonb)`,
+          [evFailPw, evLocked, evWildcard, id.admin1],
+        );
+
+        const viReason = await admin.listLogs({ search: "Sai mật khẩu", size: 100 });
+        expect(viReason.logs.some((x) => x.id === evFailPw)).toBe(true);
+
+        const enReason = await admin.listLogs({ search: "Wrong password", size: 100 });
+        expect(enReason.logs.some((x) => x.id === evFailPw)).toBe(true);
+
+        const viEvent = await admin.listLogs({ search: "Khóa tài khoản", size: 100 });
+        expect(viEvent.logs.some((x) => x.id === evLocked)).toBe(true);
+
+        const enEvent = await admin.listLogs({ search: "Account locked", size: 100 });
+        expect(enEvent.logs.some((x) => x.id === evLocked)).toBe(true);
+
+        const wildRes = await admin.listLogs({ search: "100%_check", size: 100 });
+        expect(wildRes.logs.map((x) => x.id)).toEqual([evWildcard]);
+      } finally {
+        await pool.query(`DELETE FROM audit_events WHERE id IN ($1, $2, $3)`, [evFailPw, evLocked, evWildcard]);
+      }
     });
   });
 });

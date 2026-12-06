@@ -1,29 +1,53 @@
 import {
+  ArgumentsHost,
+  BadRequestException,
+  Catch,
   Controller,
-  Get,
   Delete,
-  Patch,
+  ExceptionFilter,
   ForbiddenException,
-  Body,
+  Get,
   Param,
+  ParseUUIDPipe,
+  Patch,
+  PayloadTooLargeException,
   Post,
   UploadedFile,
+  UseFilters,
   UseInterceptors,
+  Body,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { MaterialService } from "./material.service";
+import { MaterialService, resolveMaxUploadBytes, resolveMaxUploadMb } from "./material.service";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { UpdateMaterialDto } from "./dto/update-material.dto";
+
+/**
+ * Converts Multer stream-cutoff PayloadTooLargeException (LIMIT_FILE_SIZE) into
+ * the canonical HTTP 400 Bad Request contract ("File exceeds maximum allowed size (50MB)")
+ * required by QA-003 AC-2 while aborting oversized streams immediately at the boundary (BE-A03).
+ */
+@Catch(PayloadTooLargeException)
+export class MulterFileSizeExceptionFilter implements ExceptionFilter {
+  catch(_exception: PayloadTooLargeException, host: ArgumentsHost) {
+    const res = host.switchToHttp().getResponse();
+    const maxMb = resolveMaxUploadMb();
+    const badReq = new BadRequestException(`File exceeds maximum allowed size (${maxMb}MB)`);
+    res.status(400).json(badReq.getResponse());
+  }
+}
 
 /**
  * MaterialController — Flow 1: Material Ingestion & RAG
  *
  * All routes require JWT authentication (global guard).
  *
- * POST /api/v1/courses/:courseId/materials  — Upload PDF/DOCX material
- * GET  /api/v1/courses/:courseId/materials  — List materials for a course
- * GET  /api/v1/materials/:id               — Get material details
+ * POST   /api/v1/courses/:courseId/materials  — Upload PDF/DOCX material
+ * GET    /api/v1/courses/:courseId/materials  — List materials for a course
+ * GET    /api/v1/materials/:id                — Get material details
+ * DELETE /api/v1/materials/:id                — Delete material
+ * PATCH  /api/v1/materials/:id                — Rename material metadata
  */
 @Controller()
 export class MaterialController {
@@ -31,9 +55,19 @@ export class MaterialController {
 
   @Roles("LECTURER")
   @Post("courses/:courseId/materials")
-  @UseInterceptors(FileInterceptor("file"))
+  @UseFilters(MulterFileSizeExceptionFilter)
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: {
+        // Busboy emits LIMIT_FILE_SIZE at fileSize === limit (>=), so +1 allows exact MAX_UPLOAD_SIZE_MB files while still aborting streams > limit.
+        get fileSize() {
+          return resolveMaxUploadBytes() + 1;
+        },
+      },
+    }),
+  )
   async uploadCourseMaterial(
-    @Param("courseId") courseId: string,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: { id: string; role: string },
   ) {
@@ -49,7 +83,7 @@ export class MaterialController {
 
   @Get("courses/:courseId/materials")
   async getCourseMaterials(
-    @Param("courseId") courseId: string,
+    @Param("courseId", new ParseUUIDPipe()) courseId: string,
     @CurrentUser() user: { id: string; role: string },
   ) {
     if (user.role !== "LECTURER") {
@@ -64,7 +98,7 @@ export class MaterialController {
 
   @Get("materials/:id")
   async getMaterialById(
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe()) id: string,
     @CurrentUser() user: { id: string; role: string },
   ) {
     if (user.role !== "LECTURER") {
@@ -79,7 +113,7 @@ export class MaterialController {
 
   @Delete("materials/:id")
   async deleteMaterial(
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe()) id: string,
     @CurrentUser() user: { id: string; role: string },
   ) {
     if (user.role !== "LECTURER") {
@@ -91,7 +125,7 @@ export class MaterialController {
 
   @Patch("materials/:id")
   async updateMaterial(
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe()) id: string,
     @Body() dto: UpdateMaterialDto,
     @CurrentUser() user: { id: string; role: string },
   ) {

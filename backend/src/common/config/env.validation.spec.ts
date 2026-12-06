@@ -28,6 +28,9 @@ describe("validateEnvironment", () => {
     delete process.env.REDIS_PORT;
     delete process.env.JWT_SECRET;
     delete process.env.SERVER_PORT;
+    delete process.env.AI_SERVICE_API_KEY;
+    delete process.env.REDIS_PASSWORD;
+    delete process.env.MINIO_ROOT_PASSWORD;
   });
 
   afterAll(() => {
@@ -119,5 +122,63 @@ describe("validateEnvironment", () => {
     expect(() => validateEnvironment(prodConfig)).toThrow(
       /JWT_SECRET cannot use insecure development placeholder in production/,
     );
+  });
+
+  it("rejects default internal AI key, Redis password, and MinIO password placeholders in production mode and accepts strong secrets (BE-A04)", () => {
+    const validProd = {
+      ...validBaseConfig,
+      NODE_ENV: "production",
+      POSTGRES_PASSWORD: "real_production_db_password_123456",
+      JWT_SECRET: "production_super_secret_key_minimum_64_characters_random_hex_string_12345",
+      AI_SERVICE_API_KEY: "prod_internal_ai_key_random_64_hex_998877665544332211",
+      REDIS_PASSWORD: "prod_redis_strong_password_998877",
+      MINIO_ROOT_PASSWORD: "prod_minio_strong_password_998877",
+    };
+
+    expect(() => validateEnvironment(validProd)).not.toThrow();
+
+    expect(() =>
+      validateEnvironment({ ...validProd, AI_SERVICE_API_KEY: "changeme_internal_ai_service_api_key" }),
+    ).toThrow(/AI_SERVICE_API_KEY cannot be empty or use default/);
+
+    expect(() =>
+      validateEnvironment({ ...validProd, REDIS_PASSWORD: "changeme_redis_password" }),
+    ).toThrow(/REDIS_PASSWORD cannot be empty or use default/);
+
+    expect(() =>
+      validateEnvironment({ ...validProd, MINIO_ROOT_PASSWORD: "changeme_minio_password" }),
+    ).toThrow(/MINIO_ROOT_PASSWORD cannot be empty or use default/);
+
+    expect(() =>
+      validateEnvironment({ ...validProd, MINIO_ROOT_PASSWORD: "minioadmin" }),
+    ).toThrow(/MINIO_ROOT_PASSWORD cannot be empty or use default/);
+  });
+
+  it("rejects .env.example changeme* sample placeholders for JWT_SECRET and POSTGRES_PASSWORD in production (F-03)", () => {
+    const validProd = {
+      ...validBaseConfig,
+      NODE_ENV: "production",
+      POSTGRES_PASSWORD: "real_production_db_password_123456",
+      JWT_SECRET: "production_super_secret_key_minimum_64_characters_random_hex_string_12345",
+      AI_SERVICE_API_KEY: "prod_internal_ai_key_random_64_hex_998877665544332211",
+      REDIS_PASSWORD: "prod_redis_strong_password_998877",
+      MINIO_ROOT_PASSWORD: "prod_minio_strong_password_998877",
+    };
+
+    // Exact .env.example placeholder must be rejected
+    expect(() =>
+      validateEnvironment({
+        ...validProd,
+        JWT_SECRET: "changeme_generate_a_strong_random_jwt_secret_here",
+      }),
+    ).toThrow(/JWT_SECRET cannot use insecure development placeholder in production/);
+
+    // Any changeme* variant for POSTGRES_PASSWORD must be rejected
+    expect(() =>
+      validateEnvironment({
+        ...validProd,
+        POSTGRES_PASSWORD: "changeme_custom_db_secret",
+      }),
+    ).toThrow(/POSTGRES_PASSWORD cannot use default/);
   });
 });

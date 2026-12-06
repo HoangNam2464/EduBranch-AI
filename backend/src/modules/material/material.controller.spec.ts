@@ -4,7 +4,10 @@ import { MaterialService } from "./material.service";
 import { DatabaseService } from "../../common/database/database.service";
 import { MinioService } from "../../common/minio/minio.service";
 import { AiClientService } from "../../common/ai-client/ai-client.service";
-import { ForbiddenException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, PayloadTooLargeException } from "@nestjs/common";
+import * as request from "supertest";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { RolesGuard } from "../auth/guards/roles.guard";
 
 describe("MaterialController", () => {
   let controller: MaterialController;
@@ -55,7 +58,7 @@ describe("MaterialController", () => {
         encoding: "7bit",
         mimetype: "application/pdf",
         size: 1024,
-        buffer: Buffer.from("dummy pdf content"),
+        buffer: Buffer.from("%PDF-1.4\ndummy pdf content"),
         stream: null as any,
         destination: "",
         filename: "",
@@ -274,6 +277,125 @@ describe("MaterialController", () => {
       ).rejects.toThrow(ForbiddenException);
       expect(mockMinio.removeObject).not.toHaveBeenCalled();
       expect(mockDb.query).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("HTTP boundary hardening: ParseUUIDPipe, Multer fileSize limit & magic-byte headers (BE-A03, Q19-2 -> A)", () => {
+    it("returns 400 (never 500) on malformed UUID path params across all 5 material endpoints and aborts oversized streams with 400 '50MB'", async () => {
+      const httpMod = await Test.createTestingModule({
+        controllers: [MaterialController],
+        providers: [
+          MaterialService,
+          { provide: DatabaseService, useValue: mockDb },
+          { provide: MinioService, useValue: mockMinio },
+          { provide: AiClientService, useValue: mockAiClient },
+        ],
+      })
+        .overrideGuard(JwtAuthGuard)
+        .useValue({
+          canActivate: (ctx: any) => {
+            ctx.switchToHttp().getRequest().user = { id: "lecturer-1", role: "LECTURER" };
+            return true;
+          },
+        })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+
+      const app = httpMod.createNestApplication();
+      app.use((req: any, _res: any, next: any) => {
+        req.user = { id: "lecturer-1", role: "LECTURER" };
+        next();
+      });
+      app.setGlobalPrefix("api/v1");
+      await app.init();
+
+      const prevMax = process.env.MAX_UPLOAD_SIZE_MB;
+      try {
+        // 1. All 5 endpoints reject non-UUID path params with 400 Bad Request
+        await request(app.getHttpServer()).get("/api/v1/courses/not-a-uuid/materials").expect(400);
+        await request(app.getHttpServer())
+          .post("/api/v1/courses/not-a-uuid/materials")
+          .attach("file", Buffer.from("%PDF-1.4\ntest"), { filename: "a.pdf", contentType: "application/pdf" })
+          .expect(400);
+        await request(app.getHttpServer()).get("/api/v1/materials/not-a-uuid").expect(400);
+        await request(app.getHttpServer())
+          .patch("/api/v1/materials/not-a-uuid")
+          .send({ originalFilename: "ok.pdf" })
+          .expect(400);
+        await request(app.getHttpServer()).delete("/api/v1/materials/not-a-uuid").expect(400);
+        expect(mockDb.query).not.toHaveBeenCalled();
+
+        // 2. Spoofed PDF/DOCX binary headers rejected at Gateway with 400 before DB or MinIO
+        const validCourseId = "11111111-1111-1111-1111-111111111111";
+        await request(app.getHttpServer())
+          .post(`/api/v1/courses/${validCourseId}/materials`)
+          .attach("file", Buffer.from("MZ\x90\x00 fake exe"), { filename: "spoof.pdf", contentType: "application/pdf" })
+          .expect(400);
+        await request(app.getHttpServer())
+          .post(`/api/v1/courses/${validCourseId}/materials`)
+          .attach("file", Buffer.from("plain text not zip"), {
+            filename: "spoof.docx",
+            contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          })
+          .expect(400);
+        expect(mockMinio.putObject).not.toHaveBeenCalled();
+        expect(mockDb.query).not.toHaveBeenCalled();
+
+        // 2b. Exact boundary upload (100% of MAX_UPLOAD_SIZE_MB) MUST succeed (F-01)
+        process.env.MAX_UPLOAD_SIZE_MB = "1";
+        const exact1Mb = Buffer.alloc(1024 * 1024, 0x20);
+        Buffer.from("%PDF-1.4\n").copy(exact1Mb, 0);
+        mockDb.query
+          .mockResolvedValueOnce({ rows: [{ id: validCourseId, lecturer_id: "lecturer-1" }] })
+          .mockResolvedValueOnce({
+            rows: [{ id: "mat-exact-1mb", original_filename: "exact-1mb.pdf", processing_status: "PENDING" }],
+          })
+          .mockResolvedValueOnce({
+            rows: [
+              {
+                id: "mat-exact-1mb",
+                original_filename: "exact-1mb.pdf",
+                processing_status: "COMPLETED",
+                chunk_count: 1,
+              },
+            ],
+          });
+        mockMinio.putObject.mockResolvedValueOnce(undefined);
+        mockAiClient.processMaterial.mockResolvedValueOnce({
+          status: "COMPLETED",
+          material_id: "mat-exact-1mb",
+          chunk_count: 1,
+        });
+        const exactRes = await request(app.getHttpServer())
+          .post(`/api/v1/courses/${validCourseId}/materials`)
+          .attach("file", exact1Mb, { filename: "exact-1mb.pdf", contentType: "application/pdf" })
+          .expect(201);
+        expect(exactRes.body.status).toBe("SUCCESS");
+        expect(exactRes.body.data.processing_status).toBe("COMPLETED");
+        expect(mockMinio.putObject).toHaveBeenCalledTimes(1);
+
+        // Reset spy counts before over-limit check
+        jest.clearAllMocks();
+
+        // 3. Multer stream limit aborts oversized payload at boundary and maps PayloadTooLargeException -> 400 with MB message
+        process.env.MAX_UPLOAD_SIZE_MB = "1"; // 1 MB test limit for fast in-memory check
+        const over1Mb = Buffer.alloc(1024 * 1024 + 1, 0x20);
+        Buffer.from("%PDF-1.4\n").copy(over1Mb, 0);
+        const overRes = await request(app.getHttpServer())
+          .post(`/api/v1/courses/${validCourseId}/materials`)
+          .attach("file", over1Mb, { filename: "big.pdf", contentType: "application/pdf" })
+          .expect(400);
+        expect(JSON.stringify(overRes.body)).toContain("1MB");
+        expect(mockMinio.putObject).not.toHaveBeenCalled();
+      } finally {
+        if (prevMax === undefined) {
+          delete process.env.MAX_UPLOAD_SIZE_MB;
+        } else {
+          process.env.MAX_UPLOAD_SIZE_MB = prevMax;
+        }
+        await app.close();
+      }
     });
   });
 });

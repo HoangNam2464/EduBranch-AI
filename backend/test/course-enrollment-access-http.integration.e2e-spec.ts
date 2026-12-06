@@ -23,6 +23,7 @@ import { CaseController } from "../src/modules/case/case.controller";
 import { CaseService } from "../src/modules/case/case.service";
 import { UserController } from "../src/modules/user/user.controller";
 import { UserService } from "../src/modules/user/user.service";
+import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
  * RCV-03 / QA-021 (FR-001, FR-002, FR-003): Real HTTP + PostgreSQL 16 matrix for
@@ -88,6 +89,7 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
     }
 
     const adminPool = new Pool({ ...base, database: "postgres" });
+    await verifyPostgresOrFailClosed(adminPool, "course-enrollment-access-http.integration.e2e-spec");
     try {
       const existsRes = await adminPool.query("SELECT 1 FROM pg_database WHERE datname = $1", [DB_NAME]);
       if (existsRes.rows.length > 0) {
@@ -298,5 +300,76 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
 
     const afterDashboard = await as("stuOutsider").get("/student/dashboard").expect(200);
     expect(afterDashboard.body.data.recentCases.map((c: any) => c.id)).toEqual([ids.caseBPublished]);
+  });
+
+  it("prevents Student Desk activeCases row multiplication when >= 3 students share a course and shows direct-link PUBLISHED in-progress attempts without auto-enrollment (BE-A01, Q19-1 -> B)", async () => {
+    const stuClassmate2 = randomUUID();
+    const stuClassmate3 = randomUUID();
+    const directCourseId = randomUUID();
+    const directCaseId = randomUUID();
+    const attEnrolled = randomUUID();
+    const attClassmate = randomUUID();
+    const attDirect = randomUUID();
+
+    try {
+      await q(
+        `INSERT INTO users (id, email, password_hash, full_name, role, is_active, preferred_language) VALUES
+           ($1, $3, 'hash', 'Classmate Two', 'STUDENT', TRUE, 'vi'),
+           ($2, $4, 'hash', 'Classmate Three', 'STUDENT', TRUE, 'vi')`,
+        [stuClassmate2, stuClassmate3, `cm2_${stuClassmate2}@test.local`, `cm3_${stuClassmate3}@test.local`],
+      );
+      // Enroll 2 additional students into courseA so courseA now has >= 3 enrolled students
+      await q(`INSERT INTO course_enrollments (course_id, student_id) VALUES ($1, $2), ($1, $3)`, [
+        ids.courseA,
+        stuClassmate2,
+        stuClassmate3,
+      ]);
+
+      // Unenrolled active course with a PUBLISHED case accessed via direct link (Q19-1 -> B)
+      await q(`INSERT INTO courses (id, name, course_code, lecturer_id, is_active) VALUES ($1, 'Direct Link Course', 'DIR101', $2, TRUE)`, [
+        directCourseId,
+        ids.lectB,
+      ]);
+      await q(
+        `INSERT INTO cases (id, title, description, course_id, created_by, status, learning_mode)
+         VALUES ($1, 'Direct Published Scenario', 'desc', $2, $3, 'PUBLISHED', 'BRANCHING_STUDY')`,
+        [directCaseId, directCourseId, ids.lectB],
+      );
+
+      // stuEnrolled has 1 in-progress attempt in enrolled courseA + 1 in-progress attempt in unenrolled directCourseId;
+      // stuClassmate2 also has 1 in-progress attempt in courseA
+      await q(
+        `INSERT INTO branching_attempts (id, student_id, case_id, attempt_number, is_completed, started_at) VALUES
+           ($1, $4, $6, 1, FALSE, NOW() - INTERVAL '2 minutes'),
+           ($2, $5, $6, 1, FALSE, NOW() - INTERVAL '1 minute'),
+           ($3, $4, $7, 1, FALSE, NOW())`,
+        [attEnrolled, attClassmate, attDirect, ids.stuEnrolled, stuClassmate2, ids.caseAPublished, directCaseId],
+      );
+
+      const dashRes = await as("stuEnrolled").get("/student/dashboard").expect(200);
+      const data = dashRes.body.data;
+      const activeIds = data.activeCases.map((a: any) => a.id);
+
+      // Exactly 2 unique attempts (attDirect first by started_at DESC, then attEnrolled) — ZERO Cartesian duplication and ZERO classmate leak!
+      expect(activeIds).toEqual([attDirect, attEnrolled]);
+      expect(data.stats.totalActiveCases).toBe(2);
+
+      // Zero implicit enrollment or course-level access widening for directCourseId
+      expect(data.enrolledCourses.map((c: any) => c.id)).not.toContain(directCourseId);
+      expect(data.recentCases.map((c: any) => c.id)).not.toContain(directCaseId);
+      const enrollmentCheck = await q(`SELECT 1 FROM course_enrollments WHERE course_id = $1 AND student_id = $2`, [
+        directCourseId,
+        ids.stuEnrolled,
+      ]);
+      expect(enrollmentCheck.rows).toHaveLength(0);
+      await as("stuEnrolled").get(`/courses/${directCourseId}`).expect(403);
+      await as("stuEnrolled").get(`/courses/${directCourseId}/cases`).expect(403);
+    } finally {
+      await q(`DELETE FROM branching_attempts WHERE id IN ($1, $2, $3)`, [attEnrolled, attClassmate, attDirect]);
+      await q(`DELETE FROM cases WHERE id = $1`, [directCaseId]);
+      await q(`DELETE FROM courses WHERE id = $1`, [directCourseId]);
+      await q(`DELETE FROM course_enrollments WHERE student_id IN ($1, $2)`, [stuClassmate2, stuClassmate3]);
+      await q(`DELETE FROM users WHERE id IN ($1, $2)`, [stuClassmate2, stuClassmate3]);
+    }
   });
 });

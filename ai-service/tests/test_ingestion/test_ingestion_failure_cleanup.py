@@ -114,3 +114,27 @@ async def test_successful_ingest_replaces_chunks_and_completes_in_one_transactio
     assert len(deletes) == 1 and len(completed) == 1
     assert deletes[0][2] and completed[0][2], "delete + insert + COMPLETED must be atomic"
     assert not [c for c in conn.statements("UPDATE TEACHING_MATERIALS") if "FAILED" in c[1]]
+
+
+async def test_stale_ingest_after_timeout_rolls_back_completed_and_preserves_failed_error():
+    class TimedOutConnection(FakeConnection):
+        async def execute(self, sql: str, *args):
+            res = await super().execute(sql, *args)
+            if "COMPLETED" in args:
+                return "UPDATE 0"
+            return res
+
+    conn = TimedOutConnection()
+    with pytest.raises(service.StaleIngestionError):
+        await _run(conn)
+
+    completed_attempts = [c for c in conn.statements("UPDATE TEACHING_MATERIALS") if "COMPLETED" in c[1]]
+    assert len(completed_attempts) == 1
+    assert "processing_status = ANY" in completed_attempts[0][0]
+    # Must clean chunks and reset chunk_count=0 without overwriting caller's timeout processing_error
+    failed_overwrites = [c for c in conn.statements("UPDATE TEACHING_MATERIALS") if "FAILED" in c[1]]
+    assert failed_overwrites == [], "must not clobber Gateway timeout processing_error"
+    cleanup_updates = [
+        c for c in conn.statements("UPDATE TEACHING_MATERIALS") if "chunk_count = 0" in c[0]
+    ]
+    assert len(cleanup_updates) == 1 and cleanup_updates[0][2] is True

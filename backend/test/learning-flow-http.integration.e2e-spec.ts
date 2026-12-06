@@ -28,6 +28,7 @@ import { LecturerFeedbackController } from "../src/modules/lecturer-feedback/lec
 import { LecturerFeedbackService } from "../src/modules/lecturer-feedback/lecturer-feedback.service";
 import { ChallengeSupportController } from "../src/modules/challenge-support/challenge-support.controller";
 import { ChallengeSupportService } from "../src/modules/challenge-support/challenge-support.service";
+import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
 /**
  * QA-011 … QA-015 (Jira EBA-76 … EBA-80): the student learning flows over real HTTP on PostgreSQL 16.
@@ -121,15 +122,17 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
 
   beforeAll(async () => {
     const admin0 = new Pool({ ...base, database: "postgres" });
+    const ok = await verifyPostgresOrFailClosed(admin0, "learning-flow-http.integration.e2e-spec");
+    if (!ok) {
+      await admin0.end().catch(() => undefined);
+      return;
+    }
     try {
       await admin0.query(`DROP DATABASE IF EXISTS ${DB_NAME}`);
       await admin0.query(`CREATE DATABASE ${DB_NAME}`);
       pool = new Pool({ ...base, database: DB_NAME, max: 10 });
       await new MigrationRunner(pool).run();
       reachable = true;
-    } catch (err: any) {
-      console.warn(`[learning-flow integration] PostgreSQL not available (${err.message}); skipping.`);
-      return;
     } finally {
       await admin0.end().catch(() => undefined);
     }

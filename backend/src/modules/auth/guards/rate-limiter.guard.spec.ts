@@ -132,4 +132,194 @@ describe("RateLimiterGuard (EBA-106 AC 4, 5)", () => {
     const resAfterReset = guard.canActivate(createMockContext(ip).context);
     expect(resAfterReset).toBe(true);
   });
+
+  describe("X-Forwarded-For spoofing defense & per-account tracking (BE-A06)", () => {
+    const prevTrustProxy = process.env.TRUST_PROXY;
+
+    afterEach(() => {
+      if (prevTrustProxy === undefined) {
+        delete process.env.TRUST_PROXY;
+      } else {
+        process.env.TRUST_PROXY = prevTrustProxy;
+      }
+    });
+
+    const createHeaderContext = (opts: {
+      socketIp: string;
+      reqIp?: string;
+      xff?: string;
+      email?: string;
+      path?: string;
+    }) => {
+      const mockRequest = {
+        ip: opts.reqIp ?? opts.socketIp,
+        path: opts.path ?? "/api/v1/auth/login",
+        headers: opts.xff ? { "x-forwarded-for": opts.xff } : {},
+        socket: { remoteAddress: opts.socketIp },
+        body: opts.email !== undefined ? { email: opts.email, password: "wrong" } : {},
+      };
+      const mockResponse = { setHeader: jest.fn() };
+      return {
+        getHandler: jest.fn().mockReturnValue(() => {}),
+        getClass: jest.fn().mockReturnValue(class {}),
+        switchToHttp: jest.fn().mockReturnValue({
+          getRequest: jest.fn().mockReturnValue(mockRequest),
+          getResponse: jest.fn().mockReturnValue(mockResponse),
+        }),
+      } as unknown as ExecutionContext;
+    };
+
+    it("ignores spoofed rotating X-Forwarded-For headers when TRUST_PROXY is not enabled (Probe P15)", () => {
+      delete process.env.TRUST_PROXY;
+      const realSocketIp = "203.0.113.10";
+
+      expect(guard.canActivate(createHeaderContext({ socketIp: realSocketIp, xff: "1.1.1.1" }))).toBe(true);
+      expect(guard.canActivate(createHeaderContext({ socketIp: realSocketIp, xff: "2.2.2.2" }))).toBe(true);
+      expect(guard.canActivate(createHeaderContext({ socketIp: realSocketIp, xff: "3.3.3.3" }))).toBe(true);
+
+      // 4th attempt from same socket with yet another spoofed X-Forwarded-For MUST still be blocked with 429
+      expect(() => guard.canActivate(createHeaderContext({ socketIp: realSocketIp, xff: "4.4.4.4" }))).toThrow(
+        HttpException,
+      );
+    });
+
+    it("enforces per-account email rate limit even across distinct source IPs", () => {
+      delete process.env.TRUST_PROXY;
+      expect(guard.canActivate(createHeaderContext({ socketIp: "198.51.100.1", email: "Victim@Uni.edu.vn " }))).toBe(
+        true,
+      );
+      expect(guard.canActivate(createHeaderContext({ socketIp: "198.51.100.2", email: "victim@uni.edu.vn" }))).toBe(
+        true,
+      );
+      expect(guard.canActivate(createHeaderContext({ socketIp: "198.51.100.3", email: "VICTIM@UNI.EDU.VN" }))).toBe(
+        true,
+      );
+
+      expect(() =>
+        guard.canActivate(createHeaderContext({ socketIp: "198.51.100.4", email: "victim@uni.edu.vn" })),
+      ).toThrow(HttpException);
+    });
+
+    it("ignores raw X-Forwarded-For headers when Express req.ip already resolved the client IP (F-02)", () => {
+      process.env.TRUST_PROXY = "true";
+      const realClientIp = "203.0.113.50";
+      const proxySocketIp = "172.25.0.7";
+
+      expect(
+        guard.canActivate(createHeaderContext({ socketIp: proxySocketIp, reqIp: realClientIp, xff: "1.1.1.1" })),
+      ).toBe(true);
+      expect(
+        guard.canActivate(createHeaderContext({ socketIp: proxySocketIp, reqIp: realClientIp, xff: "2.2.2.2" })),
+      ).toBe(true);
+      expect(
+        guard.canActivate(createHeaderContext({ socketIp: proxySocketIp, reqIp: realClientIp, xff: "3.3.3.3" })),
+      ).toBe(true);
+
+      // Rotating XFF MUST NOT bypass rate limit when req.ip resolves to the same client
+      expect(() =>
+        guard.canActivate(createHeaderContext({ socketIp: proxySocketIp, reqIp: realClientIp, xff: "4.4.4.4" })),
+      ).toThrow(HttpException);
+    });
+  });
+
+  describe("configureTrustProxy + RateLimiterGuard Express integration (F-02)", () => {
+    const prevTrustProxy = process.env.TRUST_PROXY;
+    const prevTrustedHost = process.env.TRUSTED_PROXY_HOST;
+    const prevTrustedIps = process.env.TRUSTED_PROXY_IPS;
+
+    afterEach(() => {
+      for (const [k, v] of [
+        ["TRUST_PROXY", prevTrustProxy],
+        ["TRUSTED_PROXY_HOST", prevTrustedHost],
+        ["TRUSTED_PROXY_IPS", prevTrustedIps],
+      ] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    });
+
+    it("resolves rightmost client IP behind a trusted proxy without blocking distinct users or allowing XFF spoofing", async () => {
+      const express = require("express");
+      const request = require("supertest");
+      const { configureTrustProxy } = require("../../../common/config/trusted-proxy");
+
+      process.env.TRUST_PROXY = "true";
+      delete process.env.TRUSTED_PROXY_HOST;
+      process.env.TRUSTED_PROXY_IPS = "127.0.0.1,::ffff:127.0.0.1,::1";
+
+      const app = express();
+      configureTrustProxy(app);
+      const httpRateLimiter = new RateLimiterService({
+        get: (key: string) => (key === "AUTH_RATE_LIMIT_MAX_REQUESTS" ? 3 : key === "AUTH_RATE_LIMIT_TTL_MS" ? 60000 : undefined),
+      } as any);
+      const httpGuard = new RateLimiterGuard(httpRateLimiter, reflector);
+
+      app.post("/api/v1/auth/login", (req: any, res: any) => {
+        try {
+          const ctx = {
+            getHandler: () => () => {},
+            getClass: () => class {},
+            switchToHttp: () => ({
+              getRequest: () => req,
+              getResponse: () => res,
+            }),
+          } as unknown as ExecutionContext;
+          httpGuard.canActivate(ctx);
+          res.status(200).json({ ok: true, ip: req.ip });
+        } catch (err: any) {
+          res.status(err.getStatus?.() ?? 429).json({ ok: false });
+        }
+      });
+
+      // Proxy appends real client IP 203.0.113.10 after client-spoofed prefix
+      await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "1.1.1.1, 203.0.113.10").expect(200);
+      await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "2.2.2.2, 203.0.113.10").expect(200);
+      await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "3.3.3.3, 203.0.113.10").expect(200);
+      // Attacker 203.0.113.10 rotating spoofed left prefix is STILL blocked on attempt #4
+      await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "4.4.4.4, 203.0.113.10").expect(429);
+
+      // Distinct valid user behind the SAME trusted proxy is NOT locked out
+      const other = await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "198.51.100.77").expect(200);
+      expect(other.body.ip).toBe("198.51.100.77");
+    });
+
+    it("rejects X-Forwarded-For from untrusted direct peers (e.g. direct :8080 calls bypassing Nginx)", async () => {
+      const express = require("express");
+      const request = require("supertest");
+      const { configureTrustProxy } = require("../../../common/config/trusted-proxy");
+
+      process.env.TRUST_PROXY = "true";
+      delete process.env.TRUSTED_PROXY_HOST;
+      process.env.TRUSTED_PROXY_IPS = "10.250.0.2";
+
+      const app = express();
+      configureTrustProxy(app);
+      const httpRateLimiter = new RateLimiterService({
+        get: (key: string) => (key === "AUTH_RATE_LIMIT_MAX_REQUESTS" ? 3 : key === "AUTH_RATE_LIMIT_TTL_MS" ? 60000 : undefined),
+      } as any);
+      const httpGuard = new RateLimiterGuard(httpRateLimiter, reflector);
+
+      app.post("/api/v1/auth/login", (req: any, res: any) => {
+        try {
+          const ctx = {
+            getHandler: () => () => {},
+            getClass: () => class {},
+            switchToHttp: () => ({
+              getRequest: () => req,
+              getResponse: () => res,
+            }),
+          } as unknown as ExecutionContext;
+          httpGuard.canActivate(ctx);
+          res.status(200).json({ ok: true, ip: req.ip });
+        } catch (err: any) {
+          res.status(err.getStatus?.() ?? 429).json({ ok: false });
+        }
+      });
+
+      await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "1.1.1.1").expect(200);
+      await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "2.2.2.2").expect(200);
+      await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "3.3.3.3").expect(200);
+      await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "4.4.4.4").expect(429);
+    });
+  });
 });

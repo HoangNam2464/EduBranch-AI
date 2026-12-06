@@ -11,6 +11,12 @@ import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCou
 
 type Envelope<T> = { status: string; data: T };
 
+/**
+ * Exceeds default Gateway AI ingestion timeout (60s) + multipart upload/MinIO transfer,
+ * preventing Axios global 30s timeout from aborting valid large PDF/DOCX uploads (Spec 019 F-07).
+ */
+export const MATERIAL_UPLOAD_TIMEOUT_MS = 75_000;
+
 export const materialService = {
   /** `GET /courses/:courseId/materials` (course owner only), newest first. */
   async getMaterialsByCourse(courseId: string): Promise<TeachingMaterial[]> {
@@ -37,6 +43,7 @@ export const materialService = {
     formData.append("file", file);
     const res = await apiClient.post<Envelope<MaterialRow>>(`/courses/${courseId}/materials`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
+      timeout: MATERIAL_UPLOAD_TIMEOUT_MS,
       onUploadProgress: (event) => {
         if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100));
       },

@@ -156,7 +156,11 @@ describe("QA-003 Material Upload Validation, File Types & Size Bounds", () => {
     expect(minioAfter.length).toBe(minioBefore.length);
   });
 
-  t("QA-003 AC-2: spoofed MIME type (executable declared as application/pdf) never reaches COMPLETED", async () => {
+  t("QA-003 AC-2: spoofed MIME type (executable declared as application/pdf) is rejected at Gateway with 400 and nothing is stored (Q19-2 -> A)", async () => {
+    const prefix = `materials/${courseA}`;
+    const minioBefore = await listMinioObjects(prefix);
+    const listBefore = (await call("GET", `/courses/${courseA}/materials`, userA.token)).body.data.length;
+
     const r = await call(
       "POST",
       `/courses/${courseA}/materials`,
@@ -164,14 +168,13 @@ describe("QA-003 Material Upload Validation, File Types & Size Bounds", () => {
       form("spoofed.pdf", Buffer.from("MZ\x90\x00 fake binary executable header not pdf"), PDF)
     );
 
-    if (r.status === 201) {
-      createdMaterialIds.push(r.body.data.id);
-      expect(r.body.data.processing_status).toBe("FAILED");
-      expect(r.body.data.chunk_count ?? 0).toBe(0);
-      expect(r.body.data.processing_error).toMatch(/\(422\)|Corrupted or invalid/i);
-    } else {
-      expect(r.status).toBe(400);
-    }
+    expect(r.status).toBe(400);
+    expect(r.text).toMatch(/signature|header/i);
+
+    const listAfter = (await call("GET", `/courses/${courseA}/materials`, userA.token)).body.data.length;
+    const minioAfter = await listMinioObjects(prefix);
+    expect(listAfter).toBe(listBefore);
+    expect(minioAfter.length).toBe(minioBefore.length);
   });
 
   t("QA-003 AC-2: file exceeding 50 MB bound is rejected with 400 and nothing is stored", async () => {
@@ -197,18 +200,20 @@ describe("QA-003 Material Upload Validation, File Types & Size Bounds", () => {
     expect(minioAfter.length).toBe(minioBefore.length);
   }, 180000);
 
-  t("QA-003 AC-2: boundary file of exactly 50 MB passes upload size check", async () => {
+  t("QA-003 AC-2: boundary file of exactly 50 MB with valid %PDF- signature passes upload size & header check (Q19-2 -> A)", async () => {
+    const exact50MbPdf = Buffer.alloc(50 * MB, 0x20);
+    Buffer.from("%PDF-1.4\n").copy(exact50MbPdf, 0);
     const r = await call(
       "POST",
       `/courses/${courseA}/materials`,
       userA.token,
-      form("exact50mb.pdf", Buffer.alloc(50 * MB, 0x20), PDF)
+      form("exact50mb.pdf", exact50MbPdf, PDF)
     );
 
     expect(r.status).toBe(201);
     createdMaterialIds.push(r.body.data.id);
     expect(Number(r.body.data.size_bytes)).toBe(50 * MB);
-    // Parsing this mock buffer will fail downstream, but the upload size boundary is respected
+    // Parsing this mock buffer will fail downstream at parser structural check, keeping chunk_count = 0
     expect(["PENDING", "PROCESSING", "FAILED"]).toContain(r.body.data.processing_status);
   }, 180000);
 

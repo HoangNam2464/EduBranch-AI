@@ -341,11 +341,14 @@ export class CourseService {
       [studentId],
     );
 
+    // BE-A01 & Q19-1 -> B (PO confirmed 2026-12-06):
+    // Query student's own in-progress branching attempts directly across active courses and PUBLISHED cases
+    // (including direct-link PUBLISHED cases per OPD-001 -> A) without joining course_enrollments, eliminating
+    // N-classmate Cartesian row multiplication while avoiding any implicit enrollment or course-level access widening.
     const attemptsRes = await this.db.query(
       `SELECT ba.id, ba.case_id, ba.attempt_number, ba.current_node_id, ba.is_completed, ba.started_at, ba.completed_at, cs.title AS case_title, c.name AS course_name
        FROM branching_attempts ba
        JOIN cases cs ON cs.id = ba.case_id
-       JOIN course_enrollments ce ON ce.course_id = cs.course_id
        JOIN courses c ON c.id = cs.course_id
        WHERE ba.student_id = $1 AND ba.is_completed = FALSE AND cs.status = 'PUBLISHED' AND c.is_active = TRUE
        ORDER BY ba.started_at DESC`,

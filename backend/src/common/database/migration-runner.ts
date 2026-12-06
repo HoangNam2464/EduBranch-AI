@@ -205,6 +205,15 @@ export class MigrationRunner {
     let destroyClient = false;
     const applied: string[] = [];
     const skipped: string[] = [];
+    // Selective port from PR #103 (EBA-115, Co-authored-by: Nguyen Duc Anh):
+    // Prevent unhandled 'error' events on checked-out PoolClient from crashing Node.js mid-migration.
+    const onClientError = (err: Error) => {
+      destroyClient = true;
+      this.logger.error(`PostgreSQL migration connection error: ${err?.message ?? String(err)}`);
+    };
+    if (typeof client.on === "function") {
+      client.on("error", onClientError);
+    }
 
     try {
       // 1. Acquire PostgreSQL Advisory Lock (Blocks other instances until released)
@@ -314,6 +323,9 @@ export class MigrationRunner {
       }
 
       // If connection state is uncertain or unlock failed, destroy client so PostgreSQL backend releases session locks.
+      if (typeof client.removeListener === "function") {
+        client.removeListener("error", onClientError);
+      }
       if (destroyClient) {
         try {
           client.release(true);

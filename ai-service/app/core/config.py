@@ -5,6 +5,7 @@ All configuration is loaded from environment variables.
 Never hardcode secrets or API keys here.
 """
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Literal
 
@@ -19,6 +20,7 @@ class Settings(BaseSettings):
     # =========================================================================
     app_name: str = "EduBranch AI - FastAPI AI Service"
     app_version: str = "0.0.1"
+    app_env: str = "development"
     debug: bool = False
 
     # =========================================================================
@@ -87,6 +89,29 @@ class Settings(BaseSettings):
     # AI Reasoning / Challenge Support
     # =========================================================================
     challenge_support_max_rounds: int = 2
+
+    @model_validator(mode="after")
+    def validate_production_secrets(self) -> "Settings":
+        if self.app_env.strip().lower() == "production":
+            errors: list[str] = []
+            ai_key = (self.ai_service_api_key or "").strip()
+            if not ai_key or ai_key.lower().startswith("changeme") or ai_key == "ci-test-key":
+                errors.append(
+                    "AI_SERVICE_API_KEY cannot be empty or use default 'changeme*' placeholder in production."
+                )
+            pg_pwd = (self.postgres_password or "").strip()
+            if not pg_pwd or pg_pwd.lower().startswith("changeme"):
+                errors.append(
+                    "POSTGRES_PASSWORD cannot be empty or use default 'changeme*' placeholder in production."
+                )
+            minio_pwd = (self.minio_secret_key or "").strip()
+            if not minio_pwd or minio_pwd.lower().startswith("changeme") or minio_pwd == "minioadmin":
+                errors.append(
+                    "MINIO_SECRET_KEY cannot be empty or use default 'changeme*' / 'minioadmin' placeholder in production."
+                )
+            if errors:
+                raise ValueError("Production secret validation failed: " + " ".join(errors))
+        return self
 
 
 # Singleton settings instance

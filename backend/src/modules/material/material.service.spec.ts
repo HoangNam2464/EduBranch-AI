@@ -1,6 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { ConflictException, ForbiddenException } from "@nestjs/common";
-import { MaterialService } from "./material.service";
+import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
+import { MaterialService, hasValidMaterialSignature } from "./material.service";
 import { DatabaseService } from "../../common/database/database.service";
 import { MinioService } from "../../common/minio/minio.service";
 import { AiClientService } from "../../common/ai-client/ai-client.service";
@@ -117,5 +117,35 @@ describe("MaterialService.uploadMaterial — archived course (C1-B)", () => {
     expect(failedQuery).toContain("chunk_count = 0");
     expect(failedParams[0]).toBe("AI service unavailable");
     expect(typeof failedParams[1]).toBe("string");
+  });
+
+  it("validates PDF (%PDF-) and DOCX (PK\\x03\\x04) magic bytes at Gateway while letting structurally corrupt body fail cleanly at parser (Q19-2 -> A)", async () => {
+    expect(hasValidMaterialSignature("application/pdf", Buffer.from("%PDF-1.7\nbody"))).toBe(true);
+    expect(hasValidMaterialSignature("application/pdf", Buffer.from("MZ\x90\x00exe"))).toBe(false);
+    expect(
+      hasValidMaterialSignature(
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+      ),
+    ).toBe(true);
+    expect(
+      hasValidMaterialSignature(
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        Buffer.from("PK\x05\x06empty"),
+      ),
+    ).toBe(false);
+
+    const spoofedPdf = {
+      originalname: "spoofed.pdf",
+      mimetype: "application/pdf",
+      size: 32,
+      buffer: Buffer.from("MZ\x90\x00 not a pdf at all"),
+    } as Express.Multer.File;
+
+    await expect(service.uploadMaterial("course-1", spoofedPdf, "lecturer-1")).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(mockDbService.query).not.toHaveBeenCalled();
+    expect(mockMinio.putObject).not.toHaveBeenCalled();
   });
 });
