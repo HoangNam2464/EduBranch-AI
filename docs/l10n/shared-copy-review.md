@@ -2285,3 +2285,33 @@
 | `caseReview.versioning.toast.createFailedTitle` | Không tạo được phiên bản mới | Could not create a new version | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
 | `g3.list.versionBadge` | v{{version}} | v{{version}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
 | `g3.list.supersededBadge` | Bản cũ | Superseded | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.branching.keyDecisionRequiredHelp` | Khi bật, nút này được gắn nhãn Điểm quyết định then chốt trong Journey Review và sinh viên bắt buộc nhập lập luận khác rỗng trước khi nộp phản tư. | When enabled, this node is highlighted as a pivotal decision point in Journey Review and students must save non-empty reasoning before submitting their reflection. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `caseReview.branching.pivotalBadge` | Then chốt | Pivotal | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `caseReview.branching.maxAttemptsTitle` | Giới hạn số lượt làm bài | Attempt limit | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `caseReview.branching.maxAttemptsLabel` | Số lượt làm tối đa cho mỗi sinh viên | Maximum attempts per student | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `caseReview.branching.maxAttemptsPlaceholder` | Để trống = không giới hạn | Leave blank for unlimited | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `caseReview.branching.maxAttemptsHelp` | Để trống nếu cho phép sinh viên thử lại không giới hạn. Khi giảm trần xuống thấp hơn số lượt sinh viên đã làm, toàn bộ lượt làm lịch sử vẫn được giữ nguyên. | Leave blank to allow unlimited retries. Lowering this ceiling only blocks new retries and preserves every historical attempt. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `caseReview.validation.maxAttemptsInvalid` | Số lượt làm tối đa phải là số nguyên từ 1 trở lên hoặc để trống. | Maximum attempts must be an integer of at least 1, or left blank. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.queue.caseFilter` | Lọc theo tình huống | Filter by case | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.queue.allCases` | Tất cả tình huống | All cases | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.button` | AI gợi ý nhận xét nháp | Suggest AI draft | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.generating` | AI đang soạn nháp… | Drafting suggestion… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.zeroGradingHint` | AI chỉ gợi ý nhận xét chuyên môn định tính (không chấm điểm, không xếp loại) và không tự lưu cho tới khi bạn chỉnh sửa rồi bấm gửi. | AI drafts qualitative commentary only (zero scores or grades) and never saves until you review, edit, and send it. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.draftReady` | Đã điền nháp gợi ý vào ô soạn thảo. Vui lòng rà soát, chỉnh sửa theo đánh giá chuyên môn của bạn rồi bấm gửi. | Draft suggestion inserted into the editor. Review and edit it with your academic judgment before sending. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.failedTimeout` | Trợ lý AI phản hồi quá thời gian chờ. Bạn có thể thử lại hoặc nhập nhận xét trực tiếp. | The AI assistant timed out. You can try again or write your feedback directly. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.failedPolicy` | Bản nháp AI bị chặn do vi phạm quy tắc không chấm điểm. Vui lòng thử lại hoặc nhập nhận xét trực tiếp. | The AI draft was rejected by the Zero-Grading guardrail. Please retry or compose feedback directly. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.failedGeneric` | Không lấy được gợi ý nháp từ AI lúc này. Bạn có thể thử lại hoặc nhập nhận xét trực tiếp. | Could not generate an AI draft right now. Please retry or write your feedback directly. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.player.confirmAdvance` | Xác nhận phương án & Xem diễn biến tiếp theo | Confirm choice & see what happens next | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.player.maxAttemptsLabel` | Giới hạn lượt làm | Attempt limit | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.player.maxAttemptsUnlimited` | Không giới hạn | Unlimited | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.player.maxAttemptsValue` | {{used}} / {{max}} lượt | {{used}} / {{max}} attempts | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.player.maxAttemptsReached` | Bạn đã sử dụng hết số lượt làm tối đa ({{max}} lượt) cho tình huống này. Các lượt làm trước vẫn mở để xem lại. | You have reached the maximum number of attempts ({{max}}) for this case. Your completed attempts remain available to review. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.review.pivotalBadge` | Điểm quyết định then chốt · Bắt buộc lập luận | Pivotal decision · Reasoning required | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.review.pivotalShort` | Bắt buộc lập luận | Reasoning required | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.review.pivotalRequiredBanner` | Vui lòng lưu lập luận cho tất cả {{count}} điểm quyết định then chốt trước khi chuyển sang bước phản tư. | Please save reasoning for all {{count}} pivotal decision points before moving to reflection. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.review.reasoningNonEmpty` | Vui lòng nhập nội dung lập luận (tối đa {{max}} ký tự). | Please enter non-empty reasoning (up to {{max}} characters). | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.review.lockedAfterReflection` | Lập luận đã được khóa bất biến sau khi nộp bài phản tư tổng kết. | Reasoning is locked and read-only after submitting your post-journey reflection. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.review.lecturerFeedbackCardTitle` | Nhận xét chuyên môn từ Giảng viên | Qualitative feedback from Lecturer | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.review.lecturerFeedbackBy` | Giảng viên phản hồi: {{name}} | Reviewed by: {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.reflection.pivotalMissingError` | Còn điểm quyết định then chốt chưa có lập luận trong Journey Review. Vui lòng quay lại bổ sung trước khi nộp phản tư. | At least one pivotal decision point is missing reasoning in Journey Review. Please complete it before submitting your reflection. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g5.history.feedbackBadge` | Đã có nhận xét GV | Lecturer feedback | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |

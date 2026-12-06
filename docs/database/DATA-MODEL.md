@@ -2,7 +2,7 @@
 
 > **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
 
-> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V13` active: `22` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
+> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V14` active: `22` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
 
 ---
 
@@ -49,9 +49,9 @@ erDiagram
 | `courses` | Lecturer courses scoped to `lecturer_id`, with `course_code` (required on create/edit via DTO `B1`, nullable in SQL for historical compatibility), `invite_code`, `invite_code_active`, and soft-archive/restore `is_active` (`B2, B5, B6`) | Shared |
 | `course_enrollments` | Student class enrollments (`course_id`, `student_id`, `UNIQUE(course_id, student_id)`) — V5 | Shared |
 | `teaching_materials` | Uploaded PDF/DOCX materials stored in MinIO, metadata in PostgreSQL | Shared |
-| `cases` | Case studies supporting both `BRANCHING_STUDY` and `REVIEW_STUDY`, with immutable version lineage (`case_group_id`, `parent_case_id`, `version`, `UNIQUE(case_group_id, version)` — V13) | Shared |
+| `cases` | Case studies supporting both `BRANCHING_STUDY` and `REVIEW_STUDY`, with immutable version lineage (`case_group_id`, `parent_case_id`, `version`, `UNIQUE(case_group_id, version)` — V13) and optional retry ceiling `max_attempts` (`>= 1` or `NULL` — V14) | Shared |
 | `case_generation_requests` | Persistent idempotency & deduplication ledger for AI case generation (`UNIQUE(lecturer_id, idempotency_key)`, `IN_PROGRESS`/`COMPLETED`/`FAILED`) — V10 | Both |
-| `case_nodes` | Situation nodes in a decision tree | Branching Study |
+| `case_nodes` | Situation nodes in a decision tree, including `is_terminal` and pivotal-decision flag `is_pivotal` (`BOOLEAN NOT NULL DEFAULT FALSE` — V14) | Branching Study |
 | `case_options` | Decision options with consequences connecting nodes in a decision tree | Branching Study |
 | `branching_attempts` | Student attempts on Branching Study cases, tracking current node, outcome, and reflection | Branching Study |
 | `student_reasoning` | Student written justifications submitted at decision points, owned by attempt | Branching Study |
@@ -85,9 +85,11 @@ erDiagram
 - `version`: INTEGER NOT NULL DEFAULT 1
 - `case_group_id`: UUID NOT NULL (initialized to `id` on `v1`; shared across cloned versions `v2, v3...` — V13)
 - `parent_case_id`: UUID NULL FK → `cases(id)` ON DELETE SET NULL (points to source `PUBLISHED` version when cloned — V13)
+- `max_attempts`: INTEGER NULL CHECK (`max_attempts IS NULL OR max_attempts >= 1`) (`OPT-D C4` — V14; `NULL` = unlimited retries; lowering `max_attempts` blocks new retries via `409 MAX_ATTEMPTS_REACHED` while preserving `100%` of historical attempts)
 - **Constraints & Indexes**:
   - `uq_cases_group_version UNIQUE (case_group_id, version)` (V13)
   - `idx_cases_course_group_status ON cases (course_id, case_group_id, status, version DESC)` (V13)
+  - `chk_cases_max_attempts_positive CHECK (max_attempts IS NULL OR max_attempts >= 1)` (V14)
 
 ### 3.2 `branching_attempts`
 - `attempt_number`: INTEGER NOT NULL DEFAULT 1
@@ -102,7 +104,7 @@ erDiagram
 - `attempt_id`: UUID NOT NULL FK → `branching_attempts(id)` ON DELETE CASCADE
 - `node_id`: UUID NOT NULL FK → `case_nodes(id)`
 - `selected_option_id`: UUID NOT NULL FK → `case_options(id)`
-- `reasoning_text`: TEXT NULL (populated optionally during the post-journey REVIEW phase)
+- `reasoning_text`: TEXT NULL (populated during the post-journey REVIEW phase; valid when `TRIM(reasoning_text) <> ''` per `OPT-D C3, D6`; required on traversed `case_nodes.is_pivotal = TRUE` nodes before reflection submission; locked against edits with `409` once `branching_attempts.reflection_status = 'SUBMITTED'` per `BE-A09`)
 - **Constraint**: `uq_reasoning_per_node UNIQUE (attempt_id, node_id)` (one reasoning per decision point per attempt)
 
 ### 3.4 `review_study_submissions`
@@ -183,6 +185,7 @@ Migrations are maintained in SQL files executed against PostgreSQL:
 - **V11__auth_verification_oauth_and_recovery.sql**: Extends `users` (`password_hash` nullable, `student_code`, `department`, `lecturer_verification_status` + `'VERIFIED'` backfill), creates `auth_sessions`, `user_oauth_accounts`, `oauth_link_verifications`, and `password_reset_tokens`, and widens `audit_events.event_type` for `LECTURER_VERIFIED` / `LECTURER_REJECTED` (Spec 021 / `OPT-D A1–A7`), bringing active schema to `22` business tables + `schema_migrations` (`23` physical tables, `0` legacy V1 tables).
 - **V12__course_audit_event_types.sql**: Widens `audit_events_event_type_check` to `14` event types by adding `'COURSE_ARCHIVED'` and `'COURSE_RESTORED'` for Admin course archive/restore auditing on `10.5` / `10.9`, while keeping `courses.course_code` nullable in SQL so historical rows without a course code continue to read cleanly without fabricated codes (Spec 022 / `OPT-D B1, B5, B6`).
 - **V13__case_versioning_lineage.sql**: Adds `case_group_id UUID NOT NULL` (backfilled to `id`, with `BEFORE INSERT` default trigger) and `parent_case_id UUID REFERENCES cases(id) ON DELETE SET NULL` on `cases`, plus `uq_cases_group_version (case_group_id, version)` and `idx_cases_course_group_status`, enabling immutable multi-version `Case Versioning` (`v1, v2...`) while strictly preserving the 4-state `status` lifecycle (Spec 023 / `OPT-D #10, D1–D4, C6`).
+- **V14__pivotal_nodes_and_attempt_limits.sql**: Adds `is_pivotal BOOLEAN NOT NULL DEFAULT FALSE` on `case_nodes` (`OPT-D C3, D6`) and `max_attempts INTEGER NULL CHECK (max_attempts IS NULL OR max_attempts >= 1)` on `cases` (`OPT-D C4`, Spec 024).
 
 ---
 
