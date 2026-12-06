@@ -180,30 +180,28 @@ export async function getOrCreateTestUser(
   if (cached) return cached;
 
   const { email, password, fullName, role } = identity;
+  const registerPayload =
+    role === "STUDENT"
+      ? { email, password, fullName, role, studentCode: `QA-${RUN_ID.slice(-8)}` }
+      : { email, password, fullName, role, department: "Faculty of Business Administration" };
 
-  let r = await call("POST", "/auth/register", undefined, {
-    email,
-    password,
-    fullName,
-    role,
-  });
+  const promoteLecturerIfNeeded = async (): Promise<void> => {
+    if (role !== "LECTURER") return;
+    const pool = createPgPool();
+    try {
+      await pool.query(
+        `UPDATE users
+            SET lecturer_verification_status = 'VERIFIED',
+                lecturer_verified_at = COALESCE(lecturer_verified_at, NOW())
+          WHERE LOWER(email) = LOWER($1)`,
+        [email],
+      );
+    } finally {
+      await pool.end();
+    }
+  };
 
-  if (r.status === 429) {
-    const retryAfterHeader = r.headers.get("retry-after");
-    const waitSec = retryAfterHeader ? Math.max(1, parseInt(retryAfterHeader, 10) || 61) : 61;
-    // eslint-disable-next-line no-console
-    console.warn(`[qa-live] /auth/register returned 429. Waiting ${waitSec}s for rate-limit reset...`);
-    await new Promise((res) => setTimeout(res, waitSec * 1000));
-    r = await call("POST", "/auth/register", undefined, {
-      email,
-      password,
-      fullName,
-      role,
-    });
-  }
-
-  if (r.status === 409 || (r.status === 400 && r.text?.includes("already exists"))) {
-    // Already registered in this run -> login instead
+  const loginWithRetry = async (): Promise<Res> => {
     let loginRes = await call("POST", "/auth/login", undefined, { email, password });
     if (loginRes.status === 429) {
       const retryAfterHeader = loginRes.headers.get("retry-after");
@@ -213,6 +211,24 @@ export async function getOrCreateTestUser(
       await new Promise((res) => setTimeout(res, waitSec * 1000));
       loginRes = await call("POST", "/auth/login", undefined, { email, password });
     }
+    return loginRes;
+  };
+
+  let r = await call("POST", "/auth/register", undefined, registerPayload);
+
+  if (r.status === 429) {
+    const retryAfterHeader = r.headers.get("retry-after");
+    const waitSec = retryAfterHeader ? Math.max(1, parseInt(retryAfterHeader, 10) || 61) : 61;
+    // eslint-disable-next-line no-console
+    console.warn(`[qa-live] /auth/register returned 429. Waiting ${waitSec}s for rate-limit reset...`);
+    await new Promise((res) => setTimeout(res, waitSec * 1000));
+    r = await call("POST", "/auth/register", undefined, registerPayload);
+  }
+
+  if (r.status === 409 || (r.status === 400 && r.text?.includes("already exists"))) {
+    // Already registered in this run -> ensure lecturer is VERIFIED (V11) then login
+    await promoteLecturerIfNeeded();
+    const loginRes = await loginWithRetry();
     if (loginRes.status === 200) {
       const user: TestUser = {
         token: loginRes.body.data.accessToken,
@@ -228,6 +244,22 @@ export async function getOrCreateTestUser(
 
   if (r.status !== 201) {
     throw new Error(`register ${slot} (${email}) -> ${r.status} ${r.text}`);
+  }
+
+  if (role === "LECTURER") {
+    await promoteLecturerIfNeeded();
+    const loginRes = await loginWithRetry();
+    if (loginRes.status !== 200) {
+      throw new Error(`login promoted lecturer ${email} failed: ${loginRes.status} ${loginRes.text}`);
+    }
+    const verifiedUser: TestUser = {
+      token: loginRes.body.data.accessToken,
+      id: loginRes.body.data.user?.id,
+      email,
+      role,
+    };
+    inProcessUserCache.set(cacheKey, verifiedUser);
+    return verifiedUser;
   }
 
   const user: TestUser = {

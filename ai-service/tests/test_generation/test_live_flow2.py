@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.generation.schemas.decision_tree import CaseGenerationOutput, NodeOutput, OptionOutput
 from app.generation.schemas.requests import CaseGenerationRequest
 from app.generation.service import generate_case
+from app.providers.factory import get_provider
 
 
 def _check_infra_available() -> bool:
@@ -136,8 +137,8 @@ async def test_full_flow2_generation_and_lifecycle(require_infra):
     try:
         await conn.execute(
             """
-            INSERT INTO users (id, email, password_hash, full_name, role)
-            VALUES ($1, $2, 'hash', 'Test Lecturer', 'LECTURER')
+            INSERT INTO users (id, email, password_hash, full_name, role, department, lecturer_verification_status, lecturer_verified_at)
+            VALUES ($1, $2, 'hash', 'Test Lecturer', 'LECTURER', 'Business Administration', 'VERIFIED', NOW())
             ON CONFLICT DO NOTHING
             """,
             test_lecturer_id,
@@ -145,8 +146,8 @@ async def test_full_flow2_generation_and_lifecycle(require_infra):
         )
         await conn.execute(
             """
-            INSERT INTO users (id, email, password_hash, full_name, role)
-            VALUES ($1, $2, 'hash', 'Test Student', 'STUDENT')
+            INSERT INTO users (id, email, password_hash, full_name, role, student_code)
+            VALUES ($1, $2, 'hash', 'Test Student', 'STUDENT', 'SV-FLOW2')
             ON CONFLICT DO NOTHING
             """,
             test_student_id,
@@ -173,16 +174,24 @@ async def test_full_flow2_generation_and_lifecycle(require_infra):
             test_lecturer_id,
         )
 
-        vector_literal = "[" + ",".join(["0.05"] * 768) + "]"
+        chunk_text = (
+            "Corporate governance mandates board accountability, independent audit oversight, "
+            "and fiduciary transparency when evaluating contingent liabilities before public filings."
+        )
+        embedder = get_provider()
+        embedding = await embedder.generate_embedding(chunk_text)
+        assert len(embedding) == 768, f"Expected 768-dim embedding, got {len(embedding)}"
+        vector_literal = "[" + ",".join(f"{x:.8f}" for x in embedding) + "]"
         await conn.execute(
             """
             INSERT INTO document_chunks (id, course_id, material_id, chunk_index, chunk_text, embedding)
-            VALUES ($1, $2, $3, 0, 'Corporate governance mandates board accountability, independent audit oversight, and fiduciary transparency.', $4::vector)
+            VALUES ($1, $2, $3, 0, $4, $5::vector)
             ON CONFLICT DO NOTHING
             """,
             uuid.uuid4(),
             test_course_id,
             test_material_id,
+            chunk_text,
             vector_literal,
         )
 

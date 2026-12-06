@@ -84,8 +84,12 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
     const migrationsDir = path.join(__dirname, "..", "migrations");
     const migrationFiles = fs
       .readdirSync(migrationsDir)
-      .filter((f) => f.startsWith("V") && f.endsWith(".sql"))
-      .sort();
+      .filter((f) => /^V\d+__.*\.sql$/.test(f))
+      .sort((a, b) => {
+        const numA = parseInt(a.match(/^V(\d+)__/)?.[1] ?? "0", 10);
+        const numB = parseInt(b.match(/^V(\d+)__/)?.[1] ?? "0", 10);
+        return numA - numB;
+      });
 
     for (const file of migrationFiles) {
       const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
@@ -94,10 +98,10 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
 
     // 3. Seed users, course, cases, nodes, options, attempts, and reasonings
     await testPool.query(
-      `INSERT INTO users (id, email, password_hash, full_name, role) VALUES
-       ($1, 'lecturer@uni.edu', 'hash', 'Prof. Smith', 'LECTURER'),
-       ($2, 'student1@uni.edu', 'hash', 'Student Alice', 'STUDENT'),
-       ($3, 'student2@uni.edu', 'hash', 'Student Bob', 'STUDENT')`,
+      `INSERT INTO users (id, email, password_hash, full_name, role, lecturer_verification_status) VALUES
+       ($1, 'lecturer@uni.edu', 'hash', 'Prof. Smith', 'LECTURER', 'VERIFIED'),
+       ($2, 'student1@uni.edu', 'hash', 'Student Alice', 'STUDENT', 'NOT_APPLICABLE'),
+       ($3, 'student2@uni.edu', 'hash', 'Student Bob', 'STUDENT', 'NOT_APPLICABLE')`,
       [lecturerId, student1Id, student2Id],
     );
 
