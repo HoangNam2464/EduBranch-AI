@@ -84,6 +84,14 @@
     "language": "Ngôn ngữ giao diện",
     "notifications": "Thông báo",
     "notificationsUnread": "Thông báo, {{count}} chưa đọc",
+    "notificationTray": {
+      "title": "Thông báo",
+      "markAllRead": "Đánh dấu đã đọc tất cả",
+      "empty": "Bạn chưa có thông báo mới nào.",
+      "loading": "Đang tải thông báo…",
+      "error": "Không tải được thông báo.",
+      "unreadBadge": "Chưa đọc"
+    },
     "settings": "Cài đặt",
     "account": "Tài khoản của tôi",
     "titles": {
@@ -283,13 +291,24 @@
       "answerReasoning": "2. Lập luận căn cứ (dựa trên số liệu và kiến thức học phần)",
       "answersHint": "Mỗi sinh viên nộp một lần. Bạn phản hồi bằng nhận xét, không chấm điểm."
     },
+    "deadline": {
+      "cardTitle": "Hạn nộp bài & chính sách quá hạn",
+      "dueAtLabel": "Hạn hoàn thành (tùy chọn)",
+      "clear": "Xóa hạn nộp",
+      "noneSet": "Chưa đặt hạn nộp",
+      "latePolicyLabel": "Chính sách khi quá hạn",
+      "policyAllowLate": "Cho phép nộp muộn (gắn nhãn Trễ hạn)",
+      "policyCloseAfter": "Đóng cổng nộp bài khi quá hạn",
+      "help": "Hệ thống tự động gửi nhắc hạn trước 24 giờ và trước 2 giờ cho sinh viên ghi danh chưa hoàn thành tình huống."
+    },
     "validation": {
       "title": "Chưa lưu được",
       "titleRequired": "Tiêu đề case không được để trống.",
       "situationRequired": "Nội dung tình huống không được để trống.",
       "optionRequired": "Mỗi phương án cần tiêu đề nhãn và hệ quả.",
       "nextRequired": "Mỗi phương án của {{node}} cần chọn tình huống tiếp theo.",
-      "maxAttemptsInvalid": "Số lượt làm tối đa phải là số nguyên từ 1 trở lên hoặc để trống."
+      "maxAttemptsInvalid": "Số lượt làm tối đa phải là số nguyên từ 1 trở lên hoặc để trống.",
+      "dueAtInvalid": "Thời gian hạn nộp không hợp lệ."
     },
     "toast": {
       "close": "Đóng thông báo",
@@ -1518,7 +1537,8 @@
         "pending": "Chờ phản hồi",
         "reviewed": "Đã phản hồi",
         "reflected": "Đã phản tư",
-        "completed": "Hoàn thành"
+        "completed": "Hoàn thành",
+        "late": "Trễ hạn"
       },
       "pagination": {
         "showing": "Hiển thị",
@@ -2034,6 +2054,15 @@
       "pageN": "Trang {{page}}",
       "feedbackBadge": "Đã có nhận xét GV"
     },
+    "deadline": {
+      "label": "Hạn hoàn thành",
+      "none": "Không giới hạn thời gian",
+      "policyAllowLate": "Cho phép làm muộn (gắn nhãn Trễ hạn)",
+      "policyCloseAfter": "Đóng cổng khi quá hạn",
+      "closedTitle": "Đã đóng cổng nộp bài khi quá hạn",
+      "closedBody": "Tình huống này đã qua hạn hoàn thành ({{dueAt}}) và áp dụng chính sách đóng cổng. Các lượt làm hoặc bài nộp đã hoàn thành trước đó vẫn mở để xem lại.",
+      "lateBadge": "Trễ hạn"
+    },
     "reviewStudy": {
       "contextTitle": "Bối cảnh tình huống",
       "problem": "Vấn đề cần giải quyết",
@@ -2207,7 +2236,15 @@
         "filter8Weeks": "8 tuần",
         "branchingAttempts": "Lượt làm bài",
         "reviewSubmissions": "Bài nộp Review Study",
-        "unavailable": "Hệ thống chưa cung cấp dữ liệu hoạt động học tập theo tuần."
+        "unavailable": "Hệ thống chưa cung cấp dữ liệu hoạt động học tập theo tuần.",
+        "range7d": "7 ngày",
+        "range30d": "30 ngày",
+        "rangeGroupAria": "Chọn khoảng thời gian biểu đồ hoạt động",
+        "chartAria": "Biểu đồ hoạt động hệ thống {{range}} qua",
+        "seriesLogins": "Lượt đăng nhập",
+        "seriesCompletions": "Lượt hoàn thành học tập",
+        "seriesPublished": "Case xuất bản",
+        "emptyRange": "Chưa có hoạt động nào phát sinh trong khoảng thời gian này."
       },
       "usersByRole": {
         "title": "Người dùng theo vai trò",

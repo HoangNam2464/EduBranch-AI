@@ -95,4 +95,28 @@ describe("toReviewStudySubmission", () => {
     assert.equal(mappedSnake?.lecturerName, "TS. Nguyễn Minh");
     assert.equal(toLecturerFeedback(null), null);
   });
+
+  it("maps isLate from snake_case and camelCase payloads (Spec 025 E6)", () => {
+    const lateSnake = toReviewStudySubmission({
+      id: "sub-late-1",
+      student_id: "stu-1",
+      case_id: "case-1",
+      proposed_solution: "Sol",
+      reasoning_text: "Reas",
+      is_late: true,
+      submitted_at: "2026-12-06T12:00:00.000Z",
+    });
+    assert.equal(lateSnake.isLate, true);
+
+    const onTimeCamel = toReviewStudySubmission({
+      id: "sub-ontime-1",
+      studentId: "stu-1",
+      caseId: "case-1",
+      proposedSolution: "Sol",
+      reasoningText: "Reas",
+      isLate: false,
+      submittedAt: "2026-12-06T12:00:00.000Z",
+    });
+    assert.equal(onTimeCamel.isLate, false);
+  });
 });

@@ -1,4 +1,4 @@
-import type { Case, CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary, LearningMode } from "@/types";
+import type { Case, CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary, LatePolicy, LearningMode } from "@/types";
 
 /**
  * Wire format of the case endpoints (backend/src/modules/case/case.service.ts):
@@ -25,6 +25,10 @@ export interface CaseRow {
   root_node_id?: string | null;
   learning_mode?: LearningMode | null;
   max_attempts?: number | null;
+  due_at?: string | null;
+  dueAt?: string | null;
+  late_policy?: LatePolicy | null;
+  latePolicy?: LatePolicy | null;
   context_text?: string | null;
   problem_text?: string | null;
   created_at: string;
@@ -110,6 +114,14 @@ export function toCase(row: CaseRow): Case {
   }
   if (row.max_attempts !== undefined) {
     mapped.maxAttempts = row.max_attempts === null ? null : Number(row.max_attempts);
+  }
+  const rawDueAt = row.dueAt !== undefined ? row.dueAt : row.due_at;
+  if (rawDueAt !== undefined) {
+    mapped.dueAt = rawDueAt ?? null;
+  }
+  const rawLatePolicy = row.latePolicy !== undefined ? row.latePolicy : row.late_policy;
+  if (rawLatePolicy !== undefined && rawLatePolicy !== null) {
+    mapped.latePolicy = rawLatePolicy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
   }
   return mapped;
 }

@@ -510,7 +510,10 @@ describe('BranchingAttemptService', () => {
       await expect(
         service.chooseOption('att-1', 'student-1', { nodeId: 'n-1', selectedOptionId: 'opt-1' }),
       ).rejects.toThrow(new ForbiddenException('This case is not published'));
-      expect(mockDbClient.query).toHaveBeenCalledWith('SELECT status FROM cases WHERE id = $1 FOR SHARE', ['case-1']);
+      expect(mockDbClient.query).toHaveBeenCalledWith(
+        expect.stringMatching(/SELECT status[\s\S]*FROM cases[\s\S]*WHERE id = \$1[\s\S]*FOR SHARE/),
+        ['case-1'],
+      );
       expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
       expect(mockDbClient.query).not.toHaveBeenCalledWith('COMMIT');
       expect(mockDbClient.query).not.toHaveBeenCalledWith(expect.stringContaining('INSERT INTO student_reasoning'), expect.anything());
@@ -693,6 +696,128 @@ describe('BranchingAttemptService', () => {
         createdAt: '2026-12-06T10:00:00.000Z',
         updatedAt: '2026-12-06T10:00:00.000Z',
       });
+    });
+  });
+
+  describe('Spec 025 (E4, E6): CLOSE_AFTER_DEADLINE & ALLOW_LATE_WITH_TAG enforcement', () => {
+    it('rejects startAttempt, chooseOption, and submitReflection with 403 DEADLINE_CLOSED when past due under CLOSE_AFTER_DEADLINE', async () => {
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'student-1' }] });
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'case-1',
+              status: 'PUBLISHED',
+              learning_mode: 'BRANCHING_STUDY',
+              root_node_id: 'n-1',
+              due_at: '2026-12-01T00:00:00.000Z',
+              late_policy: 'CLOSE_AFTER_DEADLINE',
+              is_past_due: true,
+            },
+          ],
+        });
+
+      await expect(service.startAttempt('case-1', 'student-1')).rejects.toMatchObject({
+        response: expect.objectContaining({
+          statusCode: 403,
+          code: 'DEADLINE_CLOSED',
+          dueAt: '2026-12-01T00:00:00.000Z',
+        }),
+      });
+      expect(mockDbClient.query).toHaveBeenCalledWith('ROLLBACK');
+
+      mockDbClient.query.mockReset();
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [{ id: 'att-1', student_id: 'student-1', case_id: 'case-1', is_completed: false, current_node_id: 'n-1' }],
+        })
+        .mockResolvedValueOnce({
+          rows: [{ status: 'PUBLISHED', due_at: '2026-12-01T00:00:00.000Z', late_policy: 'CLOSE_AFTER_DEADLINE', is_past_due: true }],
+        });
+
+      await expect(
+        service.chooseOption('att-1', 'student-1', { nodeId: 'n-1', selectedOptionId: 'opt-1' }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'DEADLINE_CLOSED' }),
+      });
+
+      mockDbClient.query.mockReset();
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              student_id: 'student-1',
+              case_id: 'case-1',
+              is_completed: true,
+              is_late: false,
+              reflection_status: 'NOT_STARTED',
+              missing_pivotal_node_ids: [],
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          rows: [{ status: 'PUBLISHED', due_at: '2026-12-01T00:00:00.000Z', late_policy: 'CLOSE_AFTER_DEADLINE', is_past_due: true }],
+        });
+
+      await expect(
+        service.submitReflection('att-1', 'student-1', { reflectionText: 'Late reflection after closed deadline' }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'DEADLINE_CLOSED' }),
+      });
+    });
+
+    it('allows late startAttempt under ALLOW_LATE_WITH_TAG and sets is_late = TRUE', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'student-1' }] })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'att-late-1',
+              case_id: 'case-1',
+              student_id: 'student-1',
+              attempt_number: 1,
+              current_node_id: 'n-1',
+              is_completed: false,
+              is_late: true,
+              reflection_status: 'NOT_STARTED',
+              case_title: 'Late Allowed Case',
+              case_status: 'PUBLISHED',
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ id: 'n-1', situation: 'Root', is_terminal: false, node_index: 0 }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'opt-1', text: 'Opt A' }] });
+
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'case-1',
+              status: 'PUBLISHED',
+              learning_mode: 'BRANCHING_STUDY',
+              root_node_id: 'n-1',
+              due_at: '2026-12-01T00:00:00.000Z',
+              late_policy: 'ALLOW_LATE_WITH_TAG',
+              is_past_due: true,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] })
+        .mockResolvedValueOnce({ rows: [{ total_count: 0, max_num: '0' }] })
+        .mockResolvedValueOnce({ rows: [] }) // INSERT
+        .mockResolvedValueOnce({}); // COMMIT
+
+      const started = await service.startAttempt('case-1', 'student-1');
+      expect(started.isLate).toBe(true);
+      const insertCall = mockDbClient.query.mock.calls.find(([sql]: [string]) =>
+        String(sql).includes('INSERT INTO branching_attempts'),
+      );
+      expect(insertCall![1][5]).toBe(true);
     });
   });
 });

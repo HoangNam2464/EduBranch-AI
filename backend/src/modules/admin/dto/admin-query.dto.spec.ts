@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
-import { AdminLogsQueryDto } from "./admin-query.dto";
+import { AdminLogsQueryDto, AdminOverviewQueryDto } from "./admin-query.dto";
 
 /** Same pipe options as main.ts: whitelist + forbidNonWhitelisted + transform. */
 async function parse(query: Record<string, unknown>) {
@@ -9,6 +9,22 @@ async function parse(query: Record<string, unknown>) {
   const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
   return { dto, errors };
 }
+
+describe("AdminOverviewQueryDto (GET /admin/overview, 10.2 — Spec 025 E3)", () => {
+  async function parseOverview(query: Record<string, unknown>) {
+    const dto = plainToInstance(AdminOverviewQueryDto, query);
+    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    return { dto, errors };
+  }
+
+  it("accepts empty query, range=7d, and range=30d, and rejects arbitrary range values", async () => {
+    expect((await parseOverview({})).errors).toHaveLength(0);
+    expect((await parseOverview({ range: "7d" })).errors).toHaveLength(0);
+    expect((await parseOverview({ range: "30d" })).errors).toHaveLength(0);
+    expect((await parseOverview({ range: "90d" })).errors.length).toBeGreaterThan(0);
+    expect((await parseOverview({ range: "7d; DROP TABLE users" })).errors.length).toBeGreaterThan(0);
+  });
+});
 
 describe("AdminLogsQueryDto (GET /admin/logs, 10.9)", () => {
   it("keeps a single event type working (existing contract)", async () => {

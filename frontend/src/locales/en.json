@@ -84,6 +84,14 @@
     "language": "Interface language",
     "notifications": "Notifications",
     "notificationsUnread": "Notifications, {{count}} unread",
+    "notificationTray": {
+      "title": "Notifications",
+      "markAllRead": "Mark all as read",
+      "empty": "You have no notifications yet.",
+      "loading": "Loading notifications…",
+      "error": "Could not load notifications.",
+      "unreadBadge": "Unread"
+    },
     "settings": "Settings",
     "account": "My account",
     "titles": {
@@ -283,13 +291,24 @@
       "answerReasoning": "2. Supporting reasoning (based on the data and course knowledge)",
       "answersHint": "Each student submits once. You respond with comments, not grades."
     },
+    "deadline": {
+      "cardTitle": "Submission deadline & late policy",
+      "dueAtLabel": "Due date & time (optional)",
+      "clear": "Clear deadline",
+      "noneSet": "No deadline set",
+      "latePolicyLabel": "Late submission policy",
+      "policyAllowLate": "Allow late submissions (tagged Late)",
+      "policyCloseAfter": "Close submissions after deadline",
+      "help": "Enrolled students who have not completed this case receive automatic reminders 24 hours and 2 hours before the deadline."
+    },
     "validation": {
       "title": "Not saved",
       "titleRequired": "The case title cannot be empty.",
       "situationRequired": "The situation details cannot be empty.",
       "optionRequired": "Each option needs a label and a consequence.",
       "nextRequired": "Each option of {{node}} needs a next situation.",
-      "maxAttemptsInvalid": "Maximum attempts must be an integer of at least 1, or left blank."
+      "maxAttemptsInvalid": "Maximum attempts must be an integer of at least 1, or left blank.",
+      "dueAtInvalid": "Please enter a valid deadline date and time."
     },
     "toast": {
       "close": "Close notification",
@@ -1518,7 +1537,8 @@
         "pending": "Awaiting feedback",
         "reviewed": "Reviewed",
         "reflected": "Reflected",
-        "completed": "Completed"
+        "completed": "Completed",
+        "late": "Late"
       },
       "pagination": {
         "showing": "Showing",
@@ -2034,6 +2054,15 @@
       "pageN": "Page {{page}}",
       "feedbackBadge": "Lecturer feedback"
     },
+    "deadline": {
+      "label": "Deadline",
+      "none": "No deadline",
+      "policyAllowLate": "Late work allowed (tagged Late)",
+      "policyCloseAfter": "Closes after deadline",
+      "closedTitle": "Submissions closed after deadline",
+      "closedBody": "This case passed its deadline ({{dueAt}}) and no longer accepts new attempts or submissions. Previously completed work remains available to review.",
+      "lateBadge": "Late"
+    },
     "reviewStudy": {
       "contextTitle": "Situation context",
       "problem": "Problem to solve",
@@ -2207,7 +2236,15 @@
         "filter8Weeks": "8 weeks",
         "branchingAttempts": "Study attempts",
         "reviewSubmissions": "Review submissions",
-        "unavailable": "Weekly learning activity data is not available from the system yet."
+        "unavailable": "Weekly learning activity data is not available from the system yet.",
+        "range7d": "7 days",
+        "range30d": "30 days",
+        "rangeGroupAria": "Select activity chart date range",
+        "chartAria": "System activity chart over the last {{range}}",
+        "seriesLogins": "Sign-ins",
+        "seriesCompletions": "Completed learning items",
+        "seriesPublished": "Published cases",
+        "emptyRange": "No activity recorded in this time window."
       },
       "usersByRole": {
         "title": "Users by role",

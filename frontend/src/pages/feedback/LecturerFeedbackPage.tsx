@@ -679,6 +679,11 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                         ? formatDateTime(new Date(selectedItem.submittedAt))
                         : "—"}
                     </span>
+                    {selectedItem.isLate && (
+                      <span className="inline-flex items-center rounded-full bg-warning-bg px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-warning-text">
+                        {t("g4.queue.badges.late")}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <Button

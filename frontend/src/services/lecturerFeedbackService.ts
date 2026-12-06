@@ -67,6 +67,7 @@ export interface SubmissionReviewItem {
   caseId: string;
   caseTitle: string;
   submittedAt: string;
+  isLate?: boolean;
   feedbackStatus: "PENDING" | "REVIEWED";
   existingFeedback: LecturerFeedbackDto | null;
   reflectionStatus?: ReflectionStatus;

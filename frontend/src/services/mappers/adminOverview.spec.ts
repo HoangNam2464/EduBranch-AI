@@ -54,7 +54,24 @@ describe("toAdminOverview (BE-032 / FE-031 Mapper)", () => {
     assert.equal(mapped.kpis.totalUsers, 0);
     assert.equal(mapped.kpis.aiCaseFailures, 0);
     assert.deepEqual(mapped.attentionAlerts, []);
+    assert.deepEqual(mapped.activitySeries, []);
+    assert.equal(mapped.activityRange, "7d");
     assert.deepEqual(mapped.casesByCourse, []);
     assert.deepEqual(mapped.recentLogs, []);
+  });
+
+  it("maps 7d / 30d activitySeries and activityRange cleanly (Spec 025 E3)", () => {
+    const mapped = toAdminOverview({
+      activityRange: "30d",
+      activitySeries: [
+        { date: "2026-12-05", logins: 12, learningCompletions: 4, publishedCases: 1 },
+        { date: "2026-12-06", logins: 9, learning_completions: 7, published_cases: 2 },
+      ],
+    });
+    assert.equal(mapped.activityRange, "30d");
+    assert.deepEqual(mapped.activitySeries, [
+      { date: "2026-12-05", logins: 12, learningCompletions: 4, publishedCases: 1 },
+      { date: "2026-12-06", logins: 9, learningCompletions: 7, publishedCases: 2 },
+    ]);
   });
 });

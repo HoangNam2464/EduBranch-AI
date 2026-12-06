@@ -332,4 +332,64 @@ describe("AdminService — status and role (BE-032)", () => {
       expect(logParams).toContainEqual(["COURSE_RESTORED"]);
     });
   });
+
+  describe("getOverview 7d / 30d real activity series (Spec 025 E3 / CHK001)", () => {
+    it("queries 7-day (daysBack=6) or 30-day (daysBack=29) continuous generate_series and maps activitySeries", async () => {
+      const makeOverviewDb = (seriesRows: any[]) => ({
+        query: jest.fn(async (sql: string, _params?: unknown[]) => {
+          void _params;
+          if (sql.includes("WITH days AS")) {
+            return { rows: seriesRows };
+          }
+          if (sql.includes("WITH weeks AS")) {
+            return { rows: [] };
+          }
+          if (sql.includes("FROM users") && sql.includes("AS students")) {
+            return { rows: [{ total: "10", growth: "2", students: "7", lecturers: "2", admins: "1", locked: "0" }] };
+          }
+          if (sql.includes("FROM courses") && sql.includes("AS open")) {
+            return { rows: [{ open: "3", growth: "1" }] };
+          }
+          if (sql.includes("FROM cases") && sql.includes("AS published") && !sql.includes("JOIN cases")) {
+            return { rows: [{ published: "4", growth: "1" }] };
+          }
+          if (sql.includes("CASE_GENERATION_FAILED")) {
+            return { rows: [{ generations: "5", generation_failures: "0", login_failures: "0" }] };
+          }
+          if (sql.includes("FROM teaching_materials")) {
+            return { rows: [{ failed: "0", processing: "0" }] };
+          }
+          return { rows: [] };
+        }),
+        getClient: jest.fn(),
+      });
+
+      const db7 = makeOverviewDb([
+        { date: "2026-12-06", logins: "8", learning_completions: "5", published_cases: "2" },
+      ]);
+      const svc7 = new AdminService(
+        db7 as any,
+        { record: jest.fn() } as any,
+        { check: jest.fn().mockResolvedValue({ status: "UP" }) } as any,
+      );
+      const ov7 = await svc7.getOverview("7d");
+      expect(ov7.activityRange).toBe("7d");
+      expect(ov7.activitySeries).toEqual([
+        { date: "2026-12-06", logins: 8, learningCompletions: 5, publishedCases: 2 },
+      ]);
+      const daysCall7 = db7.query.mock.calls.find(([q]) => q.includes("WITH days AS"));
+      expect(daysCall7?.[1]).toEqual([6]);
+
+      const db30 = makeOverviewDb([]);
+      const svc30 = new AdminService(
+        db30 as any,
+        { record: jest.fn() } as any,
+        { check: jest.fn().mockResolvedValue({ status: "UP" }) } as any,
+      );
+      const ov30 = await svc30.getOverview("30d");
+      expect(ov30.activityRange).toBe("30d");
+      const daysCall30 = db30.query.mock.calls.find(([q]) => q.includes("WITH days AS"));
+      expect(daysCall30?.[1]).toEqual([29]);
+    });
+  });
 });

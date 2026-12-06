@@ -20,6 +20,7 @@ export interface ReviewStudySubmissionRow {
   proposed_solution: string;
   reasoning_text: string;
   submission_status: "SUBMITTED" | "REVIEWED" | "REFLECTED";
+  is_late?: boolean;
   reflection_text: string | null;
   reflection_status: "NOT_STARTED" | "SUBMITTED";
   reflection_submitted_at: Date | string | null;
@@ -35,6 +36,7 @@ export interface ReviewStudySubmissionDto {
   proposedSolution: string;
   reasoningText: string;
   submissionStatus: "SUBMITTED" | "REVIEWED" | "REFLECTED";
+  isLate: boolean;
   reflectionText: string | null;
   reflectionStatus: "NOT_STARTED" | "SUBMITTED";
   reflectionSubmittedAt: string | null;
@@ -51,6 +53,7 @@ export function mapReviewStudySubmission(row: ReviewStudySubmissionRow): ReviewS
     proposedSolution: row.proposed_solution,
     reasoningText: row.reasoning_text,
     submissionStatus: row.submission_status,
+    isLate: Boolean(row.is_late),
     reflectionText: row.reflection_text ?? null,
     reflectionStatus: row.reflection_status,
     reflectionSubmittedAt: row.reflection_submitted_at
@@ -104,7 +107,8 @@ export class ReviewStudyService {
 
       const caseGroupId: string = lookupRes.rows[0].case_group_id ?? lookupRes.rows[0].id;
       const lockedGroupRes = await client.query(
-        `SELECT id, status, learning_mode
+        `SELECT id, status, learning_mode, due_at, late_policy,
+                (due_at IS NOT NULL AND NOW() > due_at) AS is_past_due
            FROM cases
           WHERE case_group_id = $1
           ORDER BY id ASC
@@ -139,10 +143,26 @@ export class ReviewStudyService {
         });
       }
 
+      const isPastDue =
+        targetCase.is_past_due !== undefined
+          ? Boolean(targetCase.is_past_due)
+          : targetCase.due_at != null && Date.now() > new Date(targetCase.due_at).getTime();
+      const latePolicy =
+        targetCase.late_policy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
+      if (isPastDue && latePolicy === "CLOSE_AFTER_DEADLINE") {
+        throw new ForbiddenException({
+          statusCode: 403,
+          error: "Forbidden",
+          code: "DEADLINE_CLOSED",
+          message: "The submission deadline for this case has passed",
+          dueAt: targetCase.due_at ? new Date(targetCase.due_at).toISOString() : null,
+        });
+      }
+
       const res = await client.query<ReviewStudySubmissionRow>(
         `INSERT INTO review_study_submissions (
-           id, student_id, case_id, student_analysis, proposed_solution, reasoning_text, submission_status
-         ) VALUES ($1, $2, $3, $4, $5, $6, 'SUBMITTED')
+           id, student_id, case_id, student_analysis, proposed_solution, reasoning_text, submission_status, is_late
+         ) VALUES ($1, $2, $3, $4, $5, $6, 'SUBMITTED', $7)
          RETURNING *`,
         [
           submissionId,
@@ -151,6 +171,7 @@ export class ReviewStudyService {
           studentAnalysis,
           dto.proposedSolution,
           dto.reasoningText,
+          isPastDue,
         ],
       );
 

@@ -12,7 +12,7 @@
  */
 
 import apiClient from "@/services/apiClient";
-import type { Case, CaseDetail, CaseStatus, CaseVersionSummary, GenerateCaseRequest } from "@/types";
+import type { Case, CaseDetail, CaseStatus, CaseVersionSummary, GenerateCaseRequest, LatePolicy } from "@/types";
 import { toCase, toCaseDetail, toCaseVersionSummary, type CaseDetailRow, type CaseRow, type CaseVersionRow } from "@/services/mappers/case";
 import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
 
@@ -43,6 +43,8 @@ export interface UpdateCaseRequest {
   contextText?: string;
   problemText?: string;
   maxAttempts?: number | null;
+  dueAt?: string | null;
+  latePolicy?: LatePolicy;
   nodes?: Array<{
     id: string;
     situation?: string;

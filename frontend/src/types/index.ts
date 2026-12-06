@@ -220,6 +220,8 @@ export type LearningMode = "BRANCHING_STUDY" | "REVIEW_STUDY";
 // ============================================================================
 export type CaseStatus = "DRAFT" | "REVIEWED" | "APPROVED" | "PUBLISHED";
 
+export type LatePolicy = "ALLOW_LATE_WITH_TAG" | "CLOSE_AFTER_DEADLINE";
+
 /**
  * A case as the lecturer/student case endpoints return it (backend/src/modules/case).
  * Mapped from the snake_case SQL row in services/mappers/case.ts.
@@ -241,6 +243,10 @@ export interface Case {
   learningMode: LearningMode;
   /** Optional retry ceiling per student on BRANCHING_STUDY cases (NULL/undefined = unlimited, Spec 024 / C4). */
   maxAttempts?: number | null;
+  /** Optional ISO-8601 deadline timestamp (`Spec 025` / E4). */
+  dueAt?: string | null;
+  /** Late submission policy (`ALLOW_LATE_WITH_TAG` | `CLOSE_AFTER_DEADLINE`, `Spec 025` / E6). */
+  latePolicy?: LatePolicy;
   contextText?: string;    // REVIEW_STUDY only
   problemText?: string;    // REVIEW_STUDY only
   status: CaseStatus;
@@ -344,6 +350,7 @@ export interface AttemptSummary {
   id: string;
   attemptNumber: number;
   completed: boolean;
+  isLate?: boolean;
   reflectionStatus: ReflectionStatus;
   startedAt: string;
   completedAt?: string;
@@ -398,6 +405,7 @@ export interface AttemptDetail {
   outcomeNodeId?: string;
   outcome?: AttemptOutcome;
   completed: boolean;
+  isLate?: boolean;
   reflectionText?: string;
   reflectionStatus: ReflectionStatus;
   reflectionSubmittedAt?: string;
@@ -422,6 +430,7 @@ export interface ReviewStudySubmission {
   proposedSolution: string;
   reasoningText: string;
   submissionStatus: SubmissionStatus;
+  isLate?: boolean;
   reflectionText?: string;
   reflectionStatus: ReflectionStatus;
   reflectionSubmittedAt?: string;
@@ -521,4 +530,23 @@ export interface PagedResponse<T> {
   totalPages: number;
   page: number;
   size: number;
+}
+
+// ============================================================================
+// In-App Notifications (Spec 025 / E5)
+// ============================================================================
+export interface NotificationItem {
+  id: string;
+  caseId: string | null;
+  type: string;
+  title: string;
+  body: string;
+  linkPath: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationListResponse {
+  items: NotificationItem[];
+  unreadCount: number;
 }

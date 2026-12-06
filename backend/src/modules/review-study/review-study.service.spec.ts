@@ -670,4 +670,90 @@ describe("ReviewStudyService", () => {
       expect(res.feedback?.createdAt).toBe("2026-11-20T11:00:00.000Z");
     });
   });
+
+  describe("Spec 025 (E4, E6): CLOSE_AFTER_DEADLINE & ALLOW_LATE_WITH_TAG on Review Study", () => {
+    const caseId = "11111111-1111-1111-1111-111111111111";
+    const groupId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const studentId = "22222222-2222-2222-2222-222222222222";
+
+    it("rejects late Review Study submit with 403 DEADLINE_CLOSED when late_policy === CLOSE_AFTER_DEADLINE", async () => {
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: caseId,
+              status: "PUBLISHED",
+              learning_mode: "REVIEW_STUDY",
+              due_at: "2026-12-01T00:00:00.000Z",
+              late_policy: "CLOSE_AFTER_DEADLINE",
+              is_past_due: true,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] }) // no existing submission
+        .mockResolvedValueOnce({}); // ROLLBACK
+
+      await expect(
+        service.submit(caseId, studentId, {
+          proposedSolution: "Detailed strategic proposal",
+          reasoningText: "Grounded analytical reasoning",
+        }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          statusCode: 403,
+          code: "DEADLINE_CLOSED",
+          dueAt: "2026-12-01T00:00:00.000Z",
+        }),
+      });
+    });
+
+    it("accepts late Review Study submit with isLate === true when late_policy === ALLOW_LATE_WITH_TAG", async () => {
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: caseId,
+              status: "PUBLISHED",
+              learning_mode: "REVIEW_STUDY",
+              due_at: "2026-12-01T00:00:00.000Z",
+              late_policy: "ALLOW_LATE_WITH_TAG",
+              is_past_due: true,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: "sub-late-1",
+              student_id: studentId,
+              case_id: caseId,
+              student_analysis: null,
+              proposed_solution: "Late proposed solution",
+              reasoning_text: "Late analytical reasoning",
+              submission_status: "SUBMITTED",
+              is_late: true,
+              reflection_text: null,
+              reflection_status: "NOT_STARTED",
+              reflection_submitted_at: null,
+              submitted_at: new Date("2026-12-06T12:00:00Z"),
+              updated_at: new Date("2026-12-06T12:00:00Z"),
+            },
+          ],
+        })
+        .mockResolvedValueOnce({}); // COMMIT
+
+      const sub = await service.submit(caseId, studentId, {
+        proposedSolution: "Late proposed solution",
+        reasoningText: "Late analytical reasoning",
+      });
+      expect(sub.isLate).toBe(true);
+      const insertArgs = mockClient.query.mock.calls[4][1];
+      expect(insertArgs[6]).toBe(true);
+    });
+  });
 });

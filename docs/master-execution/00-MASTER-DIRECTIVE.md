@@ -211,3 +211,16 @@ Tiếp tục từ checkpoint hiện hành đến khi hoàn thành tối đa toà
    - **`B2` (Bộ hồ sơ bàn giao `14` hạng mục trên ổ `D:`)**: Duy trì đồng bộ `docs/DOCUMENTATION-HANDOFF.md`, `docs/master-execution/09-WORD-EXCEL-HANDOFF-2026-12-06.md` và thư mục tổng hợp **`D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/`** (gồm đủ 14 hạng mục + sơ đồ `.mmd`/`.png`/`.svg` + ảnh giao diện thật tại `fa78101`, dùng hardlink NTFS không sao chép lãng phí ổ đĩa).
    - **`B3` (Kiểm toán tài liệu Word/Excel thành viên)**: Ngay khi thành viên đặt tệp `.docx`/`.xlsx` vào `D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06/team-drafts/` (hoặc gửi đường dẫn), lập bảng đối chiếu chuẩn: `Tên file | Trang/Sheet | Nội dung hiện tại | Sai lệch | Nội dung đề xuất sửa | Bằng chứng | Mức độ`.
    - **`B4` (Hậu kiểm tài liệu độc lập — `Independent Documentation QA`)**: Bắt buộc giao tác nhân độc lập rà soát lại bộ `.docx`/`.xlsx` sau chỉnh sửa (thuật ngữ, sơ đồ, số bảng/cột DB, số endpoint API, luồng nghiệp vụ, số liệu test/Jira, tính trung thực trạng thái). **Tuyệt đối không đánh dấu `B4 = PASS` khi chưa trực tiếp kiểm tra tệp Word/Excel thật của thành viên.**
+
+
+---
+
+## Phần V — Chỉ thị Điều hành Đích Cuối (`FINAL MASTER EXECUTION DIRECTIVE — COMPLETE PRODUCT, INTEGRATION, QA AND PILOT RELEASE` — PO `2026-12-07`)
+
+1. **Tạm dừng `Workstream B — Academic Documentation`**:
+   - Dừng chỉnh sửa Word/Excel và gói tài liệu nộp ngày `06/12/2026`; giữ nguyên bất biến baseline **`fa781014e38e4ce3dcdabaff9a9d66069d7b5068`** và gói [`DOCUMENTATION-SUBMISSION-2026-12-06.zip`](file:///D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06.zip).
+   - Tiếp tục duy trì đầy đủ tài liệu kỹ thuật sống trong repository, Spec records, QA evidence, [`DEVELOP-QA-READINESS.md`](DEVELOP-QA-READINESS.md), [`FEATURE-DELIVERY-AND-QA-BOARD.md`](FEATURE-DELIVERY-AND-QA-BOARD.md), [`07-EXECUTION-STATE.yaml`](07-EXECUTION-STATE.yaml) và [`08-RELEASE-HANDOFF.md`](08-RELEASE-HANDOFF.md).
+2. **Ưu tiên `P0` — Tích hợp Cuốn chiếu `Spec 021 → 022 → 023 → 024 → 025` vào `develop`**:
+   - Kiểm toán tập trung `183` khóa L10N `PROPOSED` (`60 + 45 + 17 + 30 + 31`), không tự ý ghi `APPROVED` trước khi PO xác nhận; sau khi có phê duyệt hợp lệ của PO, chạy `l10n-approval-check.mjs --release`, tách commit chính xác từ 5 gói snapshot bất biến đã xác minh SHA-256 (`0` trộn lẫn `170` tệp vào một PR, `0` mất mã nguồn các Spec sau), thực thi tuần tự `Push → PR → QG5 CI → QG6 Merge → QG7 Exact-SHA + Browser QA → Jira Sync → Bàn giao Team QA`.
+3. **Thực thi `Spec 026` → `Spec 027` → `Cloud Live` → `Release Candidate & Pilot Online` trước `15/12/2026`**:
+   - Hoàn thiện Typography (`Plus Jakarta Sans` + `Inter`), Responsive/Accessibility/L10N (`Spec 026`), đóng trọn bộ `43` BE + `3` AI `QA_LIVE`, `QA-016` Load Test có AI, `QA-018` WCAG 2.1 AA, `QA-019` Backup/Restore, tích hợp chọn lọc `PR #111` (`Baohy-14`) & `13a99f9` (`Nguyễn Đức Anh`), đối soát `105` Jira issues, hợp nhất về một repository duy nhất `D:/CAPSTONE_2026/EduBranch-AI`, và triển khai Pilot HTTPS + Human UAT thật theo đúng quyền PO cấp.

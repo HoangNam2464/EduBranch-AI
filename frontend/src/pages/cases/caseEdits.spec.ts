@@ -1,6 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { canAddOptionsToDraft, withDerivedTerminal, changedNodes, isNewOption, toNodeRequest } from "./caseEdits";
+import {
+  buildCaseScalarUpdate,
+  canAddOptionsToDraft,
+  changedNodes,
+  datetimeLocalValueToIso,
+  isNewOption,
+  isoToDatetimeLocalValue,
+  toNodeRequest,
+  withDerivedTerminal,
+} from "./caseEdits";
 import type { CaseDetail, CaseNode } from "@/types";
 
 const node = (id: string, options: Array<{ id: string; next?: string; text?: string }> = []): CaseNode => ({
@@ -96,4 +105,33 @@ it("tracks and serializes Spec 024 isPivotal changes and clears isPivotal if a n
   assert.equal(terminalized.isTerminal, true);
   assert.equal(terminalized.isPivotal, false);
   assert.equal(toNodeRequest(terminalized).isPivotal, false);
+});
+
+it("tracks & serializes Spec 025 dueAt and latePolicy changes and converts datetime-local <-> ISO-8601", () => {
+  const baseCase = detail([node("r", [{ id: "o1", next: "a" }, { id: "o2", next: "a" }]), node("a")]);
+  assert.equal(buildCaseScalarUpdate(baseCase, baseCase), null);
+
+  const iso = datetimeLocalValueToIso("2026-12-25T23:59");
+  assert.ok(typeof iso === "string" && iso !== "INVALID");
+  assert.equal(isoToDatetimeLocalValue(iso), "2026-12-25T23:59");
+  assert.equal(datetimeLocalValueToIso(""), null);
+  assert.equal(datetimeLocalValueToIso("not-a-date"), "INVALID");
+
+  const withDeadline: CaseDetail = {
+    ...baseCase,
+    dueAt: iso as string,
+    latePolicy: "CLOSE_AFTER_DEADLINE",
+  };
+  assert.deepEqual(buildCaseScalarUpdate(baseCase, withDeadline), {
+    dueAt: iso,
+    latePolicy: "CLOSE_AFTER_DEADLINE",
+  });
+
+  const clearedDeadline: CaseDetail = {
+    ...withDeadline,
+    dueAt: null,
+  };
+  assert.deepEqual(buildCaseScalarUpdate(withDeadline, clearedDeadline), {
+    dueAt: null,
+  });
 });

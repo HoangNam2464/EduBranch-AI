@@ -706,7 +706,10 @@ export class CaseService {
     if (role === "STUDENT") {
       // P0-SEC-02: Never leak decision tree, options, or consequences to students
       // Students play through /branching-attempts endpoints step-by-step.
-      // UI-DC-01 & C4 (Spec 024): include course_name, course_code, and max_attempts for PUBLISHED cases.
+      // UI-DC-01, C4 (Spec 024) & E4/E6 (Spec 025): include course_name, course_code, max_attempts, due_at/dueAt, and late_policy/latePolicy for PUBLISHED cases.
+      const dueIso = caseData.due_at ? new Date(caseData.due_at).toISOString() : null;
+      const resolvedLatePolicy =
+        caseData.late_policy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
       return {
         id: caseData.id,
         title: caseData.title,
@@ -717,6 +720,10 @@ export class CaseService {
         status: caseData.status,
         learning_mode: caseData.learning_mode,
         max_attempts: caseData.max_attempts ?? null,
+        due_at: dueIso,
+        dueAt: dueIso,
+        late_policy: resolvedLatePolicy,
+        latePolicy: resolvedLatePolicy,
         context_text: caseData.context_text,
         problem_text: caseData.problem_text,
         created_at: caseData.created_at,
@@ -747,8 +754,16 @@ export class CaseService {
       options: options.filter((opt: any) => opt.node_id === node.id),
     }));
 
+    const dueIso = caseData.due_at ? new Date(caseData.due_at).toISOString() : null;
+    const resolvedLatePolicy =
+      caseData.late_policy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
+
     return {
       ...caseData,
+      due_at: dueIso,
+      dueAt: dueIso,
+      late_policy: resolvedLatePolicy,
+      latePolicy: resolvedLatePolicy,
       nodes: populatedNodes,
       all_options: options,
     };
@@ -773,7 +788,7 @@ export class CaseService {
         "SELECT * FROM cases WHERE course_id = $1 ORDER BY updated_at DESC",
         [courseId],
       );
-      return res.rows;
+      return res.rows.map((r: any) => this.normalizeCaseDeadlineRow(r));
     }
 
     if (role === "LECTURER") {
@@ -796,7 +811,7 @@ export class CaseService {
          ORDER BY c.updated_at DESC`,
         [courseId, userId],
       );
-      return res.rows;
+      return res.rows.map((r: any) => this.normalizeCaseDeadlineRow(r));
     }
 
     // STUDENT: must be enrolled in course_enrollments; returns only PUBLISHED cases with safe projection
@@ -813,10 +828,12 @@ export class CaseService {
     }
 
     const res = await this.db.query(
-      `SELECT sub.id, sub.title, sub.description, sub.course_id, sub.status, sub.learning_mode, sub.created_at, sub.updated_at
+      `SELECT sub.id, sub.title, sub.description, sub.course_id, sub.status, sub.learning_mode,
+              sub.created_at, sub.updated_at
        FROM (
          SELECT DISTINCT ON (c.case_group_id)
-                c.id, c.title, c.description, c.course_id, c.status, c.learning_mode, c.created_at, c.updated_at
+                c.id, c.title, c.description, c.course_id, c.status, c.learning_mode,
+                c.created_at, c.updated_at
            FROM cases c
            JOIN course_enrollments ce ON ce.course_id = c.course_id AND ce.student_id = $2
           WHERE c.course_id = $1 AND c.status = 'PUBLISHED'
@@ -829,6 +846,19 @@ export class CaseService {
       [courseId, userId],
     );
     return res.rows;
+  }
+
+  private normalizeCaseDeadlineRow(row: any) {
+    const dueIso = row?.due_at ? new Date(row.due_at).toISOString() : null;
+    const resolvedLatePolicy =
+      row?.late_policy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
+    return {
+      ...row,
+      due_at: dueIso,
+      dueAt: dueIso,
+      late_policy: resolvedLatePolicy,
+      latePolicy: resolvedLatePolicy,
+    };
   }
 
   /**
@@ -879,6 +909,8 @@ export class CaseService {
                 c.description,
                 c.root_node_id,
                 c.max_attempts,
+                c.due_at,
+                c.late_policy,
                 c.context_text,
                 c.problem_text,
                 co.lecturer_id,
@@ -939,8 +971,9 @@ export class CaseService {
       await client.query(
         `INSERT INTO cases (
            id, case_group_id, parent_case_id, version, title, description,
-           course_id, created_by, status, learning_mode, root_node_id, max_attempts, context_text, problem_text
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'DRAFT', $9, NULL, $10, $11, $12)`,
+           course_id, created_by, status, learning_mode, root_node_id, max_attempts,
+           due_at, late_policy, context_text, problem_text
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'DRAFT', $9, NULL, $10, $11, $12, $13, $14)`,
         [
           newCaseId,
           groupId,
@@ -952,6 +985,8 @@ export class CaseService {
           lecturerId,
           learningMode,
           learningMode !== "REVIEW_STUDY" ? (source.max_attempts ?? null) : null,
+          source.due_at ?? null,
+          source.late_policy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG",
           learningMode === "REVIEW_STUDY" ? (source.context_text ?? null) : null,
           learningMode === "REVIEW_STUDY" ? (source.problem_text ?? null) : null,
         ],
@@ -1178,6 +1213,26 @@ export class CaseService {
       throw new BadRequestException("maxAttempts must be null or an integer >= 1");
     }
 
+    let normalizedDueAt: string | null | undefined = undefined;
+    if (dto.dueAt !== undefined) {
+      if (dto.dueAt === null) {
+        normalizedDueAt = null;
+      } else {
+        const parsedDue = new Date(dto.dueAt);
+        if (Number.isNaN(parsedDue.getTime())) {
+          throw new BadRequestException("dueAt must be a valid ISO-8601 timestamp or null");
+        }
+        normalizedDueAt = parsedDue.toISOString();
+      }
+    }
+    if (
+      dto.latePolicy !== undefined &&
+      dto.latePolicy !== "ALLOW_LATE_WITH_TAG" &&
+      dto.latePolicy !== "CLOSE_AFTER_DEADLINE"
+    ) {
+      throw new BadRequestException("latePolicy must be ALLOW_LATE_WITH_TAG or CLOSE_AFTER_DEADLINE");
+    }
+
     const status = caseRow.status;
     if (status === "APPROVED" || status === "PUBLISHED") {
       throw new ForbiddenException("Cannot edit an APPROVED or PUBLISHED case directly. Revert to DRAFT first.");
@@ -1214,6 +1269,8 @@ export class CaseService {
       const hasScalarUpdates =
         dto.title !== undefined ||
         dto.description !== undefined ||
+        normalizedDueAt !== undefined ||
+        dto.latePolicy !== undefined ||
         (learningMode !== "REVIEW_STUDY" && dto.maxAttempts !== undefined) ||
         (learningMode === "REVIEW_STUDY" && (dto.contextText !== undefined || dto.problemText !== undefined));
 
@@ -1228,6 +1285,14 @@ export class CaseService {
         if (dto.description !== undefined) {
           updates.push(`description = $${i++}`);
           params.push(dto.description);
+        }
+        if (normalizedDueAt !== undefined) {
+          updates.push(`due_at = $${i++}`);
+          params.push(normalizedDueAt);
+        }
+        if (dto.latePolicy !== undefined) {
+          updates.push(`late_policy = $${i++}`);
+          params.push(dto.latePolicy);
         }
         if (learningMode !== "REVIEW_STUDY" && dto.maxAttempts !== undefined) {
           updates.push(`max_attempts = $${i++}`);

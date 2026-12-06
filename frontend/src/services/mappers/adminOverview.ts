@@ -23,6 +23,24 @@ export interface CourseCaseStatRow {
   totalCount?: number;
 }
 
+export type AdminActivityRange = "7d" | "30d";
+
+export interface AdminActivityPointRow {
+  date: string;
+  logins?: number;
+  learning_completions?: number;
+  learningCompletions?: number;
+  published_cases?: number;
+  publishedCases?: number;
+}
+
+export interface AdminActivityPoint {
+  date: string;
+  logins: number;
+  learningCompletions: number;
+  publishedCases: number;
+}
+
 export interface RecentLogRow {
   id: string;
   description: string;
@@ -65,6 +83,10 @@ export interface AdminOverviewRow {
   adminPercent?: number;
   cases_by_course?: CourseCaseStatRow[];
   casesByCourse?: CourseCaseStatRow[];
+  activity_range?: AdminActivityRange;
+  activityRange?: AdminActivityRange;
+  activity_series?: AdminActivityPointRow[];
+  activitySeries?: AdminActivityPointRow[];
   recent_logs?: RecentLogRow[];
   recentLogs?: RecentLogRow[];
   system_health?: {
@@ -119,6 +141,8 @@ export interface AdminOverview {
     lecturerPercent: number;
     adminPercent: number;
   };
+  activityRange: AdminActivityRange;
+  activitySeries: AdminActivityPoint[];
   casesByCourse: CourseCaseStat[];
   recentLogs: RecentLogItem[];
   systemHealth?: {
@@ -153,6 +177,8 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
         lecturerPercent: 0,
         adminPercent: 0,
       },
+      activityRange: "7d",
+      activitySeries: [],
       casesByCourse: [],
       recentLogs: [],
     };
@@ -186,6 +212,16 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
     row.lecturerPercent ?? row.lecturer_percent ?? Math.round((lecturersCount / totalSum) * 100);
   const adminPercent =
     row.adminPercent ?? row.admin_percent ?? Math.max(0, 100 - studentPercent - lecturerPercent);
+
+  const rawSeries = row.activitySeries ?? row.activity_series ?? [];
+  const activityRange: AdminActivityRange =
+    (row.activityRange ?? row.activity_range) === "30d" ? "30d" : "7d";
+  const activitySeries: AdminActivityPoint[] = rawSeries.map((pt) => ({
+    date: String(pt.date),
+    logins: Number(pt.logins ?? 0),
+    learningCompletions: Number(pt.learningCompletions ?? pt.learning_completions ?? 0),
+    publishedCases: Number(pt.publishedCases ?? pt.published_cases ?? 0),
+  }));
 
   const rawCourses = row.casesByCourse ?? row.cases_by_course ?? [];
   const casesByCourse: CourseCaseStat[] = rawCourses.map((c) => {
@@ -240,6 +276,8 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
       lecturerPercent,
       adminPercent,
     },
+    activityRange,
+    activitySeries,
     casesByCourse,
     recentLogs,
     systemHealth,

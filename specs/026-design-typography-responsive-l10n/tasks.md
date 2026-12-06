@@ -9,9 +9,9 @@
 
 ## Tasks (`T001`–`T007`)
 - [ ] T001 Install `@fontsource/plus-jakarta-sans`, `@fontsource/inter`, and `tsx` in `frontend/package.json`, update font tokens in `frontend/src/index.css`, and sync `.agents/rules/01-ui-design-standards.md`, `docs/05_FIGMA.md`, & `docs/mvp-scope/MVP-FIGMA-REGISTER.md`
-- [ ] T002 Fix `FE-A01` invalid Tailwind error tokens in `ReviewStudyPage.tsx` & `ProfileEditPage.tsx`, and fix `UI-SD-01` + `UI-SD-02` (`EN 1024px` KPI grid & attempt badge i18n) in `StudentDashboardPage.tsx`
+- [ ] T002 Fix `FE-A01` invalid Tailwind error tokens in `ReviewStudyPage.tsx` & `ProfileEditPage.tsx`, and fix `UI-SD-01` + `UI-SD-02` (`EN 1024px` KPI grid, attempt badge i18n & `REVIEW_STUDY` direct link) in `StudentDeskPage.tsx` and `UI-CR-01` in `CaseReviewPage.tsx`
 - [ ] T003 Fix `FE-A05` `390px` mobile horizontal overflow on `LandingPage.tsx`, implement global `ErrorBoundary.tsx` + `/500` route (`RUN-01`), and fix `RUN-05` single-language badges/pluralization/`document.title`
-- [ ] T004 Delete the 3 confirmed dead files (`caseStudyStore.ts`, `pages/StatisticsPage.tsx`, `pages/student/ReviewFeedbackPage.tsx` — `FE-A06`) and prune the `30` `STALE` keys from `docs/l10n/shared-copy-review.md`
+- [ ] T004 Delete the 3 confirmed dead files (`caseStudyStore.ts`, `pages/StatisticsPage.tsx`, `pages/student/ReviewFeedbackPage.tsx` — `FE-A06`) and prune the `30` `STALE` keys from `specs/001-fe026-courses-materials/l10n-copy-review.md`
 - [ ] T005 Run Frontend `lint`, `npm test`, `npm run build`, and `node scripts/l10n-approval-check.mjs --strict` (`0` errors, `0` stale warnings)
 - [ ] T006 Rebuild 6-service Docker stack and execute `QG2` Independent Review + full-viewport Chrome `Browser QA` (`QG3` across `390/1024/1280/1440/1920px` `VI` & `EN`)
 - [ ] T007 Prepare `Spec 026` `qg4-dossier.md` & L10N approval table for PO sign-off

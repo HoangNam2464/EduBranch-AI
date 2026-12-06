@@ -176,4 +176,24 @@ describe("Spec 023 lineage & version history mappers", () => {
     assert.equal(detail.maxAttempts, 3);
     assert.equal(detail.nodes[0].isPivotal, true);
   });
+
+  it("maps Spec 025 due_at / dueAt and late_policy / latePolicy", () => {
+    const withDeadline = toCaseDetail({
+      ...row,
+      due_at: "2026-12-20T16:59:00.000Z",
+      late_policy: "CLOSE_AFTER_DEADLINE",
+      nodes: [],
+    });
+    assert.equal(withDeadline.dueAt, "2026-12-20T16:59:00.000Z");
+    assert.equal(withDeadline.latePolicy, "CLOSE_AFTER_DEADLINE");
+
+    const cleared = toCaseDetail({
+      ...row,
+      dueAt: null,
+      latePolicy: "ALLOW_LATE_WITH_TAG",
+      nodes: [],
+    });
+    assert.equal(cleared.dueAt, null);
+    assert.equal(cleared.latePolicy, "ALLOW_LATE_WITH_TAG");
+  });
 });
