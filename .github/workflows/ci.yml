@@ -131,7 +131,7 @@ jobs:
             -p 127.0.0.1:9000:9000 \
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=ci_ephemeral_minio_password \
-            minio/minio:latest server /data
+            cgr.dev/chainguard/minio:latest server /tmp
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null; then
               echo "MinIO healthy on 127.0.0.1:9000"
