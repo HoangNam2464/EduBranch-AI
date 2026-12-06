@@ -416,6 +416,67 @@ describe("LecturerFeedbackService", () => {
       expect(res.items[1].targetType).toBe("REVIEW_STUDY");
       expect(res.items[1].feedbackStatus).toBe("PENDING");
       expect(res.items[1].existingFeedback).toBeNull();
+      expect(res.items[0].isLate).toBe(false);
+      expect(res.items[1].isLate).toBe(false);
+    });
+
+    it("maps isLate: true on late Review Study and Branching Study items (Spec 025 E6)", async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              targetId: "sub-late",
+              targetType: "REVIEW_STUDY",
+              studentId: "s-1",
+              studentName: "Nguyen Van A",
+              studentEmail: "a@uni.edu.vn",
+              courseId,
+              courseName: "Commercial Law",
+              courseCode: "LAW101",
+              caseId,
+              caseTitle: "Late Case",
+              submittedAt: new Date("2026-12-06T12:00:00Z"),
+              isLate: true,
+              submissionStatus: "SUBMITTED",
+              reflectionStatus: "NOT_STARTED",
+              reflectionText: null,
+              studentAnalysis: null,
+              proposedSolution: "Solution",
+              reasoningText: "Reasoning",
+              feedbackId: null,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              targetId: "att-late",
+              targetType: "BRANCHING_STUDY",
+              studentId: "s-2",
+              studentName: "Tran Thi B",
+              studentEmail: "b@uni.edu.vn",
+              courseId,
+              courseName: "Commercial Law",
+              courseCode: "LAW101",
+              caseId: "case-br",
+              caseTitle: "Branching Late Case",
+              submittedAt: new Date("2026-12-06T13:00:00Z"),
+              isLate: true,
+              attemptNumber: 1,
+              isCompleted: true,
+              reflectionStatus: "SUBMITTED",
+              reflectionText: "Reflected",
+              outcomeSituation: "Done",
+              feedbackId: null,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const res = await service.getQueue(lecturerId, {});
+      expect(res.items).toHaveLength(2);
+      expect(res.items[0]).toMatchObject({ targetId: "att-late", isLate: true });
+      expect(res.items[1]).toMatchObject({ targetId: "sub-late", isLate: true });
     });
   });
 

@@ -69,6 +69,7 @@ export interface SubmissionQueueItemDto {
   caseId: string;
   caseTitle: string;
   submittedAt: string;
+  isLate: boolean;
   feedbackStatus: "PENDING" | "REVIEWED";
   existingFeedback: LecturerFeedbackDto | null;
   reflectionStatus: "NOT_STARTED" | "SUBMITTED";
@@ -437,6 +438,7 @@ export class LecturerFeedbackService {
          c.id AS "caseId",
          c.title AS "caseTitle",
          s.submitted_at AS "submittedAt",
+         s.is_late AS "isLate",
          s.submission_status AS "submissionStatus",
          s.reflection_status AS "reflectionStatus",
          s.reflection_text AS "reflectionText",
@@ -473,6 +475,7 @@ export class LecturerFeedbackService {
       caseId: row.caseId,
       caseTitle: row.caseTitle,
       submittedAt: new Date(row.submittedAt).toISOString(),
+      isLate: Boolean(row.isLate),
       feedbackStatus: row.feedbackId ? "REVIEWED" : "PENDING",
       existingFeedback: row.feedbackId
         ? {
@@ -507,6 +510,7 @@ export class LecturerFeedbackService {
          c.id AS "caseId",
          c.title AS "caseTitle",
          COALESCE(a.completed_at, a.updated_at) AS "submittedAt",
+         a.is_late AS "isLate",
          a.attempt_number AS "attemptNumber",
          a.is_completed AS "isCompleted",
          a.reflection_status AS "reflectionStatus",
@@ -581,6 +585,7 @@ export class LecturerFeedbackService {
         caseId: row.caseId,
         caseTitle: row.caseTitle,
         submittedAt: new Date(row.submittedAt).toISOString(),
+        isLate: Boolean(row.isLate),
         feedbackStatus: row.feedbackId ? "REVIEWED" : "PENDING",
         existingFeedback: row.feedbackId
           ? {

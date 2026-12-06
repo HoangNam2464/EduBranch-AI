@@ -1,5 +1,5 @@
-import type { CaseDetail, CaseNode } from "@/types";
-import type { UpdateCaseNodeRequest } from "@/services/caseService";
+import type { CaseDetail, CaseNode, LatePolicy } from "@/types";
+import type { UpdateCaseNodeRequest, UpdateCaseRequest } from "@/services/caseService";
 
 /** Local id prefix of an option added in the editor and not saved yet. */
 export const NEW_OPTION_PREFIX = "new-";
@@ -60,4 +60,53 @@ export function withDerivedTerminal(node: CaseNode): CaseNode {
 /** Preserve recovery of an unsaved decision without adding conversion of saved outcomes. */
 export function canAddOptionsToDraft(node: CaseNode, savedNode?: CaseNode): boolean {
   return !node.isTerminal || savedNode?.isTerminal === false;
+}
+
+/** Formats an ISO-8601 timestamp into local `YYYY-MM-DDTHH:mm` for `<input type="datetime-local">`. */
+export function isoToDatetimeLocalValue(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Converts a `<input type="datetime-local">` value into an ISO-8601 UTC string (`null` if cleared, `"INVALID"` if malformed). */
+export function datetimeLocalValueToIso(localValue: string): string | null | "INVALID" {
+  const trimmed = localValue.trim();
+  if (!trimmed) return null;
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return "INVALID";
+  return parsed.toISOString();
+}
+
+/**
+ * Builds the `PUT /cases/:id` scalar update payload (title, description, Review Study texts,
+ * Branching `maxAttempts`, and Spec 025 `dueAt` / `latePolicy`), or `null` if unchanged.
+ */
+export function buildCaseScalarUpdate(saved: CaseDetail, draft: CaseDetail): UpdateCaseRequest | null {
+  const body: UpdateCaseRequest = {};
+  if (draft.title !== saved.title) body.title = draft.title;
+  if ((draft.description ?? "") !== (saved.description ?? "")) body.description = draft.description ?? "";
+
+  const savedDue = saved.dueAt ?? null;
+  const draftDue = draft.dueAt ?? null;
+  if (draftDue !== savedDue) {
+    body.dueAt = draftDue;
+  }
+
+  const savedPolicy: LatePolicy = saved.latePolicy ?? "ALLOW_LATE_WITH_TAG";
+  const draftPolicy: LatePolicy = draft.latePolicy ?? "ALLOW_LATE_WITH_TAG";
+  if (draftPolicy !== savedPolicy) {
+    body.latePolicy = draftPolicy;
+  }
+
+  if (saved.learningMode === "REVIEW_STUDY") {
+    if ((draft.contextText ?? "") !== (saved.contextText ?? "")) body.contextText = draft.contextText ?? "";
+    if ((draft.problemText ?? "") !== (saved.problemText ?? "")) body.problemText = draft.problemText ?? "";
+  } else if ((draft.maxAttempts ?? null) !== (saved.maxAttempts ?? null)) {
+    body.maxAttempts = draft.maxAttempts ?? null;
+  }
+
+  return Object.keys(body).length > 0 ? body : null;
 }

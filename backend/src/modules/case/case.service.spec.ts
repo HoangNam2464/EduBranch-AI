@@ -1753,4 +1753,109 @@ describe('CaseService', () => {
       );
     });
   });
+
+  describe('Spec 025 (E4, E6): dueAt and latePolicy persistence, read normalization & version cloning', () => {
+    it('persists dueAt & latePolicy on updateCase, allows clearing dueAt with null, and rejects invalid timestamps/policies', async () => {
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [{ status: 'DRAFT', learning_mode: 'BRANCHING_STUDY', lecturer_id: 'lect-1', is_active: true }],
+      });
+      await expect(
+        service.updateCase('case-1', 'lect-1', { dueAt: 'not-a-timestamp' }),
+      ).rejects.toThrow(BadRequestException);
+
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{ status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lect-1', is_active: true }],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'case-rv',
+              status: 'DRAFT',
+              learning_mode: 'REVIEW_STUDY',
+              due_at: '2026-12-25T16:59:00.000Z',
+              late_policy: 'CLOSE_AFTER_DEADLINE',
+              lecturer_id: 'lect-1',
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [{ status: 'DRAFT', learning_mode: 'REVIEW_STUDY', is_active: true }],
+        }) // FOR UPDATE OF c
+        .mockResolvedValueOnce({}) // UPDATE cases
+        .mockResolvedValueOnce({}); // COMMIT
+
+      const updated = await service.updateCase('case-rv', 'lect-1', {
+        dueAt: '2026-12-25T16:59:00.000Z',
+        latePolicy: 'CLOSE_AFTER_DEADLINE',
+      });
+      expect(updated).toMatchObject({
+        dueAt: '2026-12-25T16:59:00.000Z',
+        due_at: '2026-12-25T16:59:00.000Z',
+        latePolicy: 'CLOSE_AFTER_DEADLINE',
+        late_policy: 'CLOSE_AFTER_DEADLINE',
+      });
+    });
+
+    it('copies due_at and late_policy when cloning a PUBLISHED case into a new DRAFT version', async () => {
+      const srcId = '99999999-9999-4999-8999-999999999901';
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [{ id: srcId, case_group_id: srcId, lecturer_id: 'lect-1', is_active: true }],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: srcId,
+              case_group_id: srcId,
+              course_id: 'c-1',
+              status: 'PUBLISHED',
+              version: 1,
+              learning_mode: 'REVIEW_STUDY',
+              title: 'Deadline Case',
+              description: 'Desc',
+              due_at: '2026-12-30T10:00:00.000Z',
+              late_policy: 'CLOSE_AFTER_DEADLINE',
+              context_text: 'Ctx',
+              problem_text: 'Prob',
+              lecturer_id: 'lect-1',
+              is_active: true,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [{ id: srcId, version: 1, status: 'PUBLISHED' }] })
+        .mockResolvedValueOnce({}) // INSERT INTO cases
+        .mockResolvedValueOnce({}); // COMMIT
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'cloned-v2',
+              version: 2,
+              status: 'DRAFT',
+              learning_mode: 'REVIEW_STUDY',
+              due_at: '2026-12-30T10:00:00.000Z',
+              late_policy: 'CLOSE_AFTER_DEADLINE',
+              lecturer_id: 'lect-1',
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const cloned = await service.createCaseVersion(srcId, 'lect-1');
+      const insertArgs = mockDbClient.query.mock.calls.find(([sql]: [string]) =>
+        String(sql).includes('INSERT INTO cases'),
+      )![1];
+      expect(insertArgs).toContain('2026-12-30T10:00:00.000Z');
+      expect(insertArgs).toContain('CLOSE_AFTER_DEADLINE');
+      expect(cloned).toMatchObject({
+        dueAt: '2026-12-30T10:00:00.000Z',
+        latePolicy: 'CLOSE_AFTER_DEADLINE',
+      });
+    });
+  });
 });

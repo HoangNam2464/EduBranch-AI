@@ -142,6 +142,7 @@ function ReviewContent({
           <div className="flex flex-wrap items-center gap-2">
             {courseCode && <StatusPill tone="success-strong">{courseCode}</StatusPill>}
             <StatusPill tone="info">{t("g5.common.stepsCount", { count: steps.length })}</StatusPill>
+            {attempt.isLate && <StatusPill tone="warning">{t("g5.deadline.lateBadge")}</StatusPill>}
           </div>
           <InfoPanel
             tone="selected"

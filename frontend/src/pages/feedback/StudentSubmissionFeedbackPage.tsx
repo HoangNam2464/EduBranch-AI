@@ -378,7 +378,12 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
             <time dateTime={item.submittedAt}>{formatSubmissionDate(item.submittedAt)}</time>
           </p>
         </div>
-        <StatusPill tone={status === "PENDING" ? "warning" : "success"}>{routeStatus}</StatusPill>
+        <div className="flex flex-wrap items-center gap-2">
+          {Boolean(item.isLate ?? submission.isLate) && (
+            <StatusPill tone="warning">{t("g4.queue.badges.late")}</StatusPill>
+          )}
+          <StatusPill tone={status === "PENDING" ? "warning" : "success"}>{routeStatus}</StatusPill>
+        </div>
       </header>
 
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">

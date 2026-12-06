@@ -73,7 +73,12 @@ export class BranchingAttemptService {
       await client.query("BEGIN");
 
       const caseRes = await client.query(
-        "SELECT id, title, status, root_node_id, learning_mode, max_attempts FROM cases WHERE id = $1 FOR UPDATE",
+        `SELECT id, title, status, root_node_id, learning_mode, max_attempts,
+                due_at, late_policy,
+                (due_at IS NOT NULL AND NOW() > due_at) AS is_past_due
+           FROM cases
+          WHERE id = $1
+          FOR UPDATE`,
         [caseId],
       );
       if (caseRes.rows.length === 0) {
@@ -87,6 +92,11 @@ export class BranchingAttemptService {
 
       if (caseData.learning_mode !== "BRANCHING_STUDY") {
         throw new BadRequestException("Case is not a BRANCHING_STUDY mode case");
+      }
+
+      const startDeadline = this.evaluateDeadline(caseData);
+      if (startDeadline.isPastDue && startDeadline.latePolicy === "CLOSE_AFTER_DEADLINE") {
+        this.throwDeadlineClosed(caseData.due_at);
       }
 
       if (!caseData.root_node_id) {
@@ -123,9 +133,16 @@ export class BranchingAttemptService {
 
       try {
         await client.query(
-          `INSERT INTO branching_attempts (id, student_id, case_id, attempt_number, current_node_id, is_completed, reflection_status)
-           VALUES ($1, $2, $3, $4, $5, FALSE, 'NOT_STARTED')`,
-          [attemptId, effectiveStudentId, caseId, attemptNumber, caseData.root_node_id],
+          `INSERT INTO branching_attempts (id, student_id, case_id, attempt_number, current_node_id, is_completed, is_late, reflection_status)
+           VALUES ($1, $2, $3, $4, $5, FALSE, $6, 'NOT_STARTED')`,
+          [
+            attemptId,
+            effectiveStudentId,
+            caseId,
+            attemptNumber,
+            caseData.root_node_id,
+            startDeadline.isPastDue,
+          ],
         );
       } catch (err: any) {
         if (
@@ -296,6 +313,7 @@ export class BranchingAttemptService {
       outcomeNodeId: attempt.outcome_node_id,
       outcomeNode,
       isCompleted: attempt.is_completed,
+      isLate: Boolean(attempt.is_late),
       reflectionText: attempt.reflection_text,
       reflectionStatus: attempt.reflection_status,
       reflectionSubmittedAt: attempt.reflection_submitted_at,
@@ -337,7 +355,7 @@ export class BranchingAttemptService {
         throw new ForbiddenException("You do not have permission to modify this attempt");
       }
 
-      await this.assertCasePublished(client, attempt.case_id);
+      const stepDeadline = await this.assertCasePublishedAndOpen(client, attempt.case_id);
 
       if (attempt.is_completed) {
         throw new BadRequestException("This attempt has already reached its terminal outcome");
@@ -380,16 +398,23 @@ export class BranchingAttemptService {
       if (isTerminalTransition) {
         await client.query(
           `UPDATE branching_attempts
-           SET current_node_id = $1, outcome_node_id = $1, is_completed = TRUE, completed_at = NOW(), updated_at = NOW()
+           SET current_node_id = $1,
+               outcome_node_id = $1,
+               is_completed = TRUE,
+               is_late = (COALESCE(is_late, FALSE) OR $3),
+               completed_at = NOW(),
+               updated_at = NOW()
            WHERE id = $2`,
-          [nextNodeId, attemptId],
+          [nextNodeId, attemptId, stepDeadline.isPastDue],
         );
       } else {
         await client.query(
           `UPDATE branching_attempts
-           SET current_node_id = $1, updated_at = NOW()
+           SET current_node_id = $1,
+               is_late = (COALESCE(is_late, FALSE) OR $3),
+               updated_at = NOW()
            WHERE id = $2`,
-          [nextNodeId, attemptId],
+          [nextNodeId, attemptId, stepDeadline.isPastDue],
         );
       }
 
@@ -499,6 +524,7 @@ export class BranchingAttemptService {
         `SELECT a.student_id,
                 a.case_id,
                 a.is_completed,
+                a.is_late,
                 a.reflection_status,
                 ARRAY(
                   SELECT n.id::text
@@ -524,7 +550,7 @@ export class BranchingAttemptService {
         throw new ForbiddenException("You do not have permission to modify this attempt");
       }
 
-      await this.assertCasePublished(client, attempt.case_id);
+      const reflectDeadline = await this.assertCasePublishedAndOpen(client, attempt.case_id);
 
       if (!attempt.is_completed) {
         throw new BadRequestException("Cannot submit reflection before reaching a terminal outcome");
@@ -550,9 +576,13 @@ export class BranchingAttemptService {
 
       await client.query(
         `UPDATE branching_attempts
-         SET reflection_text = $1, reflection_status = 'SUBMITTED', reflection_submitted_at = NOW(), updated_at = NOW()
+         SET reflection_text = $1,
+             reflection_status = 'SUBMITTED',
+             reflection_submitted_at = NOW(),
+             is_late = (COALESCE(is_late, FALSE) OR $3),
+             updated_at = NOW()
          WHERE id = $2`,
-        [dto.reflectionText, attemptId],
+        [dto.reflectionText, attemptId, reflectDeadline.isPastDue],
       );
 
       await client.query("COMMIT");
@@ -561,6 +591,7 @@ export class BranchingAttemptService {
         attemptId,
         reflectionStatus: "SUBMITTED",
         reflectionText: dto.reflectionText,
+        isLate: Boolean(attempt.is_late || reflectDeadline.isPastDue),
       };
     } catch (e) {
       await client.query("ROLLBACK");
@@ -575,11 +606,56 @@ export class BranchingAttemptService {
    * INV-01 inside an attempt transaction: the case row is read FOR SHARE, so a concurrent status change
    * (which takes FOR UPDATE on the same row) waits for this transaction instead of interleaving.
    */
+  private evaluateDeadline(row: any): {
+    isPastDue: boolean;
+    latePolicy: "ALLOW_LATE_WITH_TAG" | "CLOSE_AFTER_DEADLINE";
+    dueAt: string | null;
+  } {
+    const dueAt = row?.due_at ? new Date(row.due_at).toISOString() : null;
+    const isPastDue =
+      row?.is_past_due !== undefined
+        ? Boolean(row.is_past_due)
+        : row?.due_at != null && Date.now() > new Date(row.due_at).getTime();
+    const latePolicy =
+      row?.late_policy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
+    return { isPastDue, latePolicy, dueAt };
+  }
+
+  private throwDeadlineClosed(rawDueAt: unknown): never {
+    throw new ForbiddenException({
+      statusCode: 403,
+      error: "Forbidden",
+      code: "DEADLINE_CLOSED",
+      message: "The submission deadline for this case has passed",
+      dueAt: rawDueAt ? new Date(rawDueAt as string | Date).toISOString() : null,
+    });
+  }
+
   private async assertCasePublished(client: { query: PoolClient["query"] }, caseId: string) {
     const res = await client.query("SELECT status FROM cases WHERE id = $1 FOR SHARE", [caseId]);
     if (res.rows[0]?.status !== "PUBLISHED") {
       throw new ForbiddenException(UNPUBLISHED_CASE_MESSAGE);
     }
+  }
+
+  private async assertCasePublishedAndOpen(client: { query: PoolClient["query"] }, caseId: string) {
+    const res = await client.query(
+      `SELECT status, due_at, late_policy,
+              (due_at IS NOT NULL AND NOW() > due_at) AS is_past_due
+         FROM cases
+        WHERE id = $1
+        FOR SHARE`,
+      [caseId],
+    );
+    const caseRow = res.rows[0];
+    if (caseRow?.status !== "PUBLISHED") {
+      throw new ForbiddenException(UNPUBLISHED_CASE_MESSAGE);
+    }
+    const deadline = this.evaluateDeadline(caseRow);
+    if (deadline.isPastDue && deadline.latePolicy === "CLOSE_AFTER_DEADLINE") {
+      this.throwDeadlineClosed(caseRow.due_at);
+    }
+    return deadline;
   }
 
   /**
@@ -591,6 +667,7 @@ export class BranchingAttemptService {
       `SELECT a.id,
               a.attempt_number,
               a.is_completed,
+              a.is_late,
               a.reflection_status,
               a.started_at,
               a.completed_at,
@@ -612,6 +689,8 @@ export class BranchingAttemptService {
       id: row.id,
       attempt_number: row.attempt_number,
       is_completed: row.is_completed,
+      is_late: Boolean(row.is_late),
+      isLate: Boolean(row.is_late),
       reflection_status: row.reflection_status,
       started_at: row.started_at,
       completed_at: row.completed_at,

@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import "@/services/notificationService.spec";
 
 describe("AdminDashboardPage (FE-031 / Figma 10.1–10.2)", () => {
   it("AC-1: evaluateRouteGuard restricts Admin portal exclusively to ADMIN role", async () => {
@@ -94,5 +95,53 @@ describe("AdminDashboardPage (FE-031 / Figma 10.1–10.2)", () => {
     assert.equal(o.systemHealth?.aiService, undefined);
     assert.equal(o.systemHealth?.indexing, undefined);
     assert.equal(o.attentionAlerts[0].count, 3);
+  });
+
+  it("Spec 025 E3: adminService.getOverview supports 7d and 30d range query and all activity chart L10N keys exist in VI and EN", async () => {
+    const { default: apiClient } = await import("@/services/apiClient");
+    const { adminService } = await import("@/services/adminService");
+    const { default: i18n } = await import("@/lib/i18n");
+
+    const originalGet = apiClient.get;
+    const seenParams: Array<Record<string, unknown> | undefined> = [];
+    try {
+      apiClient.get = (async (_url: string, cfg?: { params?: Record<string, unknown> }) => {
+        seenParams.push(cfg?.params);
+        return {
+          data: {
+            status: "SUCCESS",
+            data: {
+              activityRange: cfg?.params?.range ?? "7d",
+              activitySeries: [
+                { date: "2026-12-06", logins: 4, learningCompletions: 2, publishedCases: 1 },
+              ],
+            },
+          },
+        };
+      }) as any;
+
+      const ov7 = await adminService.getOverview("7d");
+      const ov30 = await adminService.getOverview("30d");
+      assert.deepEqual(seenParams, [{ range: "7d" }, { range: "30d" }]);
+      assert.equal(ov7.activityRange, "7d");
+      assert.equal(ov30.activityRange, "30d");
+      assert.equal(ov30.activitySeries[0].learningCompletions, 2);
+    } finally {
+      apiClient.get = originalGet;
+    }
+
+    for (const lang of ["vi", "en"]) {
+      await i18n.changeLanguage(lang);
+      for (const key of [
+        "g6.dashboard.activity.range7d",
+        "g6.dashboard.activity.range30d",
+        "g6.dashboard.activity.seriesLogins",
+        "g6.dashboard.activity.seriesCompletions",
+        "g6.dashboard.activity.seriesPublished",
+      ]) {
+        const val = i18n.t(key);
+        assert.ok(val && val !== key, `Missing ${lang} translation for ${key}`);
+      }
+    }
   });
 });

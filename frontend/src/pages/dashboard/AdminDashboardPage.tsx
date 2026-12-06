@@ -24,7 +24,12 @@ import { PATHS } from "@/routes/paths";
 import { adminHealthService } from "@/services/adminHealthService";
 import { adminService } from "@/services/adminService";
 import type { HealthState, SystemHealth } from "@/services/mappers/adminHealth";
-import type { AdminOverview } from "@/services/mappers/adminOverview";
+import type {
+  AdminActivityPoint,
+  AdminActivityRange,
+  AdminOverview,
+} from "@/services/mappers/adminOverview";
+import { cx, FOCUS_RING } from "@/components/ds";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
 import { eventLabel, eventMetaLabel } from "@/pages/admin/adminLogLabels";
 import { httpStatusOf, type LoadState } from "@/pages/statistics/useLecturerCourseCases";
@@ -53,26 +58,37 @@ function useSystemHealth() {
 }
 
 function useAdminOverview() {
+  const [range, setRange] = useState<AdminActivityRange>("7d");
   const [state, setState] = useState<LoadState<AdminOverview>>({ status: "loading" });
+  const [rangeLoading, setRangeLoading] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    adminService.getOverview().then(
-      (data) => !cancelled && setState({ status: "ready", data }),
+    setRangeLoading(true);
+    adminService.getOverview(range).then(
+      (data) => {
+        if (cancelled) return;
+        setState({ status: "ready", data });
+        setRangeLoading(false);
+      },
       (error: unknown) => {
         if (cancelled) return;
+        setRangeLoading(false);
         const code = httpStatusOf(error);
-        setState({ status: "error", code, at: new Date() });
+        setState((prev) => (prev.status === "ready" ? prev : { status: "error", code, at: new Date() }));
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, range]);
 
   return {
     state,
+    range,
+    rangeLoading,
+    setRange,
     retry: () => {
       setState({ status: "loading" });
       setAttempt((n) => n + 1);
@@ -195,11 +211,50 @@ function KpiBand({ kpis }: { kpis: AdminOverview["kpis"] }) {
   );
 }
 
-/** Biểu đồ hoạt động học tập theo tuần (Figma 10.2). */
-function ActivityChartPanel() {
+function formatShortDayLabel(isoDate: string): string {
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}`;
+}
+
+/** Biểu đồ hoạt động hệ thống 7 ngày / 30 ngày từ dữ liệu PostgreSQL thật (Figma 10.2, Spec 025 E3 / R01 §2 max 3 series). */
+function ActivityChartPanel({
+  series,
+  range,
+  loading,
+  onRangeChange,
+}: {
+  series: AdminActivityPoint[];
+  range: AdminActivityRange;
+  loading: boolean;
+  onRangeChange: (next: AdminActivityRange) => void;
+}) {
   const { t } = useTranslation();
-  // The overview API has no weekly attempts / Review Study submissions series yet, so nothing is drawn
-  // (no invented curve or week labels — rule F2). The gap is reported to the PO.
+  const totalLogins = series.reduce((sum, d) => sum + d.logins, 0);
+  const totalCompletions = series.reduce((sum, d) => sum + d.learningCompletions, 0);
+  const totalPublished = series.reduce((sum, d) => sum + d.publishedCases, 0);
+  const grandTotal = totalLogins + totalCompletions + totalPublished;
+
+  const maxDailyValue = Math.max(
+    1,
+    ...series.map((d) => Math.max(d.logins, d.learningCompletions, d.publishedCases)),
+  );
+  const yTop = maxDailyValue <= 4 ? 4 : Math.ceil(maxDailyValue / 4) * 4;
+
+  const svgWidth = 640;
+  const svgHeight = 200;
+  const padLeft = 34;
+  const padRight = 12;
+  const padTop = 14;
+  const padBottom = 30;
+  const plotW = svgWidth - padLeft - padRight;
+  const plotH = svgHeight - padTop - padBottom;
+  const count = Math.max(1, series.length);
+  const slotW = plotW / count;
+  const labelStride = count > 10 ? 5 : 1;
+
+  const rangeLabel = t(range === "30d" ? "g6.dashboard.activity.range30d" : "g6.dashboard.activity.range7d");
+
   return (
     <AdminPanel
       variant="dashboard"
@@ -207,7 +262,161 @@ function ActivityChartPanel() {
       title={t("g6.dashboard.activity.title")}
       subtitle={t("g6.dashboard.activity.subtitle")}
     >
-      <p className="rounded-eb-lg bg-canvas p-4 text-[12px] leading-4 text-ink-secondary">{t("g6.dashboard.activity.unavailable")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* R01 §2: Strictly 3 series maximum (#2A4E7F primary, #00A5F5 accent, #F58A00 neutral/amber) */}
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] leading-4 text-ink">
+          <li className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#2A4E7F]" />
+            <span>{t("g6.dashboard.activity.seriesCompletions")}:</span>
+            <span className="font-medium tabular-nums text-ink">{totalCompletions}</span>
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#00A5F5]" />
+            <span>{t("g6.dashboard.activity.seriesLogins")}:</span>
+            <span className="font-medium tabular-nums text-ink">{totalLogins}</span>
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#F58A00]" />
+            <span>{t("g6.dashboard.activity.seriesPublished")}:</span>
+            <span className="font-medium tabular-nums text-ink">{totalPublished}</span>
+          </li>
+        </ul>
+
+        <div
+          role="group"
+          aria-label={t("g6.dashboard.activity.rangeGroupAria")}
+          className="inline-flex rounded-eb-md border border-line bg-canvas p-0.5"
+        >
+          {(["7d", "30d"] as const).map((opt) => {
+            const active = range === opt;
+            return (
+              <button
+                key={opt}
+                type="button"
+                aria-pressed={active}
+                disabled={loading}
+                onClick={() => onRangeChange(opt)}
+                className={cx(
+                  "cursor-pointer rounded-eb-sm px-3 py-1 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors disabled:opacity-60",
+                  active ? "bg-primary text-ink-inverse shadow-xs" : "text-ink-secondary hover:text-ink",
+                  FOCUS_RING,
+                )}
+              >
+                {t(opt === "30d" ? "g6.dashboard.activity.range30d" : "g6.dashboard.activity.range7d")}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {series.length === 0 ? (
+        <p className="rounded-eb-lg bg-canvas p-4 text-[12px] leading-4 text-ink-secondary">
+          {t("g6.dashboard.activity.unavailable")}
+        </p>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-2">
+          <svg
+            role="img"
+            aria-label={t("g6.dashboard.activity.chartAria", { range: rangeLabel })}
+            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+            className={cx("h-[200px] w-full select-none", loading && "opacity-70")}
+          >
+            {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+              const y = padTop + plotH * (1 - ratio);
+              const tickVal = Math.round(yTop * ratio);
+              return (
+                <g key={ratio}>
+                  <line
+                    x1={padLeft}
+                    y1={y}
+                    x2={svgWidth - padRight}
+                    y2={y}
+                    stroke="#E1E8F5"
+                    strokeDasharray={ratio === 0 ? undefined : "3 3"}
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={padLeft - 6}
+                    y={y + 3.5}
+                    textAnchor="end"
+                    fontSize={10}
+                    fill="#696A70"
+                  >
+                    {tickVal}
+                  </text>
+                </g>
+              );
+            })}
+
+            {series.map((pt, idx) => {
+              const groupX = padLeft + idx * slotW;
+              const groupPad = Math.max(2, slotW * 0.16);
+              const usableW = Math.max(6, slotW - groupPad * 2);
+              const barW = Math.max(2, Math.min(14, (usableW - 2) / 3));
+              const totalBarsW = barW * 3 + 2;
+              const startX = groupX + (slotW - totalBarsW) / 2;
+
+              const hComp = (pt.learningCompletions / yTop) * plotH;
+              const hLogin = (pt.logins / yTop) * plotH;
+              const hPub = (pt.publishedCases / yTop) * plotH;
+              const baseY = padTop + plotH;
+              const showDateLabel = idx % labelStride === 0 || idx === series.length - 1;
+
+              return (
+                <g key={pt.date}>
+                  <title>{`${pt.date}: ${t("g6.dashboard.activity.seriesCompletions")} ${pt.learningCompletions} · ${t("g6.dashboard.activity.seriesLogins")} ${pt.logins} · ${t("g6.dashboard.activity.seriesPublished")} ${pt.publishedCases}`}</title>
+                  {hComp > 0 && (
+                    <rect
+                      x={startX}
+                      y={baseY - Math.max(2, hComp)}
+                      width={barW}
+                      height={Math.max(2, hComp)}
+                      rx={2}
+                      fill="#2A4E7F"
+                    />
+                  )}
+                  {hLogin > 0 && (
+                    <rect
+                      x={startX + barW + 1}
+                      y={baseY - Math.max(2, hLogin)}
+                      width={barW}
+                      height={Math.max(2, hLogin)}
+                      rx={2}
+                      fill="#00A5F5"
+                    />
+                  )}
+                  {hPub > 0 && (
+                    <rect
+                      x={startX + (barW + 1) * 2}
+                      y={baseY - Math.max(2, hPub)}
+                      width={barW}
+                      height={Math.max(2, hPub)}
+                      rx={2}
+                      fill="#F58A00"
+                    />
+                  )}
+                  {showDateLabel && (
+                    <text
+                      x={groupX + slotW / 2}
+                      y={svgHeight - 8}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fill="#696A70"
+                    >
+                      {formatShortDayLabel(pt.date)}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+          {grandTotal === 0 && (
+            <p className="text-[12px] leading-4 text-ink-secondary">
+              {t("g6.dashboard.activity.emptyRange")}
+            </p>
+          )}
+        </div>
+      )}
     </AdminPanel>
   );
 }
@@ -481,7 +690,7 @@ function RecentLogsPanel({ logs }: { logs: AdminOverview["recentLogs"] }) {
 
 export function AdminDashboardPage() {
   const { t } = useTranslation();
-  const { state, retry } = useAdminOverview();
+  const { state, range, rangeLoading, setRange, retry } = useAdminOverview();
 
   let bannerContent: ReactNode = null;
   let kpiContent: ReactNode = null;
@@ -533,7 +742,12 @@ export function AdminDashboardPage() {
     mainContent = (
       <>
         <div className="flex flex-col gap-5 xl:flex-row xl:items-stretch">
-          <ActivityChartPanel />
+          <ActivityChartPanel
+            series={data.activitySeries}
+            range={range}
+            loading={rangeLoading}
+            onRangeChange={setRange}
+          />
           <div className="flex w-full shrink-0 flex-col gap-5 xl:w-[360px]">
             <UsersByRolePanel roleBreakdown={data.roleBreakdown} />
             <SystemHealthCard overview={data.systemHealth} />

@@ -22,7 +22,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { AlertCircle, CheckCircle2, Clock, Loader2, MessageSquare } from "lucide-react";
-import { AiOriginBadge, Button } from "@/components/ds";
+import { AiOriginBadge, Button, StatusPill } from "@/components/ds";
 import { SubmissionBadge, type SubmissionStatus } from "@/components/ds/SubmissionBadge";
 import { formatDateTime, isValidDate } from "@/components/feedback/stateFormat";
 import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
@@ -206,6 +206,11 @@ function Workspace({
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [launchingChallenge, setLaunchingChallenge] = useState(false);
   const [challengeError, setChallengeError] = useState<string | null>(null);
+  const [closedByServer, setClosedByServer] = useState(false);
+
+  const dueAt = caseData.dueAt ?? null;
+  const latePolicy = caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
+  const isPastDue = Boolean(dueAt && Date.now() > new Date(dueAt).getTime());
 
   const handleOpenChallenge = async () => {
     if (!submission || launchingChallenge) return;
@@ -270,7 +275,11 @@ function Workspace({
       setSubmission(res);
       setSuccessBanner(t("g5.reviewStudy.submitSuccess"));
     } catch (err: unknown) {
-      if (isAxiosError(err) && err.response?.status === 409) {
+      const apiCode = isAxiosError(err) ? (err.response?.data as { code?: string } | undefined)?.code : undefined;
+      if (isAxiosError(err) && err.response?.status === 403 && apiCode === "DEADLINE_CLOSED") {
+        setClosedByServer(true);
+        setApiError(t("g5.deadline.closedTitle"));
+      } else if (isAxiosError(err) && err.response?.status === 409) {
         setApiError(t("g5.reviewStudy.duplicateSubmission"));
         try {
           const existing = await reviewStudyService.getMySubmission(caseData.id);
@@ -293,10 +302,29 @@ function Workspace({
   };
 
   const isSubmitted = submission !== null;
+  const deadlineClosed = !isSubmitted && ((isPastDue && latePolicy === "CLOSE_AFTER_DEADLINE") || closedByServer);
   const badge = submission ? mapReviewSubmissionBadge(submission.submissionStatus) : null;
 
   return (
     <>
+      {deadlineClosed && (
+        <div
+          role="status"
+          data-testid="review-study-deadline-closed-banner"
+          className="mb-5 flex items-start gap-3 rounded-eb-xl border border-warning-border bg-warning-bg p-4 text-warning-text"
+        >
+          <Clock size={20} className="mt-0.5 shrink-0" />
+          <div className="flex-1 text-[14px] leading-5">
+            <p className="font-medium">{t("g5.deadline.closedTitle")}</p>
+            {dueAt && (
+              <p className="mt-1 text-[12px] leading-4">
+                {t("g5.deadline.closedBody", { dueAt: formatSubmissionDate(dueAt) })}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {successBanner && (
         <div
           role="status"
@@ -325,6 +353,9 @@ function Workspace({
                 <span data-testid="review-study-status-badge">
                   <SubmissionBadge status={badge.status}>{t(badge.labelKey)}</SubmissionBadge>
                 </span>
+                {submission.isLate && (
+                  <StatusPill tone="warning">{t("g5.deadline.lateBadge")}</StatusPill>
+                )}
               </div>
               <p
                 data-testid="review-study-status-notice"
@@ -450,7 +481,7 @@ function Workspace({
                 value={analysis}
                 maxLength={STUDENT_ANALYSIS_MAX_LENGTH}
                 onChange={setAnalysis}
-                disabled={isSubmitting}
+                disabled={isSubmitting || deadlineClosed}
               />
               <AnswerCard
                 id="rs-solution"
@@ -459,7 +490,7 @@ function Workspace({
                 value={solution}
                 maxLength={PROPOSED_SOLUTION_MAX_LENGTH}
                 onChange={setSolution}
-                disabled={isSubmitting}
+                disabled={isSubmitting || deadlineClosed}
                 error={validationErrors.solution}
               />
               <AnswerCard
@@ -469,7 +500,7 @@ function Workspace({
                 value={reasoning}
                 maxLength={REASONING_MAX_LENGTH}
                 onChange={setReasoning}
-                disabled={isSubmitting}
+                disabled={isSubmitting || deadlineClosed}
                 error={validationErrors.reasoning}
               />
             </>
@@ -484,15 +515,30 @@ function Workspace({
                 { label: t("g5.reviewStudy.mode"), value: t("g5.common.modeReview") },
                 { label: t("g5.common.course"), value: (course?.name ?? "—") },
                 { label: t("g5.reviewStudy.format"), value: t("g5.reviewStudy.formatValue") },
+                {
+                  label: t("g5.deadline.label"),
+                  value: dueAt
+                    ? `${formatSubmissionDate(dueAt)} · ${t(
+                        latePolicy === "CLOSE_AFTER_DEADLINE"
+                          ? "g5.deadline.policyCloseAfter"
+                          : "g5.deadline.policyAllowLate",
+                      )}`
+                    : t("g5.deadline.none"),
+                },
                 { label: t("g5.common.grading"), value: t("g5.common.notGraded") },
                 ...(isSubmitted && badge
                   ? [
                       {
                         label: t("g5.reviewStudy.status"),
                         value: (
-                          <SubmissionBadge status={badge.status}>
-                            {t(badge.labelKey)}
-                          </SubmissionBadge>
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <SubmissionBadge status={badge.status}>
+                              {t(badge.labelKey)}
+                            </SubmissionBadge>
+                            {submission.isLate && (
+                              <StatusPill tone="warning">{t("g5.deadline.lateBadge")}</StatusPill>
+                            )}
+                          </span>
                         ),
                       },
                     ]
@@ -528,7 +574,7 @@ function Workspace({
           end={
               <BarButton
                 variant="primary"
-                disabled={isSubmitting}
+                disabled={isSubmitting || deadlineClosed}
                 onClick={handleSubmit}
               >
                 {isSubmitting ? t("g5.reviewStudy.submitting") : t("g5.reviewStudy.submit")}

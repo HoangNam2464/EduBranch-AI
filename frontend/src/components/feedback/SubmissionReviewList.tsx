@@ -112,7 +112,7 @@ export function SubmissionReviewList({
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 {queueStatus === "PENDING" && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap shrink-0 text-status-approved-text">
                     <Clock size={11} className="text-warning" />
@@ -129,6 +129,11 @@ export function SubmissionReviewList({
                   <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap shrink-0 text-status-published-text">
                     <CheckCircle2 size={11} className="text-status-published-text" />
                     <span>{t("g4.queue.badges.reflected")}</span>
+                  </span>
+                )}
+                {item.isLate && (
+                  <span className="inline-flex items-center rounded-full bg-warning-bg px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap shrink-0 text-warning-text">
+                    {t("g4.queue.badges.late")}
                   </span>
                 )}
               </div>
@@ -259,24 +264,31 @@ export function SubmissionReviewList({
 
                 {/* 6. Status */}
                 <td className="pr-4">
-                  {queueStatus === "PENDING" && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-status-approved-text">
-                      <Clock size={12} className="text-warning" />
-                      <span>{t("g4.queue.badges.pending")}</span>
-                    </span>
-                  )}
-                  {queueStatus === "REVIEWED" && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-selected px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link">
-                      <CheckCircle2 size={12} className="text-link" />
-                      <span>{t("g4.queue.badges.reviewed")}</span>
-                    </span>
-                  )}
-                  {queueStatus === "REFLECTED" && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-status-published-text">
-                      <CheckCircle2 size={12} className="text-status-published-text" />
-                      <span>{t("g4.queue.badges.reflected")}</span>
-                    </span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {queueStatus === "PENDING" && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-status-approved-text">
+                        <Clock size={12} className="text-warning" />
+                        <span>{t("g4.queue.badges.pending")}</span>
+                      </span>
+                    )}
+                    {queueStatus === "REVIEWED" && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-selected px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link">
+                        <CheckCircle2 size={12} className="text-link" />
+                        <span>{t("g4.queue.badges.reviewed")}</span>
+                      </span>
+                    )}
+                    {queueStatus === "REFLECTED" && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-status-published-text">
+                        <CheckCircle2 size={12} className="text-status-published-text" />
+                        <span>{t("g4.queue.badges.reflected")}</span>
+                      </span>
+                    )}
+                    {item.isLate && (
+                      <span className="inline-flex items-center rounded-full bg-warning-bg px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-warning-text">
+                        {t("g4.queue.badges.late")}
+                      </span>
+                    )}
+                  </div>
                 </td>
               </tr>
             );

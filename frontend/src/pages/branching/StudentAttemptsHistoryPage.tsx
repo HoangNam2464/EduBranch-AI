@@ -141,6 +141,12 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
     );
   const latest = attempts[0];
   const maxAttempts = caseData.maxAttempts ?? null;
+  const dueAt = caseData.dueAt ?? null;
+  const latePolicy = caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
+  const [closedByServer, setClosedByServer] = useState(false);
+  const deadlineClosed =
+    (Boolean(dueAt && Date.now() > new Date(dueAt).getTime()) && latePolicy === "CLOSE_AFTER_DEADLINE") ||
+    closedByServer;
   const capReached = maxAttempts !== null && attempts.length >= maxAttempts;
 
   async function startNew() {
@@ -152,7 +158,10 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
     } catch (e) {
       const apiCode = isAxiosError(e) ? (e.response?.data as { code?: string; maxAttempts?: number } | undefined)?.code : undefined;
       const apiMax = isAxiosError(e) ? (e.response?.data as { maxAttempts?: number } | undefined)?.maxAttempts : undefined;
-      if (errorCode(e) === 409 && apiCode === "MAX_ATTEMPTS_REACHED") {
+      if (errorCode(e) === 403 && apiCode === "DEADLINE_CLOSED") {
+        setClosedByServer(true);
+        setError(t("g5.deadline.closedTitle"));
+      } else if (errorCode(e) === 409 && apiCode === "MAX_ATTEMPTS_REACHED") {
         setError(t("g5.player.maxAttemptsReached", { max: apiMax ?? maxAttempts ?? attempts.length }));
       } else {
         setError(t("g5.player.startFailed", { code: errorCode(e) ?? "—" }));
@@ -237,7 +246,7 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
         <div className="flex items-center justify-between gap-4">
           <CardTitle className="py-1">{t("g5.history.listTitle")}</CardTitle>
           <div className="flex flex-wrap items-center gap-3">
-            <Button size="sm" leadingIcon={RotateCcw} onClick={() => setDialogOpen(true)} disabled={starting || capReached}>
+            <Button size="sm" leadingIcon={RotateCcw} onClick={() => setDialogOpen(true)} disabled={starting || capReached || deadlineClosed}>
               {t("g5.common.newAttempt")}
             </Button>
             <label className="flex h-8 w-[200px] items-center gap-2.5 rounded-eb-md bg-canvas px-3 focus-within:outline-2 focus-within:outline-focus">
@@ -256,6 +265,11 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
             </label>
           </div>
         </div>
+        {deadlineClosed && (
+          <p role="status" className="rounded-eb-md border border-warning-border bg-warning-bg px-3 py-2 text-[12px] leading-4 text-warning-text">
+            {dueAt ? t("g5.deadline.closedBody", { dueAt: formatAttemptTime(dueAt) }) : t("g5.deadline.closedTitle")}
+          </p>
+        )}
         {capReached && maxAttempts !== null && (
           <p role="status" className="rounded-eb-md bg-canvas px-3 py-2 text-[12px] leading-4 text-ink-secondary">
             {t("g5.player.maxAttemptsReached", { max: maxAttempts })}
@@ -328,6 +342,9 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
                         ) : (
                           <SubmissionBadge status="reviewed">{t("g5.common.completed")}</SubmissionBadge>
                         )}
+                        {Boolean(a.isLate ?? details[a.id]?.isLate) && (
+                          <StatusPill tone="warning">{t("g5.deadline.lateBadge")}</StatusPill>
+                        )}
                         {Boolean(a.lecturerFeedback ?? details[a.id]?.lecturerFeedback) && (
                           <StatusPill tone="success">{t("g5.history.feedbackBadge")}</StatusPill>
                         )}
@@ -339,7 +356,11 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
                           {t("g5.history.viewJourney")}
                         </Button>
                       ) : (
-                        <Button size="sm" to={buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseData.id })}>
+                        <Button
+                          size="sm"
+                          disabled={deadlineClosed}
+                          to={deadlineClosed ? undefined : buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseData.id })}
+                        >
                           {t("g5.history.continue")}
                         </Button>
                       )}

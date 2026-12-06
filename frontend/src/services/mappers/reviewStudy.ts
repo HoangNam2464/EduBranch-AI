@@ -54,6 +54,8 @@ export interface ReviewStudySubmissionRow {
   reasoningText?: string;
   submission_status?: SubmissionStatus;
   submissionStatus?: SubmissionStatus;
+  is_late?: boolean;
+  isLate?: boolean;
   reflection_text?: string | null;
   reflectionText?: string | null;
   reflection_status?: ReflectionStatus;
@@ -74,6 +76,8 @@ export function toReviewStudySubmission(row: ReviewStudySubmissionRow): ReviewSt
     throw new Error("Missing required field: submittedAt");
   }
 
+  const hasIsLate = row.isLate !== undefined || row.is_late !== undefined;
+
   return {
     id: row.id,
     studentId: row.studentId ?? row.student_id ?? "",
@@ -82,6 +86,7 @@ export function toReviewStudySubmission(row: ReviewStudySubmissionRow): ReviewSt
     proposedSolution: row.proposedSolution ?? row.proposed_solution ?? "",
     reasoningText: row.reasoningText ?? row.reasoning_text ?? "",
     submissionStatus: row.submissionStatus ?? row.submission_status ?? "SUBMITTED",
+    ...(hasIsLate ? { isLate: Boolean(row.isLate ?? row.is_late) } : {}),
     reflectionText: (row.reflectionText ?? row.reflection_text) ?? undefined,
     reflectionStatus: row.reflectionStatus ?? row.reflection_status ?? "NOT_STARTED",
     reflectionSubmittedAt: (row.reflectionSubmittedAt ?? row.reflection_submitted_at) ?? undefined,

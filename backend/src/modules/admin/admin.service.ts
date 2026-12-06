@@ -28,6 +28,7 @@ import type {
   AdminCoursesQueryDto,
   AdminLogsQueryDto,
   AdminUsersQueryDto,
+  OverviewActivityRange,
   UpdateSettingsDto,
 } from "./dto/admin-query.dto";
 
@@ -78,8 +79,10 @@ export class AdminService {
   // ---------------------------------------------------------------------------
   // 10.2 Overview
   // ---------------------------------------------------------------------------
-  async getOverview() {
-    const [users, courses, cases, events, materials, weekly, byCourse, recent, ai] = await Promise.all([
+  async getOverview(range: OverviewActivityRange = "7d") {
+    const normalizedRange: OverviewActivityRange = range === "30d" ? "30d" : "7d";
+    const daysBack = normalizedRange === "30d" ? 29 : 6;
+    const [users, courses, cases, events, materials, weekly, activity, byCourse, recent, ai] = await Promise.all([
       this.db.query(
         `SELECT COUNT(*)                                             AS total,
                 COUNT(*) FILTER (WHERE created_at >= ${MONTH})        AS growth,
@@ -128,6 +131,39 @@ export class AdminService {
           ORDER BY w.week_start`,
       ),
       this.db.query(
+        `WITH days AS (
+           SELECT generate_series(
+                    date_trunc('day', NOW() AT TIME ZONE '${APP_TIME_ZONE}') - ($1::int * INTERVAL '1 day'),
+                    date_trunc('day', NOW() AT TIME ZONE '${APP_TIME_ZONE}'),
+                    INTERVAL '1 day'
+                  ) AS day_start
+         )
+         SELECT to_char(d.day_start, 'YYYY-MM-DD') AS date,
+                (SELECT COUNT(*)
+                   FROM audit_events ae
+                  WHERE ae.event_type = 'LOGIN_SUCCEEDED'
+                    AND (ae.created_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
+                    AND (ae.created_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day') AS logins,
+                ((SELECT COUNT(*)
+                    FROM branching_attempts ba
+                   WHERE ba.is_completed = TRUE
+                     AND (COALESCE(ba.completed_at, ba.updated_at) AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
+                     AND (COALESCE(ba.completed_at, ba.updated_at) AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day')
+                 +
+                 (SELECT COUNT(*)
+                    FROM review_study_submissions rss
+                   WHERE (rss.submitted_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
+                     AND (rss.submitted_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day')) AS learning_completions,
+                (SELECT COUNT(*)
+                   FROM cases ca
+                  WHERE ca.status = 'PUBLISHED'
+                    AND (ca.updated_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
+                    AND (ca.updated_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day') AS published_cases
+           FROM days d
+          ORDER BY d.day_start ASC`,
+        [daysBack],
+      ),
+      this.db.query(
         `SELECT co.course_code, co.name,
                 COUNT(ca.id) FILTER (WHERE ca.status = 'PUBLISHED') AS published,
                 COUNT(ca.id) FILTER (WHERE ca.status = 'DRAFT')     AS draft,
@@ -170,6 +206,13 @@ export class AdminService {
       adminsCount: admins,
       ...percentages(students, lecturers, admins),
       weeklySignups: weekly.rows.map((r) => ({ weekStart: r.week_start, count: toInt(r.count) })),
+      activityRange: normalizedRange,
+      activitySeries: (activity?.rows ?? []).map((r) => ({
+        date: String(r.date),
+        logins: toInt(r.logins),
+        learningCompletions: toInt(r.learning_completions),
+        publishedCases: toInt(r.published_cases),
+      })),
       casesByCourse: byCourse.rows.map((r) => ({
         courseCode: r.course_code ?? "",
         courseName: r.name,

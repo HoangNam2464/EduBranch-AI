@@ -33,6 +33,8 @@ export interface AttemptSummaryRow {
   id: string;
   attempt_number: number;
   is_completed: boolean;
+  is_late?: boolean;
+  isLate?: boolean;
   reflection_status: ReflectionStatus;
   started_at: string;
   completed_at: string | null;
@@ -84,6 +86,8 @@ export interface AttemptDetailRow {
   outcomeNodeId: string | null;
   outcomeNode: AttemptOutcomeNodeRow | null;
   isCompleted: boolean;
+  isLate?: boolean;
+  is_late?: boolean;
   reflectionText: string | null;
   reflectionStatus: ReflectionStatus;
   reflectionSubmittedAt: string | null;
@@ -120,6 +124,9 @@ export function toAttemptSummary(row: AttemptSummaryRow): AttemptSummary {
     startedAt: row.started_at,
     completedAt: opt(row.completed_at),
   };
+  if (row.isLate !== undefined || row.is_late !== undefined) {
+    mapped.isLate = Boolean(row.isLate ?? row.is_late);
+  }
   if (row.lecturerFeedback !== undefined) {
     mapped.lecturerFeedback = toAttemptFeedback(row.lecturerFeedback);
   }
@@ -181,6 +188,9 @@ export function toAttemptDetail(row: AttemptDetailRow): AttemptDetail {
   };
   if (row.maxAttempts !== undefined) {
     mapped.maxAttempts = row.maxAttempts === null ? null : Number(row.maxAttempts);
+  }
+  if (row.isLate !== undefined || row.is_late !== undefined) {
+    mapped.isLate = Boolean(row.isLate ?? row.is_late);
   }
   if (row.lecturerFeedback !== undefined) {
     mapped.lecturerFeedback = toAttemptFeedback(row.lecturerFeedback);

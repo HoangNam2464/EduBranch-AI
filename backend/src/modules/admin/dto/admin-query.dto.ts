@@ -81,6 +81,15 @@ export class AdminCasesQueryDto extends PageQueryDto {
   courseId?: string;
 }
 
+export const OVERVIEW_ACTIVITY_RANGES = ["7d", "30d"] as const;
+export type OverviewActivityRange = (typeof OVERVIEW_ACTIVITY_RANGES)[number];
+
+export class AdminOverviewQueryDto {
+  @IsOptional()
+  @IsIn(OVERVIEW_ACTIVITY_RANGES)
+  range?: OverviewActivityRange;
+}
+
 export const LOG_TIME_RANGES = ["today", "7d", "30d", "all"] as const;
 export const LOG_ORDERS = ["newest", "oldest"] as const;
 

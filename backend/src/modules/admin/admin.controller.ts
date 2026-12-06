@@ -6,6 +6,7 @@ import {
   AdminCasesQueryDto,
   AdminCoursesQueryDto,
   AdminLogsQueryDto,
+  AdminOverviewQueryDto,
   AdminUsersQueryDto,
   UpdateLecturerVerificationDto,
   UpdateSettingsDto,
@@ -35,8 +36,8 @@ export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
   @Get("overview")
-  async overview() {
-    return { status: "SUCCESS", data: await this.admin.getOverview() };
+  async overview(@Query() query?: AdminOverviewQueryDto) {
+    return { status: "SUCCESS", data: await this.admin.getOverview(query?.range ?? "7d") };
   }
 
   @Get("users")

@@ -152,7 +152,12 @@ describe("toAttemptDetail (GET /branching-attempts/:id → AttemptDetail)", () =
         feedbackText: "Nhận xét định tính sâu sắc.",
         createdAt: "2026-12-06T09:00:00.000Z",
       },
+      is_late: true,
     });
     assert.equal(summary.lecturerFeedback?.lecturerName, "TS. Trần Minh");
+    assert.equal(summary.isLate, true);
+
+    const lateDetail = toAttemptDetail({ ...inProgress, isLate: true });
+    assert.equal(lateDetail.isLate, true);
   });
 });

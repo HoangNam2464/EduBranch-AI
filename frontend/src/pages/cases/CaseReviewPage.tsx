@@ -21,9 +21,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, ClipboardList, GitFork, Link2, Plus, Trash2 } from "lucide-react";
-import { caseService, type UpdateCaseRequest } from "@/services/caseService";
+import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
-import type { CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary } from "@/types";
+import type { CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary, LatePolicy } from "@/types";
 import { CaseGovernanceBar, type PublishSummary, type RequestError } from "@/components/cases/CaseGovernanceBar";
 import { Button, Toast, ToastRegion, cx, FOCUS_RING, type ToastType } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
@@ -31,7 +31,17 @@ import { PATHS, buildPath } from "@/routes/paths";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { analyzeTree } from "@/pages/cases/caseTree";
 import { isEditable } from "@/pages/cases/caseUi";
-import { canAddOptionsToDraft, withDerivedTerminal, MAX_OPTIONS, NEW_OPTION_PREFIX, changedNodes, toNodeRequest } from "@/pages/cases/caseEdits";
+import {
+  buildCaseScalarUpdate,
+  canAddOptionsToDraft,
+  changedNodes,
+  datetimeLocalValueToIso,
+  isoToDatetimeLocalValue,
+  MAX_OPTIONS,
+  NEW_OPTION_PREFIX,
+  toNodeRequest,
+  withDerivedTerminal,
+} from "@/pages/cases/caseEdits";
 import {
   CAPTION,
   CARD_TITLE,
@@ -58,6 +68,7 @@ interface ToastState {
 
 type InvalidField =
   | { kind: "titleRequired" }
+  | { kind: "dueAtInvalid" }
   | { kind: "maxAttemptsInvalid" }
   | { kind: "situationRequired"; nodeId: string }
   | { kind: "optionRequired"; nodeId: string; optionId: string }
@@ -95,27 +106,15 @@ function errorKind(error: unknown): "invalid" | "forbidden" | "notFound" | "conf
   }
 }
 
-/**
- * Body of PUT /cases/:id with the case-level fields that changed (title, description,
- * and contextText/problemText for REVIEW_STUDY), or null.
- * Node changes go through PUT /cases/:id/nodes/:nodeId (see changedNodes).
- */
-function buildUpdate(saved: CaseDetail, draft: CaseDetail): UpdateCaseRequest | null {
-  const body: UpdateCaseRequest = {};
-  if (draft.title !== saved.title) body.title = draft.title;
-  if ((draft.description ?? "") !== (saved.description ?? "")) body.description = draft.description ?? "";
-  if (saved.learningMode === "REVIEW_STUDY") {
-    if ((draft.contextText ?? "") !== (saved.contextText ?? "")) body.contextText = draft.contextText ?? "";
-    if ((draft.problemText ?? "") !== (saved.problemText ?? "")) body.problemText = draft.problemText ?? "";
-  } else if ((draft.maxAttempts ?? null) !== (saved.maxAttempts ?? null)) {
-    body.maxAttempts = draft.maxAttempts ?? null;
-  }
-  return Object.keys(body).length > 0 ? body : null;
-}
-
 /** First field PUT /cases/:id would otherwise skip or null out. */
-function findInvalid(c: CaseDetail, order: CaseNode[], changedIds: Set<string>): InvalidField | null {
+function findInvalid(
+  c: CaseDetail,
+  order: CaseNode[],
+  changedIds: Set<string>,
+  dueAtInvalid: boolean,
+): InvalidField | null {
   if (!c.title.trim()) return { kind: "titleRequired" };
+  if (dueAtInvalid) return { kind: "dueAtInvalid" };
   if (c.learningMode !== "BRANCHING_STUDY") return null;
   if (
     c.maxAttempts !== undefined &&
@@ -159,6 +158,8 @@ function CaseEditor({ caseId }: { caseId: string }) {
   /** Editor copy of `saved`. */
   const [draft, setDraft] = useState<CaseDetail | null>(null);
   const [versions, setVersions] = useState<CaseVersionSummary[]>([]);
+  const [dueAtInput, setDueAtInput] = useState("");
+  const [dueAtInvalid, setDueAtInvalid] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [expandedOptionId, setExpandedOptionId] = useState<string | null>(null);
   const [course, setCourse] = useState<{ id: string; name: string; code?: string } | null>(null);
@@ -186,6 +187,8 @@ function CaseEditor({ caseId }: { caseId: string }) {
         const first = orderNodes(detail.nodes, detail.rootNodeId)[0];
         setSaved(detail);
         setDraft(detail);
+        setDueAtInput(isoToDatetimeLocalValue(detail.dueAt));
+        setDueAtInvalid(false);
         setSelectedNodeId(first?.id ?? null);
         setExpandedOptionId(first?.options[0]?.id ?? null);
         setLoad({ status: "ready" });
@@ -266,9 +269,9 @@ function CaseEditor({ caseId }: { caseId: string }) {
   const editable = isEditable(status);
   const fieldsDisabled = !editable || pending;
   const order = orderNodes(draft.nodes, draft.rootNodeId);
-  const update = buildUpdate(saved, draft);
+  const update = buildCaseScalarUpdate(saved, draft);
   const nodeChanges = changedNodes(saved, draft, order);
-  const dirty = update !== null || nodeChanges.length > 0;
+  const dirty = dueAtInvalid || update !== null || nodeChanges.length > 0;
 
   const tree = analyzeTree(draft.nodes, draft.rootNodeId);
   const pointNo = new Map<string, number>();
@@ -287,10 +290,10 @@ function CaseEditor({ caseId }: { caseId: string }) {
   async function saveContent(): Promise<boolean> {
     if (!draft || !saved) return false;
     const toSave = changedNodes(saved, draft, order);
-    const invalid = findInvalid(draft, order, new Set(toSave.map((n) => n.id)));
+    const invalid = findInvalid(draft, order, new Set(toSave.map((n) => n.id)), dueAtInvalid);
     if (invalid) {
       const node =
-        invalid.kind === "titleRequired" || invalid.kind === "maxAttemptsInvalid"
+        invalid.kind === "titleRequired" || invalid.kind === "dueAtInvalid" || invalid.kind === "maxAttemptsInvalid"
           ? undefined
           : nodeById.get(invalid.nodeId);
       if (node) {
@@ -318,7 +321,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
       });
       return false;
     }
-    const body = buildUpdate(saved, draft);
+    const body = buildCaseScalarUpdate(saved, draft);
     if (!body && toSave.length === 0) return true;
     setPending(true);
     let latest: CaseDetail | null = null;
@@ -349,6 +352,8 @@ function CaseEditor({ caseId }: { caseId: string }) {
       if (latest) {
         setSaved(latest);
         setDraft(latest);
+        setDueAtInput(isoToDatetimeLocalValue(latest.dueAt));
+        setDueAtInvalid(false);
       }
       setToast({ type: "success", title: t("caseReview.toast.savedTitle") });
       return true;
@@ -368,6 +373,8 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 contextText: body?.contextText !== undefined ? confirmed.contextText : prev.contextText,
                 problemText: body?.problemText !== undefined ? confirmed.problemText : prev.problemText,
                 maxAttempts: body?.maxAttempts !== undefined ? confirmed.maxAttempts : prev.maxAttempts,
+                dueAt: body?.dueAt !== undefined ? confirmed.dueAt : prev.dueAt,
+                latePolicy: body?.latePolicy !== undefined ? confirmed.latePolicy : prev.latePolicy,
                 nodes: prev.nodes.map((n) => (savedIds.has(n.id) ? (confirmed.nodes.find((c) => c.id === n.id) ?? n) : n)),
               }
             : prev,
@@ -877,6 +884,31 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 </div>
               </EditorCard>
 
+              <DeadlineSettingsCard
+                uid={uid}
+                dueAtInput={dueAtInput}
+                hasDueAt={Boolean(dueAtInput || draft.dueAt)}
+                dueAtInvalid={dueAtInvalid}
+                latePolicy={draft.latePolicy ?? "ALLOW_LATE_WITH_TAG"}
+                disabled={fieldsDisabled}
+                onDueAtInputChange={(raw) => {
+                  setDueAtInput(raw);
+                  const converted = datetimeLocalValueToIso(raw);
+                  if (converted === "INVALID") {
+                    setDueAtInvalid(true);
+                    return;
+                  }
+                  setDueAtInvalid(false);
+                  updateDraft((c) => ({ ...c, dueAt: converted }));
+                }}
+                onClearDueAt={() => {
+                  setDueAtInput("");
+                  setDueAtInvalid(false);
+                  updateDraft((c) => ({ ...c, dueAt: null }));
+                }}
+                onChangeLatePolicy={(policy) => updateDraft((c) => ({ ...c, latePolicy: policy }))}
+              />
+
               <SourcesCard uid={uid} />
             </div>
           </>
@@ -972,6 +1004,31 @@ function CaseEditor({ caseId }: { caseId: string }) {
                   ))}
                 </RowList>
               </EditorCard>
+
+              <DeadlineSettingsCard
+                uid={`${uid}-rs`}
+                dueAtInput={dueAtInput}
+                hasDueAt={Boolean(dueAtInput || draft.dueAt)}
+                dueAtInvalid={dueAtInvalid}
+                latePolicy={draft.latePolicy ?? "ALLOW_LATE_WITH_TAG"}
+                disabled={fieldsDisabled}
+                onDueAtInputChange={(raw) => {
+                  setDueAtInput(raw);
+                  const converted = datetimeLocalValueToIso(raw);
+                  if (converted === "INVALID") {
+                    setDueAtInvalid(true);
+                    return;
+                  }
+                  setDueAtInvalid(false);
+                  updateDraft((c) => ({ ...c, dueAt: converted }));
+                }}
+                onClearDueAt={() => {
+                  setDueAtInput("");
+                  setDueAtInvalid(false);
+                  updateDraft((c) => ({ ...c, dueAt: null }));
+                }}
+                onChangeLatePolicy={(policy) => updateDraft((c) => ({ ...c, latePolicy: policy }))}
+              />
 
               <EditorCard className="gap-[23px]" labelledBy={`${uid}-answers`}>
                 <h2 id={`${uid}-answers`} className={CARD_TITLE}>
@@ -1284,6 +1341,84 @@ function DeleteIcon({ label, disabled, onDelete }: { label: string; disabled: bo
     >
       <Trash2 aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.511} />
     </button>
+  );
+}
+
+// ── "Hạn nộp bài & chính sách quá hạn" (Spec 025 E4, E5, E6) ────────────────
+
+function DeadlineSettingsCard({
+  uid,
+  dueAtInput,
+  hasDueAt,
+  dueAtInvalid,
+  latePolicy,
+  disabled,
+  onDueAtInputChange,
+  onClearDueAt,
+  onChangeLatePolicy,
+}: {
+  uid: string;
+  dueAtInput: string;
+  hasDueAt: boolean;
+  dueAtInvalid: boolean;
+  latePolicy: LatePolicy;
+  disabled: boolean;
+  onDueAtInputChange: (raw: string) => void;
+  onClearDueAt: () => void;
+  onChangeLatePolicy: (policy: LatePolicy) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <EditorCard className="gap-4" labelledBy={`${uid}-deadline-h`}>
+      <h2 id={`${uid}-deadline-h`} className={CARD_TITLE}>
+        {t("caseReview.deadline.cardTitle")}
+      </h2>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor={`${uid}-due-at`} className={FIELD_LABEL}>
+              {t("caseReview.deadline.dueAtLabel")}
+            </label>
+            {hasDueAt && !disabled && (
+              <Button variant="ghost" size="sm" onClick={onClearDueAt}>
+                {t("caseReview.deadline.clear")}
+              </Button>
+            )}
+          </div>
+          <input
+            id={`${uid}-due-at`}
+            type="datetime-local"
+            value={dueAtInput}
+            disabled={disabled}
+            aria-invalid={dueAtInvalid || undefined}
+            aria-describedby={`${uid}-deadline-help`}
+            onChange={(e) => onDueAtInputChange(e.target.value)}
+            className={cx(FIELD_BOX, "h-11 px-[15px] py-0")}
+          />
+          {!hasDueAt && <p className={CAPTION}>{t("caseReview.deadline.noneSet")}</p>}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor={`${uid}-late-policy`} className={FIELD_LABEL}>
+            {t("caseReview.deadline.latePolicyLabel")}
+          </label>
+          <select
+            id={`${uid}-late-policy`}
+            value={latePolicy}
+            disabled={disabled}
+            onChange={(e) => onChangeLatePolicy(e.target.value as LatePolicy)}
+            className={cx(FIELD_BOX, "h-11 cursor-pointer px-[15px] py-0 disabled:cursor-not-allowed")}
+          >
+            <option value="ALLOW_LATE_WITH_TAG">{t("caseReview.deadline.policyAllowLate")}</option>
+            <option value="CLOSE_AFTER_DEADLINE">{t("caseReview.deadline.policyCloseAfter")}</option>
+          </select>
+        </div>
+
+        <p id={`${uid}-deadline-help`} className={CAPTION}>
+          {t("caseReview.deadline.help")}
+        </p>
+      </div>
+    </EditorCard>
   );
 }
 

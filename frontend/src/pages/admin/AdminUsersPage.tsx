@@ -148,19 +148,44 @@ export function AdminUsersPage() {
         );
       } else {
         const newIsLocked = actionType === "LOCK";
-        await adminService.toggleUserLock(selectedUser.id, newIsLocked);
+        const wasLocked = selectedUser.status === "LOCKED";
+        const updated = await adminService.toggleUserLock(selectedUser.id, newIsLocked);
+        const effectiveLocked = updated.status === "LOCKED";
         setUsers((prev) =>
           prev.map((u) =>
             u.id === selectedUser.id
-              ? { ...u, status: newIsLocked ? "LOCKED" : "ACTIVE" }
+              ? { ...u, status: effectiveLocked ? "LOCKED" : "ACTIVE" }
               : u,
           ),
         );
+        if (effectiveLocked !== wasLocked) {
+          setMetrics((prev) => ({
+            ...prev,
+            lockedUsers: Math.max(0, prev.lockedUsers + (effectiveLocked ? 1 : -1)),
+          }));
+        }
         setToastMessage(
-          newIsLocked
+          effectiveLocked
             ? t("g6.users.toast.lockSuccess", { name: selectedUser.name })
             : t("g6.users.toast.unlockSuccess", { name: selectedUser.name }),
         );
+        void adminService
+          .getUsers({
+            search: search.trim() || undefined,
+            role: roleFilter !== "ALL" ? roleFilter : undefined,
+            status: statusFilter !== "ALL" ? statusFilter : undefined,
+            verificationStatus: verificationFilter !== "ALL" ? verificationFilter : undefined,
+            page: currentPage,
+            size: pageSize,
+          })
+          .then((fresh) => {
+            setUsers(fresh.users ?? []);
+            if (fresh.metrics) {
+              setMetrics(fresh.metrics);
+              setMetricsReady(true);
+            }
+          })
+          .catch(() => undefined);
       }
     } catch {
       setToastMessage(t("g6.users.toast.actionError"));
