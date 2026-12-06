@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { toCase, toCaseDetail, type CaseDetailRow, type CaseRow } from "./case";
+import { toCase, toCaseDetail, toCaseVersionSummary, type CaseDetailRow, type CaseRow, type CaseVersionRow } from "./case";
 
 const row: CaseRow = {
   id: "k1",
@@ -95,4 +95,61 @@ it("Terminal A preserves terminal flags, retained option IDs and shared-child li
   assert.equal(detail.nodes[1].isTerminal, true);
   assert.equal(detail.nodes[1].options.length, 0);
   assert.deepEqual(detail.nodes[0].options.map(o => [o.id, o.nextNodeId]), [["o1","t"],["o2","t"]]);
+});
+
+describe("Spec 023 lineage & version history mappers", () => {
+  it("maps case_group_id, parent_case_id, has_student_activity, latest_published_version, and unpublished_draft_case_id on Case", () => {
+    const versioned = toCase({
+      ...row,
+      id: "k2",
+      case_group_id: "k1",
+      parent_case_id: "k1",
+      version: 2,
+      status: "PUBLISHED",
+      has_student_activity: true,
+      latest_published_version: 2,
+      unpublished_draft_case_id: "k3-draft",
+    });
+    assert.equal(versioned.caseGroupId, "k1");
+    assert.equal(versioned.parentCaseId, "k1");
+    assert.equal(versioned.version, 2);
+    assert.equal(versioned.hasStudentActivity, true);
+    assert.equal(versioned.latestPublishedVersion, 2);
+    assert.equal(versioned.unpublishedDraftCaseId, "k3-draft");
+  });
+
+  it("maps CaseVersionRow to CaseVersionSummary", () => {
+    const vRow: CaseVersionRow = {
+      id: "k2",
+      case_group_id: "k1",
+      parent_case_id: "k1",
+      course_id: "c1",
+      title: "Phiên bản 2",
+      learning_mode: "REVIEW_STUDY",
+      status: "PUBLISHED",
+      version: 2,
+      attempt_count: 0,
+      submission_count: 4,
+      has_student_activity: true,
+      is_latest_published: true,
+      created_at: "2026-12-06T08:00:00.000Z",
+      updated_at: "2026-12-06T09:00:00.000Z",
+    };
+    assert.deepEqual(toCaseVersionSummary(vRow), {
+      id: "k2",
+      caseGroupId: "k1",
+      parentCaseId: "k1",
+      courseId: "c1",
+      title: "Phiên bản 2",
+      learningMode: "REVIEW_STUDY",
+      status: "PUBLISHED",
+      version: 2,
+      attemptCount: 0,
+      submissionCount: 4,
+      hasStudentActivity: true,
+      isLatestPublished: true,
+      createdAt: "2026-12-06T08:00:00.000Z",
+      updatedAt: "2026-12-06T09:00:00.000Z",
+    });
+  });
 });

@@ -1,4 +1,4 @@
-import type { Case, CaseDetail, CaseNode, CaseOption, CaseStatus, LearningMode } from "@/types";
+import type { Case, CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary, LearningMode } from "@/types";
 
 /**
  * Wire format of the case endpoints (backend/src/modules/case/case.service.ts):
@@ -9,16 +9,38 @@ import type { Case, CaseDetail, CaseNode, CaseOption, CaseStatus, LearningMode }
  */
 export interface CaseRow {
   id: string;
+  case_group_id?: string | null;
+  parent_case_id?: string | null;
   title: string;
   description: string | null;
   course_id: string;
   created_by?: string;
   status: CaseStatus;
   version?: number;
+  has_student_activity?: boolean | null;
+  latest_published_version?: number | null;
+  unpublished_draft_case_id?: string | null;
   root_node_id?: string | null;
   learning_mode?: LearningMode | null;
   context_text?: string | null;
   problem_text?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CaseVersionRow {
+  id: string;
+  case_group_id: string;
+  parent_case_id?: string | null;
+  course_id: string;
+  title: string;
+  learning_mode?: LearningMode | null;
+  status: CaseStatus;
+  version: number;
+  attempt_count?: number | null;
+  submission_count?: number | null;
+  has_student_activity?: boolean | null;
+  is_latest_published?: boolean | null;
   created_at: string;
   updated_at: string;
 }
@@ -49,7 +71,7 @@ export interface CaseDetailRow extends CaseRow {
 const opt = <T>(value: T | null | undefined): T | undefined => (value === null ? undefined : value);
 
 export function toCase(row: CaseRow): Case {
-  return {
+  const mapped: Case = {
     id: row.id,
     title: row.title,
     description: opt(row.description),
@@ -62,6 +84,39 @@ export function toCase(row: CaseRow): Case {
     status: row.status,
     version: row.version,
     rootNodeId: opt(row.root_node_id),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+  if (row.case_group_id !== undefined) mapped.caseGroupId = opt(row.case_group_id);
+  if (row.parent_case_id !== undefined) mapped.parentCaseId = opt(row.parent_case_id);
+  if (row.has_student_activity !== undefined && row.has_student_activity !== null) {
+    mapped.hasStudentActivity = Boolean(row.has_student_activity);
+  }
+  if (row.latest_published_version !== undefined && row.latest_published_version !== null) {
+    mapped.latestPublishedVersion = Number(row.latest_published_version);
+  }
+  if (row.unpublished_draft_case_id !== undefined) {
+    mapped.unpublishedDraftCaseId = opt(row.unpublished_draft_case_id);
+  }
+  return mapped;
+}
+
+export function toCaseVersionSummary(row: CaseVersionRow): CaseVersionSummary {
+  const attemptCount = Number(row.attempt_count ?? 0);
+  const submissionCount = Number(row.submission_count ?? 0);
+  return {
+    id: row.id,
+    caseGroupId: row.case_group_id,
+    parentCaseId: opt(row.parent_case_id),
+    courseId: row.course_id,
+    title: row.title,
+    learningMode: row.learning_mode ?? "BRANCHING_STUDY",
+    status: row.status,
+    version: Number(row.version ?? 1),
+    attemptCount,
+    submissionCount,
+    hasStudentActivity: row.has_student_activity ?? attemptCount + submissionCount > 0,
+    isLatestPublished: Boolean(row.is_latest_published),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

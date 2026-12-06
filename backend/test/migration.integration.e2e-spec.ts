@@ -661,4 +661,161 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       await pool.query(`DELETE FROM audit_events WHERE id = ANY($1::uuid[])`, [[archivedEvtId, restoredEvtId]]);
     }
   }, 30_000);
+
+  it("9. should verify V13 case versioning lineage columns, unique index, default trigger, strict 4-state lifecycle, and pre-V13 backfill (Spec 023)", async () => {
+    if (!isPostgresReachable) return;
+
+    await runner.run();
+
+    const migRes = await pool.query("SELECT version FROM schema_migrations");
+    expect(migRes.rows.map((r) => r.version)).toEqual(
+      expect.arrayContaining([
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6",
+        "V7",
+        "V8",
+        "V9",
+        "V10",
+        "V11",
+        "V12",
+        "V13",
+      ]),
+    );
+
+    // (a) Verify cases.case_group_id (NOT NULL) & cases.parent_case_id (nullable)
+    const colsRes = await pool.query(
+      `SELECT column_name, is_nullable, data_type
+         FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'cases'
+          AND column_name IN ('case_group_id', 'parent_case_id')`,
+    );
+    const colMap = new Map(colsRes.rows.map((r) => [r.column_name, r]));
+    expect(colMap.get("case_group_id")?.is_nullable).toBe("NO");
+    expect(colMap.get("case_group_id")?.data_type).toBe("uuid");
+    expect(colMap.get("parent_case_id")?.is_nullable).toBe("YES");
+    expect(colMap.get("parent_case_id")?.data_type).toBe("uuid");
+
+    // (b) Verify uq_cases_group_version and idx_cases_course_group_status indexes
+    const idxRes = await pool.query(
+      `SELECT indexname
+         FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'cases'`,
+    );
+    expect(idxRes.rows.map((r) => r.indexname)).toEqual(
+      expect.arrayContaining(["uq_cases_group_version", "idx_cases_course_group_status"]),
+    );
+
+    // (c) Verify trigger auto-fills case_group_id = id, uq_cases_group_version blocks duplicate (23505),
+    //     and strict 4-state status CHECK rejects any 5th status (23514)
+    const lectId = crypto.randomUUID();
+    const courseId = crypto.randomUUID();
+    const caseV1 = crypto.randomUUID();
+    const caseV2Dup = crypto.randomUUID();
+    try {
+      await pool.query(
+        `INSERT INTO users (id, email, password_hash, full_name, role)
+         VALUES ($1, $2, 'h', 'Lect V13', 'LECTURER')`,
+        [lectId, `lect_v13_${lectId}@test.local`],
+      );
+      await pool.query(
+        `INSERT INTO courses (id, name, course_code, lecturer_id) VALUES ($1, 'V13 Course', 'V1301', $2)`,
+        [courseId, lectId],
+      );
+
+      // Omitting case_group_id must default cleanly to id via trg_cases_default_case_group_id
+      const insV1 = await pool.query(
+        `INSERT INTO cases (id, title, course_id, created_by, status, learning_mode, version)
+         VALUES ($1, 'V13 Auto Group', $2, $3, 'DRAFT', 'BRANCHING_STUDY', 1)
+         RETURNING id, case_group_id, parent_case_id`,
+        [caseV1, courseId, lectId],
+      );
+      expect(insV1.rows[0]).toEqual({
+        id: caseV1,
+        case_group_id: caseV1,
+        parent_case_id: null,
+      });
+
+      // Duplicate (case_group_id, version) must fail with 23505
+      await expect(
+        pool.query(
+          `INSERT INTO cases (id, case_group_id, parent_case_id, title, course_id, created_by, status, learning_mode, version)
+           VALUES ($1, $2, $2, 'Dup Version 1', $3, $4, 'DRAFT', 'BRANCHING_STUDY', 1)`,
+          [caseV2Dup, caseV1, courseId, lectId],
+        ),
+      ).rejects.toMatchObject({ code: "23505" });
+
+      // Any 5th status (e.g. SUPERSEDED or ARCHIVED) must fail with 23514
+      await expect(
+        pool.query(
+          `INSERT INTO cases (id, title, course_id, created_by, status, learning_mode, version)
+           VALUES ($1, 'Invalid Status', $2, $3, 'SUPERSEDED', 'BRANCHING_STUDY', 2)`,
+          [crypto.randomUUID(), courseId, lectId],
+        ),
+      ).rejects.toMatchObject({ code: "23514" });
+    } finally {
+      await pool.query(`DELETE FROM cases WHERE course_id = $1`, [courseId]);
+      await pool.query(`DELETE FROM courses WHERE id = $1`, [courseId]);
+      await pool.query(`DELETE FROM users WHERE id = $1`, [lectId]);
+    }
+
+    // (d) Genuine pre-V13 upgrade backfill verification on isolated scratch DB (V1..V12 -> seed case -> apply V13)
+    const v13Db = `edubranch_v13_backfill_it_${process.pid}`;
+    const adminPool = new Pool({ ...dbConfig, database: "postgres" });
+    let bfPool: Pool | undefined;
+    try {
+      await adminPool.query(`DROP DATABASE IF EXISTS "${v13Db}"`);
+      await adminPool.query(`CREATE DATABASE "${v13Db}"`);
+      bfPool = new Pool({ ...dbConfig, database: v13Db });
+      await bfPool.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await bfPool.query("CREATE EXTENSION IF NOT EXISTS vector");
+
+      const migDir = runner.getMigrationsDirectory();
+      const allMigs = runner.discoverMigrations(migDir);
+      for (const m of allMigs.filter((x) => Number(x.version.slice(1)) <= 12)) {
+        await bfPool.query(fs.readFileSync(m.filepath, "utf8"));
+      }
+
+      const preLect = crypto.randomUUID();
+      const preCourse = crypto.randomUUID();
+      const preCase = crypto.randomUUID();
+      await bfPool.query(
+        `INSERT INTO users (id, email, password_hash, full_name, role)
+         VALUES ($1, 'prelect13@test.local', 'h', 'Pre Lect 13', 'LECTURER')`,
+        [preLect],
+      );
+      await bfPool.query(
+        `INSERT INTO courses (id, name, lecturer_id) VALUES ($1, 'Pre V13 Course', $2)`,
+        [preCourse, preLect],
+      );
+      await bfPool.query(
+        `INSERT INTO cases (id, title, course_id, created_by, status, learning_mode)
+         VALUES ($1, 'Legacy V12 Case', $2, $3, 'PUBLISHED', 'REVIEW_STUDY')`,
+        [preCase, preCourse, preLect],
+      );
+
+      const v13File = allMigs.find((x) => x.version === "V13")!;
+      await bfPool.query(fs.readFileSync(v13File.filepath, "utf8"));
+
+      const upgradedCase = await bfPool.query(
+        `SELECT id, case_group_id, parent_case_id, version, status FROM cases WHERE id = $1`,
+        [preCase],
+      );
+      expect(upgradedCase.rows[0]).toEqual({
+        id: preCase,
+        case_group_id: preCase,
+        parent_case_id: null,
+        version: 1,
+        status: "PUBLISHED",
+      });
+    } finally {
+      if (bfPool) await bfPool.end().catch(() => undefined);
+      await adminPool.query(`DROP DATABASE IF EXISTS "${v13Db}"`).catch(() => undefined);
+      await adminPool.end().catch(() => undefined);
+    }
+  }, 30_000);
 });

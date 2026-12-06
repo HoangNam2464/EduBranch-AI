@@ -202,6 +202,7 @@
       "noOptions": "An outcome node ends the journey, so it has no options.",
       "optionLabel": "Option {{n}}",
       "deleteOption": "Delete option",
+      "deleteOptionN": "Delete option {{n}}",
       "optionText": "Option label",
       "optionDescription": "Option action description",
       "nextNode": "Next situation for this option",
@@ -305,6 +306,8 @@
       "copyLink": "Copy link",
       "copied": "Student link copied!",
       "copyFailed": "Couldn't copy the link. Select it and copy it manually.",
+      "createNewVersion": "Create new version (v{{version}})",
+      "openDraftVersion": "Open in-progress draft",
       "subtitle": {
         "DRAFT": "{{mode}} · Version {{version}} · Not reviewed",
         "REVIEWED": "{{mode}} · Version {{version}} · Awaiting approval",
@@ -355,6 +358,24 @@
     "sources": {
       "title": "Cited source passages",
       "unavailable": "The system does not return cited source passages for this case yet."
+    },
+    "versioning": {
+      "switcherLabel": "Version history",
+      "optionBranching": "v{{version}} · {{status}} · {{count}} attempts",
+      "optionReview": "v{{version}} · {{status}} · {{count}} submissions",
+      "lockedByStudentsNotice": "Version v{{version}} already has student activity and is locked to preserve learning history. Create a new version to update the content.",
+      "supersededNotice": "You are viewing an older version (v{{version}}). New students are routed to the latest published version (v{{latest}}), while existing v{{version}} participants keep their progress.",
+      "draftExistsNotice": "An unpublished draft version already exists for this case. Open that draft to continue editing and publishing.",
+      "cloneDialog": {
+        "title": "Create new version (v{{nextVersion}})?",
+        "description": "The system will clone v{{currentVersion}} into a new draft (v{{nextVersion}}) for independent 4-step review and publishing. Existing student work on v{{currentVersion}} remains untouched.",
+        "cancel": "Cancel",
+        "confirm": "Create draft v{{nextVersion}}",
+        "creating": "Creating draft…"
+      },
+      "toast": {
+        "createFailedTitle": "Could not create a new version"
+      }
     }
   },
   "g1": {
@@ -1136,7 +1157,9 @@
       "emptyDescription": "Create your first case in AI Studio from indexed course materials.",
       "noCoursesTitle": "No courses yet",
       "noCoursesDescription": "Create a course and upload materials before generating cases.",
-      "goToCourses": "Go to Courses"
+      "goToCourses": "Go to Courses",
+      "versionBadge": "v{{version}}",
+      "supersededBadge": "Superseded"
     },
     "generation": {
       "title": "Generating a draft case",

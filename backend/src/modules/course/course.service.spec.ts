@@ -604,7 +604,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       // Verify Fix 1 + BE-A01 (Q19-1 -> B): query uses ba.student_id = $1 without Cartesian JOIN to course_enrollments
       const queryCalls = mockDbService.query.mock.calls;
       const attemptsCall = queryCalls.find(
-        (call: any[]) => typeof call[0] === "string" && call[0].includes("branching_attempts"),
+        (call: any[]) => typeof call[0] === "string" && call[0].includes("SELECT ba.id"),
       );
       expect(attemptsCall).toBeDefined();
       expect(attemptsCall[0]).toContain("ba.student_id = $1");
@@ -642,6 +642,31 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         totalActiveCases: 1,
         totalPublishedCases: 0,
       });
+    });
+
+    it("getStudentDashboard enforces per-case_group_id version routing on recentCases (Spec 023 D2/D4)", async () => {
+      const mockCourses = [{ id: "c-1", name: "Corporate Law" }];
+      const mockCases = [
+        { id: "cs-v1-participated", title: "Case A (v1)", status: "PUBLISHED" },
+        { id: "cs-v2-latest", title: "Case B (v2)", status: "PUBLISHED" },
+      ];
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: mockCourses })
+        .mockResolvedValueOnce({ rows: mockCases })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const result = await service.getStudentDashboard("student-routing");
+      expect(result.recentCases).toEqual(mockCases);
+      expect(result.stats.totalPublishedCases).toBe(2);
+
+      const recentCasesSql = mockDbService.query.mock.calls[1][0] as string;
+      expect(recentCasesSql).toContain("DISTINCT ON (cs.case_group_id)");
+      expect(recentCasesSql).toContain("cs.status = 'PUBLISHED'");
+      expect(recentCasesSql).toContain("branching_attempts");
+      expect(recentCasesSql).toContain("review_study_submissions");
+      expect(recentCasesSql).toContain("cs.version DESC");
+      expect(mockDbService.query.mock.calls[1][1]).toEqual(["student-routing"]);
     });
   });
 

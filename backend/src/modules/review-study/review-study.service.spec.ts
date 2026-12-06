@@ -40,16 +40,19 @@ describe("ReviewStudyService", () => {
     expect(service).toBeDefined();
   });
 
-  describe("submit (E1 / FR-01, FR-02, FR-04, FR-05)", () => {
+  describe("submit (E1 / FR-01, FR-02, FR-04, FR-05, Spec 023 C6)", () => {
     const caseId = "11111111-1111-1111-1111-111111111111";
+    const groupId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     const studentId = "22222222-2222-2222-2222-222222222222";
 
     it("should successfully submit review study response with trimmed studentAnalysis", async () => {
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] }) // Step 1: 0-lock lookup
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
-        }) // FOR UPDATE
+        }) // Step 2: ORDER BY id ASC FOR UPDATE across case_group_id
+        .mockResolvedValueOnce({ rows: [] }) // Step 3: C6 cross-version submission check
         .mockResolvedValueOnce({
           rows: [
             {
@@ -85,21 +88,29 @@ describe("ReviewStudyService", () => {
       expect(result.submittedAt).toBe("2026-11-20T10:00:00.000Z");
 
       expect(mockClient.query).toHaveBeenCalledWith("BEGIN");
-      expect(mockClient.query).toHaveBeenCalledWith(expect.stringContaining("FOR UPDATE"), [caseId]);
+      expect(mockClient.query.mock.calls[1][0]).not.toContain("FOR UPDATE");
+      expect(mockClient.query).toHaveBeenCalledWith(
+        expect.stringContaining("WHERE case_group_id = $1"),
+        [groupId],
+      );
+      expect(mockClient.query.mock.calls[2][0]).toContain("ORDER BY id ASC");
+      expect(mockClient.query.mock.calls[2][0]).toContain("FOR UPDATE");
       expect(mockClient.query).toHaveBeenCalledWith("COMMIT");
       expect(mockClient.release).toHaveBeenCalled();
 
       // Verify parameters sent to DB query (check studentAnalysis was trimmed)
-      const insertCallArgs = mockClient.query.mock.calls[2][1];
+      const insertCallArgs = mockClient.query.mock.calls[4][1];
       expect(insertCallArgs[3]).toBe("Detailed analysis here");
     });
 
     it("should store studentAnalysis as NULL when empty or whitespace only", async () => {
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -126,14 +137,55 @@ describe("ReviewStudyService", () => {
         reasoningText: "Rationale behind solution",
       });
 
-      const insertCallArgs = mockClient.query.mock.calls[2][1];
+      const insertCallArgs = mockClient.query.mock.calls[4][1];
       expect(insertCallArgs[3]).toBeNull();
+    });
+
+    it("should reject second submission in the same case_group_id with 409 ALREADY_SUBMITTED_IN_CASE_GROUP (Spec 023 C6)", async () => {
+      const v1CaseId = "11111111-1111-4111-8111-111111111101";
+      const v2CaseId = "11111111-1111-4111-8111-111111111102";
+
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: v2CaseId, case_group_id: groupId }] })
+        .mockResolvedValueOnce({
+          rows: [
+            { id: v1CaseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" },
+            { id: v2CaseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" },
+          ],
+        })
+        .mockResolvedValueOnce({
+          rows: [{ id: "sub-v1-existing", case_id: v1CaseId }],
+        })
+        .mockResolvedValueOnce({}); // ROLLBACK
+
+      try {
+        await service.submit(v2CaseId, studentId, {
+          proposedSolution: "Second attempt on v2",
+          reasoningText: "Trying to submit again",
+        });
+        fail("Expected ConflictException");
+      } catch (err: any) {
+        expect(err).toBeInstanceOf(ConflictException);
+        expect(err.getResponse()).toMatchObject({
+          statusCode: 409,
+          code: "ALREADY_SUBMITTED_IN_CASE_GROUP",
+          existingCaseId: v1CaseId,
+          existingSubmissionId: "sub-v1-existing",
+        });
+      }
+      expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+      expect(mockClient.query).not.toHaveBeenCalledWith(
+        expect.stringContaining("INSERT INTO review_study_submissions"),
+        expect.anything(),
+      );
+      expect(mockClient.release).toHaveBeenCalled();
     });
 
     it("should throw NotFoundException if case does not exist or is not PUBLISHED (R-INV01)", async () => {
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [] }) // FOR UPDATE empty
+        .mockResolvedValueOnce({ rows: [] }) // 0-lock lookup empty
         .mockResolvedValueOnce({}); // ROLLBACK
 
       await expect(
@@ -144,11 +196,25 @@ describe("ReviewStudyService", () => {
       ).rejects.toThrow(NotFoundException);
       expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
       expect(mockClient.release).toHaveBeenCalled();
+
+      mockClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
+        .mockResolvedValueOnce({ rows: [{ id: caseId, status: "DRAFT", learning_mode: "REVIEW_STUDY" }] })
+        .mockResolvedValueOnce({}); // ROLLBACK
+
+      await expect(
+        service.submit(caseId, studentId, {
+          proposedSolution: "My solution",
+          reasoningText: "My rationale",
+        }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it("should throw BadRequestException if case learning_mode is not REVIEW_STUDY", async () => {
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "BRANCHING_STUDY" }],
         })
@@ -166,9 +232,11 @@ describe("ReviewStudyService", () => {
     it("should throw ConflictException on 23505 unique constraint violation (FR-02)", async () => {
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
+        .mockResolvedValueOnce({ rows: [] })
         .mockRejectedValueOnce({ code: "23505" })
         .mockResolvedValueOnce({}); // ROLLBACK
 
@@ -184,9 +252,11 @@ describe("ReviewStudyService", () => {
     it("should throw BadRequestException on 23514 check constraint error", async () => {
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
+        .mockResolvedValueOnce({ rows: [] })
         .mockRejectedValueOnce({ code: "23514" })
         .mockResolvedValueOnce({}); // ROLLBACK
 
@@ -202,9 +272,11 @@ describe("ReviewStudyService", () => {
     it("should rethrow unexpected DB errors", async () => {
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
+        .mockResolvedValueOnce({ rows: [] })
         .mockRejectedValueOnce(new Error("DB connection lost"))
         .mockResolvedValueOnce({}); // ROLLBACK
 

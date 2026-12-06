@@ -226,6 +226,10 @@ export type CaseStatus = "DRAFT" | "REVIEWED" | "APPROVED" | "PUBLISHED";
  */
 export interface Case {
   id: string;
+  /** Lineage root identifier shared across v1, v2... (Spec 023 V13). */
+  caseGroupId?: string;
+  /** Source case ID from which this version was cloned, if version > 1. */
+  parentCaseId?: string;
   title: string;
   description?: string;
   courseId: string;
@@ -236,7 +240,30 @@ export interface Case {
   problemText?: string;    // REVIEW_STUDY only
   status: CaseStatus;
   version?: number;
+  /** True when >= 1 branching attempt or review submission exists on this version (Spec 023 D1). */
+  hasStudentActivity?: boolean;
+  /** Highest PUBLISHED version number in this caseGroupId (lecturer/admin detail view). */
+  latestPublishedVersion?: number;
+  /** Sibling unpublished draft case ID in this caseGroupId, if one already exists. */
+  unpublishedDraftCaseId?: string;
   rootNodeId?: string;     // BRANCHING_STUDY only
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CaseVersionSummary {
+  id: string;
+  caseGroupId: string;
+  parentCaseId?: string;
+  courseId: string;
+  title: string;
+  learningMode: LearningMode;
+  status: CaseStatus;
+  version: number;
+  attemptCount: number;
+  submissionCount: number;
+  hasStudentActivity: boolean;
+  isLatestPublished: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -1019,14 +1019,15 @@ describe('CaseService', () => {
     });
   });
 
-  describe('D5: a published case with attempts cannot return to DRAFT (PO 2026-11-27, INV-01)', () => {
-    const publishedRow = { rows: [{ id: 'case-1', status: 'PUBLISHED', learning_mode: 'BRANCHING_STUDY', root_node_id: 'n-1', lecturer_id: 'lecturer-1' }] };
+  describe('D5: a published case with attempts cannot return to DRAFT (PO 2026-11-27, INV-01, Spec 023 F-QG2-02)', () => {
+    const publishedRow = { rows: [{ id: 'case-1', case_group_id: 'case-1', version: 1, status: 'PUBLISHED', learning_mode: 'BRANCHING_STUDY', root_node_id: 'n-1', lecturer_id: 'lecturer-1' }] };
 
     it('rejects PUBLISHED → DRAFT with 409 when the case has at least one attempt, and changes nothing', async () => {
       mockDbService.query.mockResolvedValueOnce(publishedRow);
       mockDbClient.query
         .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ id: 'case-1', version: 1, status: 'PUBLISHED' }] }) // ORDER BY id ASC FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ id: 'case-1', version: 1, status: 'PUBLISHED' }] }) // post-lock sibling check
         .mockResolvedValueOnce({ rows: [{ count: 1 }] }) // attempts
         .mockResolvedValueOnce({}); // ROLLBACK
 
@@ -1043,11 +1044,12 @@ describe('CaseService', () => {
       expect(mockAuditService.record).not.toHaveBeenCalled();
     });
 
-    it('allows PUBLISHED → DRAFT when the case has no attempt (case stays editable as before)', async () => {
+    it('allows PUBLISHED → DRAFT when the case has no attempt and no sibling draft/newer version (case stays editable as before)', async () => {
       mockDbService.query.mockResolvedValueOnce(publishedRow);
       mockDbClient.query
         .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ id: 'case-1', version: 1, status: 'PUBLISHED' }] }) // ORDER BY id ASC FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ id: 'case-1', version: 1, status: 'PUBLISHED' }] }) // post-lock sibling check
         .mockResolvedValueOnce({ rows: [{ count: 0 }] }) // attempts
         .mockResolvedValueOnce({}) // UPDATE
         .mockResolvedValueOnce({}); // COMMIT
@@ -1055,6 +1057,67 @@ describe('CaseService', () => {
       await expect(service.updateCaseStatus('case-1', 'lecturer-1', 'DRAFT')).resolves.toEqual({ id: 'case-1', status: 'DRAFT' });
       expect(mockDbClient.query).toHaveBeenCalledWith('UPDATE cases SET status = $1, updated_at = NOW() WHERE id = $2', ['DRAFT', 'case-1']);
       expect(mockAuditService.record).toHaveBeenCalledWith(expect.objectContaining({ type: 'CASE_STATUS_CHANGED', meta: { from: 'PUBLISHED', to: 'DRAFT' } }));
+    });
+
+    it('rejects PUBLISHED → DRAFT with 409 when a sibling unpublished draft or newer version exists in case_group_id (F-QG2-02)', async () => {
+      // Case 1: sibling v2 DRAFT exists -> 409 UNPUBLISHED_VERSION_EXISTS
+      mockDbService.query.mockResolvedValueOnce(publishedRow);
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [
+            { id: 'case-1', version: 1, status: 'PUBLISHED' },
+            { id: 'case-2-draft', version: 2, status: 'DRAFT' },
+          ],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            { id: 'case-1', version: 1, status: 'PUBLISHED' },
+            { id: 'case-2-draft', version: 2, status: 'DRAFT' },
+          ],
+        })
+        .mockResolvedValueOnce({}); // ROLLBACK
+
+      try {
+        await service.updateCaseStatus('case-1', 'lecturer-1', 'DRAFT');
+        fail('Expected ConflictException');
+      } catch (e: any) {
+        expect(e).toBeInstanceOf(ConflictException);
+        expect(e.getResponse()).toMatchObject({
+          code: 'UNPUBLISHED_VERSION_EXISTS',
+          draftCaseId: 'case-2-draft',
+        });
+      }
+      expect(mockDbClient.query).not.toHaveBeenCalledWith(expect.stringContaining('UPDATE cases'), expect.anything());
+
+      // Case 2: sibling v2 PUBLISHED exists (case-1 is superseded) -> 409 CASE_VERSION_SUPERSEDED
+      mockDbService.query.mockResolvedValueOnce(publishedRow);
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({
+          rows: [
+            { id: 'case-1', version: 1, status: 'PUBLISHED' },
+            { id: 'case-2-pub', version: 2, status: 'PUBLISHED' },
+          ],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            { id: 'case-1', version: 1, status: 'PUBLISHED' },
+            { id: 'case-2-pub', version: 2, status: 'PUBLISHED' },
+          ],
+        })
+        .mockResolvedValueOnce({}); // ROLLBACK
+
+      try {
+        await service.updateCaseStatus('case-1', 'lecturer-1', 'DRAFT');
+        fail('Expected ConflictException');
+      } catch (e: any) {
+        expect(e).toBeInstanceOf(ConflictException);
+        expect(e.getResponse()).toMatchObject({
+          code: 'CASE_VERSION_SUPERSEDED',
+        });
+      }
+      expect(mockDbClient.query).not.toHaveBeenCalledWith(expect.stringContaining('UPDATE cases'), expect.anything());
     });
 
     it('does not count attempts for other transitions (e.g. APPROVED → DRAFT)', async () => {
@@ -1073,7 +1136,7 @@ describe('CaseService', () => {
       mockDbService.query.mockResolvedValueOnce(publishedRow);
       mockDbClient.query
         .mockResolvedValueOnce({})
-        .mockResolvedValueOnce({ rows: [{ status: 'DRAFT' }] }) // someone else changed it meanwhile
+        .mockResolvedValueOnce({ rows: [{ id: 'case-1', version: 1, status: 'DRAFT' }] }) // someone else changed it meanwhile
         .mockResolvedValueOnce({}); // ROLLBACK
 
       await expect(service.updateCaseStatus('case-1', 'lecturer-1', 'DRAFT')).rejects.toThrow(ConflictException);
@@ -1380,11 +1443,12 @@ describe('CaseService', () => {
     );
 
     it('ReviewStudy D5: rejects PUBLISHED -> DRAFT with 409 when review_study_submissions count > 0, allows when 0', async () => {
-      const pubReviewRow = { rows: [{ id: 'case-r1', status: 'PUBLISHED', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lecturer-1' }] };
+      const pubReviewRow = { rows: [{ id: 'case-r1', case_group_id: 'case-r1', version: 1, status: 'PUBLISHED', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lecturer-1' }] };
       mockDbService.query.mockResolvedValueOnce(pubReviewRow);
       mockDbClient.query
         .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED', learning_mode: 'REVIEW_STUDY' }] }) // FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ id: 'case-r1', version: 1, status: 'PUBLISHED', learning_mode: 'REVIEW_STUDY' }] }) // ORDER BY id ASC FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ id: 'case-r1', version: 1, status: 'PUBLISHED' }] }) // post-lock sibling check
         .mockResolvedValueOnce({ rows: [{ count: 1 }] }); // review_study_submissions
 
       await expect(service.updateCaseStatus('case-r1', 'lecturer-1', 'DRAFT')).rejects.toThrow(ConflictException);
@@ -1397,12 +1461,234 @@ describe('CaseService', () => {
       mockDbService.query.mockResolvedValueOnce(pubReviewRow);
       mockDbClient.query
         .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED', learning_mode: 'REVIEW_STUDY' }] }) // FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ id: 'case-r1', version: 1, status: 'PUBLISHED', learning_mode: 'REVIEW_STUDY' }] }) // ORDER BY id ASC FOR UPDATE
+        .mockResolvedValueOnce({ rows: [{ id: 'case-r1', version: 1, status: 'PUBLISHED' }] }) // post-lock sibling check
         .mockResolvedValueOnce({ rows: [{ count: 0 }] }) // 0 submissions
         .mockResolvedValueOnce({}) // UPDATE
         .mockResolvedValueOnce({}); // COMMIT
 
       await expect(service.updateCaseStatus('case-r1', 'lecturer-1', 'DRAFT')).resolves.toEqual({ id: 'case-r1', status: 'DRAFT' });
+    });
+  });
+
+  describe('Spec 023: Case Versioning Lineage, Deep Clone & Student Version Routing (OPT-D D1–D4, F-QG2-01)', () => {
+    it('getCasesByCourse uses DISTINCT ON (c.case_group_id) student routing prioritizing student activity before version DESC', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'enr-1' }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'case-v1', title: 'Case v1', description: null, course_id: 'c-1', status: 'PUBLISHED', learning_mode: 'BRANCHING_STUDY', created_at: '2026-01-01', updated_at: '2026-01-01' }],
+        });
+
+      const rows = await service.getCasesByCourse('c-1', { id: 'stu-1', role: 'STUDENT' });
+      expect(rows).toHaveLength(1);
+      const sql = mockDbService.query.mock.calls[1][0] as string;
+      expect(sql).toContain('DISTINCT ON (c.case_group_id)');
+      expect(sql).toContain("c.status = 'PUBLISHED'");
+      expect(sql).toContain('branching_attempts');
+      expect(sql).toContain('review_study_submissions');
+      expect(sql).toContain('c.version DESC');
+    });
+
+    it('createCaseVersion deep-clones BRANCHING_STUDY tree with remapped UUIDs, zero cross-version pointers, and deadlock-free id ASC locking', async () => {
+      const v1Id = '10000000-0000-4000-8000-000000000001';
+      const groupId = v1Id;
+      const oldRoot = '20000000-0000-4000-8000-000000000001';
+      const oldEnd = '20000000-0000-4000-8000-000000000002';
+      const oldOpt1 = '30000000-0000-4000-8000-000000000001';
+      const oldOpt2 = '30000000-0000-4000-8000-000000000002';
+
+      mockDbClient.query
+        .mockResolvedValueOnce({}) // 0: BEGIN
+        .mockResolvedValueOnce({
+          rows: [{ id: v1Id, case_group_id: groupId, lecturer_id: 'lecturer-1', is_active: true }],
+        }) // 1: Step 1 0-lock lookup
+        .mockResolvedValueOnce({
+          rows: [{
+            id: v1Id,
+            case_group_id: groupId,
+            course_id: 'course-1',
+            status: 'PUBLISHED',
+            version: 1,
+            learning_mode: 'BRANCHING_STUDY',
+            title: 'Supply Chain Dilemma',
+            description: 'Desc',
+            root_node_id: oldRoot,
+            context_text: null,
+            problem_text: null,
+            lecturer_id: 'lecturer-1',
+            is_active: true,
+          }],
+        }) // 2: Step 2 ORDER BY c.id ASC FOR UPDATE OF c
+        .mockResolvedValueOnce({ rows: [{ id: v1Id, version: 1, status: 'PUBLISHED' }] }) // 3: Step 3 fresh post-lock group snapshot
+        .mockResolvedValueOnce({}) // 4: INSERT INTO cases (v2 DRAFT)
+        .mockResolvedValueOnce({
+          rows: [
+            { id: oldRoot, situation: 'Root sit', is_terminal: false, node_index: 0 },
+            { id: oldEnd, situation: 'Terminal sit', is_terminal: true, node_index: 1 },
+          ],
+        }) // 5: SELECT case_nodes
+        .mockResolvedValueOnce({}) // 6: INSERT node 0
+        .mockResolvedValueOnce({}) // 7: INSERT node 1
+        .mockResolvedValueOnce({
+          rows: [
+            { id: oldOpt1, node_id: oldRoot, option_text: 'Opt A', consequence: 'Cons A', next_node_id: oldEnd },
+            { id: oldOpt2, node_id: oldRoot, option_text: 'Opt B', consequence: 'Cons B', next_node_id: oldEnd },
+          ],
+        }) // 8: SELECT case_options
+        .mockResolvedValueOnce({}) // 9: INSERT opt 1
+        .mockResolvedValueOnce({}) // 10: INSERT opt 2
+        .mockResolvedValueOnce({}) // 11: UPDATE root_node_id
+        .mockResolvedValueOnce({}); // 12: COMMIT
+
+      // getCaseById for cloned v2
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{
+            id: 'cloned-v2',
+            case_group_id: groupId,
+            parent_case_id: v1Id,
+            version: 2,
+            status: 'DRAFT',
+            learning_mode: 'BRANCHING_STUDY',
+            lecturer_id: 'lecturer-1',
+          }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const cloned = await service.createCaseVersion(v1Id, 'lecturer-1');
+      expect(cloned.version).toBe(2);
+      expect(cloned.status).toBe('DRAFT');
+
+      expect(mockDbClient.query.mock.calls[1][0]).not.toContain('FOR UPDATE');
+      expect(mockDbClient.query.mock.calls[2][0]).toContain('ORDER BY c.id ASC');
+      expect(mockDbClient.query.mock.calls[2][0]).toContain('FOR UPDATE OF c');
+
+      const insertCaseParams = mockDbClient.query.mock.calls[4][1];
+      const newCaseId = insertCaseParams[0];
+      expect(newCaseId).not.toBe(v1Id);
+      expect(insertCaseParams[1]).toBe(groupId);
+      expect(insertCaseParams[2]).toBe(v1Id);
+      expect(insertCaseParams[3]).toBe(2);
+
+      const newRootId = mockDbClient.query.mock.calls[6][1][0];
+      const newEndId = mockDbClient.query.mock.calls[7][1][0];
+      expect(newRootId).not.toBe(oldRoot);
+      expect(newEndId).not.toBe(oldEnd);
+
+      const insOpt1Params = mockDbClient.query.mock.calls[9][1];
+      expect(insOpt1Params[0]).not.toBe(oldOpt1);
+      expect(insOpt1Params[1]).toBe(newRootId);
+      expect(insOpt1Params[4]).toBe(newEndId);
+
+      const updateRootParams = mockDbClient.query.mock.calls[11][1];
+      expect(updateRootParams).toEqual([newRootId, newCaseId]);
+      expect(mockDbClient.query).toHaveBeenCalledWith('COMMIT');
+    });
+
+    it('createCaseVersion clones REVIEW_STUDY context_text/problem_text and enforces 409/403/404 guards', async () => {
+      const rv1Id = '40000000-0000-4000-8000-000000000001';
+
+      // 1) Missing case -> 404
+      mockDbClient.query
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({});
+      await expect(service.createCaseVersion('missing', 'lecturer-1')).rejects.toThrow(NotFoundException);
+
+      // 2) Non-owner -> 403
+      mockDbClient.query
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [{ id: rv1Id, case_group_id: rv1Id, lecturer_id: 'other', is_active: true }] })
+        .mockResolvedValueOnce({});
+      await expect(service.createCaseVersion(rv1Id, 'lecturer-1')).rejects.toThrow(ForbiddenException);
+
+      // 3) Source not PUBLISHED -> 409 SOURCE_CASE_NOT_PUBLISHED
+      mockDbClient.query
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [{ id: rv1Id, case_group_id: rv1Id, lecturer_id: 'lecturer-1', is_active: true }] })
+        .mockResolvedValueOnce({ rows: [{ id: rv1Id, case_group_id: rv1Id, lecturer_id: 'lecturer-1', is_active: true, status: 'APPROVED' }] })
+        .mockResolvedValueOnce({});
+      await expect(service.createCaseVersion(rv1Id, 'lecturer-1')).rejects.toThrow(ConflictException);
+
+      // 4) Unpublished sibling draft already exists -> 409 UNPUBLISHED_VERSION_EXISTS with draftCaseId
+      mockDbClient.query
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [{ id: rv1Id, case_group_id: rv1Id, lecturer_id: 'lecturer-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: rv1Id, case_group_id: rv1Id, lecturer_id: 'lecturer-1', is_active: true, status: 'PUBLISHED', version: 1 }],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            { id: rv1Id, version: 1, status: 'PUBLISHED' },
+            { id: 'draft-v2', version: 2, status: 'DRAFT' },
+          ],
+        })
+        .mockResolvedValueOnce({});
+      try {
+        await service.createCaseVersion(rv1Id, 'lecturer-1');
+        fail('Expected ConflictException');
+      } catch (e: any) {
+        expect(e).toBeInstanceOf(ConflictException);
+        expect(e.getResponse()).toMatchObject({
+          code: 'UNPUBLISHED_VERSION_EXISTS',
+          draftCaseId: 'draft-v2',
+        });
+      }
+
+      // 5) Happy-path REVIEW_STUDY clone
+      mockDbClient.query
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [{ id: rv1Id, case_group_id: rv1Id, lecturer_id: 'lecturer-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{
+            id: rv1Id,
+            case_group_id: rv1Id,
+            course_id: 'course-1',
+            status: 'PUBLISHED',
+            version: 1,
+            learning_mode: 'REVIEW_STUDY',
+            title: 'Review Title',
+            description: 'Review Desc',
+            root_node_id: null,
+            context_text: 'Ctx v1',
+            problem_text: 'Prob v1',
+            lecturer_id: 'lecturer-1',
+            is_active: true,
+          }],
+        })
+        .mockResolvedValueOnce({ rows: [{ id: rv1Id, version: 1, status: 'PUBLISHED' }] })
+        .mockResolvedValueOnce({}) // INSERT INTO cases
+        .mockResolvedValueOnce({}); // COMMIT
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{ id: 'rv2-id', version: 2, status: 'DRAFT', learning_mode: 'REVIEW_STUDY', context_text: 'Ctx v1', problem_text: 'Prob v1', lecturer_id: 'lecturer-1' }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const rv2 = await service.createCaseVersion(rv1Id, 'lecturer-1');
+      expect(rv2.version).toBe(2);
+      expect(rv2.context_text).toBe('Ctx v1');
+    });
+
+    it('listCaseVersions enforces LECTURER owner / ADMIN RBAC and marks latest published version', async () => {
+      await expect(service.listCaseVersions('case-1', { id: 'stu-1', role: 'STUDENT' })).rejects.toThrow(ForbiddenException);
+
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'case-1', case_group_id: 'grp-1', course_id: 'c-1', lecturer_id: 'other-lect' }] });
+      await expect(service.listCaseVersions('case-1', { id: 'lect-1', role: 'LECTURER' })).rejects.toThrow(ForbiddenException);
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'case-1', case_group_id: 'grp-1', course_id: 'c-1', lecturer_id: 'lect-1' }] })
+        .mockResolvedValueOnce({
+          rows: [
+            { id: 'case-2', case_group_id: 'grp-1', parent_case_id: 'case-1', course_id: 'c-1', title: 'V2', learning_mode: 'BRANCHING_STUDY', status: 'PUBLISHED', version: 2, attempt_count: 0, submission_count: 0, created_at: '2026-01-02', updated_at: '2026-01-02' },
+            { id: 'case-1', case_group_id: 'grp-1', parent_case_id: null, course_id: 'c-1', title: 'V1', learning_mode: 'BRANCHING_STUDY', status: 'PUBLISHED', version: 1, attempt_count: 3, submission_count: 0, created_at: '2026-01-01', updated_at: '2026-01-01' },
+          ],
+        });
+
+      const list = await service.listCaseVersions('case-1', { id: 'lect-1', role: 'LECTURER' });
+      expect(list).toHaveLength(2);
+      expect(list[0]).toMatchObject({ id: 'case-2', version: 2, is_latest_published: true, has_student_activity: false });
+      expect(list[1]).toMatchObject({ id: 'case-1', version: 1, is_latest_published: false, has_student_activity: true, attempt_count: 3 });
     });
   });
 });

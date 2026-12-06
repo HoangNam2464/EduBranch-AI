@@ -94,8 +94,8 @@ export class CaseService {
 
       await client.query(
         `INSERT INTO cases (
-           id, title, description, course_id, created_by, status, learning_mode, root_node_id, context_text, problem_text
-         ) VALUES ($1, $2, $3, $4, $5, 'DRAFT', 'REVIEW_STUDY', NULL, $6, $7)`,
+           id, title, description, course_id, created_by, status, learning_mode, root_node_id, context_text, problem_text, case_group_id
+         ) VALUES ($1, $2, $3, $4, $5, 'DRAFT', 'REVIEW_STUDY', NULL, $6, $7, $1)`,
         [
           caseId,
           trimmedTitle,
@@ -345,8 +345,8 @@ export class CaseService {
         const problemText = aiResponse.problem_text.trim();
         await client.query(
           `INSERT INTO cases (
-             id, title, description, course_id, created_by, status, learning_mode, root_node_id, context_text, problem_text
-           ) VALUES ($1, $2, $3, $4, $5, 'DRAFT', 'REVIEW_STUDY', NULL, $6, $7)`,
+             id, title, description, course_id, created_by, status, learning_mode, root_node_id, context_text, problem_text, case_group_id
+           ) VALUES ($1, $2, $3, $4, $5, 'DRAFT', 'REVIEW_STUDY', NULL, $6, $7, $1)`,
           [caseId, title, description, courseId, lecturerId, contextText, problemText],
         );
       } else {
@@ -355,8 +355,8 @@ export class CaseService {
         decisionsCount = nodes.filter((n: any) => n.options && n.options.length > 0).length;
 
         await client.query(
-          `INSERT INTO cases (id, title, description, course_id, created_by, status, learning_mode)
-           VALUES ($1, $2, $3, $4, $5, 'DRAFT', 'BRANCHING_STUDY')`,
+          `INSERT INTO cases (id, title, description, course_id, created_by, status, learning_mode, case_group_id)
+           VALUES ($1, $2, $3, $4, $5, 'DRAFT', 'BRANCHING_STUDY', $1)`,
           [caseId, title, description, courseId, lecturerId],
         );
 
@@ -642,7 +642,18 @@ export class CaseService {
       );
     } else if (role === "LECTURER") {
       caseRes = await this.db.query(
-        `SELECT c.*, co.lecturer_id
+        `SELECT c.*,
+                co.lecturer_id,
+                (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = c.id)
+                 OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = c.id)) AS has_student_activity,
+                (SELECT MAX(c2.version)::int
+                   FROM cases c2
+                  WHERE c2.case_group_id = c.case_group_id AND c2.status = 'PUBLISHED') AS latest_published_version,
+                (SELECT c3.id
+                   FROM cases c3
+                  WHERE c3.case_group_id = c.case_group_id AND c3.status <> 'PUBLISHED'
+                  ORDER BY c3.version DESC
+                  LIMIT 1) AS unpublished_draft_case_id
          FROM cases c
          JOIN courses co ON c.course_id = co.id
          WHERE c.id = $1 AND co.lecturer_id = $2`,
@@ -650,7 +661,18 @@ export class CaseService {
       );
     } else {
       caseRes = await this.db.query(
-        `SELECT c.*, co.lecturer_id
+        `SELECT c.*,
+                co.lecturer_id,
+                (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = c.id)
+                 OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = c.id)) AS has_student_activity,
+                (SELECT MAX(c2.version)::int
+                   FROM cases c2
+                  WHERE c2.case_group_id = c.case_group_id AND c2.status = 'PUBLISHED') AS latest_published_version,
+                (SELECT c3.id
+                   FROM cases c3
+                  WHERE c3.case_group_id = c.case_group_id AND c3.status <> 'PUBLISHED'
+                  ORDER BY c3.version DESC
+                  LIMIT 1) AS unpublished_draft_case_id
          FROM cases c
          JOIN courses co ON c.course_id = co.id
          WHERE c.id = $1`,
@@ -780,14 +802,302 @@ export class CaseService {
     }
 
     const res = await this.db.query(
-      `SELECT c.id, c.title, c.description, c.course_id, c.status, c.learning_mode, c.created_at, c.updated_at
-       FROM cases c
-       JOIN course_enrollments ce ON ce.course_id = c.course_id AND ce.student_id = $2
-       WHERE c.course_id = $1 AND c.status = 'PUBLISHED'
-       ORDER BY c.updated_at DESC`,
+      `SELECT sub.id, sub.title, sub.description, sub.course_id, sub.status, sub.learning_mode, sub.created_at, sub.updated_at
+       FROM (
+         SELECT DISTINCT ON (c.case_group_id)
+                c.id, c.title, c.description, c.course_id, c.status, c.learning_mode, c.created_at, c.updated_at
+           FROM cases c
+           JOIN course_enrollments ce ON ce.course_id = c.course_id AND ce.student_id = $2
+          WHERE c.course_id = $1 AND c.status = 'PUBLISHED'
+          ORDER BY c.case_group_id,
+                   (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = c.id AND ba.student_id = $2)
+                    OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = c.id AND rss.student_id = $2)) DESC,
+                   c.version DESC
+       ) sub
+       ORDER BY sub.updated_at DESC`,
       [courseId, userId],
     );
     return res.rows;
+  }
+
+  /**
+   * Spec 023 (OPT-D #10, D1–D4): Deep-clone a PUBLISHED case into a new DRAFT version
+   * (`version = MAX(version) + 1`) sharing `case_group_id` with `parent_case_id = sourceCaseId`.
+   * Rejects with 409 UNPUBLISHED_VERSION_EXISTS if any row in `case_group_id` is not PUBLISHED.
+   */
+  async createCaseVersion(sourceCaseId: string, lecturerId: string) {
+    const client = await this.db.getClient();
+    let newCaseId = "";
+    try {
+      await client.query("BEGIN");
+
+      // Spec 023 F-QG2-01 deadlock-free lock order:
+      // 1) Read immutable case_group_id & ownership WITHOUT row locks so concurrent v1/v2 callers never invert lock order.
+      // 2) Lock ALL rows in case_group_id in strictly ascending c.id ASC order, then validate sourceCaseId.
+      // 3) Run a fresh READ COMMITTED statement snapshot after FOR UPDATE completes so any sibling draft inserted
+      //    and committed while Step 2 waited is immediately detected (409 UNPUBLISHED_VERSION_EXISTS).
+      const lookupRes = await client.query(
+        `SELECT c.id,
+                COALESCE(c.case_group_id, c.id) AS case_group_id,
+                co.lecturer_id,
+                co.is_active
+           FROM cases c
+           JOIN courses co ON co.id = c.course_id
+          WHERE c.id = $1`,
+        [sourceCaseId],
+      );
+      if (lookupRes.rows.length === 0) {
+        throw new NotFoundException(`Case ${sourceCaseId} not found`);
+      }
+      if (lookupRes.rows[0].lecturer_id !== lecturerId) {
+        throw new ForbiddenException("You can only version cases in your own courses");
+      }
+      if (lookupRes.rows[0].is_active === false) {
+        throw new ConflictException("Course is archived");
+      }
+
+      const groupId: string = lookupRes.rows[0].case_group_id ?? lookupRes.rows[0].id;
+      const lockedGroupRes = await client.query(
+        `SELECT c.id,
+                c.case_group_id,
+                c.course_id,
+                c.status,
+                c.version,
+                c.learning_mode,
+                c.title,
+                c.description,
+                c.root_node_id,
+                c.context_text,
+                c.problem_text,
+                co.lecturer_id,
+                co.is_active
+           FROM cases c
+           JOIN courses co ON co.id = c.course_id
+          WHERE c.case_group_id = $1
+          ORDER BY c.id ASC
+          FOR UPDATE OF c`,
+        [groupId],
+      );
+
+      const source = lockedGroupRes.rows.find((r: any) => r.id === sourceCaseId);
+      if (!source) {
+        throw new NotFoundException(`Case ${sourceCaseId} not found`);
+      }
+      if (source.lecturer_id !== lecturerId) {
+        throw new ForbiddenException("You can only version cases in your own courses");
+      }
+      if (source.is_active === false) {
+        throw new ConflictException("Course is archived");
+      }
+      if (source.status !== "PUBLISHED") {
+        throw new ConflictException({
+          statusCode: 409,
+          error: "Conflict",
+          message: "Only a PUBLISHED case can be cloned into a new version",
+          code: "SOURCE_CASE_NOT_PUBLISHED",
+        });
+      }
+
+      const freshGroupRes = await client.query(
+        `SELECT id, version, status
+           FROM cases
+          WHERE case_group_id = $1`,
+        [groupId],
+      );
+
+      const unpublished = freshGroupRes.rows.find((r: any) => r.status !== "PUBLISHED");
+      if (unpublished) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: "Conflict",
+          message: "An unpublished draft version already exists for this case",
+          code: "UNPUBLISHED_VERSION_EXISTS",
+          draftCaseId: unpublished.id,
+        });
+      }
+
+      const maxVersion = freshGroupRes.rows.reduce(
+        (acc: number, r: any) => Math.max(acc, Number(r.version ?? 1)),
+        Number(source.version ?? 1),
+      );
+      const nextVersion = maxVersion + 1;
+      newCaseId = randomUUID();
+      const learningMode: string = source.learning_mode || "BRANCHING_STUDY";
+
+      await client.query(
+        `INSERT INTO cases (
+           id, case_group_id, parent_case_id, version, title, description,
+           course_id, created_by, status, learning_mode, root_node_id, context_text, problem_text
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'DRAFT', $9, NULL, $10, $11)`,
+        [
+          newCaseId,
+          groupId,
+          source.id,
+          nextVersion,
+          source.title,
+          source.description ?? null,
+          source.course_id,
+          lecturerId,
+          learningMode,
+          learningMode === "REVIEW_STUDY" ? (source.context_text ?? null) : null,
+          learningMode === "REVIEW_STUDY" ? (source.problem_text ?? null) : null,
+        ],
+      );
+
+      if (learningMode !== "REVIEW_STUDY") {
+        const nodesRes = await client.query(
+          `SELECT id, situation, is_terminal, node_index
+             FROM case_nodes
+            WHERE case_id = $1
+            ORDER BY node_index ASC NULLS LAST, id ASC`,
+          [source.id],
+        );
+        const nodeMap = new Map<string, string>();
+        for (const node of nodesRes.rows) {
+          nodeMap.set(String(node.id), randomUUID());
+        }
+
+        for (const node of nodesRes.rows) {
+          await client.query(
+            `INSERT INTO case_nodes (id, case_id, situation, is_terminal, node_index)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [nodeMap.get(String(node.id))!, newCaseId, node.situation, Boolean(node.is_terminal), node.node_index ?? null],
+          );
+        }
+
+        const optionsRes = await client.query(
+          `SELECT o.id, o.node_id, o.option_text, o.consequence, o.next_node_id
+             FROM case_options o
+             JOIN case_nodes n ON n.id = o.node_id
+            WHERE n.case_id = $1
+            ORDER BY n.node_index ASC NULLS LAST, o.id ASC`,
+          [source.id],
+        );
+
+        for (const opt of optionsRes.rows) {
+          const mappedNodeId = nodeMap.get(String(opt.node_id));
+          if (!mappedNodeId) {
+            throw new BadRequestException("Source case contains an orphan option node reference");
+          }
+          let mappedNextId: string | null = null;
+          if (opt.next_node_id !== null && opt.next_node_id !== undefined) {
+            const resolvedNext = nodeMap.get(String(opt.next_node_id));
+            if (!resolvedNext) {
+              throw new BadRequestException("Source case option points outside source case nodes");
+            }
+            mappedNextId = resolvedNext;
+          }
+          await client.query(
+            `INSERT INTO case_options (id, node_id, option_text, consequence, next_node_id)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [randomUUID(), mappedNodeId, opt.option_text, opt.consequence, mappedNextId],
+          );
+        }
+
+        if (source.root_node_id) {
+          const mappedRoot = nodeMap.get(String(source.root_node_id));
+          if (!mappedRoot) {
+            throw new BadRequestException("Source case root_node_id does not belong to source case");
+          }
+          await client.query(`UPDATE cases SET root_node_id = $1 WHERE id = $2`, [mappedRoot, newCaseId]);
+        }
+      }
+
+      await client.query("COMMIT");
+    } catch (e: any) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      if (e?.code === "23505") {
+        throw new ConflictException({
+          statusCode: 409,
+          error: "Conflict",
+          message: "An unpublished draft version already exists for this case",
+          code: "UNPUBLISHED_VERSION_EXISTS",
+        });
+      }
+      throw e;
+    } finally {
+      client.release();
+    }
+
+    this.logger.log(`Case version cloned: source=${sourceCaseId} -> draft=${newCaseId} by lecturer=${lecturerId}`);
+    return this.getCaseById(newCaseId, "LECTURER", lecturerId);
+  }
+
+  /**
+   * Spec 023 (D4): Return version history for a case's `case_group_id` ordered by `version DESC`,
+   * including per-version student activity counts (owning LECTURER or ADMIN only).
+   */
+  async listCaseVersions(caseId: string, user?: { id?: string; role?: string }) {
+    const role = user?.role;
+    const userId = user?.id;
+    if (role !== "LECTURER" && role !== "ADMIN") {
+      throw new ForbiddenException("Only lecturers and administrators can inspect case version history");
+    }
+    if (role === "LECTURER" && !userId) {
+      throw new ForbiddenException("Access denied");
+    }
+
+    const baseRes = await this.db.query(
+      `SELECT c.id, c.case_group_id, c.course_id, co.lecturer_id
+         FROM cases c
+         JOIN courses co ON co.id = c.course_id
+        WHERE c.id = $1`,
+      [caseId],
+    );
+    if (baseRes.rows.length === 0) {
+      throw new NotFoundException(`Case ${caseId} not found`);
+    }
+    const base = baseRes.rows[0];
+    if (role === "LECTURER" && base.lecturer_id !== userId) {
+      throw new ForbiddenException("You can only access cases in your own courses");
+    }
+
+    const groupId: string = base.case_group_id ?? base.id;
+    const versionsRes = await this.db.query(
+      `SELECT c.id,
+              c.case_group_id,
+              c.parent_case_id,
+              c.course_id,
+              c.title,
+              c.learning_mode,
+              c.status,
+              c.version,
+              c.created_at,
+              c.updated_at,
+              (SELECT COUNT(*)::int FROM branching_attempts ba WHERE ba.case_id = c.id) AS attempt_count,
+              (SELECT COUNT(*)::int FROM review_study_submissions rss WHERE rss.case_id = c.id) AS submission_count
+         FROM cases c
+        WHERE c.case_group_id = $1
+        ORDER BY c.version DESC, c.created_at DESC`,
+      [groupId],
+    );
+
+    const maxPublishedVersion = versionsRes.rows.reduce(
+      (acc: number, r: any) => (r.status === "PUBLISHED" ? Math.max(acc, Number(r.version ?? 1)) : acc),
+      0,
+    );
+
+    return versionsRes.rows.map((r: any) => {
+      const attemptCount = Number(r.attempt_count ?? 0);
+      const submissionCount = Number(r.submission_count ?? 0);
+      const ver = Number(r.version ?? 1);
+      return {
+        id: r.id,
+        case_group_id: r.case_group_id,
+        parent_case_id: r.parent_case_id ?? null,
+        course_id: r.course_id,
+        title: r.title,
+        learning_mode: r.learning_mode || "BRANCHING_STUDY",
+        status: r.status,
+        version: ver,
+        attempt_count: attemptCount,
+        submission_count: submissionCount,
+        has_student_activity: attemptCount + submissionCount > 0,
+        is_latest_published: r.status === "PUBLISHED" && ver === maxPublishedVersion,
+        created_at: r.created_at,
+        updated_at: r.updated_at,
+      };
+    });
   }
 
   async updateCase(
@@ -1075,7 +1385,15 @@ export class CaseService {
   ) {
     // P0-DATA-03: Verify course ownership
     const caseRes = await this.db.query(
-      `SELECT c.id, c.status, c.learning_mode, c.root_node_id, c.context_text, c.problem_text, co.lecturer_id
+      `SELECT c.id,
+              COALESCE(c.case_group_id, c.id) AS case_group_id,
+              c.version,
+              c.status,
+              c.learning_mode,
+              c.root_node_id,
+              c.context_text,
+              c.problem_text,
+              co.lecturer_id
        FROM cases c
        JOIN courses co ON c.course_id = co.id
        WHERE c.id = $1`,
@@ -1111,15 +1429,70 @@ export class CaseService {
     // same lock startAttempt takes, so "start attempt" and "revert to DRAFT" are serialized: either the
     // attempt commits first and the revert sees it (409), or the revert commits first and the attempt sees
     // DRAFT (403). The status is re-read under the lock so a concurrent change is never overwritten.
+    const groupId: string = caseRow.case_group_id ?? caseId;
+    const isPublishedRevert = currentStatus === "PUBLISHED" && newStatus === "DRAFT";
     const client = await this.db.getClient();
     try {
       await client.query("BEGIN");
-      const locked = await client.query("SELECT status, learning_mode, root_node_id, context_text, problem_text FROM cases WHERE id = $1 FOR UPDATE", [caseId]);
-      if (locked.rows.length === 0) throw new NotFoundException(`Case ${caseId} not found`);
-      if (locked.rows[0].status !== currentStatus) {
-        throw new ConflictException("The case status changed meanwhile; reload the case and try again");
+      let snapshot: any;
+      if (isPublishedRevert) {
+        // Spec 023 F-QG2-01 & F-QG2-02:
+        // Lock ALL rows in case_group_id in strictly ascending id ASC order (matching createCaseVersion and
+        // ReviewStudyService.submit), then re-query case_group_id in a fresh post-lock statement snapshot so
+        // reverting v1 to DRAFT is rejected with 409 whenever a sibling unpublished draft or newer version exists.
+        const lockedGroup = await client.query(
+          `SELECT id, status, version, learning_mode, root_node_id, context_text, problem_text
+             FROM cases
+            WHERE case_group_id = $1
+            ORDER BY id ASC
+            FOR UPDATE`,
+          [groupId],
+        );
+        snapshot = lockedGroup.rows.find((r: any) => r.id === caseId);
+        if (!snapshot) throw new NotFoundException(`Case ${caseId} not found`);
+        if (snapshot.status !== currentStatus) {
+          throw new ConflictException("The case status changed meanwhile; reload the case and try again");
+        }
+
+        const freshSiblings = await client.query(
+          `SELECT id, version, status FROM cases WHERE case_group_id = $1`,
+          [groupId],
+        );
+        const currentVer = Number(snapshot.version ?? caseRow.version ?? 1);
+        const unpublishedSibling = freshSiblings.rows.find(
+          (r: any) => r.id !== caseId && r.status !== "PUBLISHED",
+        );
+        if (unpublishedSibling) {
+          throw new ConflictException({
+            statusCode: 409,
+            error: "Conflict",
+            message: "An unpublished draft version already exists for this case",
+            code: "UNPUBLISHED_VERSION_EXISTS",
+            draftCaseId: unpublishedSibling.id,
+          });
+        }
+        const newerSibling = freshSiblings.rows.find(
+          (r: any) => r.id !== caseId && Number(r.version ?? 1) > currentVer,
+        );
+        if (newerSibling) {
+          throw new ConflictException({
+            statusCode: 409,
+            error: "Conflict",
+            message: "Cannot return a superseded or branched case version to DRAFT",
+            code: "CASE_VERSION_SUPERSEDED",
+          });
+        }
+      } else {
+        const locked = await client.query(
+          "SELECT status, learning_mode, root_node_id, context_text, problem_text FROM cases WHERE id = $1 FOR UPDATE",
+          [caseId],
+        );
+        if (locked.rows.length === 0) throw new NotFoundException(`Case ${caseId} not found`);
+        if (locked.rows[0].status !== currentStatus) {
+          throw new ConflictException("The case status changed meanwhile; reload the case and try again");
+        }
+        snapshot = locked.rows[0];
       }
-      const snapshot = locked.rows[0];
       const lockedMode = snapshot.learning_mode || caseRow.learning_mode || "BRANCHING_STUDY";
       if (lockedMode === "REVIEW_STUDY" && (newStatus === "REVIEWED" || newStatus === "APPROVED" || newStatus === "PUBLISHED")) {
         if (!snapshot.context_text?.trim()) {

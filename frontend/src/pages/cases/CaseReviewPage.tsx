@@ -17,13 +17,13 @@
  * existing nodes only). Fields the backend cannot store keep their Figma slot, read-only, with a hint.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, ClipboardList, GitFork, Link2, Plus, Trash2 } from "lucide-react";
 import { caseService, type UpdateCaseRequest } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
-import type { CaseDetail, CaseNode, CaseOption, CaseStatus } from "@/types";
+import type { CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary } from "@/types";
 import { CaseGovernanceBar, type PublishSummary, type RequestError } from "@/components/cases/CaseGovernanceBar";
 import { Button, Toast, ToastRegion, cx, FOCUS_RING, type ToastType } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
@@ -139,6 +139,7 @@ export function CaseReviewPage() {
 
 function CaseEditor({ caseId }: { caseId: string }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const uid = useId();
 
   const [reloadTick, setReloadTick] = useState(0);
@@ -147,6 +148,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
   const [saved, setSaved] = useState<CaseDetail | null>(null);
   /** Editor copy of `saved`. */
   const [draft, setDraft] = useState<CaseDetail | null>(null);
+  const [versions, setVersions] = useState<CaseVersionSummary[]>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [expandedOptionId, setExpandedOptionId] = useState<string | null>(null);
   const [course, setCourse] = useState<{ id: string; name: string; code?: string } | null>(null);
@@ -198,6 +200,20 @@ function CaseEditor({ caseId }: { caseId: string }) {
       alive = false;
     };
   }, [courseId]);
+
+  // Spec 023 (D4): Load lineage version history for version switcher & student-activity badges.
+  const savedStatus = saved?.status;
+  useEffect(() => {
+    if (!savedStatus) return;
+    let alive = true;
+    caseService.getCaseVersions(caseId).then(
+      (list) => alive && setVersions(list),
+      () => alive && setVersions([]),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [caseId, reloadTick, savedStatus]);
 
   // Success toasts close by themselves; error toasts stay until closed.
   useEffect(() => {
@@ -350,14 +366,43 @@ function CaseEditor({ caseId }: { caseId: string }) {
     }
   }
 
-  /** PATCH /cases/:id/status — the UI follows the response only. Resolves null on success. */
+  /** PATCH /cases/:id/status — refreshes version lineage immediately so badges/notices/actions never stay stale. */
   async function requestStatus(target: CaseStatus): Promise<RequestError | null> {
     setPending(true);
     try {
       const result = await caseService.updateCaseStatus(caseId, target);
+      const freshVersions = await caseService.getCaseVersions(caseId).catch(() => null);
       if (!mounted.current) return null;
-      setSaved((prev) => (prev ? { ...prev, status: result.status } : prev));
-      setDraft((prev) => (prev ? { ...prev, status: result.status } : prev));
+
+      if (freshVersions) {
+        setVersions(freshVersions);
+      }
+
+      const applyPostTransition = (prev: CaseDetail | null): CaseDetail | null => {
+        if (!prev) return prev;
+        const curVer = prev.version ?? 1;
+        const computedLatestPub = freshVersions
+          ? freshVersions.filter((v) => v.status === "PUBLISHED").reduce((m, v) => Math.max(m, v.version), 0)
+          : result.status === "PUBLISHED"
+            ? Math.max(prev.latestPublishedVersion ?? 0, curVer)
+            : prev.latestPublishedVersion;
+        const computedSiblingDraft = freshVersions
+          ? freshVersions.find((v) => v.id !== prev.id && v.status !== "PUBLISHED")?.id
+          : prev.unpublishedDraftCaseId && prev.unpublishedDraftCaseId !== prev.id
+            ? prev.unpublishedDraftCaseId
+            : undefined;
+        const selfSummary = freshVersions?.find((v) => v.id === prev.id);
+        return {
+          ...prev,
+          status: result.status,
+          latestPublishedVersion: computedLatestPub || undefined,
+          unpublishedDraftCaseId: computedSiblingDraft,
+          hasStudentActivity: selfSummary ? selfSummary.hasStudentActivity : prev.hasStudentActivity,
+        };
+      };
+
+      setSaved(applyPostTransition);
+      setDraft(applyPostTransition);
       setToast({
         type: "success",
         title: t("caseReview.toast.statusChangedTitle"),
@@ -406,6 +451,29 @@ function CaseEditor({ caseId }: { caseId: string }) {
     const failed = () => setToast({ type: "error", title: t("caseReview.bar.copyFailed"), message: link });
     if (!navigator.clipboard) return failed();
     navigator.clipboard.writeText(link).then(() => mounted.current && setToast({ type: "success", title: t("caseReview.bar.copied") }), () => mounted.current && failed());
+  }
+
+  async function handleCreateNewVersion(): Promise<boolean> {
+    setPending(true);
+    try {
+      const cloned = await caseService.createNewVersion(caseId);
+      if (!mounted.current) return true;
+      navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: cloned.id }));
+      return true;
+    } catch (error) {
+      if (!mounted.current) return false;
+      const existingDraftId = isAxiosError(error)
+        ? (error.response?.data as { code?: string; draftCaseId?: string } | undefined)?.draftCaseId
+        : undefined;
+      if (existingDraftId) {
+        navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: existingDraftId }));
+        return true;
+      }
+      showError(t("caseReview.versioning.toast.createFailedTitle"), describeError(error));
+      return false;
+    } finally {
+      if (mounted.current) setPending(false);
+    }
   }
 
   function updateDraft(change: (c: CaseDetail) => CaseDetail) {
@@ -465,6 +533,39 @@ function CaseEditor({ caseId }: { caseId: string }) {
           ],
         };
 
+  const currentVersion = saved.version ?? 1;
+  const maxVersionInGroup = versions.reduce((m, v) => Math.max(m, v.version), currentVersion);
+  const nextVersion = maxVersionInGroup + 1;
+  const latestPublishedVer =
+    versions.length > 0
+      ? versions
+          .filter((v) => (v.id === saved.id ? status === "PUBLISHED" : v.status === "PUBLISHED"))
+          .reduce((m, v) => Math.max(m, v.version), 0)
+      : status === "PUBLISHED"
+        ? Math.max(saved.latestPublishedVersion ?? 0, currentVersion)
+        : (saved.latestPublishedVersion ?? 0);
+  const currentVersionSummary = versions.find((v) => v.id === saved.id);
+  const hasStudentActivity = Boolean(saved.hasStudentActivity || currentVersionSummary?.hasStudentActivity);
+  const siblingDraftFromVersions = versions.find((v) => v.id !== saved.id && v.status !== "PUBLISHED")?.id;
+  const savedSiblingDraftId =
+    saved.unpublishedDraftCaseId && saved.unpublishedDraftCaseId !== saved.id ? saved.unpublishedDraftCaseId : undefined;
+  const unpublishedDraftId = versions.length > 0 ? siblingDraftFromVersions : savedSiblingDraftId;
+  const isSuperseded = maxVersionInGroup > currentVersion || latestPublishedVer > currentVersion;
+
+  let topNotice: string | null = null;
+  if (status === "PUBLISHED" && latestPublishedVer > currentVersion) {
+    topNotice = t("caseReview.versioning.supersededNotice", {
+      version: currentVersion,
+      latest: latestPublishedVer,
+    });
+  } else if (status === "PUBLISHED" && unpublishedDraftId) {
+    topNotice = t("caseReview.versioning.draftExistsNotice");
+  } else if (status === "PUBLISHED" && hasStudentActivity) {
+    topNotice = t("caseReview.versioning.lockedByStudentsNotice", { version: currentVersion });
+  } else if (!editable) {
+    topNotice = t("caseReview.readOnlyNotice");
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <span id={unsupportedId} className="sr-only">
@@ -478,23 +579,73 @@ function CaseEditor({ caseId }: { caseId: string }) {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {!editable ? (
+        {topNotice ? (
           <p role="note" className="min-w-0 flex-1 rounded-eb-lg bg-surface px-5 py-3 text-[14px] leading-5 text-ink-secondary">
-            {t("caseReview.readOnlyNotice")}
+            {topNotice}
           </p>
         ) : (
           <span />
         )}
-        <Button
-          variant="secondary"
-          size="md"
-          leadingIcon={ClipboardList}
-          iconStrokeWidth={1.7}
-          to={buildPath(PATHS.LECTURER.CASE_RUBRIC, { caseId })}
-          className="shrink-0 whitespace-nowrap"
-        >
-          {t("caseReview.openRubric")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex h-10 items-center rounded-eb-md bg-selected px-3 text-[13px] leading-5 font-medium text-link">
+            {t("caseReview.review.version", { version: currentVersion })}
+          </span>
+          {versions.length > 0 && (
+            <div className="relative flex h-10 items-center rounded-eb-md border border-line-strong bg-surface">
+              <select
+                aria-label={t("caseReview.versioning.switcherLabel")}
+                value={saved.id}
+                disabled={pending}
+                onChange={(e) => {
+                  const targetId = e.target.value;
+                  if (targetId && targetId !== saved.id) {
+                    navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: targetId }));
+                  }
+                }}
+                className={cx(
+                  "h-full cursor-pointer appearance-none rounded-eb-md bg-transparent pr-8 pl-3 text-[13px] leading-5 text-ink disabled:cursor-not-allowed",
+                  FOCUS_RING,
+                )}
+              >
+                {versions.map((ver) => {
+                  const effectiveStatus = ver.id === saved.id ? status : ver.status;
+                  return (
+                    <option key={ver.id} value={ver.id}>
+                      {ver.learningMode === "REVIEW_STUDY"
+                        ? t("caseReview.versioning.optionReview", {
+                            version: ver.version,
+                            status: t(`caseReview.status.${effectiveStatus}`),
+                            count: ver.submissionCount,
+                          })
+                        : t("caseReview.versioning.optionBranching", {
+                            version: ver.version,
+                            status: t(`caseReview.status.${effectiveStatus}`),
+                            count: ver.attemptCount,
+                          })}
+                    </option>
+                  );
+                })}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                size={15}
+                absoluteStrokeWidth
+                strokeWidth={1.7}
+                className="pointer-events-none absolute right-2.5 shrink-0 text-control-icon"
+              />
+            </div>
+          )}
+          <Button
+            variant="secondary"
+            size="md"
+            leadingIcon={ClipboardList}
+            iconStrokeWidth={1.7}
+            to={buildPath(PATHS.LECTURER.CASE_RUBRIC, { caseId })}
+            className="shrink-0 whitespace-nowrap"
+          >
+            {t("caseReview.openRubric")}
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
@@ -558,7 +709,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                               target: option.nextNodeId && nodeById.get(option.nextNodeId) ? nodeTag(nodeById.get(option.nextNodeId)!) : t("caseReview.branching.endsJourney"),
                             })}
                             expandLabel={t("caseReview.branching.expandOption", { n: index + 1 })}
-                            deleteLabel={t("caseReview.branching.deleteOption")}
+                            deleteLabel={t("caseReview.branching.deleteOptionN", { n: index + 1 })}
                             disabled={fieldsDisabled}
                             onExpand={() => setExpandedOptionId(option.id)}
                             onDelete={() => removeOption(selectedNode.id, option.id)}
@@ -779,6 +930,11 @@ function CaseEditor({ caseId }: { caseId: string }) {
       {/* ══ 03.6 action bar & 03.7 publish dialog ══ */}
       <CaseGovernanceBar
         status={status}
+        version={currentVersion}
+        nextVersion={nextVersion}
+        hasStudentActivity={hasStudentActivity}
+        unpublishedDraftCaseId={unpublishedDraftId}
+        isSuperseded={isSuperseded}
         saving={pending}
         dirty={dirty}
         publish={publish}
@@ -789,6 +945,8 @@ function CaseEditor({ caseId }: { caseId: string }) {
         onPublishErrorAfterClose={(error) => showError(t("caseReview.toast.statusFailedTitle"), error)}
         onRevertToDraft={() => void changeStatus("DRAFT")}
         onCopyLink={handleCopyLink}
+        onCreateNewVersion={() => handleCreateNewVersion()}
+        onOpenDraftVersion={(draftId) => navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: draftId }))}
       />
     </div>
   );
@@ -865,6 +1023,7 @@ function SituationCard({
                 type="button"
                 role="switch"
                 aria-checked={false}
+                aria-label={t("caseReview.branching.keyDecision")}
                 aria-labelledby={`${uid}-key`}
                 aria-describedby={unsupportedId}
                 disabled
@@ -917,7 +1076,7 @@ function OptionEditor({
         <h3 id={`${base}-h`} className="min-w-0 flex-1 text-[14px] leading-5 font-medium text-ink">
           {t("caseReview.branching.optionLabel", { n: index + 1 })}
         </h3>
-        <DeleteIcon label={t("caseReview.branching.deleteOption")} disabled={disabled} onDelete={onDelete} />
+        <DeleteIcon label={t("caseReview.branching.deleteOptionN", { n: index + 1 })} disabled={disabled} onDelete={onDelete} />
       </div>
 
       <div className="flex flex-col gap-2">

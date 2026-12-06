@@ -30,6 +30,8 @@ import { UpdateCaseDto } from "./dto/update-case.dto";
  *   POST  /api/v1/cases/generate         (Lecturer only)
  *   GET   /api/v1/courses/:courseId/cases (Lecturer or Student)
  *   GET   /api/v1/cases/:id              (Lecturer: full tree; Student: published metadata only)
+ *   POST  /api/v1/cases/:id/versions     (Lecturer course owner — clone PUBLISHED case into new DRAFT version, Spec 023)
+ *   GET   /api/v1/cases/:id/versions     (Lecturer course owner or Admin — version history & student activity counts, Spec 023)
  *   PUT   /api/v1/cases/:id              (Lecturer course owner only)
  *   PUT   /api/v1/cases/:id/nodes/:nodeId (Lecturer course owner only; BE-017)
  *   PATCH /api/v1/cases/:id/status       (Lecturer course owner only)
@@ -108,6 +110,36 @@ export class CaseController {
     return {
       status: "SUCCESS",
       data: caseData,
+    };
+  }
+
+  @Roles("LECTURER")
+  @Post("cases/:id/versions")
+  @HttpCode(HttpStatus.CREATED)
+  async createCaseVersion(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: { id: string; role: string },
+  ) {
+    if (user.role !== "LECTURER") {
+      throw new ForbiddenException("Only lecturers can create case versions");
+    }
+    const created = await this.caseService.createCaseVersion(id, user.id);
+    return {
+      status: "SUCCESS",
+      data: created,
+    };
+  }
+
+  @Roles("LECTURER", "ADMIN")
+  @Get("cases/:id/versions")
+  async getCaseVersions(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: { id: string; role: string },
+  ) {
+    const versions = await this.caseService.listCaseVersions(id, user);
+    return {
+      status: "SUCCESS",
+      data: versions,
     };
   }
 
