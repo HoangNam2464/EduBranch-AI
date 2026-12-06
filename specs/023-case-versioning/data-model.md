@@ -1,13 +1,13 @@
-# Phase 1 Data Model (`V12`) & API Contracts: `SLICE-05 / Spec 023` (`Case Versioning`)
+# Phase 1 Data Model (`V13`) & API Contracts: `SLICE-05 / Spec 023` (`Case Versioning`)
 
-**Date**: `2026-12-06` | **Migration**: `backend/migrations/V12__case_versioning_lineage.sql` | **Spec**: [spec.md](spec.md)
+**Date**: `2026-12-06` | **Migration**: `backend/migrations/V13__case_versioning_lineage.sql` | **Spec**: [spec.md](spec.md)
 
 ---
 
-## 1. Migration `V12` DDL (`ADR-003 §2.6`)
+## 1. Migration `V13` DDL (`ADR-003 §2.6`)
 
 ```sql
--- V12: Case Versioning Lineage Metadata (Spec 023 — preserves strict 4-state lifecycle)
+-- V13: Case Versioning Lineage Metadata (Spec 023 — preserves strict 4-state lifecycle)
 
 ALTER TABLE cases
     ADD COLUMN IF NOT EXISTS case_group_id UUID,

@@ -2,7 +2,7 @@
 
 > **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
 
-> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V12` active: `22` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
+> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V13` active: `22` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
 
 ---
 
@@ -49,7 +49,7 @@ erDiagram
 | `courses` | Lecturer courses scoped to `lecturer_id`, with `course_code` (required on create/edit via DTO `B1`, nullable in SQL for historical compatibility), `invite_code`, `invite_code_active`, and soft-archive/restore `is_active` (`B2, B5, B6`) | Shared |
 | `course_enrollments` | Student class enrollments (`course_id`, `student_id`, `UNIQUE(course_id, student_id)`) — V5 | Shared |
 | `teaching_materials` | Uploaded PDF/DOCX materials stored in MinIO, metadata in PostgreSQL | Shared |
-| `cases` | Case studies supporting both `BRANCHING_STUDY` and `REVIEW_STUDY` | Shared |
+| `cases` | Case studies supporting both `BRANCHING_STUDY` and `REVIEW_STUDY`, with immutable version lineage (`case_group_id`, `parent_case_id`, `version`, `UNIQUE(case_group_id, version)` — V13) | Shared |
 | `case_generation_requests` | Persistent idempotency & deduplication ledger for AI case generation (`UNIQUE(lecturer_id, idempotency_key)`, `IN_PROGRESS`/`COMPLETED`/`FAILED`) — V10 | Both |
 | `case_nodes` | Situation nodes in a decision tree | Branching Study |
 | `case_options` | Decision options with consequences connecting nodes in a decision tree | Branching Study |
@@ -78,11 +78,16 @@ erDiagram
 
 ### 3.1 `cases`
 - `learning_mode`: VARCHAR(50) NOT NULL CHECK (`learning_mode IN ('BRANCHING_STUDY', 'REVIEW_STUDY')`)
-- `status`: VARCHAR(50) NOT NULL CHECK (`status IN ('DRAFT', 'REVIEWED', 'APPROVED', 'PUBLISHED')`)
+- `status`: VARCHAR(50) NOT NULL CHECK (`status IN ('DRAFT', 'REVIEWED', 'APPROVED', 'PUBLISHED')`) — strict 4-state lifecycle (`0` 5th status; Spec 023 `OPT-D D3`)
 - `context_text`: TEXT (Review Study background context/data)
 - `problem_text`: TEXT (Review Study problem statement/question)
 - `root_node_id`: UUID FK → `case_nodes(id)` (Branching Study root pointer)
 - `version`: INTEGER NOT NULL DEFAULT 1
+- `case_group_id`: UUID NOT NULL (initialized to `id` on `v1`; shared across cloned versions `v2, v3...` — V13)
+- `parent_case_id`: UUID NULL FK → `cases(id)` ON DELETE SET NULL (points to source `PUBLISHED` version when cloned — V13)
+- **Constraints & Indexes**:
+  - `uq_cases_group_version UNIQUE (case_group_id, version)` (V13)
+  - `idx_cases_course_group_status ON cases (course_id, case_group_id, status, version DESC)` (V13)
 
 ### 3.2 `branching_attempts`
 - `attempt_number`: INTEGER NOT NULL DEFAULT 1
@@ -108,7 +113,7 @@ erDiagram
 - `reflection_text`: TEXT
 - `reflection_status`: VARCHAR(50) NOT NULL CHECK (`reflection_status IN ('NOT_STARTED', 'SUBMITTED')`)
 - `reflection_submitted_at`: TIMESTAMPTZ
-- **Constraint**: `uq_review_submission_per_student_case UNIQUE (student_id, case_id)`
+- **Constraint**: `uq_review_submission_per_student_case UNIQUE (student_id, case_id)` (plus transactional cross-version uniqueness `1` submission per `student_id` per `cases.case_group_id` enforced under `FOR UPDATE` row lock in `ReviewStudyService.submit` — Spec 023 `OPT-D C6`)
 
 ### 3.5 `challenge_support_sessions`
 - `reasoning_id`: UUID UNIQUE FK → `student_reasoning(id)` (nullable)
@@ -177,6 +182,7 @@ Migrations are maintained in SQL files executed against PostgreSQL:
 - **V10__generation_idempotency_and_chunk_meta.sql**: Creates `case_generation_requests` (`UNIQUE(lecturer_id, idempotency_key)`) for persistent AI case generation deduplication across restarts (`OPT-D T1`), adds `token_count` and `embedding_model DEFAULT 'gemini-embedding-001'` (with `(course_id, embedding_model)` index and safe legacy `token_count` backfill) to `document_chunks` (`OPT-D T2, T3` / Spec 020).
 - **V11__auth_verification_oauth_and_recovery.sql**: Extends `users` (`password_hash` nullable, `student_code`, `department`, `lecturer_verification_status` + `'VERIFIED'` backfill), creates `auth_sessions`, `user_oauth_accounts`, `oauth_link_verifications`, and `password_reset_tokens`, and widens `audit_events.event_type` for `LECTURER_VERIFIED` / `LECTURER_REJECTED` (Spec 021 / `OPT-D A1–A7`), bringing active schema to `22` business tables + `schema_migrations` (`23` physical tables, `0` legacy V1 tables).
 - **V12__course_audit_event_types.sql**: Widens `audit_events_event_type_check` to `14` event types by adding `'COURSE_ARCHIVED'` and `'COURSE_RESTORED'` for Admin course archive/restore auditing on `10.5` / `10.9`, while keeping `courses.course_code` nullable in SQL so historical rows without a course code continue to read cleanly without fabricated codes (Spec 022 / `OPT-D B1, B5, B6`).
+- **V13__case_versioning_lineage.sql**: Adds `case_group_id UUID NOT NULL` (backfilled to `id`, with `BEFORE INSERT` default trigger) and `parent_case_id UUID REFERENCES cases(id) ON DELETE SET NULL` on `cases`, plus `uq_cases_group_version (case_group_id, version)` and `idx_cases_course_group_status`, enabling immutable multi-version `Case Versioning` (`v1, v2...`) while strictly preserving the 4-state `status` lifecycle (Spec 023 / `OPT-D #10, D1–D4, C6`).
 
 ---
 
