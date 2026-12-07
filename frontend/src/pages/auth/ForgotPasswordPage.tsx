@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { CheckCircle2 } from "lucide-react";
-import { Button, LanguageSwitcher, cx, FOCUS_RING } from "@/components/ds";
+import { Button, cx, FOCUS_RING } from "@/components/ds";
 import { authService } from "@/services/authService";
 import { PATHS } from "@/routes/paths";
 import { FormMessage } from "@/pages/auth/components/FormMessage";
@@ -80,8 +80,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthSplitLayout showcaseImage={showcaseImage}>
       {submittedEmail ? (
-        <div className="relative flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
-          <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
+        <div className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
           <div className="flex items-center gap-3">
             <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-selected text-primary">
               <CheckCircle2 size={22} aria-hidden="true" />
@@ -118,9 +117,8 @@ export function ForgotPasswordPage() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="relative flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5"
+          className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5"
         >
-          <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
           <AuthFormHeading
             title={t("authRecovery.forgot.title")}
             subtitle={t("authRecovery.forgot.subtitle")}

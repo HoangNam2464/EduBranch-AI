@@ -3,7 +3,7 @@
 # Includes Post-Spec-027 4-Phase Sequence: Final Four Jira Tasks -> System Cleanup -> Clean Baseline -> Product Experience (2026-12-07).
 
 schema_version: "2.0"
-updated_at: "2026-12-07T17:50:00+07:00"
+updated_at: "2026-12-08T04:40:00+07:00"
 project: "EduBranch-AI"
 program: "Option D — Post-Spec-027 4-Phase Delivery: Phase 1 (Final Four Jira Tasks) -> Phase 2 (System Cleanup) -> Phase 3 (Clean Product Baseline) -> Phase 4 (Product Experience & Business Validation)"
 defense_deadline: "2026-12-15"
@@ -32,6 +32,7 @@ baseline:
     - "PR #121 (Spec 026) -> 31c438b15eb756b5a65e6ca239ba455ad5a4d9cc (Typography, 390-1920px Responsive, DS Motion & L10N, QG7 PASS)"
     - "PR #122 (Spec 027) -> 6317b7ec07bd5638dcd8fa03abae673bc35932f8 (43 BE + 3 AI QA_LIVE, Load, WCAG, Clean-Room/Restore & 105-Jira Sync, QG7 PASS)"
     - "PR #123 (Phase 1 Final Four Tasks) -> 0d283c4df198d8574fdf87235ecd985144ac129f (OAuth Hardening, Local-OIDC E2E, QA-024 Test Cases, USER-GUIDE & Human UAT Pack)"
+    - "PR #124 (Phase 2 System Cleanup & Clean Product Baseline) -> 8a265d0fa263ec84f7ac20aa5309fa2333cb393a (Dead Code/Dep Removal, Calendar E2E Time-Bomb Fix, Clean Baseline Checkpoints)"
   main_branch: "origin/main"
   main_sha: "a463436915086b21609ecd6546f7d82bdc2518ef"
   canonical_proposal_path: "D:/CAPSTONE_2026/EduBranch-AI/docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx"
@@ -82,11 +83,18 @@ four_phase_execution_roadmap:
       database_and_minio: "Backed up with pg_dump -Fc + live pg_restore drill and dropped 37 scratch DBs (leaving edubranch_ai & postgres); transactionally cleaned 98 synthetic test users & 44 synthetic test courses in edubranch_ai (preserving 19 users, 11 courses, 10 materials, 82 chunks, 10 cases, 20 attempts, 5 review submissions, 6 feedbacks); synced 1-to-1 MinIO parity (10/10 objects in edubranch-materials, removed empty casetree-materials)"
       docker: "Archived 6 unmounted EduBranch volumes to verified .tar.gz and removed 6 unused QA images & 6 unmounted volumes; preserved BuildKit cache, active stack volumes, and all external projects untouched"
   phase_3_clean_product_baseline:
-    status: "COMPLETED_AND_PAUSED_FOR_PO_CHECK"
+    status: "COMPLETED_AND_MERGED_PR_124_AT_8a265d0"
     scope: "Single clean canonical repo D:/CAPSTONE_2026/EduBranch-AI on develop, Docker stack rebuilt at http://localhost:5173 (7/7 healthy), V1..V15 & 1-to-1 DB/MinIO parity verified, live 3-role headed Chrome verification, D: disk space delta reported"
   phase_4_product_experience_and_business_validation:
-    status: "PAUSED_AWAITING_PO_NEXT_DIRECTIVE (DO NOT START BEFORE PO ACCEPTS CLEAN PRODUCT BASELINE)"
-    backlog_doc: "docs/master-execution/13-PRODUCT-EXPERIENCE-BACKLOG.md (PX-01..PX-07)"
+    status: "COMPLETED_EXPERT_REVIEW_AND_AGENT_BROWSER_QA_READY_FOR_PO_DIRECT_CHECK_AND_HUMAN_UAT"
+    standard_doc: "docs/master-execution/14-PRODUCT-EXPERIENCE-STANDARD.md"
+    backlog_doc: "docs/master-execution/13-PRODUCT-EXPERIENCE-BACKLOG.md (PX-01..PX-07 + PX-A..PX-E)"
+    evidence_dir: "D:/CAPSTONE_2026/EduBranch-AI-evidence/phase4-product-experience-2026-12-07/ (12 BEFORE + 12 AFTER screenshots & Vietnamese academic PDF/DOCX materials)"
+    completed_highlights:
+      - "PX-A Business Logic & IA: Deduplicated case_group_id families across Lecturer/Student/Admin, added Class Roster endpoint & drawer (GET /courses/:id/students), wired real attempts/enrollment/completion ratios, eliminated circular navigation with direct AI Studio & Rubric sidebar/header links and 1-click Student Desk escape."
+      - "PX-B Human-Centered UX/UI: Consolidated single VI/EN switcher across Auth layouts, compacted mobile PublicNav (60.8px) & stacked 390px OAuth buttons without clipping, placed sticky 2-row CaseGovernanceBar with standalone Save Draft above the fold, removed 3 dead readOnly inputs, fixed AdminCases mode chart overflow & AdminSettings overlapping footer."
+      - "PX-C AI Transparency & RAG Honesty: Eliminated Docker IPv6/gRPC hang in GeminiProvider via IPv4 REST (verified live 200 OK AI Feedback Suggest in 21.86s & live 201 AI Socratic Challenge in 13.49s), added real elapsed-seconds counters (zero fake % bars), persisted real CASE_GENERATED sourceChunkIds for tracked RAG citations on CaseReviewPage while removing fabricated Chunk #1/#2 from manual/untracked cases."
+      - "PX-D & PX-E Academic Content & 4-Role Acceptance: Enriched LAW204 (4-page accented Vietnamese Decree 13/2023 PDF -> 8 RAG chunks + published legal case) and BUS302 (accented Vietnamese Red Sea/Dual-Sourcing DOCX -> 5 RAG chunks), verified 4 roles across 1440x900/1024x768/390x844 & VI/EN, synced USER-GUIDE.md and QA-024 test cases."
 
 external_blockers_kept_honest:
   - "EXT-CLOUD-OAUTH: Google & Microsoft Cloud OAuth live consent pending local .env Client ID/Secret (EBA-101, EBA-105 kept in review)"

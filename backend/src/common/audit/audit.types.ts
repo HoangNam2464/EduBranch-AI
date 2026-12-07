@@ -27,5 +27,5 @@ export interface AuditEventInput {
   /** Entity the action targeted (user, case, material). */
   targetId?: string | null;
   /** Non-sensitive context only: no passwords, tokens, typed e-mails or student text. */
-  meta?: Record<string, string | number | boolean | null>;
+  meta?: Record<string, string | number | boolean | string[] | null | undefined>;
 }

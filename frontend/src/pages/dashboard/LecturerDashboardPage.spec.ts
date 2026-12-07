@@ -416,5 +416,56 @@ describe("LecturerDashboardPage unit tests (real imports)", () => {
         assert.equal((item as any).passFail, undefined);
       }
     });
+
+    it("deduplicates v1..v6 case versions by caseGroupId in countCases and lecturerTodos", () => {
+      const versionedCourse: CourseWithCases[] = [
+        {
+          course: dummyCourse1,
+          cases: [
+            {
+              id: "c-v1",
+              caseGroupId: "grp-a",
+              version: 1,
+              courseId: "course-1",
+              title: "DDoS Incident",
+              status: "PUBLISHED",
+              learningMode: "BRANCHING_STUDY",
+              createdAt: "2026-11-10T10:00:00Z",
+              updatedAt: "2026-11-10T10:00:00Z",
+            },
+            {
+              id: "c-v2",
+              caseGroupId: "grp-a",
+              version: 2,
+              courseId: "course-1",
+              title: "DDoS Incident",
+              status: "PUBLISHED",
+              learningMode: "BRANCHING_STUDY",
+              createdAt: "2026-11-11T10:00:00Z",
+              updatedAt: "2026-11-11T10:00:00Z",
+            },
+            {
+              id: "c-v3",
+              caseGroupId: "grp-a",
+              version: 3,
+              courseId: "course-1",
+              title: "DDoS Incident",
+              status: "DRAFT",
+              learningMode: "BRANCHING_STUDY",
+              createdAt: "2026-11-12T10:00:00Z",
+              updatedAt: "2026-11-12T10:00:00Z",
+            },
+          ],
+          materials: [],
+        },
+      ];
+
+      assert.equal(countCases(versionedCourse, ["PUBLISHED"]), 1);
+      assert.equal(countCases(versionedCourse, ["DRAFT"]), 1);
+      const todos = lecturerTodos(versionedCourse);
+      const draftTodos = todos.filter((t) => t.kind === "draft");
+      assert.equal(draftTodos.length, 1);
+      assert.equal(draftTodos[0].kind === "draft" && draftTodos[0].count, 1);
+    });
   });
 });

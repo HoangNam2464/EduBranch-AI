@@ -1,4 +1,15 @@
-import type { Case, CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary, LatePolicy, LearningMode } from "@/types";
+import type {
+  Case,
+  CaseDetail,
+  CaseGrounding,
+  CaseGroundingChunk,
+  CaseNode,
+  CaseOption,
+  CaseStatus,
+  CaseVersionSummary,
+  LatePolicy,
+  LearningMode,
+} from "@/types";
 
 /**
  * Wire format of the case endpoints (backend/src/modules/case/case.service.ts):
@@ -19,9 +30,13 @@ export interface CaseRow {
   created_by?: string;
   status: CaseStatus;
   version?: number;
+  versions_count?: number | string | null;
+  versionsCount?: number | null;
   has_student_activity?: boolean | null;
   latest_published_version?: number | null;
   unpublished_draft_case_id?: string | null;
+  grounding?: Partial<CaseGrounding> | null;
+  grounding_json?: Partial<CaseGrounding> | null;
   root_node_id?: string | null;
   learning_mode?: LearningMode | null;
   max_attempts?: number | null;
@@ -122,6 +137,34 @@ export function toCase(row: CaseRow): Case {
   const rawLatePolicy = row.latePolicy !== undefined ? row.latePolicy : row.late_policy;
   if (rawLatePolicy !== undefined && rawLatePolicy !== null) {
     mapped.latePolicy = rawLatePolicy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
+  }
+  const rawVersionsCount = row.versionsCount ?? row.versions_count;
+  if (rawVersionsCount !== undefined && rawVersionsCount !== null) {
+    mapped.versionsCount = Number(rawVersionsCount);
+  }
+  const rawGrounding = row.grounding ?? row.grounding_json;
+  if (rawGrounding && typeof rawGrounding === "object") {
+    const rawChunks = Array.isArray(rawGrounding.sourceChunks) ? rawGrounding.sourceChunks : [];
+    const sourceChunks: CaseGroundingChunk[] = rawChunks.map((ck) => ({
+      chunkId: String(ck.chunkId ?? ""),
+      materialId: String(ck.materialId ?? ""),
+      fileName: String(ck.fileName ?? ""),
+      chunkIndex: Number(ck.chunkIndex ?? 0),
+      pageNumber:
+        typeof ck.pageNumber === "number" && Number.isFinite(ck.pageNumber) ? ck.pageNumber : null,
+      chunkText: String(ck.chunkText ?? ""),
+    }));
+    mapped.grounding = {
+      tracked: Boolean(rawGrounding.tracked),
+      materialIds: Array.isArray(rawGrounding.materialIds)
+        ? rawGrounding.materialIds.map(String)
+        : [],
+      sourceChunks,
+      ...(rawGrounding.provider !== undefined ? { provider: rawGrounding.provider ?? null } : {}),
+      model: rawGrounding.model ?? null,
+      ...(rawGrounding.topicHint !== undefined ? { topicHint: rawGrounding.topicHint ?? null } : {}),
+      generatedAt: rawGrounding.generatedAt ? String(rawGrounding.generatedAt) : null,
+    };
   }
   return mapped;
 }

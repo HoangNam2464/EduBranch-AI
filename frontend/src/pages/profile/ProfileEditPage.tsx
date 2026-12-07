@@ -1,8 +1,19 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ChartColumn, GraduationCap, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
+import {
+  BookOpen,
+  Calendar,
+  ChevronRight,
+  GraduationCap,
+  KeyRound,
+  Mail,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 import { Button, Dialog, Field, SectionHeading, StatusPill, cx, FOCUS_RING } from "@/components/ds";
-import { ErrorState, SkeletonLine, SkeletonRegion, StateCard } from "@/components/feedback";
+import { ErrorState, SkeletonLine, SkeletonRegion } from "@/components/feedback";
+import { PATHS, withQuery } from "@/routes/paths";
 import { userService } from "@/services/userService";
 import { courseService } from "@/services/courseService";
 import type { UserProfile } from "@/services/mappers/user";
@@ -16,7 +27,6 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { formatDate } from "@/pages/profile/components/calendar";
-import { MiniCalendar } from "@/pages/profile/components/MiniCalendar";
 import {
   describeTodo,
   httpStatusOf,
@@ -94,13 +104,63 @@ function Note({ children, className }: { children: ReactNode; className?: string
   return <p className={cx("rounded-eb-lg bg-canvas p-4 text-[12px] leading-4 text-ink-secondary", className)}>{children}</p>;
 }
 
-/** 09.1 analytics cards are 408x320, 09.2 cards 379x408. */
-function ChartPanel({ title, tall = false }: { title: string; tall?: boolean }) {
-  const { t } = useTranslation();
+function SecurityAndLanguageCard({ email }: { email: string }) {
+  const { t, i18n } = useTranslation();
+  const activeLang: "vi" | "en" = i18n.resolvedLanguage === "en" ? "en" : "vi";
+
   return (
-    <Card title={title} className={cx("flex-1", tall ? "h-[408px]" : "h-80")}>
-      <div className="flex flex-1 items-center justify-center">
-        <StateCard icon={ChartColumn} titleAs="p" title={t("g4.profile.chartNoData")} />
+    <Card title={t("g4.profile.language")}>
+      <div className="flex flex-col gap-3">
+        <p className="text-[13px] leading-5 text-ink-secondary">{t("g4.profile.languageDesc")}</p>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => void i18n.changeLanguage("vi")}
+            aria-pressed={activeLang === "vi"}
+            className={cx(
+              "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
+              FOCUS_RING,
+              activeLang === "vi"
+                ? "border-primary bg-selected font-semibold text-primary"
+                : "border-line bg-surface text-ink hover:bg-canvas",
+            )}
+          >
+            {t("g4.profile.languageVi")}
+          </button>
+          <button
+            type="button"
+            onClick={() => void i18n.changeLanguage("en")}
+            aria-pressed={activeLang === "en"}
+            className={cx(
+              "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
+              FOCUS_RING,
+              activeLang === "en"
+                ? "border-primary bg-selected font-semibold text-primary"
+                : "border-line bg-surface text-ink hover:bg-canvas",
+            )}
+          >
+            {t("g4.profile.languageEn")}
+          </button>
+        </div>
+      </div>
+
+      <span aria-hidden="true" className="h-px bg-line-soft" />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-lg bg-canvas p-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-[13px] leading-5 font-medium text-ink">{email}</span>
+          <span className="text-[12px] leading-4 text-ink-secondary">{t("g4.profile.emailImmutable")}</span>
+        </div>
+        <Link
+          to={PATHS.AUTH.FORGOT_PASSWORD}
+          className={cx(
+            "inline-flex items-center gap-1.5 rounded-eb-sm px-2.5 py-1.5 text-[13px] leading-5 font-medium text-link hover:bg-selected",
+            FOCUS_RING,
+          )}
+        >
+          <KeyRound size={15} aria-hidden="true" />
+          <span>{t("authRecovery.forgot.title")}</span>
+        </Link>
       </div>
     </Card>
   );
@@ -412,17 +472,32 @@ function AccountCard({
 
   return (
     <section className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card sm:flex-row" aria-label={t("g4.profile.accountLabel")}>
-      <Portrait name={profile.fullName} className="size-28 rounded-eb-lg text-[36px] leading-[44px] sm:size-36 2xl:size-48 2xl:text-[48px] 2xl:leading-[56px]" />
+      <Portrait name={profile.fullName} className="size-24 rounded-eb-lg text-[32px] leading-10 sm:size-32 2xl:size-36 2xl:text-[40px] 2xl:leading-[48px]" />
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="min-w-0 flex-1 truncate text-[22px] leading-7 font-normal text-ink">{profile.fullName}</h2>
           <StatusPill tone="info" size="xs">
             {role}
           </StatusPill>
-          <span aria-hidden="true" className="text-[14px] leading-5 text-selected">
-            •
-          </span>
-          <span className="text-[12px] leading-4 text-ink-muted">{t("g4.profile.joinedOn", { date: joined })}</span>
+          {profile.role === "LECTURER" && (
+            <StatusPill
+              tone={
+                profile.lecturerVerificationStatus === "PENDING"
+                  ? "warning"
+                  : profile.lecturerVerificationStatus === "REJECTED"
+                    ? "error"
+                    : "success"
+              }
+              size="xs"
+            >
+              {profile.lecturerVerificationStatus === "PENDING"
+                ? t("g1.pendingVerification.badgePending")
+                : profile.lecturerVerificationStatus === "REJECTED"
+                  ? t("g1.pendingVerification.badgeRejected")
+                  : t("g6.users.filterVerification.verified")}
+            </StatusPill>
+          )}
+          <span className="text-[12px] leading-4 text-ink-secondary">{t("g4.profile.joinedOn", { date: joined })}</span>
           {onEdit && (
             <Button variant="secondary" size="sm" onClick={onEdit} className="ml-auto">
               {t("g4.profile.editProfile")}
@@ -580,16 +655,10 @@ function LecturerProfile({ profile, onEdit }: { profile: UserProfile; onEdit: ()
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         <AccountCard profile={profile} courses={state} onEdit={onEdit} />
         <Card title={t("g4.profile.teachingTitle")}>{courseList}</Card>
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <ChartPanel title={t("g4.profile.completionTitle")} />
-          <ChartPanel title={t("g4.profile.activityTitle")} />
-        </div>
       </div>
-      <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-80">
-        <Card>
-          <MiniCalendar variant="profile" />
-          <span aria-hidden="true" className="h-px bg-line-soft" />
-          <SectionHeading title={t("g4.profile.todoTitle")} className="h-8" />
+      <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-96">
+        <SecurityAndLanguageCard email={profile.email} />
+        <Card title={t("g4.profile.todoTitle")}>
           {state.status !== "ready" ? (
             <SkeletonRegion className="flex flex-col gap-2">
               <SkeletonLine width="60%" />
@@ -597,29 +666,26 @@ function LecturerProfile({ profile, onEdit }: { profile: UserProfile; onEdit: ()
           ) : todos.length === 0 ? (
             <Note>{t("g4.dashboard.todoEmpty")}</Note>
           ) : (
-            <ul className="flex flex-col gap-5">
+            <ul className="flex flex-col gap-4">
               {todos.map((todo) => {
                 const text = describeTodo(todo, t, "profile");
                 return (
-                  <li key={todo.key} className="flex flex-col gap-4">
+                  <li key={todo.key} className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-3.5">
                     <span className="flex items-center gap-2">
                       <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-[3px] bg-selected">
                         <BookOpen size={12} absoluteStrokeWidth strokeWidth={1.2} className="text-link" />
                       </span>
-                      <span className="truncate text-[12px] leading-4 text-ink">{todo.courseName}</span>
+                      <span className="truncate text-[12px] leading-4 text-ink-secondary">{todo.courseName}</span>
                     </span>
-                    <span className="flex flex-col gap-2">
-                      <span className="truncate text-[14px] leading-5 text-ink">{text.title}</span>
-                      <span className="text-[12px] leading-4 text-ink-muted">{text.meta}</span>
+                    <span className="flex flex-col gap-1">
+                      <span className="truncate text-[14px] leading-5 font-medium text-ink">{text.title}</span>
+                      <span className="text-[12px] leading-4 text-ink-secondary">{text.meta}</span>
                     </span>
                   </li>
                 );
               })}
             </ul>
           )}
-        </Card>
-        <Card title={t("g4.profile.recentTitle")}>
-          <Note>{t("g4.profile.recentUnavailable")}</Note>
         </Card>
       </aside>
     </div>
@@ -632,7 +698,7 @@ function ContactRow({ icon: Icon, label, value }: { icon: LucideIcon; label: str
   return (
     <li className="flex items-center gap-3">
       <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-canvas">
-        <Icon size={16} absoluteStrokeWidth strokeWidth={1.07} className="text-ink" />
+        <Icon size={16} absoluteStrokeWidth strokeWidth={1.5} className="text-ink" />
       </span>
       <span className="flex min-w-0 flex-col gap-1">
         <span className="text-[12px] leading-[13px] text-ink-secondary">{label}</span>
@@ -642,25 +708,17 @@ function ContactRow({ icon: Icon, label, value }: { icon: LucideIcon; label: str
   );
 }
 
-function InnerCard({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-eb-lg bg-surface p-4 shadow-eb-card" aria-label={title}>
-      <h2 className="text-[16px] leading-5 font-normal text-ink">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 function StudentCourseRow({ item }: { item: EnrolledCourse }) {
   const { t } = useTranslation();
+  const hasCounts = typeof item.publishedCasesCount === "number";
   return (
-    <li className="flex h-20 items-center justify-between gap-4 rounded-eb-lg bg-canvas p-4">
-      <div className="flex min-w-0 items-center gap-3">
-        <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-eb-md bg-selected">
+    <li className="flex flex-wrap items-center justify-between gap-4 rounded-eb-lg bg-canvas p-4">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <span aria-hidden="true" className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-md bg-selected">
           <BookOpen size={20} absoluteStrokeWidth strokeWidth={1.5} className="text-link" />
         </span>
-        <div className="flex min-w-0 flex-col">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
             {item.courseCode && (
               <StatusPill tone="info" size="xs">
                 {item.courseCode}
@@ -668,15 +726,31 @@ function StudentCourseRow({ item }: { item: EnrolledCourse }) {
             )}
             <p className="truncate text-[15px] leading-5 font-medium text-ink">{item.name}</p>
           </div>
-          {item.description && (
-            <p className="line-clamp-1 text-[12px] leading-4 text-ink-secondary">{item.description}</p>
+          {item.lecturerName ? (
+            <p className="truncate text-[12px] leading-4 text-ink-secondary">
+              {t("g2.courses.details.infoLecturer", { name: item.lecturerName })}
+            </p>
+          ) : (
+            item.description && (
+              <p className="line-clamp-1 text-[12px] leading-4 text-ink-secondary">{item.description}</p>
+            )
           )}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-4">
-        <StatusPill tone={item.active ? "success" : "neutral"} size="xs">
-          {t(item.active ? "g4.profile.courseActive" : "g4.profile.courseInactive")}
-        </StatusPill>
+      <div className="flex shrink-0 items-center gap-3">
+        {hasCounts && (
+          <StatusPill tone="neutral" size="xs">
+            {`${item.completedCasesCount ?? 0}/${item.publishedCasesCount ?? 0}`}
+          </StatusPill>
+        )}
+        <Button
+          size="sm"
+          variant="secondary"
+          trailingIcon={ChevronRight}
+          to={withQuery(PATHS.STUDENT.ROOT, { courseId: item.id })}
+        >
+          {t("g5.courses.viewCases")}
+        </Button>
       </div>
     </li>
   );
@@ -751,22 +825,13 @@ function StudentProfile({ profile, onEdit }: { profile: UserProfile; onEdit: () 
               value={resolveDepartmentLabel(profile.department, t)}
             />
           )}
-          <ContactRow icon={Phone} label={t("g4.profile.role")} value={role} />
-          <ContactRow icon={MapPin} label={t("g4.profile.joined")} value={joined} />
+          <ContactRow icon={ShieldCheck} label={t("g4.profile.role")} value={role} />
+          <ContactRow icon={Calendar} label={t("g4.profile.joined")} value={joined} />
         </ul>
-        <InnerCard title={t("g4.profile.progressTitle")}>
-          <Note>{t("g4.profile.progressUnavailable")}</Note>
-        </InnerCard>
-        <InnerCard title={t("g4.profile.todoTitle")}>
-          <Note>{t("g4.profile.studentTodoUnavailable")}</Note>
-        </InnerCard>
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         <Card title={t("g4.profile.myCoursesTitle")}>{coursesContent}</Card>
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <ChartPanel title={t("g4.profile.activityTitle")} tall />
-          <ChartPanel title={t("g4.profile.courseProgressTitle")} tall />
-        </div>
+        <SecurityAndLanguageCard email={profile.email} />
       </div>
     </div>
   );
@@ -815,7 +880,14 @@ export function ProfileEditPage() {
       ) : profile.role === "STUDENT" ? (
         <StudentProfile profile={profile} onEdit={() => setIsEditOpen(true)} />
       ) : (
-        <AccountCard profile={profile} courses={null} onEdit={() => setIsEditOpen(true)} />
+        <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
+          <div className="min-w-0 flex-1">
+            <AccountCard profile={profile} courses={null} onEdit={() => setIsEditOpen(true)} />
+          </div>
+          <aside className="w-full shrink-0 xl:w-96">
+            <SecurityAndLanguageCard email={profile.email} />
+          </aside>
+        </div>
       )}
 
       <EditProfileDialog

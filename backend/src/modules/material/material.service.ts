@@ -213,7 +213,15 @@ export class MaterialService {
     const res = await this.db.query(
       `SELECT id, original_filename, stored_object_key, mime_type, size_bytes,
               course_id, uploaded_by, processing_status, chunk_count, processing_error,
-              uploaded_at, updated_at
+              uploaded_at, updated_at,
+              (SELECT COUNT(DISTINCT dc.page_number)::int
+                 FROM document_chunks dc
+                WHERE dc.material_id = teaching_materials.id
+                  AND dc.page_number IS NOT NULL
+                  AND dc.page_number > 0) AS extracted_pages,
+              (SELECT COALESCE(SUM(CHAR_LENGTH(dc.chunk_text)), 0)::int
+                 FROM document_chunks dc
+                WHERE dc.material_id = teaching_materials.id) AS extracted_chars
        FROM teaching_materials
        WHERE course_id = $1
        ORDER BY uploaded_at DESC`,

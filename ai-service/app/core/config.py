@@ -154,8 +154,8 @@ class Settings(BaseSettings):
     ai_case_gen_total_timeout_seconds: float = 45.0
     ai_case_gen_attempt_timeout_seconds: float = 38.0
     ai_ingestion_internal_timeout_seconds: float = 50.0
-    ai_challenge_llm_timeout_seconds: float = 22.0
-    ai_feedback_suggest_timeout_seconds: float = 22.0
+    ai_challenge_llm_timeout_seconds: float = 42.0
+    ai_feedback_suggest_timeout_seconds: float = 42.0
 
     generation_timeout_seconds: float = 45.0
     generation_max_attempts: int = 3

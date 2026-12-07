@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { useAuthStore } from "@/stores/authStore";
 import { authService } from "@/services/authService";
-import { LanguageSwitcher, SocialSignIn } from "@/components/ds";
+import { SocialSignIn } from "@/components/ds";
 import { resolveSafeReturnUrl } from "@/utils/navigation";
 import { PATHS } from "@/routes/paths";
 import type { OAuthProvider } from "@/types";
@@ -145,9 +145,8 @@ export function LoginPage() {
       <form
         onSubmit={handleLogin}
         noValidate
-        className="relative flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5"
+        className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5"
       >
-        <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
         <AuthFormHeading title={t("g1.login.title")} subtitle={t("g1.login.subtitle")} />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}

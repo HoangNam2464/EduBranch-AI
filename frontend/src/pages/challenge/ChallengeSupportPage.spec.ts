@@ -5,6 +5,8 @@ import {
   ChallengeDialog,
   ChallengeSupportPage,
   evaluateChallengePageState,
+  formatChallengeElapsedLabel,
+  getChallengeErrorMessage,
   resolveChallengeBackTarget,
   shouldShowCompletedRound2Banner,
 } from "./ChallengeSupportPage";
@@ -147,6 +149,24 @@ describe("ChallengeSupportPage & ChallengeDialog (FE-021 / OPD-005)", () => {
     assert.equal(
       shouldShowCompletedRound2Banner({ isCompleted: false, currentRound: 1 }),
       false,
+    );
+  });
+
+  it("formats honest elapsed-seconds labels (zero fake percentage) and maps 502/503/504/timeout to aiUnavailable", () => {
+    assert.equal(formatChallengeElapsedLabel("AI đang chuẩn bị...", 1), "AI đang chuẩn bị... (1s)");
+    assert.equal(formatChallengeElapsedLabel("AI đang chuẩn bị...", 14), "AI đang chuẩn bị... (14s)");
+    assert.equal(formatChallengeElapsedLabel("Loading...", 0).includes("%"), false);
+
+    const keyT = (k: string) => k;
+    for (const status of [502, 503, 504]) {
+      assert.equal(
+        getChallengeErrorMessage({ response: { status } }, keyT),
+        "g5.challenge.errors.aiUnavailable",
+      );
+    }
+    assert.equal(
+      getChallengeErrorMessage({ code: "ECONNABORTED", isAxiosError: true }, keyT),
+      "g5.challenge.errors.aiUnavailable",
     );
   });
 });

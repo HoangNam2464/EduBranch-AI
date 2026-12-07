@@ -156,8 +156,21 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
+  const [suggestElapsedSeconds, setSuggestElapsedSeconds] = useState(0);
   const [suggestMessage, setSuggestMessage] = useState<string | null>(null);
   const [suggestErrorMessage, setSuggestErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isSuggesting) {
+      setSuggestElapsedSeconds(0);
+      return;
+    }
+    setSuggestElapsedSeconds(0);
+    const timer = window.setInterval(() => {
+      setSuggestElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isSuggesting]);
   const writeLocked = useRef(false);
   const visiting = useRef(false);
   useEffect(() => {
@@ -186,11 +199,24 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   const caseOptions = useMemo(() => {
     const map = new Map<string, string>();
     if (coursesState.status === "ready") {
-      for (const entry of coursesState.data) {
-        if (course !== "ALL" && entry.course.id !== course) continue;
+      const scopedEntries = coursesState.data.filter(
+        (entry) => course === "ALL" || entry.course.id === course,
+      );
+      const groupCounts = new Map<string, number>();
+      for (const entry of scopedEntries) {
         for (const k of entry.cases) {
-          map.set(k.id, k.title);
+          const gk = k.caseGroupId ?? k.id;
+          groupCounts.set(gk, (groupCounts.get(gk) ?? 0) + 1);
         }
+      }
+      const sortedCases = scopedEntries
+        .flatMap((entry) => entry.cases)
+        .sort((a, b) => (b.version ?? 1) - (a.version ?? 1));
+      for (const k of sortedCases) {
+        const ver = k.version ?? 1;
+        const hasSiblings = (groupCounts.get(k.caseGroupId ?? k.id) ?? 0) > 1;
+        const label = ver > 1 || hasSiblings ? `${k.title} (v${ver})` : k.title;
+        map.set(k.id, label);
       }
     }
     for (const s of submissions) {
@@ -905,7 +931,9 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                         disabled={isSuggesting || isSubmitting}
                         onClick={() => void handleSuggestFeedback()}
                       >
-                        {t(isSuggesting ? "g4.aiSuggest.generating" : "g4.aiSuggest.button")}
+                        {isSuggesting
+                          ? `${t("g4.aiSuggest.generating")} (${suggestElapsedSeconds}s)`
+                          : t("g4.aiSuggest.button")}
                       </Button>
                     </div>
 

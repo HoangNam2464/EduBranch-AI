@@ -1,4 +1,6 @@
 import type { CaseStatisticsDto } from "@/services/statisticsService";
+import { groupCaseFamilies } from "@/pages/cases/caseUi";
+import type { Case } from "@/types";
 
 /**
  * Pure helper functions for StatisticsPage and BranchStatsChart.
@@ -49,4 +51,45 @@ export function getOptionBarColor(isFocal: boolean, optIdx: number): string {
   if (isFocal) return "bg-primary";
   if (optIdx === 1) return "bg-primary/75";
   return "bg-primary/50";
+}
+
+/**
+ * Sorts cases for the Statistics selector (`PX-A`):
+ * `PUBLISHED` cases come first, highest `version` first, then newest `updatedAt` first.
+ */
+export function sortCasesForStatisticsSelector(cases: Case[]): Case[] {
+  return [...cases].sort((a, b) => {
+    const pubDiff = Number(b.status === "PUBLISHED") - Number(a.status === "PUBLISHED");
+    if (pubDiff !== 0) return pubDiff;
+    const verDiff = (b.version ?? 1) - (a.version ?? 1);
+    if (verDiff !== 0) return verDiff;
+    return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+  });
+}
+
+/**
+ * Picks the initial default case on `/lecturer/statistics` so lecturers immediately see
+ * real cohort analytics instead of an empty blank prompt screen:
+ * 1. `preferredCaseId` if present in `cases`
+ * 2. First `PUBLISHED` case (highest version first)
+ * 3. First available case
+ */
+export function pickInitialStatisticsCaseId(cases: Case[], preferredCaseId?: string | null): string {
+  if (cases.length === 0) return "";
+  const trimmedPreferred = (preferredCaseId ?? "").trim();
+  if (trimmedPreferred && cases.some((c) => c.id === trimmedPreferred)) {
+    return trimmedPreferred;
+  }
+  const sorted = sortCasesForStatisticsSelector(cases);
+  return sorted[0]?.id ?? "";
+}
+
+/**
+ * Deduplicates published "Case đang mở" items by `caseGroupId ?? id` (picking highest PUBLISHED version).
+ */
+export function deduplicateOpenPublishedCases(cases: Case[]): Case[] {
+  return groupCaseFamilies(cases)
+    .map((f) => f.primary)
+    .filter((c) => c.status === "PUBLISHED")
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
 }

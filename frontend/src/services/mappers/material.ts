@@ -16,6 +16,10 @@ export interface MaterialRow {
   uploaded_by?: string;
   processing_status: ProcessingStatus;
   chunk_count: number | null;
+  extracted_pages?: number | string | null;
+  extractedPages?: number | null;
+  extracted_chars?: number | string | null;
+  extractedChars?: number | null;
   processing_error: string | null;
   uploaded_at: string;
   updated_at?: string;
@@ -28,7 +32,7 @@ function toNumber(value: number | string | null | undefined): number {
 }
 
 export function toMaterial(row: MaterialRow): TeachingMaterial {
-  return {
+  const mapped: TeachingMaterial = {
     id: row.id,
     originalFilename: row.original_filename,
     mimeType: row.mime_type,
@@ -40,6 +44,17 @@ export function toMaterial(row: MaterialRow): TeachingMaterial {
     uploadedAt: row.uploaded_at,
     updatedAt: row.updated_at,
   };
+
+  const rawPages = row.extractedPages ?? row.extracted_pages;
+  if (rawPages !== undefined && rawPages !== null) {
+    mapped.extractedPages = toNumber(rawPages);
+  }
+  const rawChars = row.extractedChars ?? row.extracted_chars;
+  if (rawChars !== undefined && rawChars !== null) {
+    mapped.extractedChars = toNumber(rawChars);
+  }
+
+  return mapped;
 }
 
 export interface MaterialChunkItemDto {

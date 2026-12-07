@@ -305,7 +305,7 @@ export class AiClientService {
       `Invoking AI Service feedback assist: ${url} (mode=${payload.learning_mode}, locale=${payload.locale ?? "vi"})`,
     );
 
-    const timeoutMs = this.resolveTimeoutMs("AI_FEEDBACK_SUGGEST_TIMEOUT_MS", 30000);
+    const timeoutMs = this.resolveTimeoutMs("AI_FEEDBACK_SUGGEST_TIMEOUT_MS", 65000);
     const controller = new AbortController();
     const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -374,12 +374,12 @@ export class AiClientService {
 
     const challengeTimeoutMs = this.resolveTimeoutMs(
       "AI_CHALLENGE_TIMEOUT_MS",
-      30000,
+      65000,
       "CHALLENGE_SUPPORT_TIMEOUT_MS",
     );
     const deadlineMs = Date.now() + challengeTimeoutMs;
 
-    const maxRetries = 2; // 1 initial + up to 2 retries = 3 attempts total within single <= 30s deadline
+    const maxRetries = 2; // 1 initial + up to 2 retries = 3 attempts total within single <= 65s deadline
     let attempt = 0;
     let lastError: Error | null = null;
 

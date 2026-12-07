@@ -105,7 +105,20 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
   const [invalidLength, setInvalidLength] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
+  const [suggestElapsedSeconds, setSuggestElapsedSeconds] = useState(0);
   const [suggestNotice, setSuggestNotice] = useState<string>();
+
+  useEffect(() => {
+    if (!isSuggesting) {
+      setSuggestElapsedSeconds(0);
+      return;
+    }
+    setSuggestElapsedSeconds(0);
+    const timer = window.setInterval(() => {
+      setSuggestElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isSuggesting]);
   const [suggestError, setSuggestError] = useState<string>();
   const [sendError, setSendError] = useState<string>();
   const [savedFeedback, setSavedFeedback] = useState<LecturerFeedbackDto>();
@@ -455,7 +468,9 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
                   disabled={isSuggesting || isSending}
                   onClick={() => void handleSuggestFeedback()}
                 >
-                  {t(isSuggesting ? "g4.aiSuggest.generating" : "g4.aiSuggest.button")}
+                  {isSuggesting
+                    ? `${t("g4.aiSuggest.generating")} (${suggestElapsedSeconds}s)`
+                    : t("g4.aiSuggest.button")}
                 </Button>
               </div>
               {suggestNotice && <p className="text-xs text-link" role="status">{suggestNotice}</p>}

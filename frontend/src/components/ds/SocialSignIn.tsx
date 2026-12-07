@@ -21,13 +21,13 @@ export interface SocialSignInProps {
 
 export function SocialSignIn({ dividerLabel, googleLabel, microsoftLabel, onGoogle, onMicrosoft, disabled, className }: SocialSignInProps) {
   return (
-    <div className={cx("flex w-full flex-col gap-5", className)}>
+    <div className={cx("flex w-full flex-col gap-3.5", className)}>
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
         <span className="text-[12px] leading-4 font-normal text-ink-muted">{dividerLabel}</span>
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
       </div>
-      <div className="flex gap-2">
+      <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
         <ProviderButton logo={<GoogleLogo />} onClick={onGoogle} disabled={disabled}>
           {googleLabel}
         </ProviderButton>
@@ -46,7 +46,7 @@ function ProviderButton({ logo, children, onClick, disabled }: { logo: ReactNode
       onClick={onClick}
       disabled={disabled}
       className={cx(
-        "flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-eb-md bg-canvas px-4 text-[14px] leading-5 font-normal text-ink transition-colors",
+        "flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md bg-canvas px-3 text-[13px] leading-5 font-normal text-ink transition-colors sm:gap-2.5 sm:px-4 sm:text-[14px]",
         "hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60",
         FOCUS_RING,
       )}

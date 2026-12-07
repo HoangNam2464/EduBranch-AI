@@ -17,7 +17,7 @@
  * 8. Real API communication, validation & API error handling without faking success.
  * 9. Loading, submitting, success, and error states properly represented.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
@@ -205,8 +205,19 @@ function Workspace({
   const [apiError, setApiError] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [launchingChallenge, setLaunchingChallenge] = useState(false);
+  const [challengeElapsed, setChallengeElapsed] = useState(1);
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [closedByServer, setClosedByServer] = useState(false);
+
+  useEffect(() => {
+    if (!launchingChallenge) {
+      setChallengeElapsed(1);
+      return;
+    }
+    setChallengeElapsed(1);
+    const id = window.setInterval(() => setChallengeElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [launchingChallenge]);
 
   const dueAt = caseData.dueAt ?? null;
   const latePolicy = caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
@@ -224,13 +235,21 @@ function Workspace({
       navigate(buildPath(PATHS.STUDENT.CHALLENGE, { caseId: caseData.id, sessionId: session.id }));
     } catch (err: unknown) {
       const status = isAxiosError(err) ? err.response?.status : undefined;
+      const errCode = isAxiosError(err) ? err.code : undefined;
       const code = isAxiosError(err)
         ? (err.response?.data as { code?: string } | undefined)?.code
         : undefined;
+      const isAiUnavailable =
+        status === 502 ||
+        status === 503 ||
+        status === 504 ||
+        errCode === "ECONNABORTED" ||
+        code === "AI_SERVICE_UNAVAILABLE" ||
+        (isAxiosError(err) && !err.response);
       const msgKey =
         status === 409 || code === "MAX_ROUNDS_REACHED"
           ? "g5.challenge.errors.maxRoundsReached"
-          : status === 502 || code === "AI_SERVICE_UNAVAILABLE"
+          : isAiUnavailable
             ? "g5.challenge.errors.aiUnavailable"
             : status === 403
               ? "g5.challenge.errors.forbidden"
@@ -398,9 +417,11 @@ function Workspace({
                 disabled={launchingChallenge}
                 aria-describedby="review-study-challenge-help"
                 data-testid="review-study-open-challenge"
-                className="shrink-0"
+                className="shrink-0 tabular-nums"
               >
-                {launchingChallenge ? t("g5.challenge.loading") : t("g5.review.openChallenge")}
+                {launchingChallenge
+                  ? `${t("g5.challenge.generating")} (${challengeElapsed}s)`
+                  : t("g5.review.openChallenge")}
               </Button>
               <span data-testid="review-study-challenge-badge">
                 <AiOriginBadge type="assisted" className="whitespace-nowrap">
@@ -420,9 +441,22 @@ function Workspace({
             </p>
           </div>
           {challengeError && (
-            <div role="alert" className="flex items-center gap-1.5 text-xs leading-4 text-error-text">
-              <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
-              <span>{challengeError}</span>
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-eb-md border border-error-border bg-error-bg px-3 py-2 text-xs leading-4 text-error-text"
+            >
+              <div className="flex items-center gap-1.5">
+                <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
+                <span>{challengeError}</span>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={launchingChallenge}
+                onClick={() => void handleOpenChallenge()}
+              >
+                {t("g5.challenge.retry")}
+              </Button>
             </div>
           )}
         </div>

@@ -1,8 +1,8 @@
 # EDUBRANCH MASTER EXECUTION — 13. PRODUCT EXPERIENCE & PEDAGOGICAL UX BACKLOG (ĐẦU VÀO GIAI ĐOẠN 4)
 
 > - **Document Class**: `[MASTER EXECUTION ORCHESTRATION]` (Danh mục Cải tiến Trải nghiệm Sản phẩm & Nghiệp vụ Sư phạm)
-> - **Ngày thu thập**: `2026-12-07` (từ đợt **First-Time Persona Walkthrough / Expert Review** của `EBA-82` trên bản build thật `http://localhost:5173`)
-> - **Quy tắc thực thi (`12-SYSTEM-CLEANUP-AND-PRODUCT-EXPERIENCE-ROADMAP.md`)**: Các hạng mục cải tiến trải nghiệm diện rộng dưới đây được ghi nhận đầy đủ kèm số đo DOM và vị trí mã nguồn, **chờ hoàn tất Giai đoạn 2 (`System Cleanup`) và Giai đoạn 3 (`Clean Product Baseline`) mới triển khai đồng bộ trong Giai đoạn 4 (`Product Experience & Business Validation`)**.
+> - **Ngày thu thập**: `2026-12-07` · **Trạng thái Giai đoạn 4 (`2026-12-08`)**: **`HOÀN TẤT TRIỂN KHAI & KIỂM CHỨNG EXPERT REVIEW / AGENT AUTONOMOUS BROWSER QA TRÊN http://localhost:5173`** *(xem chuẩn 18 mục tại [`14-PRODUCT-EXPERIENCE-STANDARD.md`](14-PRODUCT-EXPERIENCE-STANDARD.md) và bộ 12 cặp ảnh `before/` vs `after/` tại `D:/CAPSTONE_2026/EduBranch-AI-evidence/phase4-product-experience-2026-12-07/`)*.
+> - **Phân tách nghiệm thu**: Các hạng mục `PX-01` → `PX-07` cùng toàn bộ khối `PX-A` → `PX-E` đã được hoàn thiện mã nguồn, kiểm thử tự động và kiểm chứng trình duyệt thật 4 vai trò; phiên **`Human UAT` (`EBA-82`)** vẫn giữ độc lập dành riêng cho giảng viên và sinh viên thật.
 
 ---
 

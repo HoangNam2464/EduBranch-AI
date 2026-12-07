@@ -631,5 +631,45 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         },
       );
     });
+
+    it("PX-B Wave 2A: consolidates single LanguageSwitcher into AuthSplitLayout, preserves SocialSignIn OAuth buttons without mobile clipping, and removes dead # Landing footer links", async () => {
+      const { readFileSync } = await import("node:fs");
+      const { fileURLToPath } = await import("node:url");
+
+      const authLayoutSrc = readFileSync(
+        fileURLToPath(new URL("./components/AuthLayout.tsx", import.meta.url)),
+        "utf8",
+      );
+      assert.match(authLayoutSrc, /<LanguageSwitcher/);
+      assert.match(authLayoutSrc, /lg:hidden/);
+
+      for (const rel of [
+        "./LoginPage.tsx",
+        "./RegisterPage.tsx",
+        "./ForgotPasswordPage.tsx",
+        "./ResetPasswordPage.tsx",
+        "./OAuthCallbackPage.tsx",
+      ]) {
+        const pageSrc = readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+        assert.doesNotMatch(pageSrc, /<LanguageSwitcher/, `${rel} must not render duplicate LanguageSwitcher`);
+      }
+
+      for (const oauthPage of ["./LoginPage.tsx", "./RegisterPage.tsx"]) {
+        const src = readFileSync(fileURLToPath(new URL(oauthPage, import.meta.url)), "utf8");
+        assert.match(src, /<SocialSignIn/, `${oauthPage} must preserve Google/Microsoft SocialSignIn`);
+      }
+
+      const socialSrc = readFileSync(
+        fileURLToPath(new URL("../../components/ds/SocialSignIn.tsx", import.meta.url)),
+        "utf8",
+      );
+      assert.match(socialSrc, /grid-cols-1.*min-\[420px\]:grid-cols-2/);
+
+      const landingSrc = readFileSync(
+        fileURLToPath(new URL("../landing/LandingPage.tsx", import.meta.url)),
+        "utf8",
+      );
+      assert.doesNotMatch(landingSrc, /to:\s*"#"/);
+    });
   });
 });

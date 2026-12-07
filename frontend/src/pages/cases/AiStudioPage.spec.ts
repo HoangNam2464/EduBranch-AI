@@ -206,3 +206,57 @@ describe("AiStudioPage Manual REVIEW_STUDY mode (D-07 A, RCV-04)", () => {
     assert.equal(resolveManualCreateErrorKey(new Error("non-axios")), "caseReview.errors.generic");
   });
 });
+
+import { filterCaseFamiliesByTab, groupCaseFamilies } from "./CasesPage";
+import type { Case } from "@/types";
+
+describe("CasesPage family grouping & versioning deduplication (Wave 2B / 03.1)", () => {
+  const mkCase = (overrides: Partial<Case> & Pick<Case, "id" | "status">): Case => ({
+    courseId: "course-1",
+    title: "Khủng hoảng thanh khoản",
+    learningMode: "BRANCHING_STUDY",
+    createdAt: "2026-11-10T08:00:00Z",
+    updatedAt: "2026-11-10T08:00:00Z",
+    ...overrides,
+  });
+
+  it("collapses v1..v6 of the same caseGroupId into 1 family with highest PUBLISHED primary and latestDraft", () => {
+    const versions: Case[] = [
+      mkCase({ id: "c-v1", caseGroupId: "grp-1", version: 1, status: "PUBLISHED" }),
+      mkCase({ id: "c-v2", caseGroupId: "grp-1", version: 2, status: "PUBLISHED" }),
+      mkCase({ id: "c-v3", caseGroupId: "grp-1", version: 3, status: "PUBLISHED" }),
+      mkCase({ id: "c-v4", caseGroupId: "grp-1", version: 4, status: "PUBLISHED" }),
+      mkCase({ id: "c-v5", caseGroupId: "grp-1", version: 5, status: "PUBLISHED" }),
+      mkCase({ id: "c-v6", caseGroupId: "grp-1", version: 6, status: "DRAFT" }),
+      mkCase({ id: "c-approved", caseGroupId: "grp-2", version: 1, status: "APPROVED" }),
+    ];
+
+    const families = groupCaseFamilies(versions);
+    assert.equal(families.length, 2);
+
+    const grp1 = families.find((f) => f.groupId === "grp-1")!;
+    assert.equal(grp1.primary.id, "c-v5");
+    assert.equal(grp1.latestDraft?.id, "c-v6");
+    assert.equal(grp1.versionsCount, 6);
+    assert.deepEqual(
+      grp1.allVersions.map((v) => v.version),
+      [6, 5, 4, 3, 2, 1],
+    );
+
+    const allTab = filterCaseFamiliesByTab(families, "ALL");
+    assert.equal(allTab.length, 2);
+    assert.equal(allTab.find((r) => r.family.groupId === "grp-1")?.displayCase.id, "c-v5");
+
+    const pubTab = filterCaseFamiliesByTab(families, "PUBLISHED");
+    assert.equal(pubTab.length, 1);
+    assert.equal(pubTab[0].displayCase.id, "c-v5");
+
+    const draftTab = filterCaseFamiliesByTab(families, "DRAFT");
+    assert.equal(draftTab.length, 1);
+    assert.equal(draftTab[0].displayCase.id, "c-v6");
+
+    const approvedTab = filterCaseFamiliesByTab(families, "APPROVED");
+    assert.equal(approvedTab.length, 1);
+    assert.equal(approvedTab[0].displayCase.id, "c-approved");
+  });
+});

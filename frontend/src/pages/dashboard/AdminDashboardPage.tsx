@@ -31,6 +31,10 @@ import type {
 } from "@/services/mappers/adminOverview";
 import { cx, FOCUS_RING } from "@/components/ds";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
+import {
+  buildEffectiveAdminAlerts,
+  resolveAdminAlertDestination,
+} from "@/pages/admin/adminErrorHelper";
 import { eventLabel, eventMetaLabel } from "@/pages/admin/adminLogLabels";
 import { httpStatusOf, type LoadState } from "@/pages/statistics/useLecturerCourseCases";
 
@@ -101,28 +105,46 @@ function AttentionBanner({ alerts }: { alerts: AdminOverview["attentionAlerts"] 
   const { t } = useTranslation();
   if (alerts.length === 0) return null;
 
+  const primaryDestination =
+    alerts.length === 1
+      ? resolveAdminAlertDestination(alerts[0].type)
+      : alerts.some((a) => a.type === "pending_lecturer")
+        ? resolveAdminAlertDestination("pending_lecturer")
+        : PATHS.ADMIN.LOGS;
+
   return (
     <div
       role="alert"
       className="flex flex-wrap items-center justify-between gap-4 rounded-eb-lg border border-warning-border bg-warning-bg px-4 py-3 text-[13px] leading-5 text-warning-text"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2.5">
         <span className="inline-flex items-center gap-1.5 font-semibold">
           <AlertTriangle aria-hidden="true" size={16} strokeWidth={2} className="shrink-0 text-warning" />
           {t("g6.dashboard.attentionTitle", { count: alerts.length })}
         </span>
-        {alerts.map((alert) => (
-          <span key={alert.id} className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="text-warning-border">
-              •
+        {alerts.map((alert) => {
+          const text =
+            alert.type === "pending_lecturer"
+              ? `${t("g6.users.filterVerification.pending")} (${alert.count ?? 0})`
+              : alert.type === "general"
+                ? alert.message
+                : t(`g6.dashboard.alerts.${alert.type}`, { count: alert.count ?? 0 });
+          return (
+            <span key={alert.id} className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-warning" />
+              <Link
+                to={resolveAdminAlertDestination(alert.type)}
+                className="font-medium underline decoration-warning/60 underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {text}
+              </Link>
             </span>
-            <span>{alert.type === "general" ? alert.message : t(`g6.dashboard.alerts.${alert.type}`, { count: alert.count ?? 0 })}</span>
-          </span>
-        ))}
+          );
+        })}
       </div>
       <Link
-        to={PATHS.ADMIN.LOGS}
-        className="shrink-0 font-medium text-link hover:underline focus:outline-none"
+        to={primaryDestination}
+        className="shrink-0 font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         {t("g6.dashboard.viewDetails")}
       </Link>
@@ -737,7 +759,11 @@ export function AdminDashboardPage() {
     );
   } else {
     const data = state.data;
-    bannerContent = <AttentionBanner alerts={data.attentionAlerts} />;
+    const effectiveAlerts = buildEffectiveAdminAlerts(
+      data.attentionAlerts,
+      data.pendingLecturersCount,
+    );
+    bannerContent = <AttentionBanner alerts={effectiveAlerts} />;
     kpiContent = <KpiBand kpis={data.kpis} />;
     mainContent = (
       <>

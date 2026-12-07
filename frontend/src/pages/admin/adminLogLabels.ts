@@ -4,6 +4,8 @@
  * by " · " (case title, file name, `DRAFT → REVIEWED`, a login failure reason, …). Only known codes are
  * translated; names typed by users and technical details (error codes, setting keys) are shown as sent.
  */
+import { ADMIN_LOG_EVENT_GROUPS, type AdminLogEventGroup } from "@/services/adminService";
+
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** Audit event types written by the backend (`backend/src/common/audit/audit.types.ts`). */
@@ -46,10 +48,103 @@ export function eventLabel(t: Translate, eventType: string): string {
   return has(AUDIT_EVENT_TYPES, eventType) ? t(`g6.logs.events.${eventType}`) : eventType;
 }
 
-/** Context line with login failure reasons, case status changes and role changes translated. */
+function flattenParsedJsonValue(val: unknown): string {
+  if (val === null || val === undefined) return "";
+  if (typeof val === "string") return val.trim();
+  if (typeof val === "number" || typeof val === "boolean") return String(val);
+  if (Array.isArray(val)) {
+    return val.map(flattenParsedJsonValue).filter(Boolean).join(" · ");
+  }
+  if (typeof val === "object") {
+    const obj = val as Record<string, unknown>;
+    if ("detail" in obj && Object.keys(obj).length === 1) {
+      return flattenParsedJsonValue(obj.detail);
+    }
+    const priorityKeys = ["code", "detail", "message", "error", "reason"];
+    const parts: string[] = [];
+    const used = new Set<string>();
+    for (const k of priorityKeys) {
+      if (k in obj && obj[k] !== undefined && obj[k] !== null) {
+        const rendered = flattenParsedJsonValue(obj[k]);
+        if (rendered) parts.push(rendered);
+        used.add(k);
+      }
+    }
+    for (const [k, v] of Object.entries(obj)) {
+      if (used.has(k) || v === undefined || v === null) continue;
+      const rendered = flattenParsedJsonValue(v);
+      if (rendered) parts.push(`${k}: ${rendered}`);
+    }
+    return parts.join(" · ");
+  }
+  return "";
+}
+
+function sanitizeJsonFragment(fragment: string): string {
+  const trimmed = fragment.trim();
+  if (!trimmed) return "";
+
+  // 1. Direct JSON object or array
+  if (
+    (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+    (trimmed.startsWith("[") && trimmed.endsWith("]"))
+  ) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const flat = flattenParsedJsonValue(parsed);
+      if (flat) return flat;
+    } catch {
+      // Fall through to regex extraction for truncated JSON blobs
+    }
+  }
+
+  // 2. Prefix followed by embedded JSON object (e.g. `HTTP 502: {"detail":"..."}`)
+  const braceIdx = trimmed.indexOf("{");
+  const lastBraceIdx = trimmed.lastIndexOf("}");
+  if (braceIdx > 0 && lastBraceIdx > braceIdx) {
+    const prefix = trimmed.slice(0, braceIdx).trim().replace(/[:\-–]+$/, "").trim();
+    const candidate = trimmed.slice(braceIdx, lastBraceIdx + 1);
+    const suffix = trimmed.slice(lastBraceIdx + 1).trim();
+    try {
+      const parsed = JSON.parse(candidate);
+      const flat = flattenParsedJsonValue(parsed);
+      if (flat) {
+        return [prefix, flat, suffix].filter(Boolean).join(" · ");
+      }
+    } catch {
+      // Fall through
+    }
+  }
+
+  // 3. Truncated JSON blob fallback (`{"detail":"...`)
+  if (trimmed.includes('{"') || trimmed.includes('":')) {
+    const match = trimmed.match(/"(?:detail|message|error|reason)"\s*:\s*"([^"]+)/i);
+    if (match?.[1]) {
+      const prefix = braceIdx > 0 ? trimmed.slice(0, braceIdx).trim().replace(/[:\-–]+$/, "").trim() : "";
+      return [prefix, match[1].trim()].filter(Boolean).join(" · ");
+    }
+  }
+
+  return trimmed;
+}
+
+/**
+ * Converts raw JSON error/detail blobs (`{"detail":...}`) in system logs into clean human-readable text.
+ */
+export function sanitizeLogText(raw: string | undefined): string {
+  if (!raw) return "";
+  return raw
+    .split(" · ")
+    .map(sanitizeJsonFragment)
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Context line with raw JSON blobs sanitized and login failure reasons, case status changes and role changes translated. */
 export function eventMetaLabel(t: Translate, eventMeta: string | undefined): string {
-  if (!eventMeta) return "";
-  return eventMeta
+  const sanitized = sanitizeLogText(eventMeta);
+  if (!sanitized) return "";
+  return sanitized
     .split(" · ")
     .map((part) => {
       if (has(LOGIN_FAILURE_REASONS, part)) return t(`g6.logs.reasons.${part}`);
@@ -57,4 +152,48 @@ export function eventMetaLabel(t: Translate, eventMeta: string | undefined): str
       return (change && changeLabel(t, change[1], change[2])) ?? part;
     })
     .join(" · ");
+}
+
+export type AdminLogOutcomeFilter = "ALL" | "SUCCESS" | "ERROR";
+
+const ERROR_AUDIT_TYPES: readonly string[] = ["LOGIN_FAILED", "CASE_GENERATION_FAILED"];
+const NON_SUCCESS_AUDIT_TYPES: readonly string[] = [
+  "LOGIN_FAILED",
+  "CASE_GENERATION_FAILED",
+  "LECTURER_REJECTED",
+];
+
+/**
+ * Intersects the selected event group with the selected outcome filter (`ALL` | `SUCCESS` | `ERROR`)
+ * using only valid backend `AUDIT_EVENT_TYPES` (`AdminLogsQueryDto` forbids unknown query params).
+ */
+export function resolveAdminLogEventTypes(
+  eventFilter: "ALL" | AdminLogEventGroup,
+  outcomeFilter: AdminLogOutcomeFilter,
+): { skipFetch: boolean; eventTypes?: readonly string[] } {
+  if (eventFilter === "ALL" && outcomeFilter === "ALL") {
+    return { skipFetch: false, eventTypes: undefined };
+  }
+  const basePool: readonly string[] =
+    eventFilter === "ALL" ? AUDIT_EVENT_TYPES : ADMIN_LOG_EVENT_GROUPS[eventFilter];
+  const filtered =
+    outcomeFilter === "ALL"
+      ? [...basePool]
+      : outcomeFilter === "ERROR"
+        ? basePool.filter((code) => ERROR_AUDIT_TYPES.includes(code))
+        : basePool.filter((code) => !NON_SUCCESS_AUDIT_TYPES.includes(code));
+
+  if (filtered.length === 0) {
+    return { skipFetch: true, eventTypes: [] };
+  }
+  return { skipFetch: false, eventTypes: filtered };
+}
+
+export function matchesAdminLogOutcome(
+  status: "SUCCESS" | "WARNING" | "ERROR",
+  outcomeFilter: AdminLogOutcomeFilter,
+): boolean {
+  if (outcomeFilter === "ALL") return true;
+  if (outcomeFilter === "SUCCESS") return status === "SUCCESS";
+  return status === "ERROR";
 }

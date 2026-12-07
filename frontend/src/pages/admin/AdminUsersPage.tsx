@@ -6,6 +6,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   GraduationCap,
@@ -23,15 +24,27 @@ import {
   isValidDate,
 } from "@/components/feedback";
 import { adminService, type AdminUserItem } from "@/services/adminService";
+import { useAuthStore } from "@/stores/authStore";
 import { resolveDepartmentLabel } from "@/types";
-import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
+import {
+  isAdminSelfAccount,
+  mapAdminHttpErrorToKey,
+  parseAdminUsersSearchParams,
+  type AdminRoleFilter,
+  type AdminStatusFilter,
+  type AdminVerificationFilter,
+} from "@/pages/admin/adminErrorHelper";
 
 type UserActionType = "LOCK" | "UNLOCK" | "VERIFY_LECTURER" | "REJECT_LECTURER";
 
 export function AdminUsersPage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const currentUserId = useAuthStore((state) => state.user?.id);
+  const initialUrlFilters = parseAdminUsersSearchParams(searchParams);
 
   const [users, setUsers] = useState<AdminUserItem[]>([]);
+  const [totalFiltered, setTotalFiltered] = useState(0);
   const [metrics, setMetrics] = useState({
     totalUsers: 0,
     lecturers: 0,
@@ -47,14 +60,22 @@ export function AdminUsersPage() {
 
   // Filters & Pagination
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [verificationFilter, setVerificationFilter] = useState<
-    "ALL" | "PENDING" | "VERIFIED" | "REJECTED"
-  >("ALL");
+  const [roleFilter, setRoleFilter] = useState<AdminRoleFilter>(initialUrlFilters.roleFilter);
+  const [statusFilter, setStatusFilter] = useState<AdminStatusFilter>(initialUrlFilters.statusFilter);
+  const [verificationFilter, setVerificationFilter] = useState<AdminVerificationFilter>(
+    initialUrlFilters.verificationFilter,
+  );
   const [sortOrder, setSortOrder] = useState("NEWEST");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+
+  useEffect(() => {
+    const parsed = parseAdminUsersSearchParams(searchParams);
+    setRoleFilter(parsed.roleFilter);
+    setVerificationFilter(parsed.verificationFilter);
+    setStatusFilter(parsed.statusFilter);
+    setCurrentPage(1);
+  }, [searchParams]);
 
   // Dialog State (Figma 10.4 + Lecturer Verification A1)
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
@@ -82,6 +103,7 @@ export function AdminUsersPage() {
       .then((res) => {
         if (cancelled) return;
         setUsers(res.users ?? []);
+        setTotalFiltered(Number.isFinite(res.total) ? res.total : (res.users?.length ?? 0));
         if (res.metrics) {
           setMetrics(res.metrics);
           setMetricsReady(true);
@@ -115,10 +137,16 @@ export function AdminUsersPage() {
     if (verificationFilter !== "ALL") {
       result = result.filter((u) => u.lecturerVerificationStatus === verificationFilter);
     }
+    if (sortOrder === "NAME") {
+      result.sort((a, b) => a.name.localeCompare(b.name, "vi"));
+    }
     return result;
-  }, [users, search, roleFilter, statusFilter, verificationFilter]);
+  }, [users, search, roleFilter, statusFilter, verificationFilter, sortOrder]);
 
   const handleOpenDialog = (user: AdminUserItem, action: UserActionType) => {
+    if (isAdminSelfAccount(user.id, currentUserId) && (action === "LOCK" || action === "UNLOCK")) {
+      return;
+    }
     setSelectedUser(user);
     setActionType(action);
     setIsDialogOpen(true);
@@ -283,7 +311,7 @@ export function AdminUsersPage() {
           <select
             value={roleFilter}
             onChange={(e) => {
-              setRoleFilter(e.target.value);
+              setRoleFilter(e.target.value as AdminRoleFilter);
               setCurrentPage(1);
             }}
             aria-label={t("g6.users.filterRoleAria")}
@@ -298,7 +326,7 @@ export function AdminUsersPage() {
           <select
             value={verificationFilter}
             onChange={(e) => {
-              setVerificationFilter(e.target.value as typeof verificationFilter);
+              setVerificationFilter(e.target.value as AdminVerificationFilter);
               setCurrentPage(1);
             }}
             aria-label={t("g6.users.filterVerificationAria")}
@@ -313,7 +341,7 @@ export function AdminUsersPage() {
           <select
             value={statusFilter}
             onChange={(e) => {
-              setStatusFilter(e.target.value);
+              setStatusFilter(e.target.value as AdminStatusFilter);
               setCurrentPage(1);
             }}
             aria-label={t("g6.users.filterStatusAria")}
@@ -384,6 +412,7 @@ export function AdminUsersPage() {
                       .toUpperCase() || "ND";
                   const verStatus = user.lecturerVerificationStatus;
                   const deptLabel = resolveDepartmentLabel(user.department, t);
+                  const isSelf = isAdminSelfAccount(user.id, currentUserId);
 
                   return (
                     <tr
@@ -497,14 +526,18 @@ export function AdminUsersPage() {
                           )}
                           <button
                             type="button"
+                            disabled={isSelf}
+                            aria-disabled={isSelf || undefined}
                             onClick={() =>
                               handleOpenDialog(user, isLocked ? "UNLOCK" : "LOCK")
                             }
                             className={cx(
                               "rounded-eb-md border px-3 py-1 text-[13px] font-medium whitespace-nowrap transition-colors",
-                              isLocked
-                                ? "border-primary text-primary hover:bg-primary-subtle"
-                                : "border-line text-ink hover:bg-canvas hover:text-error",
+                              isSelf
+                                ? "cursor-not-allowed border-line text-ink-muted opacity-45"
+                                : isLocked
+                                  ? "border-primary text-primary hover:bg-primary-subtle"
+                                  : "border-line text-ink hover:bg-canvas hover:text-error",
                             )}
                           >
                             {isLocked ? t("g6.users.action.unlock") : t("g6.users.action.lock")}
@@ -540,37 +573,39 @@ export function AdminUsersPage() {
         )}
 
         {/* Pagination Footer */}
-        <div className="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-ink-secondary">
-          <span>
-            {t("g6.users.pagination.showing", {
-              shown: Math.min(filteredUsers.length, pageSize),
-              total: metrics.totalUsers,
-            })}
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-              aria-label={t("g6.users.pagination.prev")}
-            >
-              &lt;
-            </button>
-            <span className="flex size-7 items-center justify-center rounded bg-primary text-[12px] font-semibold text-white">
-              {currentPage}
+        {totalFiltered > pageSize && (
+          <div className="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-ink-secondary">
+            <span>
+              {t("g6.users.pagination.showing", {
+                shown: Math.min(filteredUsers.length, pageSize),
+                total: totalFiltered,
+              })}
             </span>
-            <button
-              type="button"
-              disabled={filteredUsers.length < pageSize}
-              onClick={() => setCurrentPage((p) => p + 1)}
-              className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-              aria-label={t("g6.users.pagination.next")}
-            >
-              &gt;
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
+                aria-label={t("g6.users.pagination.prev")}
+              >
+                &lt;
+              </button>
+              <span className="flex size-7 items-center justify-center rounded bg-primary text-[12px] font-semibold text-white">
+                {currentPage}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage * pageSize >= totalFiltered}
+                onClick={() => setCurrentPage((p) => p + 1)}
+                className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
+                aria-label={t("g6.users.pagination.next")}
+              >
+                &gt;
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Confirmation Dialog (10.4 Lock/Unlock & Spec 021 Lecturer Verification) */}

@@ -7,18 +7,28 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   FileText,
   GitBranch,
   Search,
   Sparkles,
+  X,
 } from "lucide-react";
+import { cx } from "@/components/ds";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
 import { EmptyState, ErrorState, SkeletonRegion } from "@/components/feedback";
-import { adminService, type AdminCaseAnalytics, type AdminCaseItem } from "@/services/adminService";
-import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
+import {
+  adminService,
+  type AdminCaseAnalytics,
+  type AdminCaseItem,
+  type AdminCourseItem,
+} from "@/services/adminService";
+import {
+  computeBoundedModeBarHeights,
+  mapAdminHttpErrorToKey,
+} from "@/pages/admin/adminErrorHelper";
 import { PATHS, buildPath } from "@/routes/paths";
 import { formatDay } from "@/pages/cases/caseUi";
 
@@ -27,8 +37,12 @@ const shownDay = (iso: string) => formatDay(iso) || "—";
 
 export function AdminCasesPage() {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCourseId = searchParams.get("courseId")?.trim() || "ALL";
 
   const [cases, setCases] = useState<AdminCaseItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [coursesList, setCoursesList] = useState<AdminCourseItem[]>([]);
   const [analytics, setAnalytics] = useState<AdminCaseAnalytics>({
     totalCases: 0,
     byStatus: { draft: 0, reviewed: 0, approved: 0, published: 0 },
@@ -45,9 +59,40 @@ export function AdminCasesPage() {
   // Filters
   const [search, setSearch] = useState("");
   const [statusTab, setStatusTab] = useState<string>("ALL");
-  const [courseFilter] = useState<string>("ALL");
+  const [courseFilter, setCourseFilter] = useState<string>(initialCourseId);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 8;
+
+  useEffect(() => {
+    const paramCourse = searchParams.get("courseId")?.trim() || "ALL";
+    setCourseFilter(paramCourse);
+    setCurrentPage(1);
+  }, [searchParams]);
+
+  useEffect(() => {
+    let cancelled = false;
+    adminService
+      .getCourses({ size: 100 })
+      .then((res) => {
+        if (!cancelled) setCoursesList(res.courses ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setCoursesList([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleCourseFilterChange = (nextCourseId: string) => {
+    setCourseFilter(nextCourseId);
+    setCurrentPage(1);
+    if (nextCourseId === "ALL") {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ courseId: nextCourseId }, { replace: true });
+    }
+  };
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -68,6 +113,7 @@ export function AdminCasesPage() {
       .then((res) => {
         if (cancelled) return;
         setCases(res.cases ?? []);
+        setTotal(Number.isFinite(res.total) ? res.total : (res.cases?.length ?? 0));
         if (res.analytics) {
           setAnalytics(res.analytics);
           setAnalyticsReady(true);
@@ -106,16 +152,23 @@ export function AdminCasesPage() {
   }, [cases, search, statusTab, courseFilter]);
 
   const totalCasesSafe = analytics.totalCases || 1;
+  const { branchingHeightPx, reviewHeightPx } = computeBoundedModeBarHeights(
+    analytics.byMode.branching,
+    analytics.byMode.review,
+    88,
+  );
+  const activeCourseObj =
+    courseFilter !== "ALL" ? coursesList.find((c) => c.id === courseFilter) : undefined;
+  const activeCourseLabel = activeCourseObj
+    ? activeCourseObj.courseCode
+      ? `${activeCourseObj.courseCode} · ${activeCourseObj.name}`
+      : activeCourseObj.name
+    : courseFilter !== "ALL"
+      ? cases.find((c) => c.courseId === courseFilter)?.courseName ?? courseFilter
+      : "";
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      {/* Top Header */}
-      <div className="flex items-center justify-between rounded-eb-xl bg-surface p-4 shadow-eb-card">
-        <h2 className="text-[16px] leading-6 font-semibold text-ink">
-          {t("g6.cases.header")}
-        </h2>
-      </div>
-
       {/* Analytics Row (Figma 10.6): side by side from 1280; stacked below so the mode card is never squeezed. */}
       <div className="flex flex-col gap-5 xl:flex-row xl:items-stretch">
         {/* Left Analytics Card: Case Study theo trạng thái */}
@@ -126,16 +179,26 @@ export function AdminCasesPage() {
               <span className="text-[14px] text-ink-secondary">{t("g6.cases.totalSuffix")}</span>
             </div>
 
-            {/* Segmented bar */}
+            {/* Segmented bar (all 4 lifecycle statuses) */}
             <div className="flex h-5 w-full overflow-hidden rounded-md bg-canvas">
               <div
                 style={{ width: `${(analytics.byStatus.draft / totalCasesSafe) * 100}%` }}
-                className="bg-line-strong hover:opacity-90 transition-opacity"
+                className="bg-line-strong transition-opacity hover:opacity-90"
                 title={`${t("g6.cases.status.draft")}: ${analytics.byStatus.draft}`}
               />
               <div
+                style={{ width: `${(analytics.byStatus.reviewed / totalCasesSafe) * 100}%` }}
+                className="bg-accent transition-opacity hover:opacity-90"
+                title={`${t("g6.cases.status.reviewed")}: ${analytics.byStatus.reviewed}`}
+              />
+              <div
+                style={{ width: `${(analytics.byStatus.approved / totalCasesSafe) * 100}%` }}
+                className="bg-warning transition-opacity hover:opacity-90"
+                title={`${t("g6.cases.status.approved")}: ${analytics.byStatus.approved}`}
+              />
+              <div
                 style={{ width: `${(analytics.byStatus.published / totalCasesSafe) * 100}%` }}
-                className="bg-primary hover:opacity-90 transition-opacity"
+                className="bg-primary transition-opacity hover:opacity-90"
                 title={`${t("g6.cases.status.published")}: ${analytics.byStatus.published}`}
               />
             </div>
@@ -177,27 +240,35 @@ export function AdminCasesPage() {
         {/* Right Analytics Card: Chế độ học theo case & Cập nhật gần đây */}
         <AdminPanel className="min-w-0 flex-1" title={t("g6.cases.byMode")}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-            {/* Visual Mode Comparison */}
+            {/* Proportional Vertical Mode Bars strictly bounded inside h-36 */}
             <div className="flex shrink-0 flex-col gap-3">
-              <div className="flex items-end gap-5 h-36 pt-4">
+              <div className="flex h-36 items-end gap-6 overflow-hidden pt-2">
                 {/* Branching Column */}
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="flex flex-col gap-1">
-                    {Array.from({ length: analytics.byMode.branching }).map((_, i) => (
-                      <div key={i} className="h-5 w-16 rounded bg-primary" />
-                    ))}
-                  </div>
-                  <span className="text-[12px] font-medium text-ink-secondary">{t("g6.cases.analytics.modeBranching")}</span>
+                <div className="flex flex-col items-center justify-end gap-1.5">
+                  <span className="text-[13px] font-semibold tabular-nums text-ink">
+                    {ready ? analytics.byMode.branching : "—"}
+                  </span>
+                  <div
+                    style={{ height: `${branchingHeightPx}px` }}
+                    className="w-14 rounded-t-md bg-primary transition-all"
+                  />
+                  <span className="text-[12px] font-medium whitespace-nowrap text-ink-secondary">
+                    {t("g6.cases.analytics.modeBranching")}
+                  </span>
                 </div>
 
                 {/* Review Column */}
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="flex flex-col gap-1">
-                    {Array.from({ length: analytics.byMode.review }).map((_, i) => (
-                      <div key={i} className="h-5 w-16 rounded bg-accent" />
-                    ))}
-                  </div>
-                  <span className="text-[12px] font-medium text-ink-secondary">{t("g6.cases.analytics.modeReview")}</span>
+                <div className="flex flex-col items-center justify-end gap-1.5">
+                  <span className="text-[13px] font-semibold tabular-nums text-ink">
+                    {ready ? analytics.byMode.review : "—"}
+                  </span>
+                  <div
+                    style={{ height: `${reviewHeightPx}px` }}
+                    className="w-14 rounded-t-md bg-accent transition-all"
+                  />
+                  <span className="text-[12px] font-medium whitespace-nowrap text-ink-secondary">
+                    {t("g6.cases.analytics.modeReview")}
+                  </span>
                 </div>
               </div>
             </div>
@@ -230,9 +301,9 @@ export function AdminCasesPage() {
 
       {/* Bottom Section: Kho Case Study Grid (Figma 10.6) */}
       <div className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-        {/* Search & Tabs Header */}
+        {/* Search, Course Filter & Tabs Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h3 className="text-[16px] font-semibold text-ink">{t("g6.cases.library")}</h3>
             <div className="relative flex min-w-[220px] items-center">
               <Search aria-hidden="true" size={15} className="absolute left-3 text-ink-muted" />
@@ -241,10 +312,42 @@ export function AdminCasesPage() {
                 aria-label={t("g6.cases.searchPlaceholder")}
                 placeholder={t("g6.cases.searchPlaceholder")}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="w-full rounded-eb-md border border-line bg-canvas py-1.5 pr-3 pl-8 text-[13px] text-ink placeholder:text-ink-muted focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               />
             </div>
+
+            <select
+              value={courseFilter}
+              onChange={(e) => handleCourseFilterChange(e.target.value)}
+              aria-label={t("g3.list.courseFilter")}
+              className="max-w-[240px] rounded-eb-md border border-line bg-canvas px-3 py-1.5 text-[13px] text-ink focus:border-primary focus:outline-none"
+            >
+              <option value="ALL">{t("g3.list.allCourses")}</option>
+              {coursesList.map((co) => (
+                <option key={co.id} value={co.id}>
+                  {co.courseCode ? `${co.courseCode} · ${co.name}` : co.name}
+                </option>
+              ))}
+              {courseFilter !== "ALL" && !coursesList.some((co) => co.id === courseFilter) && (
+                <option value={courseFilter}>{activeCourseLabel}</option>
+              )}
+            </select>
+
+            {courseFilter !== "ALL" && (
+              <button
+                type="button"
+                onClick={() => handleCourseFilterChange("ALL")}
+                aria-label={t("g3.list.allCourses")}
+                className="inline-flex items-center gap-1.5 rounded-full bg-selected px-2.5 py-1 text-[12px] font-medium text-primary hover:opacity-90"
+              >
+                <span className="max-w-[180px] truncate">{activeCourseLabel}</span>
+                <X size={13} />
+              </button>
+            )}
           </div>
 
           {/* Status Tabs */}
@@ -253,15 +356,22 @@ export function AdminCasesPage() {
               { key: "ALL", label: t("g6.cases.tabs.all", { total: analytics.totalCases }) },
               { key: "DRAFT", label: t("g6.cases.tabs.draft", { count: analytics.byStatus.draft }) },
               { key: "REVIEWED", label: t("g6.cases.tabs.reviewed", { count: analytics.byStatus.reviewed }) },
+              {
+                key: "APPROVED",
+                label: `${t("g6.cases.status.approved")} ${analytics.byStatus.approved}`,
+              },
               { key: "PUBLISHED", label: t("g6.cases.tabs.published", { count: analytics.byStatus.published }) },
             ].map((tab) => (
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setStatusTab(tab.key)}
+                onClick={() => {
+                  setStatusTab(tab.key);
+                  setCurrentPage(1);
+                }}
                 className={`rounded-eb-md px-3 py-1 text-[13px] font-medium transition-colors ${
                   statusTab === tab.key
-                    ? "bg-selected text-primary font-semibold"
+                    ? "bg-selected font-semibold text-primary"
                     : "text-ink-secondary hover:bg-canvas"
                 }`}
               >
@@ -292,26 +402,45 @@ export function AdminCasesPage() {
             {filteredCases.map((c) => {
               const isBranching = c.learningMode === "BRANCHING_STUDY";
               const isPublished = c.status === "PUBLISHED";
+              const isApproved = c.status === "APPROVED";
+              const isReviewed = c.status === "REVIEWED";
+              const statusLabel = isPublished
+                ? t("g6.cases.status.published")
+                : isApproved
+                  ? t("g6.cases.status.approved")
+                  : isReviewed
+                    ? t("g6.cases.status.reviewed")
+                    : t("g6.cases.status.draft");
 
               return (
                 <div
                   key={c.id}
-                  className="flex flex-col justify-between rounded-eb-xl border border-line bg-canvas p-4 hover:shadow-eb-hover transition-all"
+                  className="flex flex-col justify-between rounded-eb-xl border border-line bg-canvas p-4 transition-all hover:shadow-eb-hover"
                 >
                   <div className="flex flex-col gap-2.5">
-                    {/* Top status badges */}
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium ${
-                          isPublished
-                            ? "bg-success-bg text-success-text"
-                            : "bg-surface text-ink-secondary border border-line"
-                        }`}
-                      >
-                        {isPublished ? t("g6.cases.status.published") : t("g6.cases.status.draft")}
-                      </span>
+                    {/* Top status & version badges */}
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={cx(
+                            "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium",
+                            isPublished
+                              ? "bg-success-bg text-success-text"
+                              : isApproved
+                                ? "bg-warning-bg text-warning-text"
+                                : isReviewed
+                                  ? "bg-selected text-primary"
+                                  : "border border-line bg-surface text-ink-secondary",
+                          )}
+                        >
+                          {statusLabel}
+                        </span>
+                        <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-ink-secondary">
+                          {t("g3.list.versionBadge", { version: c.version ?? 1 })}
+                        </span>
+                      </div>
                       {c.isAiDraft && (
-                        <span className="flex items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[12px] text-ink-muted border border-line">
+                        <span className="flex items-center gap-1 rounded border border-line bg-surface px-1.5 py-0.5 text-[12px] text-ink-muted">
                           <Sparkles size={11} />
                           {t("g6.cases.card.aiDraft")}
                         </span>
@@ -361,37 +490,39 @@ export function AdminCasesPage() {
         )}
 
         {/* Pagination Footer */}
-        <div className="flex items-center justify-between border-t border-line pt-3 text-[13px] text-ink-secondary">
-          <span>
-            {t("g6.cases.pagination.showing", {
-              shown: filteredCases.length,
-              total: analytics.totalCases,
-            })}
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-              aria-label={t("g6.cases.pagination.prev")}
-            >
-              &lt;
-            </button>
-            <span className="flex size-7 items-center justify-center rounded bg-primary text-[12px] font-semibold text-white">
-              {currentPage}
+        {total > pageSize && (
+          <div className="flex items-center justify-between border-t border-line pt-3 text-[13px] text-ink-secondary">
+            <span>
+              {t("g6.cases.pagination.showing", {
+                shown: filteredCases.length,
+                total,
+              })}
             </span>
-            <button
-              type="button"
-              disabled={filteredCases.length < pageSize}
-              onClick={() => setCurrentPage((p) => p + 1)}
-              className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-              aria-label={t("g6.cases.pagination.next")}
-            >
-              &gt;
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
+                aria-label={t("g6.cases.pagination.prev")}
+              >
+                &lt;
+              </button>
+              <span className="flex size-7 items-center justify-center rounded bg-primary text-[12px] font-semibold text-white">
+                {currentPage}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage * pageSize >= total}
+                onClick={() => setCurrentPage((p) => p + 1)}
+                className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
+                aria-label={t("g6.cases.pagination.next")}
+              >
+                &gt;
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

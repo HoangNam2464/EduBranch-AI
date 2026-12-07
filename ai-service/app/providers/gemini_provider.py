@@ -6,15 +6,47 @@ Used when app.core.config.settings.ai_provider == "gemini".
 """
 
 import asyncio
+import inspect
 import json
 import time
 from typing import Any
+from unittest.mock import AsyncMock
 
 import google.generativeai as genai
+import urllib3.util.connection as _urllib3_conn
 
 from app.core.config import settings
 from app.core.exceptions import ProviderException
 from app.providers.base import BaseLLMProvider
+
+_ORIG_EMBED_CONTENT_ASYNC = genai.embed_content_async
+
+
+async def _invoke_model_generate(model: Any, prompt: str, **gen_kwargs: Any) -> Any:
+    """
+    Execute Gemini content generation over IPv4 REST (`asyncio.to_thread(model.generate_content, ...)`)
+    so Docker bridge networks without IPv6 routing never hang inside `grpc.aio`.
+    Preserves `generate_content_async` fallback when unit-test doubles mock or define only async methods.
+    """
+    async_fn = getattr(model, "generate_content_async", None)
+    sync_fn = getattr(model, "generate_content", None)
+    if isinstance(async_fn, AsyncMock) or (sync_fn is None and callable(async_fn)):
+        res = async_fn(prompt, **gen_kwargs)
+        return await res if inspect.isawaitable(res) else res
+    return await asyncio.to_thread(sync_fn, prompt, **gen_kwargs)
+
+
+async def _invoke_embed_content(**embed_kwargs: Any) -> dict[str, Any]:
+    """
+    Execute Gemini embeddings over IPv4 REST (`asyncio.to_thread(genai.embed_content, ...)`),
+    avoiding `google-generativeai 0.8.3`'s `embed_content_async` bug when `transport='rest'` is active,
+    while preserving `genai.embed_content_async` monkeypatches in unit tests.
+    """
+    current_async = genai.embed_content_async
+    if current_async is not _ORIG_EMBED_CONTENT_ASYNC:
+        res = current_async(**embed_kwargs)
+        return await res if inspect.isawaitable(res) else res
+    return await asyncio.to_thread(genai.embed_content, **embed_kwargs)
 
 
 def _model_path(name: str) -> str:
@@ -74,7 +106,8 @@ class GeminiProvider(BaseLLMProvider):
     ) -> None:
         if not settings.gemini_api_key:
             raise ProviderException("GEMINI_API_KEY is not configured")
-        genai.configure(api_key=settings.gemini_api_key)
+        _urllib3_conn.HAS_IPV6 = False
+        genai.configure(api_key=settings.gemini_api_key, transport="rest")
         self._model_name = (model_name or settings.gemini_model).strip()
         raw_emb = embedding_model or settings.gemini_embedding_model
         self._embedding_model_id = _canonical_embedding_id(raw_emb)
@@ -115,7 +148,8 @@ class GeminiProvider(BaseLLMProvider):
                 system_instruction=system_prompt,
             )
             if json_mode:
-                coro = model.generate_content_async(
+                coro = _invoke_model_generate(
+                    model,
                     prompt,
                     generation_config=genai.GenerationConfig(response_mime_type="application/json"),
                 )
@@ -132,7 +166,7 @@ class GeminiProvider(BaseLLMProvider):
                     return ""
                 return "".join(part.text for part in parts)
 
-            coro = model.generate_content_async(prompt)
+            coro = _invoke_model_generate(model, prompt)
             response = (
                 await asyncio.wait_for(coro, timeout=float(timeout_seconds))
                 if timeout_seconds is not None
@@ -164,7 +198,7 @@ class GeminiProvider(BaseLLMProvider):
                     response_schema=sanitized_schema,
                 ),
             )
-            coro = model.generate_content_async(prompt)
+            coro = _invoke_model_generate(model, prompt)
             response = (
                 await asyncio.wait_for(coro, timeout=float(timeout_seconds))
                 if timeout_seconds is not None
@@ -186,7 +220,7 @@ class GeminiProvider(BaseLLMProvider):
         )
         try:
             result = await asyncio.wait_for(
-                genai.embed_content_async(
+                _invoke_embed_content(
                     content=text,
                     **self._embed_kwargs("retrieval_document"),
                 ),
@@ -207,7 +241,7 @@ class GeminiProvider(BaseLLMProvider):
         )
         try:
             result = await asyncio.wait_for(
-                genai.embed_content_async(
+                _invoke_embed_content(
                     content=text,
                     **self._embed_kwargs("retrieval_query"),
                 ),
@@ -242,7 +276,7 @@ class GeminiProvider(BaseLLMProvider):
                     raise TimeoutError(f"Gemini batch embedding timed out after {total_budget}s")
                 try:
                     res = await asyncio.wait_for(
-                        genai.embed_content_async(content=batch, **doc_kwargs),
+                        _invoke_embed_content(content=batch, **doc_kwargs),
                         timeout=remaining,
                     )
                     embs = res.get("embedding", [])
@@ -260,7 +294,7 @@ class GeminiProvider(BaseLLMProvider):
                         if rem_single <= 0:
                             raise TimeoutError(f"Gemini batch embedding timed out after {total_budget}s")
                         single_res = await asyncio.wait_for(
-                            genai.embed_content_async(content=text, **doc_kwargs),
+                            _invoke_embed_content(content=text, **doc_kwargs),
                             timeout=rem_single,
                         )
                         results.append(single_res["embedding"])

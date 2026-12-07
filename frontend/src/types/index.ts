@@ -165,9 +165,29 @@ export interface Course {
   description?: string;
   courseCode?: string;
   lecturerId: string;
+  lecturerName?: string;
   active: boolean;
+  enrolledCount?: number;
+  materialsCount?: number;
+  materialsReady?: number;
+  totalChunks?: number;
+  casesCount?: number;
+  publishedCasesCount?: number;
+  completedCasesCount?: number;
+  attemptsCount?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CourseStudentItem {
+  studentId: string;
+  fullName: string;
+  email: string;
+  studentCode: string | null;
+  department: string | null;
+  enrolledAt: string;
+  completedCasesCount: number;
+  totalAttemptsCount: number;
 }
 
 // ============================================================================
@@ -183,6 +203,8 @@ export interface TeachingMaterial {
   courseId: string;
   processingStatus: ProcessingStatus;
   chunkCount?: number;
+  extractedPages?: number;
+  extractedChars?: number;
   /** Reason stored by the backend when AI ingestion failed (`processing_error`). */
   processingError?: string;
   uploadedAt: string;
@@ -222,6 +244,25 @@ export type CaseStatus = "DRAFT" | "REVIEWED" | "APPROVED" | "PUBLISHED";
 
 export type LatePolicy = "ALLOW_LATE_WITH_TAG" | "CLOSE_AFTER_DEADLINE";
 
+export interface CaseGroundingChunk {
+  chunkId: string;
+  materialId: string;
+  fileName: string;
+  chunkIndex: number;
+  pageNumber: number | null;
+  chunkText: string;
+}
+
+export interface CaseGrounding {
+  tracked: boolean;
+  materialIds: string[];
+  sourceChunks: CaseGroundingChunk[];
+  provider?: string | null;
+  model: string | null;
+  topicHint?: string | null;
+  generatedAt: string | null;
+}
+
 /**
  * A case as the lecturer/student case endpoints return it (backend/src/modules/case).
  * Mapped from the snake_case SQL row in services/mappers/case.ts.
@@ -251,12 +292,15 @@ export interface Case {
   problemText?: string;    // REVIEW_STUDY only
   status: CaseStatus;
   version?: number;
+  versionsCount?: number;
   /** True when >= 1 branching attempt or review submission exists on this version (Spec 023 D1). */
   hasStudentActivity?: boolean;
   /** Highest PUBLISHED version number in this caseGroupId (lecturer/admin detail view). */
   latestPublishedVersion?: number;
   /** Sibling unpublished draft case ID in this caseGroupId, if one already exists. */
   unpublishedDraftCaseId?: string;
+  /** RAG grounding provenance attached on lecturer/admin case detail (`PX-C`). */
+  grounding?: CaseGrounding;
   rootNodeId?: string;     // BRANCHING_STUDY only
   createdAt: string;
   updatedAt: string;
@@ -382,6 +426,7 @@ export interface AttemptStep {
   consequence?: string;
   reasoningId: string;
   reasoningText?: string;
+  challengeSessionId?: string;
   submittedAt: string;
   otherOptions: AttemptOption[];
 }

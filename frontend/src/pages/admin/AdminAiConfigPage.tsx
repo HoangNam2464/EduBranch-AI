@@ -16,11 +16,18 @@ import {
   FileText,
   Sparkles,
 } from "lucide-react";
-import { MetricCard } from "@/components/ds";
+import { MetricCard, cx } from "@/components/ds";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
-import { ErrorState, SkeletonRegion } from "@/components/feedback";
+import { ErrorState, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import { adminService, type AdminAiServiceData } from "@/services/adminService";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
+import { sanitizeLogText } from "@/pages/admin/adminLogLabels";
+
+function shownDateTime(iso?: string): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  return isValidDate(date) ? formatDateTime(date) : "—";
+}
 
 export function AdminAiConfigPage() {
   const { t } = useTranslation();
@@ -139,37 +146,71 @@ export function AdminAiConfigPage() {
           >
             <div className="flex flex-col gap-3">
               {aiData.recentGenerations.length === 0 && <p className="rounded-eb-lg bg-canvas p-3.5 text-[12px] leading-4 text-ink-secondary">{t("g6.aiService.recent.empty")}</p>}
-              {aiData.recentGenerations.map((gen) => (
-                <div
-                  key={gen.id}
-                  className="flex items-center justify-between gap-3 rounded-eb-lg bg-canvas p-3.5 hover:bg-surface-hover transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-primary">
-                      <Sparkles size={18} />
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate text-[14px] font-semibold text-ink" title={gen.caseTitle}>
-                        {gen.caseTitle}
-                      </span>
-                      <p className="text-[12px] text-ink-secondary truncate">
-                        {gen.courseCode} · {gen.lecturerName} · {gen.createdAt}
-                      </p>
-                      <p className="text-[12px] text-ink-muted">
-                        {t("g6.aiService.gen.duration", { seconds: gen.durationSeconds })}
-                        {gen.decisionsCount ? t("g6.aiService.gen.decisions", { count: gen.decisionsCount }) : ""}
-                        {gen.materialsCitedCount ? t("g6.aiService.gen.materialsCited", { count: gen.materialsCitedCount }) : ""}
-                        {gen.note ? ` · ${gen.note}` : ""}
-                      </p>
-                    </div>
-                  </div>
+              {aiData.recentGenerations.map((gen) => {
+                const rawStatus = (gen as { status?: string }).status;
+                const cleanNote = sanitizeLogText(gen.note);
+                const isFailed =
+                  rawStatus === "FAILED" ||
+                  rawStatus === "TIMEOUT" ||
+                  Boolean(cleanNote && /\b(error|failed|timeout)\b/i.test(cleanNote));
 
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-[12px] font-medium text-success-text">
-                    <span className="size-1.5 rounded-full bg-success" />
-                    {t("g6.aiService.status.completed")}
-                  </span>
-                </div>
-              ))}
+                return (
+                  <div
+                    key={gen.id}
+                    className="flex items-center justify-between gap-3 rounded-eb-lg bg-canvas p-3.5 transition-colors hover:bg-surface-hover"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={cx(
+                          "flex size-10 shrink-0 items-center justify-center rounded-eb-md",
+                          isFailed ? "bg-error-bg text-error-text" : "bg-selected text-primary",
+                        )}
+                      >
+                        <Sparkles size={18} />
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="truncate text-[14px] font-semibold text-ink" title={gen.caseTitle}>
+                          {gen.caseTitle || t("g6.logs.events.CASE_GENERATION_FAILED")}
+                        </span>
+                        <p className="truncate text-[12px] text-ink-secondary">
+                          {[gen.courseCode, gen.lecturerName, shownDateTime(gen.createdAt)]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                        <p className="text-[12px] text-ink-muted">
+                          {t("g6.aiService.gen.duration", { seconds: gen.durationSeconds })}
+                          {gen.decisionsCount
+                            ? t("g6.aiService.gen.decisions", { count: gen.decisionsCount })
+                            : ""}
+                          {gen.materialsCitedCount
+                            ? t("g6.aiService.gen.materialsCited", { count: gen.materialsCitedCount })
+                            : ""}
+                          {cleanNote ? ` · ${cleanNote}` : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={cx(
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium",
+                        isFailed
+                          ? "bg-error-bg text-error-text"
+                          : "bg-success-bg text-success-text",
+                      )}
+                    >
+                      <span
+                        className={cx(
+                          "size-1.5 rounded-full",
+                          isFailed ? "bg-error" : "bg-success",
+                        )}
+                      />
+                      {isFailed
+                        ? t("g6.aiService.status.failed")
+                        : t("g6.aiService.status.completed")}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </AdminPanel>
 
@@ -200,12 +241,12 @@ export function AdminAiConfigPage() {
                         </span>
                         <p className="text-[12px] text-ink-secondary">
                           {idxItem.courseCode} · {isCompleted
-                            ? t("g6.aiService.idx.completed", { count: idxItem.chunksCount ?? 112 })
+                            ? t("g6.aiService.idx.completed", { count: idxItem.chunksCount ?? 0 })
                             : isPending
                             ? t("g6.aiService.idx.pending")
                             : isProcessing
-                            ? t("g6.aiService.idx.processing", { percent: idxItem.progressPercent ?? 50 })
-                            : idxItem.errorMessage || t("g6.aiService.idx.failedFallback")}
+                            ? t("g6.aiService.idx.processing", { percent: idxItem.progressPercent ?? 0 })
+                            : sanitizeLogText(idxItem.errorMessage) || t("g6.aiService.idx.failedFallback")}
                         </p>
                       </div>
                     </div>
@@ -262,7 +303,7 @@ export function AdminAiConfigPage() {
               </div>
               <div className="flex flex-col gap-1 border-t border-line/60 pt-3">
                 <span className="text-ink-secondary">{t("g6.aiService.config.lastUpdatedLabel")}</span>
-                <span className="font-medium text-ink">{aiData.config.lastUpdated || "—"}</span>
+                <span className="font-medium text-ink">{shownDateTime(aiData.config.lastUpdated)}</span>
               </div>
               <div className="border-t border-line/60 pt-3">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-[12px] font-medium text-success-text">

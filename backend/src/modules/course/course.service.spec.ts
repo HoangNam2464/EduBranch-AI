@@ -601,18 +601,33 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         totalPublishedCases: 1,
       });
 
-      // Verify Fix 1 + BE-A01 (Q19-1 -> B): query uses ba.student_id = $1 without Cartesian JOIN to course_enrollments
+      // Verify Fix 1 + BE-A01 (Q19-1 -> B) + PX-A activeCases lineage deduplication:
+      // query uses ba.student_id = $1 without Cartesian JOIN to course_enrollments and deduplicates by cs.case_group_id
       const queryCalls = mockDbService.query.mock.calls;
       const attemptsCall = queryCalls.find(
-        (call: any[]) => typeof call[0] === "string" && call[0].includes("SELECT ba.id"),
+        (call: any[]) =>
+          typeof call[0] === "string" &&
+          call[0].includes("FROM branching_attempts ba") &&
+          call[0].includes("ba.is_completed = FALSE"),
       );
       expect(attemptsCall).toBeDefined();
+      expect(attemptsCall[0]).toContain("DISTINCT ON (cs.case_group_id)");
       expect(attemptsCall[0]).toContain("ba.student_id = $1");
       expect(attemptsCall[0]).toContain("ba.is_completed = FALSE");
       expect(attemptsCall[0]).toContain("cs.status = 'PUBLISHED'");
       expect(attemptsCall[0]).toContain("c.is_active = TRUE");
+      expect(attemptsCall[0]).toContain("cs.course_id");
+      expect(attemptsCall[0]).toContain("c.course_code");
+      expect(attemptsCall[0]).toContain("cs.version");
+      expect(attemptsCall[0]).toContain("cs.due_at");
       expect(attemptsCall[0]).not.toContain("course_enrollments");
       expect(attemptsCall[0]).not.toContain("ba.user_id");
+
+      const recentCasesSql = queryCalls[1][0] as string;
+      expect(recentCasesSql).toContain("is_completed_by_student");
+      expect(recentCasesSql).toContain("has_lecturer_feedback");
+      expect(recentCasesSql).toContain("latest_completed_attempt_id");
+      expect(recentCasesSql).toContain("review_submission_id");
     });
 
     it("includes student's own in-progress direct-link PUBLISHED attempt without widening enrolledCourses or recentCases (BE-A01, Q19-1 -> B)", async () => {
@@ -752,6 +767,62 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       expect(sql).toContain("course_enrollments");
       expect(sql).toContain("ce.student_id = $2");
       expect(sql).not.toContain("FROM cases");
+    });
+  });
+
+  describe("getCourseStudents (PX-02 Lecturer Class Roster)", () => {
+    it("enforces role and ownership gates (403 for STUDENT/non-owner, 404 when missing) and maps enrolled student metrics", async () => {
+      await expect(service.getCourseStudents("c-1", { id: "s-1", role: "STUDENT" })).rejects.toThrow(
+        ForbiddenException,
+      );
+
+      mockDbService.query.mockResolvedValueOnce({ rows: [] });
+      await expect(service.getCourseStudents("c-missing", { id: "l-1", role: "LECTURER" })).rejects.toThrow(
+        NotFoundException,
+      );
+
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ id: "c-1", lecturer_id: "l-owner" }] });
+      await expect(service.getCourseStudents("c-1", { id: "l-other", role: "LECTURER" })).rejects.toThrow(
+        ForbiddenException,
+      );
+
+      const enrolledAt = new Date("2026-12-01T08:00:00.000Z");
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: "c-1", lecturer_id: "l-owner" }] })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              student_id: "stu-1",
+              full_name: "Nguyen Van A",
+              email: "vana@student.edu.vn",
+              student_code: "SV2026001",
+              department: "Business Administration",
+              enrolled_at: enrolledAt,
+              completed_cases_count: 2,
+              total_attempts_count: 3,
+            },
+          ],
+        });
+
+      const roster = await service.getCourseStudents("c-1", { id: "l-owner", role: "LECTURER" });
+      expect(roster).toEqual([
+        {
+          studentId: "stu-1",
+          fullName: "Nguyen Van A",
+          email: "vana@student.edu.vn",
+          studentCode: "SV2026001",
+          department: "Business Administration",
+          enrolledAt,
+          completedCasesCount: 2,
+          totalAttemptsCount: 3,
+        },
+      ]);
+
+      // ADMIN can inspect any course roster
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: "c-1", lecturer_id: "l-owner" }] })
+        .mockResolvedValueOnce({ rows: [] });
+      await expect(service.getCourseStudents("c-1", { id: "adm-1", role: "ADMIN" })).resolves.toEqual([]);
     });
   });
 });

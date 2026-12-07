@@ -17,10 +17,10 @@ import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCou
 type Envelope<T> = { status: string; data: T };
 
 /**
- * Exceeds default Gateway AI ingestion timeout (60s) + multipart upload/MinIO transfer,
- * preventing Axios global 30s timeout from aborting valid large PDF/DOCX uploads (Spec 019 F-07).
+ * Exceeds Gateway AI ingestion timeout (65s) + multipart upload/MinIO transfer,
+ * preventing Axios client timeout from aborting valid large PDF/DOCX uploads (Spec 019 F-07 / ADR-003 T4).
  */
-export const MATERIAL_UPLOAD_TIMEOUT_MS = 75_000;
+export const MATERIAL_UPLOAD_TIMEOUT_MS = 90_000;
 
 export const materialService = {
   /** `GET /courses/:courseId/materials` (course owner only), newest first. */

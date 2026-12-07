@@ -7,14 +7,14 @@
  * endpoint for branching attempts ("Phản hồi" row/card hidden), reflection is one text
  * (05.8 shows three labelled parts).
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { BookOpen, CircleCheck, Clock, Eye, GitBranch, MessageSquareText, PenLine, RotateCcw } from "lucide-react";
 import { Button, StatusPill, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState } from "@/components/feedback";
-import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
+import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { PATHS, buildPath } from "@/routes/paths";
 import { useAuthStore } from "@/stores/authStore";
@@ -29,6 +29,7 @@ export function ReflectionPage() {
   const { caseId = "", attemptId = "" } = useParams();
   const [state, reload] = useLoad(() => loadAttempt(caseId, attemptId), [caseId, attemptId]);
   useShellTitle(t("g5.reflection.pageTitle"));
+  useShellNavContext(attemptId ? { attemptId } : {});
 
   if (state.status === "loading") {
     return <div role="status" aria-label={t("g5.common.loading")} className="h-[412px] rounded-eb-xl bg-surface motion-safe:animate-pulse" />;
@@ -238,8 +239,34 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const { attempt, course, caseData } = ctx;
+  const [attemptsCount, setAttemptsCount] = useState<number>(attempt.attemptNumber);
+  const [closedByServer, setClosedByServer] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setAttemptsCount(attempt.attemptNumber);
+    branchingAttemptService
+      .getAttemptsByCase(caseData.id)
+      .then((list) => {
+        if (alive && Array.isArray(list)) {
+          setAttemptsCount(Math.max(attempt.attemptNumber, list.length));
+        }
+      })
+      .catch(() => {
+        // Keep attempt.attemptNumber fallback if count fetch fails transiently
+      });
+    return () => {
+      alive = false;
+    };
+  }, [caseData.id, attempt.attemptNumber]);
+
   const maxAttempts = caseData.maxAttempts ?? attempt.maxAttempts ?? null;
-  const capReached = maxAttempts !== null && attempt.attemptNumber >= maxAttempts;
+  const dueAt = caseData.dueAt ?? null;
+  const latePolicy = caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
+  const deadlineClosed =
+    (Boolean(dueAt && Date.now() > new Date(dueAt).getTime()) && latePolicy === "CLOSE_AFTER_DEADLINE") ||
+    closedByServer;
+  const capReached = maxAttempts !== null && attemptsCount >= maxAttempts;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -253,8 +280,12 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
     } catch (e) {
       const apiCode = isAxiosError(e) ? (e.response?.data as { code?: string; maxAttempts?: number } | undefined)?.code : undefined;
       const apiMax = isAxiosError(e) ? (e.response?.data as { maxAttempts?: number } | undefined)?.maxAttempts : undefined;
-      if (errorCode(e) === 409 && apiCode === "MAX_ATTEMPTS_REACHED") {
-        setError(t("g5.player.maxAttemptsReached", { max: apiMax ?? maxAttempts ?? attempt.attemptNumber }));
+      if (errorCode(e) === 403 && apiCode === "DEADLINE_CLOSED") {
+        setClosedByServer(true);
+        setError(t("g5.deadline.closedTitle"));
+      } else if (errorCode(e) === 409 && apiCode === "MAX_ATTEMPTS_REACHED") {
+        setAttemptsCount((prev) => Math.max(prev, apiMax ?? maxAttempts ?? prev));
+        setError(t("g5.player.maxAttemptsReached", { max: apiMax ?? maxAttempts ?? attemptsCount }));
       } else {
         setError(t("g5.player.startFailed", { code: errorCode(e) ?? "—" }));
       }
@@ -304,12 +335,22 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
             >
               {t("g5.reflection.viewReview")}
             </Button>
-            <Button leadingIcon={RotateCcw} className="w-full" onClick={() => setDialogOpen(true)} disabled={starting || capReached}>
+            <Button
+              leadingIcon={RotateCcw}
+              className="w-full"
+              onClick={() => setDialogOpen(true)}
+              disabled={starting || capReached || deadlineClosed}
+            >
               {t("g5.reflection.newAttempt")}
             </Button>
             {capReached && maxAttempts !== null && (
               <p className="px-2 text-[12px] leading-4 text-ink-secondary">
                 {t("g5.player.maxAttemptsReached", { max: maxAttempts })}
+              </p>
+            )}
+            {deadlineClosed && (
+              <p className="px-2 text-[12px] leading-4 text-ink-secondary">
+                {t("g5.deadline.closedTitle")}
               </p>
             )}
             <ActionError message={error} />

@@ -88,12 +88,11 @@ export function HowItWorksSection() {
         </ol>
 
         <div className="flex w-full flex-col items-center gap-3">
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div aria-hidden="true" className="flex flex-wrap items-center justify-center gap-2">
             {steps.map((step, i) => (
               <div key={step.chip} className="contents">
                 {i > 0 && (
                   <span
-                    aria-hidden="true"
                     className={cx("hidden h-0.5 w-4 rounded-[1px] transition-colors duration-300 md:inline-block", i <= current ? "bg-primary" : "bg-line")}
                   />
                 )}
@@ -102,7 +101,6 @@ export function HowItWorksSection() {
                   label={step.chip}
                   state={stateOf(i)}
                   onSelect={() => setActive(i)}
-                  title={step.title}
                 />
               </div>
             ))}
@@ -333,7 +331,7 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
               >
                 {String.fromCharCode(65 + i)}
               </span>
-              <span className={cx("min-w-0 flex-1 text-[12px] leading-4 truncate", chosen ? "font-medium text-ink" : "text-ink-secondary")}>
+              <span className={cx("min-w-0 flex-1 text-[12px] leading-4 whitespace-normal line-clamp-2", chosen ? "font-medium text-ink" : "text-ink-secondary")}>
                 {option}
               </span>
             </span>
@@ -363,35 +361,28 @@ function Pill({ children, className }: { children: ReactNode; className?: string
 function ProgressChip({
   index,
   label,
-  title,
   state,
   onSelect,
 }: {
   index: number;
   label: string;
-  title: string;
   state: StepState;
   onSelect: () => void;
 }) {
-  const { t } = useTranslation();
   return (
-    <button
-      type="button"
+    <span
       onClick={onSelect}
-      aria-label={t("g1.landing.how.goToStep", { n: index + 1, title })}
-      aria-current={state === "active" ? "step" : undefined}
       className={cx(
         "flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] leading-4 whitespace-nowrap transition-all duration-200",
         state === "done" && "bg-primary-subtle text-primary hover:bg-primary-subtle/80",
         state === "active" && "bg-primary font-medium text-ink-inverse shadow-sm scale-105",
         state === "next" && "bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink",
-        FOCUS_RING,
       )}
     >
       {state === "done" && <Check aria-hidden="true" size={12} absoluteStrokeWidth strokeWidth={2.09} />}
       {state === "active" && <span aria-hidden="true" className="size-2 rounded-full bg-white shadow-[0_0_0_3px_#FFFFFF]" />}
       {state === "next" && <span className="font-medium">{index + 1}</span>}
       <span>{label}</span>
-    </button>
+    </span>
   );
 }

@@ -8,10 +8,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { BookOpen, Calendar, ChevronRight, KeyRound, School, X } from "lucide-react";
-import { Button, Dialog, Field, Toast, cx, FOCUS_RING } from "@/components/ds";
+import { BookOpen, Calendar, ChevronRight, CircleCheck, GitBranch, KeyRound, School, UserCheck, X } from "lucide-react";
+import { Button, Dialog, Field, StatusPill, Toast, cx, FOCUS_RING } from "@/components/ds";
 import { EmptyState, ErrorState } from "@/components/feedback";
-import { PATHS, buildPath, withQuery } from "@/routes/paths";
+import { PATHS, withQuery } from "@/routes/paths";
 import { Card, CardTitle } from "@/pages/branching/components/parts";
 import { courseService } from "@/services/courseService";
 import type { EnrolledCourse } from "@/services/mappers/course";
@@ -73,6 +73,10 @@ export function StudentCoursesPage() {
     try {
       const enrolled = await courseService.enrollCourse(trimmed);
       setCourses((prev) => [enrolled, ...prev.filter((c) => c.id !== enrolled.id)]);
+      void courseService
+        .getStudentCourses()
+        .then((fresh) => setCourses(fresh))
+        .catch(() => undefined);
       closeJoin();
       setToastMessage(t("g5.courses.joinSuccess"));
     } catch (err: unknown) {
@@ -153,54 +157,80 @@ export function StudentCoursesPage() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((course) => (
-              <div
-                key={course.id}
-                className="flex flex-col justify-between rounded-eb-lg border border-line bg-surface p-5 transition-shadow hover:shadow-eb-card"
-              >
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-link">
-                      <School size={20} />
-                    </span>
-                    {course.courseCode && (
-                      <span className="rounded-eb-xs bg-surface-muted px-2 py-0.5 font-mono text-[12px] font-medium text-ink-secondary">
-                        {course.courseCode}
+            {courses.map((course) => {
+              const publishedCount = course.publishedCasesCount ?? 0;
+              const completedCount = course.completedCasesCount ?? 0;
+              const hasCaseMetrics = typeof course.publishedCasesCount === "number";
+              return (
+                <div
+                  key={course.id}
+                  className="flex flex-col justify-between rounded-eb-lg border border-line bg-surface p-5 transition-shadow hover:shadow-eb-card"
+                >
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-link">
+                        <School size={20} />
                       </span>
-                    )}
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {course.courseCode && (
+                          <span className="rounded-eb-xs bg-surface-muted px-2 py-0.5 font-mono text-[12px] font-medium text-ink-secondary">
+                            {course.courseCode}
+                          </span>
+                        )}
+                        {hasCaseMetrics && (
+                          <StatusPill
+                            tone={publishedCount > 0 && completedCount >= publishedCount ? "success" : "info"}
+                            size="xs"
+                            icon={publishedCount > 0 && completedCount >= publishedCount ? CircleCheck : GitBranch}
+                          >
+                            {`${completedCount}/${publishedCount}`}
+                          </StatusPill>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <h3 className="line-clamp-2 text-[16px] leading-6 font-medium text-ink" title={course.name}>
+                        {course.name}
+                      </h3>
+                      {course.lecturerName && (
+                        <p className="flex items-center gap-1.5 truncate text-[12px] leading-4 text-ink-secondary">
+                          <UserCheck size={13} className="shrink-0 text-link" aria-hidden="true" />
+                          <span className="truncate">
+                            {t("g2.courses.details.infoLecturer", { name: course.lecturerName })}
+                          </span>
+                        </p>
+                      )}
+                      {course.description && (
+                        <p className="line-clamp-2 max-w-[68ch] text-[13px] leading-5 text-ink-secondary">
+                          {course.description}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="line-clamp-2 text-[16px] leading-6 font-medium text-ink" title={course.name}>
-                      {course.name}
-                    </h3>
-                    {course.description && (
-                      <p className="mt-1 line-clamp-2 max-w-[68ch] text-[13px] leading-5 text-ink-secondary">
-                        {course.description}
-                      </p>
-                    )}
-                  </div>
-                </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
-                  {course.enrolledAt ? (
-                    <span className="flex items-center gap-1.5 text-[12px] text-ink-muted">
-                      <Calendar size={13} />
-                      {t("g5.courses.enrolledAt", { date: formatDate(course.enrolledAt) })}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    trailingIcon={ChevronRight}
-                    to={buildPath(PATHS.STUDENT.DESK)}
-                  >
-                    {t("g5.courses.viewCases")}
-                  </Button>
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
+                    {course.enrolledAt ? (
+                      <span className="flex min-w-0 items-center gap-1.5 truncate text-[12px] text-ink-secondary">
+                        <Calendar size={13} className="shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          {t("g5.courses.enrolledAt", { date: formatDate(course.enrolledAt) })}
+                        </span>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      trailingIcon={ChevronRight}
+                      to={withQuery(PATHS.STUDENT.ROOT, { courseId: course.id })}
+                    >
+                      {t("g5.courses.viewCases")}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Card>

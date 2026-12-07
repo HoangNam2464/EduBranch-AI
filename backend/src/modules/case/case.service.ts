@@ -19,6 +19,50 @@ import { UpdateCaseDto } from "./dto/update-case.dto";
 import type { CaseGenerationLearningMode } from "./dto/generate-case.dto";
 import { findTreeViolation, findGeneratedTreeViolation, findPublishedTreeViolation } from "./case-tree.validator";
 
+const CASE_VERSIONS_COUNT_SQL = `(SELECT COUNT(*)::int FROM cases cv WHERE cv.case_group_id = c.case_group_id) AS versions_count`;
+
+const CASE_GROUNDING_JSON_SQL = `(
+  SELECT jsonb_build_object(
+    'tracked', TRUE,
+    'materialIds', CASE
+      WHEN jsonb_typeof(ae.meta->'materialIds') = 'array' THEN ae.meta->'materialIds'
+      ELSE '[]'::jsonb
+    END,
+    'sourceChunks', COALESCE(
+      (
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'chunkId', dc.id::text,
+            'materialId', dc.material_id::text,
+            'fileName', tm.original_filename,
+            'chunkIndex', dc.chunk_index,
+            'pageNumber', dc.page_number,
+            'chunkText', dc.chunk_text
+          )
+          ORDER BY tm.original_filename, dc.chunk_index
+        )
+        FROM document_chunks dc
+        JOIN teaching_materials tm ON tm.id = dc.material_id
+        WHERE dc.course_id = c.course_id
+          AND dc.id::text = ANY(ARRAY(SELECT jsonb_array_elements_text(ae.meta->'sourceChunkIds')))
+      ),
+      '[]'::jsonb
+    ),
+    'provider', ae.meta->>'provider',
+    'model', ae.meta->>'model',
+    'topicHint', ae.meta->>'topicHint',
+    'generatedAt', ae.created_at
+  )
+  FROM audit_events ae
+  WHERE ae.event_type = 'CASE_GENERATED'
+    AND ae.target_id IN (
+      SELECT c_fam.id FROM cases c_fam WHERE c_fam.case_group_id = c.case_group_id
+    )
+    AND jsonb_typeof(ae.meta->'sourceChunkIds') = 'array'
+  ORDER BY ae.created_at DESC
+  LIMIT 1
+) AS grounding_json`;
+
 @Injectable()
 export class CaseService {
   private readonly logger = new Logger(CaseService.name);
@@ -422,6 +466,11 @@ export class CaseService {
           decisionsCount,
           materialsCount: uniqueMaterialIds.length,
           sourceChunksCount: uniqueSourceChunkIds.length,
+          materialIds: uniqueMaterialIds,
+          sourceChunkIds: uniqueSourceChunkIds,
+          topicHint: trimmedTopic || undefined,
+          provider: aiResponse?.provider ?? undefined,
+          model: aiResponse?.model ?? undefined,
           durationMs: Date.now() - startedAt,
         },
       });
@@ -658,7 +707,9 @@ export class CaseService {
                    FROM cases c3
                   WHERE c3.case_group_id = c.case_group_id AND c3.status <> 'PUBLISHED'
                   ORDER BY c3.version DESC
-                  LIMIT 1) AS unpublished_draft_case_id
+                  LIMIT 1) AS unpublished_draft_case_id,
+                ${CASE_VERSIONS_COUNT_SQL},
+                ${CASE_GROUNDING_JSON_SQL}
          FROM cases c
          JOIN courses co ON c.course_id = co.id
          WHERE c.id = $1 AND co.lecturer_id = $2`,
@@ -679,7 +730,9 @@ export class CaseService {
                    FROM cases c3
                   WHERE c3.case_group_id = c.case_group_id AND c3.status <> 'PUBLISHED'
                   ORDER BY c3.version DESC
-                  LIMIT 1) AS unpublished_draft_case_id
+                  LIMIT 1) AS unpublished_draft_case_id,
+                ${CASE_VERSIONS_COUNT_SQL},
+                ${CASE_GROUNDING_JSON_SQL}
          FROM cases c
          JOIN courses co ON c.course_id = co.id
          WHERE c.id = $1`,
@@ -757,13 +810,22 @@ export class CaseService {
     const dueIso = caseData.due_at ? new Date(caseData.due_at).toISOString() : null;
     const resolvedLatePolicy =
       caseData.late_policy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
+    const { grounding_json, ...restCaseData } = caseData;
+    const grounding = grounding_json ?? {
+      tracked: false,
+      materialIds: [],
+      sourceChunks: [],
+      model: null,
+      generatedAt: null,
+    };
 
     return {
-      ...caseData,
+      ...restCaseData,
       due_at: dueIso,
       dueAt: dueIso,
       late_policy: resolvedLatePolicy,
       latePolicy: resolvedLatePolicy,
+      grounding,
       nodes: populatedNodes,
       all_options: options,
     };
@@ -785,7 +847,11 @@ export class CaseService {
         throw new NotFoundException(`Course ${courseId} not found`);
       }
       const res = await this.db.query(
-        "SELECT * FROM cases WHERE course_id = $1 ORDER BY updated_at DESC",
+        `SELECT c.*,
+                ${CASE_VERSIONS_COUNT_SQL}
+           FROM cases c
+          WHERE c.course_id = $1
+          ORDER BY c.updated_at DESC`,
         [courseId],
       );
       return res.rows.map((r: any) => this.normalizeCaseDeadlineRow(r));
@@ -804,11 +870,12 @@ export class CaseService {
         throw new ForbiddenException("You can only view cases in your own courses");
       }
       const res = await this.db.query(
-        `SELECT c.*
-         FROM cases c
-         JOIN courses co ON co.id = c.course_id
-         WHERE c.course_id = $1 AND co.lecturer_id = $2
-         ORDER BY c.updated_at DESC`,
+        `SELECT c.*,
+                ${CASE_VERSIONS_COUNT_SQL}
+           FROM cases c
+           JOIN courses co ON co.id = c.course_id
+          WHERE c.course_id = $1 AND co.lecturer_id = $2
+          ORDER BY c.updated_at DESC`,
         [courseId, userId],
       );
       return res.rows.map((r: any) => this.normalizeCaseDeadlineRow(r));

@@ -55,6 +55,8 @@ export interface AttemptStepRow {
   consequence?: string | null;
   reasoningId: string;
   reasoningText: string | null;
+  challengeSessionId?: string | null;
+  challenge_session_id?: string | null;
   submittedAt: string;
   otherOptions?: AttemptOptionRow[];
 }
@@ -151,6 +153,10 @@ function toStep(row: AttemptStepRow): AttemptStep {
   };
   if (row.isPivotal !== undefined && row.isPivotal !== null) {
     mapped.isPivotal = Boolean(row.isPivotal);
+  }
+  const rawChallengeId = row.challengeSessionId ?? row.challenge_session_id;
+  if (rawChallengeId) {
+    mapped.challengeSessionId = String(rawChallengeId);
   }
   return mapped;
 }

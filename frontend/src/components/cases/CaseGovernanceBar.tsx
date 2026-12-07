@@ -62,6 +62,31 @@ interface CaseGovernanceBarProps {
   onCopyLink: () => void;
   onCreateNewVersion?: () => Promise<boolean> | boolean;
   onOpenDraftVersion?: (draftCaseId: string) => void;
+  className?: string;
+}
+
+export interface GovernanceActionVisibility {
+  showSaveDraft: boolean;
+  saveDraftDisabled: boolean;
+  showSaveAndReview: boolean;
+  approveDisabled: boolean;
+  showApproveNeedsSaveHint: boolean;
+}
+
+export function computeGovernanceActionVisibility(params: {
+  status: GovernanceStatus;
+  dirty: boolean;
+  saving: boolean;
+}): GovernanceActionVisibility {
+  const { status, dirty, saving } = params;
+  const showApproveNeedsSaveHint = status === "REVIEWED" && dirty;
+  return {
+    showSaveDraft: status === "DRAFT" || status === "REVIEWED",
+    saveDraftDisabled: saving || !dirty,
+    showSaveAndReview: status === "DRAFT",
+    approveDisabled: status === "DRAFT" || saving || showApproveNeedsSaveHint,
+    showApproveNeedsSaveHint,
+  };
 }
 
 const BAR_BUTTON = cx(
@@ -92,6 +117,7 @@ export function CaseGovernanceBar({
   onCopyLink,
   onCreateNewVersion,
   onOpenDraftVersion,
+  className,
 }: CaseGovernanceBarProps) {
   const { t } = useTranslation();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -129,22 +155,39 @@ export function CaseGovernanceBar({
   }
 
   const busy = (label: ReactNode) => (saving ? t("caseReview.bar.saving") : label);
-  const approveBlocked = status === "REVIEWED" && dirty;
+  const visibility = computeGovernanceActionVisibility({ status, dirty, saving });
+  const approveBlocked = visibility.showApproveNeedsSaveHint;
 
   return (
     <>
       <div
         role="group"
         aria-label={t("caseReview.bar.label")}
-        // ≥1440 (Figma 03.4/03.5): min-h 84 row, left · flexible stepper (up to 720) · right, expanding cleanly
-        // above <footer> when multi-button actions wrap. Narrower viewports stack the stepper on row 2.
-        className="relative z-10 grid grid-cols-[auto_auto] items-center justify-between gap-x-6 gap-y-3 rounded-eb-xl bg-surface px-5 py-3 min-[1440px]:min-h-[84px] min-[1440px]:grid-cols-[auto_minmax(0,1fr)_auto]"
+        className={cx(
+          "relative z-10 grid grid-cols-[auto_auto] items-center justify-between gap-x-6 gap-y-3 rounded-eb-xl bg-surface px-5 py-3 min-[1680px]:min-h-[76px] min-[1680px]:grid-cols-[auto_minmax(0,1fr)_auto]",
+          className,
+        )}
       >
         <div className="col-start-1 row-start-1 flex flex-wrap items-center gap-2">
           {status === "DRAFT" && (
-            <button type="button" onClick={onSaveReviewed} disabled={saving} className={LEFT_BUTTON}>
-              {busy(t("caseReview.bar.saveAndReview"))}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onSaveDraft}
+                disabled={visibility.saveDraftDisabled}
+                className={LEFT_BUTTON}
+              >
+                {busy(t("caseReview.bar.saveChanges"))}
+              </button>
+              <button
+                type="button"
+                onClick={onSaveReviewed}
+                disabled={saving}
+                className={APPROVE_BUTTON}
+              >
+                {busy(t("caseReview.bar.saveAndReview"))}
+              </button>
+            </>
           )}
           {status === "REVIEWED" && (
             <>
@@ -197,16 +240,18 @@ export function CaseGovernanceBar({
           status={status === "DRAFT" ? "draft" : status === "REVIEWED" ? "reviewed" : status === "APPROVED" ? "approved" : "published"}
           labels={[t("caseReview.status.DRAFT"), t("caseReview.status.REVIEWED"), t("caseReview.status.APPROVED"), t("caseReview.status.PUBLISHED")]}
           ariaLabel={t("caseReview.bar.stepper")}
-          className="col-span-2 row-start-2 mx-auto w-full max-w-[720px] min-w-0 min-[1440px]:col-span-1 min-[1440px]:col-start-2 min-[1440px]:row-start-1"
+          className="col-span-2 row-start-2 mx-auto w-full max-w-[720px] min-w-0 min-[1680px]:col-span-1 min-[1680px]:col-start-2 min-[1680px]:row-start-1"
         />
 
-        <div className="col-start-2 row-start-1 flex flex-wrap items-center justify-self-end gap-2 min-[1440px]:col-start-3">
+        <div className="col-start-2 row-start-1 flex flex-wrap items-center justify-self-end gap-2 min-[1680px]:col-start-3">
           <span id={lockedHintId} className="sr-only">
             {t(`caseReview.bar.locked.${status}`)}
           </span>
-          <span id={approveHintId} className="sr-only">
-            {t("caseReview.bar.approveNeedsSave")}
-          </span>
+          {approveBlocked && (
+            <span id={approveHintId} className="sr-only">
+              {t("caseReview.bar.approveNeedsSave")}
+            </span>
+          )}
           {(status === "DRAFT" || status === "REVIEWED") && (
             <>
               <button

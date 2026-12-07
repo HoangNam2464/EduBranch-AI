@@ -45,17 +45,17 @@
 
 ### Mục tiêu 2.1. Nắm bắt nhanh công việc cần xử lý tại Dashboard
 Ngay sau khi đăng nhập, bạn được đưa tới **Dashboard Giảng viên**:
-- Xem nhanh tổng số học phần phụ trách, số lượng tình huống theo từng bước kiểm duyệt và số bài làm mới của sinh viên đang chờ bạn nhận xét.
-- Bấm trực tiếp vào các thẻ lối tắt để chuyển ngay tới bài làm cần phản hồi hoặc mở **AI Studio** tạo bài học mới.
+- Xem nhanh tổng số học phần phụ trách, số lượng tình huống đã gom theo gia đình phiên bản (`case_group_id`) và danh sách bài làm mới của sinh viên đang chờ bạn nhận xét ngay trong tầm mắt đầu trang (trên lịch tháng).
+- Bấm trực tiếp vào các thẻ **Hành động nhanh** hoặc thanh menu bên trái (**Bảng điều khiển**, **Khóa học**, **AI Studio**, **Case Study**, **Phản hồi sinh viên**, **Thống kê học tập**, **Rubric**) để đi thẳng tới tác vụ mong muốn trong 1 cú nhấp.
 
 ![Dashboard tổng quan của Giảng viên](assets/user-guide/03-lecturer-dashboard.png)
 
 ### Mục tiêu 2.2. Tạo khóa học, lấy mã mời lớp & tải giáo trình lên hệ thống
 1. Chọn mục **Khóa học** ở thanh menu bên trái, bấm **Tạo khóa học** và điền *Mã môn học* (bắt buộc, ví dụ `BUS302`), *Tên khóa học* cùng mô tả ngắn.
 2. Bấm vào thẻ khóa học để mở ngăn thông tin bên phải:
-   - **Mời sinh viên vào lớp**: Sao chép **Mã mời lớp** (ví dụ `BUS302VKU`) gửi cho sinh viên. Bạn có thể tạo mã mới hoặc tạm tắt mã mời khi lớp đã chốt danh sách.
-   - Bấm nút **Mở** ở góc trên ngăn thông tin để vào trang quản lý giáo trình của khóa học (`/lecturer/courses/:courseId/materials`).
-   - **Tải giáo trình / đề cương**: Bấm **Chọn tài liệu** và tải lên các tệp **`.pdf` hoặc `.docx` (tối đa `50 MB` mỗi tệp)**. Chờ vài giây để hệ thống trích xuất văn bản và chuyển trạng thái sang **Hoàn tất (`COMPLETED`)**. Nếu tệp bị lỗi đọc, bạn có thể bấm tải lại ngay trên dòng tài liệu đó.
+   - **Mời sinh viên & xem danh sách lớp**: Sao chép **Mã mời lớp** (ví dụ `BUS302VKU` hoặc `LAW204VKU`) gửi cho sinh viên, đồng thời theo dõi trực tiếp **Danh sách sinh viên ghi danh (Sĩ số)** và **Tổng lượt làm bài** ngay trong ngăn chi tiết khóa học.
+   - Bấm trực tiếp vào dòng **Tài liệu**, **Case Study** hoặc **AI Studio** trong ngăn chi tiết khóa học để mở đúng không gian của học phần đó.
+   - **Tải giáo trình / đề cương**: Bấm **Chọn tài liệu** và tải lên các tệp **`.pdf` hoặc `.docx` (tối đa `50 MB` mỗi tệp)**. Chờ vài giây để hệ thống trích xuất văn bản, hiển thị số trang & số đoạn trích và chuyển trạng thái sang **Đã lập chỉ mục (`COMPLETED`)**. Từ cả trang Tài liệu lẫn trang Trình xem đoạn trích RAG, bạn có thể bấm nút **AI Studio** ở thanh đầu trang để chuyển thẳng sang bước sinh tình huống.
 
 ![Quản lý học phần, mã mời lớp và danh sách giáo trình](assets/user-guide/04-lecturer-course-materials.png)
 
@@ -76,13 +76,11 @@ Ngay sau khi đăng nhập, bạn được đưa tới **Dashboard Giảng viên
 ### Mục tiêu 2.4. Biên tập cây quyết định, thiết lập yêu cầu sư phạm & xuất bản 4 bước
 1. Vào mục **Case Study** ở thanh menu bên trái, mở bản nháp cần rà soát để vào **Không gian Duyệt & Biên tập Tình huống**.
 2. Kiểm tra và tinh chỉnh nội dung:
-   - Đọc đối chiếu cột **Đoạn trích giáo trình liên quan** để chắc chắn nội dung bám đúng học liệu môn học.
+   - Ngay đầu trang là **Thanh duyệt case cố định (`Sticky Governance Bar`)** giúp bạn **Lưu thay đổi** bản nháp riêng biệt hoặc chuyển tiếp qua 4 bước **`Bản nháp (DRAFT)` → `Đã rà soát (REVIEWED)` → `Đã phê duyệt (APPROVED)` → `Đã xuất bản (PUBLISHED)`** mà không cần cuộn xuống cuối trang. Nếu bạn chuyển đổi phiên bản khi đang có chỉnh sửa chưa lưu, hệ thống sẽ cảnh báo xác nhận để tránh mất dữ liệu.
+   - Đọc đối chiếu thẻ **Đoạn nguồn được trích**: với tình huống do AI sinh từ giáo trình, hệ thống hiển thị chính xác các đoạn trích và số trang thực tế mà AI đã truy xuất; với tình huống biên soạn thủ công, hệ thống hiển thị trung thực danh sách tài liệu học phần để đối chiếu mà không gắn giả trích dẫn AI.
    - Với bài *Branching Study*, bấm vào từng nút quyết định trên sơ đồ để sửa mô tả tình huống, các phương án lựa chọn và hệ quả tương ứng. Hệ thống tự động kiểm tra tính toàn vẹn của cây (không có nhánh cụt lỗi hoặc vòng lặp).
-   - Tích chọn **Nút quyết định trọng tâm (`Pivotal`)** tại những bước quan trọng mà bạn bắt buộc sinh viên phải viết giải thích lý do lựa chọn.
-   - Thiết lập **Số lượt làm tối đa**, **Hạn nộp bài** và **Chính sách nộp muộn** (cho phép nộp muộn có gắn nhãn hoặc đóng nhận bài sau hạn).
-3. Chuyển trạng thái lần lượt qua thanh kiểm duyệt 4 bước ở đầu trang:
-   **`Bản nháp (DRAFT)` → `Đã rà soát (REVIEWED)` → `Đã phê duyệt (APPROVED)` → `Xuất bản (PUBLISHED)`**.
-4. **Cập nhật bài tập cho học kỳ mới (`Case Versioning`)**: Khi một tình huống đã xuất bản và có sinh viên làm bài, bạn bấm **Tạo phiên bản mới (`v2`)** để thoải mái chỉnh sửa bản mới ở dạng nháp mà không làm xáo trộn bài làm hay lịch sử của sinh viên trên bản `v1`.
+   - Tích chọn **Quyết định then chốt (`Pivotal`)**, thiết lập **Số lượt làm tối đa**, **Hạn nộp bài** và **Chính sách quá hạn**.
+3. **Quản lý phiên bản gọn gàng (`Case Family Grouping`)**: Tại kho **Case Study**, các phiên bản `v1..vN` của cùng một tình huống được gom gọn thành 1 thẻ đại diện (ưu tiên phiên bản `PUBLISHED` cao nhất kèm lối tắt mở nhanh bản nháp mới nếu đang biên soạn).
 
 ![Không gian biên tập cây quyết định và thanh kiểm duyệt 4 bước](assets/user-guide/07-lecturer-case-review-editor.png)
 
@@ -90,7 +88,7 @@ Ngay sau khi đăng nhập, bạn được đưa tới **Dashboard Giảng viên
 1. Mở mục **Phản hồi sinh viên** trên thanh menu bên trái để xem danh sách bài làm sinh viên đã hoàn thành.
 2. Chọn một bài làm để đọc chi tiết toàn bộ lộ trình quyết định (hoặc bài phân tích mở), lập luận và phần suy ngẫm của sinh viên.
 3. Bạn có thể bấm **AI gợi ý nháp nhận xét** để AI tóm lược gợi ý phản hồi sư phạm ban đầu (không chấm điểm, không tự động lưu), sau đó biên tập lại bằng ngôn từ chuyên môn của riêng bạn và bấm **Gửi nhận xét**.
-4. Ngoài ra, bạn có thể mở mục **Thống kê học tập** ở thanh menu bên trái để xem tỷ lệ sinh viên rẽ theo từng nhánh quyết định của cả lớp, và bấm **Rubric nghiên cứu** ngay trong trang tình huống (hoặc truy cập `/lecturer/rubric`) để quản lý bộ tiêu chí đánh giá định tính. Các mục **Hồ sơ** và **Cài đặt** cá nhân nằm ở cụm biểu tượng góc trên bên phải thanh đầu trang.
+4. Ngoài ra, bạn có thể mở mục **Thống kê học tập** ở thanh menu bên trái (hệ thống tự động chọn sẵn tình huống đã xuất bản mới nhất) để xem tỷ lệ sinh viên rẽ theo từng nhánh quyết định của cả lớp, và mở mục **Rubric** ở thanh menu bên trái để chấm rubric chất lượng tình huống hoặc tải tệp **CSV nghiên cứu ẩn danh** (`rubrics` / `activity`). Mục **Hồ sơ** cá nhân (kèm tùy chọn mật khẩu & ngôn ngữ) nằm ở biểu tượng tài khoản góc trên bên phải.
 5. Cuối học kỳ, tại ngăn thông tin khóa học trên trang **Khóa học**, bạn có thể **Lưu trữ** khóa học để khóa chỉnh sửa nhầm và **Khôi phục** lại bất cứ khi nào cần dùng.
 
 ![Không gian đọc bài làm và gửi nhận xét định tính của Giảng viên](assets/user-guide/08-lecturer-feedback-and-stats.png)
@@ -163,4 +161,5 @@ Ngay sau khi đăng nhập, bạn được đưa tới **Dashboard Giảng viên
 
 ### Mục tiêu 4.3. Giám sát học phần, tình huống, nhật ký & cài đặt vận hành
 - **Học phần & Tình huống**: Xem danh sách tổng thể các học phần (hỗ trợ lưu trữ hoặc khôi phục học phần ở cấp hệ thống) và trạng thái vòng đời các tình huống trên toàn trường. Theo nguyên tắc bảo mật quyền riêng tư học thuật của EduBranch AI, quản trị viên vận hành hệ thống nhưng **không xem hoặc can thiệp vào nội dung bài làm/lập luận chi tiết của sinh viên**.
-- **Dịch vụ AI, Nhật ký & Cài đặt**: Theo dõi tình trạng kết nối mô hình ngôn ngữ (`/admin/ai-service`), tra cứu lịch sử sự kiện bảo mật (`/admin/logs`) và điều chỉnh thông số vận hành chung (`/admin/settings`).
+- **Nghiên cứu & Rubric (`/admin/rubric` hoặc `/admin/research`)**: Chọn nhanh tình huống cần đánh giá rubric chất lượng học thuật và tải tệp **CSV nghiên cứu ẩn danh** (`activity` & `rubrics`) chỉ với 1 cú nhấp.
+- **Dịch vụ AI, Nhật ký & Cài đặt**: Theo dõi tình trạng kết nối mô hình ngôn ngữ (`/admin/ai-service`), tra cứu và lọc kết quả sự kiện bảo mật (`/admin/logs` — `Tất cả` / `Thành công` / `Lỗi`) và điều chỉnh thông số vận hành chung (`/admin/settings`).

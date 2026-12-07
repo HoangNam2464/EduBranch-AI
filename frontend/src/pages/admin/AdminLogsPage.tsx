@@ -6,7 +6,8 @@
  * log detail dialog, loading/empty/error states, and pagination.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -19,7 +20,6 @@ import {
 import { Dialog, MetricCard, cx } from "@/components/ds";
 import { EmptyState, ErrorState, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import {
-  ADMIN_LOG_EVENT_GROUPS,
   adminService,
   type AdminLogEventGroup,
   type AdminLogOrder,
@@ -27,7 +27,14 @@ import {
   type AdminSystemLogItem,
 } from "@/services/adminService";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
-import { eventLabel, eventMetaLabel } from "@/pages/admin/adminLogLabels";
+import {
+  eventLabel,
+  eventMetaLabel,
+  matchesAdminLogOutcome,
+  resolveAdminLogEventTypes,
+  sanitizeLogText,
+  type AdminLogOutcomeFilter,
+} from "@/pages/admin/adminLogLabels";
 
 /** The API sends ISO timestamps; show local "dd/mm/yyyy HH:mm", or "—" when the value is not a date. */
 function shownTime(iso: string): string {
@@ -37,6 +44,8 @@ function shownTime(iso: string): string {
 
 export function AdminLogsPage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const isAiErrorShortcut = searchParams.get("filter") === "case_generation_error";
 
   const [logs, setLogs] = useState<AdminSystemLogItem[]>([]);
   const [metrics, setMetrics] = useState({
@@ -54,8 +63,15 @@ export function AdminLogsPage() {
 
   // Filters
   const [search, setSearch] = useState("");
-  const [eventFilter, setEventFilter] = useState<"ALL" | AdminLogEventGroup>("ALL");
-  const [timeFilter, setTimeFilter] = useState<AdminLogTimeRange>("today");
+  const [eventFilter, setEventFilter] = useState<"ALL" | AdminLogEventGroup>(
+    isAiErrorShortcut ? "aiGen" : "ALL",
+  );
+  const [outcomeFilter, setOutcomeFilter] = useState<AdminLogOutcomeFilter>(
+    isAiErrorShortcut ? "ERROR" : "ALL",
+  );
+  const [timeFilter, setTimeFilter] = useState<AdminLogTimeRange>(
+    isAiErrorShortcut ? "all" : "today",
+  );
   const [sortOrder, setSortOrder] = useState<AdminLogOrder>("newest");
   const [currentPage, setCurrentPage] = useState(1);
   /** Events matching the current filters across all pages (API `total`), not today's KPI count. */
@@ -65,6 +81,15 @@ export function AdminLogsPage() {
   // Selected Log for detail modal
   const [selectedLog, setSelectedLog] = useState<AdminSystemLogItem | null>(null);
 
+  useEffect(() => {
+    if (searchParams.get("filter") === "case_generation_error") {
+      setEventFilter("aiGen");
+      setOutcomeFilter("ERROR");
+      setTimeFilter("all");
+      setCurrentPage(1);
+    }
+  }, [searchParams]);
+
   const reload = useCallback(() => {
     setLoading(true);
     setLoadError(null);
@@ -73,11 +98,17 @@ export function AdminLogsPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const resolved = resolveAdminLogEventTypes(eventFilter, outcomeFilter);
+    if (resolved.skipFetch) {
+      setLogs([]);
+      setTotal(0);
+      setLoading(false);
+      return;
+    }
     adminService
       .getSystemLogs({
         search: search.trim() || undefined,
-        // A group covers every event type of that action, e.g. sign-in = succeeded + failed.
-        eventTypes: eventFilter === "ALL" ? undefined : ADMIN_LOG_EVENT_GROUPS[eventFilter],
+        eventTypes: resolved.eventTypes,
         // Contract values only (`today` · `7d` · `30d` · `all`): the old TODAY/7_DAYS values made every load a 400.
         timeRange: timeFilter,
         order: sortOrder,
@@ -102,7 +133,12 @@ export function AdminLogsPage() {
     return () => {
       cancelled = true;
     };
-  }, [search, eventFilter, timeFilter, sortOrder, currentPage, reloadToken]);
+  }, [search, eventFilter, outcomeFilter, timeFilter, sortOrder, currentPage, reloadToken]);
+
+  const displayedLogs = useMemo(
+    () => logs.filter((item) => matchesAdminLogOutcome(item.status, outcomeFilter)),
+    [logs, outcomeFilter],
+  );
 
 
   return (
@@ -168,6 +204,20 @@ export function AdminLogsPage() {
           </select>
 
           <select
+            value={outcomeFilter}
+            onChange={(e) => {
+              setOutcomeFilter(e.target.value as AdminLogOutcomeFilter);
+              setCurrentPage(1);
+            }}
+            aria-label={t("g6.logs.columns.result")}
+            className="rounded-eb-md border border-line bg-canvas px-3 py-2 text-[14px] text-ink focus:border-primary focus:outline-none"
+          >
+            <option value="ALL">{`${t("g6.logs.columns.result")}: ${t("g4.common.all")}`}</option>
+            <option value="SUCCESS">{t("g6.logs.status.success")}</option>
+            <option value="ERROR">{t("g6.logs.status.error")}</option>
+          </select>
+
+          <select
             value={timeFilter}
             onChange={(e) => {
               // A new filter starts from page 1; staying on page 3 of a shorter range shows an empty page.
@@ -212,7 +262,7 @@ export function AdminLogsPage() {
           <div className="p-6">
             <ErrorState title={t("g6.logs.loadErrorTitle")} description={t(loadError)} onRetry={reload} />
           </div>
-        ) : logs.length === 0 ? (
+        ) : displayedLogs.length === 0 ? (
           <div className="p-8">
             <EmptyState
               icon={ScrollText}
@@ -235,7 +285,7 @@ export function AdminLogsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {logs.map((log) => {
+                {displayedLogs.map((log) => {
                   const isSuccess = log.status === "SUCCESS";
                   const isWarning = log.status === "WARNING";
                   const initials = log.actorName
@@ -331,37 +381,39 @@ export function AdminLogsPage() {
         )}
 
         {/* Pagination Footer */}
-        <div className="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-ink-secondary">
-          <span>
-            {t("g6.logs.pagination.showing", {
-              shown: Math.min(logs.length, pageSize),
-              total,
-            })}
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-              aria-label={t("g6.logs.pagination.prev")}
-            >
-              &lt;
-            </button>
-            <span className="flex size-7 items-center justify-center rounded bg-primary text-[12px] font-semibold text-white">
-              {currentPage}
+        {total > pageSize && (
+          <div className="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-ink-secondary">
+            <span>
+              {t("g6.logs.pagination.showing", {
+                shown: Math.min(displayedLogs.length, pageSize),
+                total,
+              })}
             </span>
-            <button
-              type="button"
-              disabled={currentPage * pageSize >= total}
-              onClick={() => setCurrentPage((p) => p + 1)}
-              className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-              aria-label={t("g6.logs.pagination.next")}
-            >
-              &gt;
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
+                aria-label={t("g6.logs.pagination.prev")}
+              >
+                &lt;
+              </button>
+              <span className="flex size-7 items-center justify-center rounded bg-primary text-[12px] font-semibold text-white">
+                {currentPage}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage * pageSize >= total}
+                onClick={() => setCurrentPage((p) => p + 1)}
+                className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
+                aria-label={t("g6.logs.pagination.next")}
+              >
+                &gt;
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Log Detail Dialog */}
@@ -376,7 +428,8 @@ export function AdminLogsPage() {
           <div className="flex flex-col gap-3 text-[13px]">
             <div className="flex items-center justify-between border-b border-line pb-2">
               <span className="text-ink-secondary">{t("g6.logs.dialog.actor")}</span>
-              <span className="font-semibold text-ink">{selectedLog.actorName || "—"}
+              <span className="font-semibold text-ink">
+                {selectedLog.actorName || "—"}
                 {selectedLog.actorEmail ? ` (${selectedLog.actorEmail})` : ""}
               </span>
             </div>
@@ -396,8 +449,10 @@ export function AdminLogsPage() {
             )}
             <div className="flex flex-col gap-1 pt-1">
               <span className="text-ink-secondary">{t("g6.logs.dialog.technicalDetails")}</span>
-              <p className="rounded-eb-md bg-canvas p-3 font-mono text-[12px] text-ink">
-                {selectedLog.details || t("g6.logs.dialog.noDetails")}
+              <p className="rounded-eb-md bg-canvas p-3 text-[12px] leading-5 break-words text-ink">
+                {sanitizeLogText(selectedLog.details) ||
+                  (selectedLog.eventMeta ? eventMetaLabel(t, selectedLog.eventMeta) : "") ||
+                  t("g6.logs.dialog.noDetails")}
               </p>
             </div>
           </div>

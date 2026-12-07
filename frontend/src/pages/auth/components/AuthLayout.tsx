@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, Eye, EyeOff, Search } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { PATHS } from "@/routes/paths";
-import { cx, FOCUS_RING } from "@/components/ds";
+import { LanguageSwitcher, cx, FOCUS_RING } from "@/components/ds";
 
 /**
  * Building blocks shared by the auth frames on Figma page EduBranch AI – Screens
@@ -25,11 +25,11 @@ const SHOWCASE_GRADIENT = "bg-[linear-gradient(101deg,#2b4f80_0%,#1474c6_43.5%,#
 export function AuthSplitLayout({ showcaseImage, children }: { showcaseImage: string; children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-surface p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-center gap-8 lg:gap-12 xl:gap-16">
+    <div className="flex min-h-screen w-full items-center justify-center bg-surface px-4 py-4 sm:px-6 lg:px-8 lg:py-4">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-center gap-8 lg:gap-10 xl:gap-16">
         <aside
           className={cx(
-            "relative hidden h-[720px] w-[480px] shrink-0 flex-col items-center justify-between overflow-hidden rounded-[20px] p-6 text-ink-inverse shadow-eb-card xl:flex xl:w-[540px] 2xl:w-[600px]",
+            "relative hidden h-[680px] w-[420px] shrink-0 flex-col items-center justify-between overflow-hidden rounded-[20px] p-6 text-ink-inverse shadow-eb-card lg:flex xl:h-[720px] xl:w-[540px] 2xl:w-[600px]",
             SHOWCASE_GRADIENT,
           )}
         >
@@ -57,31 +57,38 @@ export function AuthSplitLayout({ showcaseImage, children }: { showcaseImage: st
               src={showcaseImage}
               alt=""
               aria-hidden="true"
-              className="max-h-[460px] w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md"
+              className="max-h-[430px] w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md xl:max-h-[460px]"
             />
           </div>
         </aside>
-        <main className="flex min-w-0 flex-1 flex-col items-center justify-center py-6">{children}</main>
+        <main className="flex min-w-0 flex-1 flex-col items-center justify-center py-1">
+          <div className="mb-3 flex w-full max-w-[480px] items-center justify-between lg:mb-2 lg:max-w-none lg:justify-end">
+            <Link
+              to={PATHS.HOME}
+              title={`${t("g1.brand")} — ${t("common.backHome")}`}
+              className={cx(
+                "flex items-center gap-2 transition-transform hover:scale-[1.02] focus:outline-none lg:hidden",
+                FOCUS_RING,
+              )}
+            >
+              <LogoMark size={26} />
+              <span className="text-[20px] leading-7 font-medium text-ink">{t("g1.brand")}</span>
+            </Link>
+            <LanguageSwitcher className="ml-auto shrink-0" />
+          </div>
+          {children}
+        </main>
       </div>
     </div>
   );
 }
 
-/** "Form heading": column gap 16, centred. */
+/** "Form heading": centred title + subtitle (mobile brand mark lives in AuthSplitLayout header; desktop brand mark lives in left showcase). */
 export function AuthFormHeading({ title, subtitle }: { title: ReactNode; subtitle: ReactNode }) {
-  const { t } = useTranslation();
   return (
-    <div className="flex w-full flex-col items-center gap-3 pb-6 text-center sm:gap-4 sm:pb-8">
-      <Link
-        to={PATHS.HOME}
-        title={`${t("g1.brand")} — ${t("common.backHome")}`}
-        className={cx("flex items-center gap-2 pb-2 sm:pb-3 transition-transform hover:scale-[1.02] focus:outline-none", FOCUS_RING)}
-      >
-        <LogoMark size={26} />
-        <span className="text-[22px] leading-7 font-normal text-ink">{t("g1.brand")}</span>
-      </Link>
-      <h1 className="text-[26px] leading-8 font-medium tracking-normal text-ink sm:text-[28px] sm:leading-9">{title}</h1>
-      <p className="w-full text-[15px] leading-6 font-normal text-ink-secondary sm:text-[16px]">{subtitle}</p>
+    <div className="flex w-full flex-col items-center gap-2 pb-3 text-center sm:pb-4">
+      <h1 className="text-[24px] leading-8 font-medium tracking-normal text-ink sm:text-[28px] sm:leading-9">{title}</h1>
+      <p className="w-full text-[14px] leading-5 font-normal text-ink-secondary sm:text-[15px] sm:leading-6">{subtitle}</p>
     </div>
   );
 }

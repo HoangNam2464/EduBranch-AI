@@ -1858,4 +1858,139 @@ describe('CaseService', () => {
       });
     });
   });
+
+  describe('Phase 4 Wave 1 (PX-C): Per-case RAG grounding persistence & retrieval + versions_count', () => {
+    const CHUNK_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+    it('records materialIds, sourceChunkIds, topicHint, provider, and model in CASE_GENERATED audit meta', async () => {
+      mockAiClientService.generateCase.mockResolvedValueOnce({
+        title: 'Grounded Review Case',
+        description: 'Grounded description',
+        context_text: 'Grounded context from course document chunks.',
+        problem_text: 'Grounded analytical question.',
+        source_chunks: [CHUNK_A],
+        provider: 'gemini',
+        model: 'gemini-3.5-flash',
+      });
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lect-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', lecturer_id: 'lect-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'mat-1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'case-g1', status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lect-1', versions_count: 1 }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({ rows: [{ id: 'req-g1' }] })
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] })
+        .mockResolvedValueOnce({ rows: [{ id: CHUNK_A }] });
+
+      await service.generateCase('course-1', 'lect-1', {
+        learningMode: 'REVIEW_STUDY',
+        materialIds: ['mat-1'],
+        topicHint: '  Liquidity stress  ',
+      });
+
+      expect(mockAuditService.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'CASE_GENERATED',
+          outcome: 'SUCCESS',
+          meta: expect.objectContaining({
+            materialIds: ['mat-1'],
+            sourceChunkIds: [CHUNK_A],
+            topicHint: 'Liquidity stress',
+            provider: 'gemini',
+            model: 'gemini-3.5-flash',
+          }),
+        }),
+      );
+    });
+
+    it('exposes grounding and versions_count to LECTURER and ADMIN with fallback, and NEVER exposes grounding to STUDENT', async () => {
+      const groundingPayload = {
+        tracked: true,
+        materialIds: ['mat-1'],
+        sourceChunks: [
+          {
+            chunkId: CHUNK_A,
+            materialId: 'mat-1',
+            fileName: 'syllabus.pdf',
+            chunkIndex: 0,
+            pageNumber: 2,
+            chunkText: 'Liquidity coverage ratio requirements...',
+          },
+        ],
+        provider: 'gemini',
+        model: 'gemini-3.5-flash',
+        generatedAt: '2026-12-07T10:00:00.000Z',
+      };
+
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'case-g1',
+              status: 'PUBLISHED',
+              learning_mode: 'REVIEW_STUDY',
+              lecturer_id: 'lect-1',
+              versions_count: 2,
+              grounding_json: groundingPayload,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const lectRes = await service.getCaseById('case-g1', 'LECTURER', 'lect-1');
+      expect(lectRes.grounding).toEqual(groundingPayload);
+      expect(lectRes.versions_count).toBe(2);
+      expect((lectRes as any).grounding_json).toBeUndefined();
+      const lectSql = mockDbService.query.mock.calls[0][0] as string;
+      expect(lectSql).toContain("event_type = 'CASE_GENERATED'");
+      expect(lectSql).toContain('AS grounding_json');
+      expect(lectSql).toContain('AS versions_count');
+
+      // Fallback when grounding_json is null (e.g. manual REVIEW_STUDY case)
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{ id: 'case-manual', status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lect-1', grounding_json: null }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const fallbackRes = await service.getCaseById('case-manual', 'ADMIN', 'admin-1');
+      expect(fallbackRes.grounding).toEqual({
+        tracked: false,
+        materialIds: [],
+        sourceChunks: [],
+        model: null,
+        generatedAt: null,
+      });
+
+      // STUDENT strictly masked (INV-01 / P0-SEC-02)
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: 'case-g1',
+            title: 'Published Case',
+            description: 'Desc',
+            course_id: 'course-1',
+            status: 'PUBLISHED',
+            learning_mode: 'REVIEW_STUDY',
+            grounding_json: groundingPayload,
+            versions_count: 2,
+          },
+        ],
+      });
+      const stuRes = await service.getCaseById('case-g1', 'STUDENT', 'stu-1');
+      expect((stuRes as any).grounding).toBeUndefined();
+      expect((stuRes as any).grounding_json).toBeUndefined();
+      expect((stuRes as any).versions_count).toBeUndefined();
+    });
+  });
 });

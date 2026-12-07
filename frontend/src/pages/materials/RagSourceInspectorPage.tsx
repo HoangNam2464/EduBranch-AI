@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CloudUpload, Database, FileText, RotateCcw, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CloudUpload, Database, FileText, RotateCcw, Sparkles, type LucideIcon } from "lucide-react";
 import {
   AiOriginBadge,
   Button,
@@ -26,6 +26,7 @@ import {
   ResultCount,
   SearchField,
   SectionHeading,
+  buttonClassName,
   cx,
 } from "@/components/ds";
 import {
@@ -41,7 +42,7 @@ import {
 import { isValidDate } from "@/components/feedback/stateFormat";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
-import { PATHS, buildPath } from "@/routes/paths";
+import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import type { Course, MaterialChunk, MaterialChunksSummary, ProcessingStatus, TeachingMaterial } from "@/types";
 import { formatFileSize } from "@/pages/courses/courseInsights";
 
@@ -398,103 +399,146 @@ export function RagSourceInspectorContent({
     );
   }
 
+  const materialsBackPath = courseId
+    ? buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId })
+    : PATHS.LECTURER.COURSES;
+  const courseData = course.state === "ready" ? course.data : null;
+
   return (
-    <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-      {/* ── Left column ── */}
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-          <SummaryCard
-            icon={Database}
-            iconStrokeWidth={2}
-            label={t("ragInspector.metrics.chunks")}
-            value={chunkCountValue}
-            hint={chunkHint}
-          />
-          <SummaryCard
-            icon={FileText}
-            iconStrokeWidth={1.7}
-            label={t("ragInspector.metrics.pages")}
-            value={pagesValue}
-            hint={pagesHint}
-          />
-          <SummaryCard
-            icon={CloudUpload}
-            iconStrokeWidth={1.088}
-            label={t("ragInspector.metrics.size")}
-            value={formatFileSize(doc.sizeBytes, t)}
-            hint={t("ragInspector.metrics.sizeHint", { type: docType })}
-          />
+    <div className="flex flex-col gap-5">
+      {/* Top Navigation Bar: Back to Course Materials + 1-Click AI Studio CTA */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-xl bg-surface px-5 py-3.5 shadow-eb-card">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link
+            to={materialsBackPath}
+            className={cx(
+              "inline-flex items-center gap-1.5 rounded-eb-md px-2 py-1 text-[13px] leading-5 font-medium whitespace-nowrap text-ink-secondary transition-colors hover:bg-canvas hover:text-ink",
+              FOCUS_RING,
+            )}
+          >
+            <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
+            <span>{t("g2.courses.details.materials")}</span>
+          </Link>
+          {courseData?.courseCode && (
+            <span className="shrink-0 whitespace-nowrap rounded-md bg-selected px-2 py-0.5 text-[12px] leading-4 font-medium text-link">
+              {courseData.courseCode}
+            </span>
+          )}
+          <span className="hidden truncate text-[14px] leading-5 font-medium text-ink sm:inline">
+            {doc.originalFilename}
+          </span>
         </div>
 
-        {/* Indexed chunks (GET /materials/:id/chunks, Spec 020 B4). */}
-        <SectionCard labelledBy="rag-chunks-title" gap="gap-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-              <SectionHeading id="rag-chunks-title" title={t("ragInspector.chunks.title")} />
-              <p className="text-[12px] leading-4 text-ink-secondary">{t("ragInspector.chunks.subtitle")}</p>
-            </div>
-            {allChunks.length > 0 && (
-              <SearchField
-                label={t("ragInspector.chunks.searchLabel")}
-                placeholder={t("ragInspector.chunks.searchPlaceholder")}
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-              />
-            )}
-          </div>
-          {chunksBody}
-        </SectionCard>
-
-        {/* Other documents of the course (GET /courses/:id/materials). */}
-        <OtherMaterials courseId={courseId} materialId={doc.id} result={materials} onRetry={onRetryMaterials} />
+        <Link
+          to={courseId ? withQuery(PATHS.LECTURER.AI_STUDIO, { courseId }) : PATHS.LECTURER.AI_STUDIO}
+          state={courseId ? { courseId } : undefined}
+          className={buttonClassName("primary", "sm")}
+        >
+          <Sparkles aria-hidden="true" size={16} strokeWidth={1.7} className="shrink-0" />
+          <span>{t("g3.studio.title")}</span>
+        </Link>
       </div>
 
-      {/* ── Right column ── */}
-      <div className="flex w-full flex-col gap-5 xl:w-[379px] xl:shrink-0">
-        <SectionCard labelledBy="rag-info-title">
-          <SectionHeading id="rag-info-title" title={t("ragInspector.info.title")} />
-          <dl className="contents">
-            <InfoRow label={t("ragInspector.info.file")}>
-              <span className="block truncate" title={doc.originalFilename}>
-                {doc.originalFilename}
-              </span>
-            </InfoRow>
-            <InfoRow label={t("ragInspector.info.course")}>
-              <CourseValue result={course} onRetry={onRetryCourse} />
-            </InfoRow>
-            <InfoRow label={t("ragInspector.info.uploadedAt")}>{uploaded ?? "—"}</InfoRow>
-            {chunksSummary && chunksSummary.totalTokens > 0 && (
-              <InfoRow label={t("ragInspector.info.totalTokens")}>
-                {t("ragInspector.info.tokensValue", { count: chunksSummary.totalTokens })}
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
+        {/* ── Left column ── */}
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <SummaryCard
+              icon={Database}
+              iconStrokeWidth={2}
+              label={t("ragInspector.metrics.chunks")}
+              value={chunkCountValue}
+              hint={chunkHint}
+            />
+            <SummaryCard
+              icon={FileText}
+              iconStrokeWidth={1.7}
+              label={t("ragInspector.metrics.pages")}
+              value={pagesValue}
+              hint={pagesHint}
+            />
+            <SummaryCard
+              icon={CloudUpload}
+              iconStrokeWidth={1.088}
+              label={t("ragInspector.metrics.size")}
+              value={formatFileSize(doc.sizeBytes, t)}
+              hint={t("ragInspector.metrics.sizeHint", { type: docType })}
+            />
+          </div>
+
+          {/* Indexed chunks (GET /materials/:id/chunks, Spec 020 B4). */}
+          <SectionCard labelledBy="rag-chunks-title" gap="gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col gap-1">
+                <SectionHeading id="rag-chunks-title" title={t("ragInspector.chunks.title")} />
+                <p className="text-[12px] leading-4 text-ink-secondary">{t("ragInspector.chunks.subtitle")}</p>
+              </div>
+              {allChunks.length > 0 && (
+                <SearchField
+                  className="min-w-[260px] sm:min-w-[340px]"
+                  label={t("ragInspector.chunks.searchLabel")}
+                  placeholder={t("ragInspector.chunks.searchPlaceholder")}
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              )}
+            </div>
+            {chunksBody}
+          </SectionCard>
+
+          {/* Other documents of the course (GET /courses/:id/materials). */}
+          <OtherMaterials courseId={courseId} materialId={doc.id} result={materials} onRetry={onRetryMaterials} />
+        </div>
+
+        {/* ── Right column ── */}
+        <div className="flex w-full flex-col gap-5 xl:w-[379px] xl:shrink-0">
+          <SectionCard labelledBy="rag-info-title">
+            <SectionHeading id="rag-info-title" title={t("ragInspector.info.title")} />
+            <dl className="contents">
+              <InfoRow label={t("ragInspector.info.file")}>
+                <span className="block truncate" title={doc.originalFilename}>
+                  {doc.originalFilename}
+                </span>
               </InfoRow>
+              <InfoRow label={t("ragInspector.info.course")}>
+                <CourseValue result={course} onRetry={onRetryCourse} />
+              </InfoRow>
+              <InfoRow label={t("ragInspector.info.uploadedAt")}>{uploaded ?? "—"}</InfoRow>
+              {chunksSummary && chunksSummary.totalTokens > 0 && (
+                <InfoRow label={t("ragInspector.info.totalTokens")}>
+                  {t("ragInspector.info.tokensValue", { count: chunksSummary.totalTokens })}
+                </InfoRow>
+              )}
+            </dl>
+            <ProcessingBadge status={toBadgeStatus(doc.processingStatus)} className="self-start">
+              {t(`ragInspector.status.${doc.processingStatus}`)}
+            </ProcessingBadge>
+            {doc.processingStatus === "FAILED" && (
+              <div role="alert" className="flex flex-col gap-0.5 rounded-eb-lg bg-error-bg px-3.5 py-3">
+                <p className="text-[12px] leading-4 font-medium text-error-text">{t("ragInspector.info.processingError")}</p>
+                <p className="text-[14px] leading-5 break-words text-ink">
+                  {doc.processingError || t("ragInspector.info.processingErrorUnknown")}
+                </p>
+              </div>
             )}
             {chunksSummary?.embeddingModel && (
-              <InfoRow label={t("ragInspector.info.embeddingModel")}>{chunksSummary.embeddingModel}</InfoRow>
-            )}
-          </dl>
-          <ProcessingBadge status={toBadgeStatus(doc.processingStatus)} className="self-start">
-            {t(`ragInspector.status.${doc.processingStatus}`)}
-          </ProcessingBadge>
-          {doc.processingStatus === "FAILED" && (
-            <div role="alert" className="flex flex-col gap-0.5 rounded-eb-lg bg-error-bg px-3.5 py-3">
-              <p className="text-[12px] leading-4 font-medium text-error-text">{t("ragInspector.info.processingError")}</p>
-              <p className="text-[14px] leading-5 break-words text-ink">
-                {doc.processingError || t("ragInspector.info.processingErrorUnknown")}
+              <p className="border-t border-line-soft pt-3 text-[12px] leading-4 text-ink-secondary">
+                {t("ragInspector.info.embeddingModel")}: {chunksSummary.embeddingModel}
               </p>
-            </div>
-          )}
-        </SectionCard>
+            )}
+          </SectionCard>
 
-        <SectionCard labelledBy="rag-ai-title">
-          <SectionHeading id="rag-ai-title" title={t("ragInspector.howAiUses.title")} />
-          <p className="text-[14px] leading-5 text-ink-secondary">{t("ragInspector.howAiUses.description")}</p>
-          <AiOriginBadge type="draft" className="self-start">
-            {t("ragInspector.howAiUses.badge")}
-          </AiOriginBadge>
-        </SectionCard>
+          <SectionCard labelledBy="rag-ai-title">
+            <SectionHeading id="rag-ai-title" title={t("ragInspector.howAiUses.title")} />
+            <p className="text-[14px] leading-5 text-ink-secondary">{t("ragInspector.howAiUses.description")}</p>
+            <AiOriginBadge type="draft" className="self-start">
+              {t("ragInspector.howAiUses.badge")}
+            </AiOriginBadge>
+          </SectionCard>
+        </div>
       </div>
     </div>
   );

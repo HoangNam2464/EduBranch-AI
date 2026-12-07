@@ -28,7 +28,7 @@ import { Button, Dialog, Toast, ToastRegion, cx } from "@/components/ds";
 import { EmptyState, ErrorState, SkeletonRegion } from "@/components/feedback";
 import { adminService, type AdminCourseItem } from "@/services/adminService";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
-import { PATHS } from "@/routes/paths";
+import { PATHS, withQuery } from "@/routes/paths";
 
 function adminCourseLabel(course: AdminCourseItem): string {
   return course.courseCode ? `${course.courseCode} · ${course.name}` : course.name;
@@ -319,37 +319,39 @@ export function AdminCoursesPage() {
               })}
 
               {/* Pagination */}
-              <div className="flex items-center justify-between rounded-eb-xl bg-surface px-4 py-3 text-[13px] text-ink-secondary shadow-eb-card">
-                <span>
-                  {t("g6.courses.pagination.showing", {
-                    shown: filteredCourses.length,
-                    total: totalCount,
-                  })}
-                </span>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    disabled={currentPage <= 1}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-                    aria-label={t("g6.courses.pagination.prev")}
-                  >
-                    &lt;
-                  </button>
-                  <span className="flex size-7 items-center justify-center rounded bg-primary text-[12px] font-semibold text-white">
-                    {currentPage}
+              {totalCount > pageSize && (
+                <div className="flex items-center justify-between rounded-eb-xl bg-surface px-4 py-3 text-[13px] text-ink-secondary shadow-eb-card">
+                  <span>
+                    {t("g6.courses.pagination.showing", {
+                      shown: filteredCourses.length,
+                      total: totalCount,
+                    })}
                   </span>
-                  <button
-                    type="button"
-                    disabled={filteredCourses.length < pageSize}
-                    onClick={() => setCurrentPage((p) => p + 1)}
-                    className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-                    aria-label={t("g6.courses.pagination.next")}
-                  >
-                    &gt;
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
+                      aria-label={t("g6.courses.pagination.prev")}
+                    >
+                      &lt;
+                    </button>
+                    <span className="flex size-7 items-center justify-center rounded bg-primary text-[12px] font-semibold text-white">
+                      {currentPage}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={currentPage * pageSize >= totalCount}
+                      onClick={() => setCurrentPage((p) => p + 1)}
+                      className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
+                      aria-label={t("g6.courses.pagination.next")}
+                    >
+                      &gt;
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -362,7 +364,7 @@ export function AdminCoursesPage() {
               <h3 className="text-[16px] font-semibold text-ink">{t("g6.courses.detail.title")}</h3>
               <div className="flex items-center gap-2">
                 <Link
-                  to={PATHS.ADMIN.CASES}
+                  to={withQuery(PATHS.ADMIN.CASES, { courseId: selectedCourse.id })}
                   className="text-[13px] font-medium text-link hover:underline"
                 >
                   {t("g6.courses.detail.viewDetail")}
@@ -502,7 +504,7 @@ export function AdminCoursesPage() {
               <h5 className="font-semibold text-ink">{t("g6.courses.detail.navTitle")}</h5>
               <div className="flex flex-col gap-2">
                 <Link
-                  to={PATHS.ADMIN.CASES}
+                  to={PATHS.ADMIN.AI_SERVICE}
                   className="flex items-center justify-between rounded-eb-lg bg-canvas p-3 hover:bg-surface-hover transition-colors"
                 >
                   <div className="flex items-center gap-3">
@@ -524,7 +526,7 @@ export function AdminCoursesPage() {
                 </Link>
 
                 <Link
-                  to={PATHS.ADMIN.CASES}
+                  to={withQuery(PATHS.ADMIN.CASES, { courseId: selectedCourse.id })}
                   className="flex items-center justify-between rounded-eb-lg bg-canvas p-3 hover:bg-surface-hover transition-colors"
                 >
                   <div className="flex items-center gap-3">

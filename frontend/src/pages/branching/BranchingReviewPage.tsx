@@ -10,17 +10,20 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { ArrowRight, CircleAlert, CircleCheck, Flag, GitBranch, Lock, MessageSquareText, PenLine } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Flag, GitBranch, Loader2, Lock, MessageSquareText, PenLine } from "lucide-react";
 import { AiOriginBadge, Button, Field, StatusPill, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState } from "@/components/feedback";
-import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
+import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
 import {
   REASONING_MAX_LENGTH,
   REASONING_MIN_LENGTH,
   branchingAttemptService,
 } from "@/services/branchingAttemptService";
-import { challengeSupportService } from "@/services/challengeSupportService";
+import {
+  challengeSupportService,
+  getRememberedChallengeSessionId,
+} from "@/services/challengeSupportService";
 import type { AttemptDetail, AttemptStep } from "@/types";
 import {
   AccordionSection,
@@ -39,6 +42,7 @@ export function BranchingReviewPage() {
   const { caseId = "", attemptId = "" } = useParams();
   const [state, reload] = useLoad(() => loadAttempt(caseId, attemptId), [caseId, attemptId]);
   useShellTitle(t("g5.review.pageTitle"));
+  useShellNavContext(attemptId ? { attemptId } : {});
 
   if (state.status === "loading") return <ReviewSkeleton />;
   if (state.status === "error") return <PlayerError code={state.code} at={state.at} onRetry={reload} />;
@@ -84,8 +88,20 @@ function ReviewContent({
   const steps = attempt.steps;
   const [open, setOpen] = useState<number | null>(steps.length > 0 ? 0 : null);
   const [launchingStep, setLaunchingStep] = useState<number | null>(null);
+  const [launchElapsed, setLaunchElapsed] = useState(1);
   const [challengeError, setChallengeError] = useState<{ stepIndex: number; message: string } | null>(null);
   const [pivotalNotice, setPivotalNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (launchingStep === null) {
+      setLaunchElapsed(1);
+      return;
+    }
+    setLaunchElapsed(1);
+    const id = window.setInterval(() => setLaunchElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [launchingStep]);
+
   const reasoned = steps.filter((s) => Boolean(s.reasoningText?.trim())).length;
   const reflectionLocked = attempt.reflectionStatus === "SUBMITTED";
   const missingPivotalIndices = steps
@@ -101,9 +117,15 @@ function ReviewContent({
   };
   const outcomeIndex = steps.length;
 
-  async function handleOpenChallenge(index: number) {
+  async function handleOpenChallenge(index: number, existingSessionId?: string | null) {
     const step = steps[index];
     if (!step?.reasoningId || launchingStep !== null) return;
+    if (existingSessionId) {
+      navigate(buildPath(PATHS.STUDENT.CHALLENGE, { caseId, sessionId: existingSessionId }));
+      return;
+    }
+    if (reflectionLocked) return;
+
     setLaunchingStep(index);
     setChallengeError(null);
     try {
@@ -114,13 +136,21 @@ function ReviewContent({
       navigate(buildPath(PATHS.STUDENT.CHALLENGE, { caseId, sessionId: session.id }));
     } catch (err: unknown) {
       const status = isAxiosError(err) ? err.response?.status : undefined;
+      const errCode = isAxiosError(err) ? err.code : undefined;
       const code = isAxiosError(err)
         ? (err.response?.data as { code?: string } | undefined)?.code
         : undefined;
+      const isAiUnavailable =
+        status === 502 ||
+        status === 503 ||
+        status === 504 ||
+        errCode === "ECONNABORTED" ||
+        code === "AI_SERVICE_UNAVAILABLE" ||
+        (isAxiosError(err) && !err.response);
       const msgKey =
         status === 409 || code === "MAX_ROUNDS_REACHED"
           ? "g5.challenge.errors.maxRoundsReached"
-          : status === 502 || code === "AI_SERVICE_UNAVAILABLE"
+          : isAiUnavailable
             ? "g5.challenge.errors.aiUnavailable"
             : status === 403
               ? "g5.challenge.errors.forbidden"
@@ -251,12 +281,16 @@ function ReviewContent({
                   attemptId={attempt.id}
                   step={step}
                   locked={reflectionLocked}
+                  existingChallengeSessionId={
+                    step.challengeSessionId ?? getRememberedChallengeSessionId(step.reasoningId)
+                  }
                   onSaved={() => {
                     setPivotalNotice(null);
                     onSaved();
                   }}
-                  onChallenge={() => void handleOpenChallenge(index)}
+                  onChallenge={(existingId) => void handleOpenChallenge(index, existingId)}
                   challengeLaunching={launchingStep === index}
+                  challengeElapsedSeconds={launchingStep === index ? launchElapsed : 1}
                   challengeError={challengeError?.stepIndex === index ? challengeError.message : null}
                 />
               </AccordionSection>
@@ -300,17 +334,21 @@ function StepBody({
   attemptId,
   step,
   locked = false,
+  existingChallengeSessionId = null,
   onSaved,
   onChallenge,
   challengeLaunching = false,
+  challengeElapsedSeconds = 1,
   challengeError = null,
 }: {
   attemptId: string;
   step: AttemptStep;
   locked?: boolean;
+  existingChallengeSessionId?: string | null;
   onSaved: () => void;
-  onChallenge: () => void;
+  onChallenge: (existingSessionId?: string | null) => void;
   challengeLaunching?: boolean;
+  challengeElapsedSeconds?: number;
   challengeError?: string | null;
 }) {
   const { t } = useTranslation();
@@ -414,31 +452,57 @@ function StepBody({
             )}
           </div>
         </SubPanel>
-        <div className="flex flex-col gap-2 rounded-[9px] bg-surface p-4">
-          <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
-            <AiOriginBadge type="assisted" className="shrink-0 whitespace-nowrap">{t("g5.common.aiAssisted")}</AiOriginBadge>
-            <span className="min-w-0 flex-1 text-[12px] leading-4 text-ink-secondary">{t("g5.review.challengeNote")}</span>
-            <button
-              type="button"
-              onClick={onChallenge}
-              disabled={!step.reasoningText || challengeLaunching}
-              title={step.reasoningText ? undefined : t("g5.review.challengeNeedsReasoning")}
-              className={cx(
-                "shrink-0 rounded-sm text-[12px] leading-4 font-medium",
-                step.reasoningText && !challengeLaunching ? "cursor-pointer text-link" : "cursor-not-allowed text-ink-muted",
-                FOCUS_RING,
-              )}
-            >
-              {challengeLaunching ? t("g5.challenge.loading") : t("g5.review.openChallenge")}
-            </button>
-          </div>
-          {challengeError && (
-            <div role="alert" className="flex items-center gap-1.5 text-[12px] leading-4 text-error-text">
-              <CircleAlert aria-hidden="true" size={14} className="shrink-0" />
-              <span>{challengeError}</span>
+        {(!locked || Boolean(existingChallengeSessionId)) && (
+          <div className="flex flex-col gap-2 rounded-[9px] bg-surface p-4">
+            <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
+              <AiOriginBadge type="assisted" className="shrink-0 whitespace-nowrap">
+                {t("g5.common.aiAssisted")}
+              </AiOriginBadge>
+              <span className="min-w-0 flex-1 text-[12px] leading-4 text-ink-secondary">
+                {t("g5.review.challengeNote")}
+              </span>
+              <button
+                type="button"
+                onClick={() => onChallenge(existingChallengeSessionId)}
+                disabled={(!step.reasoningText && !existingChallengeSessionId) || challengeLaunching}
+                title={step.reasoningText || existingChallengeSessionId ? undefined : t("g5.review.challengeNeedsReasoning")}
+                className={cx(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[12px] leading-4 font-medium tabular-nums",
+                  (step.reasoningText || existingChallengeSessionId) && !challengeLaunching
+                    ? "cursor-pointer text-link"
+                    : "cursor-not-allowed text-ink-muted",
+                  FOCUS_RING,
+                )}
+              >
+                {challengeLaunching && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}
+                <span>
+                  {challengeLaunching
+                    ? `${t("g5.challenge.generating")} (${challengeElapsedSeconds}s)`
+                    : t("g5.review.openChallenge")}
+                </span>
+              </button>
             </div>
-          )}
-        </div>
+            {challengeError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-eb-md border border-error-border bg-error-bg px-3 py-2 text-[12px] leading-4 text-error-text"
+              >
+                <div className="flex items-center gap-1.5">
+                  <CircleAlert aria-hidden="true" size={14} className="shrink-0" />
+                  <span>{challengeError}</span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={challengeLaunching}
+                  onClick={() => onChallenge(existingChallengeSessionId)}
+                >
+                  {t("g5.challenge.retry")}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </>
   );

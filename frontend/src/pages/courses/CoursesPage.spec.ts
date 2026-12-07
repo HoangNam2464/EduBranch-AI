@@ -68,4 +68,60 @@ describe("CoursesPage (Course List, Mandatory courseCode Validation & Archive/Re
       "LIST",
     );
   });
+
+  it("summarize deduplicates multi-version caseGroupId families while flagging active drafts alongside a published case", async () => {
+    const { summarize } = await import("./courseInsights");
+    const summary = summarize({
+      materials: [
+        {
+          id: "m-1",
+          courseId: "c-1",
+          originalFilename: "Syllabus.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 1024,
+          processingStatus: "COMPLETED",
+          uploadedAt: "2026-11-01T00:00:00Z",
+          updatedAt: "2026-11-01T00:00:00Z",
+        },
+      ],
+      cases: [
+        {
+          id: "case-v1",
+          caseGroupId: "grp-1",
+          version: 1,
+          courseId: "c-1",
+          title: "Case A",
+          status: "PUBLISHED",
+          learningMode: "BRANCHING_STUDY",
+          createdAt: "2026-11-01T00:00:00Z",
+          updatedAt: "2026-11-01T00:00:00Z",
+        },
+        {
+          id: "case-v2",
+          caseGroupId: "grp-1",
+          version: 2,
+          courseId: "c-1",
+          title: "Case A",
+          status: "PUBLISHED",
+          learningMode: "BRANCHING_STUDY",
+          createdAt: "2026-11-02T00:00:00Z",
+          updatedAt: "2026-11-02T00:00:00Z",
+        },
+        {
+          id: "case-v3",
+          caseGroupId: "grp-1",
+          version: 3,
+          courseId: "c-1",
+          title: "Case A",
+          status: "DRAFT",
+          learningMode: "BRANCHING_STUDY",
+          createdAt: "2026-11-03T00:00:00Z",
+          updatedAt: "2026-11-03T00:00:00Z",
+        },
+      ],
+    });
+    assert.equal(summary.cases, 1);
+    assert.equal(summary.published, 1);
+    assert.equal(summary.drafts, 1);
+  });
 });

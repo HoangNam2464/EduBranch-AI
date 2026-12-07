@@ -8,11 +8,11 @@
  * POST /cases/generate and opens the editor of the created DRAFT.
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { BookOpen, Check, CircleAlert, FileText, Info } from "lucide-react";
-import { AiOriginBadge, Field, OptionCard, cx } from "@/components/ds";
+import { BookOpen, Check, CircleAlert, CircleCheck, ExternalLink, FileText, Info } from "lucide-react";
+import { AiOriginBadge, Field, FOCUS_RING, OptionCard, cx } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { caseService, type GenerateCaseRequest } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
@@ -30,6 +30,25 @@ export const MANUAL_TITLE_MAX = 500;
 
 export function createStudioIdempotencyKey(): string {
   return `studio-${crypto.randomUUID()}`;
+}
+
+export function formatStudioCourseLabel(course: Pick<Course, "name" | "courseCode">): string {
+  return course.courseCode ? `${course.courseCode} · ${course.name}` : course.name;
+}
+
+export function resolveInitialStudioCourseId(
+  stateCourseId?: string | null,
+  queryCourseId?: string | null,
+): string {
+  const fromState = (stateCourseId ?? "").trim();
+  if (fromState) return fromState;
+  return (queryCourseId ?? "").trim();
+}
+
+export function toggleAllReadyMaterials(readyIds: string[], selectedReadyIds: string[]): string[] {
+  if (readyIds.length === 0) return [];
+  const allSelected = readyIds.every((id) => selectedReadyIds.includes(id));
+  return allSelected ? [] : [...readyIds];
 }
 
 export function buildStudioGenerateRequest(params: {
@@ -84,7 +103,11 @@ export function AiStudioPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const preselected = (location.state as { courseId?: string } | null)?.courseId ?? "";
+  const [searchParams] = useSearchParams();
+  const preselected = resolveInitialStudioCourseId(
+    (location.state as { courseId?: string } | null)?.courseId,
+    searchParams.get("courseId"),
+  );
   const courseSelectId = useId();
 
   const [step, setStep] = useState<Step>(1);
@@ -145,16 +168,20 @@ export function AiStudioPage() {
     () => (materials ?? []).filter((m) => selectedReadyIds.includes(m.id)),
     [materials, selectedReadyIds],
   );
+  const allReadySelected = readyMaterialIds.length > 0 && selectedReadyIds.length === readyMaterialIds.length;
   const stepLabels = [t("g3.studio.step1"), t("g3.studio.step2"), t("g3.studio.step3")];
   const selectedKeySignature = selectedReadyIds.join(",");
   const idempotencyKey = useMemo(
     () => createStudioIdempotencyKey(),
-    // Regenerate key whenever Studio generation inputs change so modified parameters never collide on 409
     [courseId, mode, topic, selectedKeySignature],
   );
 
   function toggle(id: string) {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function handleToggleAllReady() {
+    setSelected(toggleAllReadyMaterials(readyMaterialIds, selectedReadyIds));
   }
 
   function generate() {
@@ -197,7 +224,7 @@ export function AiStudioPage() {
   if (loading) {
     return (
       <SkeletonRegion label={t("g3.studio.loading")}>
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,678fr)_minmax(0,478fr)] gap-5">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,678fr)_minmax(0,478fr)]">
           <div className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5">
             <SkeletonLine width="40%" />
             <SkeletonBlock height={40} />
@@ -223,7 +250,9 @@ export function AiStudioPage() {
   const config = (
     <StudioCard title={t("g3.studio.config")}>
       <dl className="flex flex-col gap-[23px]">
-        <ConfigRow label={t("g3.studio.configCourse")}>{course?.name ?? t("g3.studio.notSelected")}</ConfigRow>
+        <ConfigRow label={t("g3.studio.configCourse")}>
+          {course ? formatStudioCourseLabel(course) : t("g3.studio.notSelected")}
+        </ConfigRow>
         <ConfigRow label={t("g3.studio.configMode")}>{modeLabel}</ConfigRow>
         {isManual ? (
           <ConfigRow label={t("caseReview.review.title")}>
@@ -244,12 +273,11 @@ export function AiStudioPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,678fr)_minmax(0,478fr)] items-start gap-5">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,678fr)_minmax(0,478fr)]">
         <div className="flex flex-col gap-5">
           {step === 1 && (
-            <StudioCard title={t("g3.studio.step1")} gap="gap-6">
+            <StudioCard title={t("g3.studio.step1")} gap="gap-5">
               <p className="text-[14px] leading-5 text-ink-secondary">{t("g3.studio.intro")}</p>
-              {/* Forms/Field look (Input, leading book-open 1.7) around a native select: the DS Field has no select type. */}
               <div className="flex flex-col gap-2">
                 <label htmlFor={courseSelectId} className="text-[14px] leading-5 text-ink">
                   {t("g3.studio.course")} *
@@ -258,7 +286,6 @@ export function AiStudioPage() {
                   <BookOpen aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.7} className="shrink-0 text-ink-secondary" />
                   <select
                     id={courseSelectId}
-                    required
                     disabled={creatingManual}
                     value={courseId}
                     onChange={(e) => setCourseId(e.target.value)}
@@ -272,13 +299,61 @@ export function AiStudioPage() {
                     </option>
                     {courses.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name}
+                        {formatStudioCourseLabel(c)}
                       </option>
                     ))}
                   </select>
                 </div>
+
+                {/* Immediate Step 1 course material readiness feedback for AI modes */}
+                {course && !isManual && materials !== null && (
+                  readyMaterials.length === 0 ? (
+                    <div
+                      role="status"
+                      className="mt-1 flex flex-wrap items-center justify-between gap-2.5 rounded-eb-lg border border-warning-border bg-warning-bg px-3.5 py-2.5 text-[13px] leading-5 text-warning-text"
+                    >
+                      <span className="flex min-w-0 flex-1 items-center gap-2">
+                        <CircleAlert aria-hidden="true" size={16} className="shrink-0" />
+                        <span>
+                          {materials.length === 0 ? t("g3.studio.materialsEmpty") : t("g3.studio.materialsNeedReady")}
+                        </span>
+                      </span>
+                      <Link
+                        to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id })}
+                        className={cx(
+                          "inline-flex shrink-0 items-center rounded-eb-sm bg-surface px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link shadow-xs hover:underline",
+                          FOCUS_RING,
+                        )}
+                      >
+                        {t("g3.list.manageMaterials")}
+                      </Link>
+                    </div>
+                  ) : (
+                    <div
+                      role="status"
+                      className="mt-1 flex items-center justify-between gap-2 rounded-eb-lg bg-canvas px-3.5 py-2 text-[12px] leading-4 text-ink-secondary"
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <CircleCheck aria-hidden="true" size={14} className="shrink-0 text-success" />
+                        <span>
+                          {t("g2.courses.documentsReady", {
+                            ready: readyMaterials.length,
+                            total: materials.length,
+                          })}
+                        </span>
+                      </span>
+                      <Link
+                        to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id })}
+                        className={cx("font-medium whitespace-nowrap text-link hover:underline", FOCUS_RING)}
+                      >
+                        {t("g2.courses.details.materials")}
+                      </Link>
+                    </div>
+                  )
+                )}
               </div>
-              <div role="radiogroup" aria-label={t("g3.studio.modeLabel")} className="flex flex-col gap-6">
+
+              <div role="radiogroup" aria-label={t("g3.studio.modeLabel")} className="flex flex-col gap-3">
                 <p className="text-[12px] leading-4 font-medium text-ink">{t("g3.studio.modeLabel")} *</p>
                 <OptionCard
                   optionKey="A"
@@ -350,7 +425,38 @@ export function AiStudioPage() {
                 />
               </StudioCard>
               <StudioCard title={`${t("g3.studio.materials")} *`}>
-                <p className="text-[12px] leading-4 text-ink-secondary">{t("g3.studio.materialsSelected", { count: selectedReadyIds.length })}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[12px] leading-4 text-ink-secondary">
+                    {t("g3.studio.materialsSelected", { count: selectedReadyIds.length })}
+                  </p>
+                  {readyMaterials.length > 1 && (
+                    <button
+                      type="button"
+                      aria-pressed={allReadySelected}
+                      onClick={handleToggleAllReady}
+                      className={cx(
+                        "inline-flex cursor-pointer items-center gap-1.5 rounded-eb-md border px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
+                        allReadySelected
+                          ? "border-primary bg-selected text-link"
+                          : "border-line bg-surface text-ink hover:bg-canvas",
+                        FOCUS_RING,
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cx(
+                          "inline-flex size-3.5 items-center justify-center rounded-[3px] border",
+                          allReadySelected ? "border-primary bg-primary text-ink-inverse" : "border-line-strong bg-surface",
+                        )}
+                      >
+                        {allReadySelected && <Check size={10} strokeWidth={2.2} />}
+                      </span>
+                      <span>
+                        {t("g4.common.all")} ({selectedReadyIds.length}/{readyMaterials.length})
+                      </span>
+                    </button>
+                  )}
+                </div>
                 {materialsError ? (
                   <ErrorState framed={false} className="self-center" title={t("g3.studio.materialsError")} onRetry={() => setMaterialsReload((current) => current + 1)} />
                 ) : materials === null ? (
@@ -369,9 +475,15 @@ export function AiStudioPage() {
                   </div>
                 ) : (
                   <>
-                    <ul className="flex flex-col gap-[23px]">
+                    <ul className="flex flex-col gap-3">
                       {(materials ?? []).map((m) => (
-                        <MaterialRow key={m.id} material={m} checked={selectedReadyIds.includes(m.id)} onToggle={() => toggle(m.id)} />
+                        <MaterialRow
+                          key={m.id}
+                          material={m}
+                          courseId={courseId}
+                          checked={selectedReadyIds.includes(m.id)}
+                          onToggle={() => toggle(m.id)}
+                        />
                       ))}
                     </ul>
                     {materials !== null && readyMaterials.length === 0 && course && (
@@ -399,7 +511,9 @@ export function AiStudioPage() {
             <>
               <StudioCard title={t("g3.studio.confirmTitle")} gap="gap-6">
                 <dl className="flex flex-col gap-6">
-                  <ConfigRow label={t("g3.studio.configCourse")}>{course?.name}</ConfigRow>
+                  <ConfigRow label={t("g3.studio.configCourse")}>
+                    {course ? formatStudioCourseLabel(course) : ""}
+                  </ConfigRow>
                   <ConfigRow label={t("g3.studio.configMode")}>{modeLabel}</ConfigRow>
                   <ConfigRow label={t("g3.studio.configTopic")}>{topicValue || t("g3.studio.notEntered")}</ConfigRow>
                   <ConfigRow label={t("g3.studio.configMaterials")}>
@@ -481,7 +595,6 @@ export function AiStudioPage() {
   );
 }
 
-/** "Note" of the config / steps card: #DFEDF9, radius 12, padding 12, gap 8, AI Draft badge + 12/16 #2A4E7F text. */
 function AiDraftNote() {
   const { t } = useTranslation();
   return (
@@ -492,41 +605,84 @@ function AiDraftNote() {
   );
 }
 
-/**
- * "Source" row of 07.5: h46, padding 12/14, gap 12, radius 12.
- * Selected: #DFEDF9 + 1px #2A4E7F stroke, checkbox #2A4E7F with check 12 (stroke 2.09).
- * Ready: white + 1px #E8EDF6, empty checkbox 1.5px #D1D9E8. Only COMPLETED (indexed) materials
- * can be chosen; others show their processing state on the right and the name in #696A70.
- */
-function MaterialRow({ material, checked, onToggle }: { material: TeachingMaterial; checked: boolean; onToggle: () => void }) {
+function MaterialRow({
+  material,
+  courseId,
+  checked,
+  onToggle,
+}: {
+  material: TeachingMaterial;
+  courseId: string;
+  checked: boolean;
+  onToggle: () => void;
+}) {
   const { t } = useTranslation();
   const ready = isMaterialReady(material);
   const id = useId();
+  const sourcesPath = courseId
+    ? buildPath(PATHS.LECTURER.MATERIAL_SOURCES, { courseId, materialId: material.id })
+    : null;
+
   return (
     <li>
-      <label
-        htmlFor={id}
+      <div
         className={cx(
-          "flex items-center gap-3 rounded-eb-lg border px-3.5 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
+          "flex flex-wrap items-center justify-between gap-3 rounded-eb-lg border px-3.5 py-3 transition-colors",
           checked ? "border-primary bg-selected" : "border-line-soft bg-surface",
-          ready ? "cursor-pointer" : "cursor-not-allowed",
         )}
       >
-        <input id={id} type="checkbox" className="peer sr-only" checked={checked} disabled={!ready} onChange={onToggle} />
-        <span
-          aria-hidden="true"
+        <label
+          htmlFor={id}
           className={cx(
-            "inline-flex size-[18px] shrink-0 items-center justify-center rounded-[4px] border-[1.5px]",
-            checked ? "border-primary bg-primary text-ink-inverse" : "border-line-strong bg-surface",
+            "flex min-w-0 flex-1 items-center gap-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
+            ready ? "cursor-pointer" : "cursor-not-allowed",
           )}
         >
-          {checked && <Check size={12} absoluteStrokeWidth strokeWidth={2.09} />}
-        </span>
-        <FileText aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} className="shrink-0 text-link" />
-        <span className={cx("min-w-0 flex-1 truncate text-[14px] leading-5", ready ? "text-ink" : "text-ink-secondary")}>
-          {material.originalFilename}
-        </span>
-        {!ready && (
+          <input id={id} type="checkbox" className="peer sr-only" checked={checked} disabled={!ready} onChange={onToggle} />
+          <span
+            aria-hidden="true"
+            className={cx(
+              "inline-flex size-[18px] shrink-0 items-center justify-center rounded-[4px] border-[1.5px]",
+              checked ? "border-primary bg-primary text-ink-inverse" : "border-line-strong bg-surface",
+            )}
+          >
+            {checked && <Check size={12} absoluteStrokeWidth strokeWidth={2.09} />}
+          </span>
+          <FileText aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} className="shrink-0 text-link" />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className={cx("truncate text-[14px] leading-5 font-medium", ready ? "text-ink" : "text-ink-secondary")}>
+              {material.originalFilename}
+            </span>
+            {ready && (
+              <span className="text-[12px] leading-4 text-ink-secondary">
+                {[
+                  t("g2.materials.chunks", { count: material.chunkCount ?? 0 }),
+                  (material.extractedPages ?? 0) > 0
+                    ? `${t("ragInspector.metrics.pages")}: ${material.extractedPages}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
+          </span>
+        </label>
+
+        {ready && sourcesPath ? (
+          <Link
+            to={sourcesPath}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t("g2.materials.openSources", { name: material.originalFilename })}
+            className={cx(
+              "inline-flex shrink-0 items-center gap-1 rounded-eb-md border border-line bg-surface px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-canvas",
+              FOCUS_RING,
+            )}
+          >
+            <span>{t("shell.titles.materialSources")}</span>
+            <ExternalLink aria-hidden="true" size={12} strokeWidth={1.75} />
+          </Link>
+        ) : (
           <span className="shrink-0 text-[12px] leading-4 text-ink-secondary">
             {material.processingStatus === "FAILED"
               ? t("g3.studio.materialFailed")
@@ -535,7 +691,7 @@ function MaterialRow({ material, checked, onToggle }: { material: TeachingMateri
                 : t("g3.studio.materialNotReady")}
           </span>
         )}
-      </label>
+      </div>
     </li>
   );
 }

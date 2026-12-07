@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ChartColumn,
@@ -28,11 +28,13 @@ import {
   EmptyState,
 } from "@/components/feedback";
 import { BranchStatsChart } from "@/components/stats/BranchStatsChart";
-import { MiniCalendar } from "@/pages/profile/components/MiniCalendar";
 import {
+  deduplicateOpenPublishedCases,
   formatPercentage,
   isCaseStatisticsEmpty,
   mapStatisticsErrorStatus,
+  pickInitialStatisticsCaseId,
+  sortCasesForStatisticsSelector,
 } from "@/pages/statistics/statisticsHelpers";
 import {
   httpStatusOf,
@@ -177,13 +179,25 @@ function Panel({
   );
 }
 
-function OpenCaseRow({ item }: { item: Case }) {
+function OpenCaseRow({
+  item,
+  isSelected,
+  onSelect,
+}: {
+  item: Case;
+  isSelected: boolean;
+  onSelect: (caseId: string) => void;
+}) {
   const { t, i18n } = useTranslation();
   const updated = new Date(item.updatedAt);
   const valid = !Number.isNaN(updated.getTime());
   const isEn = i18n.language?.startsWith("en");
   // EN shows the short month name ("Nov"); VI keeps the Figma "Th11" form.
-  const monthLabel = !valid ? "" : isEn ? updated.toLocaleDateString("en-GB", { month: "short" }) : t("g4.calendar.monthShort", { month: updated.getMonth() + 1 });
+  const monthLabel = !valid
+    ? ""
+    : isEn
+      ? updated.toLocaleDateString("en-GB", { month: "short" })
+      : t("g4.calendar.monthShort", { month: updated.getMonth() + 1 });
   const mode =
     item.learningMode === "REVIEW_STUDY"
       ? t("g4.queue.modes.review")
@@ -192,51 +206,77 @@ function OpenCaseRow({ item }: { item: Case }) {
         : null;
 
   return (
-    <li className="flex gap-3 rounded-[14px] bg-canvas p-3">
-      <span
-        className={cx(
-          "flex h-14 w-[46px] shrink-0 flex-col items-center justify-center gap-[3px] rounded-eb-md text-ink-inverse",
-          item.learningMode === "REVIEW_STUDY" ? "bg-primary" : "bg-accent",
-        )}
-        aria-label={
-          valid
-            ? t("g4.stats.updatedOn", { date: updated.toLocaleDateString(isEn ? "en-GB" : "vi-VN") })
-            : undefined
-        }
+    <li
+      className={cx(
+        "flex items-center gap-2 rounded-[14px] border p-3 transition-colors",
+        isSelected
+          ? "border-primary bg-selected/60"
+          : "border-transparent bg-canvas hover:bg-surface-hover",
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onSelect(item.id)}
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        <span className="text-[14px] font-medium leading-5">{valid ? updated.getDate() : "—"}</span>
-        <span className="text-[12px] leading-[14px]">
-          {monthLabel}
-        </span>
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-        <div className="flex items-center gap-2">
-          {mode && (
-            <StatusPill tone="info" size="xs">
-              {mode}
-            </StatusPill>
+        <span
+          className={cx(
+            "flex h-14 w-[46px] shrink-0 flex-col items-center justify-center gap-[3px] rounded-eb-md text-ink-inverse",
+            item.learningMode === "REVIEW_STUDY" ? "bg-primary" : "bg-accent",
           )}
-          <span className="text-[12px] leading-[14px] text-ink-muted">
-            {t("g4.stats.published")}
+          aria-label={
+            valid
+              ? t("g4.stats.updatedOn", { date: updated.toLocaleDateString(isEn ? "en-GB" : "vi-VN") })
+              : undefined
+          }
+        >
+          <span className="text-[14px] font-medium leading-5">{valid ? updated.getDate() : "—"}</span>
+          <span className="text-[12px] leading-[14px]">{monthLabel}</span>
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+          <span className="flex flex-wrap items-center gap-1.5">
+            {mode && (
+              <StatusPill tone="info" size="xs">
+                {mode}
+              </StatusPill>
+            )}
+            <span className="rounded bg-surface px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary">
+              {t("g3.list.versionBadge", { version: item.version ?? 1 })}
+            </span>
+            <span className="text-[12px] leading-[14px] text-ink-muted">
+              {t("g4.stats.published")}
+            </span>
           </span>
-        </div>
-        <p className="truncate text-[14px] leading-5 text-ink">{item.title}</p>
-      </div>
+          <span className="truncate text-[14px] leading-5 font-medium text-ink" title={item.title}>
+            {item.title}
+          </span>
+        </span>
+      </button>
+      <Link
+        to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: item.id })}
+        className="shrink-0 rounded-eb-sm px-2 py-1 text-[12px] font-medium text-link hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        {t("g3.list.view")}
+      </Link>
     </li>
   );
 }
 
 export function StatisticsPage() {
   const { t } = useTranslation();
+  const { caseId: routeCaseId } = useParams<{ caseId?: string }>();
+  const [searchParams] = useSearchParams();
+  const preferredCaseId = routeCaseId ?? searchParams.get("caseId");
   const { state: coursesState, retry: retryCourses } = useLecturerCourseCases();
 
   // Filter states
   const [selectedCourse, setSelectedCourse] = useState("ALL");
-  const [selectedCaseId, setSelectedCaseId] = useState("");
+  const [selectedCaseId, setSelectedCaseId] = useState(() => (preferredCaseId ?? "").trim());
+  const [userClearedCase, setUserClearedCase] = useState(false);
 
   // Statistics data states
   const [caseStats, setCaseStats] = useState<CaseStatisticsDto | null>(null);
-  const [isLoadingStats, setIsLoadingStats] = useState(false);
+  const [isLoadingStats, setIsLoadingStats] = useState(() => Boolean((preferredCaseId ?? "").trim()));
   const [statsError, setStatsError] = useState<unknown | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -250,17 +290,31 @@ export function StatisticsPage() {
   }, [coursesState]);
 
   const filteredCases = useMemo(() => {
-    if (selectedCourse === "ALL") return allCases;
-    const found =
-      coursesState.status === "ready"
-        ? coursesState.data.find(({ course: c }) => c.id === selectedCourse)
-        : null;
-    return found ? found.cases : [];
+    const raw =
+      selectedCourse === "ALL"
+        ? allCases
+        : coursesState.status === "ready"
+          ? (coursesState.data.find(({ course: c }) => c.id === selectedCourse)?.cases ?? [])
+          : [];
+    return sortCasesForStatisticsSelector(raw);
   }, [allCases, selectedCourse, coursesState]);
+
+  // Auto-select the first PUBLISHED (or highest-version available) case when courses load
+  useEffect(() => {
+    if (coursesState.status !== "ready" || selectedCaseId || userClearedCase) return;
+    const defaultId = pickInitialStatisticsCaseId(filteredCases, preferredCaseId);
+    if (defaultId) {
+      setSelectedCaseId(defaultId);
+      setCaseStats(null);
+      setStatsError(null);
+      setIsLoadingStats(true);
+    }
+  }, [coursesState.status, filteredCases, preferredCaseId, selectedCaseId, userClearedCase]);
 
   // Handler functions update selection and state from events
   const handleCourseChange = (newCourseId: string) => {
     setSelectedCourse(newCourseId);
+    setUserClearedCase(false);
     setSelectedCaseId("");
     setCaseStats(null);
     setStatsError(null);
@@ -268,6 +322,7 @@ export function StatisticsPage() {
   };
 
   const handleCaseChange = (newCaseId: string) => {
+    setUserClearedCase(!newCaseId);
     setSelectedCaseId(newCaseId);
     setCaseStats(null);
     setStatsError(null);
@@ -339,8 +394,8 @@ export function StatisticsPage() {
       />
     );
   } else {
-    const published = coursesState.data.flatMap(({ cases }) =>
-      cases.filter((c) => c.status === "PUBLISHED"),
+    const published = deduplicateOpenPublishedCases(
+      coursesState.data.flatMap(({ cases }) => cases),
     );
     openCases =
       published.length === 0 ? (
@@ -350,7 +405,12 @@ export function StatisticsPage() {
       ) : (
         <ul className="flex flex-col gap-2">
           {published.map((c) => (
-            <OpenCaseRow key={c.id} item={c} />
+            <OpenCaseRow
+              key={c.id}
+              item={c}
+              isSelected={c.id === selectedCaseId}
+              onSelect={handleCaseChange}
+            />
           ))}
         </ul>
       );
@@ -760,7 +820,7 @@ export function StatisticsPage() {
                 { value: "", label: t("g4.stats.filters.selectCase") },
                 ...filteredCases.map((c) => ({
                   value: c.id,
-                  label: c.title,
+                  label: `${c.title} (${t("g3.list.versionBadge", { version: c.version ?? 1 })})`,
                 })),
               ]}
             />
@@ -776,19 +836,16 @@ export function StatisticsPage() {
         {mainContent}
       </div>
 
-      {/* Right Column: MiniCalendar & Published Cases */}
+      {/* Right Column: Deduplicated Open Published Cases & Recent Submissions */}
       <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-80">
         <section
-          className="flex flex-col gap-5 rounded-eb-xl bg-surface p-2 shadow-eb-card"
+          className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
           aria-label={t("g4.stats.openCases")}
         >
-          <MiniCalendar variant="stats" className="rounded-[14px] bg-selected p-3" />
-          <div className="flex flex-col gap-5">
-            <h2 className="px-3 pt-2.5 text-[16px] font-normal leading-6 text-ink">
-              {t("g4.stats.openCases")}
-            </h2>
-            {openCases}
-          </div>
+          <h2 className="text-[16px] font-normal leading-6 text-ink">
+            {t("g4.stats.openCases")}
+          </h2>
+          {openCases}
         </section>
         <section
           className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"

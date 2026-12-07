@@ -68,6 +68,7 @@ export const PATHS = {
     COURSES: "/admin/courses",
     CASES: "/admin/cases",
     RUBRIC: "/admin/rubric",
+    RESEARCH: "/admin/research",
     CASE_RUBRIC: "/admin/rubric/:caseId",
     LOGS: "/admin/logs",
     AI_SERVICE: "/admin/ai-service",

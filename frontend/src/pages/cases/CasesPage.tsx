@@ -4,17 +4,13 @@
  * - 03.2 Đang sinh case nháp [483:14338]: progress dialog while POST /cases/generate runs
  * - 03.3 Sinh case thất bại [483:14666]: error toast with the real failure
  * Routes: /lecturer/cases and /lecturer/courses/:courseId/cases (course preselected).
- *
- * Data: GET /courses (lecturer's courses) → GET /courses/:id/cases per course
- * (no lecturer-wide endpoint yet) → GET /cases/:id for the node count of visible
- * Branching cards. Generation requests arrive from AI Studio (07.7) as router state.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BookOpen, Database, GitBranch, Plus } from "lucide-react";
 import { isAxiosError } from "axios";
-import { Button, FilterControl, Pagination, ResultCount, SearchField, StatusTabs, Toast, ToastRegion } from "@/components/ds";
+import { Button, FilterControl, FOCUS_RING, Pagination, ResultCount, SearchField, StatusTabs, Toast, ToastRegion, cx } from "@/components/ds";
 import {
   EmptyState,
   ErrorState,
@@ -30,11 +26,18 @@ import { useAuthStore } from "@/stores/authStore";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { PATHS, buildPath } from "@/routes/paths";
 import type { Case, CaseStatus, Course, TeachingMaterial } from "@/types";
-import { CASE_STATUSES, STATUS_TAB_TONE } from "@/pages/cases/caseUi";
+import {
+  CASE_STATUSES,
+  STATUS_TAB_TONE,
+  groupCaseFamilies,
+  type CaseFamily,
+} from "@/pages/cases/caseUi";
 import { resolveGenerationErrorKey } from "@/pages/cases/aiStudioValidation";
 import { CaseModePanel, CaseStatusPanel } from "@/pages/cases/components/CaseAnalytics";
 import { CaseLibraryCard } from "@/pages/cases/components/CaseLibraryCard";
 import { GenerationDialog } from "@/pages/cases/components/GenerationDialog";
+
+export { groupCaseFamilies, type CaseFamily };
 
 /** Router state AI Studio (07.7) passes when the lecturer clicks "Sinh bản nháp". */
 export interface CaseGenerationState {
@@ -42,7 +45,42 @@ export interface CaseGenerationState {
 }
 
 const PAGE_SIZES = [10, 20, 50];
-type StatusFilter = "ALL" | CaseStatus;
+export type CasesStatusTab = "ALL" | CaseStatus;
+
+export interface VisibleCaseFamilyItem {
+  family: CaseFamily;
+  displayCase: Case;
+}
+
+/**
+ * Resolves which deduplicated case card to display per family for a given status tab (`PX-A`):
+ * - `ALL`: 1 card per family (`family.primary`)
+ * - `PUBLISHED`: families whose `primary.status === "PUBLISHED"`, rendering `family.primary`
+ * - `DRAFT` | `REVIEWED` | `APPROVED`: families whose `primary` OR `latestDraft` matches that status,
+ *   rendering the matching version (`family.latestDraft` when filtering a draft alongside a `PUBLISHED` primary).
+ */
+export function filterCaseFamiliesByTab(
+  families: CaseFamily[],
+  tab: CasesStatusTab,
+): VisibleCaseFamilyItem[] {
+  if (tab === "ALL") {
+    return families.map((family) => ({ family, displayCase: family.primary }));
+  }
+  if (tab === "PUBLISHED") {
+    return families
+      .filter((family) => family.primary.status === "PUBLISHED")
+      .map((family) => ({ family, displayCase: family.primary }));
+  }
+  const matched: VisibleCaseFamilyItem[] = [];
+  for (const family of families) {
+    if (family.primary.status === tab) {
+      matched.push({ family, displayCase: family.primary });
+    } else if (family.latestDraft?.status === tab) {
+      matched.push({ family, displayCase: family.latestDraft });
+    }
+  }
+  return matched;
+}
 
 function isGenerationState(state: unknown): state is CaseGenerationState {
   return typeof state === "object" && state !== null && "generate" in state;
@@ -63,7 +101,7 @@ export function CasesPage() {
   const [nodeCounts, setNodeCounts] = useState<Record<string, number>>({});
 
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("ALL");
+  const [status, setStatus] = useState<CasesStatusTab>("ALL");
   const [courseFilter, setCourseFilter] = useState(routeCourseId ?? "");
   const [chartCourse, setChartCourse] = useState("");
   const [page, setPage] = useState(1);
@@ -109,12 +147,12 @@ export function CasesPage() {
       .generateCase(request)
       .then((created) => navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id })))
       .catch((error: unknown) => {
-        const status = isAxiosError(error) ? error.response?.status ?? 0 : 0;
+        const errStatus = isAxiosError(error) ? error.response?.status ?? 0 : 0;
         const data = isAxiosError(error)
           ? (error.response?.data as { code?: string; detail?: { code?: string } } | undefined)
           : undefined;
         const errorCode = data?.code ?? data?.detail?.code;
-        setGenerationError(t(resolveGenerationErrorKey(status, errorCode)));
+        setGenerationError(t(resolveGenerationErrorKey(errStatus, errorCode)));
       })
       .finally(() => setGenerating(null));
   }, [location.state, location.pathname, navigate, t]);
@@ -136,36 +174,49 @@ export function CasesPage() {
   }, [courseFilter]);
 
   const courseById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
-  const maxPublishedByGroup = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const c of cases) {
-      if (c.status !== "PUBLISHED") continue;
-      const groupKey = c.caseGroupId ?? c.id;
-      const ver = c.version ?? 1;
-      map.set(groupKey, Math.max(map.get(groupKey) ?? 0, ver));
-    }
-    return map;
-  }, [cases]);
   const courseOptions = useMemo(
-    () => [{ value: "", label: t("g3.list.allCourses") }, ...courses.map((c) => ({ value: c.id, label: c.name }))],
+    () => [
+      { value: "", label: t("g3.list.allCourses") },
+      ...courses.map((c) => ({ value: c.id, label: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name })),
+    ],
     [courses, t],
   );
 
-  const scoped = courseFilter ? cases.filter((c) => c.courseId === courseFilter) : cases;
+  // Deduplicated 1-per-family primary list for Status & Mode analytics panels (never 6 duplicate rows!)
+  const allFamilies = useMemo(() => groupCaseFamilies(cases), [cases]);
+  const primaryCasesForAnalytics = useMemo(() => allFamilies.map((f) => f.primary), [allFamilies]);
+
+  const scopedFamilies = useMemo(
+    () => (courseFilter ? allFamilies.filter((f) => f.primary.courseId === courseFilter) : allFamilies),
+    [allFamilies, courseFilter],
+  );
+
   const keyword = search.trim().toLowerCase();
-  const searched = keyword
-    ? scoped.filter(
-        (c) =>
-          c.title.toLowerCase().includes(keyword) || (courseById.get(c.courseId)?.name ?? "").toLowerCase().includes(keyword),
-      )
-    : scoped;
-  const visible = status === "ALL" ? searched : searched.filter((c) => c.status === status);
+  const searchedFamilies = useMemo(() => {
+    if (!keyword) return scopedFamilies;
+    return scopedFamilies.filter((f) => {
+      const courseName = (courseById.get(f.primary.courseId)?.name ?? "").toLowerCase();
+      const courseCode = (courseById.get(f.primary.courseId)?.courseCode ?? "").toLowerCase();
+      return (
+        courseName.includes(keyword) ||
+        courseCode.includes(keyword) ||
+        f.allVersions.some((v) => v.title.toLowerCase().includes(keyword))
+      );
+    });
+  }, [scopedFamilies, keyword, courseById]);
+
+  const visible = useMemo(
+    () => filterCaseFamiliesByTab(searchedFamilies, status),
+    [searchedFamilies, status],
+  );
+
   const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pageItems = visible.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   // Node counts of the visible Branching cards (the list endpoint returns no tree).
   const missingCounts = pageItems
+    .map((entry) => entry.displayCase)
     .filter((c) => c.learningMode === "BRANCHING_STUDY" && nodeCounts[c.id] === undefined)
     .map((c) => c.id)
     .join(",");
@@ -184,10 +235,13 @@ export function CasesPage() {
   }, [missingCounts]);
 
   const tabItems = [
-    { value: "ALL", label: t("g3.list.tabAll", { count: searched.length }), tone: "default" as const },
-    ...CASE_STATUSES.filter((s) => s !== "APPROVED").map((s) => ({
+    { value: "ALL", label: t("g3.list.tabAll", { count: searchedFamilies.length }), tone: "default" as const },
+    ...CASE_STATUSES.map((s) => ({
       value: s,
-      label: t("g3.list.tabStatus", { label: t(`g3.status.${s}`), count: searched.filter((c) => c.status === s).length }),
+      label: t("g3.list.tabStatus", {
+        label: t(`g3.status.${s}`),
+        count: filterCaseFamiliesByTab(searchedFamilies, s).length,
+      }),
       tone: STATUS_TAB_TONE[s],
     })),
   ];
@@ -232,7 +286,7 @@ export function CasesPage() {
         action={{ label: t("g3.list.goToCourses"), to: PATHS.LECTURER.COURSES }}
       />
     );
-  } else if (scoped.length === 0) {
+  } else if (scopedFamilies.length === 0) {
     library = (
       <EmptyState
         framed={false}
@@ -244,21 +298,32 @@ export function CasesPage() {
       />
     );
   } else if (visible.length === 0) {
-    library = <NoResultsState framed={false} className="self-center" keyword={search} onClear={() => { setSearch(""); setStatus("ALL"); }} />;
+    library = (
+      <NoResultsState
+        framed={false}
+        className="self-center"
+        keyword={search}
+        onClear={() => {
+          setSearch("");
+          setStatus("ALL");
+        }}
+      />
+    );
   } else {
-    // 03.1: four cards per row from 1440, three from 1280, two below. Narrower cards cannot hold the
-    // mode tag + node count / "Không dùng cây" row and clip it (R01: counts and labels are never cut).
-    // Arbitrary min-[…] variants only, so Tailwind orders them by width (a named xl: would win at 1440).
     library = (
       <div
         id="g3-case-grid"
         role="tabpanel"
         className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-4 min-[1280px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[1440px]:grid-cols-[repeat(4,minmax(0,1fr))]"
       >
-        {pageItems.map((item) => {
+        {pageItems.map(({ family, displayCase: item }) => {
           const ver = item.version ?? 1;
-          const groupKey = item.caseGroupId ?? item.id;
-          const isSuperseded = item.status === "PUBLISHED" && (maxPublishedByGroup.get(groupKey) ?? 0) > ver;
+          const siblingDraft =
+            item.status === "PUBLISHED" && family.latestDraft && family.latestDraft.id !== item.id
+              ? family.latestDraft
+              : undefined;
+          const siblingDraftVer = siblingDraft ? (siblingDraft.version ?? 1) : 1;
+
           return (
             <div key={item.id} className="relative min-w-0">
               <CaseLibraryCard
@@ -267,13 +332,22 @@ export function CasesPage() {
                 instructorInitials={initials}
                 nodeCount={nodeCounts[item.id]}
               />
-              <div className="pointer-events-none absolute top-[22px] right-[22px] z-10 flex items-center gap-1.5">
-                {isSuperseded && (
-                  <span className="rounded-full bg-surface-muted/95 px-2 py-0.5 text-[11px] leading-4 font-medium text-ink-secondary ring-1 ring-line-soft">
-                    {t("g3.list.supersededBadge")}
-                  </span>
+              <div className="absolute top-[22px] right-[22px] z-10 flex items-center gap-1.5">
+                {siblingDraft && (
+                  <Link
+                    to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: siblingDraft.id })}
+                    title={t("caseReview.bar.openDraftVersion")}
+                    className={cx(
+                      "pointer-events-auto inline-flex items-center gap-1 rounded-full bg-selected/95 px-2.5 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap text-link shadow-xs ring-1 ring-primary/30 transition-colors hover:bg-primary hover:text-ink-inverse",
+                      FOCUS_RING,
+                    )}
+                  >
+                    <span>
+                      {t("g3.list.versionBadge", { version: siblingDraftVer })} · {t(`g3.status.${siblingDraft.status}`)}
+                    </span>
+                  </Link>
                 )}
-                <span className="rounded-full bg-surface/95 px-2.5 py-0.5 text-[12px] leading-4 font-medium text-ink shadow-xs ring-1 ring-line-soft">
+                <span className="pointer-events-none rounded-full bg-surface/95 px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-ink shadow-xs ring-1 ring-line-soft">
                   {t("g3.list.versionBadge", { version: ver })}
                 </span>
               </div>
@@ -286,10 +360,14 @@ export function CasesPage() {
 
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-5">
-      {/* Analytics cards side by side from 1440; stacked in a clamped minmax(0,1fr) track below so legends and the recent list never overflow at 1024px. */}
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 [&>*]:min-w-0 [&>*]:max-w-full [&>*]:overflow-hidden [&_.gap-14]:grid [&_.gap-14]:min-w-0 [&_.gap-14]:grid-cols-2 [&_.gap-14]:gap-6 xl:[&_.gap-14]:flex xl:[&_.gap-14]:flex-wrap xl:[&_.gap-14]:gap-14 [&_select]:max-w-[260px] min-[1440px]:grid-cols-[minmax(0,478fr)_minmax(0,678fr)]">
-        <CaseStatusPanel cases={cases} />
-        <CaseModePanel cases={cases} courseOptions={courseOptions} courseId={chartCourse} onCourseChange={setChartCourse} />
+        <CaseStatusPanel cases={primaryCasesForAnalytics} />
+        <CaseModePanel
+          cases={primaryCasesForAnalytics}
+          courseOptions={courseOptions}
+          courseId={chartCourse}
+          onCourseChange={setChartCourse}
+        />
       </div>
 
       <section aria-labelledby="g3-library" className="flex min-w-0 max-w-full flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card">
@@ -314,7 +392,7 @@ export function CasesPage() {
               panelId="g3-case-grid"
               className="max-w-full overflow-x-auto"
               onChange={(v) => {
-                setStatus(v as StatusFilter);
+                setStatus(v as CasesStatusTab);
                 setPage(1);
               }}
             />
@@ -340,7 +418,7 @@ export function CasesPage() {
           <p className="min-w-0 flex-1 text-[14px] leading-5 text-ink">{notice}</p>
           {selectedCourse && (
             <Link
-              className="shrink-0 rounded-eb-sm text-[12px] leading-4 font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="shrink-0 rounded-eb-sm text-[12px] leading-4 font-medium whitespace-nowrap text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: selectedCourse.id })}
             >
               {t("g3.list.manageMaterials")}
@@ -350,7 +428,7 @@ export function CasesPage() {
 
         {library}
 
-        {!loading && !loadError && visible.length > 0 && (
+        {!loading && !loadError && visible.length > pageSize && (
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
             <ResultCount
               leadingLabel={t("g3.list.showing")}

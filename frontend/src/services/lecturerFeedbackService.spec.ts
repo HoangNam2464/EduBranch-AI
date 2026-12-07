@@ -217,13 +217,13 @@ describe("lecturerFeedbackService (FE-019 / PR #68 Contract 002 Alignment)", () 
     }
   });
 
-  it("suggestFeedback calls POST /lecturer-feedback/suggest with 40000ms timeout and returns suggestedText (Spec 024 / C8)", async () => {
+  it("suggestFeedback calls POST /lecturer-feedback/suggest with 90000ms timeout and returns suggestedText (Spec 024 / C8)", async () => {
     const originalPost = apiClient.post;
     try {
       apiClient.post = (async (url: string, data: any, config?: any) => {
         assert.equal(url, "/lecturer-feedback/suggest");
         assert.equal(config?.timeout, AI_FEEDBACK_SUGGEST_TIMEOUT_MS);
-        assert.equal(AI_FEEDBACK_SUGGEST_TIMEOUT_MS, 40_000);
+        assert.equal(AI_FEEDBACK_SUGGEST_TIMEOUT_MS, 90_000);
         assert.deepEqual(data, {
           reviewSubmissionId: "sub-123",
           locale: "vi",

@@ -18,9 +18,8 @@ import {
   Flag,
   GitBranch,
   RotateCcw,
-  TriangleAlert,
 } from "lucide-react";
-import { Button, Dialog, LearningModeBadge, StatusPill, cx, FOCUS_RING } from "@/components/ds";
+import { Button, LearningModeBadge, StatusPill, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine } from "@/components/feedback";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
@@ -549,18 +548,18 @@ function DecisionStage({
 
   return (
     <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
-      <div className="flex w-full min-w-0 flex-col gap-5 lg:w-[min(33%,379px)] lg:shrink-0">
+      <div className="flex w-full min-w-0 flex-col gap-5 lg:w-[min(36%,420px)] lg:shrink-0">
         <Card className="gap-4">
-          <CaseCover badge={t("g5.common.attemptN", { n: attempt.attemptNumber })} icon={TriangleAlert} strokeWidth={1.33} />
-          <h2 className="text-[16px] leading-6 font-normal text-ink">{ctx.caseData.title}</h2>
           <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone="info">{t("g5.common.attemptN", { n: attempt.attemptNumber })}</StatusPill>
             <StatusPill tone="success-strong">{t("g5.common.decisionPoint", { n: pointNumber })}</StatusPill>
-            <StatusPill tone="info">{t("g5.common.modeBranching")}</StatusPill>
+            <StatusPill tone="neutral">{t("g5.common.modeBranching")}</StatusPill>
             {attempt.isLate && <StatusPill tone="warning">{t("g5.deadline.lateBadge")}</StatusPill>}
           </div>
-          <div className="flex flex-col gap-4 rounded-[13px] bg-canvas p-4 text-[14px] leading-5">
-            <h3 className="text-[14px] leading-5 font-normal text-ink">{t("g5.player.situation")}</h3>
-            <p id="decision-context" className={cx("whitespace-pre-line text-ink-secondary", longContext && !moreContext && "line-clamp-5")}>
+          <h2 className="text-[18px] leading-6 font-medium text-ink">{ctx.caseData.title}</h2>
+          <div className="flex flex-col gap-3 rounded-[13px] bg-canvas p-4 text-[15px] leading-6">
+            <h3 className="text-[13px] leading-5 font-medium text-ink-secondary">{t("g5.player.situation")}</h3>
+            <p id="decision-context" className={cx("max-w-[68ch] whitespace-pre-line text-ink", longContext && !moreContext && "line-clamp-6")}>
               {node.situation}
             </p>
             {longContext && (
@@ -592,61 +591,56 @@ function DecisionStage({
               </SectionPill>
             }
           >
-            <div className="@container">
-              <div className="flex flex-col gap-4 @min-[40rem]:flex-row">
-              <SubPanel title={t("g5.player.optionsHeading")} className="w-full @min-[40rem]:max-w-[284px] @min-[40rem]:shrink-0">
-                <div role="radiogroup" aria-label={t("g5.player.optionsHeading")} className="flex flex-col gap-1 py-2">
-                  {options.map((option, index) => {
-                    const isSelected = option.id === selected;
-                    const optionLabel = `${optionKey(index)} · ${option.text}`;
-                    return (
-                      <label key={option.id} className="cursor-pointer rounded-eb-md hover:bg-canvas has-disabled:cursor-default">
-                        <input
-                          ref={index === 0 ? firstOptionRef : undefined}
-                          type="radio"
-                          name={optionGroupId}
-                          checked={isSelected}
-                          disabled={saving}
-                          aria-label={optionLabel}
-                          onChange={() => setSelected(option.id)}
-                          className="peer sr-only"
-                        />
-                        <LessonRow
-                          icon={isSelected ? CircleCheck : Compass}
-                          strokeWidth={isSelected ? 0.85 : 1.36}
-                          title={<span className="break-words">{optionLabel}</span>}
-                          meta={isSelected ? t("g5.player.selected") : undefined}
-                          active={isSelected}
-                          activeTone="selected"
-                          className="peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-1"
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-              </SubPanel>
+            <div className="flex flex-col gap-4">
+              <div role="radiogroup" aria-label={t("g5.player.optionsHeading")} className="flex flex-col gap-2.5">
+                {options.map((option, index) => {
+                  const isSelected = option.id === selected;
+                  const optionLabel = `${optionKey(index)} · ${option.text}`;
+                  return (
+                    <label
+                      key={option.id}
+                      className={cx(
+                        "cursor-pointer rounded-eb-lg border bg-surface p-1 transition-colors has-disabled:cursor-default",
+                        isSelected ? "border-primary bg-selected/60" : "border-line hover:bg-canvas",
+                      )}
+                    >
+                      <input
+                        ref={index === 0 ? firstOptionRef : undefined}
+                        type="radio"
+                        name={optionGroupId}
+                        checked={isSelected}
+                        disabled={saving}
+                        aria-label={optionLabel}
+                        onChange={() => setSelected(option.id)}
+                        className="peer sr-only"
+                      />
+                      <LessonRow
+                        icon={isSelected ? CircleCheck : Compass}
+                        strokeWidth={isSelected ? 0.85 : 1.36}
+                        title={<span className="max-w-[70ch] break-words text-[14px] leading-5">{optionLabel}</span>}
+                        meta={isSelected ? t("g5.player.selected") : undefined}
+                        active={isSelected}
+                        activeTone="selected"
+                        className="peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-1"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
 
-              <div className="flex min-w-0 flex-1 flex-col gap-4 self-stretch rounded-[9px] bg-surface p-4">
-                <span className="text-[12px] leading-4 text-ink-secondary">
-                  {selectedOption ? t("g5.player.optionN", { key: optionKey(selectedIndex) }) : t("g5.player.optionsHeading")}
-                </span>
-                <div aria-hidden="true" className="h-px bg-canvas" />
-                <div className="flex min-h-[248px] flex-col gap-3 rounded-eb-lg bg-canvas p-4">
-                  {selectedOption ? (
-                    <>
-                      <p className="text-[14px] leading-5 font-medium text-ink">{selectedOption.text}</p>
-                      <p className="text-[12px] leading-4 text-ink-muted">{t("g5.player.commitNote")}</p>
-                      <Button leadingIcon={ArrowRight} className="w-full" onClick={choose} disabled={saving || deadlineClosed}>
-                        {t("g5.player.confirmAdvance")}
-                      </Button>
-                      <ActionError message={error} />
-                    </>
-                  ) : (
-                    <p className="text-[14px] leading-5 text-ink-secondary">{t("g5.player.pickPrompt")}</p>
-                  )}
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-lg bg-canvas px-4 py-3">
+                <p className="text-[12px] leading-4 text-ink-secondary">
+                  {selectedOption ? t("g5.player.commitNote") : t("g5.player.pickPrompt")}
+                </p>
+                <Button
+                  leadingIcon={ArrowRight}
+                  onClick={choose}
+                  disabled={!selectedOption || saving || deadlineClosed}
+                >
+                  {t("g5.player.confirmAdvance")}
+                </Button>
               </div>
-              </div>
+              <ActionError message={error} />
             </div>
           </AccordionSection>
         </Card>

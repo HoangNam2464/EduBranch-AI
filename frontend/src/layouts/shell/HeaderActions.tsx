@@ -389,9 +389,11 @@ export function HeaderActions({
         )}
       </div>
 
-      <Link to={settingsPath} className={ICON_BUTTON} aria-label={t("shell.settings")} title={t("shell.settings")}>
-        <SlidersHorizontal size={18} strokeWidth={1.07} aria-hidden="true" />
-      </Link>
+      {settingsPath !== profilePath && authUser?.role === "ADMIN" && (
+        <Link to={settingsPath} className={ICON_BUTTON} aria-label={t("shell.settings")} title={t("shell.settings")}>
+          <SlidersHorizontal size={18} strokeWidth={1.07} aria-hidden="true" />
+        </Link>
+      )}
 
       <span data-shell="divider" className="h-7 w-px shrink-0 bg-line" aria-hidden="true" />
 

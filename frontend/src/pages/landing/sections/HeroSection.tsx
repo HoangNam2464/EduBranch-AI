@@ -366,7 +366,7 @@ function StudioMockupWindow() {
       <figcaption className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/20 px-4 py-2 text-[12px] text-white/75 sm:h-10 sm:flex-nowrap sm:px-5 sm:py-0">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="size-2 shrink-0 rounded-full bg-accent motion-safe:animate-pulse" />
-          <span className="truncate">{k("caption")}</span>
+          <span className="line-clamp-2 whitespace-normal">{k("caption")}</span>
         </span>
         <span className="shrink-0 text-[12px] text-white/60">
           {t("g1.landing.hero.diagram.phaseProgress", { current: phase + 1, total: 4 })}

@@ -24,9 +24,19 @@ import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, ClipboardList, Git
 import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
-import type { CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary, LatePolicy, MaterialChunk, TeachingMaterial } from "@/types";
+import type {
+  CaseDetail,
+  CaseGrounding,
+  CaseGroundingChunk,
+  CaseNode,
+  CaseOption,
+  CaseStatus,
+  CaseVersionSummary,
+  LatePolicy,
+  TeachingMaterial,
+} from "@/types";
 import { CaseGovernanceBar, type PublishSummary, type RequestError } from "@/components/cases/CaseGovernanceBar";
-import { Button, Toast, ToastRegion, cx, FOCUS_RING, type ToastType } from "@/components/ds";
+import { Button, Dialog, Toast, ToastRegion, cx, FOCUS_RING, type ToastType } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { PATHS, buildPath } from "@/routes/paths";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
@@ -137,6 +147,22 @@ function findInvalid(
   return null;
 }
 
+export type SourcesCardResolution =
+  | { mode: "tracked"; sourceChunks: CaseGroundingChunk[] }
+  | { mode: "untracked" };
+
+/**
+ * Resolves RAG grounding display mode for `SourcesCard` (`PX-C`):
+ * - Tracked AI case (`grounding.tracked && sourceChunks.length > 0`) -> render exact cited chunks
+ * - Manual or legacy untracked case -> NEVER fabricate chunk citations; list course materials only
+ */
+export function resolveSourcesCardMode(grounding?: CaseGrounding | null): SourcesCardResolution {
+  if (grounding?.tracked && Array.isArray(grounding.sourceChunks) && grounding.sourceChunks.length > 0) {
+    return { mode: "tracked", sourceChunks: grounding.sourceChunks };
+  }
+  return { mode: "untracked" };
+}
+
 export function CaseReviewPage() {
   const { caseId } = useParams<{ caseId: string }>();
   const { t } = useTranslation();
@@ -165,6 +191,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
   const [expandedOptionId, setExpandedOptionId] = useState<string | null>(null);
   const [course, setCourse] = useState<{ id: string; name: string; code?: string } | null>(null);
   const [pending, setPending] = useState(false);
+  const [pendingVersionTargetId, setPendingVersionTargetId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const mounted = useRef(true);
   /** Counter for local ids of options added and not saved yet. */
@@ -525,8 +552,15 @@ function CaseEditor({ caseId }: { caseId: string }) {
     setExpandedOptionId(nodeById.get(nodeId)?.options[0]?.id ?? null);
   }
 
-  const unsupportedId = `${uid}-unsupported`;
-  const unsupported = t("caseReview.unsupportedHint");
+  function requestSwitchVersion(targetCaseId: string) {
+    if (!targetCaseId || !saved || targetCaseId === saved.id) return;
+    if (dirty) {
+      setPendingVersionTargetId(targetCaseId);
+      return;
+    }
+    navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: targetCaseId }));
+  }
+
   const modeLabel = t(`caseReview.mode.${saved.learningMode}`);
   const courseLabel = course && course.id === saved.courseId ? (course.code ?? course.name) : undefined;
 
@@ -590,10 +624,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <span id={unsupportedId} className="sr-only">
-        {unsupported}
-      </span>
-
       {toast && (
         <ToastRegion>
           <Toast type={toast.type} title={toast.title} message={toast.message} onClose={() => setToast(null)} closeLabel={t("caseReview.toast.close")} />
@@ -602,14 +632,14 @@ function CaseEditor({ caseId }: { caseId: string }) {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         {topNotice ? (
-          <p role="note" className="min-w-0 flex-1 rounded-eb-lg bg-surface px-5 py-3 text-[14px] leading-5 text-ink-secondary">
+          <p role="note" className="min-w-0 flex-1 rounded-eb-lg bg-surface px-5 py-3 text-[14px] leading-5 text-ink-secondary shadow-eb-card">
             {topNotice}
           </p>
         ) : (
           <span />
         )}
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex h-10 items-center rounded-eb-md bg-selected px-3 text-[13px] leading-5 font-medium text-link">
+          <span className="inline-flex h-10 items-center rounded-eb-md bg-selected px-3 text-[13px] leading-5 font-medium whitespace-nowrap text-link">
             {t("caseReview.review.version", { version: currentVersion })}
           </span>
           {versions.length > 0 && (
@@ -620,9 +650,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 disabled={pending}
                 onChange={(e) => {
                   const targetId = e.target.value;
-                  if (targetId && targetId !== saved.id) {
-                    navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: targetId }));
-                  }
+                  requestSwitchVersion(targetId);
                 }}
                 className={cx(
                   "h-full cursor-pointer appearance-none rounded-eb-md bg-transparent pr-8 pl-3 text-[13px] leading-5 text-ink disabled:cursor-not-allowed",
@@ -670,6 +698,81 @@ function CaseEditor({ caseId }: { caseId: string }) {
         </div>
       </div>
 
+      {/* ══ 03.6 sticky above-the-fold governance bar & 03.7 publish dialog ══ */}
+      <CaseGovernanceBar
+        className="sticky top-2 z-20 shadow-eb-card ring-1 ring-line-soft"
+        status={status}
+        version={currentVersion}
+        nextVersion={nextVersion}
+        hasStudentActivity={hasStudentActivity}
+        unpublishedDraftCaseId={unpublishedDraftId}
+        isSuperseded={isSuperseded}
+        saving={pending}
+        dirty={dirty}
+        publish={publish}
+        onSaveReviewed={() => void handleSaveReviewed()}
+        onSaveDraft={() => void saveContent()}
+        onApprove={() => void changeStatus("APPROVED")}
+        onConfirmPublish={() => requestStatus("PUBLISHED")}
+        onPublishErrorAfterClose={(error) => showError(t("caseReview.toast.statusFailedTitle"), error)}
+        onRevertToDraft={() => void changeStatus("DRAFT")}
+        onCopyLink={handleCopyLink}
+        onCreateNewVersion={() => handleCreateNewVersion()}
+        onOpenDraftVersion={(draftId) => requestSwitchVersion(draftId)}
+      />
+
+      {/* Dirty-state version switch confirmation guard */}
+      <Dialog
+        open={pendingVersionTargetId !== null}
+        onClose={() => !pending && setPendingVersionTargetId(null)}
+        width={520}
+        title={`${t("caseReview.versioning.switcherLabel")} — ${t("caseReview.validation.title")}`}
+        description={t("caseReview.bar.approveNeedsSave")}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={pending}
+              onClick={() => setPendingVersionTargetId(null)}
+            >
+              {t("g2.common.cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              size="md"
+              disabled={pending}
+              onClick={() => {
+                const targetId = pendingVersionTargetId;
+                setPendingVersionTargetId(null);
+                if (targetId) {
+                  navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: targetId }));
+                }
+              }}
+            >
+              {t("g6.settings.actions.cancel")}
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              disabled={pending}
+              onClick={() => {
+                const targetId = pendingVersionTargetId;
+                if (!targetId) return;
+                void (async () => {
+                  if (await saveContent()) {
+                    setPendingVersionTargetId(null);
+                    navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: targetId }));
+                  }
+                })();
+              }}
+            >
+              {pending ? t("caseReview.bar.saving") : t("caseReview.bar.saveChanges")}
+            </Button>
+          </>
+        }
+      />
+
       <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
         {saved.learningMode === "BRANCHING_STUDY" ? (
           <>
@@ -688,8 +791,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
                     onTogglePivotal={(next) =>
                       updateNode(selectedNode.id, (n) => ({ ...n, isPivotal: next }))
                     }
-                    unsupportedId={unsupportedId}
-                    unsupported={unsupported}
                     uid={uid}
                   />
 
@@ -726,8 +827,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
                             targets={order.filter((n) => n.id !== selectedNode.id)}
                             targetTag={nodeTag}
                             disabled={fieldsDisabled}
-                            unsupportedId={unsupportedId}
-                            unsupported={unsupported}
                             onChange={(field, value) => updateOption(selectedNode.id, option.id, field, value)}
                             onNextChange={(next) => setNext(selectedNode.id, option.id, next)}
                             onDelete={() => removeOption(selectedNode.id, option.id)}
@@ -910,7 +1009,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 onChangeLatePolicy={(policy) => updateDraft((c) => ({ ...c, latePolicy: policy }))}
               />
 
-              <SourcesCard courseId={saved.courseId} uid={uid} />
+              <SourcesCard courseId={saved.courseId} grounding={saved.grounding} uid={uid} />
             </div>
           </>
         ) : (
@@ -1045,33 +1144,11 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 <p className={CAPTION}>{t("caseReview.review.answersHint")}</p>
               </EditorCard>
 
-              <SourcesCard courseId={saved.courseId} uid={uid} />
+              <SourcesCard courseId={saved.courseId} grounding={saved.grounding} uid={uid} />
             </div>
           </>
         )}
       </div>
-
-      {/* ══ 03.6 action bar & 03.7 publish dialog ══ */}
-      <CaseGovernanceBar
-        status={status}
-        version={currentVersion}
-        nextVersion={nextVersion}
-        hasStudentActivity={hasStudentActivity}
-        unpublishedDraftCaseId={unpublishedDraftId}
-        isSuperseded={isSuperseded}
-        saving={pending}
-        dirty={dirty}
-        publish={publish}
-        onSaveReviewed={() => void handleSaveReviewed()}
-        onSaveDraft={() => void saveContent()}
-        onApprove={() => void changeStatus("APPROVED")}
-        onConfirmPublish={() => requestStatus("PUBLISHED")}
-        onPublishErrorAfterClose={(error) => showError(t("caseReview.toast.statusFailedTitle"), error)}
-        onRevertToDraft={() => void changeStatus("DRAFT")}
-        onCopyLink={handleCopyLink}
-        onCreateNewVersion={() => handleCreateNewVersion()}
-        onOpenDraftVersion={(draftId) => navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: draftId }))}
-      />
     </div>
   );
 }
@@ -1087,87 +1164,55 @@ function ErrorMessage({ error }: { error: RequestError }) {
 }
 
 // ── 03.4 "Tình huống" card ───────────────────────────────────────────────────
-// Node title, prompt question and the key-decision flag have no backend field: read-only slots.
 
 function SituationCard({
   node,
   tag,
   disabled,
   onTogglePivotal,
-  unsupportedId,
-  unsupported,
   uid,
 }: {
   node: CaseNode;
   tag: string;
   disabled: boolean;
   onTogglePivotal: (next: boolean) => void;
-  unsupportedId: string;
-  unsupported: string;
   uid: string;
 }) {
   const { t } = useTranslation();
   const isPivotal = Boolean(node.isPivotal);
+  const kindLabel = node.isTerminal
+    ? t("caseReview.branching.outcomeCard")
+    : t("caseReview.branching.situationCard");
   return (
-    <EditorCard className="gap-6" labelledBy={`${uid}-node`}>
+    <EditorCard className="gap-4" labelledBy={`${uid}-node`}>
       <h2 id={`${uid}-node`} className={CARD_TITLE}>
-        {node.isTerminal ? t("caseReview.branching.outcomeCard") : t("caseReview.branching.situationCard")}
+        {`${tag} · ${kindLabel}`}
       </h2>
-      <div className="flex flex-col gap-[21px]">
-        <div className="flex flex-col gap-2">
-          <label htmlFor={`${uid}-node-title`} className={FIELD_LABEL}>
-            {t("caseReview.branching.situationTitle")} *
-          </label>
-          <input
-            id={`${uid}-node-title`}
-            type="text"
-            value={tag}
-            readOnly
-            aria-describedby={unsupportedId}
-            title={unsupported}
-            className={cx(FIELD_BOX, "h-[46px]")}
-          />
+      {!node.isTerminal && (
+        <div className="flex flex-col gap-3">
+          <div className="flex h-11 items-center gap-2.5 rounded-eb-md border border-line-strong px-[15px]">
+            <span id={`${uid}-key`} className="min-w-0 flex-1 text-[14px] leading-5 text-ink">
+              {t("caseReview.branching.keyDecision")}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isPivotal}
+              aria-labelledby={`${uid}-key`}
+              disabled={disabled}
+              onClick={() => onTogglePivotal(!isPivotal)}
+              className={cx(
+                "flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                isPivotal ? "justify-end bg-primary" : "justify-start bg-line-strong",
+                FOCUS_RING,
+              )}
+            >
+              <span className="size-4 rounded-full bg-surface shadow-xs" />
+            </button>
+          </div>
+          <p className={`${CAPTION} max-w-[68ch]`}>{t("caseReview.branching.keyDecisionRequiredHelp")}</p>
         </div>
-        {!node.isTerminal && (
-          <>
-            <div className="flex flex-col gap-2">
-              <label htmlFor={`${uid}-prompt`} className={FIELD_LABEL}>
-                {t("caseReview.branching.promptQuestion")}
-              </label>
-              <input
-                id={`${uid}-prompt`}
-                type="text"
-                value="—"
-                readOnly
-                aria-describedby={unsupportedId}
-                title={unsupported}
-                className={cx(FIELD_BOX, "h-11 px-[15px] py-0 text-ink-muted")}
-              />
-            </div>
-            <div className="flex h-11 items-center gap-2.5 rounded-eb-md border border-line-strong px-[15px]">
-              <span id={`${uid}-key`} className="min-w-0 flex-1 text-[14px] leading-5 text-ink">
-                {t("caseReview.branching.keyDecision")}
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isPivotal}
-                aria-labelledby={`${uid}-key`}
-                disabled={disabled}
-                onClick={() => onTogglePivotal(!isPivotal)}
-                className={cx(
-                  "flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-                  isPivotal ? "justify-end bg-primary" : "justify-start bg-line-strong",
-                  FOCUS_RING,
-                )}
-              >
-                <span className="size-4 rounded-full bg-surface shadow-xs" />
-              </button>
-            </div>
-            <p className={`${CAPTION} max-w-[68ch]`}>{t("caseReview.branching.keyDecisionRequiredHelp")}</p>
-          </>
-        )}
-      </div>
+      )}
     </EditorCard>
   );
 }
@@ -1181,8 +1226,6 @@ function OptionEditor({
   targets,
   targetTag,
   disabled,
-  unsupportedId,
-  unsupported,
   onChange,
   onNextChange,
   onDelete,
@@ -1194,8 +1237,6 @@ function OptionEditor({
   targets: CaseNode[];
   targetTag: (n: CaseNode) => string;
   disabled: boolean;
-  unsupportedId: string;
-  unsupported: string;
   onChange: (field: "text" | "consequence", value: string) => void;
   onNextChange: (nextNodeId: string) => void;
   onDelete: () => void;
@@ -1224,21 +1265,6 @@ function OptionEditor({
           aria-invalid={!option.text.trim() || undefined}
           onChange={(e) => onChange("text", e.target.value)}
           className={cx(FIELD_BOX, "resize-none field-sizing-content")}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${base}-desc`} className={FIELD_LABEL}>
-          {t("caseReview.branching.optionDescription")}
-        </label>
-        <input
-          id={`${base}-desc`}
-          type="text"
-          value="—"
-          readOnly
-          aria-describedby={unsupportedId}
-          title={unsupported}
-          className={cx(FIELD_BOX, "h-[46px] text-ink-muted")}
         />
       </div>
 
@@ -1423,74 +1449,145 @@ function DeadlineSettingsCard({
   );
 }
 
-// ── "Đoạn nguồn được trích" (03.4 / 03.5 — Spec 026 UI-CR-01) ────────────────
-// Loads live COMPLETED course materials (`GET /courses/:courseId/materials`) and a
-// preview of indexed RAG chunks (`GET /materials/:id/chunks`), linking directly to 02.7.
+// ── "Đoạn nguồn được trích" (03.4 / 03.5 — PX-C 100% Honest RAG Grounding) ──
+// When `grounding?.tracked && grounding.sourceChunks.length > 0`: renders ONLY exact tracked cited chunks.
+// When `!grounding?.tracked` (manual or legacy untracked case): NEVER fabricates Chunk #1 & #2 citations;
+// lists only the course's indexed TeachingMaterial links so lecturers can inspect sources honestly.
 
-interface SourceExcerptPreview {
-  material: TeachingMaterial;
-  chunk: MaterialChunk;
-}
-
-function SourcesCard({ courseId, uid }: { courseId: string; uid: string }) {
+function SourcesCard({
+  courseId,
+  grounding,
+  uid,
+}: {
+  courseId: string;
+  grounding?: CaseGrounding;
+  uid: string;
+}) {
   const { t } = useTranslation();
+  const resolution = resolveSourcesCardMode(grounding);
   const [loadedCourseId, setLoadedCourseId] = useState<string | null>(null);
   const [indexedMaterials, setIndexedMaterials] = useState<TeachingMaterial[]>([]);
-  const [excerpts, setExcerpts] = useState<SourceExcerptPreview[]>([]);
-  const loading = loadedCourseId !== courseId;
+  const loadingMaterials = resolution.mode === "untracked" && loadedCourseId !== courseId;
 
   useEffect(() => {
+    if (resolution.mode === "tracked") return;
     let alive = true;
     materialService
       .getMaterialsByCourse(courseId)
-      .then(async (materials) => {
+      .then((materials) => {
         if (!alive) return;
         const completed = materials.filter(
           (m) => m.processingStatus === "COMPLETED" && (m.chunkCount ?? 0) > 0,
         );
         setIndexedMaterials(completed);
-        if (completed.length === 0) {
-          setExcerpts([]);
-          setLoadedCourseId(courseId);
-          return;
-        }
-        const summaries = await Promise.all(
-          completed.slice(0, 2).map((m) =>
-            materialService
-              .getMaterialChunks(m.id)
-              .then((summary) => ({ material: m, chunks: summary.chunks }))
-              .catch(() => ({ material: m, chunks: [] as MaterialChunk[] })),
-          ),
-        );
-        if (!alive) return;
-        const previews: SourceExcerptPreview[] = [];
-        for (const entry of summaries) {
-          for (const chunk of entry.chunks.slice(0, 2)) {
-            if (previews.length >= 3) break;
-            previews.push({ material: entry.material, chunk });
-          }
-          if (previews.length >= 3) break;
-        }
-        setExcerpts(previews);
         setLoadedCourseId(courseId);
       })
       .catch(() => {
         if (!alive) return;
         setIndexedMaterials([]);
-        setExcerpts([]);
         setLoadedCourseId(courseId);
       });
     return () => {
       alive = false;
     };
-  }, [courseId]);
+  }, [courseId, resolution.mode]);
+
+  if (resolution.mode === "tracked") {
+    const citedMaterialsMap = new Map<string, { materialId: string; fileName: string; citedChunks: number }>();
+    for (const chunk of resolution.sourceChunks) {
+      const existing = citedMaterialsMap.get(chunk.materialId);
+      if (existing) {
+        existing.citedChunks += 1;
+      } else {
+        citedMaterialsMap.set(chunk.materialId, {
+          materialId: chunk.materialId,
+          fileName: chunk.fileName,
+          citedChunks: 1,
+        });
+      }
+    }
+    const citedMaterials = Array.from(citedMaterialsMap.values());
+
+    return (
+      <EditorCard className="gap-4" labelledBy={`${uid}-sources`}>
+        <h2 id={`${uid}-sources`} className={CARD_TITLE}>
+          {t("caseReview.sources.title")}
+        </h2>
+        <p className={CAPTION}>{t("g2.sources.chunksSubtitle")}</p>
+        <RowList>
+          {citedMaterials.map((mat) => {
+            const ragPath = buildPath(PATHS.LECTURER.MATERIAL_SOURCES, {
+              courseId,
+              materialId: mat.materialId,
+            });
+            return (
+              <Row
+                key={mat.materialId}
+                icon={<Link2 aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-link" />}
+              >
+                <span className="flex min-w-0 items-baseline justify-between gap-2">
+                  <Link
+                    to={ragPath}
+                    aria-label={t("g2.materials.openSources", { name: mat.fileName })}
+                    title={mat.fileName}
+                    className={cx("min-w-0 flex-1 truncate font-medium text-link hover:underline", FOCUS_RING)}
+                  >
+                    {mat.fileName}
+                  </Link>
+                  <span className="shrink-0 text-[12px] leading-4 whitespace-nowrap text-ink-secondary">
+                    {t("g2.materials.chunks", { count: mat.citedChunks })}
+                  </span>
+                </span>
+              </Row>
+            );
+          })}
+        </RowList>
+        <div className="flex min-w-0 flex-col gap-2.5">
+          {resolution.sourceChunks.map((chunk) => {
+            const ragPath = buildPath(PATHS.LECTURER.MATERIAL_SOURCES, {
+              courseId,
+              materialId: chunk.materialId,
+            });
+            return (
+              <Link
+                key={chunk.chunkId}
+                to={ragPath}
+                aria-label={t("g2.materials.openSources", { name: chunk.fileName })}
+                className={cx(
+                  "flex min-w-0 flex-col gap-1.5 rounded-eb-md bg-canvas p-3 transition-colors hover:bg-surface-hover",
+                  FOCUS_RING,
+                )}
+              >
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] leading-4">
+                  <span className="shrink-0 whitespace-nowrap rounded bg-selected px-1.5 py-0.5 font-medium text-link">
+                    {t("ragInspector.chunks.indexBadge", { index: chunk.chunkIndex + 1 })}
+                  </span>
+                  {chunk.pageNumber !== null && (
+                    <span className="shrink-0 whitespace-nowrap rounded bg-surface px-1.5 py-0.5 text-ink-secondary">
+                      {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-ink-secondary" title={chunk.fileName}>
+                    {chunk.fileName}
+                  </span>
+                </div>
+                <p className="line-clamp-4 text-[12px] leading-4 wrap-anywhere text-ink">
+                  {chunk.chunkText}
+                </p>
+              </Link>
+            );
+          })}
+        </div>
+      </EditorCard>
+    );
+  }
 
   return (
     <EditorCard className="gap-4" labelledBy={`${uid}-sources`}>
       <h2 id={`${uid}-sources`} className={CARD_TITLE}>
         {t("caseReview.sources.title")}
       </h2>
-      {loading ? (
+      {loadingMaterials ? (
         <div className="flex flex-col gap-2">
           <SkeletonLine width="75%" size="sm" />
           <SkeletonLine width="55%" size="sm" />
@@ -1506,7 +1603,7 @@ function SourcesCard({ courseId, uid }: { courseId: string; uid: string }) {
         </>
       ) : (
         <>
-          <p className={CAPTION}>{t("g2.sources.chunksSubtitle")}</p>
+          <p className={CAPTION}>{t("caseReview.sources.unavailable")}</p>
           <RowList>
             {indexedMaterials.map((mat) => {
               const ragPath = buildPath(PATHS.LECTURER.MATERIAL_SOURCES, {
@@ -1527,7 +1624,7 @@ function SourcesCard({ courseId, uid }: { courseId: string; uid: string }) {
                     >
                       {mat.originalFilename}
                     </Link>
-                    <span className="shrink-0 text-[12px] leading-4 text-ink-secondary">
+                    <span className="shrink-0 text-[12px] leading-4 whitespace-nowrap text-ink-secondary">
                       {t("g2.materials.chunks", { count: mat.chunkCount ?? 0 })}
                     </span>
                   </span>
@@ -1535,44 +1632,6 @@ function SourcesCard({ courseId, uid }: { courseId: string; uid: string }) {
               );
             })}
           </RowList>
-          {excerpts.length > 0 && (
-            <div className="flex min-w-0 flex-col gap-2.5">
-              {excerpts.map(({ material, chunk }) => {
-                const ragPath = buildPath(PATHS.LECTURER.MATERIAL_SOURCES, {
-                  courseId,
-                  materialId: material.id,
-                });
-                return (
-                  <Link
-                    key={chunk.id}
-                    to={ragPath}
-                    aria-label={t("g2.materials.openSources", { name: material.originalFilename })}
-                    className={cx(
-                      "flex min-w-0 flex-col gap-1.5 rounded-eb-md bg-canvas p-3 transition-colors hover:bg-surface-hover",
-                      FOCUS_RING,
-                    )}
-                  >
-                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] leading-4">
-                      <span className="rounded bg-selected px-1.5 py-0.5 font-medium text-link">
-                        {t("ragInspector.chunks.indexBadge", { index: chunk.chunkIndex + 1 })}
-                      </span>
-                      {chunk.pageNumber !== null && (
-                        <span className="rounded bg-surface px-1.5 py-0.5 text-ink-secondary">
-                          {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
-                        </span>
-                      )}
-                      <span className="min-w-0 flex-1 truncate text-ink-secondary">
-                        {material.originalFilename}
-                      </span>
-                    </div>
-                    <p className="line-clamp-3 text-[12px] leading-4 wrap-anywhere text-ink-secondary">
-                      {chunk.chunkText}
-                    </p>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
         </>
       )}
     </EditorCard>

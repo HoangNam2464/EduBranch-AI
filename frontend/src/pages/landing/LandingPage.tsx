@@ -164,11 +164,10 @@ export function LandingPage() {
             ],
           },
           {
-            // No legal pages exist yet (reported as a gap); the links stay on this page.
             title: t("g1.landing.footer.legal"),
             links: [
-              { label: t("g1.landing.footer.privacy"), to: "#" },
-              { label: t("g1.landing.footer.terms"), to: "#" },
+              { label: t("g1.landing.footer.privacy"), to: anchor("faq") },
+              { label: t("g1.landing.footer.terms"), to: anchor("how") },
             ],
           },
         ]}

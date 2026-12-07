@@ -70,13 +70,18 @@ describe("AiClientService - Challenge Support", () => {
     );
   });
 
-  it("handles string timeout from env and falls back to 30000 if invalid", async () => {
+  it("handles string timeout from env and falls back to 65000 if invalid", async () => {
     mockConfigService.get = jest.fn((key: string, defaultValue?: any) => {
       if (key === "AI_SERVICE_BASE_URL") return "http://ai-service.test";
       if (key === "AI_SERVICE_API_KEY") return "test-api-key";
       if (key === "CHALLENGE_SUPPORT_TIMEOUT_MS") return "invalid-string";
       return defaultValue;
     });
+
+    expect((service as any).resolveTimeoutMs("AI_CHALLENGE_TIMEOUT_MS", 65000, "CHALLENGE_SUPPORT_TIMEOUT_MS")).toBe(
+      65000,
+    );
+    expect((service as any).resolveTimeoutMs("AI_FEEDBACK_SUGGEST_TIMEOUT_MS", 65000)).toBe(65000);
 
     const mockResponse = {
       counter_question: "Fallback timeout works?",

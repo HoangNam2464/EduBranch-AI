@@ -417,3 +417,74 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
     }
   });
 });
+
+describe("Wave 2B Admin UX & Governance Helpers (10.2, 10.3, 10.6, 10.10)", () => {
+  it("routes pending_lecturer alerts to /admin/users?role=LECTURER&verification=PENDING and guards self-lock", async () => {
+    const {
+      buildEffectiveAdminAlerts,
+      computeBoundedModeBarHeights,
+      isAdminSelfAccount,
+      isAdminSettingsDirty,
+      parseAdminUsersSearchParams,
+      resolveAdminAlertDestination,
+    } = await import("@/pages/admin/adminErrorHelper");
+
+    assert.equal(
+      resolveAdminAlertDestination("pending_lecturer"),
+      "/admin/users?role=LECTURER&verification=PENDING",
+    );
+    const effective = buildEffectiveAdminAlerts([], 3);
+    assert.equal(effective.length, 1);
+    assert.equal(effective[0].type, "pending_lecturer");
+    assert.equal(effective[0].count, 3);
+
+    const parsed = parseAdminUsersSearchParams(
+      new URLSearchParams("role=LECTURER&verification=PENDING"),
+    );
+    assert.deepEqual(parsed, {
+      roleFilter: "LECTURER",
+      verificationFilter: "PENDING",
+      statusFilter: "ALL",
+    });
+
+    assert.equal(isAdminSelfAccount("admin-1", "admin-1"), true);
+    assert.equal(isAdminSelfAccount("user-2", "admin-1"), false);
+    assert.equal(isAdminSelfAccount("admin-1", undefined), false);
+
+    // Proportional mode bar heights never exceed 88px even for 500 cases
+    const bigBars = computeBoundedModeBarHeights(500, 125, 88);
+    assert.equal(bigBars.branchingHeightPx, 88);
+    assert.equal(bigBars.reviewHeightPx, 22);
+    const zeroBars = computeBoundedModeBarHeights(0, 0, 88);
+    assert.equal(zeroBars.branchingHeightPx, 4);
+    assert.equal(zeroBars.reviewHeightPx, 4);
+
+    // Dirty state tracking on AdminSettingsPage
+    const baseSettings = {
+      platformName: "EduBranch AI",
+      operatorUnit: "DTU",
+      loginNotice: "",
+      supportEmail: "support@edubranch.ai",
+      limits: { fileFormats: "PDF", maxFileSize: "50 MB", registration: "OPEN", version: "1.0", timezone: "UTC+7" },
+      aiPolicyNote: "",
+    };
+    assert.equal(
+      isAdminSettingsDirty(baseSettings, {
+        platformName: "EduBranch AI",
+        operatorUnit: "DTU",
+        loginNotice: "",
+        supportEmail: "support@edubranch.ai",
+      }),
+      false,
+    );
+    assert.equal(
+      isAdminSettingsDirty(baseSettings, {
+        platformName: "EduBranch AI",
+        operatorUnit: "DTU",
+        loginNotice: "",
+        supportEmail: "help@edubranch.ai",
+      }),
+      true,
+    );
+  });
+});

@@ -51,6 +51,7 @@ export interface AdminUsersResponse {
     lecturers: number;
     students: number;
     lockedUsers: number;
+    pendingLecturers?: number;
   };
   pendingLecturers?: number;
   total: number;
@@ -75,6 +76,10 @@ export interface AdminCourseItem {
 
 export interface AdminCaseItem {
   id: string;
+  caseGroupId?: string;
+  version?: number;
+  versionsCount?: number;
+  hasDraftVersion?: boolean;
   title: string;
   courseId: string;
   courseName: string;
@@ -100,6 +105,10 @@ export interface AdminCaseAnalytics {
   };
   recentUpdates: Array<{
     id: string;
+    caseGroupId?: string;
+    version?: number;
+    versionsCount?: number;
+    hasDraftVersion?: boolean;
     title: string;
     updatedAt: string;
     learningMode: "BRANCHING_STUDY" | "REVIEW_STUDY";

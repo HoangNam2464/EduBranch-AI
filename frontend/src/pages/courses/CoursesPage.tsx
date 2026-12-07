@@ -15,7 +15,6 @@ import {
   Check,
   ChevronRight,
   CircleAlert,
-  CircleCheck,
   Clock,
   Copy,
   FileText,
@@ -23,32 +22,45 @@ import {
   Pencil,
   Plus,
   RotateCw,
+  Sparkles,
+  Users,
   X,
   type LucideIcon,
 } from "lucide-react";
 import {
+  Avatar,
   Button,
   CourseCard,
-  CourseOverview,
   Dialog,
   Field,
   FilterControl,
   Pagination,
   ResultCount,
   SearchField,
+  StatusPill,
   Toast,
   ToastRegion,
   cx,
   FOCUS_RING,
   type CourseNoteTone,
 } from "@/components/ds";
-import { CourseListSkeleton, EmptyState, ErrorState, NoResultsState } from "@/components/feedback";
+import {
+  CourseListSkeleton,
+  EmptyState,
+  ErrorState,
+  NoResultsState,
+  SkeletonLine,
+  SkeletonRegion,
+  formatDateTime,
+  isValidDate,
+} from "@/components/feedback";
 import { httpStatusOf } from "@/pages/statistics/useLecturerCourseCases";
 import { useAuthStore } from "@/stores/authStore";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { courseService, validateCourseModalInput } from "@/services/courseService";
 import { PATHS, buildPath } from "@/routes/paths";
-import type { Course } from "@/types";
+import type { Course, CourseStudentItem } from "@/types";
+import { formatDay, groupCaseFamilies } from "@/pages/cases/caseUi";
 import { courseVisual, loadCourseInsights, summarize, type CourseInsights, type CourseSummary } from "@/pages/courses/courseInsights";
 
 type StatusFilter = "all" | "active" | "inactive";
@@ -104,16 +116,120 @@ function ResourceRow({
   );
 }
 
-/** 32x32 white "Download" chevron link of the resource rows. */
-function ChevronLink({ to, label }: { to: string; label: string }) {
+/** 32x32 white chevron link of the resource rows. */
+function ChevronLink({ to, label, state }: { to: string; label: string; state?: Record<string, unknown> }) {
   return (
     <Link
       to={to}
+      state={state}
       aria-label={label}
-      className={cx("flex size-8 shrink-0 items-center justify-center rounded-eb-md bg-surface text-ink-secondary transition-colors hover:bg-surface-hover", FOCUS_RING)}
+      className={cx(
+        "flex size-8 shrink-0 items-center justify-center rounded-eb-md bg-surface text-ink-secondary transition-colors hover:bg-surface-hover",
+        FOCUS_RING,
+      )}
     >
       <ChevronRight aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.33} />
     </Link>
+  );
+}
+
+function CourseRosterSection({
+  courseId,
+  onCountLoaded,
+}: {
+  courseId: string;
+  onCountLoaded?: (count: number) => void;
+}) {
+  const { t } = useTranslation();
+  const [students, setStudents] = useState<CourseStudentItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(false);
+    courseService
+      .getCourseStudents(courseId)
+      .then((list) => {
+        if (cancelled) return;
+        setStudents(list);
+        onCountLoaded?.(list.length);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId, reloadTick, onCountLoaded]);
+
+  return (
+    <section className="flex flex-col gap-2.5 rounded-[14px] bg-canvas p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="flex items-center gap-1.5 text-[14px] leading-5 font-medium text-ink">
+          <Users aria-hidden="true" size={15} strokeWidth={1.75} className="shrink-0 text-link" />
+          <span>{t("g6.dashboard.usersByRole.students")}</span>
+        </h4>
+        {!loading && !loadError && (
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-selected px-2 py-0.5 text-[12px] leading-4 font-medium tabular-nums text-link">
+            {students.length}
+          </span>
+        )}
+      </div>
+
+      {loading ? (
+        <SkeletonRegion className="flex flex-col gap-2">
+          <SkeletonLine width="75%" />
+          <SkeletonLine width="55%" size="sm" />
+        </SkeletonRegion>
+      ) : loadError ? (
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-eb-md bg-surface px-3 py-2">
+          <span className="text-[12px] leading-4 text-ink-secondary">{t("g6.users.loadErrorTitle")}</span>
+          <Button variant="secondary" size="sm" onClick={() => setReloadTick((n) => n + 1)}>
+            {t("g2.common.retry")}
+          </Button>
+        </div>
+      ) : students.length === 0 ? (
+        <p className="rounded-eb-md bg-surface px-3 py-2.5 text-[12px] leading-4 text-ink-secondary">
+          {t("g6.dashboard.usersByRole.empty")}
+        </p>
+      ) : (
+        <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto pr-0.5">
+          {students.map((student) => {
+            const enrolledDate = new Date(student.enrolledAt);
+            const formattedEnrolled =
+              formatDay(student.enrolledAt) ||
+              (isValidDate(enrolledDate) ? formatDateTime(enrolledDate) : "—");
+            return (
+              <li
+                key={student.studentId}
+                className="flex items-center justify-between gap-2.5 rounded-eb-md bg-surface px-3 py-2"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Avatar initials={initialsOf(student.fullName) || "—"} size="sm" />
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate text-[13px] leading-5 font-medium text-ink" title={student.fullName}>
+                      {student.fullName}
+                    </span>
+                    <span className="truncate text-[12px] leading-4 text-ink-secondary" title={student.email}>
+                      {student.studentCode || student.email}
+                    </span>
+                  </div>
+                </div>
+                <span className="shrink-0 whitespace-nowrap text-[12px] leading-4 tabular-nums text-ink-secondary">
+                  {formattedEnrolled}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -305,8 +421,6 @@ function CourseDetails({
   course,
   index,
   insights,
-  lecturerName,
-  lecturerInitials,
   onEdit,
   onArchive,
   onRestore,
@@ -315,8 +429,6 @@ function CourseDetails({
   course: Course;
   index: number;
   insights: CourseInsights | undefined;
-  lecturerName: string;
-  lecturerInitials: string;
   onEdit: () => void;
   onArchive: () => void;
   onRestore: () => void;
@@ -324,10 +436,20 @@ function CourseDetails({
 }) {
   const { t } = useTranslation();
   const visual = courseVisual(index);
+  const Icon = visual.icon;
   const summary = insights ? summarize(insights) : undefined;
   const materialsPath = buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id });
   const casesPath = buildPath(PATHS.LECTURER.COURSE_CASES, { courseId: course.id });
   const statusLabel = t(course.active ? "g2.courses.statusActive" : "g2.courses.statusInactive");
+  const [rosterCount, setRosterCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    setRosterCount(null);
+  }, [course.id]);
+
+  const handleRosterCount = useCallback((count: number) => {
+    setRosterCount(count);
+  }, []);
 
   const attention: ReactNode[] = [];
   if (insights) {
@@ -364,19 +486,22 @@ function CourseDetails({
         );
       }
     }
-    for (const c of insights.cases) {
-      if (c.status !== "DRAFT" && c.status !== "REVIEWED") continue;
+    for (const family of groupCaseFamilies(insights.cases)) {
+      const pendingCase = family.primary.status !== "PUBLISHED" ? family.primary : family.latestDraft;
+      if (!pendingCase || (pendingCase.status !== "DRAFT" && pendingCase.status !== "REVIEWED")) continue;
+      const ver = pendingCase.version ?? 1;
+      const displayTitle = ver > 1 ? `${pendingCase.title} (v${ver})` : pendingCase.title;
       attention.push(
         <ResourceRow
-          key={c.id}
+          key={pendingCase.id}
           icon={GitBranch}
           iconStroke={1.5}
           tileClass="bg-selected"
           iconClass="text-link"
-          title={c.title}
-          subtitle={t(c.status === "DRAFT" ? "g2.courses.details.draftCase" : "g2.courses.details.reviewedCase")}
+          title={displayTitle}
+          subtitle={t(pendingCase.status === "DRAFT" ? "g2.courses.details.draftCase" : "g2.courses.details.reviewedCase")}
           action={
-            <Button variant="secondary" size="sm" to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: c.id })}>
+            <Button variant="secondary" size="sm" to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: pendingCase.id })}>
               {t("g2.courses.details.view")}
             </Button>
           }
@@ -385,17 +510,25 @@ function CourseDetails({
     }
   }
 
+  const enrolledCount = rosterCount ?? course.enrolledCount ?? 0;
+  const attemptsCount = course.attemptsCount ?? 0;
+  const documentsCount = summary ? summary.documents : (course.materialsCount ?? 0);
+  const casesCount = summary ? summary.cases : (course.casesCount ?? 0);
+
   return (
-    <aside aria-labelledby="course-details-title" className="flex w-full flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card xl:w-[360px] xl:shrink-0 2xl:w-[424px]">
+    <aside
+      aria-labelledby="course-details-title"
+      className="flex w-full flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card xl:w-[380px] xl:shrink-0 2xl:w-[424px]"
+    >
       <div className="flex h-8 items-center justify-between">
-        <h2 id="course-details-title" className="text-[16px] leading-6 font-normal tracking-normal text-ink">
+        <h2 id="course-details-title" className="text-[16px] leading-6 font-medium tracking-normal text-ink">
           {t("g2.courses.details.title")}
         </h2>
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-3">
           <Link
             to={materialsPath}
             className={cx(
-              "flex h-8 items-center justify-center rounded-eb-md border border-line bg-canvas px-3 text-[12px] leading-4 text-ink transition-colors hover:bg-surface-hover",
+              "flex h-8 items-center justify-center rounded-eb-md border border-line bg-canvas px-3 text-[12px] leading-4 whitespace-nowrap text-ink transition-colors hover:bg-surface-hover",
               FOCUS_RING,
             )}
           >
@@ -405,112 +538,139 @@ function CourseDetails({
             type="button"
             onClick={onClose}
             aria-label={t("g2.courses.details.close")}
-            className={cx("flex size-4 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary", FOCUS_RING)}
+            className={cx("flex size-7 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary hover:bg-canvas", FOCUS_RING)}
           >
             <X aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.33} />
           </button>
         </div>
       </div>
 
-      <CourseOverview
-        variant="panel"
-        title={course.name}
-        titleAs="h3"
-        code={course.courseCode ?? ""}
-        coverIcon={visual.icon}
-        coverIconStrokeWidth={visual.stroke}
-        coverTone="primary"
-        instructorName={lecturerName}
-        instructorInitials={lecturerInitials}
-        statuses={[{ label: statusLabel, tone: course.active ? "success" : "neutral" }]}
-        stats={
-          summary
-            ? [
-                { label: t("g2.courses.details.statAttempts"), value: "—" },
-                { label: t("g2.courses.details.statDocuments"), value: summary.documents },
-                { label: t("g2.courses.details.statCases"), value: summary.cases },
-              ]
-            : []
-        }
-      >
-        <section className="flex flex-col gap-2.5 rounded-[14px] bg-canvas p-4">
-          {course.active ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" size="sm" leadingIcon={Pencil} onClick={onEdit}>
-                {t("g2.courses.editButton")}
-              </Button>
-              <Button variant="secondary" size="sm" leadingIcon={Archive} onClick={onArchive}>
-                {t("g2.courses.archiveButton")}
-              </Button>
+      {/* Compact Course Header (replaces tall 200px decorative filler) */}
+      <div className="flex flex-col gap-3 rounded-[14px] bg-canvas p-4">
+        <div className="flex items-start gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-primary text-ink-inverse">
+            <Icon aria-hidden="true" size={22} strokeWidth={visual.stroke} />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {course.courseCode && <StatusPill tone="info">{course.courseCode}</StatusPill>}
+              <StatusPill tone={course.active ? "success" : "neutral"}>{statusLabel}</StatusPill>
             </div>
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              <p className="text-[12px] leading-4 text-ink-secondary">
-                {t("g2.courses.archivedReadOnlyNotice")}
-              </p>
-              <div>
-                <Button variant="primary" size="sm" leadingIcon={RotateCw} onClick={onRestore}>
-                  {t("g2.courses.restoreButton")}
-                </Button>
-              </div>
-            </div>
-          )}
-        </section>
-
-        {attention.length > 0 && (
-          <section className="flex flex-col gap-3 rounded-[14px] bg-canvas p-4">
-            <h4 className="text-[14px] leading-5 font-normal text-ink">{t("g2.courses.details.attention")}</h4>
-            <ul className="flex flex-col gap-3">{attention.slice(0, 3)}</ul>
-          </section>
+            <h3 className="text-[16px] leading-6 font-medium text-ink">{course.name}</h3>
+          </div>
+        </div>
+        {course.description && (
+          <p className="line-clamp-3 text-[13px] leading-5 text-ink-secondary">{course.description}</p>
         )}
+        {course.active ? (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <Button variant="secondary" size="sm" leadingIcon={Pencil} onClick={onEdit}>
+              {t("g2.courses.editButton")}
+            </Button>
+            <Button variant="secondary" size="sm" leadingIcon={Archive} onClick={onArchive}>
+              {t("g2.courses.archiveButton")}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2 pt-0.5">
+            <p className="text-[12px] leading-4 text-ink-secondary">{t("g2.courses.archivedReadOnlyNotice")}</p>
+            <div>
+              <Button variant="primary" size="sm" leadingIcon={RotateCw} onClick={onRestore}>
+                {t("g2.courses.restoreButton")}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
 
-        <section className="flex flex-col gap-2.5 rounded-[14px] bg-canvas p-4">
-          <h4 className="text-[14px] leading-5 font-normal text-ink">{t("g2.courses.details.about")}</h4>
-          <p className="text-[14px] leading-5 text-ink-secondary">{course.description || t("g2.courses.details.noDescription")}</p>
-          <hr className="h-px border-0 bg-line-soft" />
-          <h4 className="text-[14px] leading-5 font-normal text-ink">{t("g2.courses.details.info")}</h4>
-          <ul className="flex flex-col gap-2">
-            {[
-              course.courseCode ? t("g2.courses.details.infoCode", { code: course.courseCode }) : null,
-              t(course.active ? "g2.courses.details.infoStatusActive" : "g2.courses.details.infoStatusInactive"),
-              lecturerName ? t("g2.courses.details.infoLecturer", { name: lecturerName }) : null,
-            ]
-              .filter((line): line is string => Boolean(line))
-              .map((line) => (
-                <li key={line} className="flex items-center gap-2 text-[14px] leading-5 text-ink-secondary">
-                  <CircleCheck aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={0.85} className="shrink-0 text-accent" />
-                  {line}
-                </li>
-              ))}
-          </ul>
-        </section>
+      {/* Real 4-Metric Summary Band: Enrolled Students · Attempts · Documents · Case Study */}
+      <div className="grid grid-cols-2 gap-2.5 rounded-[14px] bg-selected p-3.5 sm:grid-cols-4">
+        {[
+          { label: t("g6.dashboard.usersByRole.students"), value: enrolledCount },
+          { label: t("g2.courses.details.statAttempts"), value: attemptsCount },
+          { label: t("g2.courses.details.statDocuments"), value: documentsCount },
+          { label: t("g2.courses.details.statCases"), value: casesCount },
+        ].map((stat) => (
+          <div key={stat.label} className="flex min-w-0 flex-col items-center gap-1 text-center">
+            <p className="truncate text-[12px] leading-4 text-ink-secondary">{stat.label}</p>
+            <p className="text-[16px] leading-6 font-semibold tabular-nums text-ink">{stat.value}</p>
+          </div>
+        ))}
+      </div>
 
-        <InviteCodeSection courseId={course.id} active={course.active} />
-
-        <section className="flex flex-col gap-3 rounded-[14px] bg-canvas p-4">
-          <h4 className="text-[14px] leading-5 font-normal text-ink">{t("g2.courses.details.goTo")}</h4>
-          <ul className="flex flex-col gap-3">
+      {/* Resource Links: Course Materials · Case Study · AI Studio */}
+      <section className="flex flex-col gap-2 rounded-[14px] bg-canvas p-4">
+        <h4 className="text-[14px] leading-5 font-medium text-ink">{t("g2.courses.details.goTo")}</h4>
+        <ul className="flex flex-col gap-1">
+          <ResourceRow
+            icon={FileText}
+            iconStroke={1.7}
+            tileClass="bg-selected"
+            iconClass="text-link"
+            title={t("g2.courses.details.materials")}
+            subtitle={
+              summary
+                ? t("g2.courses.details.materialsSummary", {
+                    total: summary.documents,
+                    ready: summary.ready,
+                    failed: summary.failed,
+                  })
+                : t("g2.courses.documentsReady", {
+                    ready: course.materialsReady ?? 0,
+                    total: course.materialsCount ?? 0,
+                  })
+            }
+            action={<ChevronLink to={materialsPath} label={t("g2.courses.details.materials")} />}
+          />
+          <ResourceRow
+            icon={GitBranch}
+            iconStroke={1.5}
+            tileClass="bg-selected"
+            iconClass="text-link"
+            title={t("g2.courses.details.cases")}
+            subtitle={
+              summary
+                ? t("g2.courses.details.casesSummary", {
+                    total: summary.cases,
+                    published: summary.published,
+                    drafts: summary.drafts,
+                  })
+                : casesCount > 0
+                  ? t("g2.courses.cases", { count: casesCount })
+                  : t("g2.courses.noCases")
+            }
+            action={<ChevronLink to={casesPath} label={t("g2.courses.details.cases")} />}
+          />
+          {course.active && (
             <ResourceRow
-              icon={FileText}
+              icon={Sparkles}
               iconStroke={1.7}
-              tileClass="bg-selected"
-              iconClass="text-link"
-              title={t("g2.courses.details.materials")}
-              subtitle={summary ? t("g2.courses.details.materialsSummary", { total: summary.documents, ready: summary.ready, failed: summary.failed }) : ""}
-              action={<ChevronLink to={materialsPath} label={t("g2.courses.details.materials")} />}
+              tileClass="bg-primary-subtle"
+              iconClass="text-primary"
+              title={t("g3.studio.title")}
+              subtitle={t("g4.dashboard.quickActions.aiStudio.desc")}
+              action={
+                <ChevronLink
+                  to={PATHS.LECTURER.AI_STUDIO}
+                  state={{ courseId: course.id }}
+                  label={t("g3.studio.title")}
+                />
+              }
             />
-            <ResourceRow
-              icon={GitBranch}
-              iconStroke={1.5}
-              tileClass="bg-selected"
-              iconClass="text-link"
-              title={t("g2.courses.details.cases")}
-              subtitle={summary ? t("g2.courses.details.casesSummary", { total: summary.cases, published: summary.published, drafts: summary.drafts }) : ""}
-              action={<ChevronLink to={casesPath} label={t("g2.courses.details.cases")} />}
-            />
-          </ul>
+          )}
+        </ul>
+      </section>
+
+      <InviteCodeSection courseId={course.id} active={course.active} />
+
+      <CourseRosterSection courseId={course.id} onCountLoaded={handleRosterCount} />
+
+      {attention.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-[14px] bg-canvas p-4">
+          <h4 className="text-[14px] leading-5 font-medium text-ink">{t("g2.courses.details.attention")}</h4>
+          <ul className="flex flex-col gap-1">{attention.slice(0, 3)}</ul>
         </section>
-      </CourseOverview>
+      )}
     </aside>
   );
 }
@@ -890,8 +1050,27 @@ export function CoursesPage() {
                   thumbnailIcon={visual.icon}
                   thumbnailIconStrokeWidth={visual.stroke}
                   thumbnailTone={visual.tone}
-                  documentsLabel={s ? t("g2.courses.documentsReady", { ready: s.ready, total: s.documents }) : ""}
-                  casesLabel={s ? (s.cases > 0 ? t("g2.courses.cases", { count: s.cases }) : t("g2.courses.noCases")) : ""}
+                  documentsLabel={
+                    s
+                      ? t("g2.courses.documentsReady", { ready: s.ready, total: s.documents })
+                      : course.materialsCount !== undefined
+                        ? t("g2.courses.documentsReady", {
+                            ready: course.materialsReady ?? 0,
+                            total: course.materialsCount,
+                          })
+                        : ""
+                  }
+                  casesLabel={
+                    s
+                      ? s.cases > 0
+                        ? t("g2.courses.cases", { count: s.cases })
+                        : t("g2.courses.noCases")
+                      : course.casesCount !== undefined
+                        ? course.casesCount > 0
+                          ? t("g2.courses.cases", { count: course.casesCount })
+                          : t("g2.courses.noCases")
+                        : ""
+                  }
                   note={note.note}
                   noteTone={note.tone}
                   selected={selected?.id === course.id}
@@ -931,30 +1110,32 @@ export function CoursesPage() {
             );
           })}
         </ul>
-        <div className="flex items-center justify-between rounded-eb-xl bg-surface p-5 shadow-eb-card">
-          <ResultCount
-            leadingLabel={t("g2.courses.resultLeading")}
-            trailingLabel={t("g2.courses.resultTrailing", { count: filtered.length })}
-            pageSize={pageSize}
-            pageSizeOptions={PAGE_SIZES}
-            onPageSizeChange={(size) => {
-              setPageSize(size);
-              setPage(1);
-            }}
-            pageSizeLabel={t("g2.courses.pageSizeLabel")}
-          />
-          <Pagination
-            page={currentPage}
-            pageCount={pageCount}
-            onPageChange={setPage}
-            labels={{
-              nav: t("g2.courses.paginationNav"),
-              previous: t("g2.courses.previousPage"),
-              next: t("g2.courses.nextPage"),
-              page: (n) => t("g2.courses.pageN", { page: n }),
-            }}
-          />
-        </div>
+        {filtered.length > pageSize && (
+          <div className="flex items-center justify-between rounded-eb-xl bg-surface p-5 shadow-eb-card">
+            <ResultCount
+              leadingLabel={t("g2.courses.resultLeading")}
+              trailingLabel={t("g2.courses.resultTrailing", { count: filtered.length })}
+              pageSize={pageSize}
+              pageSizeOptions={PAGE_SIZES}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+              pageSizeLabel={t("g2.courses.pageSizeLabel")}
+            />
+            <Pagination
+              page={currentPage}
+              pageCount={pageCount}
+              onPageChange={setPage}
+              labels={{
+                nav: t("g2.courses.paginationNav"),
+                previous: t("g2.courses.previousPage"),
+                next: t("g2.courses.nextPage"),
+                page: (n) => t("g2.courses.pageN", { page: n }),
+              }}
+            />
+          </div>
+        )}
       </>
     );
   }
@@ -1003,8 +1184,6 @@ export function CoursesPage() {
           course={selected}
           index={courses.indexOf(selected)}
           insights={insights[selected.id]}
-          lecturerName={lecturerName}
-          lecturerInitials={lecturerInitials}
           onEdit={() => setEditingCourse(selected)}
           onArchive={() => openArchive(selected)}
           onRestore={() => openRestore(selected)}

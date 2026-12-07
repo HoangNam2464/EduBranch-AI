@@ -196,4 +196,35 @@ describe("Spec 023 lineage & version history mappers", () => {
     assert.equal(cleared.dueAt, null);
     assert.equal(cleared.latePolicy, "ALLOW_LATE_WITH_TAG");
   });
+
+  it("maps Wave 1 versionsCount and RAG grounding provenance", () => {
+    const grounded = toCaseDetail({
+      ...row,
+      versions_count: 3,
+      grounding: {
+        tracked: true,
+        materialIds: ["mat-1"],
+        sourceChunks: [
+          {
+            chunkId: "ck-1",
+            materialId: "mat-1",
+            fileName: "syllabus.pdf",
+            chunkIndex: 0,
+            pageNumber: 4,
+            chunkText: "Grounded excerpt",
+          },
+        ],
+        provider: "gemini",
+        model: "gemini-3.5-flash",
+        topicHint: "Supply chain risk",
+        generatedAt: "2026-12-07T08:00:00.000Z",
+      },
+      nodes: [],
+    });
+    assert.equal(grounded.versionsCount, 3);
+    assert.equal(grounded.grounding?.tracked, true);
+    assert.deepEqual(grounded.grounding?.materialIds, ["mat-1"]);
+    assert.equal(grounded.grounding?.sourceChunks[0].pageNumber, 4);
+    assert.equal(grounded.grounding?.model, "gemini-3.5-flash");
+  });
 });

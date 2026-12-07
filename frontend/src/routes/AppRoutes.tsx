@@ -164,6 +164,7 @@ const router = createBrowserRouter([
       { path: A.COURSES, element: <AdminCoursesPage /> },
       { path: A.CASES, element: <AdminCasesPage /> },
       { path: A.RUBRIC, element: <AdminRubricPage /> },
+      { path: A.RESEARCH, element: <AdminRubricPage /> },
       { path: A.CASE_RUBRIC, element: <AdminRubricPage /> },
       { path: A.LOGS, element: <AdminLogsPage /> },
       { path: A.AI_SERVICE, element: <AdminAiConfigPage /> },
@@ -198,7 +199,10 @@ function resolveDocumentTitle(
     return `${t(shellKey)} · ${brand}`;
   }
 
-  if (pathname === AUTH.LOGIN || pathname === AUTH.ADMIN_LOGIN) {
+  if (pathname === AUTH.ADMIN_LOGIN) {
+    return `${t("g1.admin.title")} · ${brand}`;
+  }
+  if (pathname === AUTH.LOGIN) {
     return `${t("g1.login.title")} · ${brand}`;
   }
   if (pathname === AUTH.REGISTER) {

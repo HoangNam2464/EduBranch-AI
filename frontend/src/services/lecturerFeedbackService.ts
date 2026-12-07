@@ -16,8 +16,8 @@ import type {
 
 export const FEEDBACK_MIN_LENGTH = 10;
 export const FEEDBACK_MAX_LENGTH = 3000;
-/** Spec 024 C8 / ADR-003 §2.1 Timeout Ladder: FE 40s > BE 30s > AI 22s. */
-export const AI_FEEDBACK_SUGGEST_TIMEOUT_MS = 40_000;
+/** ADR-003 §2.1 T4 Timeout Ladder: FE 90s > BE 65s > AI 42s. */
+export const AI_FEEDBACK_SUGGEST_TIMEOUT_MS = 90_000;
 
 export interface CreateFeedbackDto {
   branchingAttemptId?: string;

@@ -67,4 +67,16 @@ describe("ProfileEditPage & FE-030 Acceptance Criteria", () => {
       }
     }
   });
+
+  it("PX-B: removes dead placeholder widgets, MiniCalendar, Phone/MapPin icons, and Lecturer status badge on StudentCourseRow", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const src = readFileSync(fileURLToPath(new URL("./ProfileEditPage.tsx", import.meta.url)), "utf8");
+
+    assert.doesNotMatch(src, /ChartPanel|MiniCalendar|recentUnavailable|progressUnavailable|studentTodoUnavailable/);
+    assert.doesNotMatch(src, /\bPhone\b|\bMapPin\b/);
+    // StudentCourseRow must not render g4.profile.courseActive ("Đang dạy")
+    const studentSection = src.split("09.2 Student")[1] ?? "";
+    assert.doesNotMatch(studentSection, /g4\.profile\.courseActive/);
+  });
 });

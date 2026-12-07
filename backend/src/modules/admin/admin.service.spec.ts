@@ -20,11 +20,20 @@ describe("AdminService — status and role (BE-032)", () => {
 
   const target = (role: string, active = true) => [{ id: "t-1", role, is_active: active, full_name: "Tran B" }];
 
-  it("refuses to lock the caller's own account, with the standard error fields", async () => {
+  it("refuses to lock the caller's own account with SELF_LOCK_FORBIDDEN (409), and refuses self-unlock with CANNOT_LOCK_SELF", async () => {
     const { service } = make(target("ADMIN"));
     const err = await service.setUserStatus("t-1", "t-1", "LOCKED").catch((e) => e);
     expect(err).toBeInstanceOf(ConflictException);
     expect(err.getResponse()).toEqual({
+      statusCode: 409,
+      error: "Conflict",
+      message: "Cannot lock your own active admin account",
+      code: "SELF_LOCK_FORBIDDEN",
+    });
+
+    const unlockErr = await service.setUserStatus("t-1", "t-1", "ACTIVE").catch((e) => e);
+    expect(unlockErr).toBeInstanceOf(ConflictException);
+    expect(unlockErr.getResponse()).toEqual({
       statusCode: 409,
       error: "Conflict",
       message: "You cannot lock or unlock your own account",
@@ -390,6 +399,133 @@ describe("AdminService — status and role (BE-032)", () => {
       expect(ov30.activityRange).toBe("30d");
       const daysCall30 = db30.query.mock.calls.find(([q]) => q.includes("WITH days AS"));
       expect(daysCall30?.[1]).toEqual([29]);
+    });
+
+    it("includes pending_lecturer alert + pendingLecturersCount on getOverview, pendingLecturers in listUsers.metrics, and case_group_id deduplication + version metadata on listCases (PX-A)", async () => {
+      const dbOverview = {
+        query: jest.fn(async (sql: string) => {
+          if (sql.includes("FROM users") && sql.includes("AS pending_lecturers")) {
+            return {
+              rows: [
+                {
+                  total: "12",
+                  growth: "3",
+                  students: "8",
+                  lecturers: "3",
+                  admins: "1",
+                  locked: "0",
+                  pending_lecturers: "2",
+                },
+              ],
+            };
+          }
+          if (sql.includes("FROM courses") && sql.includes("AS open")) {
+            return { rows: [{ open: "2", growth: "1" }] };
+          }
+          if (sql.includes("FROM cases") && sql.includes("AS published") && !sql.includes("JOIN")) {
+            return { rows: [{ published: "3", growth: "1" }] };
+          }
+          if (sql.includes("CASE_GENERATION_FAILED")) {
+            return { rows: [{ generations: "4", generation_failures: "0", login_failures: "0" }] };
+          }
+          if (sql.includes("FROM teaching_materials")) {
+            return { rows: [{ failed: "0", processing: "0" }] };
+          }
+          return { rows: [] };
+        }),
+        getClient: jest.fn(),
+      };
+      const svc = new AdminService(
+        dbOverview as any,
+        { record: jest.fn() } as any,
+        { check: jest.fn().mockResolvedValue({ status: "UP" }) } as any,
+      );
+      const ov = await svc.getOverview("7d");
+      expect(ov.pendingLecturersCount).toBe(2);
+      expect(ov.attentionAlerts).toContainEqual({
+        id: "pending_lecturer",
+        type: "pending_lecturer",
+        message: "pending_lecturer",
+        count: 2,
+      });
+
+      // listUsers includes pendingLecturers in metrics
+      const dbUsers = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({
+            rows: [{ total: "12", lecturers: "3", students: "8", locked: "0", pending_lecturers: "2" }],
+          })
+          .mockResolvedValueOnce({ rows: [{ total: "12" }] }),
+        getClient: jest.fn(),
+      };
+      const usersSvc = new AdminService(dbUsers as any, { record: jest.fn() } as any, { check: jest.fn() } as any);
+      const usersRes = await usersSvc.listUsers({});
+      expect(usersRes.metrics.pendingLecturers).toBe(2);
+      expect(usersRes.pendingLecturers).toBe(2);
+
+      // listCases exposes caseGroupId, version, versionsCount, hasDraftVersion and deduplicates by case_group_id
+      const dbCases = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce({
+            rows: [
+              {
+                id: "case-v3",
+                case_group_id: "grp-1",
+                version: 3,
+                versions_count: 4,
+                has_draft_version: true,
+                title: "Corporate Crisis",
+                course_id: "c-1",
+                course_name: "Corporate Law",
+                course_code: "LAW301",
+                learning_mode: "BRANCHING_STUDY",
+                status: "PUBLISHED",
+                nodes_count: "5",
+                updated_at: "2026-12-07T00:00:00.000Z",
+                total: "1",
+              },
+            ],
+          })
+          .mockResolvedValueOnce({
+            rows: [{ total: "1", draft: "0", reviewed: "0", approved: "0", published: "1", branching: "1", review: "0" }],
+          })
+          .mockResolvedValueOnce({
+            rows: [
+              {
+                id: "case-v3",
+                case_group_id: "grp-1",
+                version: 3,
+                versions_count: 4,
+                has_draft_version: true,
+                title: "Corporate Crisis",
+                updated_at: "2026-12-07T00:00:00.000Z",
+                learning_mode: "BRANCHING_STUDY",
+              },
+            ],
+          }),
+        getClient: jest.fn(),
+      };
+      const casesSvc = new AdminService(dbCases as any, { record: jest.fn() } as any, { check: jest.fn() } as any);
+      const casesRes = await casesSvc.listCases({});
+      expect(dbCases.query.mock.calls[0][0]).toContain("DISTINCT ON (c_all.case_group_id)");
+      expect(casesRes.cases[0]).toMatchObject({
+        id: "case-v3",
+        caseGroupId: "grp-1",
+        version: 3,
+        versionsCount: 4,
+        hasDraftVersion: true,
+        status: "PUBLISHED",
+      });
+      expect(casesRes.analytics.recentUpdates[0]).toMatchObject({
+        id: "case-v3",
+        caseGroupId: "grp-1",
+        version: 3,
+        versionsCount: 4,
+        hasDraftVersion: true,
+      });
     });
   });
 });

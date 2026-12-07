@@ -3,10 +3,17 @@
  * Maps backend GET /admin/overview payload to frontend domain model.
  */
 
+export type AttentionAlertType =
+  | "pending_lecturer"
+  | "indexing_failure"
+  | "login_failure"
+  | "locked_account"
+  | "general";
+
 export interface AttentionAlertRow {
   id?: string;
   message: string;
-  type?: "indexing_failure" | "login_failure" | "locked_account" | "general";
+  type?: AttentionAlertType;
   count?: number;
 }
 
@@ -53,6 +60,8 @@ export interface RecentLogRow {
 export interface AdminOverviewRow {
   attention_alerts?: AttentionAlertRow[];
   attentionAlerts?: AttentionAlertRow[];
+  pending_lecturers_count?: number;
+  pendingLecturersCount?: number;
   total_users?: number;
   totalUsers?: number;
   user_growth_this_month?: number;
@@ -101,7 +110,7 @@ export interface AdminOverviewRow {
 export interface AttentionAlert {
   id: string;
   message: string;
-  type: "indexing_failure" | "login_failure" | "locked_account" | "general";
+  type: AttentionAlertType;
   count?: number;
 }
 
@@ -123,6 +132,7 @@ export interface RecentLogItem {
 
 export interface AdminOverview {
   attentionAlerts: AttentionAlert[];
+  pendingLecturersCount: number;
   kpis: {
     totalUsers: number;
     userGrowthThisMonth: number;
@@ -159,6 +169,7 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
   if (!row) {
     return {
       attentionAlerts: [],
+      pendingLecturersCount: 0,
       kpis: {
         totalUsers: 0,
         userGrowthThisMonth: 0,
@@ -256,8 +267,14 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
     };
   }
 
+  const pendingAlertCount = attentionAlerts.find((a) => a.type === "pending_lecturer")?.count;
+  const pendingLecturersCount = Number(
+    row.pendingLecturersCount ?? row.pending_lecturers_count ?? pendingAlertCount ?? 0,
+  );
+
   return {
     attentionAlerts,
+    pendingLecturersCount,
     kpis: {
       totalUsers,
       userGrowthThisMonth,

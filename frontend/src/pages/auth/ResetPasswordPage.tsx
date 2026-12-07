@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
-import { Button, LanguageSwitcher } from "@/components/ds";
+import { Button } from "@/components/ds";
 import { authService } from "@/services/authService";
 import { PATHS } from "@/routes/paths";
 import { RecoveryBackToLogin } from "@/pages/auth/ForgotPasswordPage";
@@ -83,8 +83,7 @@ export function ResetPasswordPage() {
   return (
     <AuthSplitLayout showcaseImage={showcaseImage}>
       {completed ? (
-        <div className="relative flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
-          <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
+        <div className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
           <div className="flex items-center gap-3">
             <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-selected text-primary">
               <CheckCircle2 size={22} aria-hidden="true" />
@@ -103,8 +102,7 @@ export function ResetPasswordPage() {
           </Link>
         </div>
       ) : tokenExpired ? (
-        <div className="relative flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
-          <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
+        <div className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
           <div className="flex items-center gap-3">
             <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-warning-bg text-status-approved-text">
               <AlertCircle size={22} aria-hidden="true" />
@@ -129,9 +127,8 @@ export function ResetPasswordPage() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="relative flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5"
+          className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5"
         >
-          <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
           <AuthFormHeading
             title={t("authRecovery.reset.title")}
             subtitle={t("authRecovery.reset.subtitle")}

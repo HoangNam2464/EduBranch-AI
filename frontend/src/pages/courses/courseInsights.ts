@@ -12,6 +12,7 @@ import {
 import type { CourseThumbnailTone } from "@/components/ds";
 import { caseService } from "@/services/caseService";
 import { materialService } from "@/services/materialService";
+import { groupCaseFamilies } from "@/pages/cases/caseUi";
 import type { Case, TeachingMaterial } from "@/types";
 
 /**
@@ -46,15 +47,16 @@ export async function loadCourseInsights(courseId: string): Promise<CourseInsigh
 
 export function summarize({ materials, cases }: CourseInsights): CourseSummary {
   const count = <T,>(list: T[], test: (item: T) => boolean) => list.filter(test).length;
+  const families = groupCaseFamilies(cases);
   return {
     documents: materials.length,
     ready: count(materials, (m) => m.processingStatus === "COMPLETED"),
     failed: count(materials, (m) => m.processingStatus === "FAILED"),
     inProgress: count(materials, (m) => m.processingStatus === "PENDING" || m.processingStatus === "PROCESSING"),
-    cases: cases.length,
-    published: count(cases, (c) => c.status === "PUBLISHED"),
-    drafts: count(cases, (c) => c.status === "DRAFT"),
-    reviewed: count(cases, (c) => c.status === "REVIEWED"),
+    cases: families.length,
+    published: count(families, (f) => f.primary.status === "PUBLISHED"),
+    drafts: count(families, (f) => f.primary.status === "DRAFT" || f.latestDraft?.status === "DRAFT"),
+    reviewed: count(families, (f) => f.primary.status === "REVIEWED" || f.latestDraft?.status === "REVIEWED"),
   };
 }
 

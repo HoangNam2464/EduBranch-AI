@@ -7,7 +7,7 @@ GOVERNANCE RULES (mandatory — enforced here):
     academic classifications, pass/fail verdicts, and cohort rankings via Pydantic v2.
   - Untrusted input (<case_context>, <student_work>, <lecturer_guidance>) is boundary-escaped
     so student or source text can never break delimiters or override system instructions.
-  - Enforces a strict 22.0s monotonic budget (part of FE 40s > BE 30s > AI 22s ladder).
+  - Enforces a strict 42.0s monotonic budget (part of FE 90s > BE 65s > AI 42s ladder).
 """
 
 import asyncio
@@ -65,7 +65,7 @@ _CORRECTIVE_RETRY_NOTICE = (
 
 
 class FeedbackTimeoutError(Exception):
-    """Raised when qualitative feedback generation exceeds the 22s monotonic budget."""
+    """Raised when qualitative feedback generation exceeds the 42s monotonic budget."""
 
 
 class FeedbackOutputRejectedError(Exception):
@@ -117,7 +117,7 @@ def _strip_markdown_fences(raw_text: str) -> str:
 
 async def generate_feedback_suggestion(req: FeedbackSuggestRequest) -> FeedbackSuggestResponse:
     """
-    Generate a validated Zero-Grading qualitative feedback draft within a 22s monotonic budget.
+    Generate a validated Zero-Grading qualitative feedback draft within a 42s monotonic budget.
     """
     timeout_budget = _resolve_feedback_timeout_seconds()
     deadline = time.monotonic() + timeout_budget

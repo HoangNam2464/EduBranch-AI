@@ -54,10 +54,12 @@ export function PublicBrand({ brandName, homeTo = "/" }: { brandName: ReactNode;
       to={homeTo}
       onClick={handleClick}
       title={`${t("common.appName")} — ${t("common.backHome")}`}
-      className={cx("flex shrink-0 items-center gap-2.5 rounded-eb-sm transition-opacity hover:opacity-90", FOCUS_RING)}
+      className={cx("flex shrink-0 items-center gap-2 rounded-eb-sm transition-opacity hover:opacity-90 sm:gap-2.5", FOCUS_RING)}
     >
-      <LogoMark size={32} />
-      <span className="text-[16px] leading-6 font-medium text-ink">{brandName}</span>
+      <LogoMark size={28} />
+      <span className="max-[360px]:hidden text-[14px] leading-6 font-medium whitespace-nowrap text-ink sm:text-[16px]">
+        {brandName}
+      </span>
     </Link>
   );
 }
@@ -80,14 +82,12 @@ function NavAnchor({ to, active, children, className }: { to: string; active?: b
 export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAction, ariaLabel, className }: PublicNavProps) {
   return (
     <header className={cx("w-full border-b border-line bg-page", className)}>
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-8 lg:h-[72px] lg:flex-nowrap lg:gap-3 lg:py-0 xl:px-12">
-        <div className="order-1">
-          <PublicBrand brandName={brandName} homeTo={homeTo} />
-        </div>
+      <div className="mx-auto flex h-[60px] max-w-7xl flex-nowrap items-center gap-1.5 px-3 sm:h-[68px] sm:gap-3 sm:px-8 lg:h-[72px] xl:px-12">
+        <PublicBrand brandName={brandName} homeTo={homeTo} />
         {links.length > 0 && (
           <nav
             aria-label={ariaLabel}
-            className="order-3 flex basis-full flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-line/70 pt-2 sm:order-4 lg:order-2 lg:ml-3 lg:basis-auto lg:flex-nowrap lg:gap-6 lg:border-t-0 lg:pt-0 xl:ml-7 xl:gap-8"
+            className="hidden items-center gap-5 md:ml-3 md:flex md:flex-nowrap lg:gap-6 xl:ml-7 xl:gap-8"
           >
             {links.map((link, index) => (
               <NavAnchor
@@ -105,17 +105,17 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
             ))}
           </nav>
         )}
-        <div aria-hidden="true" className="hidden flex-1 lg:order-3 lg:block" />
-        <LanguageSwitcher className="order-2 ml-auto lg:order-4 lg:ml-0" />
+        <div aria-hidden="true" className="flex-1" />
+        <LanguageSwitcher className="shrink-0" />
         {(secondaryAction || primaryAction) && (
-          <div className="order-4 flex basis-full items-center gap-2 sm:order-3 sm:basis-auto sm:gap-2.5 sm:border-l sm:border-line sm:pl-3 lg:order-5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 sm:border-l sm:border-line sm:pl-3">
             {secondaryAction && (
               <PublicButton
                 variant="secondary"
                 size="md"
                 to={secondaryAction.to}
                 onClick={secondaryAction.onClick}
-                className="flex-1 max-sm:h-9 max-sm:px-3 sm:flex-initial"
+                className="max-sm:h-9 max-sm:px-2.5 max-sm:text-[12px] whitespace-nowrap"
               >
                 {secondaryAction.label}
               </PublicButton>
@@ -126,7 +126,7 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
                 size="md"
                 to={primaryAction.to}
                 onClick={primaryAction.onClick}
-                className="flex-1 max-sm:h-9 max-sm:px-3 sm:flex-initial"
+                className="max-sm:h-9 max-sm:px-2.5 max-sm:text-[12px] whitespace-nowrap"
               >
                 {primaryAction.label}
               </PublicButton>

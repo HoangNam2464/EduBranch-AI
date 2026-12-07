@@ -34,6 +34,7 @@ import { Roles } from "../auth/decorators/roles.decorator";
  * GET    /api/v1/courses/:courseId/invite-code — Get or generate invite code (Lecturer)
  * POST   /api/v1/courses/:courseId/invite-code — Rotate invite code (Lecturer)
  * DELETE /api/v1/courses/:courseId/invite-code — Disable invite code (Lecturer)
+ * GET    /api/v1/courses/:courseId/students — List enrolled students (Lecturer owner / Admin)
  */
 @Controller("courses")
 export class CourseController {
@@ -146,6 +147,16 @@ export class CourseController {
     @CurrentUser() user: { id: string; role: string },
   ) {
     const data = await this.courseService.disableInviteCode(courseId, user.id);
+    return { status: "SUCCESS", data };
+  }
+
+  @Roles("LECTURER", "ADMIN")
+  @Get(":courseId/students")
+  async getCourseStudents(
+    @Param("courseId", ParseUUIDPipe) courseId: string,
+    @CurrentUser() user: { id: string; role: string },
+  ) {
+    const data = await this.courseService.getCourseStudents(courseId, user);
     return { status: "SUCCESS", data };
   }
 }

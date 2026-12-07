@@ -67,15 +67,60 @@ function isJoinClass(search: string): boolean {
 
 function lecturerNav({ pathname }: ShellLocation): ShellNav {
   const L = PATHS.LECTURER;
-  const casesArea =
-    startsWithPath(pathname, L.CASES) || startsWithPath(pathname, L.AI_STUDIO) || startsWithPath(pathname, L.RUBRIC);
+  const onCaseRubric = Boolean(match(L.CASE_RUBRIC, pathname));
+  const onCaseFeedback = Boolean(match(L.CASE_FEEDBACK, pathname));
   return {
     workspaceKey: "shell.workspace.lecturer",
     items: [
-      { id: "courses", labelKey: "nav.lecturer.courses", icon: "book-open", to: L.COURSES, active: startsWithPath(pathname, L.COURSES) },
-      { id: "cases", labelKey: "nav.lecturer.cases", icon: "git-branch", to: L.CASES, active: casesArea },
-      { id: "feedback", labelKey: "nav.lecturer.feedback", icon: "message-square", to: L.FEEDBACK, active: startsWithPath(pathname, L.FEEDBACK) },
-      { id: "statistics", labelKey: "nav.lecturer.statistics", icon: "chart-column", to: L.STATISTICS, active: startsWithPath(pathname, L.STATISTICS) },
+      {
+        id: "dashboard",
+        labelKey: "nav.admin.dashboard",
+        icon: "layout-dashboard",
+        to: L.DASHBOARD,
+        active: pathname === L.ROOT || startsWithPath(pathname, L.DASHBOARD),
+      },
+      {
+        id: "courses",
+        labelKey: "nav.lecturer.courses",
+        icon: "book-open",
+        to: L.COURSES,
+        active: startsWithPath(pathname, L.COURSES),
+      },
+      {
+        id: "aiStudio",
+        labelKey: "shell.titles.aiStudio",
+        icon: "cpu",
+        to: L.AI_STUDIO,
+        active: startsWithPath(pathname, L.AI_STUDIO),
+      },
+      {
+        id: "cases",
+        labelKey: "nav.lecturer.cases",
+        icon: "git-branch",
+        to: L.CASES,
+        active: startsWithPath(pathname, L.CASES) && !onCaseRubric && !onCaseFeedback,
+      },
+      {
+        id: "feedback",
+        labelKey: "nav.lecturer.feedback",
+        icon: "message-square",
+        to: L.FEEDBACK,
+        active: startsWithPath(pathname, L.FEEDBACK) || onCaseFeedback,
+      },
+      {
+        id: "statistics",
+        labelKey: "nav.lecturer.statistics",
+        icon: "chart-column",
+        to: L.STATISTICS,
+        active: startsWithPath(pathname, L.STATISTICS),
+      },
+      {
+        id: "rubric",
+        labelKey: "shell.titles.rubric",
+        icon: "flask-conical",
+        to: L.RUBRIC,
+        active: startsWithPath(pathname, L.RUBRIC) || onCaseRubric,
+      },
     ],
   };
 }
@@ -96,7 +141,7 @@ function adminNav({ pathname }: ShellLocation): ShellNav {
       item("users", "nav.admin.users", "users", A.USERS),
       item("courses", "nav.admin.courses", "book-open", A.COURSES),
       item("cases", "nav.admin.cases", "git-branch", A.CASES),
-      item("rubric", "nav.admin.rubric", "flask-conical", A.RUBRIC),
+      item("rubric", "nav.admin.rubric", "flask-conical", A.RUBRIC, startsWithPath(pathname, A.RUBRIC) || startsWithPath(pathname, A.RESEARCH)),
       item("logs", "nav.admin.logs", "file-text", A.LOGS),
       item("aiService", "nav.admin.aiService", "cpu", A.AI_SERVICE),
       item("settings", "nav.admin.settings", "sliders-horizontal", A.SETTINGS),
@@ -118,6 +163,7 @@ function studentNav({ pathname, search }: ShellLocation, navContext: ShellNavCon
     return {
       workspaceKey: "shell.workspace.student",
       items: [
+        { id: "desk", labelKey: "nav.student.desk", icon: "layout-dashboard", to: S.ROOT, active: false },
         {
           id: "work",
           labelKey: "nav.studentReview.work",
@@ -149,6 +195,7 @@ function studentNav({ pathname, search }: ShellLocation, navContext: ShellNavCon
     return {
       workspaceKey: "shell.workspace.student",
       items: [
+        { id: "desk", labelKey: "nav.student.desk", icon: "layout-dashboard", to: S.ROOT, active: false },
         { id: "case", labelKey: "nav.studentCase.case", icon: "compass", to: buildPath(S.BRANCHING_PLAY, { caseId }), active: Boolean(play) },
         { id: "history", labelKey: "nav.studentCase.history", icon: "rotate-ccw", to: buildPath(S.CASE_HISTORY, { caseId }), active: Boolean(history) },
         {
@@ -156,9 +203,20 @@ function studentNav({ pathname, search }: ShellLocation, navContext: ShellNavCon
           labelKey: "nav.studentCase.journey",
           icon: "square-pen",
           to: attemptId ? buildPath(S.BRANCHING_REVIEW, { caseId, attemptId }) : null,
-          active: Boolean(review ?? reflect ?? challenge),
+          active: Boolean(review ?? challenge),
           disabledHintKey: "nav.studentCase.journeyUnavailable",
         },
+        ...(attemptId || reflect
+          ? [
+              {
+                id: "reflection",
+                labelKey: "shell.titles.reflection",
+                icon: "pen-line" as const,
+                to: attemptId ? buildPath(S.REFLECTION, { caseId, attemptId }) : null,
+                active: Boolean(reflect),
+              },
+            ]
+          : []),
       ],
     };
   }
@@ -223,6 +281,7 @@ const TITLE_TABLE: Array<[string, string]> = [
   [PATHS.ADMIN.COURSES, "shell.titles.adminCourses"],
   [PATHS.ADMIN.CASES, "shell.titles.adminCases"],
   [PATHS.ADMIN.RUBRIC, "shell.titles.adminRubric"],
+  [PATHS.ADMIN.RESEARCH, "shell.titles.adminRubric"],
   [PATHS.ADMIN.CASE_RUBRIC, "shell.titles.adminRubric"],
   [PATHS.ADMIN.LOGS, "shell.titles.adminLogs"],
   [PATHS.ADMIN.AI_SERVICE, "shell.titles.adminAiService"],

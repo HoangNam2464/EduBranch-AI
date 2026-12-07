@@ -59,4 +59,38 @@ describe("10.9 event labels (VI/EN)", () => {
     assert.equal(tVi("g3.list.nodes", { count: 1 }), "1 nút");
     assert.equal(tVi("g3.list.nodes", { count: 3 }), "3 nút");
   });
+
+  it("sanitizes raw JSON error blobs and intersects event groups with outcome status filters without sending invalid query params", async () => {
+    const {
+      matchesAdminLogOutcome,
+      resolveAdminLogEventTypes,
+      sanitizeLogText,
+    } = await import("@/pages/admin/adminLogLabels");
+
+    assert.equal(sanitizeLogText('{"detail":"Invalid PDF header"}'), "Invalid PDF header");
+    assert.equal(
+      sanitizeLogText('HTTP_502 · {"detail":{"code":"INSUFFICIENT_CONTEXT","message":"Not enough chunks"}}'),
+      "HTTP_502 · INSUFFICIENT_CONTEXT · Not enough chunks",
+    );
+    assert.equal(eventMetaLabel(tVi, 'Ca A · {"detail":"Upstream timeout"}'), "Ca A · Upstream timeout");
+
+    assert.deepEqual(resolveAdminLogEventTypes("ALL", "ALL"), {
+      skipFetch: false,
+      eventTypes: undefined,
+    });
+    assert.deepEqual(resolveAdminLogEventTypes("login", "ERROR"), {
+      skipFetch: false,
+      eventTypes: ["LOGIN_FAILED"],
+    });
+    assert.deepEqual(resolveAdminLogEventTypes("aiGen", "SUCCESS"), {
+      skipFetch: false,
+      eventTypes: ["CASE_GENERATED"],
+    });
+    assert.deepEqual(resolveAdminLogEventTypes("material", "ERROR"), {
+      skipFetch: true,
+      eventTypes: [],
+    });
+    assert.equal(matchesAdminLogOutcome("ERROR", "ERROR"), true);
+    assert.equal(matchesAdminLogOutcome("SUCCESS", "ERROR"), false);
+  });
 });

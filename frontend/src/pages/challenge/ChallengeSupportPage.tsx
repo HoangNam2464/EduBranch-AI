@@ -39,15 +39,43 @@ export interface ChallengeDialogProps {
   caseContext?: string;
 }
 
+/** Formats an honest elapsed-seconds status label (`1s, 2s...`, zero fake percentage bar). */
+export function formatChallengeElapsedLabel(baseLabel: string, elapsedSeconds: number): string {
+  const secs = Math.max(1, Math.floor(elapsedSeconds));
+  return `${baseLabel} (${secs}s)`;
+}
+
+function useElapsedSeconds(active: boolean): number {
+  const [elapsed, setElapsed] = useState(1);
+  useEffect(() => {
+    if (!active) {
+      setElapsed(1);
+      return;
+    }
+    setElapsed(1);
+    const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [active]);
+  return elapsed;
+}
+
 /** Maps API error status/code to localized user-friendly message (AGENTS rule 12, R1-M3) */
-function getChallengeErrorMessage(err: any, t: (key: string) => string): string {
+export function getChallengeErrorMessage(err: any, t: (key: string) => string): string {
   const status = err?.response?.status;
   const code = err?.response?.data?.code;
+  const axiosCode = err?.code;
 
   if (status === 409 || code === "MAX_ROUNDS_REACHED") {
     return t("g5.challenge.errors.maxRoundsReached");
   }
-  if (status === 502 || code === "AI_SERVICE_UNAVAILABLE") {
+  if (
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    code === "AI_SERVICE_UNAVAILABLE" ||
+    axiosCode === "ECONNABORTED" ||
+    (Boolean(err?.isAxiosError) && !err?.response)
+  ) {
     return t("g5.challenge.errors.aiUnavailable");
   }
   if (status === 403) {
@@ -73,6 +101,7 @@ export function ChallengeDialog({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
+  const dialogElapsed = useElapsedSeconds(loading || sending);
 
   const loadSession = useCallback(async () => {
     if (!reasoningId) return;
@@ -184,9 +213,9 @@ export function ChallengeDialog({
           disabled={!replyText.trim() || sending}
         >
           {sending ? (
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5 tabular-nums">
               <Loader2 className="animate-spin" size={16} />
-              {t("g5.challenge.sending")}
+              {formatChallengeElapsedLabel(t("g5.challenge.sending"), dialogElapsed)}
             </span>
           ) : (
             t("g5.challenge.send", { round: 1 })
@@ -246,8 +275,8 @@ export function ChallengeDialog({
         {loading && (
           <div role="status" className="flex flex-col items-center justify-center gap-2 py-8 text-ink-secondary">
             <Loader2 className="animate-spin text-link" size={28} />
-            <span className="text-[14px] leading-5 font-medium">
-              {t("g5.challenge.loading")}
+            <span className="text-[14px] leading-5 font-medium tabular-nums">
+              {formatChallengeElapsedLabel(t("g5.challenge.generating"), dialogElapsed)}
             </span>
           </div>
         )}
@@ -256,16 +285,20 @@ export function ChallengeDialog({
         {error && (
           <div
             role="alert"
-            className="flex flex-col gap-2 rounded-eb-lg bg-error-bg px-4 py-3.5"
+            className="flex flex-col gap-2 rounded-eb-lg border border-error-border bg-error-bg px-4 py-3.5"
           >
             <span className="flex items-center gap-1.5 text-[12px] font-medium leading-4 text-error-text">
               <CircleAlert aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.5} />
               {t("g5.challenge.errorTitle")}
             </span>
             <p className="text-[14px] leading-5 text-ink">{error}</p>
+            <p className="text-[12px] leading-4 text-ink-secondary">{t("g5.review.challengeNote")}</p>
             {session && (
-              <div className="flex justify-end">
-                <Button size="sm" variant="secondary" onClick={handleSendReply}>
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="secondary" onClick={onClose}>
+                  {t("g5.challenge.backToReview")}
+                </Button>
+                <Button size="sm" onClick={handleSendReply}>
                   {t("g5.challenge.retry")}
                 </Button>
               </div>
@@ -419,6 +452,8 @@ export function ChallengeSupportPage() {
   const [replyText, setReplyText] = useState("");
   const [sending, setSending] = useState(false);
   const [completing, setCompleting] = useState(false);
+  const loadingElapsed = useElapsedSeconds(loading);
+  const sendingElapsed = useElapsedSeconds(sending);
 
   const activeRouteKey = `${caseId}::${sessionId}`;
   const activeRouteKeyRef = useRef(activeRouteKey);
@@ -573,8 +608,8 @@ export function ChallengeSupportPage() {
         className="mx-auto flex w-full max-w-[840px] flex-1 flex-col items-center justify-center gap-3 p-8"
       >
         <Loader2 className="animate-spin text-link" size={32} />
-        <span className="text-[14px] font-medium text-ink-secondary">
-          {t("g5.challenge.loading")}
+        <span className="text-[14px] font-medium tabular-nums text-ink-secondary">
+          {formatChallengeElapsedLabel(t("g5.challenge.loading"), loadingElapsed)}
         </span>
       </div>
     );
@@ -589,10 +624,18 @@ export function ChallengeSupportPage() {
           description={loadError?.message || t("g5.challenge.unavailableBody")}
           className="self-stretch"
         />
+        <p className="text-center text-[13px] leading-5 text-ink-secondary">
+          {t("g5.review.challengeNote")}
+        </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button variant="secondary" to={PATHS.STUDENT.COURSES}>
+          <Button variant="secondary" to={PATHS.STUDENT.ROOT}>
             {t("g5.feedback.backToDesk")}
           </Button>
+          {caseId && (
+            <Button variant="secondary" to={buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId })}>
+              {t("g5.review.backToCase")}
+            </Button>
+          )}
           {loadError?.retryable && (
             <Button onClick={() => void loadSession()}>
               {t("g5.challenge.retry")}
@@ -725,20 +768,24 @@ export function ChallengeSupportPage() {
       {actionError && (
         <div
           role="alert"
-          className="flex flex-col gap-2 rounded-eb-xl border border-danger/30 bg-error-bg px-4 py-3.5"
+          className="flex flex-col gap-2.5 rounded-eb-xl border border-error-border bg-error-bg px-4 py-3.5"
         >
           <span className="flex items-center gap-1.5 text-[12px] leading-4 font-medium text-error-text">
             <CircleAlert aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.5} />
             {t("g5.challenge.errorTitle")}
           </span>
           <p className="text-[14px] leading-5 text-ink">{actionError}</p>
-          {!isCompleted && replyText.trim().length > 0 && (
-            <div className="flex justify-end">
-              <Button size="sm" variant="secondary" onClick={() => void handleSendReply()}>
+          <p className="text-[12px] leading-4 text-ink-secondary">{t("g5.review.challengeNote")}</p>
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <Button size="sm" variant="secondary" to={backTarget.to}>
+              {t(backTarget.labelKey)}
+            </Button>
+            {!isCompleted && replyText.trim().length > 0 && (
+              <Button size="sm" disabled={sending} onClick={() => void handleSendReply()}>
                 {t("g5.challenge.retry")}
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
@@ -834,7 +881,14 @@ export function ChallengeSupportPage() {
                 disabled={!replyText.trim() || sending || completing}
                 onClick={() => void handleSendReply()}
               >
-                {sending ? t("g5.challenge.sending") : t("g5.challenge.send", { round: 1 })}
+                {sending ? (
+                  <span className="inline-flex items-center gap-1.5 tabular-nums">
+                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    <span>{formatChallengeElapsedLabel(t("g5.challenge.sending"), sendingElapsed)}</span>
+                  </span>
+                ) : (
+                  t("g5.challenge.send", { round: 1 })
+                )}
               </BarButton>
             </div>
           }

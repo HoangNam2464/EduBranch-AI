@@ -13,7 +13,7 @@ import { Button, Dialog, Field, Toast, ToastRegion } from "@/components/ds";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
 import { ErrorState, SkeletonRegion } from "@/components/feedback";
 import { adminService, type AdminSystemSettings } from "@/services/adminService";
-import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
+import { isAdminSettingsDirty, mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
 
 export function AdminSettingsPage() {
   const { t } = useTranslation();
@@ -23,7 +23,7 @@ export function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   // Form State
@@ -84,14 +84,21 @@ export function AdminSettingsPage() {
       });
       setSettings(updated);
       setInitialSettings(updated);
-      setToastMessage(t("g6.settings.toast.saveSuccess"));
+      setToast({ type: "success", title: t("g6.settings.toast.saveSuccess") });
     } catch {
-      setToastMessage(t("g6.settings.toast.saveError"));
+      setToast({ type: "error", title: t("g6.settings.toast.saveError") });
     } finally {
       setSaving(false);
       setIsConfirmDialogOpen(false);
     }
   };
+
+  const isDirty = isAdminSettingsDirty(initialSettings, {
+    platformName,
+    operatorUnit,
+    loginNotice,
+    supportEmail,
+  });
 
   if (loading && !settings) {
     return (
@@ -118,23 +125,15 @@ export function AdminSettingsPage() {
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
       {/* Toast Region */}
-      {toastMessage && (
+      {toast && (
         <ToastRegion>
           <Toast
-            type="success"
-            title={toastMessage}
-            onClose={() => setToastMessage(null)}
+            type={toast.type}
+            title={toast.title}
+            onClose={() => setToast(null)}
           />
         </ToastRegion>
       )}
-
-      {/* Breadcrumb / Title */}
-      <div className="flex items-center justify-between rounded-eb-xl bg-surface p-4 shadow-eb-card">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-[16px] leading-6 font-semibold text-ink">{t("g6.settings.header")}</h2>
-          <span className="text-[12px] text-ink-secondary">{t("g6.settings.breadcrumb")}</span>
-        </div>
-      </div>
 
       {/* Main Layout: 678px Left Column + 478px Right Column */}
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
@@ -225,9 +224,9 @@ export function AdminSettingsPage() {
         </div>
       </div>
 
-      {/* Bottom Sticky Action Bar (Figma 10.10) */}
-      <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-toast border border-line">
-        <Button variant="secondary" onClick={handleReset} disabled={saving}>
+      {/* Static Action Footer Card (unobstructed supportEmail field at 1440x900) */}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-4 rounded-eb-xl border border-line bg-surface p-4 shadow-eb-card">
+        <Button variant="secondary" onClick={handleReset} disabled={saving || !isDirty}>
           {t("g6.settings.actions.cancel")}
         </Button>
 
@@ -235,23 +234,14 @@ export function AdminSettingsPage() {
           {t("g6.settings.actions.note")}
         </span>
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="secondary"
-            onClick={() => setIsConfirmDialogOpen(true)}
-            disabled={saving}
-          >
-            {t("g6.settings.actions.save")}
-          </Button>
-          <Button
-            variant="primary"
-            leadingIcon={Check}
-            onClick={() => setIsConfirmDialogOpen(true)}
-            disabled={saving}
-          >
-            {t("g6.settings.actions.publish")}
-          </Button>
-        </div>
+        <Button
+          variant="primary"
+          leadingIcon={Check}
+          onClick={() => setIsConfirmDialogOpen(true)}
+          disabled={saving || !isDirty}
+        >
+          {t("g6.settings.actions.save")}
+        </Button>
       </div>
 
       {/* Confirmation Dialog */}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Info, LoaderCircle, Mail, ShieldAlert } from "lucide-react";
-import { Button, LanguageSwitcher } from "@/components/ds";
+import { Button } from "@/components/ds";
 import {
   authService,
   resolveOAuthCallbackErrorKey,
@@ -265,9 +265,7 @@ export function OAuthCallbackPage() {
 
   return (
     <AuthSplitLayout showcaseImage={showcaseLogin}>
-      <div className="relative flex w-full max-w-[440px] sm:max-w-[460px] flex-col gap-5">
-        <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
-
+      <div className="flex w-full max-w-[440px] sm:max-w-[460px] flex-col gap-5">
         {step === "VERIFYING" && (
           <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
             <LoaderCircle

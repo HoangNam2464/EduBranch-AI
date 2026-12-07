@@ -135,3 +135,78 @@ it("tracks & serializes Spec 025 dueAt and latePolicy changes and converts datet
     dueAt: null,
   });
 });
+
+import { computeGovernanceActionVisibility } from "@/components/cases/CaseGovernanceBar";
+import { resolveSourcesCardMode } from "./CaseReviewPage";
+
+describe("CaseGovernanceBar & SourcesCard honest RAG grounding (Wave 2B / PX-C)", () => {
+  it("renders both Save Draft and Save & Mark Reviewed in DRAFT, and only attaches approveNeedsSave on REVIEWED && dirty", () => {
+    const cleanDraft = computeGovernanceActionVisibility({
+      status: "DRAFT",
+      dirty: false,
+      saving: false,
+    });
+    assert.equal(cleanDraft.showSaveDraft, true);
+    assert.equal(cleanDraft.saveDraftDisabled, true);
+    assert.equal(cleanDraft.showSaveAndReview, true);
+    assert.equal(cleanDraft.showApproveNeedsSaveHint, false);
+
+    const dirtyDraft = computeGovernanceActionVisibility({
+      status: "DRAFT",
+      dirty: true,
+      saving: false,
+    });
+    assert.equal(dirtyDraft.saveDraftDisabled, false);
+    assert.equal(dirtyDraft.showApproveNeedsSaveHint, false);
+
+    const dirtyReviewed = computeGovernanceActionVisibility({
+      status: "REVIEWED",
+      dirty: true,
+      saving: false,
+    });
+    assert.equal(dirtyReviewed.showApproveNeedsSaveHint, true);
+
+    const cleanReviewed = computeGovernanceActionVisibility({
+      status: "REVIEWED",
+      dirty: false,
+      saving: false,
+    });
+    assert.equal(cleanReviewed.showApproveNeedsSaveHint, false);
+  });
+
+  it("renders tracked sourceChunks when grounding.tracked is true and NEVER fabricates chunks when untracked", () => {
+    const tracked = resolveSourcesCardMode({
+      tracked: true,
+      materialIds: ["mat-1"],
+      sourceChunks: [
+        {
+          chunkId: "chk-9",
+          materialId: "mat-1",
+          fileName: "Risk_Framework.pdf",
+          chunkIndex: 8,
+          pageNumber: 14,
+          chunkText: "Exact retrieved chunk text.",
+        },
+      ],
+      model: "gemini-3.5-flash",
+      generatedAt: "2026-12-07T10:00:00Z",
+    });
+    assert.equal(tracked.mode, "tracked");
+    if (tracked.mode === "tracked") {
+      assert.equal(tracked.sourceChunks.length, 1);
+      assert.equal(tracked.sourceChunks[0].chunkIndex, 8);
+    }
+
+    const untrackedFalse = resolveSourcesCardMode({
+      tracked: false,
+      materialIds: [],
+      sourceChunks: [],
+      model: null,
+      generatedAt: null,
+    });
+    assert.equal(untrackedFalse.mode, "untracked");
+
+    const untrackedUndefined = resolveSourcesCardMode(undefined);
+    assert.equal(untrackedUndefined.mode, "untracked");
+  });
+});

@@ -32,4 +32,25 @@ describe("rubric navigation (FE-029 D3c, Figma 10.8 header)", () => {
       assert.ok(p.startsWith("/admin/"), p);
     }
   });
+
+  it("sorts inline rubric picker options with PUBLISHED & highest version first and builds CSV export params", async () => {
+    const {
+      buildRubricExportParams,
+      formatRubricPickerOptionLabel,
+      sortRubricPickerOptions,
+    } = await import("./rubricNavigation.ts");
+
+    const sorted = sortRubricPickerOptions([
+      { id: "d-1", title: "Draft Case", courseCode: "CS101", version: 3, status: "DRAFT" },
+      { id: "p-1", title: "Pub v1", courseCode: "CS101", version: 1, status: "PUBLISHED" },
+      { id: "p-2", title: "Pub v2", courseCode: "CS101", version: 2, status: "PUBLISHED" },
+    ]);
+    assert.deepEqual(
+      sorted.map((o) => o.id),
+      ["p-2", "p-1", "d-1"],
+    );
+    assert.equal(formatRubricPickerOptionLabel(sorted[0], "v2"), "CS101 · Pub v2 (v2)");
+    assert.deepEqual(buildRubricExportParams("rubrics", undefined), { dataset: "rubrics" });
+    assert.deepEqual(buildRubricExportParams("activity", CASE), { dataset: "activity", caseId: CASE });
+  });
 });

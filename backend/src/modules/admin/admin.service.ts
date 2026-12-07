@@ -89,7 +89,8 @@ export class AdminService {
                 COUNT(*) FILTER (WHERE role = 'STUDENT')             AS students,
                 COUNT(*) FILTER (WHERE role = 'LECTURER')            AS lecturers,
                 COUNT(*) FILTER (WHERE role = 'ADMIN')               AS admins,
-                COUNT(*) FILTER (WHERE is_active = FALSE)            AS locked
+                COUNT(*) FILTER (WHERE is_active = FALSE)            AS locked,
+                COUNT(*) FILTER (WHERE role = 'LECTURER' AND lecturer_verification_status = 'PENDING') AS pending_lecturers
            FROM users`,
       ),
       this.db.query(
@@ -98,9 +99,14 @@ export class AdminService {
            FROM courses`,
       ),
       this.db.query(
-        `SELECT COUNT(*) FILTER (WHERE status = 'PUBLISHED')                          AS published,
-                COUNT(*) FILTER (WHERE status = 'PUBLISHED' AND created_at >= ${MONTH}) AS growth
-           FROM cases`,
+        `SELECT COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED')                          AS published,
+                COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED' AND rc.created_at >= ${MONTH}) AS growth
+           FROM (
+             SELECT DISTINCT ON (case_group_id)
+                    id, status, created_at
+               FROM cases
+              ORDER BY case_group_id, (status = 'PUBLISHED') DESC, version DESC, updated_at DESC
+           ) rc`,
       ),
       this.db.query(
         `SELECT COUNT(*) FILTER (WHERE event_type = 'CASE_GENERATED'
@@ -154,7 +160,7 @@ export class AdminService {
                     FROM review_study_submissions rss
                    WHERE (rss.submitted_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
                      AND (rss.submitted_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day')) AS learning_completions,
-                (SELECT COUNT(*)
+                (SELECT COUNT(DISTINCT ca.case_group_id)
                    FROM cases ca
                   WHERE ca.status = 'PUBLISHED'
                     AND (ca.updated_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
@@ -165,11 +171,16 @@ export class AdminService {
       ),
       this.db.query(
         `SELECT co.course_code, co.name,
-                COUNT(ca.id) FILTER (WHERE ca.status = 'PUBLISHED') AS published,
-                COUNT(ca.id) FILTER (WHERE ca.status = 'DRAFT')     AS draft,
-                COUNT(ca.id)                                        AS total
+                COUNT(ca.id) FILTER (WHERE ca.status = 'PUBLISHED') AS pub_count,
+                COUNT(ca.id) FILTER (WHERE ca.status = 'DRAFT')     AS draft_count,
+                COUNT(ca.id)                                        AS total_count
            FROM courses co
-           JOIN cases ca ON ca.course_id = co.id
+           JOIN (
+             SELECT DISTINCT ON (case_group_id)
+                    id, course_id, status
+               FROM cases
+              ORDER BY case_group_id, (status = 'PUBLISHED') DESC, version DESC, updated_at DESC
+           ) ca ON ca.course_id = co.id
           GROUP BY co.id, co.course_code, co.name
           ORDER BY COUNT(ca.id) DESC, co.name
           LIMIT 8`,
@@ -182,10 +193,12 @@ export class AdminService {
     const students = toInt(u.students);
     const lecturers = toInt(u.lecturers);
     const admins = toInt(u.admins);
+    const pendingLecturersCount = toInt(u.pending_lecturers);
     const ev = events.rows[0];
     const mat = materials.rows[0];
 
     const alerts = [
+      { id: "pending_lecturer", type: "pending_lecturer", message: "pending_lecturer", count: pendingLecturersCount },
       { id: "indexing_failure", type: "indexing_failure", message: "indexing_failure", count: toInt(mat.failed) },
       { id: "login_failure", type: "login_failure", message: "login_failure", count: toInt(ev.login_failures) },
       { id: "locked_account", type: "locked_account", message: "locked_account", count: toInt(u.locked) },
@@ -193,6 +206,7 @@ export class AdminService {
 
     return {
       attentionAlerts: alerts,
+      pendingLecturersCount,
       totalUsers: toInt(u.total),
       userGrowthThisMonth: toInt(u.growth),
       openCourses: toInt(courses.rows[0].open),
@@ -216,9 +230,9 @@ export class AdminService {
       casesByCourse: byCourse.rows.map((r) => ({
         courseCode: r.course_code ?? "",
         courseName: r.name,
-        publishedCount: toInt(r.published),
-        draftCount: toInt(r.draft),
-        totalCount: toInt(r.total),
+        publishedCount: toInt(r.pub_count ?? r.published),
+        draftCount: toInt(r.draft_count ?? r.draft),
+        totalCount: toInt(r.total_count ?? r.total),
       })),
       recentLogs: recent.map((e) => ({
         id: e.id,
@@ -310,6 +324,7 @@ export class AdminService {
         lecturers: toInt(m.lecturers),
         students: toInt(m.students),
         lockedUsers: toInt(m.locked),
+        pendingLecturers: toInt(m.pending_lecturers),
       },
       pendingLecturers: toInt(m.pending_lecturers),
       total: await this.pageTotal(
@@ -334,6 +349,9 @@ export class AdminService {
 
   /** AC-A4: lock / unlock; never the caller, never the last active admin. */
   async setUserStatus(actorId: string, targetId: string, status: "ACTIVE" | "LOCKED") {
+    if (actorId && actorId === targetId && status === "LOCKED") {
+      throw conflict("Cannot lock your own active admin account", "SELF_LOCK_FORBIDDEN");
+    }
     if (actorId === targetId) {
       throw conflict("You cannot lock or unlock your own account", "CANNOT_LOCK_SELF");
     }
@@ -504,8 +522,9 @@ export class AdminService {
               (SELECT COUNT(*) FROM teaching_materials m WHERE m.course_id = co.id)                                    AS materials_count,
               (SELECT COUNT(*) FROM teaching_materials m WHERE m.course_id = co.id AND m.processing_status = 'COMPLETED') AS materials_ready,
               (SELECT COUNT(*) FROM teaching_materials m WHERE m.course_id = co.id AND m.processing_status = 'FAILED')    AS materials_failed,
-              (SELECT COUNT(*) FROM cases ca WHERE ca.course_id = co.id)                                                AS cases_count,
-              (SELECT COUNT(*) FROM branching_attempts ba JOIN cases ca ON ca.id = ba.case_id WHERE ca.course_id = co.id) AS attempts_count,
+              (SELECT COUNT(DISTINCT ca.case_group_id) FROM cases ca WHERE ca.course_id = co.id)                          AS cases_count,
+              ((SELECT COUNT(*) FROM branching_attempts ba JOIN cases ca ON ca.id = ba.case_id WHERE ca.course_id = co.id)
+               + (SELECT COUNT(*) FROM review_study_submissions rss JOIN cases ca ON ca.id = rss.case_id WHERE ca.course_id = co.id)) AS attempts_count,
               COUNT(*) OVER () AS total
          FROM courses co
          JOIN users u ON u.id = co.lecturer_id
@@ -652,13 +671,33 @@ export class AdminService {
     }
     params.push(size, offset);
 
+    const representativeCasesSubquery = `(
+      SELECT DISTINCT ON (c_all.case_group_id)
+             c_all.id,
+             c_all.case_group_id,
+             c_all.version,
+             c_all.title,
+             c_all.course_id,
+             c_all.learning_mode,
+             c_all.status,
+             c_all.updated_at,
+             (SELECT COUNT(*)::int FROM cases cv WHERE cv.case_group_id = c_all.case_group_id) AS versions_count,
+             EXISTS (
+               SELECT 1 FROM cases cd
+                WHERE cd.case_group_id = c_all.case_group_id AND cd.status <> 'PUBLISHED'
+             ) AS has_draft_version
+        FROM cases c_all
+       ORDER BY c_all.case_group_id, (c_all.status = 'PUBLISHED') DESC, c_all.version DESC, c_all.updated_at DESC
+    )`;
+
     const [list, analytics, recent] = await Promise.all([
       this.db.query(
-        `SELECT ca.id, ca.title, ca.course_id, ca.learning_mode, ca.status, ca.updated_at,
+        `SELECT ca.id, ca.case_group_id, ca.version, ca.versions_count, ca.has_draft_version,
+                ca.title, ca.course_id, ca.learning_mode, ca.status, ca.updated_at,
                 co.name AS course_name, co.course_code,
                 (SELECT COUNT(*) FROM case_nodes n WHERE n.case_id = ca.id) AS nodes_count,
                 COUNT(*) OVER () AS total
-           FROM cases ca
+           FROM ${representativeCasesSubquery} ca
            JOIN courses co ON co.id = ca.course_id
           ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
           ORDER BY ca.updated_at DESC, ca.id
@@ -667,16 +706,20 @@ export class AdminService {
       ),
       this.db.query(
         `SELECT COUNT(*) AS total,
-                COUNT(*) FILTER (WHERE status = 'DRAFT')     AS draft,
-                COUNT(*) FILTER (WHERE status = 'REVIEWED')  AS reviewed,
-                COUNT(*) FILTER (WHERE status = 'APPROVED')  AS approved,
-                COUNT(*) FILTER (WHERE status = 'PUBLISHED') AS published,
-                COUNT(*) FILTER (WHERE learning_mode = 'BRANCHING_STUDY') AS branching,
-                COUNT(*) FILTER (WHERE learning_mode = 'REVIEW_STUDY')    AS review
-           FROM cases`,
+                COUNT(*) FILTER (WHERE ca.status = 'DRAFT')     AS draft,
+                COUNT(*) FILTER (WHERE ca.status = 'REVIEWED')  AS reviewed,
+                COUNT(*) FILTER (WHERE ca.status = 'APPROVED')  AS approved,
+                COUNT(*) FILTER (WHERE ca.status = 'PUBLISHED') AS published,
+                COUNT(*) FILTER (WHERE ca.learning_mode = 'BRANCHING_STUDY') AS branching,
+                COUNT(*) FILTER (WHERE ca.learning_mode = 'REVIEW_STUDY')    AS review
+           FROM ${representativeCasesSubquery} ca`,
       ),
       this.db.query(
-        `SELECT id, title, updated_at, learning_mode FROM cases ORDER BY updated_at DESC, id LIMIT 5`,
+        `SELECT ca.id, ca.case_group_id, ca.version, ca.versions_count, ca.has_draft_version,
+                ca.title, ca.updated_at, ca.learning_mode
+           FROM ${representativeCasesSubquery} ca
+          ORDER BY ca.updated_at DESC, ca.id
+          LIMIT 5`,
       ),
     ]);
 
@@ -684,6 +727,10 @@ export class AdminService {
     return {
       cases: list.rows.map((r) => ({
         id: r.id,
+        caseGroupId: r.case_group_id ?? r.id,
+        version: r.version !== undefined && r.version !== null ? toInt(r.version) : 1,
+        versionsCount: r.versions_count !== undefined && r.versions_count !== null ? toInt(r.versions_count) : 1,
+        hasDraftVersion: Boolean(r.has_draft_version),
         title: r.title,
         courseId: r.course_id,
         courseName: r.course_name,
@@ -704,6 +751,10 @@ export class AdminService {
         byMode: { branching: toInt(a.branching), review: toInt(a.review) },
         recentUpdates: recent.rows.map((r) => ({
           id: r.id,
+          caseGroupId: r.case_group_id ?? r.id,
+          version: r.version !== undefined && r.version !== null ? toInt(r.version) : 1,
+          versionsCount: r.versions_count !== undefined && r.versions_count !== null ? toInt(r.versions_count) : 1,
+          hasDraftVersion: Boolean(r.has_draft_version),
           title: r.title,
           updatedAt: r.updated_at,
           learningMode: r.learning_mode,
@@ -711,7 +762,7 @@ export class AdminService {
       },
       total: await this.pageTotal(
         list.rows,
-        `FROM cases ca JOIN courses co ON co.id = ca.course_id ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`,
+        `FROM ${representativeCasesSubquery} ca JOIN courses co ON co.id = ca.course_id ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`,
         params.slice(0, -2),
       ),
       page,
