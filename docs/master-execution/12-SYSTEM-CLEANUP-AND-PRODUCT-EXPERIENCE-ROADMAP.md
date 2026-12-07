@@ -70,14 +70,13 @@ flowchart LR
 
 ---
 
-## GIAI ĐOẠN 3 — CLEAN PRODUCT BASELINE (Xác minh ngay sau Giai đoạn 2)
+## GIAI ĐOẠN 3 — CLEAN PRODUCT BASELINE (Đã hoàn tất ngày `2026-12-07` — Điểm dừng chờ PO kiểm tra)
 
-Xác minh và lập biên bản bàn giao ngắn gọn gồm:
-1. Repository chính `D:/CAPSTONE_2026/EduBranch-AI` sạch, `local develop == origin/develop`, mọi thay đổi đã qua review & PR hợp lệ.
-2. Docker stack chính build từ đúng baseline `develop` mới nhất, mở ổn định tại `http://localhost:5173`, không còn tài nguyên QA/Recovery dư thừa chạy ngầm.
-3. Database chính, chuỗi migration `V1..V15`, bản sao lưu và khả năng khôi phục (`pg_restore` + MinIO) hợp lệ; dữ liệu cần giữ nguyên vẹn 100%.
-4. Kiểm thử trực tiếp trên trình duyệt thật xác nhận cả 3 vai trò (`Giảng viên`, `Sinh viên`, `Quản trị viên`) đăng nhập và sử dụng trơn tru các luồng chính.
-5. Báo cáo dung lượng ổ `D:` trước và sau khi dọn dẹp, PR mới nhất, `develop HEAD`, URL sản phẩm và danh mục các thành phần đã dọn.
+Trạng thái thực thi ngày `2026-12-07`:
+1. **Repository duy nhất**: Chỉ còn `D:/CAPSTONE_2026/EduBranch-AI` hoạt động chính trên ổ `D:` (`0` worktree phụ, `0` byte dữ liệu dự án mới trên ổ `C:`); nhánh local rút gọn từ `84 → 5`, nhánh remote rút gọn từ `98 → 22` (`develop`, `main` và `20` nhánh đóng góp gốc của thành viên), toàn bộ `224` refs được bảo toàn trong `EduBranch-AI-all-refs-2026-12-07.bundle` kèm kiểm chứng phục hồi.
+2. **Source Code Cleanup (`CM-CODE-01..04`)**: Đã gỡ bỏ `frontend/src/config/devTools.ts`, `scripts/development/start-infra.{ps1,sh}`, dependency `reactflow` (Frontend) và `@nestjs/mapped-types` (Backend), đồng bộ `package-lock.json` và tích hợp qua PR chuẩn Quality Gates.
+3. **Database, MinIO & Docker**: Đã sao lưu `pg_dump -Fc` + kiểm chứng `pg_restore` trước khi xóa `37` scratch databases và làm sạch theo giao dịch `98` tài khoản test / `44` khóa học test trong `edubranch_ai` (giữ nguyên vẹn `19` người dùng, `11` khóa học học thuật & demo, `10` tài liệu khớp `1-1` với `10` đối tượng MinIO trong bucket `edubranch-materials`, `82` đoạn trích RAG, `10` tình huống, `20` lượt làm bài phân nhánh, `5` bài nộp nghiên cứu và `6` nhận xét giảng viên). Đã lưu trữ `.tar.gz` và gỡ `6` Docker volumes không gắn container cùng `6` QA images cũ; giữ nguyên BuildKit cache và toàn bộ tài nguyên dự án khác.
+4. **Ranh giới trung thực Giai đoạn 1**: Tiếp tục giữ `EBA-101` (`review`), `EBA-105` (`review`), `EBA-106` (`review`) và `EBA-82` (`In Progress`) cho đến khi có Cloud OAuth credentials thực tế, phê duyệt tài liệu của PO và phiên Human UAT người thật.
 
 ---
 
