@@ -224,3 +224,18 @@ Tiếp tục từ checkpoint hiện hành đến khi hoàn thành tối đa toà
    - Kiểm toán tập trung `183` khóa L10N `PROPOSED` (`60 + 45 + 17 + 30 + 31`), không tự ý ghi `APPROVED` trước khi PO xác nhận; sau khi có phê duyệt hợp lệ của PO, chạy `l10n-approval-check.mjs --release`, tách commit chính xác từ 5 gói snapshot bất biến đã xác minh SHA-256 (`0` trộn lẫn `170` tệp vào một PR, `0` mất mã nguồn các Spec sau), thực thi tuần tự `Push → PR → QG5 CI → QG6 Merge → QG7 Exact-SHA + Browser QA → Jira Sync → Bàn giao Team QA`.
 3. **Thực thi `Spec 026` → `Spec 027` → `Cloud Live` → `Release Candidate & Pilot Online` trước `15/12/2026`**:
    - Hoàn thiện Typography (`Plus Jakarta Sans` + `Inter`), Responsive/Accessibility/L10N (`Spec 026`), đóng trọn bộ `43` BE + `3` AI `QA_LIVE`, `QA-016` Load Test có AI, `QA-018` WCAG 2.1 AA, `QA-019` Backup/Restore, tích hợp chọn lọc `PR #111` (`Baohy-14`) & `13a99f9` (`Nguyễn Đức Anh`), đối soát `105` Jira issues, hợp nhất về một repository duy nhất `D:/CAPSTONE_2026/EduBranch-AI`, và triển khai Pilot HTTPS + Human UAT thật theo đúng quyền PO cấp.
+
+---
+
+## Phần VI — Bổ sung Quy trình 4 Giai đoạn Hậu `Spec 027`: `Final Four Jira Tasks` → `System Cleanup` → `Clean Product Baseline` → `Product Experience` (PO `2026-12-07`)
+
+> **[PO-ĐÃ-XÁC-NHẬN 2026-12-07]**: Sau khi toàn bộ `PR #114–#122` (`Specs 019–027`) hợp nhất vào `develop` tại `6317b7ec07bd5638dcd8fa03abae673bc35932f8`, toàn bộ công việc hoàn thiện sản phẩm tuân thủ nghiêm ngặt thứ tự 4 giai đoạn tại [`12-SYSTEM-CLEANUP-AND-PRODUCT-EXPERIENCE-ROADMAP.md`](12-SYSTEM-CLEANUP-AND-PRODUCT-EXPERIENCE-ROADMAP.md):
+
+1. **GIAI ĐOẠN 1 — FINAL FOUR JIRA TASKS (`EBA-101`, `EBA-105`, `EBA-82`, `EBA-106`)**:
+   - Hoàn thiện tối đa mọi hạng mục xác minh được thực tế của 4 task Jira còn mở trên repository chính `D:/CAPSTONE_2026/EduBranch-AI`, tích hợp qua PR sạch vào `develop`, chạy lại Docker từ `develop` mới nhất tại `http://localhost:5173`, lưu các phát hiện UX diện rộng vào [`13-PRODUCT-EXPERIENCE-BACKLOG.md`](13-PRODUCT-EXPERIENCE-BACKLOG.md), và giữ trung thực các cổng chờ PO/con người (`Cloud Live OAuth` cho `EBA-101/105`, `Human UAT` thật cho `EBA-82`, và phê duyệt tài liệu của PO cho `EBA-106`).
+2. **GIAI ĐOẠN 2 — SYSTEM CLEANUP & CONSOLIDATION**:
+   - Dọn dẹp toàn bộ tồn dư phát triển từ đầu dự án đến hiện tại (dead code/files, Git branches/PRs cũ, scratch DB/MinIO/Redis QA data, Docker images/cache thừa trên ổ `D:`, bản nháp/evidence lẫn trong workspace); lập **Cleanup Manifest** trình PO phê duyệt theo batch trước mọi thao tác xóa có rủi ro.
+3. **GIAI ĐOẠN 3 — CLEAN PRODUCT BASELINE**:
+   - Xác minh repository sạch (`local develop == origin/develop`), Docker chạy khỏe tại `http://localhost:5173`, database/migration/backup-restore nguyên vẹn, kiểm thử trình duyệt thật cả 3 vai trò và ghi nhận dung lượng ổ `D:` trước/sau.
+4. **GIAI ĐOẠN 4 — PRODUCT EXPERIENCE & BUSINESS VALIDATION**:
+   - Chỉ bắt đầu sau khi nghiệm thu `Clean Product Baseline` và có lệnh mở giai đoạn của PO: tinh chỉnh toàn diện logic nghiệp vụ sư phạm, phân cấp thông tin, câu chữ gọn gàng, căn chỉnh giao diện, minh bạch trạng thái xử lý AI & độ phủ nguồn RAG, sau đó cập nhật lại [`USER-GUIDE.md`](../USER-GUIDE.md) và [`QA-024-TEST-CASES-FE023-032-BE029-034.md`](../qa/QA-024-TEST-CASES-FE023-032-BE029-034.md) khớp giao diện mới.

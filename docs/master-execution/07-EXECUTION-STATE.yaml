@@ -1,54 +1,87 @@
 # EDUBRANCH MASTER EXECUTION — MACHINE & AGENT CHECKPOINT STATE
 # Single source of truth for session resumption across models/agents.
-# Includes CONSOLIDATED AUTHORIZATION & CONTINUOUS DELIVERY (2026-12-07T02:27:37+07:00).
+# Includes Post-Spec-027 4-Phase Sequence: Final Four Jira Tasks -> System Cleanup -> Clean Baseline -> Product Experience (2026-12-07).
 
-schema_version: "1.8"
-updated_at: "2026-12-07T06:00:00+07:00"
+schema_version: "1.9"
+updated_at: "2026-12-07T13:05:00+07:00"
 project: "EduBranch-AI"
-program: "Option D — Final Master Execution: P0 Integration (021-025) -> Spec 026 -> Spec 027 -> Pilot Release"
+program: "Option D — Post-Spec-027 4-Phase Delivery: Phase 1 (Final Four Jira Tasks) -> Phase 2 (System Cleanup) -> Phase 3 (Clean Product Baseline) -> Phase 4 (Product Experience & Business Validation)"
 defense_deadline: "2026-12-15"
-workstream_b_academic_docs: "PAUSED_PER_PO_FINAL_DIRECTIVE_SECTION_1 (Baseline fa781014e38e4ce3dcdabaff9a9d66069d7b5068 and D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06.zip preserved untouched)"
+canonical_repository: "D:/CAPSTONE_2026/EduBranch-AI"
+workstream_b_academic_docs: "FROZEN_AT_BASELINE_fa78101 (D:/CAPSTONE_2026/DOCUMENTATION-SUBMISSION-2026-12-06.zip preserved untouched)"
 
 autonomous_qa_policy:
   enabled: true
   source: "docs/master-execution/00-MASTER-DIRECTIVE.md#Phần-III"
-  qa_classification_label: "AGENT_AUTONOMOUS_BROWSER_QA (NEVER record as Team QA, Human UAT, or Direct PO Acceptance)"
-  browser_tooling: "Chrome DevTools MCP primary; Playwright headed on D: fallback"
+  qa_classification_label: "AGENT_AUTONOMOUS_BROWSER_QA / EXPERT_REVIEW (NEVER record as Team QA, Human UAT, or Direct PO Acceptance)"
+  browser_tooling: "Playwright headed Google Chrome 158.0.8127.108 on D: (Chrome DevTools MCP fallback)"
   mandatory_viewports: ["1024px", "1280px", "1440px", "1920px", "390px (public/auth)"]
   mandatory_languages: ["vi", "en"]
 
 baseline:
   develop_branch: "origin/develop"
-  develop_sha: "31c438b15eb756b5a65e6ca239ba455ad5a4d9cc"
-  merged_prs_wave1_to_wave5:
-    - "PR #114 (Spec 019) -> fa781014e38e4ce3dcdabaff9a9d66069d7b5068 (QG7 PASS)"
+  pre_phase1_develop_sha: "6317b7ec07bd5638dcd8fa03abae673bc35932f8"
+  merged_prs_option_d:
+    - "PR #114 (Spec 019) -> fa781014e38e4ce3dcdabaff9a9d66069d7b5068 (V9, QG7 PASS)"
     - "PR #115 (Spec 020) -> 72bee84ab5d5c503456c8aa2fa0d448e0e9e429f (V10, QG7 PASS)"
-    - "PR #116 (Spec 021) -> ee30250d24f5e060d64420882a3464d947aa88f7 (V11, QG7 4/4 PASS, EBA-3/4/5/91 Done)"
-    - "PR #117 (Spec 022) -> cddc7f39267ce6ba78c66bde76059609f2803a18 (V12, QG7 5/5 PASS, EBA-12/15/16/89 Done)"
-    - "PR #118 (Spec 023) -> 2fb25c1eaeff767ab40d3a55e6136e604664c81e (V13, QG7 4/4 PASS, EBA-36..39/43/47 Done)"
-    - "PR #119 (Spec 024) -> ebf98d76de64ddf8ffb19ac47a3917ee108f533b (V14, QG7 4/4 PASS, EBA-76/77 Done)"
+    - "PR #116 (Spec 021) -> ee30250d24f5e060d64420882a3464d947aa88f7 (V11, QG7 PASS)"
+    - "PR #117 (Spec 022) -> cddc7f39267ce6ba78c66bde76059609f2803a18 (V12, QG7 PASS)"
+    - "PR #118 (Spec 023) -> 2fb25c1eaeff767ab40d3a55e6136e604664c81e (V13, QG7 PASS)"
+    - "PR #119 (Spec 024) -> ebf98d76de64ddf8ffb19ac47a3917ee108f533b (V14, QG7 PASS)"
     - "PR #120 (Spec 025) -> f63b87e447360fe659593dcc0de5809f62009ede (V15, QG7 PASS)"
-    - "PR #121 (Spec 026) -> 31c438b15eb756b5a65e6ca239ba455ad5a4d9cc (Typography, 390-1920px Responsive, DS Motion & L10N Cleanup, QG7 PASS)"
+    - "PR #121 (Spec 026) -> 31c438b15eb756b5a65e6ca239ba455ad5a4d9cc (Typography, 390-1920px Responsive, DS Motion & L10N, QG7 PASS)"
+    - "PR #122 (Spec 027) -> 6317b7ec07bd5638dcd8fa03abae673bc35932f8 (43 BE + 3 AI QA_LIVE, Load, WCAG, Clean-Room/Restore & 105-Jira Sync, QG7 PASS)"
   main_branch: "origin/main"
   main_sha: "a463436915086b21609ecd6546f7d82bdc2518ef"
   canonical_proposal_path: "D:/CAPSTONE_2026/EduBranch-AI/docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx"
   canonical_proposal_sha256: "a85279c6a227345dee5d29bd7077e751eddfe92d557909e378ce44f309fac917"
 
-l10n_183_po_approval:
-  status: "APPROVED_BY_PO_CONSOLIDATED_DIRECTIVE_2026_12_07"
-  approved_by: "Nguyễn Hoàng Nam"
-  approved_date: "2026-12-07"
+live_docker_runtime:
+  url: "http://localhost:5173"
+  mailpit_url: "http://127.0.0.1:8025"
+  containers_healthy: 7
+  migrations_applied: "V1..V15"
+  verified_backups: "D:/CAPSTONE_2026/EduBranch-AI-archive/final-delivery-backups-2026-12-07/"
+
+l10n_release_gate:
+  status: "PASS"
   total_approved_en_keys_in_release: 2329
   release_checker_result: "EXIT=0 (2329 en keys, 2329 registered, 2329 approved, 0 errors, 0 warnings in --release mode)"
 
-active_consolidation_wave:
-  - spec: "027-qa-governance-release-consolidation"
-    target_branch: "chore/qa-governance-release-consolidation"
-    po_gate: "G7_GRANTED — T001..T004 executed & verified (43/43 BE QA_LIVE + 3/3 AI QA_LIVE + QA-016 50-VU/Live AI Load + QA-018 WCAG 2.1 AA + QA-019 Clean-Room/pg_restore + Living Docs Sync); awaiting T005..T007 (single-repo consolidation, PR #102/#103/#111 closure, QG2/QG3, Human UAT QA-017 & Release PR)"
+four_phase_execution_roadmap:
+  roadmap_doc: "docs/master-execution/12-SYSTEM-CLEANUP-AND-PRODUCT-EXPERIENCE-ROADMAP.md"
+  phase_1_final_four_jira_tasks:
+    status: "CODE_TESTS_DOCS_AND_LIVE_BROWSER_QA_COMPLETED_AWAITING_EXTERNAL_GATES"
+    branch: "fix/oauth-hardening-uat-and-docs"
+    tasks:
+      EBA-101_BE-034:
+        jira_status: "review (NOT Done until Cloud Live Google & Microsoft OAuth verified)"
+        completed_in_batch: "Hardened OAUTH-01..04 (browser session-bound state CSRF, mandatory signed state+nonce on all exchanges, ADMIN guard across all link verification endpoints, structured 503/502 provider error guards)"
+        remaining_gate: "PO provides GOOGLE_CLIENT_ID/SECRET & MICROSOFT_CLIENT_ID/SECRET in local .env for Cloud Live browser consent verification"
+      EBA-105_QA-023:
+        jira_status: "review (NOT Done until Cloud Live Google & Microsoft OAuth verified)"
+        completed_in_batch: "7/7 unit PASS + 4/4 real-PG16 local RS256 OIDC/SMTP E2E PASS + 18/18 FE auth callback PASS + 6/6 live headed Chrome OAuth UI checks PASS"
+        remaining_gate: "Cloud Live Google & Microsoft OAuth execution with real test accounts"
+      EBA-82_QA-017:
+        jira_status: "In Progress (NOT Done until real Human UAT execution & PO sign-off)"
+        completed_in_batch: "Full 3-role First-Time Persona Walkthrough & Defect Triage (docs/qa/QA-017-DEFECT-TRIAGE-AND-EXPERT-REVIEW.md), goal-driven non-leading Human UAT Pack (docs/qa/HUMAN-UAT-READINESS-PACK.md), and 7 UX items logged in docs/master-execution/13-PRODUCT-EXPERIENCE-BACKLOG.md"
+        remaining_gate: "Real human lecturer/student UAT execution & PO sign-off"
+      EBA-106_QA-024:
+        jira_status: "In Progress (NOT Done until PO reviews & approves documents per AC4)"
+        completed_in_batch: "Vietnamese Test Case Document for FE-023..032 & BE-029..034 + Option D (docs/qa/QA-024-TEST-CASES-FE023-032-BE029-034.md) and 3-Role Vietnamese User Guide with 14 real live-build screenshots (docs/USER-GUIDE.md)"
+        remaining_gate: "Explicit PO document approval before transitioning EBA-106 to Done"
+  phase_2_system_cleanup_and_consolidation:
+    status: "PENDING_PO_AUTHORIZATION_AFTER_PHASE_1_HANDOFF"
+    scope: "Dead code/files, Git branches & legacy PRs, QA/scratch DB/MinIO/Redis cleanup, Docker/D: storage cleanup, workspace/evidence organization, Batch Cleanup Manifest for PO approval"
+  phase_3_clean_product_baseline:
+    status: "PENDING_PHASE_2_COMPLETION"
+    scope: "Clean canonical repo verification, Docker rebuild at localhost:5173, V1..V15 & backup/restore verification, 3-role live browser smoke, D: disk space delta"
+  phase_4_product_experience_and_business_validation:
+    status: "DEFERRED_UNTIL_PHASE_3_CLEAN_BASELINE_ACCEPTED"
+    backlog_doc: "docs/master-execution/13-PRODUCT-EXPERIENCE-BACKLOG.md (PX-01..PX-07)"
 
 external_blockers_kept_honest:
-  - "EXT-OPENAI-KEY: OpenAI Cloud provider live verification pending OPENAI_API_KEY"
-  - "EXT-CLOUD-OAUTH: Google & Microsoft Cloud OAuth live consent pending production Client ID/Secret (EBA-101, EBA-105 kept in review)"
-  - "EXT-PROD-SMTP: Cloud transactional SMTP pending production credentials (Mailpit verified locally)"
-  - "EXT-FIGMA-QUOTA: Live Figma MCP comparison blocked on workspace quota"
-  - "HUMAN-UAT: EBA-82 (QA-017) strictly reserved for real human lecturers & students"
+  - "EXT-CLOUD-OAUTH: Google & Microsoft Cloud OAuth live consent pending local .env Client ID/Secret (EBA-101, EBA-105 kept in review)"
+  - "HUMAN-UAT: EBA-82 (QA-017) strictly reserved for real human lecturers & students + PO sign-off"
+  - "PO-DOC-APPROVAL: EBA-106 (QA-024) AC4 requires explicit PO review/approval before transitioning to Done"
+  - "EXT-GEMINI-QUOTA / EXT-OPENAI-KEY: Free-tier Gemini 20 req/day quota caution; recommend Tier-1 billing or OPENAI_API_KEY before live Human UAT & 15/12 defense"

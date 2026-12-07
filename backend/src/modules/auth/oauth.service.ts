@@ -206,6 +206,14 @@ export class OAuthService {
   getAuthorizationUrl(providerParam: string, query: OAuthAuthorizeQueryDto) {
     const provider = this.normalizeProvider(providerParam);
     const cfg = this.getProviderConfig(provider);
+    if (!cfg.clientSecret && !query.codeChallenge) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        error: "Service Unavailable",
+        code: "OAUTH_PROVIDER_NOT_CONFIGURED",
+        message: `${provider === "GOOGLE" ? "Google" : "Microsoft"} sign-in is not configured in this environment`,
+      });
+    }
     const redirectUri = this.resolveAllowedRedirectUri(query.redirectUri, cfg.redirectUri);
     const nonce = randomBytes(16).toString("hex");
 
@@ -281,6 +289,14 @@ export class OAuthService {
     codeVerifier?: string,
   ): Promise<string> {
     const cfg = this.getProviderConfig(provider);
+    if (!cfg.clientSecret && !codeVerifier) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        error: "Service Unavailable",
+        code: "OAUTH_PROVIDER_NOT_CONFIGURED",
+        message: `${provider === "GOOGLE" ? "Google" : "Microsoft"} sign-in is not configured in this environment`,
+      });
+    }
     const body = new URLSearchParams({
       client_id: cfg.clientId,
       code,
@@ -310,7 +326,12 @@ export class OAuthService {
       throw new UnauthorizedException("Invalid or expired OAuth authorization code");
     }
 
-    const tokenPayload = (await res.json()) as { id_token?: string };
+    let tokenPayload: { id_token?: string };
+    try {
+      tokenPayload = (await res.json()) as { id_token?: string };
+    } catch {
+      throw new BadGatewayException("Invalid response from OAuth provider token endpoint");
+    }
     if (!tokenPayload?.id_token || typeof tokenPayload.id_token !== "string") {
       throw new UnauthorizedException("OAuth provider did not return a valid ID token");
     }
@@ -445,12 +466,12 @@ export class OAuthService {
     if (!dto.idToken && !dto.code) {
       throw new BadRequestException("Either code or idToken is required");
     }
-    if (!dto.idToken && (!dto.state || !dto.state.trim())) {
+    if (!dto.state || !dto.state.trim()) {
       throw new BadRequestException("Missing OAuth state parameter");
     }
 
     const stateData = this.verifyStateToken(dto.state, provider);
-    if (!dto.idToken && !stateData.nonce) {
+    if (!stateData.nonce) {
       throw new BadRequestException("Invalid OAuth state parameter: missing nonce");
     }
 
@@ -828,6 +849,11 @@ export class OAuthService {
       }
 
       const user = userRes.rows[0];
+      if (user.role === "ADMIN") {
+        throw new ForbiddenException(
+          "Administrator accounts cannot sign in or link via external OAuth providers",
+        );
+      }
       if (!user.password_hash) {
         throw new BadRequestException(
           "This account has no password set; please verify ownership via email link",
@@ -927,10 +953,11 @@ export class OAuthService {
       provider: OAuthProviderName;
       email: string;
       full_name: string;
+      role: string;
       is_active: boolean;
       preferred_language: string;
     }>(
-      `SELECT v.id, v.user_id, v.provider, u.email, u.full_name, u.is_active, u.preferred_language
+      `SELECT v.id, v.user_id, v.provider, u.email, u.full_name, u.role, u.is_active, u.preferred_language
          FROM oauth_link_verifications v
          JOIN users u ON u.id = v.user_id
         WHERE v.ticket_hash = $1
@@ -949,6 +976,11 @@ export class OAuthService {
     }
 
     const ver = verRes.rows[0];
+    if (ver.role === "ADMIN") {
+      throw new ForbiddenException(
+        "Administrator accounts cannot sign in or link via external OAuth providers",
+      );
+    }
     const rawEmailToken = randomBytes(32).toString("hex");
     const emailTokenHash = sha256Hex(rawEmailToken);
 
@@ -1023,6 +1055,11 @@ export class OAuthService {
       }
 
       const user = userRes.rows[0];
+      if (user.role === "ADMIN") {
+        throw new ForbiddenException(
+          "Administrator accounts cannot sign in or link via external OAuth providers",
+        );
+      }
       await this.assertAndLinkOAuthAccount(
         queryable,
         user.id,

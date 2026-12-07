@@ -849,4 +849,232 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       expect(bothLinks.rows.map((r) => r.provider)).toEqual(["GOOGLE", "MICROSOFT"]);
     },
   );
+
+  itDb(
+    "QA-023 (EBA-101 / EBA-105): verifies Google LECTURER pending gate, CSRF state tampering rejection, ADMIN OAuth exclusion, locked account revocation/block, structured provider errors, and OAuth logout/re-login",
+    async () => {
+      const authorizeWithNonce = async (
+        provider: "google" | "microsoft",
+        queryString = "",
+      ): Promise<{ state: string; nonce: string }> => {
+        const res = await api()
+          .get(`/api/v1/auth/oauth/${provider}/authorize${queryString}`)
+          .expect(200);
+        const authUrl = new URL(res.body.data.authorizationUrl as string);
+        const nonce = authUrl.searchParams.get("nonce") || "";
+        return { state: res.body.data.state as string, nonce };
+      };
+
+      // 1. State tampered, wrong provider state, or idToken without state -> rejected 400 (EBA-105 AC2)
+      const gInit = await authorizeWithNonce("google", "?roleHint=LECTURER&rememberMe=false");
+      await api()
+        .post("/api/v1/auth/oauth/google/exchange")
+        .send({
+          code: "any-code",
+          state: `${gInit.state}tampered`,
+          redirectUri: "http://localhost:5173/auth/oauth/callback",
+        })
+        .expect(400);
+
+      await api()
+        .post("/api/v1/auth/oauth/microsoft/exchange")
+        .send({
+          code: "any-code",
+          state: gInit.state,
+          redirectUri: "http://localhost:5173/auth/oauth/callback",
+        })
+        .expect(400);
+
+      const rawBypassToken = await issueProviderIdToken(
+        {
+          sub: `g-bypass-${randomUUID()}`,
+          email: "bypass@vku.udn.vn",
+          email_verified: true,
+          nonce: gInit.nonce,
+        },
+        "https://accounts.google.com",
+        "google-e2e-client-id",
+      );
+      await api()
+        .post("/api/v1/auth/oauth/google/exchange")
+        .send({ idToken: rawBypassToken })
+        .expect(400);
+
+      // 2. Provider error (invalid/expired authorization code -> invalid_grant) returns structured 401 without leaking secrets or stack trace (EBA-101 AC4, EBA-105 AC4)
+      const providerErrRes = await api()
+        .post("/api/v1/auth/oauth/google/exchange")
+        .send({
+          code: "expired-or-invalid-provider-code",
+          state: gInit.state,
+          redirectUri: "http://localhost:5173/auth/oauth/callback",
+        })
+        .expect(401);
+      const errJson = JSON.stringify(providerErrRes.body);
+      expect(providerErrRes.body.statusCode).toBe(401);
+      expect(typeof providerErrRes.body.message).toBe("string");
+      expect(errJson).not.toContain("google-e2e-secret");
+      expect(errJson).not.toContain("ms-e2e-secret");
+      expect(errJson).not.toContain("at OAuthService");
+
+      // 3. OAuth NEVER grants ADMIN role:
+      //    (a) Existing ADMIN email collision via Google -> 403 Forbidden
+      const adminCollideInit = await authorizeWithNonce("google");
+      const adminCollideToken = await issueProviderIdToken(
+        {
+          sub: `g-admin-collide-${randomUUID()}`,
+          email: adminEmail,
+          email_verified: true,
+          name: "Admin OAuth Attempt",
+          nonce: adminCollideInit.nonce,
+        },
+        "https://accounts.google.com",
+        "google-e2e-client-id",
+      );
+      codeTokens.set("code-admin-collide", adminCollideToken);
+      await api()
+        .post("/api/v1/auth/oauth/google/exchange")
+        .send({
+          code: "code-admin-collide",
+          state: adminCollideInit.state,
+          redirectUri: "http://localhost:5173/auth/oauth/callback",
+        })
+        .expect(403);
+
+      //    (b) New OAuth user onboarding attempting role="ADMIN" -> 400 validation failure
+      const gLecInit = await authorizeWithNonce("google", "?roleHint=LECTURER&rememberMe=false");
+      const gLecEmail = `oauth.lec.${randomUUID().slice(0, 8)}@vku.udn.vn`;
+      const gLecSub = `g-lec-sub-${randomUUID()}`;
+      const gLecIdToken = await issueProviderIdToken(
+        {
+          sub: gLecSub,
+          email: gLecEmail,
+          email_verified: true,
+          name: "TS. OAuth Giang Vien",
+          nonce: gLecInit.nonce,
+        },
+        "https://accounts.google.com",
+        "google-e2e-client-id",
+      );
+      codeTokens.set("code-oauth-lec-1", gLecIdToken);
+      const gLecEx1 = await api()
+        .post("/api/v1/auth/oauth/google/exchange")
+        .send({
+          code: "code-oauth-lec-1",
+          state: gLecInit.state,
+          redirectUri: "http://localhost:5173/auth/oauth/callback",
+        })
+        .expect(200);
+      expect(gLecEx1.body.data.outcome).toBe("ONBOARDING_REQUIRED");
+
+      await api()
+        .post("/api/v1/auth/oauth/complete-onboarding")
+        .send({
+          onboardingToken: gLecEx1.body.data.onboardingToken,
+          role: "ADMIN",
+          fullName: "Attempted Admin Escalation",
+        })
+        .expect(400);
+
+      // 4. Complete onboarding as LECTURER -> starts PENDING (8h session = 28800s), blocked 403 LECTURER_NOT_VERIFIED until Admin verifies
+      const gLecOnboard = await api()
+        .post("/api/v1/auth/oauth/complete-onboarding")
+        .send({
+          onboardingToken: gLecEx1.body.data.onboardingToken,
+          role: "LECTURER",
+          fullName: "TS. OAuth Giang Vien",
+          department: "law",
+          rememberMe: false,
+        })
+        .expect(201);
+      const gLecId = gLecOnboard.body.data.user.id;
+      const gLecJwt1 = gLecOnboard.body.data.accessToken;
+      createdUserIds.push(gLecId);
+      expect(gLecOnboard.body.data.expiresIn).toBe(28800);
+      expect(gLecOnboard.body.data.user.role).toBe("LECTURER");
+      expect(gLecOnboard.body.data.user.lecturerVerificationStatus).toBe("PENDING");
+
+      const blockedBeforeVerify = await api()
+        .post("/api/v1/courses")
+        .set("Authorization", `Bearer ${gLecJwt1}`)
+        .send({ name: "Luật Thương mại Quốc tế", courseCode: "LAW309" })
+        .expect(403);
+      expect(blockedBeforeVerify.body.code).toBe("LECTURER_NOT_VERIFIED");
+
+      // 5. Logout revokes OAuth JWT immediately (401), then re-login via Google OAuth works cleanly
+      await api()
+        .post("/api/v1/auth/logout")
+        .set("Authorization", `Bearer ${gLecJwt1}`)
+        .expect(200);
+
+      await api()
+        .get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${gLecJwt1}`)
+        .expect(401);
+
+      const gLecReloginInit = await authorizeWithNonce("google", "?rememberMe=true");
+      const gLecIdToken2 = await issueProviderIdToken(
+        {
+          sub: gLecSub,
+          email: gLecEmail,
+          email_verified: true,
+          name: "TS. OAuth Giang Vien",
+          nonce: gLecReloginInit.nonce,
+        },
+        "https://accounts.google.com",
+        "google-e2e-client-id",
+      );
+      codeTokens.set("code-oauth-lec-2", gLecIdToken2);
+      const gLecRelogin = await api()
+        .post("/api/v1/auth/oauth/google/exchange")
+        .send({
+          code: "code-oauth-lec-2",
+          state: gLecReloginInit.state,
+          redirectUri: "http://localhost:5173/auth/oauth/callback",
+        })
+        .expect(200);
+      expect(gLecRelogin.body.data.outcome).toBe("AUTHENTICATED");
+      expect(gLecRelogin.body.data.expiresIn).toBe(2592000);
+      const gLecJwt2 = gLecRelogin.body.data.accessToken;
+
+      // 6. Admin locks the OAuth-linked user -> active OAuth session revoked (401) AND new OAuth sign-in blocked (401)
+      const adminLogin = await api()
+        .post("/api/v1/auth/login")
+        .send({ email: adminEmail, password: adminPassword })
+        .expect(200);
+      const adminToken = adminLogin.body.data.accessToken;
+
+      await api()
+        .patch(`/api/v1/admin/users/${gLecId}/status`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ status: "LOCKED" })
+        .expect(200);
+
+      await api()
+        .get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${gLecJwt2}`)
+        .expect(401);
+
+      const gLockedInit = await authorizeWithNonce("google");
+      const gLockedToken = await issueProviderIdToken(
+        {
+          sub: gLecSub,
+          email: gLecEmail,
+          email_verified: true,
+          name: "TS. OAuth Giang Vien",
+          nonce: gLockedInit.nonce,
+        },
+        "https://accounts.google.com",
+        "google-e2e-client-id",
+      );
+      codeTokens.set("code-oauth-lec-locked", gLockedToken);
+      await api()
+        .post("/api/v1/auth/oauth/google/exchange")
+        .send({
+          code: "code-oauth-lec-locked",
+          state: gLockedInit.state,
+          redirectUri: "http://localhost:5173/auth/oauth/callback",
+        })
+        .expect(401);
+    },
+  );
 });

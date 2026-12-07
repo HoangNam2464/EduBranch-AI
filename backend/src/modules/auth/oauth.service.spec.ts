@@ -1,8 +1,10 @@
 import * as http from "http";
 import { AddressInfo } from "net";
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -146,12 +148,15 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
 
   it("handles ONBOARDING_REQUIRED (A2) for new Google users and sets LECTURER as PENDING", async () => {
     const { db, oauth } = buildSut();
+    const authInit = oauth.getAuthorizationUrl("google", {});
+    const nonce = new URL(authInit.authorizationUrl).searchParams.get("nonce")!;
     const idToken = await signIdToken(
       {
         sub: "google-sub-new",
         email: "new.lecturer@gmail.com",
         email_verified: true,
         name: "TS. Le Minh",
+        nonce,
       },
       "https://accounts.google.com",
       "google-test-client-id",
@@ -161,7 +166,7 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       .mockResolvedValueOnce({ rows: [] }) // user_oauth_accounts check
       .mockResolvedValueOnce({ rows: [] }); // users email check
 
-    const step1 = await oauth.exchange("google", { idToken });
+    const step1 = await oauth.exchange("google", { idToken, state: authInit.state });
     expect(step1.outcome).toBe("ONBOARDING_REQUIRED");
     if (step1.outcome !== "ONBOARDING_REQUIRED") throw new Error("unexpected");
 
@@ -199,12 +204,15 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
   it("blocks auto-merge on email collision with LINK_VERIFICATION_REQUIRED (A4) and verifies via password or single-use email link", async () => {
     const { db, mail, oauth } = buildSut();
     const passwordHash = await bcrypt.hash("ExistingSecret123!", 4);
+    const authInit = oauth.getAuthorizationUrl("google", {});
+    const nonce = new URL(authInit.authorizationUrl).searchParams.get("nonce")!;
     const idToken = await signIdToken(
       {
         sub: "google-collide-99",
         email: "sv@vku.udn.vn",
         email_verified: true,
         name: "Sinh Vien VKU",
+        nonce,
       },
       "https://accounts.google.com",
       "google-test-client-id",
@@ -227,7 +235,7 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       .mockResolvedValueOnce({ rows: [] }) // no conflicting GOOGLE link
       .mockResolvedValueOnce({ rows: [] }); // insert oauth_link_verifications
 
-    const collision = await oauth.exchange("google", { idToken });
+    const collision = await oauth.exchange("google", { idToken, state: authInit.state });
     expect(collision).toMatchObject({
       outcome: "LINK_VERIFICATION_REQUIRED",
       provider: "GOOGLE",
@@ -509,5 +517,174 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
     await expect(
       oauth.confirmLinkVerificationEmail({ token: "f".repeat(64) }),
     ).rejects.toThrow(ConflictException);
+  });
+
+  it("enforces state on idToken exchange, blocks ADMIN across all link endpoints, blocks locked accounts, and structures provider errors (EBA-101 / EBA-105)", async () => {
+    // 1. Missing client secret without PKCE -> 503 OAUTH_PROVIDER_NOT_CONFIGURED
+    delete process.env.GOOGLE_CLIENT_SECRET;
+    const { oauth: unconfiguredSecretOAuth } = buildSut();
+    expect(() => unconfiguredSecretOAuth.getAuthorizationUrl("google", {})).toThrow(
+      ServiceUnavailableException,
+    );
+    process.env.GOOGLE_CLIENT_SECRET = "google-test-secret";
+
+    const { db, oauth } = buildSut();
+    const authInit = oauth.getAuthorizationUrl("google", {});
+    const nonce = new URL(authInit.authorizationUrl).searchParams.get("nonce")!;
+    const validToken = await signIdToken(
+      {
+        sub: "g-admin-or-lock",
+        email: "admin@vku.udn.vn",
+        email_verified: true,
+        nonce,
+      },
+      "https://accounts.google.com",
+      "google-test-client-id",
+    );
+
+    // 2. OAUTH-03: idToken exchange without signed state -> 400 BadRequestException
+    await expect(oauth.exchange("google", { idToken: validToken })).rejects.toThrow(
+      BadRequestException,
+    );
+
+    // Cross-provider state reuse (Google state sent to Microsoft exchange) -> 400 BadRequestException
+    await expect(
+      oauth.exchange("microsoft", { code: "ms-code", state: authInit.state }),
+    ).rejects.toThrow(BadRequestException);
+
+    // Tampered state signature -> 400 BadRequestException
+    await expect(
+      oauth.exchange("google", { code: "g-code", state: `${authInit.state}tampered` }),
+    ).rejects.toThrow(BadRequestException);
+
+    // 3. OAUTH-02: ADMIN blocked across linked sign-in, email collision, verifyLinkWithPassword, requestLinkVerificationEmail, and confirmLinkVerificationEmail
+    db.query.mockResolvedValueOnce({
+      rows: [
+        {
+          id: "admin-1",
+          email: "admin@vku.udn.vn",
+          full_name: "System Admin",
+          role: "ADMIN",
+          is_active: true,
+        },
+      ],
+    });
+    await expect(
+      oauth.exchange("google", { idToken: validToken, state: authInit.state }),
+    ).rejects.toThrow(ForbiddenException);
+
+    db.query
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: "ver-admin",
+            user_id: "admin-1",
+            provider: "GOOGLE",
+            provider_subject: "g-admin-sub",
+            provider_email: "admin@vku.udn.vn",
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: "admin-1",
+            email: "admin@vku.udn.vn",
+            password_hash: await bcrypt.hash("AdminPass123!", 4),
+            full_name: "System Admin",
+            role: "ADMIN",
+            is_active: true,
+          },
+        ],
+      });
+    await expect(
+      oauth.verifyLinkWithPassword({
+        linkTicket: "a".repeat(64),
+        password: "AdminPass123!",
+      }),
+    ).rejects.toThrow(ForbiddenException);
+
+    db.query.mockResolvedValueOnce({
+      rows: [
+        {
+          id: "ver-admin",
+          user_id: "admin-1",
+          provider: "GOOGLE",
+          email: "admin@vku.udn.vn",
+          full_name: "System Admin",
+          role: "ADMIN",
+          is_active: true,
+          preferred_language: "vi",
+        },
+      ],
+    });
+    await expect(
+      oauth.requestLinkVerificationEmail({ linkTicket: "a".repeat(64) }),
+    ).rejects.toThrow(ForbiddenException);
+
+    db.query
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: "ver-admin",
+            user_id: "admin-1",
+            provider: "GOOGLE",
+            provider_subject: "g-admin-sub",
+            provider_email: "admin@vku.udn.vn",
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: "admin-1",
+            email: "admin@vku.udn.vn",
+            full_name: "System Admin",
+            role: "ADMIN",
+            is_active: true,
+          },
+        ],
+      });
+    await expect(
+      oauth.confirmLinkVerificationEmail({ token: "b".repeat(64) }),
+    ).rejects.toThrow(ForbiddenException);
+
+    // 4. Locked user (is_active = false) blocked on linked sign-in
+    db.query.mockResolvedValueOnce({
+      rows: [
+        {
+          id: "stu-locked",
+          email: "locked@vku.udn.vn",
+          full_name: "Locked Student",
+          role: "STUDENT",
+          is_active: false,
+        },
+      ],
+    });
+    await expect(
+      oauth.exchange("google", { idToken: validToken, state: authInit.state }),
+    ).rejects.toThrow(UnauthorizedException);
+
+    // 5. Upstream token endpoint returning malformed non-JSON body -> structured 502 BadGatewayException (no SyntaxError 500 leak)
+    const badJsonServer = http.createServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "text/html" });
+      res.end("<html>Upstream Gateway HTML Error</html>");
+    });
+    await new Promise<void>((r) => badJsonServer.listen(0, "127.0.0.1", r));
+    const badPort = (badJsonServer.address() as AddressInfo).port;
+    process.env.GOOGLE_OIDC_TOKEN_URL = `http://127.0.0.1:${badPort}/token`;
+    try {
+      const { oauth: badJsonOAuth } = buildSut();
+      const badState = badJsonOAuth.getAuthorizationUrl("google", {});
+      await expect(
+        badJsonOAuth.exchange("google", {
+          code: "some-code",
+          state: badState.state,
+          redirectUri: "http://localhost:5173/auth/oauth/callback",
+        }),
+      ).rejects.toThrow(BadGatewayException);
+    } finally {
+      await new Promise<void>((r) => badJsonServer.close(() => r()));
+    }
   });
 });

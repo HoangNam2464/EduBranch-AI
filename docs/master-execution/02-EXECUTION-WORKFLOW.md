@@ -119,3 +119,18 @@ flowchart TD
   end
   Online --> Web
 ```
+
+---
+
+## 6. Trình tự 4 Giai đoạn Hậu `Spec 027` (`System Cleanup Trước Product Experience` — PO `2026-12-07`)
+
+Chi tiết đầy đủ quy định tại [`12-SYSTEM-CLEANUP-AND-PRODUCT-EXPERIENCE-ROADMAP.md`](12-SYSTEM-CLEANUP-AND-PRODUCT-EXPERIENCE-ROADMAP.md):
+
+```mermaid
+flowchart TD
+  G1["GIAI ĐOẠN 1: Final Four Jira Tasks\n(EBA-101 · EBA-105 · EBA-82 · EBA-106)\n+ Ghi nhận 13-PRODUCT-EXPERIENCE-BACKLOG.md"] --> Stop1{"Điểm dừng bàn giao\n& PO phê duyệt Cleanup Manifest"}
+  Stop1 --> G2["GIAI ĐOẠN 2: System Cleanup & Consolidation\n(Code · Git/PR · DB/MinIO · Docker · Workspace)"]
+  G2 --> G3["GIAI ĐOẠN 3: Clean Product Baseline\n(localhost:5173 · 3 Roles Live · Disk Delta)"]
+  G3 --> Stop2{"PO nghiệm thu Clean Baseline\n& cấp quyền mở Giai đoạn 4"}
+  Stop2 --> G4["GIAI ĐOẠN 4: Product Experience & Business Validation\n(Pedagogical UX · Tinh giản chữ · AI/RAG Clarity · Đồng bộ lại User Guide)"]
+```

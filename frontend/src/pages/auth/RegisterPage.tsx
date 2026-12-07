@@ -171,6 +171,7 @@ export function RegisterPage() {
             "edubranch-oauth-context",
             JSON.stringify({
               provider,
+              expectedState: res.state,
               roleHint: role,
               rememberMe: false,
               returnUrl: returnUrl ?? null,

@@ -110,6 +110,7 @@ export function LoginPage() {
             "edubranch-oauth-context",
             JSON.stringify({
               provider,
+              expectedState: res.state,
               rememberMe,
               returnUrl: returnUrl ?? null,
             }),
