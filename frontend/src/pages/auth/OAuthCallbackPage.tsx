@@ -3,7 +3,12 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Info, LoaderCircle, Mail, ShieldAlert } from "lucide-react";
 import { Button, LanguageSwitcher } from "@/components/ds";
-import { authService, resolveOAuthCallbackErrorKey } from "@/services/authService";
+import {
+  authService,
+  resolveOAuthCallbackErrorKey,
+  validateOAuthBrowserCallback,
+  type StoredOAuthBrowserContext,
+} from "@/services/authService";
 import { useAuthStore } from "@/stores/authStore";
 import { PATHS } from "@/routes/paths";
 import { resolveSafeReturnUrl } from "@/utils/navigation";
@@ -11,7 +16,6 @@ import {
   FACULTY_CATALOG,
   OTHER_FACULTY_KEY,
   type AuthResponse,
-  type OAuthProvider,
 } from "@/types";
 import { FormMessage } from "@/pages/auth/components/FormMessage";
 import {
@@ -25,21 +29,23 @@ import {
 import { RoleSelector, type RegisterRole } from "@/pages/auth/components/RoleSelector";
 import showcaseLogin from "@/pages/auth/assets/showcase-login.webp";
 
-interface StoredOAuthContext {
-  provider?: OAuthProvider;
-  roleHint?: RegisterRole;
-  rememberMe?: boolean;
-  returnUrl?: string | null;
-}
-
-function readStoredOAuthContext(): StoredOAuthContext {
+function readStoredOAuthContext(): StoredOAuthBrowserContext {
   if (typeof window === "undefined") return {};
   try {
     const raw = window.sessionStorage?.getItem("edubranch-oauth-context");
     if (!raw) return {};
-    return JSON.parse(raw) as StoredOAuthContext;
+    return JSON.parse(raw) as StoredOAuthBrowserContext;
   } catch {
     return {};
+  }
+}
+
+function clearStoredOAuthContext(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage?.removeItem("edubranch-oauth-context");
+  } catch {
+    // ignore storage access errors
   }
 }
 
@@ -85,13 +91,7 @@ export function OAuthCallbackPage() {
   const [emailLinkSent, setEmailLinkSent] = useState(false);
 
   const finishAuthenticated = (res: AuthResponse) => {
-    if (typeof window !== "undefined") {
-      try {
-        window.sessionStorage?.removeItem("edubranch-oauth-context");
-      } catch {
-        // ignore
-      }
-    }
+    clearStoredOAuthContext();
     login(res.user, res.accessToken, { rememberMe });
     if (
       res.user.role === "LECTURER" &&
@@ -108,17 +108,27 @@ export function OAuthCallbackPage() {
     if (startedRef.current) return;
     startedRef.current = true;
 
-    const oauthError = searchParams.get("error");
-    if (oauthError) {
-      setError(t("g1.oauth.cancelledOrFailed"));
+    const decision = validateOAuthBrowserCallback({
+      oauthError: searchParams.get("error"),
+      linkToken: searchParams.get("linkToken"),
+      code: searchParams.get("code"),
+      state: searchParams.get("state"),
+      providerParam: searchParams.get("provider"),
+      storedContext: storedCtx,
+    });
+
+    if (decision.kind === "ERROR") {
+      if (decision.clearStoredContext) {
+        clearStoredOAuthContext();
+      }
+      setError(t(decision.errorKey));
       setStep("ERROR");
       return;
     }
 
-    const linkToken = (searchParams.get("linkToken") ?? "").trim();
-    if (linkToken) {
+    if (decision.kind === "CONFIRM_LINK_EMAIL") {
       authService
-        .confirmOAuthLinkEmail({ token: linkToken, rememberMe })
+        .confirmOAuthLinkEmail({ token: decision.linkToken, rememberMe })
         .then((res) => finishAuthenticated(res))
         .catch((err) => {
           const mapped = resolveOAuthCallbackErrorKey(err, "linkEmail");
@@ -128,24 +138,9 @@ export function OAuthCallbackPage() {
       return;
     }
 
-    const code = (searchParams.get("code") ?? "").trim();
-    const idToken = (searchParams.get("idToken") ?? "").trim();
-    const state = (searchParams.get("state") ?? "").trim();
-    const providerParam = (
-      searchParams.get("provider") ??
-      storedCtx.provider ??
-      "google"
-    )
-      .trim()
-      .toLowerCase();
-    const provider: OAuthProvider =
-      providerParam === "microsoft" ? "microsoft" : "google";
-
-    if (!code && !idToken) {
-      setError(t("g1.oauth.missingCallbackParams"));
-      setStep("ERROR");
-      return;
-    }
+    const { provider, code, state } = decision;
+    // Consume expectedState immediately before exchange to prevent same-tab callback replay
+    clearStoredOAuthContext();
 
     const redirectUri =
       typeof window !== "undefined"
@@ -154,9 +149,8 @@ export function OAuthCallbackPage() {
 
     authService
       .exchangeOAuth(provider, {
-        ...(code ? { code } : {}),
-        ...(idToken ? { idToken } : {}),
-        ...(state ? { state } : {}),
+        code,
+        state,
         redirectUri,
         rememberMe,
       })

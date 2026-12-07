@@ -212,3 +212,100 @@ export function resolveOAuthCallbackErrorKey(
     key: context === "exchange" ? "g1.oauth.exchangeFailed" : "g1.errors.generic",
   };
 }
+
+export interface StoredOAuthBrowserContext {
+  provider?: OAuthProvider;
+  expectedState?: string;
+  roleHint?: "STUDENT" | "LECTURER";
+  rememberMe?: boolean;
+  returnUrl?: string | null;
+}
+
+export type OAuthBrowserCallbackDecision =
+  | {
+      kind: "ERROR";
+      errorKey:
+        | "g1.oauth.cancelledOrFailed"
+        | "g1.oauth.missingCallbackParams"
+        | "g1.oauth.exchangeFailed";
+      clearStoredContext: boolean;
+    }
+  | {
+      kind: "CONFIRM_LINK_EMAIL";
+      linkToken: string;
+    }
+  | {
+      kind: "EXCHANGE_CODE";
+      provider: OAuthProvider;
+      code: string;
+      state: string;
+    };
+
+/**
+ * Validates `/auth/oauth/callback` browser query parameters against the initiating tab's
+ * `sessionStorage["edubranch-oauth-context"]` (`OAUTH-01` RFC 6819 §4.4.1.8 Login-CSRF defense):
+ * - User cancellation / upstream OAuth error (`?error=access_denied`) -> `g1.oauth.cancelledOrFailed`
+ * - Single-use email link verification (`?linkToken=...`) -> `CONFIRM_LINK_EMAIL`
+ * - Authorization Code callback (`?code=...&state=...`) -> requires exact match against
+ *   `storedContext.expectedState` and `storedContext.provider` (never accepts raw `?idToken=` in URLs).
+ */
+export function validateOAuthBrowserCallback(input: {
+  oauthError?: string | null;
+  linkToken?: string | null;
+  code?: string | null;
+  state?: string | null;
+  providerParam?: string | null;
+  storedContext?: StoredOAuthBrowserContext | null;
+}): OAuthBrowserCallbackDecision {
+  const oauthError = (input.oauthError ?? "").trim();
+  if (oauthError) {
+    return {
+      kind: "ERROR",
+      errorKey: "g1.oauth.cancelledOrFailed",
+      clearStoredContext: true,
+    };
+  }
+
+  const linkToken = (input.linkToken ?? "").trim();
+  if (linkToken) {
+    return {
+      kind: "CONFIRM_LINK_EMAIL",
+      linkToken,
+    };
+  }
+
+  const code = (input.code ?? "").trim();
+  if (!code) {
+    return {
+      kind: "ERROR",
+      errorKey: "g1.oauth.missingCallbackParams",
+      clearStoredContext: false,
+    };
+  }
+
+  const state = (input.state ?? "").trim();
+  const expectedState = (input.storedContext?.expectedState ?? "").trim();
+  const storedProvider = input.storedContext?.provider;
+  const normalizedProviderParam = (input.providerParam ?? "").trim().toLowerCase();
+
+  if (
+    !state ||
+    !expectedState ||
+    state !== expectedState ||
+    (storedProvider !== "google" && storedProvider !== "microsoft") ||
+    (normalizedProviderParam !== "" && normalizedProviderParam !== storedProvider)
+  ) {
+    return {
+      kind: "ERROR",
+      errorKey: "g1.oauth.exchangeFailed",
+      clearStoredContext: true,
+    };
+  }
+
+  return {
+    kind: "EXCHANGE_CODE",
+    provider: storedProvider,
+    code,
+    state,
+  };
+}
