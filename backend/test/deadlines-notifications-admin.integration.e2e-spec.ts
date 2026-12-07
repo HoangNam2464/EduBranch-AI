@@ -652,7 +652,8 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
     if (!reachable || !notificationService || !smtp) return;
 
     smtp.messages.length = 0;
-    const now = new Date("2026-12-10T08:00:00.000Z");
+    // Use a dynamic future anchor (+30d) so Test 1's (Date.now() + 72h) case never collides with [now, now + 24h]
+    const now = new Date(Date.now() + 30 * 86_400_000);
     const dueIn20h = new Date(now.getTime() + 20 * 3_600_000).toISOString();
     const dueIn90m = new Date(now.getTime() + 90 * 60_000).toISOString();
 

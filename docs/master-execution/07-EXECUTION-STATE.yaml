@@ -2,8 +2,8 @@
 # Single source of truth for session resumption across models/agents.
 # Includes Post-Spec-027 4-Phase Sequence: Final Four Jira Tasks -> System Cleanup -> Clean Baseline -> Product Experience (2026-12-07).
 
-schema_version: "1.9"
-updated_at: "2026-12-07T13:05:00+07:00"
+schema_version: "2.0"
+updated_at: "2026-12-07T17:50:00+07:00"
 project: "EduBranch-AI"
 program: "Option D — Post-Spec-027 4-Phase Delivery: Phase 1 (Final Four Jira Tasks) -> Phase 2 (System Cleanup) -> Phase 3 (Clean Product Baseline) -> Phase 4 (Product Experience & Business Validation)"
 defense_deadline: "2026-12-15"
@@ -31,6 +31,7 @@ baseline:
     - "PR #120 (Spec 025) -> f63b87e447360fe659593dcc0de5809f62009ede (V15, QG7 PASS)"
     - "PR #121 (Spec 026) -> 31c438b15eb756b5a65e6ca239ba455ad5a4d9cc (Typography, 390-1920px Responsive, DS Motion & L10N, QG7 PASS)"
     - "PR #122 (Spec 027) -> 6317b7ec07bd5638dcd8fa03abae673bc35932f8 (43 BE + 3 AI QA_LIVE, Load, WCAG, Clean-Room/Restore & 105-Jira Sync, QG7 PASS)"
+    - "PR #123 (Phase 1 Final Four Tasks) -> 0d283c4df198d8574fdf87235ecd985144ac129f (OAuth Hardening, Local-OIDC E2E, QA-024 Test Cases, USER-GUIDE & Human UAT Pack)"
   main_branch: "origin/main"
   main_sha: "a463436915086b21609ecd6546f7d82bdc2518ef"
   canonical_proposal_path: "D:/CAPSTONE_2026/EduBranch-AI/docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx"
@@ -41,7 +42,7 @@ live_docker_runtime:
   mailpit_url: "http://127.0.0.1:8025"
   containers_healthy: 7
   migrations_applied: "V1..V15"
-  verified_backups: "D:/CAPSTONE_2026/EduBranch-AI-archive/final-delivery-backups-2026-12-07/"
+  verified_backups: "D:/CAPSTONE_2026/EduBranch-AI-archive/phase2-cleanup-2026-12-07/"
 
 l10n_release_gate:
   status: "PASS"
@@ -67,17 +68,24 @@ four_phase_execution_roadmap:
         completed_in_batch: "Full 3-role First-Time Persona Walkthrough & Defect Triage (docs/qa/QA-017-DEFECT-TRIAGE-AND-EXPERT-REVIEW.md), goal-driven non-leading Human UAT Pack (docs/qa/HUMAN-UAT-READINESS-PACK.md), and 7 UX items logged in docs/master-execution/13-PRODUCT-EXPERIENCE-BACKLOG.md"
         remaining_gate: "Real human lecturer/student UAT execution & PO sign-off"
       EBA-106_QA-024:
-        jira_status: "In Progress (NOT Done until PO reviews & approves documents per AC4)"
+        jira_status: "review (NOT Done until PO reviews & approves documents per AC4)"
         completed_in_batch: "Vietnamese Test Case Document for FE-023..032 & BE-029..034 + Option D (docs/qa/QA-024-TEST-CASES-FE023-032-BE029-034.md) and 3-Role Vietnamese User Guide with 14 real live-build screenshots (docs/USER-GUIDE.md)"
         remaining_gate: "Explicit PO document approval before transitioning EBA-106 to Done"
   phase_2_system_cleanup_and_consolidation:
-    status: "PENDING_PO_AUTHORIZATION_AFTER_PHASE_1_HANDOFF"
-    scope: "Dead code/files, Git branches & legacy PRs, QA/scratch DB/MinIO/Redis cleanup, Docker/D: storage cleanup, workspace/evidence organization, Batch Cleanup Manifest for PO approval"
+    status: "COMPLETED_WITH_SHA256_AND_RESTORE_DRILL_BACKUPS"
+    manifest_doc: "D:/CAPSTONE_2026/EduBranch-AI-evidence/phase2-cleanup-2026-12-07/CLEANUP-MANIFEST-2026-12-07.md"
+    archive_root: "D:/CAPSTONE_2026/EduBranch-AI-archive/phase2-cleanup-2026-12-07/"
+    completed_summary:
+      source_code: "Removed dead frontend/src/config/devTools.ts, unused reactflow & @nestjs/mapped-types dependencies, stale scripts/development/start-infra.{ps1,sh}, synchronized lockfiles & frontend/README.md"
+      workspace_and_files: "Archived with SHA-256 + restore drill and removed 6 legacy Recovery folders (7,740 entries), rcv04/rcv05 intermediate evidence (preserved QG5-QG7 acceptance zip), 5 root logs, scratch/, 17 ad-hoc scripts/*.py, scripts/figma-mcp-bridge/, 29 unreferenced .agent-handoff files (kept 5 referenced bridge files), and 7 retired untracked .claude/skills dirs"
+      git_and_github: "Created & verified 224-ref Git bundle + bare clone/fetch restore drill; reconciled & cleaned local branches (84 -> 5 kept) and remote branches (98 -> 22 kept: develop, main, and 20 member-authored contribution branches); 0 force-push/history rewrite"
+      database_and_minio: "Backed up with pg_dump -Fc + live pg_restore drill and dropped 37 scratch DBs (leaving edubranch_ai & postgres); transactionally cleaned 98 synthetic test users & 44 synthetic test courses in edubranch_ai (preserving 19 users, 11 courses, 10 materials, 82 chunks, 10 cases, 20 attempts, 5 review submissions, 6 feedbacks); synced 1-to-1 MinIO parity (10/10 objects in edubranch-materials, removed empty casetree-materials)"
+      docker: "Archived 6 unmounted EduBranch volumes to verified .tar.gz and removed 6 unused QA images & 6 unmounted volumes; preserved BuildKit cache, active stack volumes, and all external projects untouched"
   phase_3_clean_product_baseline:
-    status: "PENDING_PHASE_2_COMPLETION"
-    scope: "Clean canonical repo verification, Docker rebuild at localhost:5173, V1..V15 & backup/restore verification, 3-role live browser smoke, D: disk space delta"
+    status: "COMPLETED_AND_PAUSED_FOR_PO_CHECK"
+    scope: "Single clean canonical repo D:/CAPSTONE_2026/EduBranch-AI on develop, Docker stack rebuilt at http://localhost:5173 (7/7 healthy), V1..V15 & 1-to-1 DB/MinIO parity verified, live 3-role headed Chrome verification, D: disk space delta reported"
   phase_4_product_experience_and_business_validation:
-    status: "DEFERRED_UNTIL_PHASE_3_CLEAN_BASELINE_ACCEPTED"
+    status: "PAUSED_AWAITING_PO_NEXT_DIRECTIVE (DO NOT START BEFORE PO ACCEPTS CLEAN PRODUCT BASELINE)"
     backlog_doc: "docs/master-execution/13-PRODUCT-EXPERIENCE-BACKLOG.md (PX-01..PX-07)"
 
 external_blockers_kept_honest:
