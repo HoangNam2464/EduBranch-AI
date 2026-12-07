@@ -9,7 +9,7 @@ React 19 + Vite + TypeScript + TailwindCSS v4 SPA for the **EduBranch AI** platf
 ## Responsibilities
 
 - **Public & Auth (`PublicLayout`)**: Scrolling landing page (`/`), Login (`/login` with `rememberMe` UI + Google/Microsoft placeholder buttons), Register (`/register`), Forgot & Reset Password MVP UI (`/forgot-password`, `/reset-password` — backend API pending).
-- **Lecturer (`LecturerLayout`)**: Dashboard, Courses (create/edit/soft-archive + invite code), Materials (PDF/DOCX upload + RAG source inspector), 3-step AI Studio, Case Library, interactive ReactFlow / Review Study Case Review & Publishing, Feedback (overview & case-scoped), Statistics, Case Quality Rubric, and Profile.
+- **Lecturer (`LecturerLayout`)**: Dashboard, Courses (create/edit/soft-archive + invite code), Materials (PDF/DOCX upload + RAG source inspector), 3-step AI Studio, Case Library, interactive Branching / Review Study Case Review & Publishing, Feedback (overview & case-scoped), Statistics, Case Quality Rubric, and Profile.
 - **Student (`StudentLayout`)**: Student Desk, My Courses & Join Class by Invite Code, Branching Study (Experience-first Player → Journey Review + retrospective reasoning → Reflection & Retry), Review Study (Context/Problem → Submission → Feedback/Reflection), AI Challenge Support (1–2 Socratic rounds, zero grading), Attempt History, Profile.
 - **Admin (`AdminLayout`)**: Admin Login, Dashboard, Users, Courses, Cases, AI Service (view-only), Research & Rubric, Logs, Settings (`BE-032` core APIs on `develop`; `10.2` weekly activity chart series awaits PO decision).
 
@@ -21,7 +21,7 @@ React 19 + Vite + TypeScript + TailwindCSS v4 SPA for the **EduBranch AI** platf
 - **Styling & Typography**: TailwindCSS v4 (`@theme` tokens); Light-only theme (`#2A4E7F` Navy / `#00A5F5` Sky); typography target `Plus Jakarta Sans` + `Inter` (PO 2026-11-25; `@fontsource/roboto` legacy dependency queued for removal)
 - **State & Routing**: Zustand (`stores/authStore.ts`) · React Router v7 (`routes/paths.ts`)
 - **HTTP & i18n**: Axios (`services/apiClient.ts` + domain services/mappers) · `i18next` + `react-i18next` (`vi.json` Vietnamese default, `en.json` English)
-- **Visualization & Motion**: ReactFlow 11 · Framer Motion (`ADR-002`, respects `prefers-reduced-motion`) · `lucide-react`
+- **Visualization & Motion**: Custom SVG/DAG Case Tree Canvas (`pages/cases/caseTree.ts`) · Framer Motion (`ADR-002`, respects `prefers-reduced-motion`) · `lucide-react`
 
 ---
 
@@ -44,7 +44,7 @@ frontend/src/
 ├── stores/                 ← Zustand stores (authStore, caseStudyStore)
 ├── hooks/ · utils/         ← Shared hooks (`use<Domain>.ts`) & domain-scoped pure modules [PR 4 Target: extract page-trapped helpers]
 ├── locales/                ← vi.json / en.json (parity + scripts/l10n-approval-check.mjs)
-├── config/ · providers/    ← api.ts, devTools.ts · AppProviders.tsx
+├── config/ · providers/    ← api.ts · AppProviders.tsx
 ├── lib/ · types/           ← i18n.ts · shared types
 └── index.css               ← Tailwind v4 @theme tokens [PR 4 Target: modular src/styles/, drop App.css]
 ```
