@@ -9,7 +9,11 @@ import { authErrorMessage } from "./components/authErrors.ts";
 import { AxiosError, type AxiosResponse } from "axios";
 import i18n from "@/lib/i18n";
 import apiClient from "@/services/apiClient";
-import { authService, resolveOAuthCallbackErrorKey } from "@/services/authService";
+import {
+  authService,
+  resolveOAuthCallbackErrorKey,
+  validateOAuthBrowserCallback,
+} from "@/services/authService";
 import { useAuthStore } from "@/stores/authStore";
 import { PATHS, ROLE_HOME } from "@/routes/paths";
 import {
@@ -514,6 +518,117 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
           "exchange",
         ).key,
         "g1.oauth.providerNotConfigured",
+      );
+    });
+
+    it("enforces session-bound OAuth state & provider Login-CSRF checks and user cancellation handling on /auth/oauth/callback (OAUTH-01 / EBA-105)", () => {
+      // 1. User cancelled consent (?error=access_denied) -> clean localized error + clear stored context
+      assert.deepEqual(
+        validateOAuthBrowserCallback({
+          oauthError: "access_denied",
+          storedContext: { provider: "google", expectedState: "s-expected" },
+        }),
+        {
+          kind: "ERROR",
+          errorKey: "g1.oauth.cancelledOrFailed",
+          clearStoredContext: true,
+        },
+      );
+
+      // 2. Single-use email ownership verification (?linkToken=...)
+      assert.deepEqual(
+        validateOAuthBrowserCallback({
+          linkToken: "  abc123def456  ",
+        }),
+        {
+          kind: "CONFIRM_LINK_EMAIL",
+          linkToken: "abc123def456",
+        },
+      );
+
+      // 3. Missing code (including unsolicited callback or Implicit ?idToken= attempt)
+      assert.deepEqual(
+        validateOAuthBrowserCallback({
+          code: "",
+          state: "s-expected",
+          storedContext: { provider: "google", expectedState: "s-expected" },
+        }),
+        {
+          kind: "ERROR",
+          errorKey: "g1.oauth.missingCallbackParams",
+          clearStoredContext: false,
+        },
+      );
+
+      // 4. Login-CSRF: missing stored expectedState, missing callback state, tampered state, or mismatched provider -> rejected before /exchange
+      assert.deepEqual(
+        validateOAuthBrowserCallback({
+          code: "attacker-code",
+          state: "attacker-signed-state",
+          storedContext: {},
+        }),
+        {
+          kind: "ERROR",
+          errorKey: "g1.oauth.exchangeFailed",
+          clearStoredContext: true,
+        },
+      );
+
+      assert.deepEqual(
+        validateOAuthBrowserCallback({
+          code: "auth-code",
+          state: "tampered-state",
+          storedContext: { provider: "google", expectedState: "legit-state" },
+        }),
+        {
+          kind: "ERROR",
+          errorKey: "g1.oauth.exchangeFailed",
+          clearStoredContext: true,
+        },
+      );
+
+      assert.deepEqual(
+        validateOAuthBrowserCallback({
+          code: "auth-code",
+          state: "legit-state",
+          providerParam: "microsoft",
+          storedContext: { provider: "google", expectedState: "legit-state" },
+        }),
+        {
+          kind: "ERROR",
+          errorKey: "g1.oauth.exchangeFailed",
+          clearStoredContext: true,
+        },
+      );
+
+      // 5. Valid Google & Microsoft Authorization Code callbacks with matching session-bound state
+      assert.deepEqual(
+        validateOAuthBrowserCallback({
+          code: "google-auth-code",
+          state: "legit-google-state",
+          storedContext: { provider: "google", expectedState: "legit-google-state" },
+        }),
+        {
+          kind: "EXCHANGE_CODE",
+          provider: "google",
+          code: "google-auth-code",
+          state: "legit-google-state",
+        },
+      );
+
+      assert.deepEqual(
+        validateOAuthBrowserCallback({
+          code: "ms-auth-code",
+          state: "legit-ms-state",
+          providerParam: "microsoft",
+          storedContext: { provider: "microsoft", expectedState: "legit-ms-state" },
+        }),
+        {
+          kind: "EXCHANGE_CODE",
+          provider: "microsoft",
+          code: "ms-auth-code",
+          state: "legit-ms-state",
+        },
       );
     });
   });
