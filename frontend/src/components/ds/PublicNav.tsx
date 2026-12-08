@@ -87,7 +87,7 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
         {links.length > 0 && (
           <nav
             aria-label={ariaLabel}
-            className="hidden items-center gap-1.5 md:ml-3 md:flex md:flex-nowrap lg:gap-2 xl:ml-6"
+            className="hidden items-center gap-1.5 lg:ml-4 lg:flex lg:flex-nowrap lg:gap-2 xl:ml-6"
           >
             {links.map((link, index) => (
               <NavAnchor
@@ -110,30 +110,33 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
         <div aria-hidden="true" className="flex-1" />
         <LanguageSwitcher className="shrink-0" />
         {(secondaryAction || primaryAction) && (
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 sm:border-l sm:border-line sm:pl-3">
-            {secondaryAction && (
-              <PublicButton
-                variant="secondary"
-                size="md"
-                to={secondaryAction.to}
-                onClick={secondaryAction.onClick}
-                className="max-sm:h-9 max-sm:px-2.5 max-sm:text-[12px] whitespace-nowrap"
-              >
-                {secondaryAction.label}
-              </PublicButton>
-            )}
-            {primaryAction && (
-              <PublicButton
-                variant="primary"
-                size="md"
-                to={primaryAction.to}
-                onClick={primaryAction.onClick}
-                className="max-sm:h-9 max-sm:px-2.5 max-sm:text-[12px] whitespace-nowrap"
-              >
-                {primaryAction.label}
-              </PublicButton>
-            )}
-          </div>
+          <>
+            <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line sm:block" />
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+              {secondaryAction && (
+                <PublicButton
+                  variant="secondary"
+                  size="md"
+                  to={secondaryAction.to}
+                  onClick={secondaryAction.onClick}
+                  className="min-w-[108px] justify-center whitespace-nowrap max-sm:h-9 max-sm:min-w-[86px] max-sm:px-2.5 max-sm:text-[12px]"
+                >
+                  {secondaryAction.label}
+                </PublicButton>
+              )}
+              {primaryAction && (
+                <PublicButton
+                  variant="primary"
+                  size="md"
+                  to={primaryAction.to}
+                  onClick={primaryAction.onClick}
+                  className="min-w-[96px] justify-center whitespace-nowrap max-sm:h-9 max-sm:min-w-[74px] max-sm:px-2.5 max-sm:text-[12px]"
+                >
+                  {primaryAction.label}
+                </PublicButton>
+              )}
+            </div>
+          </>
         )}
       </div>
     </header>

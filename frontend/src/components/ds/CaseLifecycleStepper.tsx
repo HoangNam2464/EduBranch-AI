@@ -31,7 +31,7 @@ export function CaseLifecycleStepper({ status, labels, ariaLabel, className }: C
   const current = status === "published" ? ORDER.length : ORDER.indexOf(status);
   const reduced = useReducedMotion() ?? false;
   return (
-    <ol aria-label={ariaLabel} className={cx("flex items-center gap-3 rounded-eb-xl bg-surface px-5 py-4", className)}>
+    <ol aria-label={ariaLabel} className={cx("flex max-w-full items-center gap-3 overflow-x-auto rounded-eb-xl bg-surface px-5 py-4", className)}>
       {labels.map((label, index) => {
         const state = index < current ? "done" : index === current ? "current" : "upcoming";
         const filled = index <= current;

@@ -134,13 +134,17 @@ function ShellFrame({ role }: { role: Role }) {
 
       <div className="flex min-h-[calc(100vh-24px)] min-w-0 flex-1 flex-col my-2 mx-2 sm:my-3 sm:mr-3 md:ml-0 rounded-eb-xl bg-canvas pt-2">
         <div className="flex w-full min-w-0 flex-1 flex-col px-3 sm:px-6 lg:px-8">
-          <header className="grid shrink-0 grid-cols-1 items-center gap-2 px-2 py-2 sm:px-4 md:min-h-[80px] md:grid-cols-[minmax(0,1fr)_auto] md:gap-6 md:py-3">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3.5">
-              {narrow && <NavigationDrawer
-                key={location.key}
-                {...sidebar}
-                onNavigation={() => requestAnimationFrame(() => mainContent.current?.focus())}
-              />}
+          <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 px-2 py-2 sm:px-4 md:min-h-[80px] md:grid-cols-[minmax(0,1fr)_auto] md:gap-6 md:py-3">
+            {narrow && (
+              <div className="shrink-0 md:hidden">
+                <NavigationDrawer
+                  key={location.key}
+                  {...sidebar}
+                  onNavigation={() => requestAnimationFrame(() => mainContent.current?.focus())}
+                />
+              </div>
+            )}
+            <div className="col-span-2 order-2 flex min-w-0 items-center gap-2 sm:gap-3.5 md:col-span-1 md:order-1">
               {headerExtras?.back && (
                 <Link
                   to={headerExtras.back.to}
@@ -182,14 +186,16 @@ function ShellFrame({ role }: { role: Role }) {
                 )}
               </div>
             </div>
-            <HeaderActions
-              searchPlaceholder={t(ROLE_SEARCH_PLACEHOLDER[role])}
-              userName={userName}
-              roleLabel={t(ROLE_LABEL_KEY[role])}
-              initials={initials}
-              profilePath={links.profile}
-              settingsPath={links.settings}
-            />
+            <div className="order-1 justify-self-end md:order-2">
+              <HeaderActions
+                searchPlaceholder={t(ROLE_SEARCH_PLACEHOLDER[role])}
+                userName={userName}
+                roleLabel={t(ROLE_LABEL_KEY[role])}
+                initials={initials}
+                profilePath={links.profile}
+                settingsPath={links.settings}
+              />
+            </div>
           </header>
 
           <main ref={mainContent} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col px-2 sm:px-4 focus:outline-none">

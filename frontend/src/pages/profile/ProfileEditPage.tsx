@@ -112,7 +112,7 @@ function SecurityAndLanguageCard() {
               "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
               FOCUS_RING,
               activeLang === "vi"
-                ? "border-primary bg-selected font-semibold text-primary"
+                ? "border-primary bg-selected text-primary shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
                 : "border-line bg-surface text-ink hover:bg-canvas",
             )}
           >
@@ -126,7 +126,7 @@ function SecurityAndLanguageCard() {
               "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
               FOCUS_RING,
               activeLang === "en"
-                ? "border-primary bg-selected font-semibold text-primary"
+                ? "border-primary bg-selected text-primary shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
                 : "border-line bg-surface text-ink hover:bg-canvas",
             )}
           >

@@ -207,17 +207,21 @@ function StudioMockupWindow() {
                 </span>
                 <p
                   className={cx(
-                    "min-w-0 flex-1 text-[13px] leading-[19px] whitespace-normal break-words",
-                    isChosen ? "font-medium text-ink" : "font-normal text-ink-secondary",
+                    "min-w-0 flex-1 text-[13px] leading-[19px] font-medium whitespace-normal break-words transition-colors duration-300",
+                    isChosen ? "text-ink" : "text-ink-secondary",
                   )}
                 >
                   {opt.text}
                 </p>
-                {isChosen && (
-                  <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-ink-inverse">
-                    <Check size={12} strokeWidth={2.4} />
-                  </span>
-                )}
+                <span
+                  aria-hidden="true"
+                  className={cx(
+                    "inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-ink-inverse transition-opacity duration-300",
+                    isChosen ? "opacity-100" : "opacity-0",
+                  )}
+                >
+                  <Check size={12} strokeWidth={2.4} />
+                </span>
               </div>
             );
           })}
@@ -308,7 +312,7 @@ function StudioMockupWindow() {
               );
             })}
           </div>
-          <span className="hidden text-[12px] whitespace-nowrap tabular-nums text-ink-secondary sm:inline">
+          <span className="hidden min-w-[82px] text-right text-[12px] whitespace-nowrap tabular-nums text-ink-secondary sm:inline">
             {t("g1.landing.hero.diagram.phaseProgress", { current: phase + 1, total: 4 })}
           </span>
         </div>

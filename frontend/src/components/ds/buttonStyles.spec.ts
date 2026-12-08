@@ -12,6 +12,9 @@ import {
 } from "@/components/ds/buttonStyles";
 import { OptionCard, cleanOptionContent, optionLetterAt } from "@/components/ds/OptionCard";
 import { NoticeBanner } from "@/components/ds/StatusPill";
+import { PublicNav } from "@/components/ds/PublicNav";
+import { MemoryRouter } from "react-router-dom";
+import "@/lib/i18n";
 
 describe("buttonStyles pressed states (T001 / AC-B1)", () => {
   const variants: ButtonVariant[] = ["primary", "secondary", "ghost", "danger"];
@@ -104,5 +107,23 @@ describe("OptionCard & NoticeBanner visual standardization", () => {
     assert.match(html, /border-error-border bg-error-bg\/75/);
     assert.match(html, />Lưu ý quan trọng<\/p>/);
     assert.match(html, />Thao tác này không thể hoàn tác\.<\/div>/);
+  });
+
+  it("locks PublicNav auth action button minimum widths so switching VI <-> EN causes zero LanguageSwitcher shift", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(PublicNav, {
+          brandName: "EduBranch AI",
+          links: [{ label: "Cách hoạt động", to: "#cach-hoat-dong" }],
+          secondaryAction: { label: "Đăng nhập", to: "/login" },
+          primaryAction: { label: "Đăng ký", to: "/register" },
+        }),
+      ),
+    );
+    assert.match(html, /min-w-\[108px\]/);
+    assert.match(html, /min-w-\[96px\]/);
+    assert.match(html, /lg:flex/);
   });
 });

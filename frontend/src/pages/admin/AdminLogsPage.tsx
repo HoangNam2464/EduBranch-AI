@@ -181,7 +181,7 @@ export function AdminLogsPage() {
       {/* Unified Logs Management Section (Layout 4) */}
       <section
         aria-labelledby="admin-logs-heading"
-        className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+        className="flex min-w-0 flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
       >
         <SectionHeading
           id="admin-logs-heading"
