@@ -22,7 +22,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { AlertCircle, CheckCircle2, Clock, Loader2, MessageSquare } from "lucide-react";
-import { AiOriginBadge, Button, StatusPill } from "@/components/ds";
+import { AiOriginBadge, Button, NoticeBanner, StatusPill } from "@/components/ds";
 import { SubmissionBadge, type SubmissionStatus } from "@/components/ds/SubmissionBadge";
 import { formatDateTime, isValidDate } from "@/components/feedback/stateFormat";
 import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
@@ -329,31 +329,20 @@ function Workspace({
   return (
     <>
       {deadlineClosed && (
-        <div
-          role="status"
+        <NoticeBanner
+          tone="warning"
           data-testid="review-study-deadline-closed-banner"
-          className="mb-5 flex items-start gap-3 rounded-eb-xl border border-warning-border bg-warning-bg p-4 text-warning-text"
+          title={t("g5.deadline.closedTitle")}
+          className="mb-5"
         >
-          <Clock size={20} className="mt-0.5 shrink-0" />
-          <div className="flex-1 text-[14px] leading-5">
-            <p className="font-medium">{t("g5.deadline.closedTitle")}</p>
-            {dueAt && (
-              <p className="mt-1 text-[12px] leading-4">
-                {t("g5.deadline.closedBody", { dueAt: formatSubmissionDate(dueAt) })}
-              </p>
-            )}
-          </div>
-        </div>
+          {dueAt ? t("g5.deadline.closedBody", { dueAt: formatSubmissionDate(dueAt) }) : undefined}
+        </NoticeBanner>
       )}
 
       {successBanner && (
-        <div
-          role="status"
-          className="mb-5 flex items-center gap-3 rounded-eb-xl border border-success/30 bg-success-bg p-4 text-success-text"
-        >
-          <CheckCircle2 size={20} className="shrink-0 text-success" />
-          <p className="text-[14px] leading-5 font-medium">{successBanner}</p>
-        </div>
+        <NoticeBanner tone="success" className="mb-5">
+          <span className="font-medium">{successBanner}</span>
+        </NoticeBanner>
       )}
 
       {isSubmitted && badge && (
@@ -443,38 +432,30 @@ function Workspace({
             </p>
           </div>
           {challengeError && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-eb-md border border-error-border bg-error-bg px-3 py-2 text-xs leading-4 text-error-text"
+            <NoticeBanner
+              tone="error"
+              compact
+              actions={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={launchingChallenge}
+                  onClick={() => void handleOpenChallenge()}
+                >
+                  {t("g5.challenge.retry")}
+                </Button>
+              }
             >
-              <div className="flex items-center gap-1.5">
-                <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
-                <span>{challengeError}</span>
-              </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={launchingChallenge}
-                onClick={() => void handleOpenChallenge()}
-              >
-                {t("g5.challenge.retry")}
-              </Button>
-            </div>
+              {challengeError}
+            </NoticeBanner>
           )}
         </div>
       )}
 
       {apiError && (
-        <div
-          role="alert"
-          className="mb-5 flex items-start gap-3 rounded-eb-xl border border-error-border bg-error-bg p-4 text-error-text"
-        >
-          <AlertCircle size={20} className="mt-0.5 shrink-0 text-error" />
-          <div className="flex-1 text-[14px] leading-5">
-            <p className="font-medium">{t("g5.reviewStudy.submitFailedGeneric")}</p>
-            <p className="mt-1 text-[12px] opacity-90">{apiError}</p>
-          </div>
-        </div>
+        <NoticeBanner tone="error" title={t("g5.reviewStudy.submitFailedGeneric")} className="mb-5">
+          {apiError}
+        </NoticeBanner>
       )}
 
       <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
@@ -592,9 +573,9 @@ function Workspace({
                 </li>
               ))}
             </ol>
-            <p className="text-[12px] leading-4 text-ink-secondary">
+            <NoticeBanner tone="important" compact>
               {t("g5.reviewStudy.oneSubmissionNote")}
-            </p>
+            </NoticeBanner>
           </Card>
         </div>
       </div>

@@ -20,7 +20,7 @@ import { cx, FOCUS_RING } from "@/components/ds";
  * The auth inputs/buttons are detached frames in Figma (h44, Roboto 15/22) — not
  * `Forms/Field` (h40, 14/20) or `Actions/Button` (h40, Medium 14/20) — hence local pieces.
  */
-const SHOWCASE_GRADIENT = "bg-[linear-gradient(101deg,#2b4f80_0%,#1474c6_43.5%,#00a6f6_87%)]";
+const SHOWCASE_GRADIENT = "bg-[linear-gradient(108deg,#274876_0%,#1969B5_48%,#138FD8_95%)]";
 
 export function AuthSplitLayout({
   showcaseImage,
@@ -57,7 +57,7 @@ export function AuthSplitLayout({
           <div className="flex flex-col items-center pt-3 text-center">
             <Link
               to={PATHS.HOME}
-              title={`${t("g1.brand")} — ${t("common.backHome")}`}
+              title={`${t("g1.brand")}: ${t("common.backHome")}`}
               className={cx("flex items-center gap-2 transition-transform hover:scale-[1.02] focus:outline-none", FOCUS_RING)}
             >
               <LogoMark size={26} />
@@ -90,7 +90,7 @@ export function AuthSplitLayout({
           <div className="mb-3 flex w-full max-w-[480px] items-center justify-start lg:hidden">
             <Link
               to={PATHS.HOME}
-              title={`${t("g1.brand")} — ${t("common.backHome")}`}
+              title={`${t("g1.brand")}: ${t("common.backHome")}`}
               className={cx(
                 "flex items-center gap-2 transition-transform hover:scale-[1.02] focus:outline-none",
                 FOCUS_RING,

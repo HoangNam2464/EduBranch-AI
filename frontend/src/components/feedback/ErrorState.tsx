@@ -67,7 +67,7 @@ export function ErrorState({
       />
       {codeLine && (
         <p className="text-center text-[12px] leading-4 text-ink-muted">
-          {codeLine}
+          {codeLine.trimEnd()}{" "}
           <SupportEmailLink />
         </p>
       )}

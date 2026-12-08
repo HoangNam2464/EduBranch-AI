@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import {
   buttonClassName,
   publicButtonClassName,
@@ -8,6 +10,8 @@ import {
   type PublicButtonSize,
   type PublicButtonVariant,
 } from "@/components/ds/buttonStyles";
+import { OptionCard, cleanOptionContent, optionLetterAt } from "@/components/ds/OptionCard";
+import { NoticeBanner } from "@/components/ds/StatusPill";
 
 describe("buttonStyles pressed states (T001 / AC-B1)", () => {
   const variants: ButtonVariant[] = ["primary", "secondary", "ghost", "danger"];
@@ -68,5 +72,37 @@ describe("buttonStyles pressed states (T001 / AC-B1)", () => {
       assert.ok(active, `${name}: missing active: class`);
       assert.notEqual(active, hover, `${name}: active:${active} repeats hover:${hover}, so pressing looks the same as hovering`);
     }
+  });
+});
+
+describe("OptionCard & NoticeBanner visual standardization", () => {
+  it("maps option indices to A, B, C, D and strips duplicated prefixes or leading dashes", () => {
+    assert.equal(optionLetterAt(0), "A");
+    assert.equal(optionLetterAt(1), "B");
+    assert.equal(optionLetterAt(2), "C");
+    assert.equal(optionLetterAt(3), "D");
+    assert.equal(cleanOptionContent("A. Cô lập phân đoạn mạng", "A"), "Cô lập phân đoạn mạng");
+    assert.equal(cleanOptionContent("Phương án B: Kích hoạt nguồn cung kép", "B"), "Kích hoạt nguồn cung kép");
+    assert.equal(cleanOptionContent("— Chờ nhà cung cấp khôi phục", "C"), "Chờ nhà cung cấp khôi phục");
+    assert.equal(cleanOptionContent("B. Phương án dồn lên vị trí A", "A"), "Phương án dồn lên vị trí A");
+    assert.equal(cleanOptionContent("C) Lựa chọn xem lại không truyền nhãn"), "Lựa chọn xem lại không truyền nhãn");
+  });
+
+  it("renders OptionCard selected/confirmed states with primary brand color and zero red/green right-wrong styling", () => {
+    const html = renderToStaticMarkup(
+      createElement(OptionCard, { optionKey: "B", selected: true }, "Kích hoạt đàm phán nguồn cung kép"),
+    );
+    assert.match(html, /bg-primary text-ink-inverse/);
+    assert.match(html, /border-primary bg-selected/);
+    assert.doesNotMatch(html, /emerald|green|error|danger/);
+  });
+
+  it("extracts 'Lưu ý quan trọng:' prefix into high-contrast red NoticeBanner title", () => {
+    const html = renderToStaticMarkup(
+      createElement(NoticeBanner, { tone: "important" }, "Lưu ý quan trọng: Thao tác này không thể hoàn tác."),
+    );
+    assert.match(html, /border-error-border bg-error-bg\/75/);
+    assert.match(html, />Lưu ý quan trọng<\/p>/);
+    assert.match(html, />Thao tác này không thể hoàn tác\.<\/div>/);
   });
 });

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { Check, CircleCheck, CloudUpload, Compass, FileText, GitBranch, MessageSquare, SquarePen, type LucideIcon } from "lucide-react";
-import { cx, FOCUS_RING } from "@/components/ds";
+import { cleanOptionContent, cx, FOCUS_RING, optionLetterAt } from "@/components/ds";
 import { SectionTitle } from "@/pages/landing/landingShared";
 import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
 import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion";
@@ -57,7 +57,7 @@ export function HowItWorksSection() {
   return (
     <section
       id={LANDING_ANCHORS.how}
-      className="w-full scroll-mt-[72px] py-16 sm:py-24"
+      className="relative w-full scroll-mt-[72px] bg-gradient-to-b from-landing-band/35 via-landing-band/70 to-landing-band/35 py-16 sm:py-24"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -170,7 +170,7 @@ function StepCard({
       className={cx(
         "relative flex min-w-0 flex-1 cursor-pointer flex-col gap-3 rounded-[20px] bg-surface p-5 text-left transition-all duration-300 overflow-hidden",
         active
-          ? "border-2 border-accent shadow-[0_12px_28px_-6px_rgba(42,78,127,0.18)] xl:scale-[1.02] z-10"
+          ? "border-2 border-primary/70 shadow-[0_12px_28px_-6px_rgba(42,78,127,0.16)] xl:scale-[1.015] z-10"
           : "border border-line hover:border-line-strong hover:shadow-eb-hover",
         state === "next" && "opacity-75 hover:opacity-100",
         FOCUS_RING,
@@ -216,7 +216,7 @@ function StepCard({
       <span className="self-start rounded-full bg-canvas px-2 py-[3px] text-[12px] leading-4 text-ink-secondary">
         {step.actor}
       </span>
-      <span className="text-[12px] leading-4 text-ink-secondary line-clamp-2">{step.desc}</span>
+      <span className="text-[12.5px] leading-[18px] text-ink-secondary">{step.desc}</span>
 
       <span className={cx("mt-auto flex w-full flex-col gap-1.5 rounded-eb-lg p-2.5 transition-colors", active ? "bg-primary-subtle/80" : "bg-canvas")}>
         <StepDemo index={index} state={state} />
@@ -253,7 +253,7 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
               size={12}
               absoluteStrokeWidth
               strokeWidth={2.09}
-              className={cx("shrink-0", isDone ? "text-emerald-600" : isActive ? "text-emerald-600 animate-pulse" : "text-primary")}
+              className={cx("shrink-0", isDone ? "text-primary" : isActive ? "text-accent animate-pulse" : "text-ink-muted")}
             />
           </span>
         ))}
@@ -263,12 +263,12 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
   if (index === 1) {
     return (
       <>
-        <span className="flex w-full items-center justify-between gap-1.5 text-[11.5px] leading-4">
-          <span className="min-w-0 whitespace-nowrap text-ink-secondary">
+        <span className="flex w-full flex-wrap items-center justify-between gap-1 text-[11px] leading-4">
+          <span className="min-w-0 text-ink-secondary">
             {isDone ? d("draftGenerated") : d("generating")}
           </span>
-          <span className="shrink-0 font-semibold text-primary">
-            {isDoneOrActive ? "100%" : "0%"}
+          <span className="shrink-0 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+            AI Draft
           </span>
         </span>
         <span className="block h-1.5 w-full overflow-hidden rounded-[3px] bg-surface">
@@ -293,13 +293,13 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
     return (
       <span className="flex flex-col gap-1.5 rounded-eb-md bg-surface px-2.5 py-2 shadow-xs transition-colors">
         <span className="flex items-center gap-1.5 text-[12px] leading-4 font-medium whitespace-nowrap text-ink">
-          <CircleCheck size={13} className={cx("shrink-0", isDoneOrActive ? "text-success" : "text-ink-muted")} />
+          <CircleCheck size={13} className={cx("shrink-0", isDoneOrActive ? "text-primary" : "text-ink-muted")} />
           <span className="truncate">{d("reviewed")}</span>
         </span>
         <span
           className={cx(
             "inline-flex self-start items-center rounded-full px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
-            isDoneOrActive ? "bg-success-bg text-success-text" : "bg-surface-muted text-ink-secondary",
+            isDoneOrActive ? "bg-selected text-primary" : "bg-surface-muted text-ink-secondary",
           )}
         >
           {isDone ? d("publishedForClass") : d("done")}
@@ -312,26 +312,27 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
       <>
         {list("options").map((option, i) => {
           const chosen = i === 1;
+          const letter = optionLetterAt(i);
           return (
             <span
               key={option}
               className={cx(
-                "flex items-center gap-1.5 rounded-eb-md px-2 py-[5px] transition-all",
+                "flex items-center gap-2 rounded-eb-md border px-2 py-1.5 transition-all",
                 chosen
-                  ? "bg-surface border border-accent shadow-xs"
-                  : "bg-surface/70 opacity-70",
+                  ? "border-primary bg-selected shadow-2xs"
+                  : "border-line bg-surface/85",
               )}
             >
               <span
                 className={cx(
-                  "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] text-[12px] leading-4 font-bold",
-                  chosen ? "bg-accent text-white" : "bg-canvas text-ink-secondary",
+                  "flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[11px] leading-4 font-semibold",
+                  chosen ? "bg-primary text-ink-inverse" : "bg-canvas text-ink-secondary",
                 )}
               >
-                {String.fromCharCode(65 + i)}
+                {letter}
               </span>
-              <span className={cx("min-w-0 flex-1 text-[12px] leading-4 whitespace-normal line-clamp-2", chosen ? "font-medium text-ink" : "text-ink-secondary")}>
-                {option}
+              <span className={cx("min-w-0 flex-1 text-[12px] leading-4 whitespace-normal break-words", chosen ? "font-medium text-ink" : "text-ink-secondary")}>
+                {cleanOptionContent(option, letter)}
               </span>
             </span>
           );

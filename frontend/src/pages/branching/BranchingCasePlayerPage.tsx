@@ -14,13 +14,22 @@ import {
   ArrowRight,
   CircleCheck,
   Clock,
-  Compass,
   Eye,
   Flag,
   GitBranch,
   RotateCcw,
 } from "lucide-react";
-import { Button, LearningModeBadge, StatusPill, TWEEN_REVEAL, cx, FOCUS_RING } from "@/components/ds";
+import {
+  Button,
+  LearningModeBadge,
+  NoticeBanner,
+  OptionCard,
+  StatusPill,
+  TWEEN_REVEAL,
+  cleanOptionContent,
+  cx,
+  FOCUS_RING,
+} from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine } from "@/components/feedback";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
@@ -263,15 +272,9 @@ function OverviewStage({
           <CardTitle>{t("g5.player.historyTitle", { count: attempts.length })}</CardTitle>
           <div className="flex flex-col gap-2">
             {deadlineClosed && (
-              <div
-                role="status"
-                className="rounded-eb-md border border-warning-border bg-warning-bg px-3.5 py-3 text-[12px] leading-4 text-warning-text"
-              >
-                <p className="font-medium">{t("g5.deadline.closedTitle")}</p>
-                {dueAt && (
-                  <p className="mt-1">{t("g5.deadline.closedBody", { dueAt: formatAttemptTime(dueAt) })}</p>
-                )}
-              </div>
+              <NoticeBanner tone="warning" compact title={t("g5.deadline.closedTitle")}>
+                {dueAt ? t("g5.deadline.closedBody", { dueAt: formatAttemptTime(dueAt) }) : undefined}
+              </NoticeBanner>
             )}
             {attempts.length === 0 && (
               <StartPanel
@@ -510,13 +513,12 @@ function DecisionStage({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const optionGroupId = useId();
-  const firstOptionRef = useRef<HTMLInputElement>(null);
+  const radioGroupRef = useRef<HTMLDivElement>(null);
   const savingRef = useRef(false);
 
   // The new decision is a new radio group. Keep keyboard focus in the journey.
   useEffect(() => {
-    firstOptionRef.current?.focus();
+    radioGroupRef.current?.querySelector<HTMLButtonElement>('button[role="radio"]')?.focus();
   }, []);
 
   if (!node) {
@@ -526,7 +528,7 @@ function DecisionStage({
   const options = node.options;
   const selectedIndex = options.findIndex((o) => o.id === selected);
   const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : null;
-  const longContext = node.situation.length > 360;
+  const longContext = node.situation.length > 720;
 
   async function choose() {
     if (!selectedOption || !node || savingRef.current) return;
@@ -555,18 +557,18 @@ function DecisionStage({
       transition={reduced ? { duration: 0 } : TWEEN_REVEAL}
       className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start"
     >
-      <div className="flex w-full min-w-0 flex-col gap-5 lg:w-[min(36%,420px)] lg:shrink-0">
+      <div className="flex w-full min-w-0 flex-col gap-5 lg:w-[min(43%,480px)] lg:shrink-0">
         <Card className="gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill tone="info">{t("g5.common.attemptN", { n: attempt.attemptNumber })}</StatusPill>
-            <StatusPill tone="success-strong">{t("g5.common.decisionPoint", { n: pointNumber })}</StatusPill>
+            <StatusPill tone="info">{t("g5.common.decisionPoint", { n: pointNumber })}</StatusPill>
             <StatusPill tone="neutral">{t("g5.common.modeBranching")}</StatusPill>
             {attempt.isLate && <StatusPill tone="warning">{t("g5.deadline.lateBadge")}</StatusPill>}
           </div>
           <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.01em] text-ink">{ctx.caseData.title}</h2>
-          <div className="flex flex-col gap-3 rounded-eb-lg bg-canvas p-4 text-[15px] leading-6">
+          <div className="flex flex-col gap-3 rounded-eb-lg bg-surface-soft p-4 text-[15px] leading-6">
             <h3 className="text-[13px] leading-5 font-medium text-ink-secondary">{t("g5.player.situation")}</h3>
-            <p id="decision-context" className={cx("max-w-[72ch] whitespace-pre-line text-ink", longContext && !moreContext && "line-clamp-6")}>
+            <p id="decision-context" className={cx("max-w-[72ch] whitespace-pre-line text-ink", longContext && !moreContext && "line-clamp-10")}>
               {node.situation}
             </p>
             {longContext && (
@@ -599,38 +601,32 @@ function DecisionStage({
             }
           >
             <div className="flex flex-col gap-4">
-              <div role="radiogroup" aria-label={t("g5.player.optionsHeading")} className="flex flex-col gap-2.5">
+              <div
+                ref={radioGroupRef}
+                role="radiogroup"
+                aria-label={t("g5.player.optionsHeading")}
+                className="flex flex-col gap-3"
+              >
                 {options.map((option, index) => {
                   const isSelected = option.id === selected;
-                  const optionLabel = `${optionKey(index)} · ${option.text}`;
+                  const letter = optionKey(index);
                   return (
-                    <label
+                    <OptionCard
                       key={option.id}
-                      className={cx(
-                        "cursor-pointer rounded-eb-lg border bg-surface p-1 transition-colors has-disabled:cursor-default",
-                        isSelected ? "border-primary bg-selected/60" : "border-line hover:bg-canvas",
-                      )}
+                      optionKey={letter}
+                      selected={isSelected}
+                      disabled={saving || deadlineClosed}
+                      onSelect={() => setSelected(option.id)}
+                      trailing={
+                        isSelected ? (
+                          <span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-[11.5px] leading-4 font-semibold whitespace-nowrap text-primary">
+                            {t("g5.player.selected")}
+                          </span>
+                        ) : undefined
+                      }
                     >
-                      <input
-                        ref={index === 0 ? firstOptionRef : undefined}
-                        type="radio"
-                        name={optionGroupId}
-                        checked={isSelected}
-                        disabled={saving}
-                        aria-label={optionLabel}
-                        onChange={() => setSelected(option.id)}
-                        className="peer sr-only"
-                      />
-                      <LessonRow
-                        icon={isSelected ? CircleCheck : Compass}
-                        strokeWidth={isSelected ? 0.85 : 1.36}
-                        title={<span className="max-w-[72ch] break-words text-[14px] leading-5">{optionLabel}</span>}
-                        meta={isSelected ? t("g5.player.selected") : undefined}
-                        active={isSelected}
-                        activeTone="selected"
-                        className="peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-1"
-                      />
-                    </label>
+                      {cleanOptionContent(option.text, letter)}
+                    </OptionCard>
                   );
                 })}
               </div>

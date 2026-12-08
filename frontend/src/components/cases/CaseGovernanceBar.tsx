@@ -13,7 +13,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert, CircleCheck } from "lucide-react";
-import { Button, CaseLifecycleStepper, Dialog, cx, FOCUS_RING } from "@/components/ds";
+import { Button, CaseLifecycleStepper, Dialog, NoticeBanner, cx, FOCUS_RING } from "@/components/ds";
 import type { CaseStatus } from "@/types";
 
 export type GovernanceStatus = CaseStatus;
@@ -320,20 +320,14 @@ export function CaseGovernanceBar({
             </ul>
           </div>
 
-          <p className="flex items-center gap-2.5 rounded-[10px] bg-warning-bg px-3 py-2.5 text-[14px] leading-5 font-normal text-warning-text">
-            <CircleAlert aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.5} className="shrink-0" />
-            <span>{t("caseReview.publishModal.warning")}</span>
-          </p>
+          <NoticeBanner tone="important">
+            {t("caseReview.publishModal.warning")}
+          </NoticeBanner>
 
           {publishError && (
-            <div role="alert" className="flex flex-col gap-0.5 rounded-[10px] bg-error-bg px-3 py-2.5 text-[14px] leading-5 text-error-text">
-              <span>{publishError.summary}</span>
-              {publishError.detail && (
-                <span className="text-[12px] leading-4 text-ink-secondary">
-                  {t("caseReview.errors.detail", { detail: publishError.detail })}
-                </span>
-              )}
-            </div>
+            <NoticeBanner tone="error" compact title={publishError.summary}>
+              {publishError.detail ? t("caseReview.errors.detail", { detail: publishError.detail }) : undefined}
+            </NoticeBanner>
           )}
 
           <div className="flex items-start justify-end gap-3">

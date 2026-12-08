@@ -48,8 +48,8 @@ function FooterLink({ to, children }: { to: string; children: ReactNode }) {
 export function PublicFooter({ brandName, homeTo, description, columns, copyright, contactEmail, className }: PublicFooterProps) {
   const { t } = useTranslation();
   return (
-    <footer className={cx("w-full bg-canvas px-4 pt-6 pb-10 sm:px-8 lg:px-12", className)}>
-      <div className="mx-auto flex max-w-7xl flex-col gap-10 rounded-eb-xl bg-surface p-7 shadow-eb-card sm:p-10 lg:p-12">
+    <footer className={cx("w-full bg-transparent px-4 pt-6 pb-10 sm:px-8 lg:px-12", className)}>
+      <div className="mx-auto flex max-w-7xl flex-col gap-10 rounded-eb-xl bg-surface/96 p-7 shadow-eb-card sm:p-10 lg:p-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12 lg:gap-12">
           <div className="flex flex-col items-start gap-4 md:col-span-5">
             <PublicBrand brandName={brandName} homeTo={homeTo} />

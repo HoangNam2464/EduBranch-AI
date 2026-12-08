@@ -220,7 +220,7 @@ export function FaqSection() {
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <CardTitle>{t("g1.landing.faq.contact.title")}</CardTitle>
           <p className="text-[15px] leading-6 text-ink-secondary">
-            {t("g1.landing.faq.contact.before")}
+            {t("g1.landing.faq.contact.before").trimEnd()}{" "}
             <a href={`mailto:${SUPPORT_EMAIL}`} className={cx("rounded-eb-sm font-medium text-link hover:underline", FOCUS_RING)}>
               {SUPPORT_EMAIL}
             </a>

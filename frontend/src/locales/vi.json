@@ -4,7 +4,7 @@
     "logout": "Đăng xuất",
     "reload": "Tải lại trang",
     "backHome": "Về trang chủ",
-    "loading": "Đang tải..."
+    "loading": "Đang tải"
   },
   "nav": {
     "lecturer": {
@@ -19,7 +19,7 @@
       "joinClass": "Tham gia lớp học"
     },
     "admin": {
-      "dashboard": "Bảng điều khiển",
+      "dashboard": "Dashboard",
       "users": "Người dùng",
       "courses": "Khóa học",
       "cases": "Case Study",
@@ -29,7 +29,7 @@
       "settings": "Cài đặt hệ thống"
     },
     "studentCase": {
-      "case": "Tình huống",
+      "case": "Case Study",
       "history": "Lịch sử lần làm",
       "journey": "Journey Review",
       "journeyUnavailable": "Mở Journey Review từ một lần làm đã hoàn thành"
@@ -76,9 +76,9 @@
       "admin": "Admin"
     },
     "search": {
-      "lecturer": "Tìm khóa học, case, sinh viên…",
-      "student": "Tìm case, khóa học…",
-      "admin": "Tìm người dùng, khóa học, case…"
+      "lecturer": "Tìm khóa học, Case Study, sinh viên",
+      "student": "Tìm Case Study, khóa học",
+      "admin": "Tìm người dùng, khóa học, Case Study"
     },
     "searchLabel": "Tìm kiếm",
     "language": "Ngôn ngữ giao diện",
@@ -88,21 +88,21 @@
       "title": "Thông báo",
       "markAllRead": "Đánh dấu đã đọc tất cả",
       "empty": "Bạn chưa có thông báo mới nào.",
-      "loading": "Đang tải thông báo…",
+      "loading": "Đang tải thông báo",
       "error": "Không tải được thông báo.",
       "unreadBadge": "Chưa đọc"
     },
     "settings": "Cài đặt",
     "account": "Tài khoản của tôi",
     "titles": {
-      "lecturerDashboard": "Tổng quan · Lịch hạn nộp",
+      "lecturerDashboard": "Dashboard",
       "courses": "Quản lý khóa học",
       "courseDetail": "Chi tiết khóa học",
       "materialSources": "Nội dung tài liệu đã đọc",
       "cases": "Quản lý Case Study",
       "aiStudio": "AI Studio",
       "caseEditor": "Trình chỉnh sửa Case Study",
-      "rubric": "Rubric nghiên cứu chất lượng tình huống",
+      "rubric": "Rubric đánh giá chất lượng Case Study",
       "feedbackQueue": "Hàng đợi Review và phản hồi lập luận",
       "feedbackDetail": "Chi tiết phản hồi lập luận sinh viên",
       "statistics": "Thống kê luồng học tập",
@@ -111,11 +111,11 @@
       "myCourses": "Khóa học của tôi",
       "joinClass": "Tham gia lớp học",
       "attemptHistory": "Lịch sử lần làm bài",
-      "case": "Tình huống",
-      "journeyReview": "Journey Review — Xem lại hành trình quyết định",
-      "reflection": "Phản tư & đúc kết bài học",
+      "case": "Case Study",
+      "journeyReview": "Journey Review",
+      "reflection": "Phản tư & đúc kết",
       "reviewStudy": "Review Study",
-      "adminDashboard": "Bảng điều khiển",
+      "adminDashboard": "Dashboard",
       "adminUsers": "Quản lý người dùng",
       "adminCourses": "Khóa học toàn hệ thống",
       "adminCases": "Case Study toàn hệ thống",
@@ -143,7 +143,7 @@
       "emailLabel": "Email của bạn",
       "emailPlaceholder": "name@duytan.edu.vn",
       "submit": "Gửi liên kết đặt lại mật khẩu",
-      "submitting": "Đang gửi liên kết...",
+      "submitting": "Đang gửi liên kết",
       "sentTitle": "Kiểm tra hộp thư của bạn",
       "sentDescription": "Nếu {{email}} đã được đăng ký trên hệ thống, chúng tôi đã gửi liên kết đặt lại mật khẩu có hiệu lực trong 30 phút.",
       "sentHint": "Kiểm tra thêm thư mục Spam hoặc Quảng cáo nếu chưa thấy email sau vài phút. Mỗi liên kết chỉ sử dụng được một lần.",
@@ -157,7 +157,7 @@
       "confirmLabel": "Xác nhận mật khẩu mới",
       "confirmPlaceholder": "Nhập lại mật khẩu mới",
       "submit": "Lưu mật khẩu mới",
-      "submitting": "Đang cập nhật mật khẩu...",
+      "submitting": "Đang cập nhật mật khẩu",
       "successTitle": "Đã cập nhật mật khẩu mới",
       "successDescription": "Mật khẩu tài khoản đã được thay đổi và các phiên đăng nhập cũ đã được đăng xuất. Vui lòng đăng nhập lại bằng mật khẩu mới.",
       "signInNow": "Đăng nhập ngay",
@@ -184,7 +184,7 @@
       "PUBLISHED": "Đã xuất bản"
     },
     "load": {
-      "loading": "Đang tải case…",
+      "loading": "Đang tải Case Study",
       "notFoundTitle": "Không tìm thấy case",
       "notFoundDescription": "Case này không tồn tại hoặc đã bị xóa.",
       "forbiddenTitle": "Bạn không có quyền xem case này",
@@ -320,7 +320,7 @@
       "genericError": "Đã có lỗi xảy ra. Vui lòng thử lại."
     },
     "bar": {
-      "saving": "Đang lưu...",
+      "saving": "Đang lưu",
       "saveAndReview": "Lưu & đánh dấu đã rà soát",
       "saveChanges": "Lưu thay đổi",
       "revertToDraft": "Trả về bản nháp",
@@ -359,7 +359,7 @@
       "notify": "Gửi thông báo in-app và email cho sinh viên trong lớp",
       "cancel": "Hủy bỏ",
       "confirm": "Xác nhận xuất bản",
-      "publishing": "Đang xuất bản...",
+      "publishing": "Đang xuất bản",
       "descriptionNoCourse": "Sau khi xuất bản, sinh viên trong khóa có thể mở và làm case này.",
       "points": "{{count}} điểm quyết định",
       "outcomes": "{{count}} kết cục",
@@ -370,7 +370,7 @@
       "checkProblem": "Đã có vấn đề cần phân tích",
       "checkOk": "Đạt",
       "checkFailed": "Chưa đạt",
-      "warning": "Sau khi xuất bản, nội dung case không chỉnh sửa được."
+      "warning": "Lưu ý quan trọng: Sau khi xuất bản, sinh viên có thể truy cập Case Study ngay và nội dung sẽ được khóa cố định khi bắt đầu có lượt làm bài."
     },
     "errors": {
       "detail": "Chi tiết: {{detail}}",
@@ -389,7 +389,7 @@
       "switcherLabel": "Lịch sử chỉnh sửa",
       "optionBranching": "Bản chỉnh sửa {{version}} · {{status}} · {{count}} lượt làm",
       "optionReview": "Bản chỉnh sửa {{version}} · {{status}} · {{count}} bài nộp",
-      "lockedByStudentsNotice": "Tình huống này đã có sinh viên tham gia nên nội dung được giữ cố định để bảo toàn lịch sử học tập. Hãy tạo bản chỉnh sửa mới để cập nhật.",
+      "lockedByStudentsNotice": "Lưu ý quan trọng: Case Study này đã có sinh viên tham gia nên nội dung được giữ cố định để bảo toàn lịch sử học tập. Hãy tạo phiên bản chỉnh sửa mới để cập nhật.",
       "supersededNotice": "Bạn đang xem bản lưu trước đây. Sinh viên mới sẽ học trên bản xuất bản mới nhất, còn sinh viên đã làm bài trước đó vẫn được giữ nguyên lịch sử.",
       "draftExistsNotice": "Tình huống này đang có một bản nháp chỉnh sửa chưa xuất bản. Hãy mở bản nháp đó để tiếp tục biên soạn và duyệt xuất bản.",
       "cloneDialog": {
@@ -397,7 +397,7 @@
         "description": "Hệ thống sẽ sao chép toàn bộ nội dung hiện tại sang một bản nháp mới để bạn chỉnh sửa và duyệt 4 bước độc lập. Mọi bài làm đã có của sinh viên vẫn được bảo toàn nguyên vẹn.",
         "cancel": "Hủy bỏ",
         "confirm": "Tạo bản nháp mới",
-        "creating": "Đang nhân bản…"
+        "creating": "Đang nhân bản"
       },
       "toast": {
         "createFailedTitle": "Không tạo được bản chỉnh sửa mới"
@@ -407,9 +407,9 @@
   "g1": {
     "brand": "EduBranch AI",
     "select": {
-      "placeholder": "-- Chọn một mục --",
-      "searchPlaceholder": "Tìm nhanh khoa hoặc đơn vị...",
-      "noResults": "Không tìm thấy khoa phù hợp. Bạn có thể chọn mục \"Đơn vị / Khoa khác...\" ở dưới cùng.",
+      "placeholder": "Chọn một mục",
+      "searchPlaceholder": "Tìm nhanh khoa hoặc đơn vị",
+      "noResults": "Không tìm thấy khoa phù hợp. Bạn có thể chọn mục \"Đơn vị hoặc Khoa khác\" ở dưới cùng.",
       "otherCategory": "Khác",
       "required": "Bắt buộc"
     },
@@ -435,7 +435,7 @@
       "subtitle": "Dành cho Giảng viên và Sinh viên",
       "emailPlaceholder": "an.nguyen@duytan.edu.vn",
       "submit": "Đăng nhập",
-      "submitting": "Đang xác thực...",
+      "submitting": "Đang xác thực",
       "noAccount": "Chưa có tài khoản?",
       "registerLink": "Đăng ký ngay",
       "forgotPassword": "Quên mật khẩu?"
@@ -453,16 +453,16 @@
       "studentIdPlaceholder": "Ví dụ: 21020451",
       "department": "Khoa / Đơn vị công tác",
       "departmentPlaceholder": "Ví dụ: Khoa Công nghệ Thông tin",
-      "departmentSelectPlaceholder": "-- Chọn Khoa / Đơn vị công tác --",
+      "departmentSelectPlaceholder": "Chọn Khoa hoặc Đơn vị công tác",
       "customDepartmentLabel": "Tên Khoa / Đơn vị công tác cụ thể",
       "customDepartmentPlaceholder": "Ví dụ: Viện Nghiên cứu & Phát triển Công nghệ cao",
-      "departmentOther": "Đơn vị / Khoa khác...",
+      "departmentOther": "Đơn vị hoặc Khoa khác",
       "passwordPlaceholder": "Tối thiểu 8 ký tự",
       "confirmPassword": "Xác nhận mật khẩu",
       "confirmPasswordPlaceholder": "Nhập lại mật khẩu",
       "lecturerNote": "Tài khoản Giảng viên sẽ được mở quyền tạo học phần và biên soạn Case Study ngay sau khi Quản trị viên xác minh thông tin công tác.",
       "submit": "Hoàn tất đăng ký",
-      "submitting": "Đang tạo tài khoản...",
+      "submitting": "Đang tạo tài khoản",
       "haveAccount": "Đã có tài khoản?",
       "loginLink": "Đăng nhập ngay",
       "facultyCategories": {
@@ -503,7 +503,7 @@
         "international": "Viện Đào tạo Quốc tế",
         "postgraduate": "Viện Đào tạo Sau Đại học",
         "research": "Phòng / Ban / Trung tâm Nghiên cứu",
-        "other": "Đơn vị / Khoa khác..."
+        "other": "Đơn vị hoặc Khoa khác"
       }
     },
     "admin": {
@@ -535,7 +535,7 @@
     },
     "oauth": {
       "providerNotConfigured": "Đăng nhập bằng {{provider}} chưa được bật trên môi trường này. Vui lòng đăng nhập bằng email và mật khẩu.",
-      "verifying": "Đang xác thực tài khoản đăng nhập...",
+      "verifying": "Đang xác thực tài khoản đăng nhập",
       "cancelledOrFailed": "Phiên đăng nhập đã bị hủy hoặc nhà cung cấp trả về lỗi. Vui lòng thử lại.",
       "linkTokenExpired": "Liên kết xác nhận liên kết tài khoản không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại để thực hiện lại.",
       "missingCallbackParams": "Thiếu thông tin xác thực từ nhà cung cấp đăng nhập. Vui lòng quay lại trang đăng nhập và thử lại.",
@@ -561,7 +561,7 @@
       "rejectedDescription": "Quản trị viên chưa thể xác nhận thông tin giảng viên cho tài khoản này. Vui lòng liên hệ bộ phận quản trị học thuật để được kiểm tra và kích hoạt lại.",
       "stillPending": "Tài khoản hiện vẫn đang chờ quản trị viên phê duyệt.",
       "stillRejected": "Trạng thái xác minh hiện tại vẫn là chưa được chấp thuận.",
-      "checking": "Đang kiểm tra trạng thái...",
+      "checking": "Đang kiểm tra trạng thái",
       "checkStatus": "Kiểm tra lại trạng thái"
     },
     "dev": {
@@ -595,7 +595,7 @@
           "situation": "20:00 Black Friday, cổng thanh toán quá tải và giao dịch bắt đầu treo",
           "optionA": "Lựa chọn A",
           "optionAText": "Mở rộng máy chủ ngay, giữ nguyên luồng thanh toán",
-          "chosen": "Bạn đã chọn",
+          "chosen": "Đã chọn",
           "optionBText": "Bật hàng đợi đơn hàng và báo thời gian chờ cho khách",
           "optionC": "Lựa chọn C",
           "optionCText": "Tạm dừng khuyến mãi để giảm tải hệ thống",
@@ -604,7 +604,7 @@
           "caption": "Điểm quyết định 2 trên lượt làm thứ hai",
           "decisionPoint1": "Điểm quyết định 1",
           "journeyReview": "Hồi cứu hành trình",
-          "attempt2Title": "Lượt làm 2 · Hành động tiếp theo & Kết cục",
+          "attempt2Title": "Lượt làm 2: Hướng đi mới và Kết cục",
           "retrospective": "Rút kinh nghiệm",
           "attempt2Text": "Tự động gửi voucher xin lỗi cho khách hàng phải chờ ➔ Giữ chân khách hàng và biến sự cố thành cơ hội củng cố sự hài lòng.",
           "phaseProgress": "Pha {{current}} trên {{total}}"
@@ -681,7 +681,7 @@
           ],
           "lecturer": "TS. Nguyễn Văn An",
           "feedback": "“Lập luận tốt, cần nêu rõ giả định chi phí.”",
-          "reflection": "Viết bài phản tư…"
+          "reflection": "Viết bài phản tư"
         }
       },
       "modes": {
@@ -844,7 +844,7 @@
         ],
         "contact": {
           "title": "Chưa thấy câu trả lời?",
-          "before": "Gửi câu hỏi tới ",
+          "before": "Gửi câu hỏi tới",
           "after": ", kèm vai trò và khóa học của bạn.",
           "action": "Gửi email hỗ trợ"
         }
@@ -962,7 +962,7 @@
         "code": "Mã môn học *",
         "codePlaceholder": "CS301",
         "about": "Mô tả khóa học",
-        "aboutPlaceholder": "Mục tiêu môn học, yêu cầu kiến thức nền tảng...",
+        "aboutPlaceholder": "Mục tiêu môn học, yêu cầu kiến thức nền tảng",
         "submit": "Tạo khóa học",
         "nameRequired": "Tên khóa học cần ít nhất 2 ký tự.",
         "codeRequired": "Nhập mã môn học.",
@@ -973,7 +973,7 @@
         "title": "Chỉnh sửa thông tin khóa học",
         "description": "Cập nhật tên học phần, mã môn học bắt buộc và mô tả khóa học.",
         "submit": "Lưu thay đổi",
-        "saving": "Đang lưu…",
+        "saving": "Đang lưu",
         "failed": "Không lưu được thay đổi khóa học. Vui lòng thử lại.",
         "archivedConflict": "Khóa học đã được lưu trữ nên không thể chỉnh sửa cho tới khi khôi phục.",
         "successTitle": "Đã cập nhật khóa học",
@@ -985,7 +985,7 @@
         "summary": "{{code}} · {{name}}",
         "summaryCounts": "{{code}} · {{name}} · {{documents}} tài liệu · {{cases}} case",
         "confirm": "Lưu trữ khóa học",
-        "pending": "Đang lưu trữ…",
+        "pending": "Đang lưu trữ",
         "failed": "Không lưu trữ được khóa học. Vui lòng thử lại.",
         "successTitle": "Đã lưu trữ khóa học",
         "successMessage": "{{code}} · {{name}} đã ẩn khỏi danh sách đang hoạt động. Tài liệu và case study được giữ nguyên.",
@@ -995,7 +995,7 @@
         "title": "Khôi phục khóa học {{name}}?",
         "message": "Khóa học sẽ mở lại trong danh sách đang giảng dạy; bạn có thể chỉnh sửa thông tin, tải tài liệu và sinh Case Study mới.",
         "confirm": "Khôi phục khóa học",
-        "pending": "Đang khôi phục…",
+        "pending": "Đang khôi phục",
         "failed": "Không khôi phục được khóa học. Vui lòng thử lại.",
         "successTitle": "Đã khôi phục khóa học",
         "successMessage": "{{label}} đã hoạt động trở lại."
@@ -1031,7 +1031,7 @@
       "step4Hint": "Khi sinh case",
       "newUpload": "Tải tài liệu mới",
       "dropTitle": "Kéo thả tài liệu vào đây hoặc nhấn để chọn tệp",
-      "dropHint": "Hỗ trợ PDF, DOCX • Tối đa 50 MB mỗi tệp",
+      "dropHint": "Hỗ trợ tệp PDF và DOCX, tối đa 50 MB mỗi tệp",
       "choose": "Chọn tài liệu",
       "casesSection": "Case Study ({{count}})",
       "casesChip": "{{count}} case",
@@ -1069,7 +1069,7 @@
       },
       "deleteDialog": {
         "title": "Xóa tài liệu này?",
-        "message": "Tệp và toàn bộ đoạn nội dung nguồn đã trích xuất sẽ bị xóa vĩnh viễn và không dùng cho các tình huống mới. Thao tác này không thể hoàn tác.",
+        "message": "Lưu ý quan trọng: Tệp và toàn bộ đoạn nội dung nguồn đã trích xuất sẽ bị xóa vĩnh viễn và không dùng cho các Case Study mới. Thao tác này không thể hoàn tác.",
         "summary": "{{name}} · {{count}} đoạn nội dung nguồn",
         "confirm": "Xóa vĩnh viễn",
         "failed": "Không xóa được tài liệu. Vui lòng thử lại."
@@ -1281,7 +1281,7 @@
       "copyLink": "Sao chép đường dẫn",
       "copied": "Đã sao chép đường dẫn cho sinh viên",
       "copyFailed": "Không sao chép được đường dẫn",
-      "saving": "Đang lưu…"
+      "saving": "Đang lưu"
     },
     "publish": {
       "title": "Xuất bản Case Study",
@@ -1308,12 +1308,12 @@
       "course": "Khóa học",
       "coursePlaceholder": "Chọn khóa học",
       "modeLabel": "Chọn chế độ học tập",
-      "modeBranching": "Branching Study · Cây phân nhánh — Sinh viên đưa ra lựa chọn liên tục, hệ quả được giấu kín cho tới kết cục. Khuyến nghị cho kịch bản sự cố.",
-      "modeReview": "Review Study · Phân tích chuyên sâu — Bản đơn giản: bối cảnh, số liệu và vấn đề cần phân tích. Không cần cây phân nhánh.",
-      "modeManual": "Tạo thủ công từ đầu — Không dùng AI; giảng viên tự soạn toàn bộ tình huống.",
+      "modeBranching": "Branching Study: Sinh viên đưa ra lựa chọn qua chuỗi điểm quyết định, hệ quả chỉ được mở khi xem lại tại Journey Review.",
+      "modeReview": "Review Study: Sinh viên phân tích bối cảnh, số liệu và đề xuất giải pháp kèm lập luận trong một bài nộp hoàn chỉnh.",
+      "modeManual": "Tạo thủ công từ đầu: Giảng viên trực tiếp biên soạn toàn bộ bối cảnh và câu hỏi phân tích cho Review Study.",
       "modeUnavailable": "Hệ thống hiện chỉ sinh được case Branching Study.",
       "topic": "Chủ đề tình huống",
-      "topicPlaceholder": "Nhập chủ đề hoặc bối cảnh tình huống muốn AI sinh…",
+      "topicPlaceholder": "Nhập chủ đề hoặc bối cảnh tình huống muốn AI sinh",
       "materials": "Chọn tài liệu nguồn để AI trích xuất bối cảnh",
       "materialsSelected": "{{count}} tài liệu đã chọn",
       "materialNotReady": "Đang xử lý · chưa thể chọn",
@@ -1322,7 +1322,7 @@
       "materialsNeedReady": "Cần chọn ít nhất 1 tài liệu đã xử lý xong và có đoạn nội dung nguồn để sinh tình huống.",
       "materialsEmpty": "Khóa học này chưa có tài liệu nào.",
       "materialsError": "Không tải được tài liệu của khóa học",
-      "note": "Lưu ý: Không cố định số điểm quyết định; AI sẽ phác thảo tự nhiên theo diễn biến tình huống.",
+      "note": "Hướng dẫn: Không cố định số điểm quyết định, AI sẽ phác thảo tự nhiên theo diễn biến tình huống từ học liệu.",
       "steps": "Các bước khởi tạo",
       "config": "Cấu hình sinh case",
       "configCourse": "Khóa học",
@@ -1350,15 +1350,15 @@
       "loading": "Đang tải khóa học",
       "loadError": "Không tải được danh sách khóa học",
       "createDraft": "Tạo bản nháp",
-      "creatingDraft": "Đang tạo bản nháp…",
+      "creatingDraft": "Đang tạo bản nháp",
       "manualHelp": "Sau khi tạo, bạn có thể soạn bối cảnh và câu hỏi trong trình chỉnh sửa Case Study.",
       "manualProgress": "Bản nháp thủ công",
-      "noteReview": "Lưu ý: AI sẽ tổng hợp bối cảnh tình huống và câu hỏi phân tích mở từ tài liệu nguồn đã chọn (không chấm điểm, không sinh lời giải mẫu).",
+      "noteReview": "Hướng dẫn: AI tổng hợp bối cảnh tình huống và câu hỏi phân tích mở từ tài liệu nguồn đã chọn, không chấm điểm và không sinh lời giải mẫu.",
       "after2Review": "Tổng hợp bối cảnh học thuật, dữ kiện và vấn đề mở cần phân tích",
       "after3Review": "Kiểm tra trích dẫn nguồn tài liệu và quy tắc không sinh lời giải mẫu hay thang điểm"
     },
     "rubric": {
-      "title": "Rubric nghiên cứu chất lượng tình huống",
+      "title": "Rubric đánh giá chất lượng Case Study",
       "crumb": "Rubric nghiên cứu",
       "average": "Điểm trung bình",
       "averageValue": "/ 5",
@@ -1376,14 +1376,14 @@
       "scoreNone": "–/5",
       "scoreLabel": "{{criterion}}: {{value}} điểm",
       "note": "Ghi chú (không bắt buộc)",
-      "notePlaceholder": "Ghi chú điểm cần hoàn thiện thêm cho tình huống…",
+      "notePlaceholder": "Ghi chú điểm cần hoàn thiện thêm cho tình huống",
       "noteCount": "{{count}}/1000 ký tự",
       "save": "Lưu phiếu đánh giá",
       "saveUnavailable": "Chưa thể lưu phiếu đánh giá lúc này. Vui lòng thử lại sau.",
       "saved": "Phiếu đánh giá đã lưu ({{count}})",
       "savedEmpty": "Chưa có phiếu đánh giá nào được lưu.",
       "pickTitle": "Chọn case để đánh giá",
-      "pickDescription": "Mở rubric từ một case trong Kho Case Study.",
+      "pickDescription": "Mở Rubric từ một Case Study trong danh sách.",
       "pickAction": "Đến Case Study",
       "meta": "{{code}} · {{course}}"
     }
@@ -1423,7 +1423,7 @@
       "metaCode": "{{code}} · Case Study"
     },
     "dashboard": {
-      "loadError": "Không tải được bảng điều khiển",
+      "loadError": "Không tải được dữ liệu Dashboard",
       "calendarLabel": "Lịch hạn nộp",
       "metrics": {
         "courses": "Khóa học phụ trách",
@@ -1574,10 +1574,10 @@
         "composerTitle": "Nhận xét định tính của giảng viên",
         "composerNotice": "Nhận xét 100% mang tính định tính sư phạm. Không có AI chấm điểm và không gán điểm số/thang điểm.",
         "feedbackLabel": "Nội dung nhận xét định tính *",
-        "feedbackPlaceholder": "Viết nhận xét định tính chi tiết về lập luận, giải pháp hoặc hướng rẽ nhánh của sinh viên...",
+        "feedbackPlaceholder": "Viết nhận xét định tính chi tiết về lập luận, giải pháp hoặc hướng rẽ nhánh của sinh viên",
         "feedbackMin": "Nhận xét định tính phải có ít nhất 10 ký tự.",
         "submitFeedback": "Lưu & Gửi nhận xét cho sinh viên",
-        "submittingFeedback": "Đang lưu nhận xét...",
+        "submittingFeedback": "Đang lưu nhận xét",
         "feedbackSuccess": "Đã lưu nhận xét. Bài nộp chuyển sang trạng thái Đã phản hồi.",
         "feedbackFailed": "Không thể lưu nhận xét: {{error}}",
         "previousFeedback": "Nhận xét đã gửi trước đó:",
@@ -1602,7 +1602,7 @@
       "breadcrumb": "Chi tiết bài làm",
       "optional": "Không bắt buộc",
       "feedbackLabel": "Nhận xét của giảng viên",
-      "feedbackPlaceholder": "Nhập nhận xét chuyên môn cho sinh viên…",
+      "feedbackPlaceholder": "Nhập nhận xét chuyên môn cho sinh viên",
       "sendFeedback": "Gửi phản hồi",
       "backToQueue": "Về hàng đợi phản hồi",
       "loadError": "Không thể tải chi tiết bài nộp",
@@ -1615,7 +1615,7 @@
     },
     "aiSuggest": {
       "button": "AI gợi ý nhận xét nháp",
-      "generating": "AI đang soạn nháp…",
+      "generating": "AI đang soạn nháp",
       "zeroGradingHint": "AI chỉ gợi ý nhận xét chuyên môn định tính (không chấm điểm, không xếp loại) và không tự lưu cho tới khi bạn chỉnh sửa rồi bấm gửi.",
       "draftReady": "Đã điền nháp gợi ý vào ô soạn thảo. Vui lòng rà soát, chỉnh sửa theo đánh giá chuyên môn của bạn rồi bấm gửi.",
       "failedTimeout": "Trợ lý AI phản hồi quá thời gian chờ. Bạn có thể thử lại hoặc nhập nhận xét trực tiếp.",
@@ -1637,8 +1637,8 @@
         "allCourses": "Mọi khóa học",
         "case": "Lọc theo tình huống",
         "allCases": "Tất cả tình huống",
-        "selectCase": "— Chọn tình huống —",
-        "branchingOnly": "Tình huống rẽ nhánh (Branching Study)"
+        "selectCase": "Chọn Case Study",
+        "branchingOnly": "Branching Study"
       },
       "panels": {
         "choices": "Phân bổ nhánh quyết định sinh viên lựa chọn",
@@ -1695,7 +1695,7 @@
         "description": "Tình huống này chưa có sinh viên nào tham gia làm bài hoặc gửi kết quả."
       },
       "reviewStudy": {
-        "title": "Tiến độ bài phân tích tình huống (Review Study)",
+        "title": "Tiến độ bài nộp Review Study",
         "subtitle": "Thống kê bài nộp theo các giai đoạn: Đã nộp bài, Giảng viên đã nhận xét và Sinh viên đã hoàn tất phản tư",
         "submitted": "Đã nộp bài (chờ nhận xét)",
         "reviewed": "Giảng viên đã nhận xét",
@@ -1729,7 +1729,7 @@
         "admin": "Quản trị viên"
       },
       "joinedOn": "Tham gia {{date}}",
-      "studentMeta": "{{role}}  •  Tham gia {{date}}",
+      "studentMeta": "{{role}}, tham gia {{date}}",
       "teaching": "Khóa học phụ trách",
       "teachingCount_one": "{{count}} khóa đang dạy",
       "teachingCount_other": "{{count}} khóa đang dạy",
@@ -1764,7 +1764,7 @@
       "editProfileTitle": "Cập nhật hồ sơ tài khoản",
       "editProfileDesc": "Xem và cập nhật thông tin cá nhân cùng tùy chọn ngôn ngữ giao diện.",
       "fullName": "Họ và tên",
-      "fullNamePlaceholder": "Nhập họ và tên...",
+      "fullNamePlaceholder": "Nhập họ và tên",
       "fullNameRequired": "Họ và tên không được để trống.",
       "emailImmutable": "Email tài khoản cố định, không thể thay đổi.",
       "language": "Ngôn ngữ giao diện",
@@ -1772,7 +1772,7 @@
       "languageVi": "Tiếng Việt",
       "languageEn": "English",
       "saveChanges": "Lưu thay đổi",
-      "saving": "Đang lưu...",
+      "saving": "Đang lưu",
       "saveSuccess": "Cập nhật hồ sơ thành công.",
       "saveError": "Không thể cập nhật hồ sơ, vui lòng thử lại.",
       "cancel": "Hủy"
@@ -1828,7 +1828,7 @@
       "contextTitle": "Mô tả bối cảnh tình huống",
       "courseInfo": "Thông tin học phần",
       "learningMode": "Chế độ học",
-      "learningModeValue": "Branching Study — đi liên tục qua các điểm quyết định; hệ quả được mở ở bước Journey Review.",
+      "learningModeValue": "Branching Study: Đi liên tục qua các điểm quyết định, hệ quả được mở tại Journey Review.",
       "historyTitle": "Lịch sử các lần làm bài của bạn ({{count}})",
       "firstTitle": "Bạn chưa bắt đầu lượt làm nào",
       "firstDescription": "Mỗi lần thử là một cơ hội khám phá. Lượt cũ luôn được giữ nguyên.",
@@ -1907,7 +1907,7 @@
       "confirm": "Bắt đầu lượt {{n}}"
     },
     "review": {
-      "pageTitle": "Journey Review — Xem lại hành trình",
+      "pageTitle": "Journey Review",
       "notCompletedTitle": "Lượt làm chưa kết thúc",
       "notCompletedDescription": "Journey Review chỉ mở sau khi bạn đi đến kết cục của lượt làm.",
       "backToCase": "Quay lại tình huống",
@@ -1934,9 +1934,9 @@
       "saveReasoning": "Lưu lập luận",
       "editReasoning": "Chỉnh sửa lập luận",
       "saveFailed": "Không lưu được lập luận (mã lỗi {{code}}). Vui lòng thử lại.",
-      "challengeNote": "Phản biện với AI · không bắt buộc. AI đặt câu hỏi cho lập luận của bạn, không chấm điểm.",
-      "openChallenge": "Mở phản biện",
-      "challengeNeedsReasoning": "Lưu lập luận trước khi mở phản biện.",
+      "challengeNote": "Socratic Challenge không bắt buộc. AI đặt câu hỏi gợi mở cho lập luận của bạn và không chấm điểm.",
+      "openChallenge": "Mở Socratic Challenge",
+      "challengeNeedsReasoning": "Lưu lập luận trước khi mở Socratic Challenge.",
       "pivotalBadge": "Điểm quyết định then chốt · Bắt buộc lập luận",
       "pivotalShort": "Bắt buộc lập luận",
       "pivotalRequiredBanner": "Vui lòng lưu lập luận cho tất cả {{count}} điểm quyết định then chốt trước khi chuyển sang bước phản tư.",
@@ -1946,38 +1946,38 @@
       "lecturerFeedbackBy": "Giảng viên phản hồi: {{name}}"
     },
     "challenge": {
-      "title": "Phản biện với AI",
-      "description": "Vòng 1/2 · Trả lời câu hỏi phản biện để làm rõ lập luận của bạn. Tối đa 2 vòng, không chấm điểm.",
+      "title": "Socratic Challenge",
+      "description": "Vòng 1/2: Trả lời câu hỏi gợi mở để làm rõ lập luận của bạn. Tối đa 2 vòng, không chấm điểm.",
       "roundIndicator": "Vòng {{round}}/2",
       "roundCompleted": "Đã hoàn thành 2 vòng",
-      "completedBanner": "Phiên phản biện với AI đã kết thúc.",
+      "completedBanner": "Phiên Socratic Challenge đã hoàn tất.",
       "decisionAt": "Quyết định của bạn tại bước {{n}}",
-      "unavailableTitle": "Phản biện AI chưa khả dụng",
-      "unavailableBody": "Lưu lập luận trước khi mở phản biện AI. Bạn vẫn có thể tiếp tục Journey Review.",
+      "unavailableTitle": "Socratic Challenge chưa khả dụng",
+      "unavailableBody": "Lưu lập luận trước khi mở Socratic Challenge. Bạn vẫn có thể tiếp tục Journey Review.",
       "replyLabel": "Luận điểm phản hồi của bạn",
-      "replyPlaceholder": "Trình bày luận điểm bảo vệ quyết định hoặc cơ chế dự phòng bổ sung...",
+      "replyPlaceholder": "Trình bày luận điểm bảo vệ quyết định hoặc cơ chế dự phòng bổ sung",
       "skip": "Bỏ qua",
       "send": "Gửi phản hồi vòng {{round}}",
       "close": "Đóng",
       "roundLabel": "Vòng {{round}}",
       "counterQuestionLabel": "Câu hỏi phản biện từ AI",
-      "completedSubtitle": "Vòng 2/2 · Đã hoàn tất. Phiên phản biện đã kết thúc sau 2 vòng. Câu trả lời của bạn được lưu cùng lập luận ở bước {{n}}. Không có điểm số.",
-      "r1Question": "Vòng 1 · Câu hỏi phản biện từ AI",
-      "r1Answer": "Vòng 1 · Câu trả lời của bạn",
-      "r2Question": "Vòng 2 · Câu hỏi phản biện từ AI",
-      "completedFooter": "Vòng 2 / 2 · Đã hoàn tất · Không chấm điểm",
+      "completedSubtitle": "Vòng 2/2 đã hoàn tất. Phiên Socratic Challenge kết thúc sau 2 vòng, câu trả lời được lưu cùng lập luận ở bước {{n}} và không chấm điểm.",
+      "r1Question": "Vòng 1: Câu hỏi gợi mở từ AI",
+      "r1Answer": "Vòng 1: Câu trả lời của bạn",
+      "r2Question": "Vòng 2: Câu hỏi gợi mở từ AI",
+      "completedFooter": "Đã hoàn tất 2/2 vòng, không chấm điểm",
       "backToReview": "Quay lại Journey Review",
-      "loading": "Đang tải phiên phản biện AI...",
-      "generating": "AI đang chuẩn bị câu hỏi phản biện...",
-      "sending": "Đang gửi phản hồi...",
-      "errorTitle": "Không thể tải phản biện AI",
+      "loading": "Đang tải phiên Socratic Challenge",
+      "generating": "AI đang chuẩn bị câu hỏi gợi mở",
+      "sending": "Đang gửi phản hồi",
+      "errorTitle": "Không thể tải Socratic Challenge",
       "retry": "Thử lại",
       "errors": {
-        "maxRoundsReached": "Phiên phản biện đã hoàn tất 2 vòng tối đa. Không thể gửi thêm câu trả lời.",
+        "maxRoundsReached": "Phiên Socratic Challenge đã hoàn tất 2 vòng tối đa nên không thể gửi thêm câu trả lời.",
         "aiUnavailable": "Dịch vụ AI tạm thời không phản hồi. Vui lòng thử lại sau ít phút.",
-        "forbidden": "Bạn không có quyền truy cập phiên phản biện này.",
-        "notFound": "Không tìm thấy dữ liệu phiên phản biện.",
-        "generic": "Đã xảy ra lỗi trong quá trình phản biện. Vui lòng thử lại."
+        "forbidden": "Bạn không có quyền truy cập phiên Socratic Challenge này.",
+        "notFound": "Không tìm thấy dữ liệu phiên Socratic Challenge.",
+        "generic": "Đã xảy ra lỗi trong phiên Socratic Challenge. Vui lòng thử lại."
       }
     },
     "reflection": {
@@ -1987,7 +1987,7 @@
       "yourReflection": "Bài phản tư của bạn *",
       "yourReflectionPlain": "Bài phản tư của bạn",
       "hint": "Gợi ý: quyết định nào quan trọng nhất và vì sao? Nếu làm lại bạn sẽ thay đổi điều gì? Kiến thức nào trong học phần giúp bạn?",
-      "placeholder": "Viết bài phản tư của bạn về lượt làm này...",
+      "placeholder": "Viết bài phản tư của bạn về lượt làm này",
       "required": "Vui lòng viết bài phản tư trước khi nộp.",
       "submitFailed": "Không nộp được bài phản tư (mã lỗi {{code}}). Vui lòng thử lại.",
       "attemptCard": "Lượt làm bài",
@@ -2028,7 +2028,7 @@
       "noAttempts": "Bạn chưa có lượt làm nào cho tình huống này.",
       "listTitle": "Danh sách lần làm",
       "search": "Tìm lần làm",
-      "searchPlaceholder": "Tìm lần làm…",
+      "searchPlaceholder": "Tìm lần làm",
       "colCompleted": "Hoàn thành",
       "colAttempt": "Lần làm",
       "colStarted": "Bắt đầu",
@@ -2066,9 +2066,9 @@
       "analysis": "Phân tích tình huống (không bắt buộc)",
       "analysisPlaceholder": "Bạn nhận thấy điều gì từ số liệu?",
       "solution": "Phương án giải pháp *",
-      "solutionPlaceholder": "Trình bày phương án hoặc kế hoạch giải quyết vấn đề...",
+      "solutionPlaceholder": "Trình bày phương án hoặc kế hoạch giải quyết vấn đề",
       "reasoning": "Lập luận căn cứ dựa trên số liệu *",
-      "reasoningPlaceholder": "Giải thích bằng số liệu đính kèm và kiến thức học phần...",
+      "reasoningPlaceholder": "Giải thích bằng số liệu đính kèm và kiến thức học phần",
       "infoTitle": "Thông tin tình huống",
       "mode": "Chế độ",
       "format": "Hình thức",
@@ -2089,9 +2089,9 @@
       },
       "back": "Quay lại",
       "finalNote": "Bài nộp là bản cuối, không chỉnh sửa được sau khi nộp.",
-      "oneSubmissionNote": "Chế độ Review Study cho phép nộp một lần duy nhất.",
+      "oneSubmissionNote": "Lưu ý quan trọng: Chế độ Review Study chỉ cho phép nộp bài một lần duy nhất và không thể chỉnh sửa sau khi gửi.",
       "submit": "Nộp bài",
-      "submitting": "Đang gửi bài nộp…",
+      "submitting": "Đang gửi bài nộp",
       "submitSuccess": "Bài nộp đã được gửi thành công!",
       "submitFailed": "Không thể nộp bài: {{error}}",
       "submitFailedGeneric": "Gửi bài nộp thất bại. Vui lòng thử lại.",
@@ -2131,13 +2131,13 @@
       "noFeedbackYet": "Chưa có nhận xét nào từ giảng viên",
       "reflectionTitle": "Bài phản tư tổng kết của bạn",
       "reflectionDescription": "Sau khi đọc nhận xét định tính của giảng viên, hãy viết bài phản tư so sánh, đánh giá lại lập luận hoặc giải pháp ban đầu của bạn.",
-      "reflectionPlaceholder": "Viết bài phản tư của bạn tại đây (tối thiểu 10 ký tự)...",
+      "reflectionPlaceholder": "Viết bài phản tư của bạn tại đây (tối thiểu 10 ký tự)",
       "reflectionHelper": "{{current}} / {{max}} ký tự",
       "reflectionMin": "Bài phản tư phải có ít nhất 10 ký tự.",
       "reflectionLockedTitle": "Ô nhập bài phản tư đang bị khóa",
       "reflectionLockedNotice": "Bài phản tư chỉ mở sau khi giảng viên đã gửi nhận xét.",
       "submitReflection": "Nộp bài phản tư",
-      "submittingReflection": "Đang nộp bài phản tư...",
+      "submittingReflection": "Đang nộp bài phản tư",
       "reflectionSuccess": "Đã nộp bài phản tư. Bài làm chuyển sang trạng thái Đã phản tư.",
       "reflectionFailed": "Không thể nộp bài phản tư: {{error}}",
       "reflectionSubmittedNotice": "Bạn đã hoàn tất nộp bài phản tư cho tình huống này. Bài làm đã hoàn tất chu trình học tập.",
@@ -2262,7 +2262,7 @@
         "database": "Cơ sở dữ liệu",
         "up": "Ổn định",
         "down": "Gián đoạn",
-        "loading": "Đang kiểm tra tình trạng hệ thống…",
+        "loading": "Đang kiểm tra tình trạng hệ thống",
         "errorTitle": "Không kiểm tra được"
       },
       "casesByCourse": {
@@ -2279,7 +2279,7 @@
         "subtitle": "Hôm nay",
         "empty": "Chưa có hoạt động nào được ghi nhận."
       },
-      "loadError": "Không tải được dữ liệu tổng quan",
+      "loadError": "Không tải được dữ liệu Dashboard",
       "alerts": {
         "indexing_failure_one": "{{count}} tài liệu xử lý chưa thành công",
         "indexing_failure_other": "{{count}} tài liệu xử lý chưa thành công",
@@ -2295,14 +2295,14 @@
       "loadErrorTitle": "Lỗi tải dữ liệu người dùng",
       "emptyFilteredTitle": "Không tìm thấy người dùng",
       "emptyFilteredDescription": "Không có tài khoản người dùng nào khớp với bộ lọc hiện tại.",
-      "loading": "Đang tải danh sách người dùng...",
+      "loading": "Đang tải danh sách người dùng",
       "kpi": {
         "totalUsers": "Tổng người dùng",
         "lecturers": "Giảng viên",
         "students": "Sinh viên",
         "lockedUsers": "Tài khoản bị khóa"
       },
-      "searchPlaceholder": "Tìm theo tên hoặc email...",
+      "searchPlaceholder": "Tìm theo tên hoặc email",
       "filterRoleAria": "Lọc theo vai trò",
       "filterRole": {
         "all": "Mọi vai trò",
@@ -2399,8 +2399,8 @@
       "loadErrorTitle": "Lỗi tải danh sách khóa học",
       "emptyFilteredTitle": "Không có khóa học nào",
       "emptyFilteredDescription": "Không tìm thấy khóa học nào phù hợp với điều kiện tìm kiếm.",
-      "loading": "Đang tải danh sách khóa học...",
-      "searchPlaceholder": "Tìm khóa học...",
+      "loading": "Đang tải danh sách khóa học",
+      "searchPlaceholder": "Tìm khóa học",
       "filterStatusAria": "Lọc theo trạng thái",
       "filterStatus": {
         "all": "Tất cả trạng thái",
@@ -2437,7 +2437,7 @@
         "lecturerLabel": "Giảng viên phụ trách:",
         "navTitle": "Đi tới",
         "navMaterials": "Tài liệu môn học",
-        "navMaterialsSub": "{{count}} tệp - {{ready}} sẵn sàng{{errorPart}}",
+        "navMaterialsSub": "{{count}} tệp ({{ready}} sẵn sàng{{errorPart}})",
         "navMaterialsError": ", {{count}} lỗi",
         "navCases": "Case Study",
         "navCasesSub": "{{count}} case"
@@ -2451,11 +2451,11 @@
         "archiveTitle": "Lưu trữ khóa học {{name}}?",
         "archiveDescription": "Khóa học sẽ chuyển sang trạng thái đã lưu trữ. Tài liệu, nội dung nguồn và Case Study hiện có được bảo toàn; giảng viên hoặc quản trị viên có thể khôi phục bất cứ lúc nào.",
         "archiveConfirm": "Lưu trữ khóa học",
-        "archivePending": "Đang lưu trữ…",
+        "archivePending": "Đang lưu trữ",
         "restoreTitle": "Khôi phục khóa học {{name}}?",
         "restoreDescription": "Khóa học sẽ mở lại trạng thái đang hoạt động trên toàn hệ thống; giảng viên có thể tiếp tục cập nhật học liệu và sinh Case Study.",
         "restoreConfirm": "Khôi phục khóa học",
-        "restorePending": "Đang khôi phục…",
+        "restorePending": "Đang khôi phục",
         "cancel": "Hủy bỏ"
       },
       "toast": {
@@ -2474,7 +2474,7 @@
       "loadErrorTitle": "Lỗi tải Case Study",
       "emptyFilteredTitle": "Không tìm thấy Case Study",
       "emptyFilteredDescription": "Không có tình huống nào khớp với bộ lọc hiện tại.",
-      "loading": "Đang tải danh sách Case...",
+      "loading": "Đang tải danh sách Case Study",
       "totalSuffix": "Case Study",
       "status": {
         "draft": "Bản nháp",
@@ -2487,7 +2487,7 @@
         "modeReview": "Review",
         "recentTitle": "Case cập nhật gần đây"
       },
-      "searchPlaceholder": "Tìm case...",
+      "searchPlaceholder": "Tìm Case Study",
       "tabs": {
         "all": "Tất cả {{total}}",
         "draft": "Bản nháp {{count}}",
@@ -2533,7 +2533,7 @@
         "body": "Nhà cung cấp và mô hình AI được cố định trong tệp môi trường của máy chủ. Màn này chỉ để theo dõi, không có thao tác thay đổi cấu hình."
       },
       "loadErrorTitle": "Lỗi dịch vụ AI",
-      "loading": "Đang tải thông tin dịch vụ AI...",
+      "loading": "Đang tải thông tin dịch vụ AI",
       "kpi": {
         "totalGenerated": "Lượt sinh case",
         "totalGeneratedDesc": "Tổng số bản nháp AI đã sinh",
@@ -2568,14 +2568,14 @@
       "loadErrorTitle": "Lỗi tải nhật ký hệ thống",
       "emptyFilteredTitle": "Không tìm thấy sự kiện nhật ký",
       "emptyFilteredDescription": "Không có bản ghi nhật ký nào khớp với điều kiện lọc.",
-      "loading": "Đang tải nhật ký...",
+      "loading": "Đang tải nhật ký",
       "kpi": {
         "eventsToday": "Sự kiện hôm nay",
         "loginCount": "Lượt đăng nhập",
         "aiGenerationsCount": "Lượt sinh case AI",
         "errorsCount": "Lỗi cần xem"
       },
-      "searchPlaceholder": "Tìm trong nhật ký...",
+      "searchPlaceholder": "Tìm trong nhật ký",
       "filterEventAria": "Lọc theo loại sự kiện",
       "filterEvent": {
         "all": "Mọi loại sự kiện",
@@ -2661,7 +2661,7 @@
       "breadcrumb": "Quản trị hệ thống > Cài đặt",
       "header": "Cài đặt hệ thống",
       "loadErrorTitle": "Lỗi cài đặt hệ thống",
-      "loading": "Đang tải cài đặt hệ thống...",
+      "loading": "Đang tải cài đặt hệ thống",
       "toast": {
         "saveSuccess": "Đã lưu và áp dụng cài đặt hệ thống thành công.",
         "saveError": "Lỗi khi lưu cài đặt hệ thống."
@@ -2700,7 +2700,7 @@
     }
   },
   "ragInspector": {
-    "loading": "Đang tải thông tin tài liệu…",
+    "loading": "Đang tải thông tin tài liệu",
     "retry": "Thử lại",
     "error": {
       "title": "Không tải được thông tin tài liệu",
@@ -2728,7 +2728,7 @@
       "subtitle": "Các đoạn văn bản hệ thống đã đọc từ học liệu để làm căn cứ biên soạn tình huống",
       "unavailableTitle": "Chưa xem được đoạn nội dung nguồn",
       "unavailableDescription": "Danh sách đoạn nội dung nguồn hiện chưa khả dụng.",
-      "loading": "Đang tải các đoạn nội dung nguồn…",
+      "loading": "Đang tải các đoạn nội dung nguồn",
       "errorTitle": "Không tải được đoạn nội dung nguồn",
       "processingTitle": "Tài liệu đang được đọc",
       "processingDescription": "Các đoạn nội dung nguồn sẽ hiển thị ngay khi hệ thống hoàn tất đọc tệp tài liệu.",
@@ -2737,7 +2737,7 @@
       "emptyTitle": "Chưa có đoạn nội dung nguồn",
       "emptyDescription": "Tài liệu không có văn bản đọc được (ví dụ tệp ảnh quét chưa nhận dạng chữ).",
       "searchLabel": "Tìm trong nội dung tài liệu",
-      "searchPlaceholder": "Tìm từ khóa trong tài liệu…",
+      "searchPlaceholder": "Tìm từ khóa trong tài liệu",
       "indexBadge": "Đoạn {{index}}",
       "pageBadge": "Trang {{page}}",
       "tokenBadge": "Đoạn văn bản",
@@ -2752,11 +2752,11 @@
     "others": {
       "title": "Tài liệu khác trong khóa ({{count}})",
       "titleNoCount": "Tài liệu khác trong khóa",
-      "loading": "Đang tải tài liệu khác trong khóa…",
+      "loading": "Đang tải tài liệu khác trong khóa",
       "errorTitle": "Không tải được tài liệu khác trong khóa",
       "empty": "Khóa học chưa có tài liệu nào khác"
     },
-    "courseLoading": "Đang tải khóa học…",
+    "courseLoading": "Đang tải khóa học",
     "courseError": "Không tải được khóa học",
     "courseErrorWithCode": "Không tải được khóa học (mã {{code}})",
     "info": {
@@ -2785,7 +2785,7 @@
   "rubric": {
     "case": {
       "regionLabel": "Tình huống được đánh giá",
-      "loading": "Đang tải thông tin case…",
+      "loading": "Đang tải thông tin Case Study",
       "errorTitle": "Không tải được case",
       "errorDescription": "Kiểm tra kết nối mạng rồi thử lại.",
       "notFoundTitle": "Không tìm thấy Case Study",
@@ -2793,8 +2793,8 @@
       "forbiddenTitle": "Không có quyền truy cập case này",
       "forbiddenDescription": "Bạn chỉ có thể đánh giá các case thuộc khóa học do mình phụ trách.",
       "noneTitle": "Chưa chọn case",
-      "noneDescriptionLecturer": "Chọn một tình huống từ danh sách Case Study để chấm điểm rubric nghiên cứu.",
-      "noneDescriptionAdmin": "Chọn một tình huống từ danh sách Case Study toàn hệ thống để chấm điểm rubric nghiên cứu.",
+      "noneDescriptionLecturer": "Chọn một Case Study từ danh sách để chấm điểm Rubric nghiên cứu.",
+      "noneDescriptionAdmin": "Chọn một Case Study từ danh sách toàn hệ thống để chấm điểm Rubric nghiên cứu.",
       "goToCases": "Mở danh sách Case Study",
       "mode": {
         "BRANCHING_STUDY": "Branching Study",
@@ -2828,7 +2828,7 @@
       "save": "Lưu phiếu đánh giá",
       "update": "Cập nhật phiếu đánh giá",
       "cancelEdit": "Hủy chỉnh sửa",
-      "saving": "Đang lưu…",
+      "saving": "Đang lưu",
       "saveSuccess": "Đã lưu phiếu đánh giá",
       "updateSuccess": "Đã cập nhật phiếu đánh giá",
       "deleteSuccess": "Đã xóa phiếu đánh giá",
@@ -2842,13 +2842,13 @@
     },
     "note": {
       "label": "Ghi chú (không bắt buộc)",
-      "placeholder": "Ghi chú điểm cần hoàn thiện thêm cho tình huống…",
+      "placeholder": "Ghi chú điểm cần hoàn thiện thêm cho tình huống",
       "counter": "{{count}}/{{max}} ký tự"
     },
     "saved": {
       "title": "Phiếu đánh giá đã lưu",
       "titleWithCount": "Phiếu đánh giá đã lưu ({{count}})",
-      "loading": "Đang tải danh sách phiếu đánh giá…",
+      "loading": "Đang tải danh sách phiếu đánh giá",
       "errorTitle": "Không tải được danh sách phiếu đánh giá",
       "errorDescription": "Kiểm tra kết nối mạng rồi thử lại.",
       "emptyTitle": "Chưa có phiếu đánh giá nào",
@@ -2868,7 +2868,7 @@
       "fallbackCase": "tình huống này",
       "cancel": "Hủy bỏ",
       "confirm": "Xóa phiếu",
-      "deleting": "Đang xóa…",
+      "deleting": "Đang xóa",
       "error": "Chưa xóa được phiếu đánh giá. Vui lòng thử lại."
     },
     "breadcrumb": {
@@ -2877,8 +2877,8 @@
   },
   "states": {
     "loading": {
-      "label": "Đang tải…",
-      "courseList": "Đang tải danh sách khóa học…"
+      "label": "Đang tải",
+      "courseList": "Đang tải danh sách khóa học"
     },
     "empty": {
       "courses": {
@@ -2891,8 +2891,8 @@
       "title": "Không tải được dữ liệu",
       "description": "Kiểm tra kết nối mạng rồi thử lại.",
       "retry": "Thử lại",
-      "codeLine": "Mã lỗi {{code}} · {{time}} — nếu lỗi lặp lại, gửi mã này tới ",
-      "codeLineNoTime": "Mã lỗi {{code}} — nếu lỗi lặp lại, gửi mã này tới ",
+      "codeLine": "Mã lỗi {{code}} lúc {{time}}. Nếu lỗi lặp lại, vui lòng gửi mã này tới",
+      "codeLineNoTime": "Mã lỗi {{code}}. Nếu lỗi lặp lại, vui lòng gửi mã này tới",
       "courses": {
         "title": "Không tải được danh sách khóa học",
         "description": "Kiểm tra kết nối mạng rồi thử lại. Các khóa học hiện có không bị ảnh hưởng."
@@ -2914,7 +2914,7 @@
       "descriptionWithRole": "Trang {{page}} chỉ dành cho {{allowedRole}}. Bạn đang đăng nhập với vai trò {{currentRole}}.",
       "switchAccount": "Đăng nhập tài khoản khác",
       "home": "Về trang của tôi",
-      "helpBefore": "Nếu bạn cho rằng đây là nhầm lẫn, liên hệ giảng viên phụ trách hoặc ",
+      "helpBefore": "Nếu bạn cho rằng đây là nhầm lẫn, liên hệ giảng viên phụ trách hoặc",
       "helpAfter": ".",
       "roleFor": {
         "lecturer": "giảng viên",
@@ -2929,7 +2929,7 @@
       "path": "Đường dẫn: {{path}}",
       "back": "Quay lại trang trước",
       "home": "Về trang chính",
-      "helpBefore": "Cần hỗ trợ? Liên hệ "
+      "helpBefore": "Cần hỗ trợ? Liên hệ"
     },
     "serverError": {
       "code": "500",

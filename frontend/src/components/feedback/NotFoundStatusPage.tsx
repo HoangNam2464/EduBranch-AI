@@ -39,7 +39,7 @@ export function NotFoundStatusPage({ back, home, path }: NotFoundStatusPageProps
       primaryAction={{ ...home, label: t("states.notFound.home"), icon: LayoutDashboard, iconStrokeWidth: 1.5 }}
       help={
         <>
-          {t("states.notFound.helpBefore")}
+          {t("states.notFound.helpBefore").trimEnd()}{" "}
           <SupportEmailLink />
         </>
       }

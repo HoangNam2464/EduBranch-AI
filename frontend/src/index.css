@@ -15,9 +15,12 @@
   --color-page: #FFFFFF;            /* bg/page */
   --color-canvas: #F3F6FC;          /* bg/canvas */
   --color-surface: #FFFFFF;         /* bg/surface */
+  --color-surface-soft: #F7FAFF;    /* bg/surface-soft (very pale blue reading card) */
   --color-surface-muted: #EEF2F9;   /* bg/surface-muted */
   --color-surface-hover: #E8EDF6;   /* bg/surface-hover */
   --color-selected: #DFEDF9;        /* bg/selected */
+  --color-landing-bg: #F2F7FE;      /* soft blue-tinted public backdrop */
+  --color-landing-band: #EAF2FC;    /* soft blue section highlight */
 
   /* Text */
   --color-ink: #202124;             /* text/primary */
@@ -84,6 +87,7 @@
      + EduBranch/Elevation/Card. Hover on clickable cards: EduBranch/Elevation/Hover. PO 2026-11-17. */
   --shadow-eb-card: inset 0 0 0 1px rgb(225 232 245 / 0.85), 0 1px 2px 0 rgb(32 33 36 / 0.04), 0 2px 6px 0 rgb(32 33 36 / 0.04);
   --shadow-eb-hover: inset 0 0 0 1px rgb(209 217 232 / 0.95), 0 4px 14px 0 rgb(42 78 127 / 0.08);
+  --shadow-eb-studio: inset 0 0 0 1px rgb(209 217 232 / 0.92), 0 20px 44px -14px rgb(42 78 127 / 0.16);
   /* Shared page patterns (components/ds) — colours resolved on page EduBranch AI – Screens that have no token above. */
   --color-control-icon: #4B5563;        /* "Expand" chevron of Filter control / Dropdown / Pagination (02.1, 03.1, 05.9) */
   --color-result-count: #73807F;        /* "Hiển thị … trên N" labels of Result count (01.2, 02.1, 05.9) */

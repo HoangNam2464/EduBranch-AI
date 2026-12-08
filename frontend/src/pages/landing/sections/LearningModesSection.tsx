@@ -52,7 +52,7 @@ function Mode({ copy, visual }: { copy: ModeCopy; visual: ReactNode }) {
 function DecisionPathVisual() {
   const { t } = useTranslation();
   return (
-    <div aria-hidden="true" className="relative flex h-[180px] w-full items-center overflow-hidden rounded-[16px] bg-canvas p-4">
+    <div aria-hidden="true" className="relative flex h-[180px] w-full items-center overflow-hidden rounded-[16px] border border-line/70 bg-gradient-to-br from-surface-soft to-landing-band/70 p-4">
       <svg width="520" height="180" viewBox="0 0 520 180" fill="none" className="mx-auto h-full w-full max-w-lg">
         <path d="M 60 90 L 180 90" stroke="var(--color-primary)" strokeWidth="3" strokeLinecap="round" />
         <path d="M 180 90 C 220 90 220 40 260 40" stroke="#B8C6DA" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 6" />
@@ -93,11 +93,11 @@ function DecisionPathVisual() {
 function SubmissionVisual() {
   const { t } = useTranslation();
   return (
-    <div aria-hidden="true" className="flex min-h-[180px] w-full flex-col justify-between gap-3 rounded-[16px] bg-canvas p-4">
-      <div className="flex flex-col gap-2.5 rounded-eb-lg bg-surface p-3.5">
+    <div aria-hidden="true" className="flex min-h-[180px] w-full flex-col justify-between gap-3 rounded-[16px] border border-line/70 bg-gradient-to-br from-surface-soft to-landing-band/70 p-4">
+      <div className="flex flex-col gap-2.5 rounded-eb-lg bg-surface p-3.5 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[12px] leading-4 font-medium text-ink-secondary">{t("g1.landing.modes.review.answerLabel")}</p>
-          <span className="rounded-full border border-success-border bg-success-bg px-2 py-0.5 text-[12px] font-medium text-success-text">
+          <span className="rounded-full border border-primary/20 bg-selected px-2.5 py-0.5 text-[12px] font-medium text-primary">
             {t("g1.landing.modes.review.completed")}
           </span>
         </div>

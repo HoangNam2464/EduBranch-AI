@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { Info } from "lucide-react";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -11,7 +10,7 @@ import {
   type OAuthProvider,
   type RegisterRequest,
 } from "@/types";
-import { SocialSignIn } from "@/components/ds";
+import { NoticeBanner, SocialSignIn } from "@/components/ds";
 import { resolveSafeReturnUrl } from "@/utils/navigation";
 import { PATHS } from "@/routes/paths";
 import { authErrorMessage } from "@/pages/auth/components/authErrors";
@@ -339,18 +338,9 @@ export function RegisterPage() {
         </div>
 
         {!isStudent && (
-          <div className="flex gap-2.5 rounded-eb-lg bg-warning-bg px-3 py-2">
-            <Info
-              aria-hidden="true"
-              size={16}
-              absoluteStrokeWidth
-              strokeWidth={1.3}
-              className="mt-0.5 shrink-0 text-status-approved-text"
-            />
-            <p className="min-w-0 flex-1 text-[12px] leading-4 font-normal text-ink-secondary">
-              {t("g1.register.lecturerNote")}
-            </p>
-          </div>
+          <NoticeBanner tone="warning" compact>
+            {t("g1.register.lecturerNote")}
+          </NoticeBanner>
         )}
 
         <AuthSubmitButton disabled={isBusy}>

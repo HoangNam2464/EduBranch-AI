@@ -295,19 +295,19 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   const unknown = t("g4.common.unknownValue");
   const metrics = useMemo(() => {
     const hasData = caseScopedSubmissions.length > 0;
-    const total = isLoading ? "..." : hasData ? String(caseScopedSubmissions.length) : unknown;
+    const total = isLoading ? unknown : hasData ? String(caseScopedSubmissions.length) : unknown;
     const pending = isLoading
-      ? "..."
+      ? unknown
       : hasData
         ? String(caseScopedSubmissions.filter((s) => !s.existingFeedback).length)
         : unknown;
     const reviewed = isLoading
-      ? "..."
+      ? unknown
       : hasData
         ? String(caseScopedSubmissions.filter((s) => Boolean(s.existingFeedback)).length)
         : unknown;
     const uniqueCases = isLoading
-      ? "..."
+      ? unknown
       : hasData
         ? String(new Set(caseScopedSubmissions.map((s) => caseGroupByCaseId.get(s.caseId) ?? s.caseId)).size)
         : unknown;

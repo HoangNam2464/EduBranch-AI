@@ -53,7 +53,7 @@ export function PublicBrand({ brandName, homeTo = "/" }: { brandName: ReactNode;
     <Link
       to={homeTo}
       onClick={handleClick}
-      title={`${t("common.appName")} — ${t("common.backHome")}`}
+      title={`${t("common.appName")}: ${t("common.backHome")}`}
       className={cx("flex shrink-0 items-center gap-2 rounded-eb-sm transition-opacity hover:opacity-90 sm:gap-2.5", FOCUS_RING)}
     >
       <LogoMark size={28} />
@@ -81,7 +81,7 @@ function NavAnchor({ to, active, children, className }: { to: string; active?: b
 
 export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAction, ariaLabel, className }: PublicNavProps) {
   return (
-    <header className={cx("sticky top-0 z-30 w-full border-b border-line/85 bg-page/88 backdrop-blur-md", className)}>
+    <header className={cx("sticky top-0 z-30 w-full border-b border-line/85 bg-surface/90 shadow-[0_1px_3px_rgb(42_78_127/0.04)] backdrop-blur-xl", className)}>
       <div className="mx-auto flex h-[60px] max-w-7xl flex-nowrap items-center gap-1.5 px-4 sm:h-[68px] sm:gap-3 sm:px-8 lg:h-[72px] xl:px-12">
         <PublicBrand brandName={brandName} homeTo={homeTo} />
         {links.length > 0 && (

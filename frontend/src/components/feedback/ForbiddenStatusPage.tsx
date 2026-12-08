@@ -48,7 +48,7 @@ export function ForbiddenStatusPage({
       primaryAction={{ ...home, label: t("states.forbidden.home"), icon: LayoutDashboard, iconStrokeWidth: 1.5 }}
       help={
         <>
-          {t("states.forbidden.helpBefore")}
+          {t("states.forbidden.helpBefore").trimEnd()}{" "}
           <SupportEmailLink />
           {t("states.forbidden.helpAfter")}
         </>

@@ -36,7 +36,19 @@ import type {
   TeachingMaterial,
 } from "@/types";
 import { CaseGovernanceBar, type PublishSummary, type RequestError } from "@/components/cases/CaseGovernanceBar";
-import { Button, Dialog, Toast, ToastRegion, cx, FOCUS_RING, type ToastType } from "@/components/ds";
+import {
+  Button,
+  Dialog,
+  NoticeBanner,
+  Toast,
+  ToastRegion,
+  cleanOptionContent,
+  cx,
+  FOCUS_RING,
+  optionLetterAt,
+  type NoticeTone,
+  type ToastType,
+} from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { PATHS, buildPath } from "@/routes/paths";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
@@ -312,7 +324,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
   const nodeTag = (n: CaseNode) =>
     n.isTerminal ? t("caseReview.branching.nodeOutcome", { n: outcomeNo.get(n.id) }) : t("caseReview.branching.nodeSituation", { n: pointNo.get(n.id) });
   const selectedNode = (selectedNodeId && nodeById.get(selectedNodeId)) || order[0];
-  const optionLetter = (i: number) => String.fromCharCode(65 + i);
+  const optionLetter = (i: number) => optionLetterAt(i);
   const allConsequences = draft.nodes.every((n) => n.options.every((o) => o.consequence.trim()));
 
   async function saveContent(): Promise<boolean> {
@@ -609,17 +621,22 @@ function CaseEditor({ caseId }: { caseId: string }) {
   const isSuperseded = maxVersionInGroup > currentVersion || latestPublishedVer > currentVersion;
 
   let topNotice: string | null = null;
+  let topNoticeTone: NoticeTone = "info";
   if (status === "PUBLISHED" && latestPublishedVer > currentVersion) {
     topNotice = t("caseReview.versioning.supersededNotice", {
       version: currentVersion,
       latest: latestPublishedVer,
     });
+    topNoticeTone = "warning";
   } else if (status === "PUBLISHED" && unpublishedDraftId) {
     topNotice = t("caseReview.versioning.draftExistsNotice");
+    topNoticeTone = "warning";
   } else if (status === "PUBLISHED" && hasStudentActivity) {
     topNotice = t("caseReview.versioning.lockedByStudentsNotice", { version: currentVersion });
+    topNoticeTone = "important";
   } else if (!editable) {
     topNotice = t("caseReview.readOnlyNotice");
+    topNoticeTone = "info";
   }
 
   return (
@@ -632,9 +649,13 @@ function CaseEditor({ caseId }: { caseId: string }) {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         {topNotice ? (
-          <p role="note" className="min-w-0 flex-1 rounded-eb-lg bg-surface px-5 py-3 text-[14px] leading-5 text-ink-secondary shadow-eb-card">
+          <NoticeBanner
+            tone={topNoticeTone}
+            compact
+            className="min-w-0 flex-1"
+          >
             {topNotice}
-          </p>
+          </NoticeBanner>
         ) : (
           <span />
         )}
@@ -723,7 +744,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
         open={pendingVersionTargetId !== null}
         onClose={() => !pending && setPendingVersionTargetId(null)}
         width={520}
-        title={`${t("caseReview.versioning.switcherLabel")} — ${t("caseReview.validation.title")}`}
+        title={`${t("caseReview.versioning.switcherLabel")}: ${t("caseReview.validation.title")}`}
         description={t("caseReview.bar.approveNeedsSave")}
         actions={
           <>
@@ -831,13 +852,15 @@ function CaseEditor({ caseId }: { caseId: string }) {
                         ) : (
                           <OptionCollapsed
                             key={option.id}
-                            label={t("caseReview.branching.optionSummary", {
-                              n: index + 1,
-                              text: option.text,
-                              target: option.nextNodeId && nodeById.get(option.nextNodeId) ? nodeTag(nodeById.get(option.nextNodeId)!) : t("caseReview.branching.endsJourney"),
-                            })}
-                            expandLabel={t("caseReview.branching.expandOption", { n: index + 1 })}
-                            deleteLabel={t("caseReview.branching.deleteOptionN", { n: index + 1 })}
+                            letter={optionLetter(index)}
+                            text={cleanOptionContent(option.text, optionLetter(index)) || option.text}
+                            target={
+                              option.nextNodeId && nodeById.get(option.nextNodeId)
+                                ? nodeTag(nodeById.get(option.nextNodeId)!)
+                                : t("caseReview.branching.endsJourney")
+                            }
+                            expandLabel={t("caseReview.branching.expandOption", { n: optionLetter(index) })}
+                            deleteLabel={t("caseReview.branching.deleteOptionN", { n: optionLetter(index) })}
                             disabled={fieldsDisabled}
                             onExpand={() => setExpandedOptionId(option.id)}
                             onDelete={() => removeOption(selectedNode.id, option.id)}
@@ -1189,10 +1212,13 @@ function SituationCard({
   const kindLabel = node.isTerminal
     ? t("caseReview.branching.outcomeCard")
     : t("caseReview.branching.situationCard");
+  const headingText = tag.toLocaleLowerCase().startsWith(kindLabel.toLocaleLowerCase())
+    ? tag
+    : `${tag} · ${kindLabel}`;
   return (
     <EditorCard className="gap-4" labelledBy={`${uid}-node`}>
       <h2 id={`${uid}-node`} className={CARD_TITLE}>
-        {`${tag} · ${kindLabel}`}
+        {headingText}
       </h2>
       {!node.isTerminal && (
         <div className="flex flex-col gap-3">
@@ -1249,13 +1275,17 @@ function OptionEditor({
 }) {
   const { t } = useTranslation();
   const base = `${uid}-opt-${option.id}`;
+  const letter = optionLetterAt(index);
   return (
-    <div role="group" aria-labelledby={`${base}-h`} className="flex flex-col gap-3.5 rounded-eb-lg bg-canvas p-4">
-      <div className="flex items-center gap-2">
-        <h3 id={`${base}-h`} className="min-w-0 flex-1 text-[14px] leading-5 font-medium text-ink">
-          {t("caseReview.branching.optionLabel", { n: index + 1 })}
+    <div role="group" aria-labelledby={`${base}-h`} className="flex flex-col gap-3.5 rounded-eb-lg border border-primary/35 bg-surface-soft p-4">
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-eb-md bg-primary text-[13px] leading-4 font-semibold text-ink-inverse">
+          {letter}
+        </span>
+        <h3 id={`${base}-h`} className="min-w-0 flex-1 text-[14px] leading-5 font-semibold text-ink">
+          {t("caseReview.branching.optionLabel", { n: letter })}
         </h3>
-        <DeleteIcon label={t("caseReview.branching.deleteOptionN", { n: index + 1 })} disabled={disabled} onDelete={onDelete} />
+        <DeleteIcon label={t("caseReview.branching.deleteOptionN", { n: letter })} disabled={disabled} onDelete={onDelete} />
       </div>
 
       <div className="flex flex-col gap-2">
@@ -1327,14 +1357,18 @@ function OptionEditor({
 }
 
 function OptionCollapsed({
-  label,
+  letter,
+  text,
+  target,
   expandLabel,
   deleteLabel,
   disabled,
   onExpand,
   onDelete,
 }: {
-  label: string;
+  letter: string;
+  text: string;
+  target: string;
   expandLabel: string;
   deleteLabel: string;
   disabled: boolean;
@@ -1342,16 +1376,22 @@ function OptionCollapsed({
   onDelete: () => void;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-eb-lg bg-canvas p-4">
+    <div className="flex items-center gap-2.5 rounded-eb-lg border border-line bg-surface p-3.5 transition-colors hover:border-primary/45 hover:bg-surface-soft">
       <button
         type="button"
         onClick={onExpand}
         aria-expanded={false}
-        aria-label={`${expandLabel}: ${label}`}
-        className={cx("flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-eb-sm text-left", FOCUS_RING)}
+        aria-label={`${expandLabel}: ${text}`}
+        className={cx("flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-eb-sm text-left", FOCUS_RING)}
       >
-        <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium text-ink">{label}</span>
-        <ChevronRight aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-ink-secondary" />
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-eb-md bg-canvas text-[13px] leading-4 font-semibold text-primary">
+          {letter}
+        </span>
+        <span className="min-w-0 flex-1 whitespace-normal break-words text-[14px] leading-5 font-medium text-ink">{text}</span>
+        <span className="hidden shrink-0 rounded-full bg-canvas px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-ink-secondary sm:inline-flex">
+          {target}
+        </span>
+        <ChevronRight aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.5} className="shrink-0 text-ink-secondary" />
       </button>
       <DeleteIcon label={deleteLabel} disabled={disabled} onDelete={onDelete} />
     </div>

@@ -12,7 +12,7 @@ export function CtaSection() {
   return (
     <section className="w-full pb-10 sm:pb-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-        <div className="flex flex-col items-start gap-6 rounded-[24px] bg-primary-subtle p-6 shadow-eb-card sm:rounded-[32px] sm:p-12 lg:flex-row lg:items-center lg:gap-12 lg:p-14">
+        <div className="relative flex flex-col items-start gap-6 overflow-hidden rounded-[24px] border border-primary/14 bg-[linear-gradient(135deg,#EAF2FC_0%,var(--color-selected)_54%,#E5F3FE_100%)] p-6 shadow-eb-card sm:rounded-[32px] sm:p-12 lg:flex-row lg:items-center lg:gap-12 lg:p-14">
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <SectionTitle className="max-sm:text-[28px] max-sm:leading-[36px]">{t("g1.landing.cta.title")}</SectionTitle>
             <p className="text-[16px] leading-7 font-normal text-ink-secondary sm:text-[18px]">{t("g1.landing.cta.subtitle")}</p>

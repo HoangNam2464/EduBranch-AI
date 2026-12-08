@@ -49,7 +49,7 @@ export type { ToastProps, ToastType } from "@/components/ds/Toast";
 
 export { CaseLifecycleStepper } from "@/components/ds/CaseLifecycleStepper";
 export type { CaseLifecycleStatus, CaseLifecycleStepperProps } from "@/components/ds/CaseLifecycleStepper";
-export { OptionCard } from "@/components/ds/OptionCard";
+export { OptionCard, cleanOptionContent, optionLetterAt } from "@/components/ds/OptionCard";
 export type { OptionCardProps } from "@/components/ds/OptionCard";
 
 export { SocialSignIn } from "@/components/ds/SocialSignIn";
@@ -60,8 +60,8 @@ export { PublicFooter } from "@/components/ds/PublicFooter";
 export type { PublicFooterProps, PublicFooterColumn, PublicFooterLink } from "@/components/ds/PublicFooter";
 
 // Shared page patterns (hand-built on page EduBranch AI – Screens, reused across screens).
-export { StatusPill } from "@/components/ds/StatusPill";
-export type { StatusPillProps, StatusPillTone, StatusPillSize } from "@/components/ds/StatusPill";
+export { StatusPill, NoticeBanner } from "@/components/ds/StatusPill";
+export type { StatusPillProps, StatusPillTone, StatusPillSize, NoticeBannerProps, NoticeTone } from "@/components/ds/StatusPill";
 export { FilterControl } from "@/components/ds/FilterControl";
 export type { FilterControlProps, FilterControlVariant, FilterOption } from "@/components/ds/FilterControl";
 export { StatusTabs } from "@/components/ds/StatusTabs";

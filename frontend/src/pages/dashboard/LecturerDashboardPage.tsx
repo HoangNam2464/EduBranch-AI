@@ -427,7 +427,7 @@ export function LecturerDashboardPage() {
                   <h3 className="text-[14px] leading-5 font-medium text-ink transition-colors group-hover:text-primary">
                     {action.title}
                   </h3>
-                  <p className="line-clamp-2 text-[13px] leading-5 text-ink-secondary">{action.desc}</p>
+                  <p className="text-[13px] leading-5 text-ink-secondary">{action.desc}</p>
                 </div>
               </div>
               <ChevronRight

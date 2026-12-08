@@ -191,7 +191,7 @@ function resolveDocumentTitle(
   const { pathname } = location;
 
   if (pathname === PATHS.HOME) {
-    return `${brand} — ${t("g1.landing.hero.category")}`;
+    return `${brand} · ${t("g1.landing.hero.category")}`;
   }
 
   const shellKey = resolveTitleKey(location);

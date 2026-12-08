@@ -155,15 +155,15 @@ describe("resolveShellNav — Admin (10.x)", () => {
 describe("resolveTitleKey — header titles match Figma", () => {
   const cases: Array<[string, string, string]> = [
     ["/lecturer/courses", "", "Quản lý khóa học"],
-    ["/lecturer/dashboard", "", "Tổng quan · Lịch hạn nộp"],
+    ["/lecturer/dashboard", "", "Dashboard"],
     ["/lecturer/cases", "", "Quản lý Case Study"],
     ["/lecturer/feedback", "", "Hàng đợi Review và phản hồi lập luận"],
     ["/lecturer/statistics", "", "Thống kê luồng học tập"],
     ["/student", "", "Bàn học"],
     ["/student/courses", "", "Khóa học của tôi"],
     ["/student/courses", "?join=true", "Tham gia lớp học"],
-    ["/student/cases/c/attempt/a/reflect", "", "Phản tư & đúc kết bài học"],
-    ["/admin/dashboard", "", "Bảng điều khiển"],
+    ["/student/cases/c/attempt/a/reflect", "", "Phản tư & đúc kết"],
+    ["/admin/dashboard", "", "Dashboard"],
     ["/admin/courses", "", "Khóa học toàn hệ thống"],
     ["/admin/cases", "", "Case Study toàn hệ thống"],
     ["/admin/rubric", "", "Nghiên cứu & Rubric"],

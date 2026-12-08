@@ -18,36 +18,42 @@ interface StateCopy {
 }
 
 const STATES: { icon: LucideIcon; iconStroke: number; dot: string; actorIcon: LucideIcon; actorStroke: number }[] = [
-  { icon: SquarePen, iconStroke: 1.51, dot: "bg-ink-muted", actorIcon: Cpu, actorStroke: 0.8 },
-  { icon: PenLine, iconStroke: 1.33, dot: "bg-accent", actorIcon: User, actorStroke: 1.7 },
-  { icon: FileCheck2, iconStroke: 1.7, dot: "bg-warning", actorIcon: User, actorStroke: 1.7 },
-  { icon: Eye, iconStroke: 1.7, dot: "bg-success", actorIcon: GraduationCap, actorStroke: 1.36 },
+  { icon: SquarePen, iconStroke: 1.51, dot: "bg-white/55", actorIcon: Cpu, actorStroke: 0.8 },
+  { icon: PenLine, iconStroke: 1.33, dot: "bg-sky-300", actorIcon: User, actorStroke: 1.7 },
+  { icon: FileCheck2, iconStroke: 1.7, dot: "bg-sky-200", actorIcon: User, actorStroke: 1.7 },
+  { icon: Eye, iconStroke: 1.7, dot: "bg-primary", actorIcon: GraduationCap, actorStroke: 1.36 },
 ];
 
 export function LifecycleSection() {
   const { t } = useTranslation();
   const states = t("g1.landing.lifecycle.states", { returnObjects: true }) as StateCopy[];
   return (
-    <section className="w-full border-y border-transparent bg-primary py-16 transition-colors duration-300 sm:py-24">
-      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 sm:gap-12 sm:px-8 lg:px-12">
-        <div className="flex max-w-3xl flex-col gap-4">
-          <h2 className={cx(DISPLAY_FONT, "text-[24px] leading-[34px] font-medium tracking-[-0.01em] whitespace-pre-line text-ink-inverse sm:text-[28px] sm:leading-[38px]")}>
-            {t("g1.landing.lifecycle.title")}
-          </h2>
-          <p className="text-[16px] leading-7 font-normal text-white/80 sm:text-[18px]">{t("g1.landing.lifecycle.subtitle")}</p>
+    <section className="w-full py-10 transition-colors duration-300 sm:py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
+        <div className="relative flex flex-col gap-10 overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#23426D_0%,var(--color-primary)_54%,#1D5F9A_100%)] p-6 shadow-[0_18px_40px_-14px_rgb(27_50_83/0.24)] sm:gap-12 sm:p-10 lg:p-12">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-accent/18 blur-3xl" />
+            <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+          </div>
+          <div className="relative z-10 flex max-w-3xl flex-col gap-4">
+            <h2 className={cx(DISPLAY_FONT, "text-[24px] leading-[34px] font-medium tracking-[-0.01em] whitespace-pre-line text-ink-inverse sm:text-[28px] sm:leading-[38px]")}>
+              {t("g1.landing.lifecycle.title")}
+            </h2>
+            <p className="text-[16px] leading-7 font-normal text-white/82 sm:text-[18px]">{t("g1.landing.lifecycle.subtitle")}</p>
+          </div>
+          <ol className="relative z-10 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:flex xl:items-stretch xl:gap-0">
+            {states.map((state, i) => {
+              const last = i === states.length - 1;
+              return (
+                <li key={state.name} className="contents">
+                  {i > 0 && !last && <Chevron />}
+                  {last && <Gate label={t("g1.landing.lifecycle.gate")} />}
+                  <StateCard index={i} copy={state} total={states.length} published={last} />
+                </li>
+              );
+            })}
+          </ol>
         </div>
-        <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:flex xl:items-stretch xl:gap-0">
-          {states.map((state, i) => {
-            const last = i === states.length - 1;
-            return (
-              <li key={state.name} className="contents">
-                {i > 0 && !last && <Chevron />}
-                {last && <Gate label={t("g1.landing.lifecycle.gate")} />}
-                <StateCard index={i} copy={state} total={states.length} published={last} />
-              </li>
-            );
-          })}
-        </ol>
       </div>
     </section>
   );

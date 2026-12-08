@@ -11,7 +11,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { ArrowRight, CircleAlert, CircleCheck, Flag, GitBranch, Loader2, Lock, MessageSquareText, PenLine } from "lucide-react";
-import { AiOriginBadge, Button, Field, StatusPill, cx, FOCUS_RING } from "@/components/ds";
+import { AiOriginBadge, Button, Field, NoticeBanner, StatusPill, cleanOptionContent, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState } from "@/components/feedback";
 import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
@@ -189,9 +189,9 @@ function ReviewContent({
             <p className="max-w-[72ch] text-ink-secondary">{t("g5.review.outcomeNote")}</p>
           </div>
           {!reflectionLocked && missingPivotalIndices.length > 0 && (
-            <p role="status" className="rounded-eb-md border border-warning-border bg-warning-bg px-3 py-2 text-[12px] leading-4 text-warning-text">
+            <NoticeBanner tone="warning" compact>
               {pivotalNotice ?? t("g5.review.pivotalRequiredBanner", { count: missingPivotalIndices.length })}
-            </p>
+            </NoticeBanner>
           )}
           <Button leadingIcon={ArrowRight} className="w-full" onClick={goReflect}>
             {t("g5.review.toReflection")}
@@ -391,13 +391,12 @@ function StepBody({
   return (
     <>
       {step.isPivotal && (
-        <div className="flex items-center gap-2 rounded-eb-md border border-warning-border bg-warning-bg px-3 py-2 text-[12px] leading-4 font-medium text-warning-text">
-          <CircleAlert aria-hidden="true" size={14} className="shrink-0" />
-          <span>{t("g5.review.pivotalBadge")}</span>
-        </div>
+        <NoticeBanner tone="warning" compact>
+          {t("g5.review.pivotalBadge")}
+        </NoticeBanner>
       )}
       <Panel label={t("g5.review.chosenOption")} tone="canvas">
-        {step.selectedOptionText}
+        {cleanOptionContent(step.selectedOptionText)}
       </Panel>
       <Panel label={t("g5.review.consequence")} tone="selected">
         {step.consequence ?? "—"}
@@ -483,23 +482,22 @@ function StepBody({
               </button>
             </div>
             {challengeError && (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-eb-md border border-error-border bg-error-bg px-3 py-2 text-[12px] leading-4 text-error-text"
+              <NoticeBanner
+                tone="error"
+                compact
+                actions={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={challengeLaunching}
+                    onClick={() => onChallenge(existingChallengeSessionId)}
+                  >
+                    {t("g5.challenge.retry")}
+                  </Button>
+                }
               >
-                <div className="flex items-center gap-1.5">
-                  <CircleAlert aria-hidden="true" size={14} className="shrink-0" />
-                  <span>{challengeError}</span>
-                </div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={challengeLaunching}
-                  onClick={() => onChallenge(existingChallengeSessionId)}
-                >
-                  {t("g5.challenge.retry")}
-                </Button>
-              </div>
+                {challengeError}
+              </NoticeBanner>
             )}
           </div>
         )}

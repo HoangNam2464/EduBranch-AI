@@ -28,7 +28,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { Button, CaseStatusBadge, CourseOverview, Dialog, FilterControl, Toast, ToastRegion, cx, FOCUS_RING, type CaseStatus as CaseBadgeStatus } from "@/components/ds";
+import { Button, CaseStatusBadge, CourseOverview, Dialog, FilterControl, NoticeBanner, Toast, ToastRegion, cx, FOCUS_RING, type CaseStatus as CaseBadgeStatus } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import { httpStatusOf } from "@/pages/statistics/useLecturerCourseCases";
 import { useAuthStore } from "@/stores/authStore";
@@ -834,19 +834,16 @@ export function MaterialsPage() {
         type="destructive"
         title={t("g2.materials.deleteDialog.title")}
         description={
-          toDelete && (
-            <>
-              {t("g2.materials.deleteDialog.message")}
-              <br />
-              {t("g2.materials.deleteDialog.summary", { name: toDelete.originalFilename, count: toDelete.chunkCount ?? 0 })}
-            </>
-          )
+          toDelete ? t("g2.materials.deleteDialog.summary", { name: toDelete.originalFilename, count: toDelete.chunkCount ?? 0 }) : undefined
         }
         cancelLabel={t("g2.common.cancel")}
         confirmLabel={t("g2.materials.deleteDialog.confirm")}
         onConfirm={() => void confirmDelete()}
         confirmDisabled={deleting}
       >
+        <NoticeBanner tone="important" compact className="mt-2">
+          {t("g2.materials.deleteDialog.message")}
+        </NoticeBanner>
         {deleteError && (
           <p role="alert" className="text-[12px] leading-4 text-error-text">
             {deleteError}

@@ -11,8 +11,8 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { BookOpen, Check, CircleAlert, CircleCheck, ExternalLink, FileText, Info } from "lucide-react";
-import { AiOriginBadge, Field, FOCUS_RING, OptionCard, cx } from "@/components/ds";
+import { BookOpen, Check, CircleCheck, ExternalLink, FileText } from "lucide-react";
+import { AiOriginBadge, Field, FOCUS_RING, NoticeBanner, OptionCard, cx } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { caseService, type GenerateCaseRequest } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
@@ -339,26 +339,24 @@ export function AiStudioPage() {
                 {/* Immediate Step 1 course material readiness feedback for AI modes */}
                 {course && !isManual && materials !== null && (
                   readyMaterials.length === 0 ? (
-                    <div
-                      role="status"
-                      className="mt-1 flex flex-wrap items-center justify-between gap-2.5 rounded-eb-lg border border-warning-border bg-warning-bg px-3.5 py-2.5 text-[13px] leading-5 text-warning-text"
+                    <NoticeBanner
+                      tone="warning"
+                      compact
+                      className="mt-1"
+                      actions={
+                        <Link
+                          to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id })}
+                          className={cx(
+                            "inline-flex shrink-0 items-center rounded-eb-sm bg-surface px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link shadow-xs hover:underline",
+                            FOCUS_RING,
+                          )}
+                        >
+                          {t("g3.list.manageMaterials")}
+                        </Link>
+                      }
                     >
-                      <span className="flex min-w-0 flex-1 items-center gap-2">
-                        <CircleAlert aria-hidden="true" size={16} className="shrink-0" />
-                        <span>
-                          {materials.length === 0 ? t("g3.studio.materialsEmpty") : t("g3.studio.materialsNeedReady")}
-                        </span>
-                      </span>
-                      <Link
-                        to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id })}
-                        className={cx(
-                          "inline-flex shrink-0 items-center rounded-eb-sm bg-surface px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link shadow-xs hover:underline",
-                          FOCUS_RING,
-                        )}
-                      >
-                        {t("g3.list.manageMaterials")}
-                      </Link>
-                    </div>
+                      {materials.length === 0 ? t("g3.studio.materialsEmpty") : t("g3.studio.materialsNeedReady")}
+                    </NoticeBanner>
                   ) : (
                     <div
                       role="status"
@@ -434,10 +432,9 @@ export function AiStudioPage() {
                     }}
                   />
                   {createErrorKey && (
-                    <div role="alert" className="flex items-start gap-2 rounded-eb-lg bg-error-bg px-3.5 py-2.5 text-[13px] leading-5 text-error-text">
-                      <CircleAlert aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
-                      <span>{t(createErrorKey)}</span>
-                    </div>
+                    <NoticeBanner tone="error" compact>
+                      {t(createErrorKey)}
+                    </NoticeBanner>
                   )}
                 </div>
               )}
@@ -530,10 +527,9 @@ export function AiStudioPage() {
                     )}
                   </>
                 )}
-                <p className="flex gap-2 rounded-eb-lg bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">
-                  <Info aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.3} className="shrink-0" />
+                <NoticeBanner tone="info" compact>
                   {t(isReviewAi ? "g3.studio.noteReview" : "g3.studio.note")}
-                </p>
+                </NoticeBanner>
               </StudioCard>
             </>
           )}

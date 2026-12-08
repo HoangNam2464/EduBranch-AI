@@ -12,7 +12,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { BookOpen, CircleCheck, Clock, Eye, GitBranch, MessageSquareText, PenLine, RotateCcw } from "lucide-react";
-import { Button, StatusPill, cx, FOCUS_RING } from "@/components/ds";
+import { Button, NoticeBanner, StatusPill, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState } from "@/components/feedback";
 import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
@@ -130,20 +130,25 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
           <CardTitle>
             <label htmlFor="reflection-text">{t("g5.reflection.yourReflection")}</label>
           </CardTitle>
-          <p id="reflection-hint" className="max-w-[72ch] text-[14px] leading-5 text-ink-secondary">
-            {t("g5.reflection.hint")}
-          </p>
+          <NoticeBanner tone="info" compact>
+            <span id="reflection-hint">{t("g5.reflection.hint")}</span>
+          </NoticeBanner>
           {missingPivotalCount > 0 && (
-            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-eb-md border border-warning-border bg-warning-bg px-4 py-3 text-[13px] leading-5 text-warning-text">
-              <span>{t("g5.reflection.pivotalMissingError")}</span>
-              <Button
-                variant="secondary"
-                size="sm"
-                to={buildPath(PATHS.STUDENT.BRANCHING_REVIEW, { caseId: caseData.id, attemptId: attempt.id })}
-              >
-                {t("g5.reflection.backToReview")}
-              </Button>
-            </div>
+            <NoticeBanner
+              tone="warning"
+              role="alert"
+              actions={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  to={buildPath(PATHS.STUDENT.BRANCHING_REVIEW, { caseId: caseData.id, attemptId: attempt.id })}
+                >
+                  {t("g5.reflection.backToReview")}
+                </Button>
+              }
+            >
+              {t("g5.reflection.pivotalMissingError")}
+            </NoticeBanner>
           )}
           <div className="flex flex-col gap-6">
             <textarea

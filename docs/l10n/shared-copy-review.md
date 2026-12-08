@@ -17,12 +17,12 @@
 | `common.appName` | EduBranch AI | EduBranch AI | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `common.backHome` | Về trang chủ | Back to home | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.category` | Nền tảng Tình huống Thực nghiệm & Tư duy Bậc Đại học | Experiential Case & Critical Thinking Platform for Higher Education | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
-| `g1.landing.hero.badges.grounded` | RAG Grounding từ giáo trình | RAG Grounding from course syllabi | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
+| `g1.landing.hero.badges.grounded` | Bám sát học liệu môn học | RAG Grounding from course syllabi | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.badges.pedagogical` | Cây quyết định đa nhánh thực tế | Realistic multi-branch decision trees | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.badges.approved` | Giảng viên phê duyệt toàn quyền | Lecturer holds 100% approval authority | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.decisionPoint1` | Điểm quyết định 1 | Decision point 1 | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.journeyReview` | Hồi cứu hành trình | Journey review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
-| `g1.landing.hero.diagram.attempt2Title` | Lượt làm 2 · Hành động tiếp theo & Kết cục | Attempt 2 · Next action & Outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
+| `g1.landing.hero.diagram.attempt2Title` | Lượt làm 2: Hướng đi mới và Kết cục | Attempt 2 · Next action & Outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.retrospective` | Rút kinh nghiệm | Retrospective | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.attempt2Text` | Tự động gửi voucher xin lỗi cho khách hàng phải chờ ➔ Giữ chân khách hàng và biến sự cố thành cơ hội củng cố sự hài lòng. | Automatically send an apology voucher to waiting customers ➔ Retain customers and turn an incident into an opportunity to build satisfaction. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.phaseProgress` | Pha {{current}} trên {{total}} | Phase {{current}} of {{total}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
@@ -51,7 +51,7 @@
 | `g4.dashboard.quickActions.aiStudio.title` | Sinh Case bằng AI | AI Case Studio | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g4.dashboard.quickActions.aiStudio.desc` | Sinh bản nháp case từ tài liệu môn học của bạn. | Generate a draft case from your course materials. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g4.dashboard.quickActions.materials.title` | Kho tài liệu học phần | Course Materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
-| `g4.dashboard.quickActions.materials.desc` | Tải lên syllabus, giáo trình PDF/DOCX và theo dõi lập chỉ mục. | Upload syllabi, textbooks in PDF/DOCX and monitor RAG indexing. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
+| `g4.dashboard.quickActions.materials.desc` | Tải lên đề cương, giáo trình PDF/DOCX và kiểm tra nội dung đã đọc. | Upload syllabi, textbooks in PDF/DOCX and monitor RAG indexing. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g4.dashboard.quickActions.cases.title` | Phê duyệt tình huống | Approve Cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g4.dashboard.quickActions.cases.desc` | Rà soát cây quyết định, phê duyệt và xuất bản case cho lớp. | Review decision trees, approve and publish cases to your class. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g4.dashboard.quickActions.stats.title` | Báo cáo & Thống kê | Reports & Analytics | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
@@ -73,7 +73,7 @@
 | `caseReview.branching.badgeOutcome` | Kết cục | Outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.branching.badgePoint` | Điểm {{n}} | Point {{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.branching.treeHint` | Chọn một nút để sửa nội dung ở cột trái. | Select a node to edit its content in the left column. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
-| `caseReview.branching.topologyLabel` | Topology: | Topology: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
+| `caseReview.branching.topologyLabel` | Cấu trúc nhánh: | Topology: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.branching.topology` | {{nodes}} nút · {{situations}} tình huống · {{outcomes}} kết cục | {{nodes}} nodes · {{situations}} situations · {{outcomes}} outcomes | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop); re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `caseReview.branching.checkLabel` | Kiểm tra cây: | Tree check: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.branching.issueCount` | {{count}} lỗi cấu trúc | {{count}} structure issues | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
@@ -82,7 +82,7 @@
 | `caseReview.review.answersHint` | Mỗi sinh viên nộp một lần. Bạn phản hồi bằng nhận xét, không chấm điểm. | Each student submits once. You respond with comments, not grades. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.errors.detail` | Chi tiết: {{detail}} | Details: {{detail}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.sources.title` | Đoạn nguồn được trích | Cited source passages | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
-| `caseReview.sources.unavailable` | Hệ thống chưa trả về đoạn nguồn được trích cho case này. | The system does not return cited source passages for this case yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
+| `caseReview.sources.unavailable` | Tình huống này được biên soạn thủ công hoặc chưa ghi nhận đoạn nội dung nguồn cụ thể. Bạn có thể mở tài liệu học phần để đối chiếu. | The system does not return cited source passages for this case yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.bar.label` | Thanh duyệt case | Case review bar | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.bar.stepper` | Tiến độ duyệt case | Case review progress | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.bar.locked.DRAFT` | Phê duyệt và Xuất bản bị khóa cho đến khi case được đánh dấu đã rà soát. | Approve and Publish stay locked until the case is marked as reviewed. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
@@ -100,7 +100,7 @@
 | `caseReview.publishModal.checkProblem` | Đã có vấn đề cần phân tích | The problem to analyse is filled in | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.publishModal.checkOk` | Đạt | Passed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.publishModal.checkFailed` | Chưa đạt | Not passed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
-| `caseReview.publishModal.warning` | Sau khi xuất bản, nội dung case không chỉnh sửa được. | After publishing, the case content can no longer be edited. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
+| `caseReview.publishModal.warning` | Lưu ý quan trọng: Sau khi xuất bản, sinh viên có thể truy cập Case Study ngay và nội dung sẽ được khóa cố định khi bắt đầu có lượt làm bài. | After publishing, the case content can no longer be edited. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | Figma 03.4–03.7 (missing keys on develop) |
 | `caseReview.errors.invalid` | Dữ liệu chưa hợp lệ. Hãy kiểm tra lại các trường đã sửa. | Some data is not valid. Check the fields you changed. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-009/FE-010 node editor (missing keys on develop) |
 | `caseReview.errors.forbidden` | Bạn không có quyền thực hiện thao tác này. | You do not have permission for this action. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-009/FE-010 node editor (missing keys on develop) |
 | `caseReview.errors.notFound` | Không tìm thấy case hoặc nội dung cần lưu. | The case or the content to save was not found. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-009/FE-010 node editor (missing keys on develop) |
@@ -141,24 +141,24 @@
 | `g5.courses.error.disabled` | Mã lớp này đã hết hạn hoặc bị giảng viên vô hiệu hóa. | This class code has expired or was disabled by the lecturer. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-028/BE-029 |
 | `g5.courses.error.generic` | Không thể tham gia lớp học. Vui lòng thử lại sau. | Could not join class. Please try again later. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-028/BE-029 |
 | `g5.challenge.counterQuestionLabel` | Câu hỏi phản biện từ AI | AI counter-question | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.completedSubtitle` | Vòng 2/2 · Đã hoàn tất. Phiên phản biện đã kết thúc sau 2 vòng. Câu trả lời của bạn được lưu cùng lập luận ở bước {{n}}. Không có điểm số. | Round 2/2 · Completed. The challenge session concluded after 2 rounds. Your answer is saved alongside your reasoning at step {{n}}. No score is assigned. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.r1Question` | Vòng 1 · Câu hỏi phản biện từ AI | Round 1 · AI counter-question | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.r1Answer` | Vòng 1 · Câu trả lời của bạn | Round 1 · Your response | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.r2Question` | Vòng 2 · Câu hỏi phản biện từ AI | Round 2 · AI counter-question | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.completedFooter` | Vòng 2 / 2 · Đã hoàn tất · Không chấm điểm | Round 2 / 2 · Completed · Not graded | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.completedSubtitle` | Vòng 2/2 đã hoàn tất. Phiên Socratic Challenge kết thúc sau 2 vòng, câu trả lời được lưu cùng lập luận ở bước {{n}} và không chấm điểm. | Round 2/2 · Completed. The challenge session concluded after 2 rounds. Your answer is saved alongside your reasoning at step {{n}}. No score is assigned. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.r1Question` | Vòng 1: Câu hỏi gợi mở từ AI | Round 1 · AI counter-question | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.r1Answer` | Vòng 1: Câu trả lời của bạn | Round 1 · Your response | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.r2Question` | Vòng 2: Câu hỏi gợi mở từ AI | Round 2 · AI counter-question | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.completedFooter` | Đã hoàn tất 2/2 vòng, không chấm điểm | Round 2 / 2 · Completed · Not graded | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
 | `g5.challenge.backToReview` | Quay lại Journey Review | Back to Journey Review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.loading` | Đang tải phiên phản biện AI... | Loading AI challenge session... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.generating` | AI đang chuẩn bị câu hỏi phản biện... | AI is generating counter-question... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.sending` | Đang gửi phản hồi... | Sending response... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.errorTitle` | Không thể tải phản biện AI | Unable to load AI challenge | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.loading` | Đang tải phiên Socratic Challenge | Loading AI challenge session... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.generating` | AI đang chuẩn bị câu hỏi gợi mở | AI is generating counter-question... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.sending` | Đang gửi phản hồi | Sending response... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.errorTitle` | Không thể tải Socratic Challenge | Unable to load AI challenge | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
 | `g5.challenge.retry` | Thử lại | Retry | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
 | `g5.challenge.roundLabel` | Vòng {{round}} | Round {{round}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.unavailableBody` | Lưu lập luận trước khi mở phản biện AI. Bạn vẫn có thể tiếp tục Journey Review. | Save your reasoning before opening the AI challenge. You can still continue Journey Review. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.errors.maxRoundsReached` | Phiên phản biện đã hoàn tất 2 vòng tối đa. Không thể gửi thêm câu trả lời. | Challenge support session has reached the maximum of 2 rounds. No further replies can be submitted. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.unavailableBody` | Lưu lập luận trước khi mở Socratic Challenge. Bạn vẫn có thể tiếp tục Journey Review. | Save your reasoning before opening the AI challenge. You can still continue Journey Review. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.errors.maxRoundsReached` | Phiên Socratic Challenge đã hoàn tất 2 vòng tối đa nên không thể gửi thêm câu trả lời. | Challenge support session has reached the maximum of 2 rounds. No further replies can be submitted. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
 | `g5.challenge.errors.aiUnavailable` | Dịch vụ AI tạm thời không phản hồi. Vui lòng thử lại sau ít phút. | AI Challenge Support service is temporarily unavailable. Please retry shortly. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.errors.forbidden` | Bạn không có quyền truy cập phiên phản biện này. | You do not have permission to access this challenge session. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.errors.notFound` | Không tìm thấy dữ liệu phiên phản biện. | Challenge support session not found. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.errors.generic` | Đã xảy ra lỗi trong quá trình phản biện. Vui lòng thử lại. | An error occurred during challenge support. Please retry. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.errors.forbidden` | Bạn không có quyền truy cập phiên Socratic Challenge này. | You do not have permission to access this challenge session. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.errors.notFound` | Không tìm thấy dữ liệu phiên Socratic Challenge. | Challenge support session not found. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.errors.generic` | Đã xảy ra lỗi trong phiên Socratic Challenge. Vui lòng thử lại. | An error occurred during challenge support. Please retry. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
 | `g5.feedback.errors.validation` | Nội dung phản tư không hợp lệ (tối thiểu 10 ký tự, tối đa 3000 ký tự). | Invalid reflection content (must be between 10 and 3000 characters). | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.errors.forbidden` | Bạn không có quyền thực hiện thao tác này. | You do not have permission to perform this action. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.errors.notFound` | Không tìm thấy bài nộp hoặc tình huống học tập. | The submission or learning case could not be found. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
@@ -187,7 +187,7 @@
 | `g5.feedback.reflectionLockedNotice` | Bài phản tư chỉ mở sau khi giảng viên đã gửi nhận xét. | Your reflection unlocks once the lecturer has sent feedback. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g5.feedback.reflectionLockedTitle` | Ô nhập bài phản tư đang bị khóa | Reflection Composer is Locked | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.reflectionMin` | Bài phản tư phải có ít nhất 10 ký tự. | Reflection commentary must contain at least 10 characters. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
-| `g5.feedback.reflectionPlaceholder` | Viết bài phản tư của bạn tại đây (tối thiểu 10 ký tự)... | Write your post-feedback reflection here (minimum 10 characters)... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
+| `g5.feedback.reflectionPlaceholder` | Viết bài phản tư của bạn tại đây (tối thiểu 10 ký tự) | Write your post-feedback reflection here (minimum 10 characters)... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.reflectionSubmittedAt` | Đã nộp phản tư lúc {{time}} | Reflection submitted at {{time}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.reflectionSubmittedNotice` | Bạn đã hoàn tất nộp bài phản tư cho tình huống này. Bài làm đã hoàn tất chu trình học tập. | You have completed your post-feedback reflection. Your learning cycle for this case is complete. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.reflectionSuccess` | Đã nộp bài phản tư. Bài làm chuyển sang trạng thái Đã phản tư. | Reflection submitted. Your submission is now Reflected. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
@@ -198,19 +198,19 @@
 | `g5.feedback.submitReflection` | Nộp bài phản tư | Submit Reflection | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.submittedAt` | Nộp lúc {{time}} | Submitted at {{time}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.submittedBadge` | Đã nộp bài | Submitted | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
-| `g5.feedback.submittingReflection` | Đang nộp bài phản tư... | Submitting reflection... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
+| `g5.feedback.submittingReflection` | Đang nộp bài phản tư | Submitting reflection... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.title` | Nhận xét của Giảng viên & Bài phản tư | Lecturer Feedback & Student Reflection | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.unauthorizedBody` | Bạn không có quyền xem bài làm hoặc nhận xét này. Chỉ sinh viên sở hữu bài nộp mới có thể truy cập. | You do not have permission to view this submission or its feedback. Only the author student can access this view. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
 | `g5.feedback.unauthorizedTitle` | Không có quyền truy cập | Access Denied | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-020 PR #69 |
-| `g1.select.placeholder` | -- Chọn một mục -- | -- Select an item -- | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
-| `g1.select.searchPlaceholder` | Tìm nhanh khoa hoặc đơn vị... | Search faculty or department... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
-| `g1.select.noResults` | Không tìm thấy khoa phù hợp. Bạn có thể chọn mục "Đơn vị / Khoa khác..." ở dưới cùng. | No matching faculty found. You can select "Other Faculty / Department..." at the bottom. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
+| `g1.select.placeholder` | Chọn một mục | -- Select an item -- | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
+| `g1.select.searchPlaceholder` | Tìm nhanh khoa hoặc đơn vị | Search faculty or department... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
+| `g1.select.noResults` | Không tìm thấy khoa phù hợp. Bạn có thể chọn mục "Đơn vị hoặc Khoa khác" ở dưới cùng. | No matching faculty found. You can select "Other Faculty / Department..." at the bottom. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
 | `g1.select.otherCategory` | Khác | Other | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
-| `g1.register.departmentSelectPlaceholder` | -- Chọn Khoa / Đơn vị công tác -- | -- Select Faculty / Department -- | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
+| `g1.register.departmentSelectPlaceholder` | Chọn Khoa hoặc Đơn vị công tác | -- Select Faculty / Department -- | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
 | `g1.register.customDepartmentLabel` | Tên Khoa / Đơn vị công tác cụ thể | Specific Faculty / Department name | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
 | `g1.register.customDepartmentPlaceholder` | Ví dụ: Viện Nghiên cứu & Phát triển Công nghệ cao | e.g. Institute of Advanced Technology Research | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
-| `g1.register.departmentOther` | Đơn vị / Khoa khác... | Other Faculty / Department... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
-| `g5.reviewStudy.oneSubmissionNote` | Chế độ Review Study cho phép nộp một lần duy nhất. | Review Study permits exactly one submission per case. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-025 spec 006 |
+| `g1.register.departmentOther` | Đơn vị hoặc Khoa khác | Other Faculty / Department... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
+| `g5.reviewStudy.oneSubmissionNote` | Lưu ý quan trọng: Chế độ Review Study chỉ cho phép nộp bài một lần duy nhất và không thể chỉnh sửa sau khi gửi. | Review Study permits exactly one submission per case. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-025 spec 006 |
 | `g2.common.error` | Lỗi | Error | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-026 PR #72 |
 | `g2.courses.details.retry` | Thử lại | Retry | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-026 PR #72 |
 | `g2.courses.details.statAttempts` | Lượt làm bài | Attempts | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-026 PR #72 |
@@ -227,8 +227,8 @@
 | `g4.stats.filters.allCourses` | Mọi khóa học | All courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.filters.case` | Lọc theo tình huống | Filter by case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.filters.allCases` | Tất cả tình huống | All cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
-| `g4.stats.filters.selectCase` | — Chọn tình huống — | — Select a case study — | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
-| `g4.stats.filters.branchingOnly` | Tình huống rẽ nhánh (Branching Study) | Branching Study Cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
+| `g4.stats.filters.selectCase` | Chọn Case Study | — Select a case study — | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
+| `g4.stats.filters.branchingOnly` | Branching Study | Branching Study Cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.panels.choices` | Phân bổ nhánh quyết định sinh viên lựa chọn | Branch selection distribution | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.panels.attempts` | Sinh viên theo số lượt làm | Students with one or multiple attempts | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.stats.panels.outcomes` | Kết cục cuối cùng của hành trình | Terminal outcomes distribution | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
@@ -264,7 +264,7 @@
 | `g4.stats.prompt.description` | Chọn một khóa học và tình huống từ thanh bộ lọc phía trên để theo dõi dữ liệu rẽ nhánh và hành vi của người học. | Select a course and a case study from the filters above to track branching data and student cohort behavior. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.emptyCase.title` | Chưa có lượt làm nào | No attempts yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.emptyCase.description` | Tình huống này chưa có sinh viên nào tham gia làm bài hoặc gửi kết quả. | No students have participated in or submitted work for this case yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
-| `g4.stats.reviewStudy.title` | Tiến độ bài phân tích tình huống (Review Study) | Review Study analytical progress | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
+| `g4.stats.reviewStudy.title` | Tiến độ bài nộp Review Study | Review Study analytical progress | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.reviewStudy.subtitle` | Thống kê bài nộp theo các giai đoạn: Đã nộp bài, Giảng viên đã nhận xét và Sinh viên đã hoàn tất phản tư | Submission statistics across stages: Submitted, Lecturer reviewed, and Student reflected | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.reviewStudy.submitted` | Đã nộp bài (chờ nhận xét) | Submitted (awaiting review) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.reviewStudy.reviewed` | Giảng viên đã nhận xét | Lecturer reviewed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
@@ -287,12 +287,12 @@
 | `g6.users.loadErrorTitle` | Lỗi tải dữ liệu người dùng | Failed to load user data | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.users.emptyFilteredTitle` | Không tìm thấy người dùng | No users found | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.users.emptyFilteredDescription` | Không có tài khoản người dùng nào khớp với bộ lọc hiện tại. | No user accounts match the current filters. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.users.loading` | Đang tải danh sách người dùng... | Loading users... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.users.loading` | Đang tải danh sách người dùng | Loading users... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.users.kpi.totalUsers` | Tổng người dùng | Total users | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.users.kpi.lecturers` | Giảng viên | Lecturers | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.users.kpi.students` | Sinh viên | Students | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.users.kpi.lockedUsers` | Tài khoản bị khóa | Locked accounts | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.users.searchPlaceholder` | Tìm theo tên hoặc email... | Search by name or email... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
+| `g6.users.searchPlaceholder` | Tìm theo tên hoặc email | Search by name or email... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g6.users.filterRoleAria` | Lọc theo vai trò | Filter by role | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.users.filterRole.all` | Mọi vai trò | All roles | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.users.filterRole.lecturer` | Giảng viên | Lecturers | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
@@ -335,8 +335,8 @@
 | `g6.courses.loadErrorTitle` | Lỗi tải danh sách khóa học | Failed to load courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.emptyFilteredTitle` | Không có khóa học nào | No courses found | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.emptyFilteredDescription` | Không tìm thấy khóa học nào phù hợp với điều kiện tìm kiếm. | No courses matched the search criteria. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.courses.loading` | Đang tải danh sách khóa học... | Loading courses... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.courses.searchPlaceholder` | Tìm khóa học... | Search courses... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.courses.loading` | Đang tải danh sách khóa học | Loading courses... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.courses.searchPlaceholder` | Tìm khóa học | Search courses... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.filterStatusAria` | Lọc theo trạng thái | Filter by status | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.filterStatus.all` | Tất cả trạng thái | All statuses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.filterStatus.active` | Đang mở | Open | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
@@ -345,7 +345,7 @@
 | `g6.courses.status.archived` | Đã lưu trữ | Archived | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.stats.materials` | {{ready}}/{{total}} tài liệu sẵn sàng | {{ready}}/{{total}} materials ready | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.stats.cases` | {{count}} case | {{count}} cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.courses.stats.indexingError` | {{count}} tệp lỗi lập chỉ mục | {{count}} indexing errors | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.courses.stats.indexingError` | {{count}} tệp lỗi xử lý | {{count}} indexing errors | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.pagination.showing` | Hiển thị {{shown}} trên {{total}} khóa học | Showing {{shown}} of {{total}} courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.pagination.prev` | Trang trước | Previous page | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.pagination.next` | Trang sau | Next page | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
@@ -364,7 +364,7 @@
 | `g6.courses.detail.lecturerLabel` | Giảng viên phụ trách: | Lead lecturer: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.detail.navTitle` | Đi tới | Go to | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.detail.navMaterials` | Tài liệu môn học | Course materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.courses.detail.navMaterialsSub` | {{count}} tệp - {{ready}} sẵn sàng{{errorPart}} | {{count}} files - {{ready}} ready{{errorPart}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.courses.detail.navMaterialsSub` | {{count}} tệp ({{ready}} sẵn sàng{{errorPart}}) | {{count}} files - {{ready}} ready{{errorPart}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.detail.navMaterialsError` | , {{count}} lỗi | , {{count}} errors | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.detail.navCases` | Case Study | Case Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.courses.detail.navCasesSub` | {{count}} case | {{count}} cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
@@ -372,7 +372,7 @@
 | `g6.cases.loadErrorTitle` | Lỗi tải Case Study | Failed to load Case Study list | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.cases.emptyFilteredTitle` | Không tìm thấy Case Study | No Case Study found | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.cases.emptyFilteredDescription` | Không có tình huống nào khớp với bộ lọc hiện tại. | No cases matched the current filters. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.cases.loading` | Đang tải danh sách Case... | Loading Case Study list... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.cases.loading` | Đang tải danh sách Case Study | Loading Case Study list... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.cases.totalSuffix` | Case Study | cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.cases.status.draft` | Bản nháp | Draft | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.cases.status.reviewed` | Đã rà soát | Reviewed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
@@ -381,7 +381,7 @@
 | `g6.cases.analytics.modeBranching` | Branching | Branching | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.cases.analytics.modeReview` | Review | Review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.cases.analytics.recentTitle` | Case cập nhật gần đây | Recently updated cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.cases.searchPlaceholder` | Tìm case... | Search cases... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.cases.searchPlaceholder` | Tìm Case Study | Search cases... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.cases.tabs.all` | Tất cả {{total}} | All {{total}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.cases.tabs.draft` | Bản nháp {{count}} | Draft {{count}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.cases.tabs.reviewed` | Đã rà soát {{count}} | Reviewed {{count}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
@@ -398,14 +398,14 @@
 | `g6.cases.pagination.next` | Trang sau | Next page | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g6.aiService.config.lastUpdatedLabel` | Cập nhật lần cuối | Last updated | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.loadErrorTitle` | Lỗi dịch vụ AI | AI service error | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.aiService.loading` | Đang tải thông tin dịch vụ AI... | Loading AI service information... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.aiService.loading` | Đang tải thông tin dịch vụ AI | Loading AI service information... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.kpi.totalGenerated` | Lượt sinh case | Case generations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.kpi.totalGeneratedDesc` | Tổng số bản nháp AI đã sinh | Total AI drafts generated | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.kpi.avgDuration` | Thời gian sinh TB | Avg duration | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.kpi.avgDurationValue` | {{seconds}} giây | {{seconds}} seconds | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.kpi.avgDurationDesc` | Từ lúc gửi yêu cầu đến khi có bản nháp | From request to draft generation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.kpi.readyMaterials` | Tài liệu sẵn sàng | Ready materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.aiService.kpi.readyMaterialsDesc` | Đã lập chỉ mục, AI có thể trích dẫn | Indexed and ready for AI citations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.aiService.kpi.readyMaterialsDesc` | Tài liệu sẵn sàng làm nguồn trích dẫn | Indexed and ready for AI citations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.gen.duration` | Hoàn tất sau {{seconds}} giây | Completed in {{seconds}} seconds | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.gen.decisions` |  · {{count}} điểm quyết định |  · {{count}} decision points | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.gen.materialsCited` |  · trích từ {{count}} tài liệu |  · cited from {{count}} materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
@@ -414,19 +414,19 @@
 | `g6.aiService.status.processing` | Đang xử lý | Processing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.status.failed` | Thất bại | Failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.status.active` | Hoạt động | Active | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.aiService.idx.completed` | {{count}} đoạn trích, sẵn sàng cho AI trích dẫn | {{count}} excerpts, ready for AI citations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.aiService.idx.completed` | {{count}} đoạn nội dung nguồn, sẵn sàng trích dẫn | {{count}} excerpts, ready for AI citations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.idx.pending` | Đang chờ trong hàng đợi xử lý | Queued for processing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.aiService.idx.processing` | Đang tách đoạn và tạo vector ({{percent}}%) | Chunking and embedding ({{percent}}%) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.aiService.idx.processing` | Đang đọc và tách đoạn nội dung ({{percent}}%) | Chunking and embedding ({{percent}}%) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.aiService.idx.failedFallback` | Không đọc được nội dung tệp | Unable to read file content | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.logs.loadErrorTitle` | Lỗi tải nhật ký hệ thống | Failed to load system logs | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.logs.emptyFilteredTitle` | Không tìm thấy sự kiện nhật ký | No log events found | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.logs.emptyFilteredDescription` | Không có bản ghi nhật ký nào khớp với điều kiện lọc. | No log records match the filter criteria. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.logs.loading` | Đang tải nhật ký... | Loading logs... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.logs.loading` | Đang tải nhật ký | Loading logs... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.logs.kpi.eventsToday` | Sự kiện hôm nay | Events today | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.logs.kpi.loginCount` | Lượt đăng nhập | Sign-ins | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.logs.kpi.aiGenerationsCount` | Lượt sinh case AI | AI case generations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.logs.kpi.errorsCount` | Lỗi cần xem | Errors to review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.logs.searchPlaceholder` | Tìm trong nhật ký... | Search logs... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.logs.searchPlaceholder` | Tìm trong nhật ký | Search logs... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.logs.filterEventAria` | Lọc theo loại sự kiện | Filter by event type | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.logs.filterEvent.all` | Mọi loại sự kiện | All event types | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.logs.filterEvent.login` | Đăng nhập | Sign-in | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
@@ -464,7 +464,7 @@
 | `g6.settings.breadcrumb` | Quản trị hệ thống > Cài đặt | Administration > Settings | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.header` | Cài đặt hệ thống | System settings | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.loadErrorTitle` | Lỗi cài đặt hệ thống | Failed to load system settings | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.settings.loading` | Đang tải cài đặt hệ thống... | Loading system settings... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.settings.loading` | Đang tải cài đặt hệ thống | Loading system settings... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.toast.saveSuccess` | Đã lưu và áp dụng cài đặt hệ thống thành công. | System settings saved and applied successfully. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.toast.saveError` | Lỗi khi lưu cài đặt hệ thống. | Failed to save system settings. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.form.platformName` | Tên nền tảng * | Platform name * | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
@@ -477,7 +477,7 @@
 | `g6.settings.limitLabels.fileFormats` | Định dạng tài liệu: | Document formats: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.limitLabels.maxFileSize` | Dung lượng tối đa: | Max file size: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.limitLabels.registration` | Đăng ký tài khoản: | Account registration: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `g6.settings.limitLabels.version` | Phiên bản: | Version: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
+| `g6.settings.limitLabels.version` | Bản phát hành: | Version: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.limitLabels.timezone` | Múi giờ: | Timezone: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.actions.cancel` | Hủy thay đổi | Discard changes | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.actions.note` | Thay đổi áp dụng cho toàn hệ thống sau khi lưu. | Changes apply system-wide upon saving. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
@@ -487,7 +487,7 @@
 | `g6.settings.dialog.description` | Các thông tin cập nhật sẽ được lưu và áp dụng cho toàn bộ người dùng trong nền tảng EduBranch AI. | Updated details will be saved and applied to all users across the EduBranch AI platform. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.dialog.confirm` | Lưu & Áp dụng | Save & Apply | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.dialog.cancel` | Hủy bỏ | Cancel | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
-| `common.loading` | Đang tải... | Loading... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
+| `common.loading` | Đang tải | Loading... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.errors.validation` | Dữ liệu yêu cầu chưa hợp lệ. Vui lòng kiểm tra lại. | Invalid request data. Please check and try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.errors.forbidden` | Bạn không có quyền thực hiện thao tác này. | You do not have permission to perform this action. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.errors.notFound` | Không tìm thấy dữ liệu bài nộp hoặc hàng đợi phản hồi. | Submission or feedback queue data not found. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
@@ -513,7 +513,7 @@
 | `g4.queue.emptyDescription` | Hiện chưa có sinh viên nào nộp bài hoặc không có bài nộp nào khớp với bộ lọc hiện tại. | No student submissions exist yet or no submissions match the current filter criteria. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.emptyTitle` | Chưa có bài nộp nào | No submissions found | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.analysisTitle` | 1. Phân tích tình huống | 1. Situation Analysis | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
-| `g4.queue.inspector.attemptNumber` | Lần làm #{{n}} | Attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
+| `g4.queue.inspector.attemptNumber` | Lần làm thứ {{n}} | Attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.close` | Đóng khung chi tiết | Close details | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g4.queue.inspector.composerNotice` | Nhận xét 100% mang tính định tính sư phạm. Không có AI chấm điểm và không gán điểm số/thang điểm. | 100% human qualitative academic feedback. No AI grading and no numerical scoring. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.composerTitle` | Nhận xét định tính của giảng viên | Lecturer Qualitative Feedback | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
@@ -522,7 +522,7 @@
 | `g4.queue.inspector.feedbackFailed` | Không thể lưu nhận xét: {{error}} | Failed to save feedback: {{error}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.feedbackLabel` | Nội dung nhận xét định tính * | Qualitative feedback content * | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.feedbackMin` | Nhận xét định tính phải có ít nhất 10 ký tự. | Feedback must contain at least 10 characters. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.inspector.feedbackPlaceholder` | Viết nhận xét định tính chi tiết về lập luận, giải pháp hoặc hướng rẽ nhánh của sinh viên... | Write qualitative feedback regarding student reasoning, solution, or journey decisions... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
+| `g4.queue.inspector.feedbackPlaceholder` | Viết nhận xét định tính chi tiết về lập luận, giải pháp hoặc hướng rẽ nhánh của sinh viên | Write qualitative feedback regarding student reasoning, solution, or journey decisions... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.feedbackSuccess` | Đã lưu nhận xét. Bài nộp chuyển sang trạng thái Đã phản hồi. | Feedback saved. The submission is now Reviewed. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g4.queue.inspector.journeyTitle` | Lộ trình hành trình | Journey Path | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.outcome` | Kết cục hành trình | Terminal Outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
@@ -537,7 +537,7 @@
 | `g4.queue.inspector.studentInfo` | Thông tin sinh viên | Student information | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.submissionDetails` | Nội dung bài làm | Submission work | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.submitFeedback` | Lưu & Gửi nhận xét cho sinh viên | Save & Send Feedback to Student | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.inspector.submittingFeedback` | Đang lưu nhận xét... | Saving feedback... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
+| `g4.queue.inspector.submittingFeedback` | Đang lưu nhận xét | Saving feedback... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.title` | Chi tiết bài nộp & Nhận xét | Submission Inspection & Feedback | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.listLabel` | Danh sách bài nộp | Submissions | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.metrics.cases` | Case Study có bài nộp | Cases with submissions | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
@@ -578,8 +578,8 @@
 | `g4.queue.pagination.next` | Trang sau | Next page | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.pagination.pageN` | Trang {{page}} | Page {{page}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.allModes` | Mọi chế độ học | All learning modes | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 screen quality |
-| `g6.dashboard.alerts.indexing_failure_one` | {{count}} tài liệu lập chỉ mục thất bại | {{count}} material failed indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
-| `g6.dashboard.alerts.indexing_failure_other` | {{count}} tài liệu lập chỉ mục thất bại | {{count}} materials failed indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
+| `g6.dashboard.alerts.indexing_failure_one` | {{count}} tài liệu xử lý chưa thành công | {{count}} material failed indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
+| `g6.dashboard.alerts.indexing_failure_other` | {{count}} tài liệu xử lý chưa thành công | {{count}} materials failed indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g6.dashboard.alerts.login_failure_one` | {{count}} lần đăng nhập thất bại | {{count}} failed sign-in | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g6.dashboard.alerts.login_failure_other` | {{count}} lần đăng nhập thất bại | {{count}} failed sign-ins | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g6.dashboard.alerts.locked_account_one` | {{count}} tài khoản đang bị khóa | {{count}} locked account | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
@@ -623,10 +623,10 @@
 | `g6.users.coursesJoined_one` | {{count}} khóa học đã tham gia | {{count}} course joined | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g6.users.coursesJoined_other` | {{count}} khóa học đã tham gia | {{count}} courses joined | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g6.aiService.recent.empty` | Chưa có lần sinh case nào được ghi nhận. | No case generation has been recorded yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
-| `g6.aiService.indexing.empty` | Chưa có tài liệu nào được tải lên để lập chỉ mục. | No material has been uploaded for indexing yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
+| `g6.aiService.indexing.empty` | Chưa có tài liệu nào được tải lên hệ thống. | No material has been uploaded for indexing yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `caseReview.openRubric` | Rubric nghiên cứu | Research rubric | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.case.regionLabel` | Tình huống được đánh giá | Case being evaluated | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
-| `rubric.case.loading` | Đang tải thông tin case… | Loading case information… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
+| `rubric.case.loading` | Đang tải thông tin Case Study | Loading case information… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.case.errorTitle` | Không tải được case | Could not load the case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.case.errorDescription` | Kiểm tra kết nối mạng rồi thử lại. | Check your network connection and try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.case.notFoundTitle` | Không tìm thấy Case Study | Case Study not found | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
@@ -634,8 +634,8 @@
 | `rubric.case.forbiddenTitle` | Không có quyền truy cập case này | Access denied for this case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.case.forbiddenDescription` | Bạn chỉ có thể đánh giá các case thuộc khóa học do mình phụ trách. | You can only evaluate cases belonging to your own courses. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.case.noneTitle` | Chưa chọn case | No case selected | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
-| `rubric.case.noneDescriptionLecturer` | Chọn một tình huống từ danh sách Case Study để chấm điểm rubric nghiên cứu. | Open a case from the Case Study list to complete the research quality rubric. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
-| `rubric.case.noneDescriptionAdmin` | Chọn một tình huống từ danh sách Case Study toàn hệ thống để chấm điểm rubric nghiên cứu. | Open a case from the system-wide Case Study list to complete the research quality rubric. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
+| `rubric.case.noneDescriptionLecturer` | Chọn một Case Study từ danh sách để chấm điểm Rubric nghiên cứu. | Open a case from the Case Study list to complete the research quality rubric. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
+| `rubric.case.noneDescriptionAdmin` | Chọn một Case Study từ danh sách toàn hệ thống để chấm điểm Rubric nghiên cứu. | Open a case from the system-wide Case Study list to complete the research quality rubric. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.case.goToCases` | Mở danh sách Case Study | Open Case Study list | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.case.mode.BRANCHING_STUDY` | Branching Study | Branching Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.case.mode.REVIEW_STUDY` | Review Study | Review Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
@@ -658,7 +658,7 @@
 | `rubric.breadcrumb.current` | Rubric nghiên cứu | Research rubric | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.scoring.update` | Cập nhật phiếu đánh giá | Update evaluation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.scoring.cancelEdit` | Hủy chỉnh sửa | Cancel edit | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
-| `rubric.scoring.saving` | Đang lưu… | Saving… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
+| `rubric.scoring.saving` | Đang lưu | Saving… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.scoring.saveSuccess` | Đã lưu phiếu đánh giá | Evaluation saved | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.scoring.updateSuccess` | Đã cập nhật phiếu đánh giá | Evaluation updated | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.scoring.deleteSuccess` | Đã xóa phiếu đánh giá | Evaluation deleted | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
@@ -670,11 +670,11 @@
 | `rubric.scoring.incompleteHint` | Chọn đủ 3 tiêu chí (1–5) để tính điểm trung bình và lưu phiếu. | Select all 3 criteria (1–5) to compute the average and save. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.scoring.closeAlert` | Đóng thông báo lỗi | Dismiss error | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.note.label` | Ghi chú (không bắt buộc) | Note (optional) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
-| `rubric.note.placeholder` | Điểm cần chỉnh ở phiên bản sau… | What to adjust in the next version… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
+| `rubric.note.placeholder` | Ghi chú điểm cần hoàn thiện thêm cho tình huống | What to adjust in the next version… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.note.counter` | {{count}}/{{max}} ký tự | {{count}}/{{max}} characters | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.saved.title` | Phiếu đánh giá đã lưu | Saved evaluations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.saved.titleWithCount` | Phiếu đánh giá đã lưu ({{count}}) | Saved evaluations ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
-| `rubric.saved.loading` | Đang tải danh sách phiếu đánh giá… | Loading saved evaluations… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
+| `rubric.saved.loading` | Đang tải danh sách phiếu đánh giá | Loading saved evaluations… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.saved.errorTitle` | Không tải được danh sách phiếu đánh giá | Could not load saved evaluations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.saved.errorDescription` | Kiểm tra kết nối mạng rồi thử lại. | Check your network connection and try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.saved.emptyTitle` | Chưa có phiếu đánh giá nào | No evaluations yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
@@ -686,13 +686,13 @@
 | `rubric.saved.editAria` | Sửa phiếu đánh giá cho {{title}} | Edit evaluation for {{title}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.saved.delete` | Xóa | Delete | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.saved.deleteAria` | Xóa phiếu đánh giá cho {{title}} | Delete evaluation for {{title}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
-| `rubric.saved.fallbackTitle` | Phiếu #{{index}} | Evaluation #{{index}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
+| `rubric.saved.fallbackTitle` | Phiếu đánh giá {{index}} | Evaluation #{{index}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.deleteDialog.title` | Xóa phiếu đánh giá? | Delete evaluation? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.deleteDialog.description` | Phiếu đánh giá cho “{{title}}” sẽ bị xóa vĩnh viễn và không thể khôi phục. | The evaluation for “{{title}}” will be permanently deleted and cannot be undone. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.deleteDialog.fallbackCase` | tình huống này | this case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.deleteDialog.cancel` | Hủy bỏ | Cancel | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.deleteDialog.confirm` | Xóa phiếu | Delete | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
-| `rubric.deleteDialog.deleting` | Đang xóa… | Deleting… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
+| `rubric.deleteDialog.deleting` | Đang xóa | Deleting… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `rubric.deleteDialog.error` | Chưa xóa được phiếu đánh giá. Vui lòng thử lại. | Could not delete the evaluation. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 |
 | `nav.lecturer.cases` | Case Study | Case Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 R3 |
 | `nav.admin.cases` | Case Study | Case Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-029 R3 |
@@ -741,14 +741,14 @@
 | `nav.student.desk` | Bàn học | My desk | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.student.courses` | Khóa học của tôi | My courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.student.joinClass` | Tham gia lớp học | Join a class | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `nav.admin.dashboard` | Bảng điều khiển | Dashboard | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `nav.admin.dashboard` | Dashboard | Dashboard | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.admin.users` | Người dùng | Users | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.admin.courses` | Khóa học | Courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.admin.rubric` | Nghiên cứu & Rubric | Research & Rubric | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.admin.logs` | Nhật ký hệ thống | System logs | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.admin.aiService` | Dịch vụ AI | AI service | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.admin.settings` | Cài đặt hệ thống | System settings | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `nav.studentCase.case` | Tình huống | Case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `nav.studentCase.case` | Case Study | Case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.studentCase.history` | Lịch sử lần làm | Attempt history | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.studentCase.journey` | Journey Review | Journey Review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `nav.studentCase.journeyUnavailable` | Mở Journey Review từ một lần làm đã hoàn thành | Open Journey Review from a completed attempt | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -777,23 +777,23 @@
 | `shell.roles.lecturer` | Giảng viên | Lecturer | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.roles.student` | Sinh viên | Student | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.roles.admin` | Admin | Admin | APPROVED | Nguyễn Hoàng Nam | 2026-12-08 | PO direct decision 2026-12-08 (keep short Admin role badge across VI/EN) |
-| `shell.search.lecturer` | Tìm khóa học, case, sinh viên… | Search courses, cases, students… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.search.student` | Tìm case, khóa học… | Search cases, courses… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.search.admin` | Tìm người dùng, khóa học, case… | Search users, courses, cases… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.search.lecturer` | Tìm khóa học, Case Study, sinh viên | Search courses, cases, students… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.search.student` | Tìm Case Study, khóa học | Search cases, courses… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.search.admin` | Tìm người dùng, khóa học, Case Study | Search users, courses, cases… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.searchLabel` | Tìm kiếm | Search | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.language` | Ngôn ngữ giao diện | Interface language | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.notifications` | Thông báo | Notifications | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.notificationsUnread` | Thông báo, {{count}} chưa đọc | Notifications, {{count}} unread | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.settings` | Cài đặt | Settings | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.account` | Tài khoản của tôi | My account | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.titles.lecturerDashboard` | Tổng quan · Lịch hạn nộp | Overview · Due dates | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.titles.lecturerDashboard` | Dashboard | Overview · Due dates | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.courses` | Quản lý khóa học | Course management | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.courseDetail` | Chi tiết khóa học | Course details | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.titles.materialSources` | Đoạn trích của tài liệu | Document excerpts | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.titles.materialSources` | Nội dung tài liệu đã đọc | Document excerpts | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.cases` | Quản lý Case Study | Case Study management | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.aiStudio` | AI Studio | AI Studio | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.caseEditor` | Trình chỉnh sửa Case Study | Case Study editor | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.titles.rubric` | Rubric nghiên cứu chất lượng tình huống | Case quality research rubric | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.titles.rubric` | Rubric đánh giá chất lượng Case Study | Case quality research rubric | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.feedbackQueue` | Hàng đợi Review và phản hồi lập luận | Review queue and reasoning feedback | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.feedbackDetail` | Chi tiết phản hồi lập luận sinh viên | Student reasoning feedback | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.statistics` | Thống kê luồng học tập | Learning flow statistics | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -802,11 +802,11 @@
 | `shell.titles.myCourses` | Khóa học của tôi | My courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.joinClass` | Tham gia lớp học | Join a class | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.attemptHistory` | Lịch sử lần làm bài | Attempt history | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.titles.case` | Tình huống | Case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.titles.journeyReview` | Journey Review — Xem lại hành trình quyết định | Journey Review — Revisit your decisions | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.titles.reflection` | Phản tư & đúc kết bài học | Reflection & key lessons | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
+| `shell.titles.case` | Case Study | Case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.titles.journeyReview` | Journey Review | Journey Review — Revisit your decisions | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.titles.reflection` | Phản tư & đúc kết | Reflection & key lessons | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `shell.titles.reviewStudy` | Review Study | Review Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.titles.adminDashboard` | Bảng điều khiển | Dashboard | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.titles.adminDashboard` | Dashboard | Dashboard | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.adminUsers` | Quản lý người dùng | User management | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.adminCourses` | Khóa học toàn hệ thống | All courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.adminRubric` | Nghiên cứu & Rubric | Research & Rubric | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -843,7 +843,7 @@
 | `caseReview.status.REVIEWED` | Đã rà soát | Reviewed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.status.APPROVED` | Đã phê duyệt | Approved | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.status.PUBLISHED` | Đã xuất bản | Published | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `caseReview.load.loading` | Đang tải case… | Loading case… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.load.loading` | Đang tải Case Study | Loading case… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.load.notFoundTitle` | Không tìm thấy case | Case not found | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.load.notFoundDescription` | Case này không tồn tại hoặc đã bị xóa. | This case does not exist or has been deleted. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.load.forbiddenTitle` | Bạn không có quyền xem case này | You cannot view this case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -903,8 +903,8 @@
 | `caseReview.review.modeLabel` | Chế độ: | Mode: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.review.courseLabel` | Khóa học: | Course: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.review.statusLabel` | Trạng thái: | Status: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `caseReview.review.versionLabel` | Phiên bản: | Version: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `caseReview.review.version` | v{{version}} | v{{version}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.review.versionLabel` | Bản lưu: | Version: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.review.version` | Bản {{version}} | v{{version}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.review.structureLabel` | Cấu trúc: | Structure: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.review.noTree` | Không dùng cây quyết định | No decision tree | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.review.unknown` | — | — | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -922,7 +922,7 @@
 | `caseReview.toast.statusChangedMessage` | Case hiện ở trạng thái “{{status}}”. | The case is now “{{status}}”. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.toast.statusFailedTitle` | Không chuyển được trạng thái | Couldn't change the status | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.toast.genericError` | Đã có lỗi xảy ra. Vui lòng thử lại. | Something went wrong. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `caseReview.bar.saving` | Đang lưu... | Saving... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.bar.saving` | Đang lưu | Saving... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.bar.saveAndReview` | Lưu & đánh dấu đã rà soát | Save & mark as reviewed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.bar.saveChanges` | Lưu thay đổi | Save changes | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.bar.revertToDraft` | Trả về bản nháp | Return to draft | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -934,10 +934,10 @@
 | `caseReview.bar.copyLink` | Sao chép đường dẫn | Copy link | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.bar.copied` | Đã sao chép đường dẫn bài làm của sinh viên! | Student link copied! | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.bar.copyFailed` | Không sao chép được đường dẫn. Hãy chọn và sao chép thủ công. | Couldn't copy the link. Select it and copy it manually. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `caseReview.bar.subtitle.DRAFT` | {{mode}} · Phiên bản {{version}} · Chưa rà soát | {{mode}} · Version {{version}} · Not reviewed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `caseReview.bar.subtitle.REVIEWED` | {{mode}} · Phiên bản {{version}} · Chờ phê duyệt | {{mode}} · Version {{version}} · Awaiting approval | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `caseReview.bar.subtitle.APPROVED` | {{mode}} · Phiên bản {{version}} · Sẵn sàng xuất bản | {{mode}} · Version {{version}} · Ready to publish | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `caseReview.bar.subtitle.PUBLISHED` | {{mode}} · Phiên bản {{version}} · Sinh viên đã truy cập được | {{mode}} · Version {{version}} · Available to students | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.bar.subtitle.DRAFT` | {{mode}} · Bản nháp · Chưa rà soát | {{mode}} · Version {{version}} · Not reviewed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.bar.subtitle.REVIEWED` | {{mode}} · Đã rà soát · Chờ phê duyệt | {{mode}} · Version {{version}} · Awaiting approval | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.bar.subtitle.APPROVED` | {{mode}} · Đã phê duyệt · Sẵn sàng xuất bản | {{mode}} · Version {{version}} · Ready to publish | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.bar.subtitle.PUBLISHED` | {{mode}} · Đang sử dụng · Sinh viên đã truy cập được | {{mode}} · Version {{version}} · Available to students | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.publishModal.title` | Xuất bản Case Study | Publish case study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.publishModal.close` | Đóng | Close | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.publishModal.linkLabel` | Đường dẫn cho sinh viên | Student link | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -946,7 +946,7 @@
 | `caseReview.publishModal.notify` | Gửi thông báo in-app và email cho sinh viên trong lớp | Send in-app and email notifications to students in the class | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.publishModal.cancel` | Hủy bỏ | Cancel | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `caseReview.publishModal.confirm` | Xác nhận xuất bản | Confirm publishing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `caseReview.publishModal.publishing` | Đang xuất bản... | Publishing... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `caseReview.publishModal.publishing` | Đang xuất bản | Publishing... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.brand` | EduBranch AI | EduBranch AI | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.showcase.title` | Nền tảng học tập tình huống thực nghiệm | An experiential case-based learning platform | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.form.email` | Địa chỉ email | Email address | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -962,7 +962,7 @@
 | `g1.login.subtitle` | Dành cho Giảng viên và Sinh viên | For lecturers and students | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.login.emailPlaceholder` | an.nguyen@duytan.edu.vn | an.nguyen@duytan.edu.vn | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.login.submit` | Đăng nhập | Sign in | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.login.submitting` | Đang xác thực... | Signing in... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g1.login.submitting` | Đang xác thực | Signing in... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.login.noAccount` | Chưa có tài khoản? | Don't have an account? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.login.registerLink` | Đăng ký ngay | Sign up now | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.login.forgotPassword` | Quên mật khẩu? | Forgot password? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -980,9 +980,9 @@
 | `g1.register.passwordPlaceholder` | Tối thiểu 8 ký tự | At least 8 characters | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.register.confirmPassword` | Xác nhận mật khẩu | Confirm password | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.register.confirmPasswordPlaceholder` | Nhập lại mật khẩu | Re-enter your password | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.register.lecturerNote` | Nhằm bảo đảm tính chuẩn mực học thuật và bản quyền học liệu, tài khoản Giảng viên sẽ được kích hoạt toàn quyền tác giả sau khi Khoa/Bộ môn xác nhận thông tin công tác. | To protect academic standards and material copyright, lecturer accounts get full authoring rights once the faculty or department confirms your employment details. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g1.register.lecturerNote` | Tài khoản Giảng viên sẽ được mở quyền tạo học phần và biên soạn Case Study ngay sau khi Quản trị viên xác minh thông tin công tác. | To protect academic standards and material copyright, lecturer accounts get full authoring rights once the faculty or department confirms your employment details. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.register.submit` | Hoàn tất đăng ký | Complete sign-up | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.register.submitting` | Đang tạo tài khoản... | Creating account... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g1.register.submitting` | Đang tạo tài khoản | Creating account... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.register.haveAccount` | Đã có tài khoản? | Already have an account? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.register.loginLink` | Đăng nhập ngay | Sign in now | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.admin.title` | Đăng nhập quản trị | Administrator sign-in | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1024,7 +1024,7 @@
 | `g1.landing.hero.diagram.situation` | 20:00 Black Friday, cổng thanh toán quá tải và giao dịch bắt đầu treo | 8 PM Black Friday: the payment gateway is overloaded and transactions start hanging | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.optionA` | Lựa chọn A | Option A | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.optionAText` | Mở rộng máy chủ ngay, giữ nguyên luồng thanh toán | Scale up the servers now and keep the checkout flow as is | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.landing.hero.diagram.chosen` | Bạn đã chọn | You chose | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g1.landing.hero.diagram.chosen` | Đã chọn | You chose | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.optionBText` | Bật hàng đợi đơn hàng và báo thời gian chờ cho khách | Turn on an order queue and tell customers the waiting time | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.optionC` | Lựa chọn C | Option C | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.optionCText` | Tạm dừng khuyến mãi để giảm tải hệ thống | Pause promotions to reduce system load | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1036,9 +1036,9 @@
 | `g1.landing.how.stepsLabel` | Năm bước của một case | The five steps of a case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.steps.0.title` | Tải tài liệu | Upload materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.steps.0.actor` | Giảng viên | Lecturer | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.landing.how.steps.0.desc` | Tải giáo trình, slide; hệ thống lập chỉ mục. | Upload syllabi and slides; the system indexes them. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g1.landing.how.steps.0.desc` | Tải giáo trình, tài liệu; hệ thống tự động đọc nội dung. | Upload syllabi and slides; the system indexes them. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.steps.0.chip` | Tải tài liệu | Upload | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.landing.how.steps.0.status` | Bước 1 trên 5: giảng viên tải giáo trình, slide; hệ thống lập chỉ mục. | Step 1 of 5: the lecturer uploads syllabi and slides; the system indexes them. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g1.landing.how.steps.0.status` | Bước 1 trên 5: giảng viên tải giáo trình, học liệu để hệ thống đọc và chuẩn bị nguồn. | Step 1 of 5: the lecturer uploads syllabi and slides; the system indexes them. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.steps.1.title` | AI soạn bản nháp | AI drafts the case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.steps.1.actor` | Giảng viên | Lecturer | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.steps.1.desc` | AI phác thảo bối cảnh và các điểm quyết định. | AI sketches the context and the decision points. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1079,7 +1079,7 @@
 | `g1.landing.how.demo.options.2` | Tạm dừng khuyến mãi | Pause promotions | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.demo.lecturer` | TS. Nguyễn Văn An | Dr. Nguyen Van An | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.demo.feedback` | “Lập luận tốt, cần nêu rõ giả định chi phí.” | “Good reasoning; state your cost assumptions.” | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.landing.how.demo.reflection` | Viết bài phản tư… | Write a reflection… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
+| `g1.landing.how.demo.reflection` | Viết bài phản tư | Write a reflection… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g1.landing.modes.title` | Hai cách học trên cùng một tình huống | Two ways to learn from the same case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.modes.subtitle` | Giảng viên chọn chế độ phù hợp với mục tiêu buổi học. Cả hai đều bắt đầu từ bối cảnh thật trong tài liệu môn học. | Lecturers pick the mode that fits the lesson goal. Both start from a real context in the course materials. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.modes.branching.title` | Branching Study | Branching Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1142,7 +1142,7 @@
 | `g1.landing.faq.groups.0.questions.2.a` | Không có chấm điểm tự động. AI chỉ đặt câu hỏi gợi mở để sinh viên lập luận kỹ hơn; nhận xét và đánh giá thuộc về giảng viên. | There is no automatic grading. AI only asks open questions so students reason more carefully; feedback and assessment belong to the lecturer. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.faq.groups.1.title` | Giảng viên | Lecturers | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.faq.groups.1.questions.0.q` | Tôi tải được những loại tài liệu nào? | Which kinds of materials can I upload? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.landing.faq.groups.1.questions.0.a` | Tệp PDF và DOCX, tối đa 50 MB mỗi tệp. Hệ thống tách tài liệu thành đoạn trích và lập chỉ mục để AI trích dẫn. | PDF and DOCX files, up to 50 MB each. The system splits them into excerpts and indexes them so AI can cite them. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g1.landing.faq.groups.1.questions.0.a` | Hỗ trợ tệp PDF và DOCX, tối đa 50 MB mỗi tệp. Hệ thống tự động tách tài liệu thành các đoạn nội dung nguồn để đối chiếu khi soạn tình huống. | PDF and DOCX files, up to 50 MB each. The system splits them into excerpts and indexes them so AI can cite them. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.faq.groups.1.questions.1.q` | Bản nháp do AI tạo có tự xuất bản không? | Are AI-generated drafts published automatically? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.faq.groups.1.questions.1.a` | Không. Mỗi case đi qua Bản nháp, Đã rà soát, Đã phê duyệt rồi mới Đã xuất bản; sinh viên chỉ thấy case khi giảng viên đã phê duyệt và xuất bản. | No. Every case goes through Draft, Reviewed and Approved before Published; students only see a case once the lecturer has approved and published it. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.faq.groups.1.questions.2.q` | Tôi có thể tự soạn case mà không dùng AI không? | Can I write a case without using AI? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1162,7 +1162,7 @@
 | `g1.landing.faq.contact.after` | , kèm vai trò và khóa học của bạn. | , with your role and course. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.faq.contact.action` | Gửi email hỗ trợ | Email support | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.cta.title` | Bắt đầu với tình huống đầu tiên | Start with your first case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.landing.cta.subtitle` | Tạo tài khoản bằng email trường. Giảng viên có thể soạn case ngay sau khi đăng nhập. | Create an account with your university email. Lecturers can build a case right after signing in. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g1.landing.cta.subtitle` | Tạo tài khoản bằng email trường. Giảng viên bắt đầu tạo học phần và biên soạn Case Study ngay sau khi được quản trị viên xác minh. | Create an account with your university email. Lecturers can build a case right after signing in. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.cta.login` | Đăng nhập | Sign in | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.cta.register` | Đăng ký tài khoản | Create an account | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.footer.description` | Nền tảng học tập tình huống cho giảng viên và sinh viên đại học. Đồ án C1SE.65, Trường Đại học Duy Tân. | A case-based learning platform for university lecturers and students. Capstone project C1SE.65, Duy Tan University. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1190,7 +1190,7 @@
 | `g2.courses.cases_one` | {{count}} case | {{count}} case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.cases_other` | {{count}} case | {{count}} cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.noCases` | Chưa có case | No cases yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.courses.note.failedFiles` | {{count}} tệp lỗi lập chỉ mục | {{count}} file failed indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.courses.note.failedFiles` | {{count}} tệp lỗi xử lý | {{count}} file failed indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.note.processingFiles` | {{count}} tệp đang xử lý | {{count}} file processing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.note.reviewedCases` | {{count}} case chờ phê duyệt | {{count}} case awaiting approval | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.note.draftCases` | {{count}} bản nháp chờ rà soát | {{count}} draft awaiting review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1208,9 +1208,9 @@
 | `g2.courses.details.statDocuments` | Tài liệu | Documents | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.details.statCases` | Case Study | Case Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.details.attention` | Cần xử lý | Needs attention | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.courses.details.failedFile` | Lập chỉ mục thất bại | Indexing failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.courses.details.pendingFile` | Đang chờ lập chỉ mục | Waiting for indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.courses.details.processingFile` | Đang lập chỉ mục | Indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.courses.details.failedFile` | Xử lý tệp chưa thành công | Indexing failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.courses.details.pendingFile` | Đang chờ đọc tài liệu | Waiting for indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.courses.details.processingFile` | Đang đọc tài liệu | Indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.details.draftCase` | Bản nháp AI chờ rà soát | AI draft awaiting review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.details.reviewedCase` | Đã rà soát, chờ phê duyệt | Reviewed, awaiting approval | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.details.view` | Xem | View | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1234,7 +1234,7 @@
 | `g2.courses.createDialog.code` | Mã môn học * | Course code * | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.createDialog.codePlaceholder` | CS301 | CS301 | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.createDialog.about` | Mô tả khóa học | Course description | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.courses.createDialog.aboutPlaceholder` | Mục tiêu môn học, yêu cầu kiến thức nền tảng... | Learning goals, prerequisite knowledge... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.courses.createDialog.aboutPlaceholder` | Mục tiêu môn học, yêu cầu kiến thức nền tảng | Learning goals, prerequisite knowledge... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.createDialog.submit` | Tạo khóa học | Create course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.createDialog.nameRequired` | Tên khóa học cần ít nhất 2 ký tự. | The course name needs at least 2 characters. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.createDialog.codeRequired` | Nhập mã môn học. | Enter the course code. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1243,7 +1243,7 @@
 | `g2.courses.archiveDialog.summary` | {{code}} · {{name}} | {{code}} · {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.archiveDialog.summaryCounts` | {{code}} · {{name}} · {{documents}} tài liệu · {{cases}} case | {{code}} · {{name}} · {{documents}} documents · {{cases}} cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.archiveDialog.confirm` | Lưu trữ khóa học | Archive course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.courses.archiveDialog.pending` | Đang lưu trữ… | Archiving… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.courses.archiveDialog.pending` | Đang lưu trữ | Archiving… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.archiveDialog.failed` | Không lưu trữ được khóa học. Vui lòng thử lại. | The course could not be archived. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.archiveDialog.successTitle` | Đã lưu trữ khóa học | Course archived | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.courses.archiveDialog.closeToast` | Đóng thông báo | Close notification | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1255,44 +1255,44 @@
 | `g2.materials.statCases` | Case Study | Case Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.statCasesValue` | {{count}} case | {{count}} cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.about` | Giới thiệu khóa học | About the course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.indexing` | Lập chỉ mục tài liệu | Material indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.indexing` | Xử lý tài liệu học phần | Material indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.formats` | Định dạng hỗ trợ | Supported formats | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.maxSize` | Dung lượng tối đa | Maximum size | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.maxSizeValue` | 50 MB mỗi tệp | 50 MB per file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.indexStatus` | Trạng thái lập chỉ mục | Indexing status | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.indexStatus` | Trạng thái xử lý tài liệu | Indexing status | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.indexStatusValue` | {{ready}} / {{total}} tài liệu đã sẵn sàng cho AI | {{ready}} / {{total}} documents ready for AI | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.sectionTitle` | Tài liệu môn học ({{count}}) | Course materials ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.uploadSection` | Tải lên tài liệu để AI lập chỉ mục | Upload materials for AI indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.uploadSection` | Tải lên giáo trình và tài liệu môn học | Upload materials for AI indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.formatsChip` | PDF · DOCX | PDF · DOCX | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.collapse` | Thu gọn | Collapse | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.expand` | Mở rộng | Expand | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.pipeline` | Quy trình xử lý | Processing pipeline | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.step1` | Tải tệp lên | Upload file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.step1Hint` | PDF/DOCX | PDF/DOCX | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.step2` | Tách thành đoạn trích | Split into chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.step3` | Tạo vector & lập chỉ mục | Embed & index | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.step2` | Tách đoạn nội dung nguồn | Split into chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.step3` | Chuẩn bị nguồn trích dẫn | Embed & index | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.stepAuto` | Tự động | Automatic | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.step4` | Sẵn sàng cho AI trích dẫn | Ready for AI citation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.step4Hint` | Khi sinh case | On case generation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.newUpload` | Tải tài liệu mới | Upload new material | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.dropTitle` | Kéo thả tài liệu vào đây hoặc nhấn để chọn tệp | Drag materials here or click to choose files | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.dropHint` | Hỗ trợ PDF, DOCX • Tối đa 50 MB mỗi tệp | PDF, DOCX supported • Up to 50 MB per file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.dropHint` | Hỗ trợ tệp PDF và DOCX, tối đa 50 MB mỗi tệp | PDF, DOCX supported • Up to 50 MB per file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.choose` | Chọn tài liệu | Choose files | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.casesSection` | Case Study ({{count}}) | Case Study ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.casesChip` | {{count}} case | {{count}} cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadedTitle` | Tài liệu đã tải lên ({{count}}) | Uploaded materials ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.indexedSummary` | {{ready}}/{{total}} đã lập chỉ mục | {{ready}}/{{total}} indexed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.chunks` | {{count}} đoạn trích | {{count}} chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.statusDone` | Đã lập chỉ mục | Indexed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.indexedSummary` | {{ready}}/{{total}} tài liệu sẵn sàng | {{ready}}/{{total}} indexed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.chunks` | {{count}} đoạn nội dung nguồn | {{count}} chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.statusDone` | Sẵn sàng sử dụng | Indexed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.statusPending` | Đang chờ | Pending | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.statusProcessing` | Đang xử lý | Processing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.statusFailed` | Lập chỉ mục thất bại | Indexing failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.openSources` | Xem đoạn trích của {{name}} | View chunks of {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.statusFailed` | Xử lý chưa thành công | Indexing failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.openSources` | Xem nội dung đã đọc của {{name}} | View chunks of {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.delete` | Xóa {{name}} | Delete {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.noMaterials` | Chưa có tài liệu nào. Tải tài liệu lên để AI có nguồn khi sinh case. | No materials yet. Upload materials so the AI has sources when generating cases. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.loadError` | Không tải được thông tin khóa học | Could not load the course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.title` | Tải tài liệu môn học | Upload course materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.uploadDialog.description` | Tài liệu được tách thành các đoạn trích và lập chỉ mục để AI dùng làm nguồn khi sinh case. | Materials are split into chunks and indexed so the AI can use them as sources when generating cases. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.uploadDialog.description` | Tài liệu được đọc và tách thành các đoạn nội dung nguồn để đối chiếu khi tạo tình huống học tập. | Materials are split into chunks and indexed so the AI can use them as sources when generating cases. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.dropTitle` | Kéo thả tệp vào đây hoặc chọn tệp từ máy | Drag files here or choose files from your computer | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.dropHint` | PDF hoặc DOCX · tối đa 50 MB mỗi tệp | PDF or DOCX · up to 50 MB per file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.ready` | {{size}} · Sẵn sàng tải lên | {{size}} · Ready to upload | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1305,25 +1305,25 @@
 | `g2.materials.uploadDialog.submit_one` | Tải lên {{count}} tệp | Upload {{count}} file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.submit_other` | Tải lên {{count}} tệp | Upload {{count}} files | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.deleteDialog.title` | Xóa tài liệu này? | Delete this material? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.deleteDialog.message` | Tệp và các đoạn trích đã lập chỉ mục sẽ bị xóa vĩnh viễn. AI sẽ không dùng tài liệu này khi sinh case mới. Thao tác này không thể hoàn tác. | The file and its indexed chunks will be deleted permanently. The AI will not use this material for new cases. This cannot be undone. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.deleteDialog.summary` | {{name}} · {{count}} đoạn trích | {{name}} · {{count}} chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.deleteDialog.message` | Lưu ý quan trọng: Tệp và toàn bộ đoạn nội dung nguồn đã trích xuất sẽ bị xóa vĩnh viễn và không dùng cho các Case Study mới. Thao tác này không thể hoàn tác. | The file and its indexed chunks will be deleted permanently. The AI will not use this material for new cases. This cannot be undone. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.deleteDialog.summary` | {{name}} · {{count}} đoạn nội dung nguồn | {{name}} · {{count}} chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.deleteDialog.confirm` | Xóa vĩnh viễn | Delete permanently | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.deleteDialog.failed` | Không xóa được tài liệu. Vui lòng thử lại. | The material could not be deleted. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.caseStatus.DRAFT` | Bản nháp | Draft | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.caseStatus.REVIEWED` | Đã rà soát | Reviewed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.caseStatus.APPROVED` | Đã phê duyệt | Approved | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.caseStatus.PUBLISHED` | Đã xuất bản | Published | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.sources.chunksCard` | Đoạn trích | Chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.sources.chunksCard` | Đoạn nội dung nguồn | Chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.sources.chunksHint` | Sẵn sàng để AI trích dẫn | Ready for AI citation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.sources.chunksHintNotReady` | Chưa sẵn sàng để AI trích dẫn | Not ready for AI citation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.sources.sizeCard` | Dung lượng | Size | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.sources.sizeHint` | {{type}} · giới hạn 50 MB mỗi tệp | {{type}} · 50 MB limit per file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.sources.chunksTitle` | Đoạn trích đã lập chỉ mục | Indexed chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.sources.chunksTitle` | Nội dung đã trích xuất từ tài liệu | Indexed chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.sources.chunksSubtitle` | Nguồn AI dùng để trích dẫn khi sinh case | Sources the AI cites when generating cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.sources.chunksUnavailable` | Chưa xem được nội dung đoạn trích | Chunk contents are not available yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.sources.chunksUnavailableHint` | Hệ thống chưa cung cấp danh sách đoạn trích của tài liệu. | The system does not provide the chunk list of a material yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.sources.notIndexed` | Tài liệu chưa được lập chỉ mục | This material is not indexed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.sources.notIndexedHint` | Lập chỉ mục chưa hoàn tất nên chưa có đoạn trích nào cho AI dùng. | Indexing has not completed, so the AI has no chunks from it. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.sources.chunksUnavailable` | Chưa có đoạn nội dung nguồn | Chunk contents are not available yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.sources.chunksUnavailableHint` | Chưa thể hiển thị danh sách đoạn nội dung nguồn của tài liệu này. | The system does not provide the chunk list of a material yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.sources.notIndexed` | Tài liệu chưa xử lý xong | This material is not indexed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.sources.notIndexedHint` | Quá trình đọc tài liệu chưa hoàn tất nên chưa có đoạn nội dung nguồn. | Indexing has not completed, so the AI has no chunks from it. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.sources.otherTitle` | Tài liệu khác trong khóa ({{count}}) | Other materials in the course ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.sources.noOther` | Khóa học chưa có tài liệu khác. | The course has no other materials. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.sources.info` | Thông tin tài liệu | Material information | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1361,9 +1361,9 @@
 | `g3.list.tabAll` | Tất cả · {{count}} | All · {{count}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.list.tabStatus` | {{label}} · {{count}} | {{label}} · {{count}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.list.create` | Tạo Case mới bằng AI | Create a new case with AI | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.list.notice` | AI chỉ dùng tài liệu đã lập chỉ mục xong. | The AI only uses materials that have finished indexing. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.list.noticeCourse` | AI chỉ dùng tài liệu đã lập chỉ mục xong. {{code}} hiện có {{ready}}/{{total}} tài liệu sẵn sàng. | The AI only uses materials that have finished indexing. {{code}} has {{ready}}/{{total}} materials ready. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.list.noticeCourseFailed` | AI chỉ dùng tài liệu đã lập chỉ mục xong. {{code}} hiện có {{ready}}/{{total}} tài liệu sẵn sàng; {{failed}} tệp lỗi cần tải lại. | The AI only uses materials that have finished indexing. {{code}} has {{ready}}/{{total}} materials ready; {{failed}} failed files need to be uploaded again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.list.notice` | AI chỉ sử dụng các tài liệu học phần đã xử lý hoàn tất. | The AI only uses materials that have finished indexing. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.list.noticeCourse` | {{code}} hiện có {{ready}}/{{total}} tài liệu sẵn sàng làm nguồn biên soạn. | The AI only uses materials that have finished indexing. {{code}} has {{ready}}/{{total}} materials ready. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.list.noticeCourseFailed` | {{code}} hiện có {{ready}}/{{total}} tài liệu sẵn sàng; {{failed}} tệp lỗi cần tải lại. | The AI only uses materials that have finished indexing. {{code}} has {{ready}}/{{total}} materials ready; {{failed}} failed files need to be uploaded again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.list.manageMaterials` | Quản lý tài liệu | Manage materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.list.noTree` | Không dùng cây | No tree | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.list.updated` | Cập nhật {{date}} | Updated {{date}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1382,11 +1382,11 @@
 | `g3.list.noCoursesDescription` | Tạo khóa học và tải tài liệu trước khi sinh case. | Create a course and upload materials before generating cases. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.list.goToCourses` | Đến Khóa học | Go to Courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.generation.title` | Đang sinh case nháp | Generating a draft case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.generation.description` | AI đang dựng tình huống từ tài liệu bạn chọn. Quá trình thường mất 5–15 giây. | The AI is building the situation from the materials you selected. This usually takes 5–15 seconds. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.generation.description` | AI đang dựng tình huống từ tài liệu bạn chọn. Quá trình thường mất 15–35 giây. | The AI is building the situation from the materials you selected. This usually takes 5–15 seconds. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.generation.stepRetrieve` | Đang truy xuất đoạn liên quan từ {{count}} tài liệu đã chọn | Retrieving relevant excerpts from the selection ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g3.generation.stepRetrieveNone` | Truy xuất đoạn trích liên quan từ tài liệu nguồn hợp lệ của khóa học | Retrieving relevant excerpts from the course’s valid source materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g3.generation.stepCompose` | Tổng hợp tình huống và các điểm quyết định | Composing the situation and its decision points | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.generation.stepValidate` | Kiểm tra cấu trúc cây quyết định (không có vòng lặp, không có tình huống mồ côi) | Checking the decision tree structure (no loops, no orphan situations) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.generation.stepValidate` | Kiểm tra tính hợp lệ của mạch nhánh quyết định và kết cục hành trình | Checking the decision tree structure (no loops, no orphan situations) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.generation.running` | Đang thực hiện | In progress | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.generation.failedTitle` | Sinh case thất bại | Case generation failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.generation.failedDescription` | AI chưa tạo được cây quyết định hợp lệ. Hãy thử lại hoặc nêu chủ đề cụ thể hơn. | The AI could not produce a valid decision tree. Try again or give a more specific topic. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1422,7 +1422,7 @@
 | `g3.editor.treeEnd` | Kết cục | Outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.treeEmpty` | Case chưa có nút nào. | This case has no nodes yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.check` | Kiểm tra cây quyết định | Check decision tree | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.editor.topology` | Topology: | Topology: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.editor.topology` | Cấu trúc: | Topology: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.topologyValue` | {{nodes}} nút · {{situations}} tình huống · {{outcomes}} kết cục | {{nodes}} nodes · {{situations}} situations · {{outcomes}} outcomes | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g3.editor.checkResult` | Kiểm tra cây: | Tree check: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.checkErrors` | {{count}} lỗi cấu trúc | {{count}} structural errors | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1441,8 +1441,8 @@
 | `g3.editor.infoMode` | Chế độ: | Mode: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.infoCourse` | Khóa học: | Course: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.infoStatus` | Trạng thái: | Status: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.editor.infoVersion` | Phiên bản: | Version: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.editor.infoVersionValue` | v{{version}} | v{{version}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.editor.infoVersion` | Bản lưu: | Version: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.editor.infoVersionValue` | Bản {{version}} | v{{version}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.infoStructure` | Cấu trúc: | Structure: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.noTreeStructure` | Không dùng cây quyết định | No decision tree | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.editor.studentSubmits` | Sinh viên sẽ nộp | Students will submit | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1465,7 +1465,7 @@
 | `g3.governance.copyLink` | Sao chép đường dẫn | Copy link | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.governance.copied` | Đã sao chép đường dẫn cho sinh viên | Student link copied | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.governance.copyFailed` | Không sao chép được đường dẫn | Could not copy the link | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.governance.saving` | Đang lưu… | Saving… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.governance.saving` | Đang lưu | Saving… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.publish.title` | Xuất bản Case Study | Publish Case Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.publish.description` | Sau khi xuất bản, sinh viên trong khóa {{course}} có thể mở và làm case này. | Once published, students in {{course}} can open and play this case. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.publish.meta` | {{course}} · {{mode}} · {{points}} điểm quyết định · {{outcomes}} kết cục | {{course}} · {{mode}} · {{points}} decision points · {{outcomes}} outcomes | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1487,21 +1487,21 @@
 | `g3.studio.course` | Khóa học | Course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.coursePlaceholder` | Chọn khóa học | Select a course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.modeLabel` | Chọn chế độ học tập | Choose a learning mode | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.studio.modeBranching` | Branching Study · Cây phân nhánh — Sinh viên đưa ra lựa chọn liên tục, hệ quả được giấu kín cho tới kết cục. Khuyến nghị cho kịch bản sự cố. | Branching Study · Decision tree — Students keep making choices and consequences stay hidden until the outcome. Recommended for incident scenarios. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
-| `g3.studio.modeReview` | Review Study · Phân tích chuyên sâu — Bản đơn giản: bối cảnh, số liệu và vấn đề cần phân tích. Không cần cây phân nhánh. | Review Study · In-depth analysis — A simpler format: context, data and a problem to analyse. No decision tree needed. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.studio.modeManual` | Tạo thủ công từ đầu — Không dùng AI; giảng viên tự soạn toàn bộ tình huống. | Create manually from scratch — No AI; the lecturer writes the whole situation. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.studio.modeBranching` | Branching Study: Sinh viên đưa ra lựa chọn qua chuỗi điểm quyết định, hệ quả chỉ được mở khi xem lại tại Journey Review. | Branching Study · Decision tree — Students keep making choices and consequences stay hidden until the outcome. Recommended for incident scenarios. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
+| `g3.studio.modeReview` | Review Study: Sinh viên phân tích bối cảnh, số liệu và đề xuất giải pháp kèm lập luận trong một bài nộp hoàn chỉnh. | Review Study · In-depth analysis — A simpler format: context, data and a problem to analyse. No decision tree needed. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.studio.modeManual` | Tạo thủ công từ đầu: Giảng viên trực tiếp biên soạn toàn bộ bối cảnh và câu hỏi phân tích cho Review Study. | Create manually from scratch — No AI; the lecturer writes the whole situation. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.modeUnavailable` | Hệ thống hiện chỉ sinh được case Branching Study. | The system can currently only generate Branching Study cases. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.topic` | Chủ đề tình huống | Situation topic | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.studio.topicPlaceholder` | Nhập chủ đề hoặc bối cảnh tình huống muốn AI sinh… | Enter the topic or context you want the AI to generate… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.studio.topicPlaceholder` | Nhập chủ đề hoặc bối cảnh tình huống muốn AI sinh | Enter the topic or context you want the AI to generate… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.materials` | Chọn tài liệu nguồn để AI trích xuất bối cảnh | Select source materials for the AI to draw context from | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.materialsSelected` | {{count}} tài liệu đã chọn | {{count}} materials selected | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.materialNotReady` | Đang xử lý · chưa thể chọn | Processing · cannot be selected yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.studio.materialFailed` | Lỗi lập chỉ mục · chưa thể chọn | Indexing failed · cannot be selected | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.studio.materialNoChunks` | Chưa có đoạn trích · chưa thể chọn | No chunks indexed · cannot be selected | APPROVED | Nguyễn Hoàng Nam | 2026-12-01 | RCV-01-L10N-A (FE-007 DEC-01 A) |
-| `g3.studio.materialsNeedReady` | Cần ít nhất 1 tài liệu đã xử lý xong và có đoạn trích để sinh Case Study. | Select at least 1 processed material with indexed chunks before generating a Case Study. | APPROVED | Nguyễn Hoàng Nam | 2026-12-01 | RCV-01-L10N-A (FE-007 DEC-01 A) |
+| `g3.studio.materialFailed` | Lỗi đọc tệp · chưa thể chọn | Indexing failed · cannot be selected | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.studio.materialNoChunks` | Chưa có nội dung nguồn · chưa thể chọn | No chunks indexed · cannot be selected | APPROVED | Nguyễn Hoàng Nam | 2026-12-01 | RCV-01-L10N-A (FE-007 DEC-01 A) |
+| `g3.studio.materialsNeedReady` | Cần chọn ít nhất 1 tài liệu đã xử lý xong và có đoạn nội dung nguồn để sinh tình huống. | Select at least 1 processed material with indexed chunks before generating a Case Study. | APPROVED | Nguyễn Hoàng Nam | 2026-12-01 | RCV-01-L10N-A (FE-007 DEC-01 A) |
 | `g3.studio.materialsEmpty` | Khóa học này chưa có tài liệu nào. | This course has no materials yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.materialsError` | Không tải được tài liệu của khóa học | Could not load the course materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.studio.note` | Lưu ý: Không cố định số điểm quyết định; AI sẽ phác thảo tự nhiên theo diễn biến tình huống. | Note: The number of decision points is not fixed; the AI outlines them naturally as the situation unfolds. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.studio.note` | Hướng dẫn: Không cố định số điểm quyết định, AI sẽ phác thảo tự nhiên theo diễn biến tình huống từ học liệu. | Note: The number of decision points is not fixed; the AI outlines them naturally as the situation unfolds. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.steps` | Các bước khởi tạo | Setup steps | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.config` | Cấu hình sinh case | Generation settings | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.configCourse` | Khóa học | Course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1515,9 +1515,9 @@
 | `g3.studio.materialsSummary` | {{count}} tài liệu · {{names}} | {{count}} materials · {{names}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.noMaterials` | Không chọn | None selected | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.after` | Sau khi bấm tạo | After you generate | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.studio.after1` | AI truy xuất đoạn trích liên quan từ tài liệu nguồn đã chọn và đã lập chỉ mục (bắt buộc) | The AI retrieves relevant excerpts from your selected, indexed source materials (required) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
+| `g3.studio.after1` | AI đối chiếu các đoạn nội dung nguồn liên quan từ tài liệu học phần đã chọn | The AI retrieves relevant excerpts from your selected, indexed source materials (required) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g3.studio.after2` | Tổng hợp tình huống và các điểm quyết định | It composes the situation and its decision points | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.studio.after3` | Kiểm tra cấu trúc cây: không vòng lặp, không tình huống mồ côi | It checks the tree structure: no loops, no orphan situations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.studio.after3` | Kiểm tra mạch nhánh quyết định hợp lệ và đầy đủ kết cục | It checks the tree structure: no loops, no orphan situations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.after4` | Mở trình chỉnh sửa ở trạng thái Bản nháp để rà soát | The editor opens as a Draft for you to review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.footer1` | Bước 1 trên 3: Khóa học và chế độ | Step 1 of 3: Course and mode | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.footer2` | Bước 2 trên 3: Chủ đề và tài liệu | Step 2 of 3: Topic and materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1528,7 +1528,7 @@
 | `g3.studio.generate` | Sinh bản nháp | Generate draft | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.loading` | Đang tải khóa học | Loading courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.studio.loadError` | Không tải được danh sách khóa học | Could not load the course list | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.rubric.title` | Rubric nghiên cứu chất lượng tình huống | Case quality research rubric | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.rubric.title` | Rubric đánh giá chất lượng Case Study | Case quality research rubric | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.crumb` | Rubric nghiên cứu | Research rubric | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.average` | Điểm trung bình | Average score | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.averageValue` | / 5 | / 5 | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1546,14 +1546,14 @@
 | `g3.rubric.scoreNone` | –/5 | –/5 | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.scoreLabel` | {{criterion}}: {{value}} điểm | {{criterion}}: {{value}} points | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.note` | Ghi chú (không bắt buộc) | Note (optional) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.rubric.notePlaceholder` | Điểm cần chỉnh ở phiên bản sau… | What to adjust in the next version… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.rubric.notePlaceholder` | Ghi chú điểm cần hoàn thiện thêm cho tình huống | What to adjust in the next version… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.noteCount` | {{count}}/1000 ký tự | {{count}}/1000 characters | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.save` | Lưu phiếu đánh giá | Save evaluation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.rubric.saveUnavailable` | Hệ thống chưa có API lưu phiếu rubric. | The system has no API to save rubric evaluations yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.rubric.saveUnavailable` | Chưa thể lưu phiếu đánh giá lúc này. Vui lòng thử lại sau. | The system has no API to save rubric evaluations yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.saved` | Phiếu đánh giá đã lưu ({{count}}) | Saved evaluations ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.savedEmpty` | Chưa có phiếu đánh giá nào được lưu. | No evaluation has been saved yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.pickTitle` | Chọn case để đánh giá | Choose a case to evaluate | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g3.rubric.pickDescription` | Mở rubric từ một case trong Kho Case Study. | Open the rubric from a case in the Case Study library. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g3.rubric.pickDescription` | Mở Rubric từ một Case Study trong danh sách. | Open the rubric from a case in the Case Study library. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g3.rubric.meta` | {{code}} · {{course}} | {{code}} · {{course}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.common.unknownValue` | — | — | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.common.all` | Tất cả | All | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1577,9 +1577,9 @@
 | `g4.todo.reviewed_one` | {{count}} case chờ phê duyệt | {{count}} case awaiting approval | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.todo.reviewed_other` | {{count}} case chờ phê duyệt | {{count}} cases awaiting approval | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.todo.meta` | Case Study · {{code}} | Case Study · {{code}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g4.todo.materialFailed` | Lập chỉ mục thất bại · {{code}} | Indexing failed · {{code}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g4.todo.materialFailed` | Tệp tài liệu lỗi · {{code}} | Indexing failed · {{code}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.todo.metaCode` | {{code}} · Case Study | {{code}} · Case Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g4.dashboard.loadError` | Không tải được bảng điều khiển | Could not load the dashboard | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g4.dashboard.loadError` | Không tải được dữ liệu Dashboard | Could not load the dashboard | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.dashboard.calendarLabel` | Lịch hạn nộp | Deadline calendar | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.dashboard.metrics.courses` | Khóa học phụ trách | Courses you teach | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.dashboard.metrics.published` | Case đã xuất bản | Published cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1601,7 +1601,7 @@
 | `g4.profile.roles.student` | Sinh viên | Student | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.roles.admin` | Quản trị viên | Administrator | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.joinedOn` | Tham gia {{date}} | Joined {{date}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g4.profile.studentMeta` | {{role}} • Tham gia {{date}} | {{role}} • Joined {{date}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g4.profile.studentMeta` | {{role}}, tham gia {{date}} | {{role}} • Joined {{date}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.teaching` | Khóa học phụ trách | Courses you teach | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.teachingCount_one` | {{count}} khóa đang dạy | {{count}} active course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.teachingCount_other` | {{count}} khóa đang dạy | {{count}} active courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1634,7 +1634,7 @@
 | `g4.profile.editProfileTitle` | Cập nhật hồ sơ tài khoản | Update Account Profile | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.editProfileDesc` | Xem và cập nhật thông tin cá nhân cùng tùy chọn ngôn ngữ giao diện. | View and update personal details and UI language preference. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.fullName` | Họ và tên | Full name | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g4.profile.fullNamePlaceholder` | Nhập họ và tên... | Enter your full name... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g4.profile.fullNamePlaceholder` | Nhập họ và tên | Enter your full name... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.fullNameRequired` | Họ và tên không được để trống. | Full name cannot be empty. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.emailImmutable` | Email tài khoản cố định, không thể thay đổi. | Account email is fixed and cannot be changed. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.language` | Ngôn ngữ giao diện | Interface language | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1642,7 +1642,7 @@
 | `g4.profile.languageVi` | Tiếng Việt | Tiếng Việt | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.languageEn` | English | English | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.saveChanges` | Lưu thay đổi | Save changes | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g4.profile.saving` | Đang lưu... | Saving... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g4.profile.saving` | Đang lưu | Saving... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.saveSuccess` | Cập nhật hồ sơ thành công. | Profile updated successfully. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.saveError` | Không thể cập nhật hồ sơ, vui lòng thử lại. | Failed to update profile, please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g4.profile.cancel` | Hủy | Cancel | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1659,8 +1659,8 @@
 | `g5.common.modeBranching` | Branching Study | Branching Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.common.modeReview` | Review Study | Review Study | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.common.aiAssisted` | AI hỗ trợ | AI-assisted | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.common.attemptN` | Lần làm #{{n}} | Attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.common.attemptRun` | Lượt làm #{{n}} | Attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.common.attemptN` | Lần làm thứ {{n}} | Attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.common.attemptRun` | Lần làm thứ {{n}} | Attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.common.decisionPoint` | Điểm quyết định {{n}} | Decision point {{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.common.stepsCount` | {{count}} bước | {{count}} steps | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.common.charCount` | {{count}} / {{max}} ký tự | {{count}} / {{max}} characters | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1686,13 +1686,13 @@
 | `g5.player.contextTitle` | Mô tả bối cảnh tình huống | Situation context | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.courseInfo` | Thông tin học phần | Course information | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.learningMode` | Chế độ học | Learning mode | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.player.learningModeValue` | Branching Study — đi liên tục qua các điểm quyết định; hệ quả được mở ở bước Journey Review. | Branching Study — move through the decision points in one run; consequences are revealed in Journey Review. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.player.learningModeValue` | Branching Study: Đi liên tục qua các điểm quyết định, hệ quả được mở tại Journey Review. | Branching Study — move through the decision points in one run; consequences are revealed in Journey Review. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.historyTitle` | Lịch sử các lần làm bài của bạn ({{count}}) | Your attempt history ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.firstTitle` | Bạn chưa bắt đầu lượt làm nào | You have not started an attempt yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.firstDescription` | Mỗi lần thử là một cơ hội khám phá. Lượt cũ luôn được giữ nguyên. | Every try is a chance to explore. Earlier attempts are always kept as they are. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.startFirst` | Bắt đầu lượt làm | Start an attempt | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.startFailed` | Không thể bắt đầu lượt làm (mã lỗi {{code}}). Vui lòng thử lại. | Could not start the attempt (error code {{code}}). Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.player.attemptTitle` | Lần làm #{{n}} · {{status}} | Attempt #{{n}} · {{status}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.player.attemptTitle` | Lần làm thứ {{n}} · {{status}} | Attempt #{{n}} · {{status}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.progressTitle` | Tiến độ lượt làm | Attempt progress | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.passed` | Đã đi qua | Passed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.nextPoint` | Điểm quyết định tiếp theo | Next decision point | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1702,7 +1702,7 @@
 | `g5.player.startedAt` | Bắt đầu {{time}} | Started {{time}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.viewReview` | Xem Journey Review | View Journey Review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.continueTitle` | Tiếp tục lượt đang làm | Continue your attempt | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.player.midAttempt` | Bạn đang ở giữa lượt làm #{{n}} | You are in the middle of attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.player.midAttempt` | Bạn đang thực hiện dở lần làm thứ {{n}} | You are in the middle of attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.midAttemptNote` | Mỗi lần thử là một cơ hội khám phá. Lượt cũ được giữ nguyên. | Every try is a chance to explore. Earlier attempts are kept as they are. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.restart` | Làm lại | Start over | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.continue` | Tiếp tục làm dở | Continue attempt | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1723,7 +1723,7 @@
 | `g5.player.optionsHeading` | Phương án | Choices | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.optionN` | Phương án {{key}} | Choice {{key}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.selected` | Đã chọn | Selected | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.player.commitNote` | Quyết định này mang tính cam kết và sẽ chuyển hệ thống sang diễn biến tiếp theo ngay lập tức. | This decision is final and moves the scenario on to what happens next immediately. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.player.commitNote` | Sau khi xác nhận, hành trình sẽ chuyển sang diễn biến tiếp theo. | This decision is final and moves the scenario on to what happens next immediately. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.chooseOption` | Chọn phương án {{key}} | Choose option {{key}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.chooseFailed` | Không ghi nhận được lựa chọn (mã lỗi {{code}}). Vui lòng thử lại. | Could not record your choice (error code {{code}}). Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.pickPrompt` | Chọn một phương án ở danh sách bên trái để xem chi tiết. | Select a choice from the list on the left to see its details. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1736,7 +1736,7 @@
 | `g5.player.ended` | Đã kết thúc | Ended | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.progressCard` | Tiến trình lượt làm | Attempt progress | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.nextStep` | Bước tiếp theo | Next step | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.player.nextStepBody` | Nhiệm vụ bắt buộc trước khi chuyển sang bước phản tư và tổng kết lượt làm bài #{{n}}: xem lại hệ quả của từng quyết định và giải trình lập luận. | Required before moving on to reflection and wrapping up attempt #{{n}}: review the consequences of each decision and explain your reasoning. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.player.nextStepBody` | Xem lại hệ quả của từng lựa chọn và viết lập luận cho lần làm thứ {{n}} trước khi chuyển sang bước phản tư. | Required before moving on to reflection and wrapping up attempt #{{n}}: review the consequences of each decision and explain your reasoning. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.toReview` | Chuyển sang Journey Review | Go to Journey Review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.noteTitle` | Ghi chú | Note | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.player.noteBody` | Hệ quả chi tiết của từng lựa chọn chỉ được mở ở bước Journey Review. Lượt làm cũ được giữ nguyên. | The detailed consequences of each choice are only revealed in Journey Review. Earlier attempts are kept as they are. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1748,7 +1748,7 @@
 | `g5.newAttempt.reflected` | Đã nộp bài phản tư | Reflection submitted | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.newAttempt.notReflected` | Chưa nộp bài phản tư | No reflection submitted | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.newAttempt.confirm` | Bắt đầu lượt {{n}} | Start attempt {{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.review.pageTitle` | Journey Review — Xem lại hành trình | Journey Review — Look back at your journey | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.review.pageTitle` | Journey Review | Journey Review — Look back at your journey | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.notCompletedTitle` | Lượt làm chưa kết thúc | This attempt has not ended | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.notCompletedDescription` | Journey Review chỉ mở sau khi bạn đi đến kết cục của lượt làm. | Journey Review opens only after you reach the outcome of an attempt. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.backToCase` | Quay lại tình huống | Back to the situation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1757,7 +1757,7 @@
 | `g5.review.reasoningWritten` | Lập luận đã viết | Reasoning written | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.finishedAt` | Hoàn tất | Completed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.outcomeTitle` | Kết cục hành trình | Journey outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.review.outcomeNote` | Bảo mật sư phạm đã mở khóa: hệ quả thực tế của từng quyết định được tiết lộ. | Pedagogical secrecy is lifted: the real consequences of each decision are now revealed. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
+| `g5.review.outcomeNote` | Hành trình đã hoàn tất: hệ quả của từng lựa chọn được mở để bạn đối chiếu và viết lập luận. | Pedagogical secrecy is lifted: the real consequences of each decision are now revealed. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.review.toReflection` | Chuyển sang bước phản tư | Go to reflection | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.review.stepsTitle` | Các bước đã đi qua | Steps you passed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.stepLabel` | Bước {{n}} · {{situation}} | Step {{n}} · {{situation}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1775,18 +1775,18 @@
 | `g5.review.saveReasoning` | Lưu lập luận | Save reasoning | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.editReasoning` | Chỉnh sửa lập luận | Edit reasoning | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.saveFailed` | Không lưu được lập luận (mã lỗi {{code}}). Vui lòng thử lại. | Could not save your reasoning (error code {{code}}). Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.review.challengeNote` | Phản biện với AI · không bắt buộc. AI đặt câu hỏi cho lập luận của bạn, không chấm điểm. | Challenge with AI · optional. The AI asks questions about your reasoning and does not grade it. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.review.openChallenge` | Mở phản biện | Open challenge | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.review.challengeNeedsReasoning` | Lưu lập luận trước khi mở phản biện. | Save your reasoning before opening the challenge. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.challenge.title` | Phản biện với AI | AI Challenge Support | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 · RCV-05 cập nhật VI |
-| `g5.challenge.description` | Vòng 1/2 · Trả lời câu hỏi phản biện để làm rõ lập luận của bạn. Tối đa 2 vòng, không chấm điểm. | Round 1/2 · Answer the challenge questions to clarify your reasoning. Up to 2 rounds, not graded. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.review.challengeNote` | Socratic Challenge không bắt buộc. AI đặt câu hỏi gợi mở cho lập luận của bạn và không chấm điểm. | Challenge with AI · optional. The AI asks questions about your reasoning and does not grade it. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.review.openChallenge` | Mở Socratic Challenge | Open challenge | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.review.challengeNeedsReasoning` | Lưu lập luận trước khi mở Socratic Challenge. | Save your reasoning before opening the challenge. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.challenge.title` | Socratic Challenge | AI Challenge Support | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 · RCV-05 cập nhật VI |
+| `g5.challenge.description` | Vòng 1/2: Trả lời câu hỏi gợi mở để làm rõ lập luận của bạn. Tối đa 2 vòng, không chấm điểm. | Round 1/2 · Answer the challenge questions to clarify your reasoning. Up to 2 rounds, not graded. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.challenge.roundIndicator` | Vòng {{round}}/2 | Round {{round}}/2 | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.challenge.roundCompleted` | Đã hoàn thành 2 vòng | Completed 2 rounds | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.challenge.completedBanner` | Phiên phản biện với AI đã kết thúc. | The AI challenge session is complete. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g5.challenge.completedBanner` | Phiên Socratic Challenge đã hoàn tất. | The AI challenge session is complete. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g5.challenge.decisionAt` | Quyết định của bạn tại bước {{n}} | Your decision at step {{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.challenge.unavailableTitle` | Phản biện AI chưa khả dụng | AI challenge is not available | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.challenge.unavailableTitle` | Socratic Challenge chưa khả dụng | AI challenge is not available | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.challenge.replyLabel` | Luận điểm phản hồi của bạn | Your response | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.challenge.replyPlaceholder` | Trình bày luận điểm bảo vệ quyết định hoặc cơ chế dự phòng bổ sung... | Defend your decision or describe an extra fallback mechanism... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.challenge.replyPlaceholder` | Trình bày luận điểm bảo vệ quyết định hoặc cơ chế dự phòng bổ sung | Defend your decision or describe an extra fallback mechanism... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.challenge.skip` | Bỏ qua | Skip | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.challenge.send` | Gửi phản hồi vòng {{round}} | Send round {{round}} response | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.challenge.close` | Đóng | Close | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1796,7 +1796,7 @@
 | `g5.reflection.yourReflection` | Bài phản tư của bạn * | Your reflection * | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.reflection.yourReflectionPlain` | Bài phản tư của bạn | Your reflection | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.reflection.hint` | Gợi ý: quyết định nào quan trọng nhất và vì sao? Nếu làm lại bạn sẽ thay đổi điều gì? Kiến thức nào trong học phần giúp bạn? | Hint: which decision mattered most and why? What would you change if you did it again? Which course knowledge helped you? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.reflection.placeholder` | Viết bài phản tư của bạn về lượt làm này... | Write your reflection on this attempt... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
+| `g5.reflection.placeholder` | Viết bài phản tư của bạn về lượt làm này | Write your reflection on this attempt... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.reflection.required` | Vui lòng viết bài phản tư trước khi nộp. | Please write your reflection before submitting. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.reflection.submitFailed` | Không nộp được bài phản tư (mã lỗi {{code}}). Vui lòng thử lại. | Could not submit your reflection (error code {{code}}). Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.reflection.attemptCard` | Lượt làm bài | Attempt | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1812,7 +1812,7 @@
 | `g5.reflection.backToReview` | Quay lại Journey Review | Back to Journey Review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reflection.barNote` | Bài phản tư không chấm điểm. Sau khi nộp, giảng viên sẽ xem xét và phản hồi. | Reflection is not graded. After you submit, your lecturer will review it and respond. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.reflection.submit` | Nộp bài phản tư | Submit reflection | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
-| `g5.reflection.doneTitle` | Bạn đã hoàn thành trọn vẹn lần làm bài #{{n}}! | You have fully completed attempt #{{n}}! | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.reflection.doneTitle` | Bạn đã hoàn thành trọn vẹn lần làm thứ {{n}}! | You have fully completed attempt #{{n}}! | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reflection.doneBody` | Toàn bộ đường đi, bản lập luận và bài phản tư của bạn đã được ghi nhận. | Your whole path, your reasoning and your reflection have been recorded. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.reflection.viewReview` | Xem lại Journey Review | Review Journey Review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reflection.newAttempt` | Bắt đầu lượt làm mới | Start a new attempt | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1832,7 +1832,7 @@
 | `g5.history.noAttempts` | Bạn chưa có lượt làm nào cho tình huống này. | You have no attempts for this situation yet. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.history.listTitle` | Danh sách lần làm | Attempt list | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.history.search` | Tìm lần làm | Search attempts | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.history.searchPlaceholder` | Tìm lần làm… | Search attempts… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.history.searchPlaceholder` | Tìm lần làm | Search attempts… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.history.colCompleted` | Hoàn thành | Completed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.history.colAttempt` | Lần làm | Attempt | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.history.colStarted` | Bắt đầu | Started | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1843,7 +1843,7 @@
 | `g5.history.colActions` | Thao tác | Actions | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.history.reflectedSub` | Đã nộp bài phản tư | Reflection submitted | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.history.awaitingReflection` | Chờ phản tư | Awaiting reflection | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
-| `g5.history.processing` | Đang xử lý | Processing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.history.processing` | Đang thực hiện | Processing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.history.viewJourney` | Xem lại hành trình | Review journey | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.history.continue` | Tiếp tục làm | Continue | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.history.resultLeading` | Hiển thị | Showing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1858,9 +1858,9 @@
 | `g5.reviewStudy.analysis` | Phân tích tình huống (không bắt buộc) | Situation analysis (optional) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.analysisPlaceholder` | Bạn nhận thấy điều gì từ số liệu? | What do you notice in the data? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.solution` | Phương án giải pháp * | Proposed solution * | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.reviewStudy.solutionPlaceholder` | Trình bày phương án hoặc kế hoạch giải quyết vấn đề... | Describe your solution or plan for solving the problem... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.reviewStudy.solutionPlaceholder` | Trình bày phương án hoặc kế hoạch giải quyết vấn đề | Describe your solution or plan for solving the problem... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.reasoning` | Lập luận căn cứ dựa trên số liệu * | Reasoning based on the data * | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.reviewStudy.reasoningPlaceholder` | Giải thích bằng số liệu đính kèm và kiến thức học phần... | Explain using the attached data and course knowledge... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.reviewStudy.reasoningPlaceholder` | Giải thích bằng số liệu đính kèm và kiến thức học phần | Explain using the attached data and course knowledge... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.infoTitle` | Thông tin tình huống | Situation information | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.mode` | Chế độ | Mode | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.format` | Hình thức | Format | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1879,12 +1879,12 @@
 | `g5.reviewStudy.back` | Quay lại | Back | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.finalNote` | Bài nộp là bản cuối, không chỉnh sửa được sau khi nộp. | Your submission is final and cannot be edited after you submit. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.submit` | Nộp bài | Submit | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.reviewStudy.submitting` | Đang gửi bài nộp… | Submitting… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.reviewStudy.submitting` | Đang gửi bài nộp | Submitting… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.submitSuccess` | Bài nộp đã được gửi thành công! | Submission submitted successfully! | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.submitFailed` | Không thể nộp bài: {{error}} | Failed to submit: {{error}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.submitFailedGeneric` | Gửi bài nộp thất bại. Vui lòng thử lại. | Failed to submit. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.duplicateSubmission` | Bạn đã có bài nộp cho tình huống này. Hệ thống chỉ cho phép nộp 1 lần duy nhất. | You already have a submission for this case. Exactly one submission is allowed. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.reviewStudy.submitUnavailable` | Chưa thể nộp bài: máy chủ chưa có API nộp bài Review Study. | Cannot submit yet: the server has no Review Study submission API. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.reviewStudy.submitUnavailable` | Chưa thể gửi bài nộp lúc này. Vui lòng thử lại sau. | Cannot submit yet: the server has no Review Study submission API. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.validation.solutionMin` | Phương án giải pháp phải có ít nhất 10 ký tự. | Proposed solution must contain at least 10 characters. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.reviewStudy.validation.reasoningMin` | Lập luận căn cứ phải có ít nhất 10 ký tự. | Reasoning must contain at least 10 characters. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.feedback.backToWork` | Quay lại bài làm | Back to Workspace | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1935,12 +1935,12 @@
 | `g6.dashboard.health.updatedAt` | Cập nhật lúc {{time}} | Updated at {{time}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.health.appServer` | Máy chủ ứng dụng | Application server | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.health.aiService` | Dịch vụ AI | AI service | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g6.dashboard.health.indexing` | Lập chỉ mục tài liệu | Document indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g6.dashboard.health.indexing` | Xử lý tài liệu | Document indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.health.indexingProcessing` | {{count}} tệp đang xử lý | {{count}} files processing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.health.database` | Cơ sở dữ liệu | Database | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.health.up` | Ổn định | Stable | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.health.down` | Gián đoạn | Disrupted | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g6.dashboard.health.loading` | Đang kiểm tra tình trạng hệ thống… | Checking system status… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g6.dashboard.health.loading` | Đang kiểm tra tình trạng hệ thống | Checking system status… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.health.errorTitle` | Không kiểm tra được | Status check failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.casesByCourse.title` | Case theo khóa học | Cases by course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.casesByCourse.subtitle` | Số case đã xuất bản và bản nháp ở mỗi khóa | Published and draft cases in each course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1950,7 +1950,7 @@
 | `g6.dashboard.casesByCourse.noCases` | Chưa có case | No cases yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.recentLog.title` | Nhật ký gần đây | Recent log | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.dashboard.recentLog.subtitle` | Hôm nay | Today | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g6.dashboard.loadError` | Không tải được dữ liệu tổng quan | Failed to load dashboard overview data | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g6.dashboard.loadError` | Không tải được dữ liệu Dashboard | Failed to load dashboard overview data | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.users.emptyTitle` | Chưa có dữ liệu người dùng | No user data yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.users.emptyDescription` | Danh sách tài khoản hiển thị khi máy chủ cung cấp dữ liệu quản trị người dùng. | Accounts appear once the server provides user administration data. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.courses.title` | Tất cả khóa học | All courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1961,8 +1961,8 @@
 | `g6.cases.emptyTitle` | Chưa có dữ liệu Case Study | No Case Study data yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.aiService.recent.title` | Lần sinh case gần đây | Recent case generations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.aiService.recent.subtitle` | Mỗi lần sinh tạo một bản nháp chờ giảng viên rà soát | Each generation creates a draft for the lecturer to review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g6.aiService.indexing.title` | Trạng thái lập chỉ mục tài liệu | Document indexing status | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g6.aiService.indexing.subtitle` | Tài liệu được tách đoạn và lập chỉ mục để AI trích dẫn khi sinh case | Documents are chunked and indexed so the AI can cite them when generating cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g6.aiService.indexing.title` | Trạng thái đọc & chuẩn bị tài liệu | Document indexing status | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g6.aiService.indexing.subtitle` | Tài liệu được đọc và tách đoạn nội dung nguồn để đối chiếu khi sinh tình huống | Documents are chunked and indexed so the AI can cite them when generating cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.aiService.config.title` | Cấu hình hiện tại | Current configuration | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.aiService.config.providerLabel` | Nhà cung cấp AI | AI provider | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.aiService.config.providerValue` | Cố định trong cấu hình máy chủ | Fixed in the server configuration | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1977,29 +1977,29 @@
 | `g6.settings.ai.title` | Dịch vụ AI | AI service | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.settings.ai.provider` | Nhà cung cấp: cố định trong cấu hình máy chủ | Provider: fixed in the server configuration | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g6.settings.ai.monitor` | Theo dõi trạng thái tại mục Dịch vụ AI | Monitor its status under AI service | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.loading` | Đang tải thông tin tài liệu… | Loading document details… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.loading` | Đang tải thông tin tài liệu | Loading document details… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.retry` | Thử lại | Retry | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.error.title` | Không tải được thông tin tài liệu | Couldn't load the document details | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.error.description` | Kiểm tra kết nối mạng rồi thử lại. | Check your network connection and try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.metrics.chunks` | Đoạn trích | Chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.metrics.chunksHint.PENDING` | Đang chờ lập chỉ mục | Waiting to be indexed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.metrics.chunksHint.PROCESSING` | Đang lập chỉ mục | Indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.metrics.chunksHint.COMPLETED` | Sẵn sàng để AI trích dẫn | Ready for AI citations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.metrics.chunksHint.FAILED` | Lập chỉ mục thất bại | Indexing failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.metrics.chunks` | Đoạn nội dung nguồn | Chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.metrics.chunksHint.PENDING` | Đang chờ đọc tài liệu | Waiting to be indexed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.metrics.chunksHint.PROCESSING` | Đang đọc nội dung | Indexing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.metrics.chunksHint.COMPLETED` | Sẵn sàng đối chiếu & trích dẫn | Ready for AI citations | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.metrics.chunksHint.FAILED` | Đọc tài liệu chưa thành công | Indexing failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.metrics.pages` | Số trang | Pages | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.metrics.pagesUnavailable` | Hệ thống chưa ghi nhận số trang | The system does not record a page count yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.metrics.size` | Dung lượng | Size | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.metrics.sizeHint` | {{type}} · giới hạn 50 MB mỗi tệp | {{type}} · 50 MB limit per file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.chunks.title` | Đoạn trích đã lập chỉ mục | Indexed chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.chunks.subtitle` | Nguồn AI dùng để trích dẫn khi sinh case | Sources the AI cites when it generates a case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.chunks.unavailableTitle` | Chưa xem được nội dung đoạn trích | Chunk contents can't be shown yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.chunks.unavailableDescription` | Chưa có API xem đoạn trích của tài liệu. | There is no API yet for viewing a document's chunks. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.chunks.title` | Đoạn nội dung nguồn đã trích xuất | Indexed chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.chunks.subtitle` | Các đoạn văn bản hệ thống đã đọc từ học liệu để làm căn cứ biên soạn tình huống | Sources the AI cites when it generates a case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.chunks.unavailableTitle` | Chưa xem được đoạn nội dung nguồn | Chunk contents can't be shown yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.chunks.unavailableDescription` | Danh sách đoạn nội dung nguồn hiện chưa khả dụng. | There is no API yet for viewing a document's chunks. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.others.title` | Tài liệu khác trong khóa ({{count}}) | Other documents in this course ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.others.titleNoCount` | Tài liệu khác trong khóa | Other documents in this course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.others.loading` | Đang tải tài liệu khác trong khóa… | Loading the other documents of this course… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.others.loading` | Đang tải tài liệu khác trong khóa | Loading the other documents of this course… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.others.errorTitle` | Không tải được tài liệu khác trong khóa | Couldn't load the other documents of this course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.others.empty` | Khóa học chưa có tài liệu nào khác | This course has no other documents | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.courseLoading` | Đang tải khóa học… | Loading the course… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.courseLoading` | Đang tải khóa học | Loading the course… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.courseError` | Không tải được khóa học | Couldn't load the course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.courseErrorWithCode` | Không tải được khóa học (mã {{code}}) | Couldn't load the course (code {{code}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.info.title` | Thông tin tài liệu | Document details | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -2013,17 +2013,17 @@
 | `ragInspector.status.COMPLETED` | Hoàn tất | Completed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.status.FAILED` | Thất bại | Failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.howAiUses.title` | Cách AI dùng nguồn | How the AI uses sources | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `ragInspector.howAiUses.description` | Mỗi tình huống AI sinh ra phải trích dẫn đoạn nguồn tương ứng. Giảng viên kiểm tra trích dẫn trước khi phê duyệt case. | Every AI-generated situation must cite its matching source chunk. Lecturers check the citations before approving a case. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `ragInspector.howAiUses.description` | Mỗi tình huống do AI đề xuất đều đối chiếu từ các đoạn nội dung nguồn này. Giảng viên kiểm tra và duyệt toàn bộ trước khi xuất bản cho lớp. | Every AI-generated situation must cite its matching source chunk. Lecturers check the citations before approving a case. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `ragInspector.howAiUses.badge` | AI Draft | AI Draft | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `states.loading.label` | Đang tải… | Loading… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `states.loading.courseList` | Đang tải danh sách khóa học… | Loading your courses… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `states.loading.label` | Đang tải | Loading… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `states.loading.courseList` | Đang tải danh sách khóa học | Loading your courses… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `states.empty.courses.title` | Chưa có khóa học nào | No courses yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `states.empty.courses.action` | Tạo khóa học mới | Create course | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `states.error.title` | Không tải được dữ liệu | Couldn't load the data | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `states.error.description` | Kiểm tra kết nối mạng rồi thử lại. | Check your network connection and try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `states.error.retry` | Thử lại | Try again | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `states.error.codeLine` | Mã lỗi {{code}} · {{time}} — nếu lỗi lặp lại, gửi mã này tới | Error code {{code}} · {{time}} — if this keeps happening, send this code to | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `states.error.codeLineNoTime` | Mã lỗi {{code}} — nếu lỗi lặp lại, gửi mã này tới | Error code {{code}} — if this keeps happening, send this code to | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `states.error.codeLine` | Mã lỗi {{code}} lúc {{time}}. Nếu lỗi lặp lại, vui lòng gửi mã này tới | Error code {{code}} · {{time}} — if this keeps happening, send this code to | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `states.error.codeLineNoTime` | Mã lỗi {{code}}. Nếu lỗi lặp lại, vui lòng gửi mã này tới | Error code {{code}} — if this keeps happening, send this code to | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `states.error.courses.title` | Không tải được danh sách khóa học | Couldn't load your courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `states.error.courses.description` | Kiểm tra kết nối mạng rồi thử lại. Các khóa học hiện có không bị ảnh hưởng. | Check your network connection and try again. Your existing courses are not affected. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `states.noResults.title` | Không tìm thấy kết quả phù hợp | No matching results | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -2069,7 +2069,7 @@
 | `caseReview.branching.outcomeCount_other` | {{count}} kết cục | {{count}} outcomes | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g1.select.required` | Bắt buộc | Required | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g3.studio.createDraft` | Tạo bản nháp | Create draft | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
-| `g3.studio.creatingDraft` | Đang tạo bản nháp… | Creating draft… | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g3.studio.creatingDraft` | Đang tạo bản nháp | Creating draft… | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g3.studio.manualHelp` | Sau khi tạo, bạn có thể soạn bối cảnh và câu hỏi trong trình chỉnh sửa Case Study. | After creating the draft, write the context and prompt in the Case Study editor. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g3.studio.manualProgress` | Bản nháp thủ công | Manual draft | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g3.generation.stepRetrieve_one` | Đang truy xuất đoạn liên quan từ {{count}} tài liệu đã chọn | Retrieving relevant excerpts from {{count}} selected material | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
@@ -2118,54 +2118,54 @@
 | `g1.register.faculties.international` | Viện Đào tạo Quốc tế | International Education Institute | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g1.register.faculties.postgraduate` | Viện Đào tạo Sau Đại học | Postgraduate Institute | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g1.register.faculties.research` | Phòng / Ban / Trung tâm Nghiên cứu | Department, Office or Research Centre | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
-| `g1.register.faculties.other` | Đơn vị / Khoa khác... | Other faculty or unit… | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g1.register.faculties.other` | Đơn vị hoặc Khoa khác | Other faculty or unit… | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.pageTitle` | Chi tiết bài nộp Review Study | Review Study submission details | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.breadcrumb` | Chi tiết bài làm | Submission details | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.optional` | Không bắt buộc | Optional | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.feedbackLabel` | Nhận xét của giảng viên | Lecturer feedback | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
-| `g4.detail.feedbackPlaceholder` | Nhập nhận xét chuyên môn cho sinh viên… | Enter qualitative feedback on the submission… | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.feedbackPlaceholder` | Nhập nhận xét chuyên môn cho sinh viên | Enter qualitative feedback on the submission… | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.sendFeedback` | Gửi phản hồi | Send feedback | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g5.feedback.expandText` | Xem thêm: {{title}} | Show more: {{title}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g5.feedback.collapseText` | Thu gọn: {{title}} | Show less: {{title}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
-| `g3.generation.failedEmbeddingMismatch` | Tài liệu nguồn được lập chỉ mục bằng mô hình vector khác với cấu hình hiện tại. Vui lòng tải lại tài liệu để lập chỉ mục lại. | Selected materials were indexed with a different embedding model than the active configuration. Re-upload the materials to re-index them. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `g3.generation.failedEmbeddingMismatch` | Tài liệu nguồn cần được đọc lại theo định dạng hiện hành. Vui lòng tải lại tài liệu để cập nhật. | Selected materials were indexed with a different embedding model than the active configuration. Re-upload the materials to re-index them. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `g3.generation.failedAlreadyInProgress` | Yêu cầu sinh case này đang được xử lý. Vui lòng đợi trong giây lát. | This case generation request is already in progress. Please wait a moment. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `g3.generation.failedIdempotencyConflict` | Khóa chống trùng lặp đã được dùng cho cấu hình khác. Hãy thử bấm sinh lại bản nháp. | The idempotency key was already used with different settings. Please try generating the draft again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `g3.studio.noteReview` | Lưu ý: AI sẽ tổng hợp bối cảnh tình huống và câu hỏi phân tích mở từ tài liệu nguồn đã chọn (không chấm điểm, không sinh lời giải mẫu). | Note: AI synthesizes the case context and open-ended analytical questions from your selected materials (no grading or sample solutions). | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `g3.generation.failedIdempotencyConflict` | Yêu cầu tạo bản nháp đang được xử lý với thiết lập trước đó. Vui lòng thử tạo lại bản nháp. | The idempotency key was already used with different settings. Please try generating the draft again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `g3.studio.noteReview` | Hướng dẫn: AI tổng hợp bối cảnh tình huống và câu hỏi phân tích mở từ tài liệu nguồn đã chọn, không chấm điểm và không sinh lời giải mẫu. | Note: AI synthesizes the case context and open-ended analytical questions from your selected materials (no grading or sample solutions). | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `g3.studio.after2Review` | Tổng hợp bối cảnh học thuật, dữ kiện và vấn đề mở cần phân tích | Synthesizes the academic context, relevant facts, and an open-ended problem for analysis. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `g3.studio.after3Review` | Kiểm tra trích dẫn nguồn tài liệu và quy tắc không sinh lời giải mẫu hay thang điểm | Verifies source citations and ensures that no sample solutions or grading rubrics are generated. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.metrics.chunksTokensHint` | ~{{tokens}} token · sẵn sàng để AI trích dẫn | ~{{tokens}} tokens · ready for AI citations | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.metrics.chunksTokensHint` | Sẵn sàng đối chiếu & trích dẫn | ~{{tokens}} tokens · ready for AI citations | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `ragInspector.metrics.pagesCountHint` | Trích xuất từ tệp PDF có đánh số trang | Extracted from a paginated PDF document. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `ragInspector.metrics.pagesDocxHint` | Tệp DOCX không cố định số trang | DOCX files do not have fixed page numbers | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.metrics.pagesPendingHint` | Hiển thị sau khi lập chỉ mục PDF hoàn tất | Available once PDF indexing finishes | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.loading` | Đang tải danh sách đoạn trích… | Loading indexed chunks… | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.errorTitle` | Không tải được danh sách đoạn trích | Couldn't load the indexed chunks | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.processingTitle` | Tài liệu đang chờ lập chỉ mục | Material is awaiting indexing | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.processingDescription` | Các đoạn trích sẽ hiển thị tại đây ngay khi quá trình tách đoạn và tạo vector hoàn tất. | Indexed chunks will appear here as soon as chunking and vector embedding complete. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.failedTitle` | Lập chỉ mục không thành công | Indexing failed | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.failedDescription` | Tài liệu chưa có đoạn trích nào. Kiểm tra chi tiết lỗi ở cột bên phải và tải lại tệp hợp lệ. | No chunks were indexed for this file. Check the error details on the right and upload a valid file. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.emptyTitle` | Chưa có đoạn trích nào được lưu | No indexed chunks found | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.emptyDescription` | Tài liệu không có nội dung văn bản trích xuất được để AI lập chỉ mục. | No extractable text chunks were stored for this material. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.searchLabel` | Tìm trong đoạn trích | Search chunks | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.searchPlaceholder` | Tìm từ khóa trong đoạn trích… | Search for keywords in chunks… | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.indexBadge` | #{{index}} | #{{index}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.metrics.pagesPendingHint` | Hiển thị sau khi đọc xong tệp PDF | Available once PDF indexing finishes | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.loading` | Đang tải các đoạn nội dung nguồn | Loading indexed chunks… | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.errorTitle` | Không tải được đoạn nội dung nguồn | Couldn't load the indexed chunks | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.processingTitle` | Tài liệu đang được đọc | Material is awaiting indexing | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.processingDescription` | Các đoạn nội dung nguồn sẽ hiển thị ngay khi hệ thống hoàn tất đọc tệp tài liệu. | Indexed chunks will appear here as soon as chunking and vector embedding complete. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.failedTitle` | Không đọc được nội dung tài liệu | Indexing failed | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.failedDescription` | Chưa trích xuất được đoạn nội dung nào. Kiểm tra chi tiết lỗi ở cột bên phải và tải lại tệp hợp lệ. | No chunks were indexed for this file. Check the error details on the right and upload a valid file. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.emptyTitle` | Chưa có đoạn nội dung nguồn | No indexed chunks found | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.emptyDescription` | Tài liệu không có văn bản đọc được (ví dụ tệp ảnh quét chưa nhận dạng chữ). | No extractable text chunks were stored for this material. | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.searchLabel` | Tìm trong nội dung tài liệu | Search chunks | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.searchPlaceholder` | Tìm từ khóa trong tài liệu | Search for keywords in chunks… | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.indexBadge` | Đoạn {{index}} | #{{index}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `ragInspector.chunks.pageBadge` | Trang {{page}} | Page {{page}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.tokenBadge` | ~{{count}} token | ~{{count}} tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.tokenBadge` | Đoạn văn bản | ~{{count}} tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `ragInspector.chunks.showing` | Hiển thị | Showing | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.ofTotal` | trên {{count}} đoạn trích | of {{count}} chunks | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.ofTotal` | trên {{count}} đoạn nội dung nguồn | of {{count}} chunks | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `ragInspector.chunks.pageSize` | Số đoạn mỗi trang | Chunks per page | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.chunks.pagination` | Phân trang đoạn trích | Chunk pagination | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.chunks.pagination` | Phân trang đoạn nội dung nguồn | Chunk pagination | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `ragInspector.chunks.previous` | Trang trước | Previous page | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `ragInspector.chunks.next` | Trang sau | Next page | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
 | `ragInspector.chunks.page` | Trang {{page}} | Page {{page}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.info.totalTokens` | Tổng số token | Total tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.info.tokensValue` | ~{{count}} token | ~{{count}} tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `ragInspector.info.embeddingModel` | Mô hình vector | Embedding model | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
-| `authRecovery.forgot.submitting` | Đang gửi liên kết... | Sending recovery link... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `ragInspector.info.totalTokens` | Dung lượng văn bản | Total tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.info.tokensValue` | Đã trích xuất đầy đủ | ~{{count}} tokens | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `ragInspector.info.embeddingModel` | Trạng thái trích dẫn | Embedding model | APPROVED | Nguyễn Hoàng Nam | 2026-12-06 | Spec 020 |
+| `authRecovery.forgot.submitting` | Đang gửi liên kết | Sending recovery link... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `authRecovery.forgot.sentTitle` | Kiểm tra hộp thư của bạn | Check your inbox | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `authRecovery.forgot.sentDescription` | Nếu {{email}} đã được đăng ký trên hệ thống, chúng tôi đã gửi liên kết đặt lại mật khẩu có hiệu lực trong 30 phút. | If {{email}} is registered on the platform, we have sent a password reset link valid for 30 minutes. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `authRecovery.forgot.sentHint` | Kiểm tra thêm thư mục Spam hoặc Quảng cáo nếu chưa thấy email sau vài phút. Mỗi liên kết chỉ sử dụng được một lần. | Check your Spam or Promotions folder if the email does not arrive within a few minutes. Each link can only be used once. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `authRecovery.forgot.tryAnotherEmail` | Nhập địa chỉ email khác | Try another email address | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
-| `authRecovery.reset.submitting` | Đang cập nhật mật khẩu... | Updating password... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `authRecovery.reset.submitting` | Đang cập nhật mật khẩu | Updating password... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `authRecovery.reset.successTitle` | Đã cập nhật mật khẩu mới | Password updated | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `authRecovery.reset.successDescription` | Mật khẩu tài khoản đã được thay đổi và các phiên đăng nhập cũ đã được đăng xuất. Vui lòng đăng nhập lại bằng mật khẩu mới. | Your account password has been updated and previous sign-in sessions have been signed out. Please sign in with your new password. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `authRecovery.reset.signInNow` | Đăng nhập ngay | Sign in now | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
@@ -2173,7 +2173,7 @@
 | `authRecovery.reset.expiredDescription` | Liên kết đặt lại mật khẩu này không hợp lệ, đã hết hạn sau 30 phút hoặc đã được sử dụng trước đó. Hãy yêu cầu một liên kết mới. | This password reset link is invalid, expired after 30 minutes, or was already used. Request a new link to continue. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `authRecovery.reset.requestNewLink` | Yêu cầu liên kết mới | Request a new link | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g1.oauth.providerNotConfigured` | Đăng nhập bằng {{provider}} chưa được bật trên môi trường này. Vui lòng đăng nhập bằng email và mật khẩu. | Sign-in with {{provider}} is not configured in this environment. Please sign in with your email and password. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
-| `g1.oauth.verifying` | Đang xác thực tài khoản đăng nhập... | Verifying your sign-in account... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.oauth.verifying` | Đang xác thực tài khoản đăng nhập | Verifying your sign-in account... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g1.oauth.cancelledOrFailed` | Phiên đăng nhập đã bị hủy hoặc nhà cung cấp trả về lỗi. Vui lòng thử lại. | Sign-in was cancelled or returned an error from the provider. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g1.oauth.linkTokenExpired` | Liên kết xác nhận liên kết tài khoản không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại để thực hiện lại. | The account linking verification link is invalid or has expired. Please sign in again to retry. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g1.oauth.missingCallbackParams` | Thiếu thông tin xác thực từ nhà cung cấp đăng nhập. Vui lòng quay lại trang đăng nhập và thử lại. | Missing authentication details from the sign-in provider. Please return to the sign-in page and try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
@@ -2197,7 +2197,7 @@
 | `g1.pendingVerification.rejectedDescription` | Quản trị viên chưa thể xác nhận thông tin giảng viên cho tài khoản này. Vui lòng liên hệ bộ phận quản trị học thuật để được kiểm tra và kích hoạt lại. | An administrator could not verify lecturer credentials for this account. Please contact academic administration to review and activate your access. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g1.pendingVerification.stillPending` | Tài khoản hiện vẫn đang chờ quản trị viên phê duyệt. | Your account is still awaiting administrator approval. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g1.pendingVerification.stillRejected` | Trạng thái xác minh hiện tại vẫn là chưa được chấp thuận. | Your verification status is still marked as not approved. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
-| `g1.pendingVerification.checking` | Đang kiểm tra trạng thái... | Checking status... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
+| `g1.pendingVerification.checking` | Đang kiểm tra trạng thái | Checking status... | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g1.pendingVerification.checkStatus` | Kiểm tra lại trạng thái | Refresh verification status | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g4.profile.studentCode` | Mã số sinh viên | Student ID | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
 | `g4.profile.department` | Khoa / Đơn vị công tác | Faculty / Department | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 021 |
@@ -2229,7 +2229,7 @@
 | `g2.courses.editDialog.title` | Chỉnh sửa thông tin khóa học | Edit course details | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.courses.editDialog.description` | Cập nhật tên học phần, mã môn học bắt buộc và mô tả khóa học. | Update the course title, required course code, and course description. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.courses.editDialog.submit` | Lưu thay đổi | Save changes | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
-| `g2.courses.editDialog.saving` | Đang lưu… | Saving… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.editDialog.saving` | Đang lưu | Saving… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.courses.editDialog.failed` | Không lưu được thay đổi khóa học. Vui lòng thử lại. | Could not save course changes. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.courses.editDialog.archivedConflict` | Khóa học đã được lưu trữ nên không thể chỉnh sửa cho tới khi khôi phục. | This course is archived and cannot be edited until restored. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.courses.editDialog.successTitle` | Đã cập nhật khóa học | Course updated | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
@@ -2237,7 +2237,7 @@
 | `g2.courses.restoreDialog.title` | Khôi phục khóa học {{name}}? | Restore course {{name}}? | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.courses.restoreDialog.message` | Khóa học sẽ mở lại trong danh sách đang giảng dạy; bạn có thể chỉnh sửa thông tin, tải tài liệu và sinh Case Study mới. | The course will reopen in your active teaching list so you can edit details, upload materials, and generate new Case Studies. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.courses.restoreDialog.confirm` | Khôi phục khóa học | Restore course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
-| `g2.courses.restoreDialog.pending` | Đang khôi phục… | Restoring… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.courses.restoreDialog.pending` | Đang khôi phục | Restoring… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.courses.restoreDialog.failed` | Không khôi phục được khóa học. Vui lòng thử lại. | Could not restore the course. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.courses.restoreDialog.successTitle` | Đã khôi phục khóa học | Course restored | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.courses.restoreDialog.successMessage` | {{label}} đã hoạt động trở lại. | {{label}} is active again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
@@ -2252,13 +2252,13 @@
 | `g6.courses.action.archive` | Lưu trữ khóa học | Archive course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g6.courses.action.restore` | Khôi phục khóa học | Restore course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g6.courses.dialog.archiveTitle` | Lưu trữ khóa học {{name}}? | Archive course {{name}}? | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
-| `g6.courses.dialog.archiveDescription` | Khóa học sẽ chuyển sang trạng thái đã lưu trữ. Tài liệu, đoạn trích và Case Study hiện có được bảo toàn; giảng viên hoặc quản trị viên có thể khôi phục bất cứ lúc nào. | The course will move to archived status. Existing materials, chunks, and Case Studies are preserved and can be restored anytime by the owner lecturer or an administrator. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.archiveDescription` | Khóa học sẽ chuyển sang trạng thái đã lưu trữ. Tài liệu, nội dung nguồn và Case Study hiện có được bảo toàn; giảng viên hoặc quản trị viên có thể khôi phục bất cứ lúc nào. | The course will move to archived status. Existing materials, chunks, and Case Studies are preserved and can be restored anytime by the owner lecturer or an administrator. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g6.courses.dialog.archiveConfirm` | Lưu trữ khóa học | Archive course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
-| `g6.courses.dialog.archivePending` | Đang lưu trữ… | Archiving… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.archivePending` | Đang lưu trữ | Archiving… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g6.courses.dialog.restoreTitle` | Khôi phục khóa học {{name}}? | Restore course {{name}}? | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g6.courses.dialog.restoreDescription` | Khóa học sẽ mở lại trạng thái đang hoạt động trên toàn hệ thống; giảng viên có thể tiếp tục cập nhật học liệu và sinh Case Study. | The course will return to active status across the platform so the lecturer can resume updating materials and generating Case Studies. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g6.courses.dialog.restoreConfirm` | Khôi phục khóa học | Restore course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
-| `g6.courses.dialog.restorePending` | Đang khôi phục… | Restoring… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g6.courses.dialog.restorePending` | Đang khôi phục | Restoring… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g6.courses.dialog.cancel` | Hủy bỏ | Cancel | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g6.courses.toast.archiveSuccess` | Đã lưu trữ khóa học {{name}} | Archived course {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g6.courses.toast.restoreSuccess` | Đã khôi phục khóa học {{name}} | Restored course {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
@@ -2266,21 +2266,21 @@
 | `g6.logs.events.COURSE_ARCHIVED` | Lưu trữ khóa học | Course archived | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g6.logs.events.COURSE_RESTORED` | Khôi phục khóa học | Course restored | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `caseReview.branching.deleteOptionN` | Xóa phương án {{n}} | Delete option {{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.bar.createNewVersion` | Tạo phiên bản mới (v{{version}}) | Create new version (v{{version}}) | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.bar.createNewVersion` | Tạo bản chỉnh sửa mới | Create new version (v{{version}}) | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
 | `caseReview.bar.openDraftVersion` | Mở bản nháp đang biên soạn | Open in-progress draft | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.switcherLabel` | Lịch sử phiên bản | Version history | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.optionBranching` | v{{version}} · {{status}} · {{count}} lượt làm | v{{version}} · {{status}} · {{count}} attempts | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.optionReview` | v{{version}} · {{status}} · {{count}} bài nộp | v{{version}} · {{status}} · {{count}} submissions | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.lockedByStudentsNotice` | Phiên bản v{{version}} đã có sinh viên tham gia nên được khóa bất biến để bảo toàn lịch sử học tập. Hãy tạo phiên bản mới để cập nhật nội dung. | Version v{{version}} already has student activity and is locked to preserve learning history. Create a new version to update the content. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.supersededNotice` | Bạn đang xem phiên bản cũ v{{version}}. Sinh viên mới sẽ tự động học trên phiên bản xuất bản mới nhất (v{{latest}}), còn sinh viên đã làm trên v{{version}} vẫn được giữ nguyên hành trình. | You are viewing an older version (v{{version}}). New students are routed to the latest published version (v{{latest}}), while existing v{{version}} participants keep their progress. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.draftExistsNotice` | Tình huống này đang có một bản nháp phiên bản mới chưa xuất bản. Hãy mở bản nháp đó để tiếp tục biên soạn và duyệt xuất bản. | An unpublished draft version already exists for this case. Open that draft to continue editing and publishing. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.cloneDialog.title` | Tạo phiên bản mới (v{{nextVersion}})? | Create new version (v{{nextVersion}})? | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.cloneDialog.description` | Hệ thống sẽ nhân bản nguyên vẹn nội dung của v{{currentVersion}} sang bản nháp mới v{{nextVersion}} để bạn chỉnh sửa và duyệt 4 bước độc lập. Mọi bài làm của sinh viên trên v{{currentVersion}} được bảo toàn tuyệt đối. | The system will clone v{{currentVersion}} into a new draft (v{{nextVersion}}) for independent 4-step review and publishing. Existing student work on v{{currentVersion}} remains untouched. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.switcherLabel` | Lịch sử chỉnh sửa | Version history | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.optionBranching` | Bản chỉnh sửa {{version}} · {{status}} · {{count}} lượt làm | v{{version}} · {{status}} · {{count}} attempts | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.optionReview` | Bản chỉnh sửa {{version}} · {{status}} · {{count}} bài nộp | v{{version}} · {{status}} · {{count}} submissions | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.lockedByStudentsNotice` | Lưu ý quan trọng: Case Study này đã có sinh viên tham gia nên nội dung được giữ cố định để bảo toàn lịch sử học tập. Hãy tạo phiên bản chỉnh sửa mới để cập nhật. | Version v{{version}} already has student activity and is locked to preserve learning history. Create a new version to update the content. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.supersededNotice` | Bạn đang xem bản lưu trước đây. Sinh viên mới sẽ học trên bản xuất bản mới nhất, còn sinh viên đã làm bài trước đó vẫn được giữ nguyên lịch sử. | You are viewing an older version (v{{version}}). New students are routed to the latest published version (v{{latest}}), while existing v{{version}} participants keep their progress. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.draftExistsNotice` | Tình huống này đang có một bản nháp chỉnh sửa chưa xuất bản. Hãy mở bản nháp đó để tiếp tục biên soạn và duyệt xuất bản. | An unpublished draft version already exists for this case. Open that draft to continue editing and publishing. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.cloneDialog.title` | Tạo bản chỉnh sửa mới? | Create new version (v{{nextVersion}})? | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.cloneDialog.description` | Hệ thống sẽ sao chép toàn bộ nội dung hiện tại sang một bản nháp mới để bạn chỉnh sửa và duyệt 4 bước độc lập. Mọi bài làm đã có của sinh viên vẫn được bảo toàn nguyên vẹn. | The system will clone v{{currentVersion}} into a new draft (v{{nextVersion}}) for independent 4-step review and publishing. Existing student work on v{{currentVersion}} remains untouched. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
 | `caseReview.versioning.cloneDialog.cancel` | Hủy bỏ | Cancel | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.cloneDialog.confirm` | Tạo bản nháp v{{nextVersion}} | Create draft v{{nextVersion}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.cloneDialog.creating` | Đang nhân bản… | Creating draft… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `caseReview.versioning.toast.createFailedTitle` | Không tạo được phiên bản mới | Could not create a new version | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
-| `g3.list.versionBadge` | v{{version}} | v{{version}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.cloneDialog.confirm` | Tạo bản nháp mới | Create draft v{{nextVersion}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.cloneDialog.creating` | Đang nhân bản | Creating draft… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `caseReview.versioning.toast.createFailedTitle` | Không tạo được bản chỉnh sửa mới | Could not create a new version | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
+| `g3.list.versionBadge` | Bản {{version}} | v{{version}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
 | `g3.list.supersededBadge` | Bản cũ | Superseded | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 023 |
 | `caseReview.branching.keyDecisionRequiredHelp` | Khi bật, nút này được gắn nhãn Điểm quyết định then chốt trong Journey Review và sinh viên bắt buộc nhập lập luận khác rỗng trước khi nộp phản tư. | When enabled, this node is highlighted as a pivotal decision point in Journey Review and students must save non-empty reasoning before submitting their reflection. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `caseReview.branching.pivotalBadge` | Then chốt | Pivotal | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
@@ -2292,7 +2292,7 @@
 | `g4.queue.caseFilter` | Lọc theo tình huống | Filter by case | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g4.queue.allCases` | Tất cả tình huống | All cases | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g4.aiSuggest.button` | AI gợi ý nhận xét nháp | Suggest AI draft | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
-| `g4.aiSuggest.generating` | AI đang soạn nháp… | Drafting suggestion… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.generating` | AI đang soạn nháp | Drafting suggestion… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g4.aiSuggest.zeroGradingHint` | AI chỉ gợi ý nhận xét chuyên môn định tính (không chấm điểm, không xếp loại) và không tự lưu cho tới khi bạn chỉnh sửa rồi bấm gửi. | AI drafts qualitative commentary only (zero scores or grades) and never saves until you review, edit, and send it. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g4.aiSuggest.draftReady` | Đã điền nháp gợi ý vào ô soạn thảo. Vui lòng rà soát, chỉnh sửa theo đánh giá chuyên môn của bạn rồi bấm gửi. | Draft suggestion inserted into the editor. Review and edit it with your academic judgment before sending. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g4.aiSuggest.failedTimeout` | Trợ lý AI phản hồi quá thời gian chờ. Bạn có thể thử lại hoặc nhập nhận xét trực tiếp. | The AI assistant timed out. You can try again or write your feedback directly. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
@@ -2315,7 +2315,7 @@
 | `shell.notificationTray.title` | Thông báo | Notifications | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `shell.notificationTray.markAllRead` | Đánh dấu đã đọc tất cả | Mark all as read | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `shell.notificationTray.empty` | Bạn chưa có thông báo mới nào. | You have no notifications yet. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
-| `shell.notificationTray.loading` | Đang tải thông báo… | Loading notifications… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `shell.notificationTray.loading` | Đang tải thông báo | Loading notifications… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `shell.notificationTray.error` | Không tải được thông báo. | Could not load notifications. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `shell.notificationTray.unreadBadge` | Chưa đọc | Unread | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `caseReview.deadline.cardTitle` | Hạn nộp bài & chính sách quá hạn | Submission deadline & late policy | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |

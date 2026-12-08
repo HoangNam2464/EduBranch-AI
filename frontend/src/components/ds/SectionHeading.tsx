@@ -29,7 +29,7 @@ export function SectionHeading({
     <div className={cx("flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2", className)}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
-          <Heading id={id} className="min-w-0 truncate text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">
+          <Heading id={id} className="min-w-0 break-words text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">
             {title}
           </Heading>
           {count !== undefined && count !== null && (

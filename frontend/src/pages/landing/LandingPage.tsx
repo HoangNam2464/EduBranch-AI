@@ -65,7 +65,7 @@ export function LandingPage() {
   const anchor = (key: AnchorKey) => `#${LANDING_ANCHORS[key]}`;
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-canvas">
+    <div className="min-h-screen w-full overflow-x-clip bg-[linear-gradient(180deg,var(--color-landing-bg)_0%,var(--color-landing-band)_38%,var(--color-surface-soft)_72%,var(--color-landing-bg)_100%)]">
       <PublicNav
         className="sticky top-0 z-40"
         ariaLabel={t("g1.landing.nav.ariaLabel")}

@@ -86,7 +86,7 @@ Shared UI lives in `frontend/src/components/ds` (primitives and page patterns) a
 - **Dialog**: full-viewport scrim, focus trap, `Esc` closes when safe; destructive confirm names the object and uses `danger`; closes only after success, errors shown inside (`role="alert"`).
 - **Toast**: one region per page, bottom-right, auto-dismiss ~4s, success/error/info tokens.
 - **Icons**: `lucide-react`, stroke 1.75, `currentColor`; sizes 14 (badges), 16 (buttons, rows), 20 (nav, dialog close), 24 (empty/error tiles). Decorative icons `aria-hidden`; icon-only buttons have `aria-label` and a 32px target.
-- **Domain widgets**: lifecycle stepper on Case Review; ReactFlow tree on `canvas` with dot grid, neutral edges that turn `primary` when selected, never green/red nodes; Branching player = situation card + full-width option buttons, no consequence or reasoning mid-flow; Journey Review = timeline with chosen option, alternatives (never struck through) and the consequence inset; Challenge Support = stacked neutral cards with round badge `Vòng N/2`, hard stop after round 2.
+- **Domain widgets**: lifecycle stepper on Case Review; ReactFlow tree on `canvas` with dot grid, neutral edges that turn `primary` when selected, never green/red nodes; `OptionCard` = uniform centered `A/B/C/D` key box at start + natural multi-line option text on right + `primary` selected/confirmed state (zero `"A."` prefix duplication, zero green/red right-wrong grading across Branching Study, Landing Decision Studio, Case Editor, AI Studio, and BranchStatsChart); `NoticeBanner` = 5 distinct semantic tones (`important` red for irrevocable constraints only, `warning` amber for operational cautions, `error` for failures, `info` for routine guidance, `success` for confirmations); Branching player = situation card + full-width `OptionCard` buttons, no consequence or reasoning mid-flow; Journey Review = timeline with chosen option, alternatives (never struck through) and the consequence inset; Socratic Challenge = stacked neutral cards with round badge `Vòng N/2`, hard stop after round 2.
 
 ## 5. States and interaction (every screen)
 
@@ -102,7 +102,7 @@ Shared UI lives in `frontend/src/components/ds` (primitives and page patterns) a
 
 - All UI text goes through i18next: `frontend/src/locales/vi.json` and `en.json`, same keys in both. No hard-coded strings.
 - Vietnamese is the source copy; English translates it with the established domain terms. Each screen renders fully in the selected language.
-- Product names stay as they are in both languages: `EduBranch AI`, `Case Study`, `Branching Study`, `Review Study`, `Journey Review`, `AI Draft`, `AI-assisted`.
+- Product and core academic feature names stay consistent in both languages: `EduBranch AI`, `Case Study`, `Branching Study`, `Review Study`, `AI Studio`, `Rubric`, `Dashboard`, `Socratic Challenge`, `Journey Review`, `AI Draft`, `AI-assisted`. Avoid mechanical translations, decorative ellipses (`...`), or overused dash wrappers (`-- Chọn ... --`, `—`).
 - Buttons: 1–3 words, sentence case (`Tạo khóa học`, `Xuất bản`, `Thử hướng khác`). No exclamation marks, no filler, no grading terms.
 - English keys stay `PROPOSED` in the l10n registry until the PO approves them; unapproved English is not released (`node scripts/l10n-approval-check.mjs --release`).
 
