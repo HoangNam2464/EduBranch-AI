@@ -33,7 +33,7 @@ export function HeroSection() {
         <div className="absolute inset-0 bg-[linear-gradient(rgb(42_78_127/0.028)_1px,transparent_1px),linear-gradient(90deg,rgb(42_78_127/0.028)_1px,transparent_1px)] [background-size:64px_64px]" />
       </div>
 
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-10 px-4 sm:px-8 lg:px-12 xl:min-h-[680px] xl:flex-row xl:gap-12">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-10 px-4 sm:px-8 lg:px-12 xl:flex-row xl:gap-12">
         <div className="flex w-full min-w-0 flex-1 flex-col gap-5 sm:gap-6">
           <div className="inline-flex max-w-full items-center gap-2 self-start rounded-full border border-primary/18 bg-surface/90 px-3.5 py-1.5 text-[12px] font-medium text-primary shadow-xs backdrop-blur-sm sm:text-[13px]">
             <GraduationCap className="h-4 w-4 shrink-0 text-primary" />
@@ -139,7 +139,7 @@ function StudioMockupWindow() {
       onMouseLeave={() => setIsPaused(false)}
       className="relative flex w-full max-w-[620px] flex-col overflow-hidden rounded-[20px] bg-surface/98 text-ink shadow-eb-studio transition-colors duration-300 min-[680px]:rounded-[24px]"
     >
-      <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas/85 px-3.5 py-2 sm:h-12 sm:flex-nowrap sm:px-4 sm:py-0">
+      <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas/85 px-3.5 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
             <span className="inline-block size-2.5 rounded-full bg-primary/22" />
@@ -270,10 +270,10 @@ function StudioMockupWindow() {
         </div>
       </div>
 
-      <figcaption className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-canvas/85 px-4 py-2 text-[12px] text-ink-secondary sm:h-11 sm:flex-nowrap sm:px-5 sm:py-0">
+      <figcaption className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-canvas/85 px-4 py-2 text-[12px] text-ink-secondary sm:px-5">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="size-2 shrink-0 rounded-full bg-primary" />
-          <span className="line-clamp-1 whitespace-normal">{k("caption")}</span>
+          <span className="min-w-0 break-words">{k("caption")}</span>
         </span>
         <div className="flex shrink-0 items-center gap-2.5">
           <div
@@ -312,7 +312,7 @@ function StudioMockupWindow() {
               );
             })}
           </div>
-          <span className="hidden min-w-[82px] text-right text-[12px] whitespace-nowrap tabular-nums text-ink-secondary sm:inline">
+          <span className="hidden min-w-slot-counter text-right text-[12px] whitespace-nowrap tabular-nums text-ink-secondary sm:inline">
             {t("g1.landing.hero.diagram.phaseProgress", { current: phase + 1, total: 4 })}
           </span>
         </div>

@@ -73,6 +73,15 @@
   --radius-eb-lg: 12px;
   --radius-eb-xl: 18px;
 
+  /* Font-relative control stability slots (combine rem padding + em glyph width for 0.0px VI/EN shift across 100%–200% zoom and root font scaling) */
+  --spacing-slot-action-secondary: calc(2rem + 5.6em);
+  --spacing-slot-action-secondary-sm: calc(1.25rem + 5.6em);
+  --spacing-slot-action-primary: calc(2rem + 4.45em);
+  --spacing-slot-action-primary-sm: calc(1.25rem + 4.45em);
+  --spacing-slot-pill: calc(1.25rem + 4.4em);
+  --spacing-slot-counter: 6.85em;
+  --spacing-slot-identity: 5.5rem;
+
   /* Design-system components (frontend/src/components/ds). Values measured on
    * Figma EduBranch AI – Design System component sets as instanced on page EduBranch AI – Screens. */
   --color-mode-review-bg: #E6F6FE;      /* mode/review-bg (sky/50) */

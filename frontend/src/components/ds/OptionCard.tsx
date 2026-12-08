@@ -26,6 +26,35 @@ export function cleanOptionContent(raw: string, letter?: string): string {
   return text.trim();
 }
 
+/**
+ * Resolves the canonical uppercase option letter ("A", "B", "C", "D") for a chosen option
+ * by matching its ID or normalized text against the node's ordered options, falling back to
+ * an explicit leading marker if present.
+ */
+export function resolveNodeOptionLetter(
+  options: ReadonlyArray<{ id?: string; text?: string }> | undefined | null,
+  selectedOptionId?: string | null,
+  selectedOptionText?: string | null,
+): string | null {
+  if (Array.isArray(options) && options.length > 0) {
+    if (selectedOptionId) {
+      const byId = options.findIndex((o) => o.id === selectedOptionId);
+      if (byId >= 0) return optionLetterAt(byId);
+    }
+    if (selectedOptionText) {
+      const target = cleanOptionContent(selectedOptionText);
+      const byText = options.findIndex((o) => cleanOptionContent(o.text ?? "") === target);
+      if (byText >= 0) return optionLetterAt(byText);
+    }
+  }
+  const raw = (selectedOptionText ?? "").trim();
+  const roleMatch = raw.match(/^(?:Phương\s+án|Option|Choice)\s+([A-H])\s*[:.)\-–—·]/i);
+  if (roleMatch) return roleMatch[1].toUpperCase();
+  const keyMatch = raw.match(/^([A-D])\s*[.)·:]\s+/);
+  if (keyMatch) return keyMatch[1].toUpperCase();
+  return null;
+}
+
 export interface OptionCardProps {
   /** Letter in the key box, e.g. "A", "B", "C", "D". */
   optionKey: ReactNode;

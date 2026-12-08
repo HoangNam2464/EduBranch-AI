@@ -603,7 +603,7 @@
           "consequence": "Không đơn hàng nào bị mất, nhưng cứ 8 khách thì có 1 người rời đi vì phải chờ. Bạn xử lý phần khách rời đi thế nào?",
           "caption": "Điểm quyết định 2 trên lượt làm thứ hai",
           "decisionPoint1": "Điểm quyết định 1",
-          "journeyReview": "Hồi cứu hành trình",
+          "journeyReview": "Journey Review",
           "attempt2Title": "Lượt làm 2: Hướng đi mới và Kết cục",
           "retrospective": "Rút kinh nghiệm",
           "attempt2Text": "Tự động gửi voucher xin lỗi cho khách hàng phải chờ ➔ Giữ chân khách hàng và biến sự cố thành cơ hội củng cố sự hài lòng.",
@@ -1608,7 +1608,7 @@
       "loadError": "Không thể tải chi tiết bài nộp",
       "caseContext": "Bối cảnh Case Study",
       "caseProblem": "Câu hỏi tình huống",
-      "oneSendNotice": "Bạn có thể gửi một nhận xét định tính cho bài nộp này. Sau khi gửi, nhận xét chỉ có thể xem lại.",
+      "oneSendNotice": "Lưu ý quan trọng: Bạn chỉ có thể gửi một nhận xét định tính cho bài nộp này. Sau khi gửi, nhận xét sẽ được chốt và chỉ có thể xem lại.",
       "characterCount": "{{count}}/{{max}} ký tự",
       "feedbackLength": "Nhập nhận xét từ {{min}} đến {{max}} ký tự.",
       "refreshNotice": "Chưa làm mới được trạng thái bài nộp. Tải lại để kiểm tra nhận xét đã được lưu hay chưa."

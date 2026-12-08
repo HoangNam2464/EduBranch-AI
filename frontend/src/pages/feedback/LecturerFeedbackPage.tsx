@@ -21,17 +21,22 @@ import {
   FilterControl,
   FOCUS_RING,
   MetricCard,
+  OptionCard,
   Pagination,
   ResultCount,
   SearchField,
   SectionHeading,
+  cleanOptionContent,
   cx,
+  resolveNodeOptionLetter,
 } from "@/components/ds";
 import { SubmissionReviewList } from "@/components/feedback";
 import { ErrorState } from "@/components/feedback/ErrorState";
 import { formatDateTime } from "@/components/feedback/stateFormat";
 import { PATHS, buildPath } from "@/routes/paths";
+import { caseService } from "@/services/caseService";
 import { useAuthStore } from "@/stores/authStore";
+import type { CaseNode } from "@/types";
 import { useLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
 import {
   FEEDBACK_MAX_LENGTH,
@@ -153,6 +158,25 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
   // Selection & Feedback composer states
   const [selectedItem, setSelectedItem] = useState<SubmissionReviewItem | null>(null);
+  const [selectedCaseTree, setSelectedCaseTree] = useState<{ caseId: string; nodes: CaseNode[] } | null>(null);
+  const selectedBranchingCaseId = selectedItem?.targetType === "BRANCHING_STUDY" ? selectedItem.caseId : null;
+
+  useEffect(() => {
+    if (!selectedBranchingCaseId) return;
+    let alive = true;
+    const requestedCaseId = selectedBranchingCaseId;
+    caseService
+      .getCaseById(requestedCaseId)
+      .then((detail) => {
+        if (alive) setSelectedCaseTree({ caseId: requestedCaseId, nodes: detail.nodes ?? [] });
+      })
+      .catch(() => {
+        if (alive) setSelectedCaseTree(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [selectedBranchingCaseId]);
   const [feedbackText, setFeedbackText] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -694,61 +718,60 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                       )}
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[12px] text-ink-secondary">
-                    <span
-                      className={cx(
-                        "inline-flex items-center gap-1 rounded-eb-sm px-2 py-0.5 text-[12px] font-medium",
-                        selectedItem.targetType === "REVIEW_STUDY"
-                          ? "border border-selected bg-selected text-link"
-                          : "border border-primary/20 bg-primary/10 text-primary",
-                      )}
-                    >
-                      {selectedItem.targetType === "REVIEW_STUDY" ? (
-                        <>
-                          <FileCheck2 size={12} />
-                          <span>{t("g4.queue.modes.review")}</span>
-                        </>
-                      ) : (
-                        <>
-                          <GitBranch size={12} />
-                          <span>
-                            {selectedItem.attemptNumber
-                              ? `${t("g4.queue.modes.branching")} · ${t("g5.common.attemptN", { n: selectedItem.attemptNumber })}`
-                              : t("g4.queue.modes.branching")}
-                          </span>
-                        </>
-                      )}
-                    </span>
-                    <span>·</span>
-                    <span className="font-medium text-ink">{selectedItem.caseTitle}</span>
-                    <span>·</span>
-                    <span>
-                      {selectedItem.courseCode ? `${selectedItem.courseCode} · ` : ""}
-                      {selectedItem.courseName}
-                    </span>
-                    <span>·</span>
-                    <span>
-                      {selectedItem.submittedAt
-                        ? formatDateTime(new Date(selectedItem.submittedAt))
-                        : "—"}
-                    </span>
-                    {selectedItem.isLate && (
-                      <span className="inline-flex items-center rounded-full bg-warning-bg px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-warning-text">
-                        {t("g4.queue.badges.late")}
+                  <div className="flex flex-col gap-1.5 pt-1.5 text-[12px] text-ink-secondary">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={cx(
+                          "inline-flex items-center gap-1 rounded-eb-sm px-2 py-0.5 text-[12px] font-medium",
+                          selectedItem.targetType === "REVIEW_STUDY"
+                            ? "border border-selected bg-selected text-link"
+                            : "border border-primary/20 bg-primary/10 text-primary",
+                        )}
+                      >
+                        {selectedItem.targetType === "REVIEW_STUDY" ? (
+                          <>
+                            <FileCheck2 size={12} />
+                            <span>{t("g4.queue.modes.review")}</span>
+                          </>
+                        ) : (
+                          <>
+                            <GitBranch size={12} />
+                            <span>
+                              {selectedItem.attemptNumber
+                                ? `${t("g4.queue.modes.branching")} · ${t("g5.common.attemptN", { n: selectedItem.attemptNumber })}`
+                                : t("g4.queue.modes.branching")}
+                            </span>
+                          </>
+                        )}
                       </span>
-                    )}
+                      {selectedItem.isLate && (
+                        <span className="inline-flex items-center rounded-full bg-warning-bg px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-warning-text">
+                          {t("g4.queue.badges.late")}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[13px] leading-5 font-medium text-ink">{selectedItem.caseTitle}</p>
+                    <p className="text-[12px] leading-4 text-ink-secondary">
+                      {[
+                        selectedItem.courseCode,
+                        selectedItem.courseName,
+                        selectedItem.submittedAt ? formatDateTime(new Date(selectedItem.submittedAt)) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
                   </div>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
+                  leadingIcon={X}
                   aria-disabled={isSubmitting || undefined}
                   onClick={closeInspector}
-                  className="inline-flex items-center gap-1 text-ink-secondary hover:text-ink aria-disabled:cursor-not-allowed aria-disabled:text-ink-muted aria-disabled:hover:bg-transparent"
+                  className="shrink-0 whitespace-nowrap text-ink-secondary hover:text-ink aria-disabled:cursor-not-allowed aria-disabled:text-ink-muted aria-disabled:hover:bg-transparent"
                   aria-label={t("g4.queue.inspector.close")}
                 >
-                  <X size={16} />
-                  <span>{t("g4.queue.inspector.close")}</span>
+                  {t("g4.queue.inspector.close")}
                 </Button>
               </div>
 
@@ -849,12 +872,29 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                             </div>
 
                             {/* Chosen Option */}
-                            <div className="text-[13px] leading-5 text-ink">
-                              <span className="font-medium text-ink-secondary">
-                                {t("g4.queue.inspector.selectedOption")}{" "}
-                              </span>
-                              <span className="font-medium text-link">{step.selectedOptionText}</span>
-                            </div>
+                            {(() => {
+                              const activeNodes =
+                                selectedCaseTree?.caseId === selectedBranchingCaseId ? selectedCaseTree.nodes : [];
+                              const node = activeNodes.find((n) => n.id === step.nodeId);
+                              const letter = resolveNodeOptionLetter(node?.options, null, step.selectedOptionText);
+                              const cleaned = cleanOptionContent(step.selectedOptionText, letter ?? undefined);
+                              return (
+                                <div className="flex flex-col gap-1.5">
+                                  <span className="text-[12px] font-medium text-ink-secondary">
+                                    {t("g4.queue.inspector.selectedOption")}
+                                  </span>
+                                  {letter ? (
+                                    <OptionCard optionKey={letter} confirmed interactive={false} size="sm">
+                                      {cleaned}
+                                    </OptionCard>
+                                  ) : (
+                                    <div className="rounded-eb-md border border-primary bg-selected px-3 py-2 text-[13px] leading-5 font-medium text-ink">
+                                      {cleaned}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
 
                             {/* Retrospective Reasoning */}
                             <div className="flex flex-col gap-1 pt-1">

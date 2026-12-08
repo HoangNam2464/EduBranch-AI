@@ -77,7 +77,7 @@ export function AuthSplitLayout({
               src={showcaseImage}
               alt=""
               aria-hidden="true"
-              className="max-h-[430px] w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md xl:max-h-[460px]"
+              className="max-h-[430px] w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md saturate-[0.94] xl:max-h-[460px]"
             />
           </div>
         </aside>

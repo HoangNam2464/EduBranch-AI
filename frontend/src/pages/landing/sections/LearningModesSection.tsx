@@ -52,7 +52,7 @@ function Mode({ copy, visual }: { copy: ModeCopy; visual: ReactNode }) {
 function DecisionPathVisual() {
   const { t } = useTranslation();
   return (
-    <div aria-hidden="true" className="relative flex h-[180px] w-full items-center overflow-hidden rounded-[16px] border border-line/70 bg-gradient-to-br from-surface-soft to-landing-band/70 p-4">
+    <div aria-hidden="true" className="relative flex min-h-[180px] w-full items-center overflow-hidden rounded-[16px] border border-line/70 bg-gradient-to-br from-surface-soft to-landing-band/70 p-4">
       <svg width="520" height="180" viewBox="0 0 520 180" fill="none" className="mx-auto h-full w-full max-w-lg">
         <path d="M 60 90 L 180 90" stroke="var(--color-primary)" strokeWidth="3" strokeLinecap="round" />
         <path d="M 180 90 C 220 90 220 40 260 40" stroke="#B8C6DA" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 6" />

@@ -21,7 +21,7 @@
 | `g1.landing.hero.badges.pedagogical` | Cây quyết định đa nhánh thực tế | Realistic multi-branch decision trees | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.badges.approved` | Giảng viên phê duyệt toàn quyền | Lecturer holds 100% approval authority | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.decisionPoint1` | Điểm quyết định 1 | Decision point 1 | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
-| `g1.landing.hero.diagram.journeyReview` | Hồi cứu hành trình | Journey review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
+| `g1.landing.hero.diagram.journeyReview` | Journey Review | Journey review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.attempt2Title` | Lượt làm 2: Hướng đi mới và Kết cục | Attempt 2 · Next action & Outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.retrospective` | Rút kinh nghiệm | Retrospective | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g1.landing.hero.diagram.attempt2Text` | Tự động gửi voucher xin lỗi cho khách hàng phải chờ ➔ Giữ chân khách hàng và biến sự cố thành cơ hội củng cố sự hài lòng. | Automatically send an apology voucher to waiting customers ➔ Retain customers and turn an incident into an opportunity to build satisfaction. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
@@ -2077,7 +2077,7 @@
 | `g4.detail.loadError` | Không thể tải chi tiết bài nộp | Could not load the submission | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.caseContext` | Bối cảnh Case Study | Case Study context | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.caseProblem` | Câu hỏi tình huống | Case prompt | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
-| `g4.detail.oneSendNotice` | Bạn có thể gửi một nhận xét định tính cho bài nộp này. Sau khi gửi, nhận xét chỉ có thể xem lại. | You can send qualitative feedback once per submission. After you send it, you can only view it. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.oneSendNotice` | Lưu ý quan trọng: Bạn chỉ có thể gửi một nhận xét định tính cho bài nộp này. Sau khi gửi, nhận xét sẽ được chốt và chỉ có thể xem lại. | You can send qualitative feedback once per submission. After you send it, you can only view it. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.characterCount` | {{count}}/{{max}} ký tự | {{count}}/{{max}} characters | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.feedbackLength` | Nhập nhận xét từ {{min}} đến {{max}} ký tự. | Enter {{min}}–{{max}} characters of feedback. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.refreshNotice` | Chưa làm mới được trạng thái bài nộp. Tải lại để kiểm tra nhận xét đã được lưu hay chưa. | The submission status could not be refreshed. Reload to check whether the feedback was saved. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |

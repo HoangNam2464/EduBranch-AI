@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "re
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, FileSearch, Send, Sparkles } from "lucide-react";
-import { AiOriginBadge, Button, Field, FOCUS_RING, LearningModeBadge, StatusPill, cx } from "@/components/ds";
+import { AiOriginBadge, Button, Field, FOCUS_RING, LearningModeBadge, NoticeBanner, StatusPill, cx } from "@/components/ds";
 import { EmptyState, ErrorState } from "@/components/feedback";
 import { useShellHeader, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
@@ -502,7 +502,7 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
                   {t(isSending ? "g4.queue.inspector.submittingFeedback" : "g4.detail.sendFeedback")}
                 </Button>
               </div>
-              <p className="text-sm text-ink-secondary">{t("g4.detail.oneSendNotice")}</p>
+              <NoticeBanner tone="important" compact>{t("g4.detail.oneSendNotice")}</NoticeBanner>
             </form>
           ) : null}
         </section>

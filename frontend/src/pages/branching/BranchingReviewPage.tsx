@@ -11,7 +11,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { ArrowRight, CircleAlert, CircleCheck, Flag, GitBranch, Loader2, Lock, MessageSquareText, PenLine } from "lucide-react";
-import { AiOriginBadge, Button, Field, NoticeBanner, StatusPill, cleanOptionContent, cx, FOCUS_RING } from "@/components/ds";
+import { AiOriginBadge, Button, Field, NoticeBanner, OptionCard, StatusPill, cleanOptionContent, cx, FOCUS_RING, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds";
 import { ErrorState } from "@/components/feedback";
 import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
@@ -24,7 +24,7 @@ import {
   challengeSupportService,
   getRememberedChallengeSessionId,
 } from "@/services/challengeSupportService";
-import type { AttemptDetail, AttemptStep } from "@/types";
+import type { AttemptDetail, AttemptStep, CaseDetail } from "@/types";
 import {
   AccordionSection,
   Card,
@@ -47,7 +47,7 @@ export function BranchingReviewPage() {
   if (state.status === "loading") return <ReviewSkeleton />;
   if (state.status === "error") return <PlayerError code={state.code} at={state.at} onRetry={reload} />;
 
-  const { attempt, course } = state.data;
+  const { attempt, caseData, course } = state.data;
   if (!attempt.completed) {
     return (
       <ErrorState
@@ -64,7 +64,7 @@ export function BranchingReviewPage() {
       />
     );
   }
-  return <ReviewContent caseId={caseId} attempt={attempt} courseCode={course?.courseCode} onSaved={reload} />;
+  return <ReviewContent caseId={caseId} caseData={caseData} attempt={attempt} courseCode={course?.courseCode} onSaved={reload} />;
 }
 
 function ReviewSkeleton() {
@@ -72,13 +72,26 @@ function ReviewSkeleton() {
   return <div role="status" aria-label={t("g5.common.loading")} className="h-[600px] rounded-eb-xl bg-surface motion-safe:animate-pulse" />;
 }
 
+function resolveStepOptionLetter(caseData: CaseDetail, step: AttemptStep): string | null {
+  if (typeof step.selectedOptionIndex === "number" && step.selectedOptionIndex >= 0) {
+    return optionLetterAt(step.selectedOptionIndex);
+  }
+  const node = caseData.nodes?.find((n) => n.id === step.nodeId);
+  if (node?.options?.length) {
+    return resolveNodeOptionLetter(node.options, step.selectedOptionId, step.selectedOptionText);
+  }
+  return resolveNodeOptionLetter(undefined, step.selectedOptionId, step.selectedOptionText);
+}
+
 function ReviewContent({
   caseId,
+  caseData,
   attempt,
   courseCode,
   onSaved,
 }: {
   caseId: string;
+  caseData: CaseDetail;
   attempt: AttemptDetail;
   courseCode?: string;
   onSaved: () => void;
@@ -202,10 +215,23 @@ function ReviewContent({
           <CardTitle>{t("g5.review.stepsTitle")}</CardTitle>
           <InfoPanel
             rows={[
-              ...steps.map((step, index) => ({
-                label: <span className="line-clamp-1">{t("g5.review.stepLabel", { n: index + 1, situation: step.situation })}</span>,
-                value: t("g5.review.chose", { option: step.selectedOptionText }),
-              })),
+              ...steps.map((step, index) => {
+                const letter = resolveStepOptionLetter(caseData, step);
+                const cleaned = cleanOptionContent(step.selectedOptionText, letter ?? undefined);
+                return {
+                  label: <span className="line-clamp-1">{t("g5.review.stepLabel", { n: index + 1, situation: step.situation })}</span>,
+                  value: (
+                    <span className="inline-flex items-start gap-2">
+                      {letter && (
+                        <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-eb-sm bg-primary text-[11px] leading-4 font-semibold text-ink-inverse">
+                          {letter}
+                        </span>
+                      )}
+                      <span>{cleaned}</span>
+                    </span>
+                  ),
+                };
+              }),
               ...(attempt.outcome
                 ? [
                     {
@@ -251,6 +277,7 @@ function ReviewContent({
             const title = `${index + 1} · ${step.situation}`;
             const expanded = open === index;
             const hasTrimmedReasoning = Boolean(step.reasoningText?.trim());
+            const optionLetter = resolveStepOptionLetter(caseData, step);
             return (
               <AccordionSection
                 key={step.nodeId}
@@ -280,6 +307,7 @@ function ReviewContent({
                 <StepBody
                   attemptId={attempt.id}
                   step={step}
+                  optionLetter={optionLetter}
                   locked={reflectionLocked}
                   existingChallengeSessionId={
                     step.challengeSessionId ?? getRememberedChallengeSessionId(step.reasoningId)
@@ -333,6 +361,7 @@ function Panel({ label, tone, children }: { label: string; tone: "canvas" | "sel
 function StepBody({
   attemptId,
   step,
+  optionLetter = null,
   locked = false,
   existingChallengeSessionId = null,
   onSaved,
@@ -343,6 +372,7 @@ function StepBody({
 }: {
   attemptId: string;
   step: AttemptStep;
+  optionLetter?: string | null;
   locked?: boolean;
   existingChallengeSessionId?: string | null;
   onSaved: () => void;
@@ -395,9 +425,18 @@ function StepBody({
           {t("g5.review.pivotalBadge")}
         </NoticeBanner>
       )}
-      <Panel label={t("g5.review.chosenOption")} tone="canvas">
-        {cleanOptionContent(step.selectedOptionText)}
-      </Panel>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[12px] leading-4 font-medium text-ink-secondary">{t("g5.review.chosenOption")}</span>
+        {optionLetter ? (
+          <OptionCard optionKey={optionLetter} confirmed interactive={false}>
+            {cleanOptionContent(step.selectedOptionText, optionLetter)}
+          </OptionCard>
+        ) : (
+          <div className="rounded-eb-lg border border-primary bg-selected px-4 py-3 text-[15px] leading-6 font-medium wrap-anywhere whitespace-pre-wrap text-ink">
+            {cleanOptionContent(step.selectedOptionText)}
+          </div>
+        )}
+      </div>
       <Panel label={t("g5.review.consequence")} tone="selected">
         {step.consequence ?? "—"}
       </Panel>

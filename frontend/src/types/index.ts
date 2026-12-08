@@ -423,6 +423,7 @@ export interface AttemptStep {
   isPivotal?: boolean;
   selectedOptionId: string;
   selectedOptionText: string;
+  selectedOptionIndex?: number;
   consequence?: string;
   reasoningId: string;
   reasoningText?: string;

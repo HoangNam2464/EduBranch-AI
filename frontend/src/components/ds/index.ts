@@ -49,7 +49,7 @@ export type { ToastProps, ToastType } from "@/components/ds/Toast";
 
 export { CaseLifecycleStepper } from "@/components/ds/CaseLifecycleStepper";
 export type { CaseLifecycleStatus, CaseLifecycleStepperProps } from "@/components/ds/CaseLifecycleStepper";
-export { OptionCard, cleanOptionContent, optionLetterAt } from "@/components/ds/OptionCard";
+export { OptionCard, cleanOptionContent, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds/OptionCard";
 export type { OptionCardProps } from "@/components/ds/OptionCard";
 
 export { SocialSignIn } from "@/components/ds/SocialSignIn";

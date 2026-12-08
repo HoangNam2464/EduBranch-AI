@@ -476,7 +476,7 @@ export function AdminDashboardPage() {
                     aria-pressed={active}
                     onClick={() => setRange(opt)}
                     className={cx(
-                      "relative min-w-[66px] cursor-pointer rounded-[6px] px-2.5 py-1 text-center text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
+                      "relative min-w-slot-pill cursor-pointer rounded-[6px] px-2.5 py-1 text-center text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
                       active ? "text-ink-inverse" : "text-ink-secondary hover:text-ink",
                       FOCUS_RING,
                     )}

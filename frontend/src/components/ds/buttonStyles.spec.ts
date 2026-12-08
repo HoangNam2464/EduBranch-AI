@@ -10,9 +10,10 @@ import {
   type PublicButtonSize,
   type PublicButtonVariant,
 } from "@/components/ds/buttonStyles";
-import { OptionCard, cleanOptionContent, optionLetterAt } from "@/components/ds/OptionCard";
+import { OptionCard, cleanOptionContent, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds/OptionCard";
 import { NoticeBanner } from "@/components/ds/StatusPill";
 import { PublicNav } from "@/components/ds/PublicNav";
+import { toAttemptDetail } from "@/services/mappers/branchingAttempt";
 import { MemoryRouter } from "react-router-dom";
 import "@/lib/i18n";
 
@@ -89,6 +90,12 @@ describe("OptionCard & NoticeBanner visual standardization", () => {
     assert.equal(cleanOptionContent("— Chờ nhà cung cấp khôi phục", "C"), "Chờ nhà cung cấp khôi phục");
     assert.equal(cleanOptionContent("B. Phương án dồn lên vị trí A", "A"), "Phương án dồn lên vị trí A");
     assert.equal(cleanOptionContent("C) Lựa chọn xem lại không truyền nhãn"), "Lựa chọn xem lại không truyền nhãn");
+    const sampleOpts = [
+      { id: "opt-1", text: "Cô lập phân đoạn mạng" },
+      { id: "opt-2", text: "Kích hoạt nguồn cung kép" },
+    ];
+    assert.equal(resolveNodeOptionLetter(sampleOpts, "opt-2", "Kích hoạt nguồn cung kép"), "B");
+    assert.equal(resolveNodeOptionLetter(undefined, null, "Phương án C: Tạm dừng khuyến mãi"), "C");
   });
 
   it("renders OptionCard selected/confirmed states with primary brand color and zero red/green right-wrong styling", () => {
@@ -122,8 +129,46 @@ describe("OptionCard & NoticeBanner visual standardization", () => {
         }),
       ),
     );
-    assert.match(html, /min-w-\[108px\]/);
-    assert.match(html, /min-w-\[96px\]/);
+    assert.match(html, /min-w-slot-action-secondary/);
+    assert.match(html, /max-sm:min-w-slot-action-secondary-sm/);
+    assert.match(html, /min-w-slot-action-primary/);
+    assert.match(html, /max-sm:min-w-slot-action-primary-sm/);
     assert.match(html, /lg:flex/);
+  });
+
+  it("maps selectedOptionIndex in toAttemptDetail for Journey Review OptionCard key letters", () => {
+    const mapped = toAttemptDetail({
+      id: "att-1",
+      caseId: "case-1",
+      caseTitle: "Tình huống chuỗi cung ứng",
+      caseDescription: null,
+      attemptNumber: 1,
+      currentNodeId: null,
+      outcomeNodeId: "node-3",
+      outcomeNode: { id: "node-3", situation: "Kết thúc", node_index: 2 },
+      isCompleted: true,
+      reflectionText: null,
+      reflectionStatus: "NOT_STARTED",
+      reflectionSubmittedAt: null,
+      startedAt: "2026-12-08T10:00:00Z",
+      completedAt: "2026-12-08T10:05:00Z",
+      currentNode: null,
+      steps: [
+        {
+          nodeId: "node-1",
+          situation: "Gián đoạn nguồn cung",
+          selectedOptionId: "opt-b",
+          selectedOptionText: "Đề xuất hợp đồng quyền chọn sản lượng",
+          selectedOptionIndex: 1,
+          consequence: "Giữ được 70% công suất",
+          reasoningId: "res-1",
+          reasoningText: "Cân bằng rủi ro và chi phí",
+          submittedAt: "2026-12-08T10:02:00Z",
+          otherOptions: [{ id: "opt-a", text: "Chờ nhà cung cấp chính" }],
+        },
+      ],
+    });
+    assert.equal(mapped.steps[0]?.selectedOptionIndex, 1);
+    assert.equal(optionLetterAt(mapped.steps[0]!.selectedOptionIndex!), "B");
   });
 });

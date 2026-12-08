@@ -3,7 +3,7 @@ import { isAxiosError } from "axios";
 import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { branchingAttemptService } from "@/services/branchingAttemptService";
-import type { AttemptDetail, AttemptSummary, Case, Course } from "@/types";
+import type { AttemptDetail, AttemptSummary, CaseDetail, Course } from "@/types";
 
 /** Load state of a student screen: data, or the HTTP status of the failure. */
 export type LoadState<T> =
@@ -50,7 +50,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): [LoadState<
 
 /** Published case (student projection) and the course it belongs to. */
 export interface StudentCaseContext {
-  caseData: Case;
+  caseData: CaseDetail;
   course?: Course;
 }
 

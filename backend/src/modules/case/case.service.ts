@@ -795,7 +795,7 @@ export class CaseService {
     let options: any[] = [];
     if (nodeIds.length > 0) {
       const optionsRes = await this.db.query(
-        "SELECT * FROM case_options WHERE node_id = ANY($1)",
+        "SELECT * FROM case_options WHERE node_id = ANY($1) ORDER BY ctid ASC",
         [nodeIds],
       );
       options = optionsRes.rows;

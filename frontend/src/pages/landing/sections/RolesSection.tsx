@@ -56,7 +56,7 @@ function RoleCard({
   to: string;
 }) {
   return (
-    <article className={cx("flex min-h-0 min-w-0 flex-1 flex-col gap-5 rounded-[24px] p-6 sm:rounded-[28px] sm:p-10 lg:min-h-[400px] lg:p-12", className)}>
+    <article className={cx("flex min-h-0 min-w-0 flex-1 flex-col gap-5 rounded-[24px] p-6 sm:rounded-[28px] sm:p-10 lg:p-12", className)}>
       <CardTitle>{copy.title}</CardTitle>
       <p className="text-[15px] leading-6 font-normal text-ink-secondary">{copy.desc}</p>
       <CheckList items={copy.points} iconClassName={iconClassName} className="pt-1" />

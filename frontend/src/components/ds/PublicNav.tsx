@@ -119,7 +119,7 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
                   size="md"
                   to={secondaryAction.to}
                   onClick={secondaryAction.onClick}
-                  className="min-w-[108px] justify-center whitespace-nowrap max-sm:h-9 max-sm:min-w-[86px] max-sm:px-2.5 max-sm:text-[12px]"
+                  className="min-w-slot-action-secondary justify-center whitespace-nowrap max-sm:h-9 max-sm:min-w-slot-action-secondary-sm max-sm:px-2.5 max-sm:text-[12px]"
                 >
                   {secondaryAction.label}
                 </PublicButton>
@@ -130,7 +130,7 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
                   size="md"
                   to={primaryAction.to}
                   onClick={primaryAction.onClick}
-                  className="min-w-[96px] justify-center whitespace-nowrap max-sm:h-9 max-sm:min-w-[74px] max-sm:px-2.5 max-sm:text-[12px]"
+                  className="min-w-slot-action-primary justify-center whitespace-nowrap max-sm:h-9 max-sm:min-w-slot-action-primary-sm max-sm:px-2.5 max-sm:text-[12px]"
                 >
                   {primaryAction.label}
                 </PublicButton>
