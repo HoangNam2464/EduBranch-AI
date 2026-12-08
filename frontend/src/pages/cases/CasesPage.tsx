@@ -1,45 +1,50 @@
-/**
- * CasesPage — Giảng viên · Quản lý Case Study (Figma page EduBranch AI – Screens)
- * - 03.1 Quản lý Case Study [483:14030]: status + learning-mode analytics, case library grid
- * - 03.2 Đang sinh case nháp [483:14338]: progress dialog while POST /cases/generate runs
- * - 03.3 Sinh case thất bại [483:14666]: error toast with the real failure
- * Routes: /lecturer/cases and /lecturer/courses/:courseId/cases (course preselected).
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Database, GitBranch, Plus } from "lucide-react";
+import { BookOpen, ClipboardList, Database, FileText, GitBranch, Plus } from "lucide-react";
 import { isAxiosError } from "axios";
-import { Button, FilterControl, FOCUS_RING, Pagination, ResultCount, SearchField, SectionHeading, StatusTabs, Toast, ToastRegion, cx } from "@/components/ds";
+import {
+  Button,
+  CaseStatusBadge,
+  FilterControl,
+  FOCUS_RING,
+  LearningModeBadge,
+  Pagination,
+  ResultCount,
+  SearchField,
+  SectionHeading,
+  StatusPill,
+  StatusTabs,
+  Toast,
+  ToastRegion,
+  cx,
+  type CaseStatus as CaseBadgeStatus,
+} from "@/components/ds";
 import {
   EmptyState,
   ErrorState,
   NoResultsState,
-  SkeletonBlock,
-  SkeletonLine,
   SkeletonRegion,
 } from "@/components/feedback";
 import { caseService, type GenerateCaseRequest } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
-import { useAuthStore } from "@/stores/authStore";
-import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { PATHS, buildPath } from "@/routes/paths";
 import type { Case, CaseStatus, Course, TeachingMaterial } from "@/types";
 import {
   CASE_STATUSES,
   STATUS_TAB_TONE,
+  formatDay,
   groupCaseFamilies,
+  isEditable,
   type CaseFamily,
 } from "@/pages/cases/caseUi";
 import { resolveGenerationErrorKey } from "@/pages/cases/aiStudioValidation";
-import { CaseModePanel, CaseStatusPanel } from "@/pages/cases/components/CaseAnalytics";
-import { CaseLibraryCard } from "@/pages/cases/components/CaseLibraryCard";
+import { CaseAnalyticsStrip } from "@/pages/cases/components/CaseAnalytics";
 import { GenerationDialog } from "@/pages/cases/components/GenerationDialog";
 
 export { groupCaseFamilies, type CaseFamily };
 
-/** Router state AI Studio (07.7) passes when the lecturer clicks "Sinh bản nháp". */
 export interface CaseGenerationState {
   generate: { request: GenerateCaseRequest; materialCount: number };
 }
@@ -52,13 +57,6 @@ export interface VisibleCaseFamilyItem {
   displayCase: Case;
 }
 
-/**
- * Resolves which deduplicated case card to display per family for a given status tab:
- * - `ALL`: 1 card per family (`family.primary`)
- * - `PUBLISHED`: families whose `primary.status === "PUBLISHED"`, rendering `family.primary`
- * - `DRAFT` | `REVIEWED` | `APPROVED`: families whose `primary` OR `latestDraft` matches that status,
- *   rendering the matching version (`family.latestDraft` when filtering a draft alongside a `PUBLISHED` primary).
- */
 export function filterCaseFamiliesByTab(
   families: CaseFamily[],
   tab: CasesStatusTab,
@@ -91,8 +89,6 @@ export function CasesPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { courseId: routeCourseId } = useParams<{ courseId: string }>();
-  const user = useAuthStore((s) => s.user);
-  const initials = initialsOf(user?.fullName);
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [cases, setCases] = useState<Case[]>([]);
@@ -135,7 +131,6 @@ export function CasesPage() {
     setCourseFilter(routeCourseId ?? "");
   }, [routeCourseId]);
 
-  // 03.2 / 03.3: run the generation request handed over by AI Studio, once.
   useEffect(() => {
     if (generationStarted.current || !isGenerationState(location.state)) return;
     generationStarted.current = true;
@@ -157,7 +152,6 @@ export function CasesPage() {
       .finally(() => setGenerating(null));
   }, [location.state, location.pathname, navigate, t]);
 
-  // Material readiness notice for the selected course (03.1 "AI source notice").
   useEffect(() => {
     if (!courseFilter) {
       setMaterials(null);
@@ -182,7 +176,6 @@ export function CasesPage() {
     [courses, t],
   );
 
-  // Deduplicated 1-per-family primary list for Status & Mode analytics panels (never 6 duplicate rows!)
   const allFamilies = useMemo(() => groupCaseFamilies(cases), [cases]);
   const primaryCasesForAnalytics = useMemo(() => allFamilies.map((f) => f.primary), [allFamilies]);
 
@@ -214,7 +207,6 @@ export function CasesPage() {
   const currentPage = Math.min(page, pageCount);
   const pageItems = visible.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  // Node counts of the visible Branching cards (the list endpoint returns no tree).
   const missingCounts = pageItems
     .map((entry) => entry.displayCase)
     .filter((c) => c.learningMode === "BRANCHING_STUDY" && nodeCounts[c.id] === undefined)
@@ -260,26 +252,18 @@ export function CasesPage() {
   let library;
   if (loading) {
     library = (
-      <SkeletonRegion label={t("g3.list.loading")}>
-        <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-4 min-[1280px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[1440px]:grid-cols-[repeat(4,minmax(0,1fr))]">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex min-w-0 flex-col gap-5 rounded-eb-lg bg-canvas p-4">
-              <SkeletonBlock height={160} />
-              <SkeletonLine width="70%" />
-              <SkeletonLine width="90%" />
-              <SkeletonLine width="50%" size="sm" />
-            </div>
-          ))}
-        </div>
+      <SkeletonRegion label={t("g3.list.loading")} className="flex flex-col gap-2.5">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className="h-12 w-full rounded-eb-md bg-canvas" />
+        ))}
       </SkeletonRegion>
     );
   } else if (loadError) {
-    library = <ErrorState framed={false} className="self-center" title={t("g3.list.loadError")} onRetry={() => void load()} />;
+    library = <ErrorState framed={false} title={t("g3.list.loadError")} onRetry={() => void load()} />;
   } else if (courses.length === 0) {
     library = (
       <EmptyState
         framed={false}
-        className="self-center"
         icon={BookOpen}
         title={t("g3.list.noCoursesTitle")}
         description={t("g3.list.noCoursesDescription")}
@@ -290,7 +274,6 @@ export function CasesPage() {
     library = (
       <EmptyState
         framed={false}
-        className="self-center"
         icon={GitBranch}
         title={t("g3.list.emptyTitle")}
         description={t("g3.list.emptyDescription")}
@@ -301,7 +284,6 @@ export function CasesPage() {
     library = (
       <NoResultsState
         framed={false}
-        className="self-center"
         keyword={search}
         onClear={() => {
           setSearch("");
@@ -311,57 +293,140 @@ export function CasesPage() {
     );
   } else {
     library = (
-      <div
-        id="g3-case-grid"
-        role="tabpanel"
-        className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-4 min-[1280px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[1440px]:grid-cols-[repeat(4,minmax(0,1fr))]"
-      >
-        {pageItems.map(({ family, displayCase: item }) => {
-          const siblingDraft =
-            item.status === "PUBLISHED" && family.latestDraft && family.latestDraft.id !== item.id
-              ? family.latestDraft
-              : undefined;
+      <div id="g3-case-grid" role="tabpanel" className="overflow-x-auto rounded-eb-md">
+        <table className="w-full table-fixed text-left text-[13.5px]">
+          <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+            <tr>
+              <th className="rounded-l-eb-md px-3 py-2.5 whitespace-nowrap">{t("g4.queue.columns.case")}</th>
+              <th className="w-[144px] px-2.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.mode")}</th>
+              <th className="w-[116px] px-2.5 py-2.5 whitespace-nowrap">
+                {t("caseReview.review.structureLabel").replace(/:$/, "")}
+              </th>
+              <th className="w-[196px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
+              <th className="w-[100px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
+              <th className="w-[116px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
+                {t("g6.users.columns.action")}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line-soft">
+            {pageItems.map(({ family, displayCase: item }) => {
+              const isBranching = item.learningMode === "BRANCHING_STUDY";
+              const editable = isEditable(item.status);
+              const courseObj = courseById.get(item.courseId);
+              const courseLabel = courseObj
+                ? courseObj.courseCode
+                  ? `${courseObj.courseCode} · ${courseObj.name}`
+                  : courseObj.name
+                : "";
+              const siblingDraft =
+                item.status === "PUBLISHED" && family.latestDraft && family.latestDraft.id !== item.id
+                  ? family.latestDraft
+                  : undefined;
+              const reviewPath = buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: item.id });
+              const rubricPath = buildPath(PATHS.LECTURER.CASE_RUBRIC, { caseId: item.id });
 
-          return (
-            <div key={item.id} className="relative min-w-0">
-              <CaseLibraryCard
-                item={item}
-                courseName={courseById.get(item.courseId)?.name ?? ""}
-                instructorInitials={initials}
-                nodeCount={nodeCounts[item.id]}
-              />
-              {siblingDraft && (
-                <Link
-                  to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: siblingDraft.id })}
-                  title={t("caseReview.bar.openDraftVersion")}
-                  className={cx(
-                    "pointer-events-auto absolute top-5.5 right-5.5 z-10 inline-flex items-center rounded-full bg-selected/95 px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link shadow-xs ring-1 ring-primary/30 transition-colors hover:bg-primary hover:text-ink-inverse",
-                    FOCUS_RING,
-                  )}
-                >
-                  <span>{t(`g3.status.${siblingDraft.status}`)}</span>
-                </Link>
-              )}
-            </div>
-          );
-        })}
+              return (
+                <tr key={item.id} className="transition-colors hover:bg-surface-hover">
+                  <td className="px-3 py-2.5">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span
+                        className={cx(
+                          "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-eb-md",
+                          isBranching ? "bg-selected text-link" : "bg-mode-review-bg text-mode-review-text",
+                        )}
+                      >
+                        {isBranching ? (
+                          <GitBranch size={15} strokeWidth={1.7} aria-hidden="true" />
+                        ) : (
+                          <FileText size={15} strokeWidth={1.7} aria-hidden="true" />
+                        )}
+                      </span>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <Link
+                          to={reviewPath}
+                          className={cx("truncate font-medium text-ink hover:text-primary", FOCUS_RING)}
+                          title={item.title}
+                        >
+                          {item.title}
+                        </Link>
+                        <span className="truncate text-[12px] text-ink-secondary">{courseLabel}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-2.5 py-2.5 whitespace-nowrap">
+                    <LearningModeBadge mode={isBranching ? "branching" : "review"}>
+                      {t(`g3.mode.${item.learningMode}`)}
+                    </LearningModeBadge>
+                  </td>
+                  <td className="px-2.5 py-2.5 text-[12.5px] whitespace-nowrap tabular-nums text-ink-secondary">
+                    {isBranching
+                      ? nodeCounts[item.id] !== undefined
+                        ? t("g3.list.nodes", { count: nodeCounts[item.id] })
+                        : "—"
+                      : t("g3.list.noTree")}
+                  </td>
+                  <td className="px-2.5 py-2.5 whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <CaseStatusBadge status={item.status.toLowerCase() as CaseBadgeStatus}>
+                        {t(`g3.status.${item.status}`)}
+                      </CaseStatusBadge>
+                      {siblingDraft && (
+                        <Link
+                          to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: siblingDraft.id })}
+                          title={t("caseReview.bar.openDraftVersion")}
+                          className={cx("rounded-full", FOCUS_RING)}
+                        >
+                          <StatusPill tone="info" size="xs">
+                            +{t(`g3.status.${siblingDraft.status}`)}
+                          </StatusPill>
+                        </Link>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-2.5 py-2.5 text-[12.5px] whitespace-nowrap tabular-nums text-ink-secondary">
+                    {formatDay(item.updatedAt)}
+                  </td>
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <Button variant="secondary" size="sm" to={reviewPath}>
+                        {editable ? t("g3.list.edit") : t("g3.list.view")}
+                      </Button>
+                      <Link
+                        to={rubricPath}
+                        aria-label={t("caseReview.openRubric")}
+                        title={t("caseReview.openRubric")}
+                        className={cx(
+                          "inline-flex size-8 items-center justify-center rounded-eb-md border border-line bg-canvas text-ink-secondary transition-colors hover:bg-surface-hover hover:text-primary",
+                          FOCUS_RING,
+                        )}
+                      >
+                        <ClipboardList size={15} aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     );
   }
 
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-5">
-      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <CaseStatusPanel cases={primaryCasesForAnalytics} />
-        <CaseModePanel
-          cases={primaryCasesForAnalytics}
-          courseOptions={courseOptions}
-          courseId={chartCourse}
-          onCourseChange={setChartCourse}
-        />
-      </div>
+      <CaseAnalyticsStrip
+        cases={primaryCasesForAnalytics}
+        courseOptions={courseOptions}
+        courseId={chartCourse}
+        onCourseChange={setChartCourse}
+      />
 
-      <section aria-labelledby="g3-library" className="flex min-w-0 max-w-full flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+      <section
+        aria-labelledby="g3-library"
+        className="flex min-w-0 max-w-full flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+      >
         <SectionHeading
           id="g3-library"
           title={t("g3.list.library")}
@@ -383,7 +448,7 @@ export function CasesPage() {
               setPage(1);
             }}
           />
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
             <StatusTabs
               label={t("g3.list.statusTabs")}
               items={tabItems}
@@ -400,7 +465,7 @@ export function CasesPage() {
               label={t("g3.list.courseFilter")}
               options={courseOptions}
               value={courseFilter}
-              className="max-w-full"
+              className="max-w-[240px]"
               onChange={(e) => {
                 setCourseFilter(e.target.value);
                 setPage(1);
@@ -409,9 +474,9 @@ export function CasesPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 rounded-eb-md bg-selected px-3.5 py-2.5">
-          <Database aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={2} className="shrink-0 text-note-info" />
-          <p className="min-w-0 flex-1 text-[14px] leading-5 text-ink">{notice}</p>
+        <div className="flex items-center gap-2.5 rounded-eb-md bg-selected/70 px-3.5 py-2 text-[13px]">
+          <Database aria-hidden="true" size={15} absoluteStrokeWidth strokeWidth={2} className="shrink-0 text-note-info" />
+          <p className="min-w-0 flex-1 leading-5 text-ink">{notice}</p>
           {selectedCourse && (
             <Link
               className="shrink-0 rounded-eb-sm text-[12px] leading-4 font-medium whitespace-nowrap text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -425,7 +490,7 @@ export function CasesPage() {
         {library}
 
         {!loading && !loadError && visible.length > pageSize && (
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3">
             <ResultCount
               leadingLabel={t("g3.list.showing")}
               trailingLabel={t("g3.list.ofTotal", { count: visible.length })}

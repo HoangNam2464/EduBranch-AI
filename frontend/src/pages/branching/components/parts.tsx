@@ -38,15 +38,16 @@ export function CardTitle({ children, id, className }: { children: ReactNode; id
   );
 }
 
-/**
- * Case cover banner: 204px tall, radius 12, #2A4E7F, mode badge in top-left corner
- * and a 72px white icon centred.
- */
+/** Compact academic case mode header (replaces oversized 204px decorative placeholder block). */
 export function CaseCover({ badge, icon: Icon, strokeWidth }: { badge: string; icon: LucideIcon; strokeWidth: number }) {
   return (
-    <div className="relative flex h-[204px] shrink-0 items-center justify-center overflow-hidden rounded-eb-lg bg-primary">
-      <span className="absolute top-2 left-2 rounded-full bg-selected px-2.5 py-0.5 text-[12px] leading-4 font-medium text-link">{badge}</span>
-      <Icon aria-hidden="true" size={72} absoluteStrokeWidth strokeWidth={strokeWidth} className="text-ink-inverse" />
+    <div className="flex items-center gap-3 rounded-eb-lg bg-primary-subtle px-3.5 py-2.5">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-primary text-ink-inverse">
+        <Icon aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={strokeWidth} />
+      </span>
+      <span className="rounded-full bg-surface px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-primary shadow-xs">
+        {badge}
+      </span>
     </div>
   );
 }

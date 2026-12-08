@@ -1,137 +1,94 @@
 ---
 name: edubranch-product-design
 description: >-
-  Guides UI/UX architecture, layout selection, shared Design System component
-  reuse, academic UX writing, anti-AI-slop visual refinement, clean code
-  hygiene, and live whole-page browser acceptance for EduBranch-AI. Activate
-  whenever creating, refactoring, reviewing, or verifying any Frontend screen,
-  layout, component, stylesheet, or user-facing VI/EN copy in EduBranch-AI. Not
-  for backend-only SQL/NestJS or internal FastAPI tasks with zero UI surface.
+  Guides Design-First UI/UX architecture, content-weighted layout selection,
+  table-first operational data views, interactive analytics, notification
+  lifecycle UX, academic UX writing, and independent Chrome visual review for
+  EduBranch-AI. Activate whenever designing, creating, refactoring, reviewing,
+  or verifying any Frontend screen, layout, chart, component, stylesheet, or
+  user-facing VI/EN copy in EduBranch-AI. Not for backend-only SQL/NestJS or
+  internal FastAPI tasks with zero UI surface.
 ---
 
-# EduBranch-AI Product Design & UI Architecture Skill
+# EduBranch-AI Product Design & Design-First UI Skill
 
-Use this skill as the single design-engineering runbook for EduBranch-AI (`frontend/`). It synthesizes higher-education LMS architecture (Instructure / Canvas LMS), public-service task clarity (GOV.UK Design System), enterprise workspace structure (Ant Design Layout), usability fundamentals (Nielsen's 10 Heuristics), intentional aesthetic restraint (Anthropic `frontend-design`), and interactive state craft (Lucian UX/UI Prompt) inside EduBranch-AI's ratified stack and PO-approved brand identity (`R01` + `docs/05_FIGMA.md`).
+Use this skill as the single design-engineering runbook for EduBranch-AI (`frontend/`). Passing unit tests, CI builds, or `overflowX === 0` assertions **never** proves visual quality. Every screen must look and behave like a cohesive, purpose-built university and enterprise software platform (drawing structural discipline from Instructure / Canvas LMS, Ant Design Layout, GOV.UK Design System, Nielsen's 10 Heuristics, Anthropic `frontend-design`, and Lucian UX/UI Prompt) inside EduBranch-AI's ratified stack and PO-approved Light Navy/Sky identity (`R01` + `docs/05_FIGMA.md`).
 
 ---
 
-## 1. Non-Negotiable Identity & Stack Boundaries
+## 1. Design-First Operating Methodology (Mandatory Sequence)
 
-1. **Ratified Stack Only**: React 19 + TypeScript + TailwindCSS v4 (`frontend/src/index.css` `@theme`) + Zustand + React Router + `i18next` (`vi.json` default, `en.json` switch) + `lucide-react` + `framer-motion`. Never install competing UI libraries, dark-mode toggles, or unscoped external widget stylesheets.
-2. **Approved Brand & Typography (`R01 §0` & `frontend/src/index.css`)**:
-   - **Theme**: Light mode only (`bg-page`, `bg-canvas`, `bg-surface`, `bg-surface-muted`, `bg-selected` tokens defined solely in `frontend/src/index.css`). Never add `.dark` or dark palettes, and never duplicate hex literals across docs (`AGENTS.md` Rule 9).
-   - **Color Semantics**: `primary` (Navy) = primary actions, active navigation, focal series; `accent` (Sky) = data/chart highlights (never body text); semantic tokens (`success`, `warning`, `error`, `info`) strictly carry meaning, never decoration.
-   - **Typography**: `Plus Jakarta Sans` (`--font-display`) for headings and brand titles; `Inter` (`--font-sans`) for UI controls, tables, forms, and long-form Vietnamese/English academic text.
+Never jump straight into patching CSS classes or isolated cards. Execute every UI change in this order:
+
+1. **Understand Business Purpose & Real Data**: Identify what decisions the Lecturer, Student, or Administrator makes on this screen and inspect the real PostgreSQL/API data shapes (never invent fake numbers or hide genuine operational errors).
+2. **Study Whole-Page Reference Patterns**: Select the right information density for the job—executive analytics centers for system monitoring, dense tables or master-detail rows for operational management, calm `65–75ch` workspaces for academic reading/writing, and narrative sections only on the public landing page.
+3. **Analyze Whole-Page Content Weight**: Evaluate top-to-bottom alignment axes, column proportions, and natural content heights. **Never force two blocks with different purposes and content volumes to share equal height** when doing so creates dead blank space in the shorter block.
+4. **Establish Target Design Blueprint**: Define the target full-page layout (in approved Figma or a rendered `1440px` target blueprint) before modifying runtime components.
+5. **Pre-Code Visual Critique**: Inspect the target layout visually for wrapped headers, cramped badges, left-skewed empty states, redundant cards, or ambiguous button labels.
+6. **Shared-First Implementation**: Fix root causes in shared layouts/primitives (`components/ds/`, `components/feedback/`, `layouts/shell/`), and delete superseded components in the same change.
+7. **Role-Separated Verification**:
+   - **Visual Reviewer** opens the live site in real Google Chrome (`http://localhost:5173`), scrolls top-to-bottom, switches between sibling screens, interacts with charts/menus/notifications, and judges visual quality independently of unit tests.
+   - **Business QA & Independent Code Reviewer (QG2)** verify data truthfulness, RBAC, pedagogical invariants, persistence across `F5`/navigation/re-login, and clean code hygiene.
+
+---
+
+## 2. Non-Negotiable Identity, Language & Pedagogical Boundaries
+
+1. **Ratified Stack & Tokens (`R01 §0` & `frontend/src/index.css`)**:
+   - React 19 + TypeScript + TailwindCSS v4 + Zustand + React Router + `i18next` + `lucide-react` + `framer-motion`. Never add competing UI/chart frameworks without PO approval, never add dark mode, and never duplicate raw `#hex` color literals across docs (`AGENTS.md` Rule 9).
+   - Surfaces follow one clean ladder: `bg-page` (shell) → `bg-canvas` (`rounded-eb-xl`) → `bg-surface` (`rounded-eb-xl` / `rounded-eb-lg`, `shadow-eb-card`) → at most **one** flat inset (`bg-canvas` or `bg-surface-muted`, no heavy border, no second shadow). Never combine `border border-line` with `shadow-eb-card`.
+   - Typography: `Plus Jakarta Sans` (`--font-display`) for headings; `Inter` (`--font-sans`) for UI controls, tables, forms, and Vietnamese/English prose; `tabular-nums` on all metrics, counts, timestamps, and numeric table columns. Never use `text-ink-muted` for information the user must read (`12px+` `text-ink-secondary`).
+2. **Bilingual Placement Rule (PO Decision 2026-12-08)**:
+   - Vietnamese (`vi`) is the default language; persisted user choice (`localStorage["edubranch-lang"]`) and full English (`en`) support are preserved across the entire product.
+   - **Authentication screens (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/auth/pending-verification`, `/admin/login`) do NOT render `LanguageSwitcher`**. Language selection lives cleanly inside the application (`AppShell` `HeaderActions`, `ProfileEditPage`) and public `PublicNav`.
 3. **Pedagogical & Security Invariants (`FND §4–§6`)**:
    - Students see `PUBLISHED` cases only (`INV-01`).
-   - Branching Study Experience phase shows **zero** consequence cards, reasoning inputs, or tree graphs mid-flow; consequences and alternative options appear only in `Journey Review`.
-   - Zero AI grading (`Điểm`, `Đạt`, `Trượt`, `Đúng`, `Sai`, `Score`, `Grade`, or green/red judgment branches are forbidden on student work; `Rubric` evaluates case quality for research only).
+   - Branching Study Experience phase shows **zero** consequences, reasoning forms, or tree graphs mid-flow; consequences and alternatives appear only in `Journey Review`.
+   - Zero AI grading (`Điểm`, `Đạt`, `Trượt`, `Đúng`, `Sai`, `Score`, `Grade` are forbidden on student work; `Rubric` rates case quality for academic research only).
    - Socratic AI Challenge Support is capped at 2 rounds (`Vòng N/2`).
-   - Underlying Case Versioning data (`case_group_id`, `version`, immutability when student activity exists) is preserved 100% in services/state even when technical version tags are hidden from default cards.
+   - Underlying Case Versioning (`case_group_id`, `version`, immutability when student activity exists) stays 100% intact even when technical version tags are hidden from summary views.
 
 ---
 
-## 2. Five-Layer UI Architecture
+## 3. Adaptive Page Archetypes (Guidelines, Not Mechanical Formulas)
 
-Design and refactor top-down through five layers—never patch isolated cards or buttons ad hoc:
+Token scales, grid columns, and badge counts are defaults—adapt proportions to real content weight:
 
-`Design Tokens → Shared Components → 8 Layout Templates → Business Screens → User Journeys`
-
-### Layer 1 — Design Tokens (`frontend/src/index.css`)
-- **One Surface Ladder (`R01 §3.2`)**:
-  `bg-page` (shell) → `bg-canvas` (`rounded-eb-xl`) → `bg-surface` (`rounded-eb-xl`, `shadow-eb-card`) → **at most one** flat inset (`bg-canvas` or `bg-surface-muted`, `rounded-eb-lg` / `rounded-eb-md`, **no shadow, no heavy border**).
-  - **Hard Ban**: Never place a `bg-surface border-line shadow-eb-card` card inside another `bg-surface shadow-eb-card` card, and never combine `border border-line` with `shadow-eb-card` (which already carries an inset 1px border). Separate items inside a card using `divide-y divide-line-soft` hairline rows or flat `bg-canvas` rows.
-- **Consistent Shape Scale**:
-  - `rounded-eb-xl` (`18px`): shell canvas, top-level section cards, `MetricCard`, modal dialogs.
-  - `rounded-eb-lg` (`12px`): standalone grid cards (`CourseCard`, `CaseLibraryCard`), inset panels.
-  - `rounded-eb-md` (`8px`): form controls, table wrappers, compact tiles, toasts.
-  - `rounded-eb-sm` (`6px`): buttons, inline tags, code chips.
-  - `rounded-full`: status badges, avatars, numeric count chips only.
-  - Avoid arbitrary pixel radii (`rounded-[13px]`, `rounded-[14px]`, `rounded-[16px]`) unless matching an exact measured graphic frame.
-- **Typography Scale & Contrast**:
-  - Shell Page Title (`h1`): `22px/28px`, `font-semibold` (`--font-display`), `text-ink`, never truncated at `1440px`.
-  - Card / Section Title (`h2`): `16px/24px`, `font-semibold` (`--font-display`), `text-ink`.
-  - Item / Row Title (`h3`): `14px–15px/20px`, `font-medium` (`--font-sans`), `text-ink`.
-  - Body & Controls: `14px/20px`, `font-normal`, `text-ink` / `text-ink-secondary`.
-  - Academic Reading & Writing (case context, dilemma, reasoning, reflection, feedback): `15px/24px`, `max-w-[72ch]`.
-  - Captions & Metadata: `12px/16px`, `text-ink-secondary`. **Never** use `text-ink-muted` for readable metadata—reserve `ink-muted` for input placeholders, disabled states, and decorative dividers.
-  - Metrics & Counts: `28px/36px` (`font-semibold tabular-nums`) in KPI cards; `tabular-nums` on all table numbers, dates, and counters.
-- **4/8px Spacing Rhythm**:
-  - Page vertical section gap: `gap-5` (`20px`).
-  - Standard section card padding: `p-5` (`20px`) or `p-6` (`24px` on spacious reading/forms).
-  - Grid gap: `gap-4` (`16px`) or `gap-5` (`20px`).
-
-### Layer 2 — Shared Components (`frontend/src/components/ds` & `components/feedback`)
-Always reuse shared primitives; never hand-roll raw `<input type="search">`, `<select>`, tab strips, or custom KPI tiles on feature pages:
-- **Actions**: `Button` (`primary`, `secondary`, `tonal`, `danger`, `ghost`). **At most ONE `primary` button per screen toolbar or dialog.** Secondary/row actions use `secondary` or `ghost` (`size="sm"`).
-- **Toolbars & Filtering**: `SearchField`, `FilterControl`, `StatusTabs`, `ResultCount`, `Pagination`.
-- **Data & Status**: `MetricCard` (`inline` or `kpi`), `CaseStatusBadge`, `LearningModeBadge`, `AiOriginBadge`, `ProcessingBadge`, `SubmissionBadge`, `StatusPill`, `CourseCard`, `SectionHeading`.
-- **Feedback & Overlays**: `Dialog`, `ToastRegion` + `Toast` (always inside `ToastRegion`, never inline in document flow), `SkeletonRegion` / `SkeletonLine`, `EmptyState` (one page-level empty state when the whole view is empty), `NoResultsState`, `ErrorState`.
-
-### Layer 3 — The 8 Purpose-Driven Layout Templates
-
-Map every route to one of these eight structural templates so sibling business screens share identical alignment, toolbar placement, and top-to-bottom balance:
-
-| # | Layout Template | Structure & Vertical Rhythm | Assigned EduBranch-AI Screens |
-|---|---|---|---|
-| **1** | **Public Layout** | `PublicNav` (sticky, `max-w-7xl`) → narrative single-scroll sections (`Hero`, `HowItWorks`, `LearningModes`, `Lifecycle`, `Roles`, `FAQ`, `CTA`) with consistent section padding → `PublicFooter`. | `LandingPage` |
-| **2** | **Authentication Layout** | `AuthSplitLayout` (`max-w-7xl`, 50/50 desktop): brand showcase panel left + centered form (`max-w-[440px]` login/recovery, `max-w-[480px]` register) right, single top-right `LanguageSwitcher`, fixed-height field error slots. | `LoginPage`, `RegisterPage`, `ForgotPasswordPage`, `ResetPasswordPage`, `OAuthCallbackPage`, `LecturerPendingVerificationPage`, `AdminLoginPage` |
-| **3** | **Dashboard Layout** | Top `MetricCard` KPI row (`3` or `4` equal columns) → balanced primary operational row (`2-col` actionable queues or `2/3` assignments + `1/3` compact schedule/courses rail that aligns cleanly without dead half-columns) → full-width secondary portfolio/calendar section. | `LecturerDashboardPage`, `StudentDeskPage`, `AdminDashboardPage` |
-| **4** | **Management List / Table Layout** | Optional compact summary strip → single cohesive `bg-surface rounded-eb-xl p-5 shadow-eb-card` container holding: (a) `Toolbar` (`SectionHeading` left; `SearchField` + `FilterControl` + `StatusTabs` + **1 Primary CTA** right), (b) uniform Table (`bg-surface-muted` header, `divide-y divide-line-soft`, right-aligned `tabular-nums`, equal-width action column) or responsive Card Grid (`2 → 3 → 4` cols), (c) footer `ResultCount` + `Pagination`. | `CoursesPage` (master-detail list), `StudentCoursesPage`, `CasesPage`, `LecturerFeedbackPage` (queue), `AdminUsersPage`, `AdminCoursesPage`, `AdminCasesPage`, `AdminLogsPage` |
-| **5** | **Detail Layout** | Contextual back link & breadcrumb in `AppShell` header → top 3–4 `MetricCard` summary row → `2/3 + 1/3` (`lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]`) split: primary list/excerpts/charts on left (`2/3`), structured `<dl>` metadata summary & guidance cards on right (`1/3`). | `MaterialsPage`, `RagSourceInspectorPage` (*Document Content Reader*), `StatisticsPage`, `AdminAiConfigPage` |
-| **6** | **Editor Workspace Layout** | Focused authoring workspace: either 3-step progressive wizard with unified bottom step bar (`Step X of 3` left, `Back` + `Primary Next` right) OR `2/3` structured academic editor + `1/3` live decision-tree / source-passage / rubric rail + sticky `CaseGovernanceBar`. | `AiStudioPage`, `CaseReviewPage`, `CaseRubricPage`, `AdminRubricPage` |
-| **7** | **Learning Workspace Layout** | Calm academic reading & writing environment (`max-w-[72ch]` prose, zero noisy chrome): `2/3` primary scenario/timeline/analysis workspace + `1/3` compact case context & progress rail; clear single primary transition between Experience → Journey Review → Socratic Challenge → Reflection / Lecturer Feedback. | `BranchingCasePlayerPage`, `StudentAttemptsHistoryPage`, `BranchingReviewPage`, `ChallengeSupportPage`, `ReflectionPage`, `ReviewStudyPage`, `ReviewFeedbackPage`, `StudentSubmissionFeedbackPage` |
-| **8** | **Settings Layout** | Clean `2-column` (`lg:grid-cols-12`, `5 + 7` or `4 + 8`) grouped cards with `<dl>` key-value rows separated by `divide-y divide-line-soft`, explicit read-only explanations, and bottom-right primary save CTA. | `ProfileEditPage`, `AdminSettingsPage` |
+1. **Executive Observability Dashboard (`AdminDashboardPage`)**:
+   - Built for monitoring, anomaly detection, and triage—never a sparse 2-widget summary.
+   - Organize clearly across 8 operational dimensions using real database metrics: (1) Key KPIs, (2) Interactive time-series trend (`7d`/`30d`, series isolation so high-volume logins never flatten learning completions, hover crosshair & tooltip, `prefers-reduced-motion`-safe transitions), (3) User role structure & weekly signup sparkline, (4) Case distribution by learning mode & lifecycle status, (5) AI generation health & failure causes, (6) Document processing pipeline status, (7) Compact recent system events table, and (8) Actionable unresolved issues with explicit triage state.
+2. **Operational Data Management (`AdminCourses`, `AdminUsers`, `AdminCases`, `AdminLogs`, `AdminAiConfig`, `LecturerCourses`, `CasesPage`, `MaterialsPage`, `FeedbackQueue`)**:
+   - **Management screens are NOT Landing Pages.** Prefer dense Data Tables, compact hairline row lists (`divide-y divide-line-soft`), compact summary strips, and Master-Detail panels over oversized multi-tier cards or decorative `160px` pastel icon thumbnails.
+   - Display only essential decision columns per row; group secondary actions into a compact row menu (`⋯`) when appropriate; enforce `whitespace-nowrap` on table headers (`<th>`), codes, status pills, dates, and action cells so short labels never break awkwardly across lines.
+3. **Notification & System Alert Lifecycle (`HeaderActions` & Dashboard Triage)**:
+   - Distinguish **Unread notifications (`Chưa đọc`)**, **Read / History (`Đã đọc · Lịch sử`)**, and **Unresolved system alerts (`Vấn đề cần xử lý`)**.
+   - Viewing or marking a notification updates PostgreSQL `read_at` and decrements unread counts immediately, persisting across `F5`, navigation, and re-login; read items never reappear styled as new.
+   - System alerts remain tracked until the underlying database issue actually resolves (`count === 0`). Clicking `Xem chi tiết` navigates to inspect the problem and **never** falsely marks an error resolved; explicit admin acknowledgement transitions the alert to a persisted tracking state (`Đã ghi nhận · Đang theo dõi`) that automatically re-escalates if new failures occur.
+4. **Editor, Learning, Public & Auth Workspaces**:
+   - **Editor (`AiStudio`, `CaseReview`, `RubricWorkspace`)**: Sticky governance bar, progressive disclosure (`Lịch sử chỉnh sửa` shown only when `versions > 1`), direct case selection without redundant/misnamed status-label buttons, and symmetrically centered empty states (`mx-auto` on shared `StateCard`).
+   - **Learning (`Branching`, `Challenge`, `Reflection`, `ReviewStudy`)**: Distraction-free `max-w-[72ch]` reading/writing flow with clear phase progression.
+   - **Public & Auth**: Narrative single-scroll `LandingPage` (zero `opacity: 0` scroll traps, zero narrow horizontal pill collisions that crush Vietnamese labels into 3-line stacks) and clean 50/50 `AuthSplitLayout` without floating language toggles.
 
 ---
 
-## 3. Eliminating AI-Generated Aesthetics ("Chanel Restraint Rule")
+## 4. Academic UX Writing & Clean Code Hygiene
 
-Before finishing any screen, audit and remove these AI-generated tells:
-1. **Nested Boxes**: Flatten `Card > bordered box > bordered chip` hierarchies into one card surface with clean whitespace or `1px` `divide-line-soft` dividers.
-2. **Badge & Pill Overload**: At most **2 badges** on a summary card (e.g., `CaseStatusBadge` + `LearningModeBadge`). Never stack 4–5 competing pills on one title line.
-3. **Decorative Chrome**: Remove redundant ALL-CAPS eyebrows above self-explanatory headings, monospace fonts on normal academic course codes, duplicate "New Cases" lists already shown inches away, and decorative gradients outside the Landing/Auth brand panel.
-4. **Top-Heavy / Broken Lower Page Proportions**: Scroll every screen top-to-bottom. Never leave a tall narrow column beside an empty 600px void, never hardcode arbitrary pixel heights (`min-h-[646px]`) that trap whitespace, and never stretch small cards to unnatural heights.
-
----
-
-## 4. User-Centric Educational UX Writing (Zero Technical Jargon)
-
-Write from a university lecturer's or student's mental model (Heuristic #2 — *Match Between System and the Real World*):
-
-| Forbidden Technical Jargon in UI | Approved Higher-Education Copy (VI / EN concept) |
-|---|---|
-| `v1`, `v2`, `v3` default badges on case cards or dashboard rows | **Never show version tags on cards/queues.** Show status (`Bản nháp`, `Đang sử dụng` / `Đã xuất bản`) only; place revision history (`Lịch sử chỉnh sửa`) inside the Case Editor via progressive disclosure. |
-| `Chunk`, `Chunks`, `Indexed chunks`, `Split into chunks` | `Đoạn nội dung nguồn` / ` Tách đoạn nội dung` (`Source passages`) |
-| `RAG`, `RAG Source Inspector`, `RAG indexing` | `Nội dung tài liệu đã đọc` / `Chuẩn bị nguồn trích dẫn` (`Document excerpts` / `Source preparation`) |
-| `Vector`, `Embedding`, `Embedding model`, `~420 tokens` | Hide internal model/token counters from academic screens; describe processing simply as `Đọc & lập mục lục nội dung` (`Indexing content for citation`). |
-| `case_group_id`, `version lineage`, `idempotency key` | Never expose internal identifiers; translate conflicts into plain action guidance (`Yêu cầu đang được xử lý, vui lòng thử lại`). |
-| `Attempt #2`, `Lần làm #2`, `Lượt làm #2` | `Lần làm thứ 2` (natural Vietnamese ordinal phrasing). |
-| `HTTP 403`, `Chưa có API...`, raw status codes / JSON | Polite, actionable guidance (`Bạn không có quyền truy cập mục này`, `Tính năng đang tạm gián đoạn, vui lòng thử lại`). |
-
-- **L10N Parity & Release Gate**: Keep identical key sets in `frontend/src/locales/vi.json` and `en.json`. Always verify `node scripts/l10n-approval-check.mjs --release` passes (`EXIT=0`). Note that `en.json` values are hash-checked against `APPROVED` rows in `docs/l10n/shared-copy-review.md` and `specs/*/l10n-copy-review.md`—never self-mark `PROPOSED` English copy as `APPROVED` (`AGENTS.md` Rule 6); reuse approved plain-language English keys or batch-propose `en.json` copy updates in one table for PO sign-off.
+1. **Zero Technical Jargon on User Screens**:
+   - Hide `v1/v2/v3` badges on cards/tables/filters; replace `chunk` → `Đoạn nội dung nguồn`, `RAG Source Inspector` → `Nội dung tài liệu đã đọc`, `Attempt #2` → `Lần làm thứ 2`; never expose `~token` counts, `embeddingModel` IDs, raw `HTTP_502`/`500` codes, or JSON error payloads (`{"detail":...}`).
+   - Keep identical keys in `vi.json` and `en.json` and ensure `node scripts/l10n-approval-check.mjs --release` exits `0` (never self-approve `PROPOSED` English registry rows per `AGENTS.md` Rule 6).
+2. **Clean Runtime Code**:
+   - Never place `Spec 0xx`, `OPT-D`, `PX-*`, `QG`, or `"do not modify"` tombstones in runtime `.ts`/`.tsx`/`.css` files.
+   - Delete replaced components/helpers and unused imports in the same PR—never leave dead parallel UI implementations behind.
 
 ---
 
-## 5. Clean Code & Comment Hygiene Policy
+## 5. Whole-Page Visual Inspection Checklist (Before Presenting to PO)
 
-1. **No Agent/Spec Tombstones in Runtime Code**: Never write Spec IDs (`Spec 021`, `OPT-D`, `PX-A`, `F-QG2-02`), Recovery history, prompt notes, Quality Gate logs, or `"do not edit this file"` warnings into runtime `.ts` / `.tsx` / `.css` comments. Governance belongs in `AGENTS.md`, `.agents/rules/`, and `docs/`.
-2. **Keep High-Value Comments Only**: Retain concise comments explaining genuine pedagogical invariants (`INV-01`, 3-phase Branching rules, 2-round Socratic cap), security defenses (CSRF/OIDC state binding, `<sources>` boundary), migrations, or required license headers.
-3. **Single Active Implementation**: When replacing an ad-hoc page helper or duplicate sub-component with a shared Design System component, delete the dead code and update tests/imports in the same change—never leave two parallel implementations.
-
----
-
-## 6. Whole-Page Visual & Interactive Browser Acceptance
-
-Code compilation and unit tests never prove UI quality. Every UI change MUST be verified on the live Docker stack (`http://localhost:5173`) using **Playwright Headed (`channel: 'chrome'`)** and/or **Chrome DevTools MCP**:
-
-1. **Scroll Top-to-Bottom on Every Screen**: Inspect header → primary blocks → secondary blocks → footer as a real lecturer, student, and administrator.
-2. **Cross-Screen Consistency Pairs**:
-   - `LandingPage` ↔ `Login / Register / ForgotPassword / AdminLogin`
-   - `LecturerDashboard` / `StudentDesk` / `AdminDashboard` ↔ `Management List/Table` screens
-   - `CoursesPage` ↔ `MaterialsPage` ↔ `RagSourceInspectorPage` ↔ `AiStudioPage`
-   - `CasesPage` ↔ `CaseReviewPage` ↔ `RubricWorkspace`
-   - `StudentDeskPage` ↔ `BranchingCasePlayerPage` ↔ `BranchingReviewPage` ↔ `ChallengeSupportPage` ↔ `ReflectionPage` ↔ `ReviewStudyPage`
-   - `LecturerFeedbackPage` ↔ `ReviewFeedbackPage` ↔ `StudentSubmissionFeedbackPage` ↔ `StudentAttemptsHistoryPage`
-   - `AdminDashboard` ↔ `AdminUsers` ↔ `AdminCourses` ↔ `AdminCases` ↔ `AdminAiConfig` ↔ `AdminLogs` ↔ `AdminSettings`
-3. **Viewport & State Matrix**: Check `1440×900`, `1920×1080`, `1280×800`, `1024×768`, and `390×844` (public/auth & responsive drawer) in both **`VI`** and **`EN`**, verifying long Vietnamese titles, rich data, empty states, error states, keyboard focus rings, zero console errors, and `BEFORE` vs `AFTER` visual comparison.
+Open `http://localhost:5173` in real Google Chrome and verify with human visual judgment top-to-bottom:
+- Do headings, toolbars, table columns, and cards share clean vertical alignment axes?
+- Are row/column proportions weighted to actual content, with zero giant blank boxes beside short charts and zero oversized cards for 3-field records?
+- Are all badges, status pills, table headers, course codes, and buttons single-line (`whitespace-nowrap`) with zero awkward mid-phrase wrapping?
+- Is every `EmptyState` / `NoResultsState` / `ErrorState` centered symmetrically inside its container?
+- Does every button label match its true business verb and disabled/active state?
+- Do interactive charts show accurate real-DB tooltips, hover highlights, and period/series transitions while honoring `prefers-reduced-motion`?
+- Do notification read states and system-alert acknowledgements persist across `F5`, route changes, and logout/re-login?

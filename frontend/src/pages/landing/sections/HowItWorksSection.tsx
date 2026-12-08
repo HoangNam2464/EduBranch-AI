@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { Check, CircleCheck, CloudUpload, Compass, Cpu, FileText, GitBranch, MessageSquare, SquarePen, type LucideIcon } from "lucide-react";
+import { Check, CircleCheck, CloudUpload, Compass, FileText, GitBranch, MessageSquare, SquarePen, type LucideIcon } from "lucide-react";
 import { cx, FOCUS_RING } from "@/components/ds";
 import { SectionTitle } from "@/pages/landing/landingShared";
 import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
@@ -263,12 +263,11 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
   if (index === 1) {
     return (
       <>
-        <span className="flex w-full text-[12px] leading-4 items-center">
-          <span className="min-w-0 flex-1 text-ink-secondary flex items-center gap-1">
-            <Cpu size={11} className={cx("text-accent", isActive && "animate-pulse")} />
+        <span className="flex w-full items-center justify-between gap-1.5 text-[11.5px] leading-4">
+          <span className="min-w-0 whitespace-nowrap text-ink-secondary">
             {isDone ? d("draftGenerated") : d("generating")}
           </span>
-          <span className="font-semibold text-primary">
+          <span className="shrink-0 font-semibold text-primary">
             {isDoneOrActive ? "100%" : "0%"}
           </span>
         </span>
@@ -292,14 +291,14 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
   }
   if (index === 2) {
     return (
-      <span className="flex items-center justify-between rounded-eb-md bg-surface px-2.5 py-2 shadow-xs transition-colors">
-        <span className="flex items-center gap-1.5 text-[12px] leading-4 font-medium text-ink">
+      <span className="flex flex-col gap-1.5 rounded-eb-md bg-surface px-2.5 py-2 shadow-xs transition-colors">
+        <span className="flex items-center gap-1.5 text-[12px] leading-4 font-medium whitespace-nowrap text-ink">
           <CircleCheck size={13} className={cx("shrink-0", isDoneOrActive ? "text-success" : "text-ink-muted")} />
-          <span>{d("reviewed")}</span>
+          <span className="truncate">{d("reviewed")}</span>
         </span>
         <span
           className={cx(
-            "rounded-full px-2 py-0.5 text-[12px] font-medium transition-colors",
+            "inline-flex self-start items-center rounded-full px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
             isDoneOrActive ? "bg-success-bg text-success-text" : "bg-surface-muted text-ink-secondary",
           )}
         >
@@ -344,7 +343,7 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
     <>
       <span className="flex flex-col gap-0.5 rounded-[10px] bg-surface px-2.5 py-2 shadow-xs border border-line-soft">
         <span className="text-[12px] leading-4 font-semibold text-primary">{d("lecturer")}</span>
-        <span className="text-[12px] leading-4 text-ink italic">"{d("feedback")}"</span>
+        <span className="text-[12px] leading-4 text-ink italic">{d("feedback")}</span>
       </span>
       <span className="flex items-center gap-1.5 rounded-[10px] bg-surface px-2.5 py-1.5 border border-line-soft">
         <SquarePen aria-hidden="true" size={12} className="shrink-0 text-accent" />

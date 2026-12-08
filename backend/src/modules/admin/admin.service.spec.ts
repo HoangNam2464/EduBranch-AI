@@ -527,5 +527,90 @@ describe("AdminService — status and role (BE-032)", () => {
         hasDraftVersion: true,
       });
     });
+
+    it("persists admin alert acknowledgements by fingerprint and re-escalates when count or timestamp changes", async () => {
+      const settingsStore = new Map<string, string>();
+      let failedMaterialsCount = "5";
+      const dbAck = {
+        query: jest.fn(async (sql: string, params?: unknown[]) => {
+          if (sql.includes("FROM users") && sql.includes("AS pending_lecturers")) {
+            return {
+              rows: [{ total: "19", growth: "6", students: "14", lecturers: "3", admins: "2", locked: "0", pending_lecturers: "0" }],
+            };
+          }
+          if (sql.includes("FROM courses") && sql.includes("AS open")) {
+            return { rows: [{ open: "11", growth: "2" }] };
+          }
+          if (sql.includes("FROM cases") && sql.includes("AS published") && !sql.includes("JOIN")) {
+            return {
+              rows: [{ total: "6", draft: "0", reviewed: "0", approved: "0", published: "6", growth: "3", branching: "3", review: "3" }],
+            };
+          }
+          if (sql.includes("CASE_GENERATION_FAILED")) {
+            return {
+              rows: [{ generations: "0", generation_failures: "13", timeout_failures: "5", login_failures: "3" }],
+            };
+          }
+          if (sql.includes("FROM teaching_materials")) {
+            return {
+              rows: [{ total: "12", completed: "7", processing: "0", pending: "0", failed: failedMaterialsCount, failed_courses: ["CS402"] }],
+            };
+          }
+          if (sql.includes("SELECT value FROM system_settings WHERE key = $1")) {
+            const k = String(params?.[0] ?? "");
+            const val = settingsStore.get(k);
+            return { rows: val !== undefined ? [{ value: val }] : [] };
+          }
+          if (sql.includes("INSERT INTO system_settings")) {
+            settingsStore.set(String(params?.[0]), String(params?.[1]));
+            return { rows: [] };
+          }
+          return { rows: [] };
+        }),
+        getClient: jest.fn(),
+      };
+      const svc = new AdminService(
+        dbAck as any,
+        { record: jest.fn() } as any,
+        { check: jest.fn().mockResolvedValue({ status: "UP", provider: "gemini", model: "gemini-3.5-flash" }) } as any,
+      );
+
+      const initial = await svc.getOverview("7d", "admin-1");
+      expect(initial.caseBreakdown).toEqual({
+        total: 6,
+        draft: 0,
+        reviewed: 0,
+        approved: 0,
+        published: 6,
+        branching: 3,
+        review: 3,
+      });
+      expect(initial.materialBreakdown).toMatchObject({
+        total: 12,
+        completed: 7,
+        failed: 5,
+        failedCourseCodes: ["CS402"],
+      });
+      expect(initial.aiBreakdown).toMatchObject({
+        succeeded: 0,
+        failedTotal: 13,
+        timeoutFailures: 5,
+        upstreamFailures: 8,
+      });
+      expect(initial.alertStates.find((a) => a.id === "indexing_failure")?.acknowledgedAt).toBeNull();
+
+      const acked = await svc.acknowledgeAlerts("admin-1", { alertIds: ["indexing_failure"] });
+      const ackStamp = acked.alertStates.find((a) => a.id === "indexing_failure")?.acknowledgedAt;
+      expect(typeof ackStamp).toBe("string");
+
+      const afterReload = await svc.getOverview("7d", "admin-1");
+      expect(afterReload.alertStates.find((a) => a.id === "indexing_failure")?.acknowledgedAt).toBe(ackStamp);
+      expect(afterReload.alertStates.find((a) => a.id === "ai_generation_failure")?.acknowledgedAt).toBeNull();
+
+      // When a new material fails (count 5 -> 6), fingerprint changes and alert re-escalates automatically
+      failedMaterialsCount = "6";
+      const afterNewFailure = await svc.getOverview("7d", "admin-1");
+      expect(afterNewFailure.alertStates.find((a) => a.id === "indexing_failure")?.acknowledgedAt).toBeNull();
+    });
   });
 });

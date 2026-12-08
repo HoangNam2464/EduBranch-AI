@@ -632,7 +632,7 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
       );
     });
 
-    it("PX-B Wave 2A: consolidates single LanguageSwitcher into AuthSplitLayout, preserves SocialSignIn OAuth buttons without mobile clipping, and removes dead # Landing footer links", async () => {
+    it("omits LanguageSwitcher from Auth screens per PO 2026-12-08 while preserving SocialSignIn OAuth buttons and clean Landing footer links", async () => {
       const { readFileSync } = await import("node:fs");
       const { fileURLToPath } = await import("node:url");
 
@@ -640,7 +640,7 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         fileURLToPath(new URL("./components/AuthLayout.tsx", import.meta.url)),
         "utf8",
       );
-      assert.match(authLayoutSrc, /<LanguageSwitcher/);
+      assert.doesNotMatch(authLayoutSrc, /<LanguageSwitcher/);
       assert.match(authLayoutSrc, /lg:hidden/);
 
       for (const rel of [
@@ -649,9 +649,11 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         "./ForgotPasswordPage.tsx",
         "./ResetPasswordPage.tsx",
         "./OAuthCallbackPage.tsx",
+        "./LecturerPendingVerificationPage.tsx",
+        "./AdminLoginPage.tsx",
       ]) {
         const pageSrc = readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
-        assert.doesNotMatch(pageSrc, /<LanguageSwitcher/, `${rel} must not render duplicate LanguageSwitcher`);
+        assert.doesNotMatch(pageSrc, /<LanguageSwitcher/, `${rel} must not render LanguageSwitcher on Auth pages`);
       }
 
       for (const oauthPage of ["./LoginPage.tsx", "./RegisterPage.tsx"]) {

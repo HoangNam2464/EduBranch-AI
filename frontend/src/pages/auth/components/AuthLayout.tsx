@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, Eye, EyeOff, Search } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { PATHS } from "@/routes/paths";
-import { LanguageSwitcher, cx, FOCUS_RING } from "@/components/ds";
+import { cx, FOCUS_RING } from "@/components/ds";
 
 /**
  * Building blocks shared by the auth frames on Figma page EduBranch AI – Screens
@@ -62,19 +62,18 @@ export function AuthSplitLayout({ showcaseImage, children }: { showcaseImage: st
           </div>
         </aside>
         <main className="flex min-w-0 flex-1 flex-col items-center justify-center py-1">
-          <div className="mb-3 flex w-full max-w-[480px] items-center justify-between lg:mb-2 lg:max-w-none lg:justify-end">
+          <div className="mb-3 flex w-full max-w-[480px] items-center justify-start lg:hidden">
             <Link
               to={PATHS.HOME}
               title={`${t("g1.brand")} — ${t("common.backHome")}`}
               className={cx(
-                "flex items-center gap-2 transition-transform hover:scale-[1.02] focus:outline-none lg:hidden",
+                "flex items-center gap-2 transition-transform hover:scale-[1.02] focus:outline-none",
                 FOCUS_RING,
               )}
             >
               <LogoMark size={26} />
               <span className="text-[20px] leading-7 font-medium text-ink">{t("g1.brand")}</span>
             </Link>
-            <LanguageSwitcher className="ml-auto shrink-0" />
           </div>
           {children}
         </main>

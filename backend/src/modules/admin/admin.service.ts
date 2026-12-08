@@ -24,6 +24,7 @@ import {
   toneOf,
 } from "./admin-format";
 import type {
+  AcknowledgeAdminAlertsDto,
   AdminCasesQueryDto,
   AdminCoursesQueryDto,
   AdminLogsQueryDto,
@@ -79,147 +80,258 @@ export class AdminService {
   // ---------------------------------------------------------------------------
   // 10.2 Overview
   // ---------------------------------------------------------------------------
-  async getOverview(range: OverviewActivityRange = "7d") {
+  async getOverview(range: OverviewActivityRange = "7d", actorId?: string) {
     const normalizedRange: OverviewActivityRange = range === "30d" ? "30d" : "7d";
     const daysBack = normalizedRange === "30d" ? 29 : 6;
-    const [users, courses, cases, events, materials, weekly, activity, byCourse, recent, ai] = await Promise.all([
-      this.db.query(
-        `SELECT COUNT(*)                                             AS total,
-                COUNT(*) FILTER (WHERE created_at >= ${MONTH})        AS growth,
-                COUNT(*) FILTER (WHERE role = 'STUDENT')             AS students,
-                COUNT(*) FILTER (WHERE role = 'LECTURER')            AS lecturers,
-                COUNT(*) FILTER (WHERE role = 'ADMIN')               AS admins,
-                COUNT(*) FILTER (WHERE is_active = FALSE)            AS locked,
-                COUNT(*) FILTER (WHERE role = 'LECTURER' AND lecturer_verification_status = 'PENDING') AS pending_lecturers
-           FROM users`,
-      ),
-      this.db.query(
-        `SELECT COUNT(*) FILTER (WHERE is_active = TRUE)                          AS open,
-                COUNT(*) FILTER (WHERE is_active = TRUE AND created_at >= ${MONTH}) AS growth
-           FROM courses`,
-      ),
-      this.db.query(
-        `SELECT COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED')                          AS published,
-                COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED' AND rc.created_at >= ${MONTH}) AS growth
-           FROM (
-             SELECT DISTINCT ON (case_group_id)
-                    id, status, created_at
-               FROM cases
-              ORDER BY case_group_id, (status = 'PUBLISHED') DESC, version DESC, updated_at DESC
-           ) rc`,
-      ),
-      this.db.query(
-        `SELECT COUNT(*) FILTER (WHERE event_type = 'CASE_GENERATED'
-                                   AND created_at >= NOW() - INTERVAL '30 days')        AS generations,
-                COUNT(*) FILTER (WHERE event_type = 'CASE_GENERATION_FAILED'
-                                   AND created_at >= NOW() - INTERVAL '30 days')        AS generation_failures,
-                COUNT(*) FILTER (WHERE event_type = 'LOGIN_FAILED'
-                                   AND created_at >= NOW() - INTERVAL '24 hours')       AS login_failures
-           FROM audit_events`,
-      ),
-      this.db.query(
-        `SELECT COUNT(*) FILTER (WHERE processing_status = 'FAILED')     AS failed,
-                COUNT(*) FILTER (WHERE processing_status = 'PROCESSING') AS processing
-           FROM teaching_materials`,
-      ),
-      this.db.query(
-        `WITH weeks AS (
-           SELECT generate_series(
-                    date_trunc('week', NOW() AT TIME ZONE '${APP_TIME_ZONE}') - INTERVAL '7 weeks',
-                    date_trunc('week', NOW() AT TIME ZONE '${APP_TIME_ZONE}'),
-                    INTERVAL '1 week') AS week_start
-         )
-         SELECT to_char(w.week_start, 'YYYY-MM-DD') AS week_start,
-                (SELECT COUNT(*) FROM users u
-                  WHERE (u.created_at AT TIME ZONE '${APP_TIME_ZONE}') >= w.week_start
-                    AND (u.created_at AT TIME ZONE '${APP_TIME_ZONE}') <  w.week_start + INTERVAL '1 week') AS count
-           FROM weeks w
-          ORDER BY w.week_start`,
-      ),
-      this.db.query(
-        `WITH days AS (
-           SELECT generate_series(
-                    date_trunc('day', NOW() AT TIME ZONE '${APP_TIME_ZONE}') - ($1::int * INTERVAL '1 day'),
-                    date_trunc('day', NOW() AT TIME ZONE '${APP_TIME_ZONE}'),
-                    INTERVAL '1 day'
-                  ) AS day_start
-         )
-         SELECT to_char(d.day_start, 'YYYY-MM-DD') AS date,
-                (SELECT COUNT(*)
-                   FROM audit_events ae
-                  WHERE ae.event_type = 'LOGIN_SUCCEEDED'
-                    AND (ae.created_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
-                    AND (ae.created_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day') AS logins,
-                ((SELECT COUNT(*)
-                    FROM branching_attempts ba
-                   WHERE ba.is_completed = TRUE
-                     AND (COALESCE(ba.completed_at, ba.updated_at) AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
-                     AND (COALESCE(ba.completed_at, ba.updated_at) AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day')
-                 +
-                 (SELECT COUNT(*)
-                    FROM review_study_submissions rss
-                   WHERE (rss.submitted_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
-                     AND (rss.submitted_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day')) AS learning_completions,
-                (SELECT COUNT(DISTINCT ca.case_group_id)
-                   FROM cases ca
-                  WHERE ca.status = 'PUBLISHED'
-                    AND (ca.updated_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
-                    AND (ca.updated_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day') AS published_cases
-           FROM days d
-          ORDER BY d.day_start ASC`,
-        [daysBack],
-      ),
-      this.db.query(
-        `SELECT co.course_code, co.name,
-                COUNT(ca.id) FILTER (WHERE ca.status = 'PUBLISHED') AS pub_count,
-                COUNT(ca.id) FILTER (WHERE ca.status = 'DRAFT')     AS draft_count,
-                COUNT(ca.id)                                        AS total_count
-           FROM courses co
-           JOIN (
-             SELECT DISTINCT ON (case_group_id)
-                    id, course_id, status
-               FROM cases
-              ORDER BY case_group_id, (status = 'PUBLISHED') DESC, version DESC, updated_at DESC
-           ) ca ON ca.course_id = co.id
-          GROUP BY co.id, co.course_code, co.name
-          ORDER BY COUNT(ca.id) DESC, co.name
-          LIMIT 8`,
-      ),
-      this.recentEvents(5),
-      this.aiHealth.check(),
-    ]);
+    const ackKey = actorId ? `admin_alert_acks:${actorId}` : null;
+    const [users, courses, cases, events, materials, weekly, activity, byCourse, recent, ai, storedAcksRes] =
+      await Promise.all([
+        this.db.query(
+          `SELECT COUNT(*)                                             AS total,
+                  COUNT(*) FILTER (WHERE created_at >= ${MONTH})        AS growth,
+                  COUNT(*) FILTER (WHERE role = 'STUDENT')             AS students,
+                  COUNT(*) FILTER (WHERE role = 'LECTURER')            AS lecturers,
+                  COUNT(*) FILTER (WHERE role = 'ADMIN')               AS admins,
+                  COUNT(*) FILTER (WHERE is_active = FALSE)            AS locked,
+                  COUNT(*) FILTER (WHERE role = 'LECTURER' AND lecturer_verification_status = 'PENDING') AS pending_lecturers,
+                  MAX(created_at) FILTER (WHERE role = 'LECTURER' AND lecturer_verification_status = 'PENDING') AS last_pending_at,
+                  MAX(updated_at) FILTER (WHERE is_active = FALSE)     AS last_locked_at
+             FROM users`,
+        ),
+        this.db.query(
+          `SELECT COUNT(*) FILTER (WHERE is_active = TRUE)                          AS open,
+                  COUNT(*) FILTER (WHERE is_active = TRUE AND created_at >= ${MONTH}) AS growth
+             FROM courses`,
+        ),
+        this.db.query(
+          `SELECT COUNT(*)                                                                  AS total,
+                  COUNT(*) FILTER (WHERE rc.status = 'DRAFT')                               AS draft,
+                  COUNT(*) FILTER (WHERE rc.status = 'REVIEWED')                            AS reviewed,
+                  COUNT(*) FILTER (WHERE rc.status = 'APPROVED')                            AS approved,
+                  COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED')                           AS published,
+                  COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED' AND rc.created_at >= ${MONTH}) AS growth,
+                  COUNT(*) FILTER (WHERE rc.learning_mode = 'BRANCHING_STUDY')              AS branching,
+                  COUNT(*) FILTER (WHERE rc.learning_mode = 'REVIEW_STUDY')                 AS review
+             FROM (
+               SELECT DISTINCT ON (case_group_id)
+                      id, status, learning_mode, created_at
+                 FROM cases
+                ORDER BY case_group_id, (status = 'PUBLISHED') DESC, version DESC, updated_at DESC
+             ) rc`,
+        ),
+        this.db.query(
+          `SELECT COUNT(*) FILTER (WHERE event_type = 'CASE_GENERATED'
+                                     AND created_at >= NOW() - INTERVAL '30 days')        AS generations,
+                  COUNT(*) FILTER (WHERE event_type = 'CASE_GENERATION_FAILED'
+                                     AND created_at >= NOW() - INTERVAL '30 days')        AS generation_failures,
+                  COUNT(*) FILTER (WHERE event_type = 'CASE_GENERATION_FAILED'
+                                     AND created_at >= NOW() - INTERVAL '30 days'
+                                     AND COALESCE(meta->>'errorCode', '') IN ('HTTP_504', 'HTTP_408')) AS timeout_failures,
+                  AVG((meta->>'durationMs')::numeric) FILTER (WHERE event_type = 'CASE_GENERATED'
+                                     AND created_at >= NOW() - INTERVAL '30 days')        AS avg_gen_ms,
+                  MAX(created_at) FILTER (WHERE event_type = 'CASE_GENERATION_FAILED'
+                                     AND created_at >= NOW() - INTERVAL '30 days')        AS last_gen_fail_at,
+                  COUNT(*) FILTER (WHERE event_type = 'LOGIN_FAILED'
+                                     AND created_at >= NOW() - INTERVAL '24 hours')       AS login_failures,
+                  MAX(created_at) FILTER (WHERE event_type = 'LOGIN_FAILED'
+                                     AND created_at >= NOW() - INTERVAL '24 hours')       AS last_login_fail_at
+             FROM audit_events`,
+        ),
+        this.db.query(
+          `SELECT COUNT(*)                                                     AS total,
+                  COUNT(*) FILTER (WHERE m.processing_status = 'COMPLETED')    AS completed,
+                  COUNT(*) FILTER (WHERE m.processing_status = 'PROCESSING')   AS processing,
+                  COUNT(*) FILTER (WHERE m.processing_status = 'PENDING')      AS pending,
+                  COUNT(*) FILTER (WHERE m.processing_status = 'FAILED')       AS failed,
+                  MAX(m.updated_at) FILTER (WHERE m.processing_status = 'FAILED') AS last_failed_at,
+                  ARRAY_REMOVE(ARRAY_AGG(DISTINCT co.course_code) FILTER (WHERE m.processing_status = 'FAILED'), NULL) AS failed_courses
+             FROM teaching_materials m
+             LEFT JOIN courses co ON co.id = m.course_id`,
+        ),
+        this.db.query(
+          `WITH weeks AS (
+             SELECT generate_series(
+                      date_trunc('week', NOW() AT TIME ZONE '${APP_TIME_ZONE}') - INTERVAL '7 weeks',
+                      date_trunc('week', NOW() AT TIME ZONE '${APP_TIME_ZONE}'),
+                      INTERVAL '1 week') AS week_start
+           )
+           SELECT to_char(w.week_start, 'YYYY-MM-DD') AS week_start,
+                  (SELECT COUNT(*) FROM users u
+                    WHERE (u.created_at AT TIME ZONE '${APP_TIME_ZONE}') >= w.week_start
+                      AND (u.created_at AT TIME ZONE '${APP_TIME_ZONE}') <  w.week_start + INTERVAL '1 week') AS count
+             FROM weeks w
+            ORDER BY w.week_start`,
+        ),
+        this.db.query(
+          `WITH days AS (
+             SELECT generate_series(
+                      date_trunc('day', NOW() AT TIME ZONE '${APP_TIME_ZONE}') - ($1::int * INTERVAL '1 day'),
+                      date_trunc('day', NOW() AT TIME ZONE '${APP_TIME_ZONE}'),
+                      INTERVAL '1 day'
+                    ) AS day_start
+           )
+           SELECT to_char(d.day_start, 'YYYY-MM-DD') AS date,
+                  (SELECT COUNT(*)
+                     FROM audit_events ae
+                    WHERE ae.event_type = 'LOGIN_SUCCEEDED'
+                      AND (ae.created_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
+                      AND (ae.created_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day') AS logins,
+                  ((SELECT COUNT(*)
+                      FROM branching_attempts ba
+                     WHERE ba.is_completed = TRUE
+                       AND (COALESCE(ba.completed_at, ba.updated_at) AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
+                       AND (COALESCE(ba.completed_at, ba.updated_at) AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day')
+                   +
+                   (SELECT COUNT(*)
+                      FROM review_study_submissions rss
+                     WHERE (rss.submitted_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
+                       AND (rss.submitted_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day')) AS learning_completions,
+                  (SELECT COUNT(DISTINCT ca.case_group_id)
+                     FROM cases ca
+                    WHERE ca.status = 'PUBLISHED'
+                      AND (ca.updated_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
+                      AND (ca.updated_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day') AS published_cases
+             FROM days d
+            ORDER BY d.day_start ASC`,
+          [daysBack],
+        ),
+        this.db.query(
+          `SELECT co.course_code, co.name,
+                  COUNT(ca.id) FILTER (WHERE ca.status = 'PUBLISHED') AS pub_count,
+                  COUNT(ca.id) FILTER (WHERE ca.status = 'DRAFT')     AS draft_count,
+                  COUNT(ca.id)                                        AS total_count
+             FROM courses co
+             JOIN (
+               SELECT DISTINCT ON (case_group_id)
+                      id, course_id, status
+                 FROM cases
+                ORDER BY case_group_id, (status = 'PUBLISHED') DESC, version DESC, updated_at DESC
+             ) ca ON ca.course_id = co.id
+            GROUP BY co.id, co.course_code, co.name
+            ORDER BY COUNT(ca.id) DESC, co.name
+            LIMIT 8`,
+        ),
+        this.recentEvents(5),
+        this.aiHealth.check(),
+        ackKey
+          ? this.db.query(`SELECT value FROM system_settings WHERE key = $1`, [ackKey])
+          : Promise.resolve({ rows: [] as Array<{ value?: string }> }),
+      ]);
 
-    const u = users.rows[0];
+    const u = users.rows[0] ?? {};
     const students = toInt(u.students);
     const lecturers = toInt(u.lecturers);
     const admins = toInt(u.admins);
+    const lockedUsersCount = toInt(u.locked);
     const pendingLecturersCount = toInt(u.pending_lecturers);
-    const ev = events.rows[0];
-    const mat = materials.rows[0];
+    const cs = cases.rows[0] ?? {};
+    const ev = events.rows[0] ?? {};
+    const mat = materials.rows[0] ?? {};
 
     const alerts = [
       { id: "pending_lecturer", type: "pending_lecturer", message: "pending_lecturer", count: pendingLecturersCount },
       { id: "indexing_failure", type: "indexing_failure", message: "indexing_failure", count: toInt(mat.failed) },
       { id: "login_failure", type: "login_failure", message: "login_failure", count: toInt(ev.login_failures) },
-      { id: "locked_account", type: "locked_account", message: "locked_account", count: toInt(u.locked) },
+      { id: "locked_account", type: "locked_account", message: "locked_account", count: lockedUsersCount },
     ].filter((a) => a.count > 0);
+
+    const storedAcks = this.parseAlertAckMap(storedAcksRes?.rows?.[0]?.value);
+    const toIsoOrNull = (val: unknown): string | null => {
+      if (!val) return null;
+      const d = val instanceof Date ? val : new Date(String(val));
+      return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    };
+    const failedCourseCodes = Array.isArray(mat.failed_courses)
+      ? mat.failed_courses.map((c: unknown) => String(c)).filter(Boolean)
+      : [];
+    const aiGenFailures = toInt(ev.generation_failures);
+    const timeoutFailures = toInt(ev.timeout_failures);
+    const upstreamFailures = Math.max(0, aiGenFailures - timeoutFailures);
+    const avgGenMs = ev.avg_gen_ms === null || ev.avg_gen_ms === undefined ? 0 : Number(ev.avg_gen_ms);
+
+    const rawAlertCandidates = [
+      {
+        id: "pending_lecturer",
+        type: "pending_lecturer",
+        count: pendingLecturersCount,
+        latestAt: toIsoOrNull(u.last_pending_at),
+        courseCodes: [] as string[],
+      },
+      {
+        id: "indexing_failure",
+        type: "indexing_failure",
+        count: toInt(mat.failed),
+        latestAt: toIsoOrNull(mat.last_failed_at),
+        courseCodes: failedCourseCodes,
+      },
+      {
+        id: "ai_generation_failure",
+        type: "ai_generation_failure",
+        count: aiGenFailures,
+        latestAt: toIsoOrNull(ev.last_gen_fail_at),
+        courseCodes: [] as string[],
+      },
+      {
+        id: "login_failure",
+        type: "login_failure",
+        count: toInt(ev.login_failures),
+        latestAt: toIsoOrNull(ev.last_login_fail_at),
+        courseCodes: [] as string[],
+      },
+      {
+        id: "locked_account",
+        type: "locked_account",
+        count: lockedUsersCount,
+        latestAt: toIsoOrNull(u.last_locked_at),
+        courseCodes: [] as string[],
+      },
+    ].filter((c) => c.count > 0);
+
+    const alertStates = rawAlertCandidates.map((item) => {
+      const fingerprint = `${item.id}:${item.count}:${item.latestAt ?? "none"}`;
+      const ack = storedAcks[item.id];
+      const acknowledgedAt = ack && ack.fingerprint === fingerprint ? ack.acknowledgedAt : null;
+      return {
+        id: item.id,
+        type: item.type,
+        count: item.count,
+        fingerprint,
+        latestAt: item.latestAt,
+        acknowledgedAt,
+        courseCodes: item.courseCodes,
+      };
+    });
+
+    const publishedCases = toInt(cs.published);
+    const draftCases = toInt(cs.draft);
+    const reviewedCases = toInt(cs.reviewed);
+    const approvedCases = toInt(cs.approved);
+    const totalCases = toInt(cs.total) || publishedCases + draftCases + reviewedCases + approvedCases;
+    const completedMaterials = toInt(mat.completed);
+    const processingMaterials = toInt(mat.processing);
+    const pendingMaterials = toInt(mat.pending);
+    const failedMaterials = toInt(mat.failed);
+    const totalMaterials =
+      toInt(mat.total) || completedMaterials + processingMaterials + pendingMaterials + failedMaterials;
 
     return {
       attentionAlerts: alerts,
+      alertStates,
       pendingLecturersCount,
+      lockedUsersCount,
       totalUsers: toInt(u.total),
       userGrowthThisMonth: toInt(u.growth),
-      openCourses: toInt(courses.rows[0].open),
-      courseGrowthThisMonth: toInt(courses.rows[0].growth),
-      publishedCases: toInt(cases.rows[0].published),
-      caseGrowthThisMonth: toInt(cases.rows[0].growth),
+      openCourses: toInt(courses.rows[0]?.open),
+      courseGrowthThisMonth: toInt(courses.rows[0]?.growth),
+      publishedCases,
+      caseGrowthThisMonth: toInt(cs.growth),
       aiCaseGenerations: toInt(ev.generations),
-      aiCaseFailures: toInt(ev.generation_failures),
+      aiCaseFailures: aiGenFailures,
       studentsCount: students,
       lecturersCount: lecturers,
       adminsCount: admins,
       ...percentages(students, lecturers, admins),
-      weeklySignups: weekly.rows.map((r) => ({ weekStart: r.week_start, count: toInt(r.count) })),
+      weeklySignups: (weekly?.rows ?? []).map((r) => ({ weekStart: r.week_start, count: toInt(r.count) })),
       activityRange: normalizedRange,
       activitySeries: (activity?.rows ?? []).map((r) => ({
         date: String(r.date),
@@ -227,7 +339,33 @@ export class AdminService {
         learningCompletions: toInt(r.learning_completions),
         publishedCases: toInt(r.published_cases),
       })),
-      casesByCourse: byCourse.rows.map((r) => ({
+      caseBreakdown: {
+        total: totalCases,
+        draft: draftCases,
+        reviewed: reviewedCases,
+        approved: approvedCases,
+        published: publishedCases,
+        branching: toInt(cs.branching),
+        review: toInt(cs.review),
+      },
+      materialBreakdown: {
+        total: totalMaterials,
+        completed: completedMaterials,
+        processing: processingMaterials,
+        pending: pendingMaterials,
+        failed: failedMaterials,
+        failedCourseCodes,
+      },
+      aiBreakdown: {
+        succeeded: toInt(ev.generations),
+        failedTotal: aiGenFailures,
+        timeoutFailures,
+        upstreamFailures,
+        avgDurationSeconds: Math.round(avgGenMs / 100) / 10,
+        provider: ai?.provider ?? null,
+        model: ai?.model ?? null,
+      },
+      casesByCourse: (byCourse?.rows ?? []).map((r) => ({
         courseCode: r.course_code ?? "",
         courseName: r.name,
         publishedCount: toInt(r.pub_count ?? r.published),
@@ -245,11 +383,82 @@ export class AdminService {
       system_health: {
         app_server: "UP",
         database: "UP",
-        ai_service: ai.status,
-        indexing: toInt(mat.failed) > 0 ? "DOWN" : "UP",
-        indexing_processing_count: toInt(mat.processing),
+        ai_service: ai?.status,
+        indexing: failedMaterials > 0 ? "DOWN" : "UP",
+        indexing_processing_count: processingMaterials,
       },
     };
+  }
+
+  private parseAlertAckMap(raw?: string | null): Record<string, { fingerprint: string; acknowledgedAt: string }> {
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return {};
+      const out: Record<string, { fingerprint: string; acknowledgedAt: string }> = {};
+      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+        if (
+          v &&
+          typeof v === "object" &&
+          typeof (v as { fingerprint?: unknown }).fingerprint === "string" &&
+          typeof (v as { acknowledgedAt?: unknown }).acknowledgedAt === "string"
+        ) {
+          out[k] = {
+            fingerprint: (v as { fingerprint: string }).fingerprint,
+            acknowledgedAt: (v as { acknowledgedAt: string }).acknowledgedAt,
+          };
+        }
+      }
+      return out;
+    } catch {
+      return {};
+    }
+  }
+
+  async acknowledgeAlerts(actorId: string, dto: AcknowledgeAdminAlertsDto) {
+    const key = `admin_alert_acks:${actorId}`;
+    const currentOverview = await this.getOverview("7d", actorId);
+    const existingRes = await this.db.query(`SELECT value FROM system_settings WHERE key = $1`, [key]);
+    const nextMap = this.parseAlertAckMap(existingRes.rows?.[0]?.value);
+    const targetIds =
+      dto.alertIds && dto.alertIds.length > 0
+        ? new Set<string>(dto.alertIds)
+        : new Set<string>(currentOverview.alertStates.map((a) => a.id));
+    const nowIso = new Date().toISOString();
+
+    if (dto.reset) {
+      for (const id of targetIds) {
+        delete nextMap[id];
+      }
+    } else {
+      for (const state of currentOverview.alertStates) {
+        if (targetIds.has(state.id)) {
+          nextMap[state.id] = {
+            fingerprint: state.fingerprint,
+            acknowledgedAt: nextMap[state.id]?.fingerprint === state.fingerprint
+              ? nextMap[state.id].acknowledgedAt
+              : nowIso,
+          };
+        }
+      }
+    }
+
+    await this.db.query(
+      `INSERT INTO system_settings (key, value, updated_by, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
+      [key, JSON.stringify(nextMap), actorId],
+    );
+
+    const updatedAlertStates = currentOverview.alertStates.map((item) => {
+      const ack = nextMap[item.id];
+      return {
+        ...item,
+        acknowledgedAt: ack && ack.fingerprint === item.fingerprint ? ack.acknowledgedAt : null,
+      };
+    });
+
+    return { alertStates: updatedAlertStates };
   }
 
   // ---------------------------------------------------------------------------

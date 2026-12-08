@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Put, Query } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from "@nestjs/common";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AdminService } from "./admin.service";
 import {
+  AcknowledgeAdminAlertsDto,
   AdminCasesQueryDto,
   AdminCoursesQueryDto,
   AdminLogsQueryDto,
@@ -36,8 +37,13 @@ export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
   @Get("overview")
-  async overview(@Query() query?: AdminOverviewQueryDto) {
-    return { status: "SUCCESS", data: await this.admin.getOverview(query?.range ?? "7d") };
+  async overview(@Query() query?: AdminOverviewQueryDto, @CurrentUser() user?: { id: string }) {
+    return { status: "SUCCESS", data: await this.admin.getOverview(query?.range ?? "7d", user?.id) };
+  }
+
+  @Post("alerts/acknowledge")
+  async acknowledgeAlerts(@CurrentUser() user: { id: string }, @Body() dto: AcknowledgeAdminAlertsDto) {
+    return { status: "SUCCESS", data: await this.admin.acknowledgeAlerts(user.id, dto) };
   }
 
   @Get("users")

@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -181,4 +182,27 @@ export class UpdateSettingsDto {
   @IsString()
   @MaxLength(1000)
   aiPolicyNote?: string;
+}
+
+export const ADMIN_ALERT_IDS = [
+  "pending_lecturer",
+  "indexing_failure",
+  "ai_generation_failure",
+  "login_failure",
+  "locked_account",
+] as const;
+
+export type AdminAlertId = (typeof ADMIN_ALERT_IDS)[number];
+
+export class AcknowledgeAdminAlertsDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(ADMIN_ALERT_IDS.length)
+  @IsIn(ADMIN_ALERT_IDS, { each: true })
+  alertIds?: AdminAlertId[];
+
+  @IsOptional()
+  @IsBoolean()
+  reset?: boolean;
 }

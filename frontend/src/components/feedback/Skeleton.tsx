@@ -112,26 +112,25 @@ const COURSE_META_WIDTHS = [87, 24, 45, 24, 36];
  */
 export function CourseCardSkeleton() {
   return (
-    <div className="flex rounded-[14px] bg-surface p-4">
-      <div className="flex w-full gap-5">
-        <SkeletonBlock width={137} height={82} />
-        <div className="flex min-w-0 flex-1 flex-col gap-[18px] pt-2">
-          <div className="flex items-start gap-2">
-            <SkeletonLine className="flex-1" />
-            <SkeletonBadge width={36} />
+    <div className="flex items-start gap-3.5 rounded-[14px] bg-surface px-4 py-3.5">
+      <SkeletonBlock width={44} height={44} className="rounded-eb-lg" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5 pt-0.5">
+        <div className="flex items-center gap-2">
+          <SkeletonBadge width={48} />
+          <SkeletonLine className="flex-1" />
+          <SkeletonBadge width={56} />
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <SkeletonBlock width={24} height={24} className="rounded-[7px] bg-canvas">
+              <SkeletonLine width={24} size="sm" />
+            </SkeletonBlock>
+            <SkeletonLine width={119} />
           </div>
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <SkeletonBlock width={24} height={24} className="rounded-[7px] bg-canvas">
-                <SkeletonLine width={24} size="sm" />
-              </SkeletonBlock>
-              <SkeletonLine width={119} />
-            </div>
-            <div className="flex items-center gap-2">
-              {COURSE_META_WIDTHS.map((width, index) => (
-                <SkeletonLine key={index} width={width} size="sm" />
-              ))}
-            </div>
+          <div className="flex items-center gap-2">
+            {COURSE_META_WIDTHS.map((width, index) => (
+              <SkeletonLine key={index} width={width} size="sm" />
+            ))}
           </div>
         </div>
       </div>

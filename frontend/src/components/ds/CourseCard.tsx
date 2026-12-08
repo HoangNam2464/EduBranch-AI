@@ -99,40 +99,63 @@ export function CourseCard({
 
   return (
     <motion.article
-      initial={reduced ? false : { opacity: 0, y: 8 }}
+      initial={reduced ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className={cx(
-        "relative flex rounded-eb-lg bg-surface p-4",
+        "relative flex items-start gap-3.5 rounded-eb-lg bg-surface px-4 py-3.5",
         selected
-          ? "shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
+          ? "shadow-[inset_0_0_0_1.5px_var(--color-primary)] bg-selected/35"
           : "shadow-eb-card hover:shadow-eb-hover transition-shadow duration-200",
         "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 gap-5">
-        <div className={cx("relative flex h-[82px] w-[137px] shrink-0 items-center justify-center rounded-eb-md", THUMBNAIL_TONES[thumbnailTone].box)}>
-          <ThumbnailIcon icon={thumbnailIcon} size={52} strokeWidth={thumbnailIconStrokeWidth} tone={thumbnailTone} />
-          <StatusPill tone={statusTone} className="absolute top-1.5 left-1.5">
+      <div
+        className={cx(
+          "mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-eb-lg",
+          THUMBNAIL_TONES[thumbnailTone].box,
+        )}
+      >
+        <ThumbnailIcon icon={thumbnailIcon} size={22} strokeWidth={thumbnailIconStrokeWidth} tone={thumbnailTone} />
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pr-9">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            {code && (
+              <StatusPill tone="info" size="xs">
+                {code}
+              </StatusPill>
+            )}
+            <Title className="min-w-0 truncate text-[15px] leading-5 font-medium tracking-normal text-ink">
+              {titleNode}
+            </Title>
+          </div>
+          <StatusPill tone={statusTone} size="xs">
             {statusLabel}
           </StatusPill>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-[18px] pt-2">
-          <div className="flex items-start gap-2">
-            <Title className="min-w-0 flex-1 text-[15px] leading-6 font-medium tracking-normal text-ink">{titleNode}</Title>
-            <StatusPill tone="info">{code}</StatusPill>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <InstructorLine name={instructorName} initials={instructorInitials} />
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[12px] leading-4">
-              <span className="flex items-center gap-1.5 text-ink-secondary min-[1440px]:min-w-32">
+
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+          <InstructorLine name={instructorName} initials={instructorInitials} />
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[12px] leading-4">
+            {documentsLabel && (
+              <span className="flex items-center gap-1.5 whitespace-nowrap tabular-nums text-ink-secondary">
                 <FileText aria-hidden="true" size={12} absoluteStrokeWidth strokeWidth={1.7} className="shrink-0 text-ink-muted" />
                 {documentsLabel}
               </span>
-              <span className={cx("min-[1440px]:min-w-20", NOTE_TONES[casesTone])}>{casesLabel}</span>
-              <span className={cx("text-right min-[1440px]:min-w-[124px]", NOTE_TONES[noteTone])}>{note}</span>
-            </div>
+            )}
+            {casesLabel && (
+              <span className={cx("whitespace-nowrap tabular-nums", NOTE_TONES[casesTone])}>
+                {casesLabel}
+              </span>
+            )}
+            {note && (
+              <span className={cx("whitespace-nowrap font-medium", NOTE_TONES[noteTone])}>
+                {note}
+              </span>
+            )}
           </div>
         </div>
       </div>

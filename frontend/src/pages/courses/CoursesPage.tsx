@@ -1033,7 +1033,7 @@ export function CoursesPage() {
   } else {
     listBody = (
       <>
-        <ul className="flex flex-col gap-4">
+        <ul className="flex flex-col gap-2.5">
           {pageItems.map((course) => {
             const index = courses.indexOf(course);
             const visual = courseVisual(index);
@@ -1087,7 +1087,7 @@ export function CoursesPage() {
                     onClick={() => openArchive(course)}
                     aria-label={t("g2.courses.archiveAction", { name: course.name })}
                     className={cx(
-                      "absolute top-[68px] left-[123px] z-10 flex size-6 cursor-pointer items-center justify-center rounded-eb-sm bg-surface text-error-text opacity-0 transition-opacity",
+                      "absolute top-3 right-3.5 z-10 flex size-7 cursor-pointer items-center justify-center rounded-eb-sm border border-line-soft bg-canvas text-ink-secondary opacity-0 transition-all hover:bg-error-bg hover:text-error-text",
                       "group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100",
                       FOCUS_RING,
                     )}
@@ -1100,7 +1100,7 @@ export function CoursesPage() {
                     onClick={() => openRestore(course)}
                     aria-label={t("g2.courses.restoreAction", { name: course.name })}
                     className={cx(
-                      "absolute top-[68px] left-[123px] z-10 flex size-6 cursor-pointer items-center justify-center rounded-eb-sm bg-surface text-link opacity-0 transition-opacity",
+                      "absolute top-3 right-3.5 z-10 flex size-7 cursor-pointer items-center justify-center rounded-eb-sm border border-line-soft bg-canvas text-link opacity-0 transition-all hover:bg-selected",
                       "group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100",
                       FOCUS_RING,
                     )}

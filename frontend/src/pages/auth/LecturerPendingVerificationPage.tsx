@@ -6,7 +6,6 @@ import LogOut from "lucide-react/icons/log-out";
 import RefreshCw from "lucide-react/icons/refresh-cw";
 import ShieldAlert from "lucide-react/icons/shield-alert";
 import { Button } from "@/components/ds/Button";
-import { LanguageSwitcher } from "@/components/ds/LanguageSwitcher";
 import { StatusPill } from "@/components/ds/StatusPill";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { authService } from "@/services/authService";
@@ -35,12 +34,11 @@ export function LecturerPendingVerificationContent({
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas px-4 py-6 sm:px-8">
-      <header className="mx-auto flex w-full max-w-3xl items-center justify-between">
+      <header className="mx-auto flex w-full max-w-3xl items-center justify-start">
         <div className="flex items-center gap-2.5">
           <LogoMark />
           <span className="text-lg font-medium text-ink">{t("common.appName")}</span>
         </div>
-        <LanguageSwitcher />
       </header>
 
       <main className="mx-auto flex w-full max-w-xl flex-1 items-center justify-center py-8">

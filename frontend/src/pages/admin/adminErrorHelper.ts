@@ -48,6 +48,7 @@ export function resolveAdminAlertDestination(type: AttentionAlertType): string {
     case "locked_account":
       return withQuery(PATHS.ADMIN.USERS, { status: "LOCKED" });
     case "indexing_failure":
+    case "ai_generation_failure":
       return PATHS.ADMIN.AI_SERVICE;
     case "login_failure":
     case "general":

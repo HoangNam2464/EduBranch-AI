@@ -12,9 +12,13 @@ import apiClient from "@/services/apiClient";
 import {
   toAdminOverview,
   type AdminActivityRange,
+  type AdminAlertState,
+  type AdminAlertStateRow,
   type AdminOverview,
   type AdminOverviewRow,
 } from "@/services/mappers/adminOverview";
+
+export const ADMIN_ALERTS_UPDATED_EVENT = "edubranch:admin-alerts-updated";
 
 type Envelope<T> = { status?: string; success?: boolean; data: T };
 
@@ -397,5 +401,21 @@ export const adminService = {
   async updateSystemSettings(settings: Partial<AdminSystemSettings>): Promise<AdminSystemSettings> {
     const res = await apiClient.put<Envelope<AdminSystemSettings>>("/admin/settings", settings);
     return extractData<AdminSystemSettings>(res);
+  },
+
+  async acknowledgeAlerts(payload: {
+    alertIds?: string[];
+    reset?: boolean;
+  }): Promise<{ alertStates: AdminAlertState[] }> {
+    const res = await apiClient.post<Envelope<{ alertStates?: AdminAlertStateRow[] }>>(
+      "/admin/alerts/acknowledge",
+      payload,
+    );
+    const raw = extractData<{ alertStates?: AdminAlertStateRow[] }>(res);
+    const mapped = toAdminOverview({ alertStates: raw.alertStates ?? [] });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(ADMIN_ALERTS_UPDATED_EVENT, { detail: mapped.alertStates }));
+    }
+    return { alertStates: mapped.alertStates };
   },
 };

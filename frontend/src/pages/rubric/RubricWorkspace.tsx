@@ -482,35 +482,28 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
           </div>
           <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
             {!loadingPicker && pickerOptions.length > 0 && (
-              <>
-                <FilterControl
-                  className="max-w-[320px] min-w-[210px]"
-                  label={t("g3.rubric.pickTitle")}
-                  value={pickedCaseId}
-                  onChange={(e) => setPickedCaseId(e.target.value)}
-                  options={[
-                    { value: "", label: t("g4.stats.filters.selectCase") },
-                    ...pickerOptions.map((opt) => ({
-                      value: opt.id,
-                      label: formatRubricPickerOptionLabel(
-                        opt,
-                        t("g3.list.versionBadge", { version: opt.version ?? 1 }),
-                      ),
-                    })),
-                  ]}
-                />
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={!pickedCaseId}
-                  onClick={() => {
-                    if (pickedCaseId) navigate(rubricCasePath(role, pickedCaseId));
-                  }}
-                  className="shrink-0 whitespace-nowrap"
-                >
-                  {t("g5.player.open")}
-                </Button>
-              </>
+              <FilterControl
+                className="max-w-[340px] min-w-[220px]"
+                label={t("g3.rubric.pickTitle")}
+                value={pickedCaseId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setPickedCaseId(nextId);
+                  if (nextId) {
+                    navigate(rubricCasePath(role, nextId));
+                  }
+                }}
+                options={[
+                  { value: "", label: t("g4.stats.filters.selectCase") },
+                  ...pickerOptions.map((opt) => ({
+                    value: opt.id,
+                    label: formatRubricPickerOptionLabel(
+                      opt,
+                      t("g3.list.versionBadge", { version: opt.version ?? 1 }),
+                    ),
+                  })),
+                ]}
+              />
             )}
             <Button variant="secondary" size="sm" to={casesPath} className="shrink-0 whitespace-nowrap">
               {t("rubric.case.goToCases")}
