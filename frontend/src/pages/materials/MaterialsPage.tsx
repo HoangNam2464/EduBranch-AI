@@ -13,7 +13,6 @@ import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronUp,
   CircleAlert,
@@ -25,12 +24,11 @@ import {
   FileText,
   GitBranch,
   LoaderCircle,
-  Sparkles,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
-import { Button, CaseStatusBadge, CourseOverview, Dialog, FilterControl, Toast, ToastRegion, buttonClassName, cx, FOCUS_RING, type CaseStatus as CaseBadgeStatus } from "@/components/ds";
+import { Button, CaseStatusBadge, CourseOverview, Dialog, FilterControl, Toast, ToastRegion, cx, FOCUS_RING, type CaseStatus as CaseBadgeStatus } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import { httpStatusOf } from "@/pages/statistics/useLecturerCourseCases";
 import { useAuthStore } from "@/stores/authStore";
@@ -38,9 +36,10 @@ import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
-import { PATHS, buildPath, withQuery } from "@/routes/paths";
+import { PATHS, buildPath } from "@/routes/paths";
 import type { Course, TeachingMaterial } from "@/types";
 import { groupCaseFamilies } from "@/pages/cases/caseUi";
+import { CourseWorkflowBar } from "@/pages/courses/components/CourseWorkflowBar";
 import {
   ACCEPTED_EXTENSIONS as ACCEPTED,
   extensionOf,
@@ -577,50 +576,12 @@ export function MaterialsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Top Navigation Bar: Back to Courses + Course Cases + 1-Click AI Studio CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-xl bg-surface px-5 py-3.5 shadow-eb-card">
-        <div className="flex min-w-0 items-center gap-3">
-          <Link
-            to={PATHS.LECTURER.COURSES}
-            className={cx(
-              "inline-flex items-center gap-1.5 rounded-eb-md px-2 py-1 text-[13px] leading-5 font-medium whitespace-nowrap text-ink-secondary transition-colors hover:bg-canvas hover:text-ink",
-              FOCUS_RING,
-            )}
-          >
-            <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
-            <span>{t("g2.materials.back")}</span>
-          </Link>
-          {course.courseCode && (
-            <span className="shrink-0 whitespace-nowrap rounded-md bg-selected px-2 py-0.5 text-[12px] leading-4 font-medium text-link">
-              {course.courseCode}
-            </span>
-          )}
-          <span className="hidden truncate text-[14px] leading-5 font-medium text-ink sm:inline">
-            {course.name}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            variant="secondary"
-            size="sm"
-            leadingIcon={GitBranch}
-            to={buildPath(PATHS.LECTURER.COURSE_CASES, { courseId })}
-          >
-            {t("g2.courses.details.cases")}
-          </Button>
-          {course.active && (
-            <Link
-              to={withQuery(PATHS.LECTURER.AI_STUDIO, { courseId })}
-              state={{ courseId }}
-              className={buttonClassName("primary", "sm")}
-            >
-              <Sparkles aria-hidden="true" size={16} strokeWidth={1.7} className="shrink-0" />
-              <span>{t("g3.studio.title")}</span>
-            </Link>
-          )}
-        </div>
-      </div>
+      <CourseWorkflowBar
+        courseId={course.id}
+        courseCode={course.courseCode}
+        courseName={course.name}
+        activeTab="materials"
+      />
 
       <div className="flex flex-col gap-5 min-[1440px]:flex-row min-[1440px]:items-start">
         {/* ── Course information (379) ── */}

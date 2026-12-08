@@ -57,7 +57,7 @@ export function PublicBrand({ brandName, homeTo = "/" }: { brandName: ReactNode;
       className={cx("flex shrink-0 items-center gap-2 rounded-eb-sm transition-opacity hover:opacity-90 sm:gap-2.5", FOCUS_RING)}
     >
       <LogoMark size={28} />
-      <span className="max-[360px]:hidden text-[14px] leading-6 font-medium whitespace-nowrap text-ink sm:text-[16px]">
+      <span className="max-[430px]:hidden text-[14px] leading-6 font-medium whitespace-nowrap text-ink sm:text-[16px]">
         {brandName}
       </span>
     </Link>
@@ -81,13 +81,13 @@ function NavAnchor({ to, active, children, className }: { to: string; active?: b
 
 export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAction, ariaLabel, className }: PublicNavProps) {
   return (
-    <header className={cx("w-full border-b border-line bg-page", className)}>
-      <div className="mx-auto flex h-[60px] max-w-7xl flex-nowrap items-center gap-1.5 px-3 sm:h-[68px] sm:gap-3 sm:px-8 lg:h-[72px] xl:px-12">
+    <header className={cx("sticky top-0 z-30 w-full border-b border-line/85 bg-page/88 backdrop-blur-md", className)}>
+      <div className="mx-auto flex h-[60px] max-w-7xl flex-nowrap items-center gap-1.5 px-4 sm:h-[68px] sm:gap-3 sm:px-8 lg:h-[72px] xl:px-12">
         <PublicBrand brandName={brandName} homeTo={homeTo} />
         {links.length > 0 && (
           <nav
             aria-label={ariaLabel}
-            className="hidden items-center gap-5 md:ml-3 md:flex md:flex-nowrap lg:gap-6 xl:ml-7 xl:gap-8"
+            className="hidden items-center gap-1.5 md:ml-3 md:flex md:flex-nowrap lg:gap-2 xl:ml-6"
           >
             {links.map((link, index) => (
               <NavAnchor
@@ -95,8 +95,10 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
                 to={link.to}
                 active={link.active}
                 className={cx(
-                  "rounded-eb-sm text-[13px] leading-5 whitespace-nowrap transition-colors sm:text-[14px]",
-                  link.active ? "font-medium text-primary" : "font-normal text-ink-secondary hover:text-ink",
+                  "rounded-eb-md px-3 py-1.5 text-[13px] leading-5 whitespace-nowrap transition-colors duration-150 sm:text-[14px]",
+                  link.active
+                    ? "bg-selected/70 font-medium text-primary"
+                    : "font-medium text-ink-secondary hover:bg-canvas hover:text-ink",
                   FOCUS_RING,
                 )}
               >

@@ -8,6 +8,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { motion, useReducedMotion } from "framer-motion";
 import { isAxiosError } from "axios";
 import {
   ArrowRight,
@@ -19,7 +20,7 @@ import {
   GitBranch,
   RotateCcw,
 } from "lucide-react";
-import { Button, LearningModeBadge, StatusPill, cx, FOCUS_RING } from "@/components/ds";
+import { Button, LearningModeBadge, StatusPill, TWEEN_REVEAL, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine } from "@/components/feedback";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
@@ -499,6 +500,7 @@ function DecisionStage({
   onAdvance: (next: AttemptDetail) => void;
 }) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const node = attempt.currentNode;
   const pointNumber = attempt.steps.length + 1;
   useShellTitle(t("g5.common.decisionPoint", { n: pointNumber }));
@@ -547,7 +549,12 @@ function DecisionStage({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
+    <motion.div
+      initial={reduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={reduced ? { duration: 0 } : TWEEN_REVEAL}
+      className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start"
+    >
       <div className="flex w-full min-w-0 flex-col gap-5 lg:w-[min(36%,420px)] lg:shrink-0">
         <Card className="gap-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -630,7 +637,7 @@ function DecisionStage({
 
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-lg bg-canvas px-4 py-3">
                 <p className="text-[12px] leading-4 text-ink-secondary">
-                  {selectedOption ? t("g5.player.commitNote") : t("g5.player.pickPrompt")}
+                  {selectedOption ? t("g5.player.commitNote") : t("g5.player.chooseSubtitle")}
                 </p>
                 <Button
                   leadingIcon={ArrowRight}
@@ -645,7 +652,7 @@ function DecisionStage({
           </AccordionSection>
         </Card>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -653,6 +660,7 @@ function DecisionStage({
 
 function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: AttemptDetail }) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const navigate = useNavigate();
   useShellTitle(t("g5.player.outcomeTitle"));
   const { caseData, course } = ctx;
@@ -668,7 +676,12 @@ function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: Att
   const phaseBadge = { done: "success", waiting: "warning", locked: "neutral" } as const;
 
   return (
-    <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
+    <motion.div
+      initial={reduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={reduced ? { duration: 0 } : TWEEN_REVEAL}
+      className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start"
+    >
       <div className="w-full min-w-0 flex-1 space-y-5">
         <Card as="div" className="flex-col gap-5 sm:flex-row">
           <div className="flex h-36 w-full shrink-0 flex-col items-center justify-center gap-2 rounded-eb-xl bg-primary sm:size-48">
@@ -745,7 +758,7 @@ function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: Att
           <p className="text-[14px] leading-5 text-ink-secondary">{t("g5.player.noteBody")}</p>
         </Card>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

@@ -11,12 +11,13 @@ import {
   FileText,
   GitBranch,
   Plus,
+  Sparkles,
   SquarePen,
   type LucideIcon,
 } from "lucide-react";
 import { Avatar, Button, FilterControl, MetricCard, SectionHeading, StatusTabs, cx } from "@/components/ds";
 import { ErrorState, SkeletonLine, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
-import { PATHS, buildPath } from "@/routes/paths";
+import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { addMonths, buildMonthWeeks, startOfMonth } from "@/pages/profile/components/calendar";
 import { MonthStepper } from "@/pages/profile/components/MonthStepper";
@@ -522,16 +523,37 @@ export function LecturerDashboardPage() {
                     </div>
                   </div>
 
-                  <div className="mt-2 flex items-center justify-between gap-2 pt-4">
-                    <Link
-                      to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: c.id })}
-                      className="text-[12px] font-medium whitespace-nowrap text-ink-secondary transition-colors hover:text-primary"
-                    >
-                      {t("g4.dashboard.materialsLink")}
-                    </Link>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-4">
+                    <div className="flex items-center gap-3">
+                      <Link
+                        to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: c.id })}
+                        className={cx(
+                          "rounded-eb-sm text-[12px] font-medium whitespace-nowrap text-ink-secondary transition-colors hover:text-primary",
+                          LINK_FOCUS,
+                        )}
+                      >
+                        {t("g4.dashboard.materialsLink")}
+                      </Link>
+                      {c.active && (
+                        <Link
+                          to={withQuery(PATHS.LECTURER.AI_STUDIO, { courseId: c.id })}
+                          state={{ courseId: c.id }}
+                          className={cx(
+                            "inline-flex items-center gap-1 rounded-eb-sm text-[12px] font-medium whitespace-nowrap text-link transition-colors hover:underline",
+                            LINK_FOCUS,
+                          )}
+                        >
+                          <Sparkles aria-hidden="true" size={12} strokeWidth={1.75} />
+                          <span>{t("shell.titles.aiStudio")}</span>
+                        </Link>
+                      )}
+                    </div>
                     <Link
                       to={buildPath(PATHS.LECTURER.COURSE_CASES, { courseId: c.id })}
-                      className="inline-flex items-center gap-1 rounded-eb-sm bg-canvas px-3 py-1.5 text-[12px] font-medium whitespace-nowrap text-primary transition-colors hover:bg-primary-subtle"
+                      className={cx(
+                        "inline-flex items-center gap-1 rounded-eb-sm bg-canvas px-3 py-1.5 text-[12px] font-medium whitespace-nowrap text-primary transition-colors hover:bg-primary-subtle",
+                        LINK_FOCUS,
+                      )}
                     >
                       <span>{t("g4.dashboard.enterCourse")}</span>
                       <ChevronRight size={14} />

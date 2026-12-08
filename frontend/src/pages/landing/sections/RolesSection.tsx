@@ -21,8 +21,8 @@ export function RolesSection() {
   const lecturer = t("g1.landing.roles.lecturer", { returnObjects: true }) as RoleCopy;
   const student = t("g1.landing.roles.student", { returnObjects: true }) as RoleCopy;
   return (
-    <section className="w-full pt-12 pb-12 sm:pt-14">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-8 lg:flex-row lg:px-12">
+    <section className="w-full py-12 sm:py-16">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 sm:px-8 lg:grid-cols-2 lg:gap-8 lg:px-12">
         <RoleCard
           copy={lecturer}
           className="bg-surface shadow-eb-card transition-shadow hover:shadow-eb-hover"

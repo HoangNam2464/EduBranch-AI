@@ -10,7 +10,7 @@ import { SectionTitle } from "@/pages/landing/landingShared";
 export function CtaSection() {
   const { t } = useTranslation();
   return (
-    <section className="w-full pb-16 sm:pb-20">
+    <section className="w-full pb-10 sm:pb-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
         <div className="flex flex-col items-start gap-6 rounded-[24px] bg-primary-subtle p-6 shadow-eb-card sm:rounded-[32px] sm:p-12 lg:flex-row lg:items-center lg:gap-12 lg:p-14">
           <div className="flex min-w-0 flex-1 flex-col gap-3">

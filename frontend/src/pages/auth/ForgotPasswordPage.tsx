@@ -13,7 +13,6 @@ import {
   AuthSubmitButton,
   AuthTextField,
 } from "@/pages/auth/components/AuthLayout";
-import showcaseImage from "@/pages/auth/assets/showcase-recovery.webp";
 
 /**
  * "Quay lại đăng nhập" (Figma "Account switch" inside "Primary action"):
@@ -77,9 +76,9 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthSplitLayout showcaseImage={showcaseImage}>
+    <AuthSplitLayout>
       {submittedEmail ? (
-        <div className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
+        <div className="flex w-full flex-col gap-5">
           <div className="flex items-center gap-3">
             <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-selected text-primary">
               <CheckCircle2 size={22} aria-hidden="true" />
@@ -116,7 +115,7 @@ export function ForgotPasswordPage() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5"
+          className="flex w-full flex-col gap-3.5"
         >
           <AuthFormHeading
             title={t("authRecovery.forgot.title")}

@@ -1,5 +1,6 @@
 import { useId, useRef, type KeyboardEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { SPRING_PILL } from "@/components/ds/motion";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
 /**
@@ -102,8 +103,8 @@ export function StatusTabs({ label, items, value, onChange, panelId, className }
               <motion.span
                 aria-hidden="true"
                 layoutId={reduced ? undefined : `status-tab-ring-${indicatorId}`}
-                transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                className="pointer-events-none absolute inset-0 rounded-eb-sm shadow-[inset_0_0_0_1px_var(--color-primary)]"
+                transition={SPRING_PILL}
+                className="pointer-events-none absolute inset-0 rounded-eb-sm shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
               />
             )}
             <span className="relative z-10">{item.label}</span>

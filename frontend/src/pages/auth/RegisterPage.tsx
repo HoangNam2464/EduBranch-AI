@@ -26,8 +26,6 @@ import {
   AuthTextField,
 } from "@/pages/auth/components/AuthLayout";
 import { RoleSelector, type RegisterRole } from "@/pages/auth/components/RoleSelector";
-import showcaseStudent from "@/pages/auth/assets/showcase-register-student.webp";
-import showcaseLecturer from "@/pages/auth/assets/showcase-register-lecturer.webp";
 
 export function RegisterPage() {
   const { t } = useTranslation();
@@ -204,7 +202,7 @@ export function RegisterPage() {
   const isBusy = loading || oauthLoading !== null;
 
   return (
-    <AuthSplitLayout showcaseImage={isStudent ? showcaseStudent : showcaseLecturer}>
+    <AuthSplitLayout wide>
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -217,7 +215,7 @@ export function RegisterPage() {
             setFieldError(null);
           }
         }}
-        className="flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-2.5"
+        className="flex w-full flex-col gap-2.5"
       >
         <AuthFormHeading
           title={t("g1.register.title")}

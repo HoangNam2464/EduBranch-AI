@@ -1,8 +1,10 @@
 import { useId, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
+import { SPRING_PILL } from "@/components/ds/motion";
 import { SHELL_ICONS } from "@/layouts/shell/icons";
 import type { ShellNav, ShellNavItem } from "@/layouts/shell/shellRoutes";
 import { authService } from "@/services/authService";
@@ -30,22 +32,32 @@ export interface SidebarProps {
   onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
-function NavItem({ item, collapsed, onNavigate }: {
+function NavItem({ item, collapsed, pillLayoutId, onNavigate }: {
   item: ShellNavItem;
   collapsed: boolean;
+  pillLayoutId: string;
   onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const Icon = SHELL_ICONS[item.icon];
   const label = t(item.labelKey);
-  const shape = `flex h-11 items-center rounded-r-eb-md ${collapsed ? "w-12 pl-4" : "w-[204px] gap-[14px] px-4"}`;
+  const shape = `relative flex h-10 items-center rounded-r-eb-md ${collapsed ? "w-12 pl-4" : "w-[204px] gap-[14px] px-4"}`;
   const tone = item.active
-    ? "bg-primary text-ink-inverse font-medium"
+    ? "text-ink-inverse font-medium"
     : "bg-surface text-ink-secondary font-normal hover:bg-canvas hover:text-ink";
   const content = (
     <>
-      <Icon size={16} strokeWidth={item.active ? 2.5 : 2} aria-hidden="true" className="shrink-0" />
-      {!collapsed && <span className="truncate text-sm leading-5">{label}</span>}
+      {item.active && item.to && (
+        <motion.span
+          aria-hidden="true"
+          layoutId={reduced ? undefined : pillLayoutId}
+          transition={SPRING_PILL}
+          className="pointer-events-none absolute inset-0 rounded-r-eb-md bg-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_3px_rgb(27_50_83/0.18)]"
+        />
+      )}
+      <Icon size={16} strokeWidth={item.active ? 2.4 : 1.95} aria-hidden="true" className="relative z-10 shrink-0" />
+      {!collapsed && <span className="relative z-10 truncate text-[13.5px] leading-5">{label}</span>}
     </>
   );
 
@@ -120,7 +132,7 @@ export function Sidebar({
   return (
     <aside
       aria-label={t("shell.sidebar")}
-      className={`sticky top-0 flex h-dvh max-h-dvh shrink-0 flex-col overflow-hidden bg-surface transition-[width] duration-200 motion-reduce:transition-none ${
+      className={`sticky top-0 flex h-dvh max-h-dvh shrink-0 flex-col overflow-hidden border-r border-line-soft bg-surface transition-[width] duration-200 motion-reduce:transition-none ${
         collapsed ? "w-[72px]" : "w-56"
       }`}
     >
@@ -162,10 +174,15 @@ export function Sidebar({
           collapsed ? "px-3" : "pr-5"
         }`}
       >
-        <ul className="flex flex-col gap-2.5 py-1">
+        <ul className="flex flex-col gap-1.5 py-1">
           {nav.items.map((item) => (
             <li key={item.id}>
-              <NavItem item={item} collapsed={collapsed} onNavigate={onNavigate} />
+              <NavItem
+                item={item}
+                collapsed={collapsed}
+                pillLayoutId={`sidebar-pill-${navigationId}`}
+                onNavigate={onNavigate}
+              />
             </li>
           ))}
         </ul>

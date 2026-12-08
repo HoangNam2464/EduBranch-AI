@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { cx, FOCUS_RING } from "@/components/ds";
+import { cx, FOCUS_RING, SPRING_PILL, SPRING_TOOLTIP } from "@/components/ds";
 import type { AdminActivityPoint, WeeklySignupPoint } from "@/services/mappers/adminOverview";
 
 export type ActivityMetricFocus = "ALL" | "COMPLETIONS" | "LOGINS" | "PUBLISHED";
@@ -29,7 +29,8 @@ export function InteractiveActivityTrendChart({
   labels: TrendSeriesLabels;
   loading?: boolean;
 }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() ?? false;
+  const pillGroupId = useId();
   const [focusMetric, setFocusMetric] = useState<ActivityMetricFocus>("ALL");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
@@ -119,16 +120,26 @@ export function InteractiveActivityTrendChart({
               aria-pressed={active}
               onClick={() => setFocusMetric((cur) => (cur === btn.id && btn.id !== "ALL" ? "ALL" : btn.id))}
               className={cx(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
+                "relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
                 active
-                  ? "bg-selected text-link ring-1 ring-primary/30"
+                  ? "text-link"
                   : "bg-canvas text-ink-secondary hover:bg-surface-hover hover:text-ink",
                 FOCUS_RING,
               )}
             >
-              {btn.dotClass && <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-full", btn.dotClass)} />}
-              <span>{btn.label}</span>
-              {btn.total !== undefined && <span className="font-semibold tabular-nums text-ink">{btn.total}</span>}
+              {active && (
+                <motion.span
+                  aria-hidden="true"
+                  layoutId={reducedMotion ? undefined : `admin-series-pill-${pillGroupId}`}
+                  transition={SPRING_PILL}
+                  className="pointer-events-none absolute inset-0 rounded-full bg-selected ring-1 ring-primary/30"
+                />
+              )}
+              <span className="relative z-10 inline-flex items-center gap-1.5">
+                {btn.dotClass && <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-full", btn.dotClass)} />}
+                <span>{btn.label}</span>
+                {btn.total !== undefined && <span className="font-semibold tabular-nums text-ink">{btn.total}</span>}
+              </span>
             </button>
           );
         })}
@@ -333,42 +344,46 @@ export function InteractiveActivityTrendChart({
           </svg>
 
           {/* Floating Interactive Tooltip */}
-          {activePoint && hoveredIdx !== null && (
-            <div
-              role="status"
-              style={{
-                left: `${Math.min(74, Math.max(8, (activeX / W) * 100))}%`,
-              }}
-              className="pointer-events-none absolute top-2 z-20 w-48 -translate-x-1/2 rounded-eb-md bg-ink px-3 py-2.5 text-[12px] leading-4 text-ink-inverse shadow-eb-dialog"
-            >
-              <div className="mb-1.5 border-b border-white/15 pb-1 font-semibold tabular-nums">
-                {activePoint.date}
-              </div>
-              <div className="flex flex-col gap-1 tabular-nums">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-white/85">
-                    <span className="size-2 rounded-full bg-primary-subtle" />
-                    <span className="truncate">{labels.completions}</span>
-                  </span>
-                  <span className="font-semibold">{activePoint.learningCompletions}</span>
+          {activePoint && hoveredIdx !== null && (() => {
+            const tooltipLeft = `${Math.min(74, Math.max(8, (activeX / W) * 100))}%`;
+            return (
+              <motion.div
+                role="status"
+                initial={reducedMotion ? false : { opacity: 0, scale: 0.97, left: tooltipLeft }}
+                animate={reducedMotion ? undefined : { opacity: 1, scale: 1, left: tooltipLeft }}
+                transition={SPRING_TOOLTIP}
+                style={reducedMotion ? { left: tooltipLeft } : undefined}
+                className="pointer-events-none absolute top-2 z-20 w-48 -translate-x-1/2 rounded-eb-md bg-ink px-3 py-2.5 text-[12px] leading-4 text-ink-inverse shadow-eb-dialog"
+              >
+                <div className="mb-1.5 border-b border-white/15 pb-1 font-semibold tabular-nums">
+                  {activePoint.date}
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-white/85">
-                    <span className="size-2 rounded-full bg-accent" />
-                    <span className="truncate">{labels.logins}</span>
-                  </span>
-                  <span className="font-semibold">{activePoint.logins}</span>
+                <div className="flex flex-col gap-1 tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-white/85">
+                      <span className="size-2 rounded-full bg-primary-subtle" />
+                      <span className="truncate">{labels.completions}</span>
+                    </span>
+                    <span className="font-semibold">{activePoint.learningCompletions}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-white/85">
+                      <span className="size-2 rounded-full bg-accent" />
+                      <span className="truncate">{labels.logins}</span>
+                    </span>
+                    <span className="font-semibold">{activePoint.logins}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-white/85">
+                      <span className="size-2 rounded-full bg-warning" />
+                      <span className="truncate">{labels.published}</span>
+                    </span>
+                    <span className="font-semibold">{activePoint.publishedCases}</span>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-white/85">
-                    <span className="size-2 rounded-full bg-warning" />
-                    <span className="truncate">{labels.published}</span>
-                  </span>
-                  <span className="font-semibold">{activePoint.publishedCases}</span>
-                </div>
-              </div>
-            </div>
-          )}
+              </motion.div>
+            );
+          })()}
 
           {!hasAnyActivity && (
             <p className="pt-1 text-center text-[12px] text-ink-secondary">{labels.empty}</p>

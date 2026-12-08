@@ -59,7 +59,7 @@ export function AdminCasesPage() {
   const ready = analyticsReady && !loadError;
   const [reloadToken, setReloadToken] = useState(0);
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [statusTab, setStatusTab] = useState<string>("ALL");
   const [courseFilter, setCourseFilter] = useState<string>(initialCourseId);
   const [currentPage, setCurrentPage] = useState(1);
@@ -67,7 +67,9 @@ export function AdminCasesPage() {
 
   useEffect(() => {
     const paramCourse = searchParams.get("courseId")?.trim() || "ALL";
+    const paramQuery = searchParams.get("q") ?? "";
     setCourseFilter(paramCourse);
+    setSearch(paramQuery);
     setCurrentPage(1);
   }, [searchParams]);
 
@@ -89,11 +91,15 @@ export function AdminCasesPage() {
   const handleCourseFilterChange = (nextCourseId: string) => {
     setCourseFilter(nextCourseId);
     setCurrentPage(1);
-    if (nextCourseId === "ALL") {
-      setSearchParams({}, { replace: true });
-    } else {
-      setSearchParams({ courseId: nextCourseId }, { replace: true });
+    const nextParams: Record<string, string> = {};
+    if (nextCourseId !== "ALL") {
+      nextParams.courseId = nextCourseId;
     }
+    const currentQ = searchParams.get("q");
+    if (currentQ) {
+      nextParams.q = currentQ;
+    }
+    setSearchParams(nextParams, { replace: true });
   };
 
   const reload = useCallback(() => {

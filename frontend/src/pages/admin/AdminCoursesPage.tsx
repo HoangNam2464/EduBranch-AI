@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Archive,
@@ -30,6 +30,7 @@ import { PATHS, withQuery } from "@/routes/paths";
 
 export function AdminCoursesPage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
 
   const [courses, setCourses] = useState<AdminCourseItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -37,10 +38,16 @@ export function AdminCoursesPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+
+  useEffect(() => {
+    const paramQ = searchParams.get("q") ?? "";
+    setSearch(paramQ);
+    setCurrentPage(1);
+  }, [searchParams]);
 
   const [selectedCourse, setSelectedCourse] = useState<AdminCourseItem | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
@@ -71,7 +78,7 @@ export function AdminCoursesPage() {
         setCourses(list);
         setTotalCount(Number.isFinite(res.total) ? res.total : list.length);
         setSelectedCourse((prev) => {
-          if (!prev) return list[0] ?? null;
+          if (!prev || search.trim()) return list[0] ?? null;
           return list.find((c) => c.id === prev.id) ?? list[0] ?? null;
         });
         setLoading(false);

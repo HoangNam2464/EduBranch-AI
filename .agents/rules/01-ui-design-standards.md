@@ -23,7 +23,7 @@ trigger: always_on
 | Font | `Plus Jakarta Sans` (headings / brand accents, `--font-display`) and `Inter` (UI / body / tables / forms, `--font-sans`, full Vietnamese diacritics), bundled locally via `@fontsource/plus-jakarta-sans` & `@fontsource/inter` (`400, 500, 600, 700`, zero external CDN links), fallback `system-ui, "Segoe UI", sans-serif` (live Figma Cloud write sync remains read-only / blocked on quota until PO unlocks it) | PO 2026-11-25 & 2026-12-06 (`OPT-D T7` / `Spec 026`) |
 | Platform | Web app in the browser. App screens are fluid with the window; landing and auth pages are centred at `max-w-7xl` | PO 2026-11-21, 2026-11-22 |
 | Language | Vietnamese default, English through the VI/EN switch (`HeaderActions`, `ProfileEditPage`, `PublicNav`; omitted from Auth screens per PO 2026-12-08 while preserving saved language preference), both in the MVP; one language per screen | PO 2026-11-16, 2026-11-22, 2026-12-08 |
-| Style goal | Keep existing approved Figma/Light Navy-Sky identity and fix broken UI/UX execution; no new design phase now — consider visual UI redesign **only after project completion, if time permits** | PO 2026-11-22 & 2026-11-25 |
+| Style goal | Premium Educational SaaS craft grounded in official modern SaaS & motion references (`motionsites.ai`, `cta.gallery`, `fontshare.com`, `footer.design`, `studio.motionsites.ai`, `60fps.design`, `lucianlabs.dev/en/uxui-prompt/`) inside the approved Light Navy/Sky identity (`.agents/skills/edubranch-product-design/SKILL.md`); never regress to outdated admin templates or AI-generated visual clutter | PO 2026-11-22, 2026-11-25 & 2026-12-08 |
 | Design Authority | **PO-approved Figma** governs per-screen design; **`R01`** governs general UI quality rules without overriding approved Figma; **code implements Figma** (never edit Figma to justify legacy code; escalate R01-vs-Figma conflicts as `UNRESOLVED`) | PO 2026-11-25 |
 
 ## 1. Character
@@ -91,7 +91,7 @@ Shared UI lives in `frontend/src/components/ds` (primitives and page patterns) a
 ## 5. States and interaction (every screen)
 
 1. Every data view handles: loading (`Skeleton` shaped like the content), empty (`EmptyState` with one next action), error (`ErrorState` with retry, inside the same region), 403, and success. When every widget on a page is empty, show one page-level empty state, not one per card.
-2. Every interactive element has hover, `focus-visible` ring, pressed and disabled states, with a 150–200ms transition. Panels and dialogs animate 200–250ms with framer-motion (ADR-002) and respect `prefers-reduced-motion`. No decorative loops.
+2. Every interactive element has hover, `focus-visible` ring, pressed (`active` / `whileTap` tactile press) and disabled states, with crisp 60fps transitions (`components/ds/motion.ts`: `SPRING_PILL` for sliding nav/tab indicators, `SPRING_OVERLAY` for dialogs/command palette/drawers, `SPRING_TOAST` for toasts, `TWEEN_DATA` for `tabular-nums` metric & chart sweeps, `TWEEN_REVEAL` for content disclosures) and strict `prefers-reduced-motion` fallbacks. No decorative loops or fake progress percentages.
 3. Mutations: disable the trigger and show a pending label; on success a toast and UI from the server response; on failure keep the previous state and show an i18n message mapped from the HTTP status. Never report success from a `catch`, never simulate with `setTimeout`.
 4. Text never breaks where space exists: labels, counts, status values and buttons use `whitespace-nowrap`; only titles and descriptions wrap or truncate, and a truncated identifier gets a tooltip. A page title never truncates at 1440px.
 5. A value the API lacks keeps its slot and shows "—" or a short reason; report the gap; never invent it.
@@ -121,7 +121,7 @@ A screen is ready only when, in the running app with real data:
 3. All states of §5 are reachable and correct, in Vietnamese and English.
 4. Spacing, type and colours use the tokens and scale above; nothing on the screen violates §1.
 5. Keyboard and focus work; no console errors.
-6. Before/after screenshots exist for the change and a reviewer who did not build it has checked them.
+6. Before/after and reference-comparison screenshots exist for the change (verified in real Chrome against official reference exemplars per `.agents/skills/edubranch-product-design/SKILL.md`) and an independent reviewer who did not build it has checked them.
 
 ## 9. Frontend code organisation and VI/EN setup (`src/`)
 

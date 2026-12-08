@@ -68,7 +68,7 @@ export function AdminUsersPage() {
   const [reloadToken, setReloadToken] = useState(0);
 
   // Filters & Pagination
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [roleFilter, setRoleFilter] = useState<AdminRoleFilter>(initialUrlFilters.roleFilter);
   const [statusFilter, setStatusFilter] = useState<AdminStatusFilter>(initialUrlFilters.statusFilter);
   const [verificationFilter, setVerificationFilter] = useState<AdminVerificationFilter>(
@@ -80,6 +80,7 @@ export function AdminUsersPage() {
 
   useEffect(() => {
     const parsed = parseAdminUsersSearchParams(searchParams);
+    setSearch(searchParams.get("q") ?? "");
     setRoleFilter(parsed.roleFilter);
     setVerificationFilter(parsed.verificationFilter);
     setStatusFilter(parsed.statusFilter);

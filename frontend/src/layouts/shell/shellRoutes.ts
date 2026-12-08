@@ -116,7 +116,7 @@ function lecturerNav({ pathname }: ShellLocation): ShellNav {
       },
       {
         id: "rubric",
-        labelKey: "shell.titles.rubric",
+        labelKey: "nav.admin.rubric",
         icon: "flask-conical",
         to: L.RUBRIC,
         active: startsWithPath(pathname, L.RUBRIC) || onCaseRubric,

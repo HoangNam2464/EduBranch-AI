@@ -5,7 +5,7 @@
  * for the owning lecturer (`OPD-014`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import {
@@ -820,6 +820,7 @@ function CourseFormDialog({
 
 export function CoursesPage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const lecturerName = user?.fullName ?? "";
   const lecturerInitials = initialsOf(lecturerName);
@@ -830,9 +831,14 @@ export function CoursesPage() {
   const [loadErrorCode, setLoadErrorCode] = useState<number | undefined>(undefined);
   const [insights, setInsights] = useState<Record<string, CourseInsights>>({});
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setSearch(searchParams.get("q") ?? "");
+    setPage(1);
+  }, [searchParams]);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailsClosed, setDetailsClosed] = useState(false);

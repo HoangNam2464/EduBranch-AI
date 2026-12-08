@@ -22,6 +22,7 @@ import type { Course, TeachingMaterial } from "@/types";
 import type { CaseGenerationState } from "@/pages/cases/CasesPage";
 import { ConfigRow, StepRow, StudioCard, WizardActions, type StepState } from "@/pages/cases/components/StudioParts";
 import { canAdvanceStudioStep, isMaterialReady, type StudioStep } from "@/pages/cases/aiStudioValidation";
+import { CourseWorkflowBar } from "@/pages/courses/components/CourseWorkflowBar";
 
 type Step = StudioStep;
 /** Branching Study & Review Study use AI generation (DEC-01 A); Manual mode creates a REVIEW_STUDY draft (D-07 A). */
@@ -247,6 +248,27 @@ export function AiStudioPage() {
   const modeLabel = mode === "BRANCHING" ? t("g3.mode.BRANCHING_STUDY") : t("g3.mode.REVIEW_STUDY");
   const topicValue = topic.trim();
 
+  function canSelectStudioStep(targetStep: Step): boolean {
+    if (isManual || targetStep === step) return false;
+    if (targetStep === 1) return true;
+    const step1Valid = canAdvanceStudioStep({
+      step: 1,
+      hasCourse: Boolean(course),
+      topic: topicValue,
+      selectedMaterialIds: selectedReadyIds,
+      readyMaterialIds,
+    });
+    if (targetStep === 2) return step > 2 || step1Valid;
+    const step2Valid = canAdvanceStudioStep({
+      step: 2,
+      hasCourse: Boolean(course),
+      topic: topicValue,
+      selectedMaterialIds: selectedReadyIds,
+      readyMaterialIds,
+    });
+    return step1Valid && step2Valid;
+  }
+
   const config = (
     <StudioCard title={t("g3.studio.config")}>
       <dl className="flex flex-col gap-[23px]">
@@ -273,6 +295,15 @@ export function AiStudioPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      {course && (
+        <CourseWorkflowBar
+          courseId={course.id}
+          courseCode={course.courseCode}
+          courseName={course.name}
+          activeTab="studio"
+        />
+      )}
+
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,678fr)_minmax(0,478fr)]">
         <div className="flex flex-col gap-5">
           {step === 1 && (
@@ -546,12 +577,20 @@ export function AiStudioPage() {
 
         <div className="flex flex-col gap-5">
           <StudioCard title={t("g3.studio.steps")}>
-            <ol aria-label={t("g3.studio.steps")} className="flex flex-col gap-[23px]">
-              {(isManual ? stepLabels.slice(0, 1) : stepLabels).map((label, i) => (
-                <StepRow key={label} index={i + 1} state={stepState(i + 1, step)}>
-                  {label}
-                </StepRow>
-              ))}
+            <ol aria-label={t("g3.studio.steps")} className="flex flex-col gap-3">
+              {(isManual ? stepLabels.slice(0, 1) : stepLabels).map((label, i) => {
+                const targetStep = (i + 1) as Step;
+                return (
+                  <StepRow
+                    key={label}
+                    index={targetStep}
+                    state={stepState(targetStep, step)}
+                    onSelect={canSelectStudioStep(targetStep) ? () => setStep(targetStep) : undefined}
+                  >
+                    {label}
+                  </StepRow>
+                );
+              })}
             </ol>
             {!isManual && step === 3 && <AiDraftNote />}
           </StudioCard>

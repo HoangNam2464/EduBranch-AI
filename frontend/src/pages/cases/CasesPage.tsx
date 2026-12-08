@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BookOpen, ClipboardList, Database, FileText, GitBranch, Plus } from "lucide-react";
 import { isAxiosError } from "axios";
@@ -29,8 +29,9 @@ import {
 import { caseService, type GenerateCaseRequest } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
-import { PATHS, buildPath } from "@/routes/paths";
+import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import type { Case, CaseStatus, Course, TeachingMaterial } from "@/types";
+import { CourseWorkflowBar } from "@/pages/courses/components/CourseWorkflowBar";
 import {
   CASE_STATUSES,
   STATUS_TAB_TONE,
@@ -89,6 +90,7 @@ export function CasesPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { courseId: routeCourseId } = useParams<{ courseId: string }>();
+  const [searchParams] = useSearchParams();
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [cases, setCases] = useState<Case[]>([]);
@@ -96,12 +98,17 @@ export function CasesPage() {
   const [loadError, setLoadError] = useState(false);
   const [nodeCounts, setNodeCounts] = useState<Record<string, number>>({});
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [status, setStatus] = useState<CasesStatusTab>("ALL");
   const [courseFilter, setCourseFilter] = useState(routeCourseId ?? "");
   const [chartCourse, setChartCourse] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+
+  useEffect(() => {
+    setSearch(searchParams.get("q") ?? "");
+    setPage(1);
+  }, [searchParams]);
 
   const [materials, setMaterials] = useState<TeachingMaterial[] | null>(null);
 
@@ -247,7 +254,11 @@ export function CasesPage() {
     notice = failed > 0 ? t("g3.list.noticeCourseFailed", values) : t("g3.list.noticeCourse", values);
   }
 
-  const toStudio = () => navigate(PATHS.LECTURER.AI_STUDIO, { state: courseFilter ? { courseId: courseFilter } : undefined });
+  const toStudio = () =>
+    navigate(
+      courseFilter ? withQuery(PATHS.LECTURER.AI_STUDIO, { courseId: courseFilter }) : PATHS.LECTURER.AI_STUDIO,
+      { state: courseFilter ? { courseId: courseFilter } : undefined },
+    );
 
   let library;
   if (loading) {
@@ -416,6 +427,15 @@ export function CasesPage() {
 
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-5">
+      {selectedCourse && (
+        <CourseWorkflowBar
+          courseId={selectedCourse.id}
+          courseCode={selectedCourse.courseCode}
+          courseName={selectedCourse.name}
+          activeTab="cases"
+        />
+      )}
+
       <CaseAnalyticsStrip
         cases={primaryCasesForAnalytics}
         courseOptions={courseOptions}

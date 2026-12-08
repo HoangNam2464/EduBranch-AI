@@ -26,7 +26,7 @@
    - Tích chọn **Ghi nhớ đăng nhập** nếu muốn duy trì phiên làm việc trong `30 ngày` trên thiết bị cá nhân (nếu không tích, phiên sẽ tự hết hạn sau `8 giờ`).
    - Nếu quên mật khẩu, bấm **Quên mật khẩu?**, nhập email để nhận liên kết đặt lại mật khẩu dùng một lần.
    - Khi quản trị viên đã bật khóa tích hợp đám mây của trường, bạn cũng có thể bấm nút **Google** hoặc **Microsoft** để đăng nhập nhanh; nếu trùng email với tài khoản có sẵn, hệ thống sẽ yêu cầu xác nhận mật khẩu hoặc email một lần để bảo vệ tài khoản của bạn.
-4. Bạn có thể chuyển đổi ngôn ngữ hiển thị **Tiếng Việt (`VI`)** hoặc **Tiếng Anh (`EN`)** bất cứ lúc nào ở góc trên màn hình.
+4. Bạn có thể chuyển đổi ngôn ngữ hiển thị **Tiếng Việt (`VI`)** hoặc **Tiếng Anh (`EN`)** tại thanh điều hướng trang chủ, thanh đầu trang bên trong ứng dụng hoặc mục **Hồ sơ tài khoản** (các trang đăng nhập/đăng ký lược bỏ nút chuyển ngôn ngữ để giữ bố cục biểu mẫu tinh gọn, tự động bảo toàn lựa chọn ngôn ngữ đã lưu).
 
 ![Màn hình Đăng nhập Giảng viên và Sinh viên](assets/user-guide/01-landing-and-login.png)
 
@@ -46,7 +46,7 @@
 ### Mục tiêu 2.1. Nắm bắt nhanh công việc cần xử lý tại Dashboard
 Ngay sau khi đăng nhập, bạn được đưa tới **Dashboard Giảng viên**:
 - Xem nhanh tổng số học phần phụ trách, số lượng tình huống đang giảng dạy và danh sách bài làm mới của sinh viên đang chờ bạn nhận xét ngay trong tầm mắt đầu trang (trên lịch tháng).
-- Bấm trực tiếp vào các thẻ **Hành động nhanh** hoặc thanh menu bên trái (**Bảng điều khiển**, **Khóa học**, **AI Studio**, **Case Study**, **Phản hồi sinh viên**, **Thống kê học tập**, **Rubric**) để đi thẳng tới tác vụ mong muốn trong 1 cú nhấp.
+- Bấm trực tiếp vào các thẻ **Hành động nhanh**, thanh menu bên trái (**Bảng điều khiển**, **Khóa học**, **AI Studio**, **Case Study**, **Phản hồi sinh viên**, **Thống kê học tập**, **Nghiên cứu & Rubric**) hoặc mở bảng tìm kiếm lệnh nhanh **`Ctrl+K` (`⌘K`)** trên thanh đầu trang để nhảy thẳng tới bất kỳ học phần, tình huống hay không gian làm việc nào trong 1 thao tác.
 
 ![Dashboard tổng quan của Giảng viên](assets/user-guide/03-lecturer-dashboard.png)
 
@@ -55,7 +55,7 @@ Ngay sau khi đăng nhập, bạn được đưa tới **Dashboard Giảng viên
 2. Bấm vào thẻ khóa học để mở ngăn thông tin bên phải:
    - **Mời sinh viên & xem danh sách lớp**: Sao chép **Mã mời lớp** (ví dụ `BUS302VKU` hoặc `LAW204VKU`) gửi cho sinh viên, đồng thời theo dõi trực tiếp **Danh sách sinh viên ghi danh (Sĩ số)** và **Tổng lượt làm bài** ngay trong ngăn chi tiết khóa học.
    - Bấm trực tiếp vào dòng **Tài liệu**, **Case Study** hoặc **AI Studio** trong ngăn chi tiết khóa học để mở đúng không gian của học phần đó.
-   - **Tải giáo trình / đề cương**: Bấm **Chọn tài liệu** và tải lên các tệp **`.pdf` hoặc `.docx` (tối đa `50 MB` mỗi tệp)**. Chờ vài giây để hệ thống đọc văn bản, hiển thị số trang & số đoạn nội dung nguồn và chuyển trạng thái sang **Hoàn tất**. Từ cả trang Tài liệu lẫn trang **Nội dung tài liệu đã đọc**, bạn có thể bấm nút **AI Studio** ở thanh đầu trang để chuyển thẳng sang bước sinh tình huống.
+   - **Tải giáo trình / đề cương**: Bấm **Chọn tài liệu** và tải lên các tệp **`.pdf` hoặc `.docx` (tối đa `50 MB` mỗi tệp)**. Chờ vài giây để hệ thống đọc văn bản, hiển thị số trang & số đoạn nội dung nguồn và chuyển trạng thái sang **Hoàn tất**. Ngay đầu trang học phần là thanh chuyển ngữ cảnh **`Tài liệu môn học | Case Study | AI Studio`** giúp bạn chuyển đổi mượt mà giữa ba không gian của cùng học phần chỉ với 1 cú nhấp mà không cần quay lại danh sách khóa học.
 
 ![Quản lý học phần, mã mời lớp và danh sách giáo trình](assets/user-guide/04-lecturer-course-materials.png)
 

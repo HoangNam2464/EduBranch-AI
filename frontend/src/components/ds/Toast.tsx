@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CircleCheck, CircleX, Info, X, type LucideIcon } from "lucide-react";
+import { SPRING_TOAST } from "@/components/ds/motion";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
 /**
@@ -46,7 +47,7 @@ export function Toast({ type = "info", title, message, onClose, closeLabel, widt
       initial={reduced ? false : { opacity: 0, y: 16, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={reduced ? undefined : { opacity: 0, y: 8, scale: 0.97 }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      transition={SPRING_TOAST}
       role={type === "error" ? "alert" : "status"}
       style={{ width }}
       className={cx("flex max-w-full items-start gap-3 rounded-eb-lg bg-surface p-4 shadow-eb-toast", className)}

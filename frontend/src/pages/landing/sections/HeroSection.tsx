@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { motion } from "framer-motion";
 import {
   Check,
   CheckCircle2,
@@ -9,7 +10,7 @@ import {
   GraduationCap,
   ArrowRight,
 } from "lucide-react";
-import { PublicButton, cx, publicButtonClassName } from "@/components/ds";
+import { FOCUS_RING, PublicButton, SPRING_PILL, cx, publicButtonClassName } from "@/components/ds";
 import { PATHS } from "@/routes/paths";
 import { DISPLAY_FONT, LANDING_ANCHORS } from "@/pages/landing/landingConstants";
 import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion";
@@ -44,7 +45,7 @@ export function HeroSection() {
           {/* Heading */}
           <h1
             className={cx(
-              "text-[30px] leading-[38px] sm:text-[44px] sm:leading-[52px] lg:text-[48px] lg:leading-[56px] font-semibold text-ink tracking-tight",
+              "text-[30px] leading-[1.18] font-semibold tracking-[-0.026em] text-ink sm:text-[44px] lg:text-[48px]",
               DISPLAY_FONT,
             )}
           >
@@ -109,13 +110,14 @@ function StudioMockupWindow() {
   // Phase 0: Tình huống; Phase 1: Lựa chọn B; Phase 2: Hệ quả; Phase 3: Kết cục lượt 2
   const [phase, setPhase] = useState<0 | 1 | 2 | 3>(() => (reducedMotion ? 3 : 1));
   const [isPaused, setIsPaused] = useState(false);
+  const [manualPaused, setManualPaused] = useState(false);
   const timerRef = useRef<number | null>(null);
 
   const k = (key: string) => t(`g1.landing.hero.diagram.${key}`);
 
-  // Automated cinematic loop with pause support (stops when reduced motion is preferred)
+  // Automated cinematic loop with pause-on-hover and pause-on-manual-select
   useEffect(() => {
-    if (reducedMotion || isPaused) {
+    if (reducedMotion || isPaused || manualPaused) {
       if (timerRef.current) clearInterval(timerRef.current);
       return;
     }
@@ -127,7 +129,7 @@ function StudioMockupWindow() {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [reducedMotion, isPaused]);
+  }, [reducedMotion, isPaused, manualPaused]);
 
   return (
     <figure
@@ -147,7 +149,7 @@ function StudioMockupWindow() {
           </div>
           <span className="ml-1 flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-white/80 sm:ml-2">
             <GitBranch size={13} className="shrink-0 text-accent" />
-            <span className="truncate">EduBranch · Decision Studio</span>
+            <span className="truncate">{t("g1.brand")}</span>
           </span>
         </div>
 
@@ -350,15 +352,53 @@ function StudioMockupWindow() {
         </div>
       </div>
 
-      {/* ─── Bottom Status Footer ─── */}
-      <figcaption className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/20 px-4 py-2 text-[12px] text-white/75 sm:h-10 sm:flex-nowrap sm:px-5 sm:py-0">
+      {/* ─── Bottom Interactive Phase Footer ─── */}
+      <figcaption className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/25 px-4 py-2 text-[12px] text-white/75 sm:h-11 sm:flex-nowrap sm:px-5 sm:py-0">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="size-2 shrink-0 rounded-full bg-accent motion-safe:animate-pulse" />
-          <span className="line-clamp-2 whitespace-normal">{k("caption")}</span>
+          <span className="line-clamp-1 whitespace-normal">{k("caption")}</span>
         </span>
-        <span className="shrink-0 text-[12px] text-white/60">
-          {t("g1.landing.hero.diagram.phaseProgress", { current: phase + 1, total: 4 })}
-        </span>
+        <div className="flex shrink-0 items-center gap-2.5">
+          <div
+            role="group"
+            aria-label={k("ariaLabel")}
+            className="inline-flex items-center gap-0.5 rounded-full border border-white/12 bg-white/8 p-0.5"
+          >
+            {([0, 1, 2, 3] as const).map((p) => {
+              const active = phase === p;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={t("g1.landing.hero.diagram.phaseProgress", { current: p + 1, total: 4 })}
+                  onClick={() => {
+                    setPhase(p);
+                    setManualPaused(true);
+                  }}
+                  className={cx(
+                    "relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-[11.5px] leading-4 font-semibold tabular-nums transition-colors",
+                    active ? "text-slate-950" : "text-white/70 hover:text-white",
+                    FOCUS_RING,
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      aria-hidden="true"
+                      layoutId={reducedMotion ? undefined : "hero-studio-phase-pill"}
+                      transition={SPRING_PILL}
+                      className="pointer-events-none absolute inset-0 rounded-full bg-accent shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">{p + 1}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="hidden text-[12px] whitespace-nowrap tabular-nums text-white/65 sm:inline">
+            {t("g1.landing.hero.diagram.phaseProgress", { current: phase + 1, total: 4 })}
+          </span>
+        </div>
       </figcaption>
     </figure>
   );

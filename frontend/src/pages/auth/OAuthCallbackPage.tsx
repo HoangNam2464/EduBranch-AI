@@ -27,7 +27,6 @@ import {
   AuthTextField,
 } from "@/pages/auth/components/AuthLayout";
 import { RoleSelector, type RegisterRole } from "@/pages/auth/components/RoleSelector";
-import showcaseLogin from "@/pages/auth/assets/showcase-login.webp";
 
 function readStoredOAuthContext(): StoredOAuthBrowserContext {
   if (typeof window === "undefined") return {};
@@ -264,8 +263,8 @@ export function OAuthCallbackPage() {
   };
 
   return (
-    <AuthSplitLayout showcaseImage={showcaseLogin}>
-      <div className="flex w-full max-w-[440px] sm:max-w-[460px] flex-col gap-5">
+    <AuthSplitLayout>
+      <div className="flex w-full flex-col gap-5">
         {step === "VERIFYING" && (
           <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
             <LoaderCircle

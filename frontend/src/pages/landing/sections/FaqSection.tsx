@@ -1,7 +1,8 @@
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ChevronDown, Database, GraduationCap, Mail, Search, SquarePen, type LucideIcon } from "lucide-react";
-import { cx, FOCUS_RING, publicButtonClassName } from "@/components/ds";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { BookOpen, ChevronDown, Database, GraduationCap, Mail, Search, SquarePen, X, type LucideIcon } from "lucide-react";
+import { cx, FOCUS_RING, publicButtonClassName, TWEEN_REVEAL } from "@/components/ds";
 import { NoResultsState } from "@/components/feedback";
 import { CardTitle, SectionTitle } from "@/pages/landing/landingShared";
 import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
@@ -46,6 +47,7 @@ function normalize(text: string) {
 
 export function FaqSection() {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const searchId = useId();
   const groups = t("g1.landing.faq.groups", { returnObjects: true }) as Group[];
   const topics = t("g1.landing.faq.topics", { returnObjects: true }) as string[];
@@ -96,29 +98,54 @@ export function FaqSection() {
               placeholder={t("g1.landing.faq.searchPlaceholder")}
               className="h-6 min-w-0 flex-1 appearance-none bg-transparent text-[15px] leading-6 text-ink outline-none placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
             />
-            <Search aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.6} className="shrink-0 text-ink-muted" />
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="text-[12px] leading-4 text-ink-secondary">{t("g1.landing.faq.popular")}</span>
-            {topics.map((topic) => (
+            {query ? (
               <button
-                key={topic}
                 type="button"
-                onClick={() => setQuery(topic)}
-                aria-pressed={normalize(query) === normalize(topic)}
+                onClick={() => setQuery("")}
+                aria-label={t("states.noResults.clear")}
                 className={cx(
-                  "cursor-pointer rounded-full border border-line bg-surface px-3 py-1.5 text-[12px] leading-4 font-medium text-primary hover:bg-canvas",
+                  "flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-canvas text-ink-secondary hover:bg-surface-hover hover:text-ink",
                   FOCUS_RING,
                 )}
               >
-                {topic}
+                <X aria-hidden="true" size={14} strokeWidth={2} />
               </button>
-            ))}
+            ) : (
+              <Search aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.6} className="shrink-0 text-ink-muted" />
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="text-[12px] leading-4 text-ink-secondary">{t("g1.landing.faq.popular")}</span>
+            {topics.map((topic) => {
+              const isSelected = normalize(query.trim()) === normalize(topic);
+              return (
+                <button
+                  key={topic}
+                  type="button"
+                  onClick={() => setQuery(isSelected ? "" : topic)}
+                  aria-pressed={isSelected}
+                  className={cx(
+                    "cursor-pointer rounded-full border px-3 py-1.5 text-[12px] leading-4 font-medium transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.985] motion-reduce:active:scale-100",
+                    isSelected
+                      ? "border-primary bg-primary text-ink-inverse"
+                      : "border-line bg-surface text-primary hover:bg-canvas",
+                    FOCUS_RING,
+                  )}
+                >
+                  {topic}
+                </button>
+              );
+            })}
           </div>
         </div>
 
       {visibleGroups.length > 0 ? (
-        <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-2">
+        <div
+          className={cx(
+            "grid w-full gap-5",
+            visibleGroups.length === 1 ? "mx-auto max-w-3xl grid-cols-1" : "grid-cols-1 md:grid-cols-2",
+          )}
+        >
           {visibleGroups.map((group) => {
             const { icon: Icon, stroke } = GROUP_ICONS[group.gi];
             return (
@@ -129,7 +156,7 @@ export function FaqSection() {
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <CardTitle>{group.title}</CardTitle>
-                    <p className="text-[12px] leading-4 text-ink-secondary">{t("g1.landing.faq.count", { count: group.questions.length })}</p>
+                    <p className="text-[12px] leading-4 text-ink-secondary">{t("g1.landing.faq.count", { count: group.items.length })}</p>
                   </div>
                 </header>
                 <div className="flex flex-col">
@@ -159,9 +186,21 @@ export function FaqSection() {
                             />
                           </button>
                         </h4>
-                        <div id={panelId} hidden={!expanded} className="pr-0 sm:pr-10">
-                          <p className="text-[15px] leading-6 text-ink-secondary">{item.a}</p>
-                        </div>
+                        <AnimatePresence initial={false}>
+                          {expanded && (
+                            <motion.div
+                              key="answer"
+                              id={panelId}
+                              initial={reduced ? false : { opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: "auto" }}
+                              exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                              transition={reduced ? { duration: 0 } : TWEEN_REVEAL}
+                              className="overflow-hidden pr-0 sm:pr-10"
+                            >
+                              <p className="pt-1 text-[15px] leading-6 text-ink-secondary">{item.a}</p>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     );
                   })}

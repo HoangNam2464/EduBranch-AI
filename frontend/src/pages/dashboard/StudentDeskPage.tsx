@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Calendar,
@@ -20,13 +21,13 @@ import {
   MessageSquareText,
   Play,
   School,
-  X,
 } from "lucide-react";
 import {
   Button,
   LearningModeBadge,
   MetricCard,
   SectionHeading,
+  SPRING_PILL,
   StatusPill,
   cx,
   FOCUS_RING,
@@ -45,6 +46,7 @@ import {
 
 export function StudentDeskPage() {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const [searchParams] = useSearchParams();
   const [data, setData] = useState<StudentDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,11 +72,6 @@ export function StudentDeskPage() {
     void loadDashboard();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const selectedCourse = useMemo(() => {
-    if (!selectedCourseId || !data) return null;
-    return data.enrolledCourses.find((c) => c.id === selectedCourseId) ?? null;
-  }, [data, selectedCourseId]);
 
   const filteredActiveCases = useMemo(() => {
     if (!data) return [];
@@ -109,12 +106,6 @@ export function StudentDeskPage() {
     (data.stats.totalEnrolled > 0 ||
       data.stats.totalActiveCases > 0 ||
       data.stats.totalPublishedCases > 0);
-
-  const filterCourseLabel =
-    selectedCourse?.name ??
-    filteredRecentCases[0]?.course_name ??
-    filteredActiveCases[0]?.course_name ??
-    selectedCourseId;
 
   if (loading) {
     return (
@@ -185,37 +176,53 @@ export function StudentDeskPage() {
         />
       </div>
 
+      {/* Horizontal Course Filter Pill Strip */}
+      {data.enrolledCourses.length > 0 && (
+        <nav
+          aria-label={t("g5.desk.myCoursesTitle")}
+          data-testid={selectedCourseId ? "student-desk-course-filter" : undefined}
+          className="inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-eb-xl bg-surface p-1.5 shadow-eb-card"
+        >
+          {[
+            { id: null as string | null, label: t("g3.list.allCourses"), title: t("g3.list.allCourses"), to: PATHS.STUDENT.ROOT },
+            ...data.enrolledCourses.map((c) => ({
+              id: c.id,
+              label: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
+              title: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
+              to: withQuery(PATHS.STUDENT.ROOT, { courseId: c.id }),
+            })),
+          ].map((pill) => {
+            const active = selectedCourseId === pill.id;
+            return (
+              <Link
+                key={pill.id ?? "__all__"}
+                to={pill.to}
+                title={pill.title}
+                aria-current={active ? "true" : undefined}
+                className={cx(
+                  "relative inline-flex h-8 shrink-0 items-center rounded-eb-md px-3 text-[12.5px] leading-4 font-medium whitespace-nowrap transition-colors select-none",
+                  active ? "text-ink-inverse" : "text-ink-secondary hover:bg-canvas hover:text-ink",
+                  FOCUS_RING,
+                )}
+              >
+                {active && (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId={reduced ? undefined : "student-desk-course-pill"}
+                    transition={SPRING_PILL}
+                    className="pointer-events-none absolute inset-0 rounded-eb-md bg-primary shadow-xs"
+                  />
+                )}
+                <span className="relative z-10 max-w-[240px] truncate">{pill.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+
       {/* Primary Operational Row: 2/3 Assignments + 1/3 Schedule & Enrolled Courses Rail */}
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
-          {selectedCourseId && (
-            <div
-              role="status"
-              data-testid="student-desk-course-filter"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-eb-lg bg-selected px-4 py-3"
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <School size={18} className="shrink-0 text-link" aria-hidden="true" />
-                {selectedCourse?.courseCode && (
-                  <StatusPill tone="info" size="xs">
-                    {selectedCourse.courseCode}
-                  </StatusPill>
-                )}
-                <span className="truncate text-[14px] leading-5 font-medium text-ink">
-                  {filterCourseLabel}
-                </span>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                leadingIcon={X}
-                to={PATHS.STUDENT.ROOT}
-              >
-                {t("g3.list.allCourses")}
-              </Button>
-            </div>
-          )}
-
           {filteredActiveCases.length > 0 && (
             <Card className="gap-4">
               <SectionHeading

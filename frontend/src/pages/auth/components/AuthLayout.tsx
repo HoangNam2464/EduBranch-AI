@@ -1,7 +1,19 @@
 import { useId, useState, useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, Eye, EyeOff, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Compass,
+  Eye,
+  EyeOff,
+  GitBranch,
+  GraduationCap,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { PATHS } from "@/routes/paths";
 import { cx, FOCUS_RING } from "@/components/ds";
@@ -20,62 +32,192 @@ import { cx, FOCUS_RING } from "@/components/ds";
  * The auth inputs/buttons are detached frames in Figma (h44, Roboto 15/22) — not
  * `Forms/Field` (h40, 14/20) or `Actions/Button` (h40, Medium 14/20) — hence local pieces.
  */
-const SHOWCASE_GRADIENT = "bg-[linear-gradient(101deg,#2b4f80_0%,#1474c6_43.5%,#00a6f6_87%)]";
+const SHOWCASE_GRADIENT = "bg-[linear-gradient(135deg,#1b3253_0%,#2a4e7f_52%,#0c6fb8_100%)]";
 
-export function AuthSplitLayout({ showcaseImage, children }: { showcaseImage: string; children: ReactNode }) {
+export function AuthSplitLayout({
+  wide = false,
+  children,
+}: {
+  wide?: boolean;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
+  const cardWidth = wide ? "max-w-[540px]" : "max-w-[480px]";
+
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-surface px-4 py-4 sm:px-6 lg:px-8 lg:py-4">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-center gap-8 lg:gap-10 xl:gap-16">
+    <div className="flex min-h-screen w-full items-center justify-center bg-canvas/70 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-center gap-8 lg:gap-10 xl:gap-14">
         <aside
           className={cx(
-            "relative hidden h-[680px] w-[420px] shrink-0 flex-col items-center justify-between overflow-hidden rounded-[20px] p-6 text-ink-inverse shadow-eb-card lg:flex xl:h-[720px] xl:w-[540px] 2xl:w-[600px]",
+            "relative hidden min-h-[640px] w-[440px] shrink-0 flex-col justify-between overflow-hidden rounded-[22px] p-6 text-ink-inverse shadow-eb-card lg:flex xl:min-h-[680px] xl:w-[530px] 2xl:w-[570px]",
             SHOWCASE_GRADIENT,
           )}
         >
-          {/* Top text block: logo + title + subtitle */}
-          <div className="flex flex-col items-center pt-3 text-center">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(#ffffff16_1px,transparent_1px)] [background-size:18px_18px]"
+          />
+
+          {/* Top bar: Back home link + EduBranch AI brand mark */}
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <Link
+              to={PATHS.HOME}
+              className={cx(
+                "inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[12.5px] leading-4 font-medium text-white/95 transition-colors hover:bg-white/18",
+                FOCUS_RING,
+              )}
+            >
+              <ArrowLeft aria-hidden="true" size={14} strokeWidth={1.75} />
+              <span>{t("common.backHome")}</span>
+            </Link>
             <Link
               to={PATHS.HOME}
               title={`${t("g1.brand")} — ${t("common.backHome")}`}
-              className={cx("flex items-center gap-2 transition-transform hover:scale-[1.02] focus:outline-none", FOCUS_RING)}
+              className={cx("flex items-center gap-2 rounded-eb-sm", FOCUS_RING)}
             >
-              <LogoMark size={26} />
-              <span className="text-[20px] leading-7 font-normal">{t("g1.brand")}</span>
+              <LogoMark size={24} />
+              <span className="font-display text-[17px] leading-6 font-semibold tracking-[-0.015em] text-white">
+                {t("g1.brand")}
+              </span>
             </Link>
-            <h2 className="mt-5 max-w-[460px] text-center text-[22px] leading-8 font-medium sm:text-[24px] sm:leading-9">
+          </div>
+
+          {/* Value Proposition Header */}
+          <div className="relative z-10 mt-5 flex flex-col gap-2.5">
+            <span className="inline-flex max-w-full items-center gap-1.5 self-start rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11.5px] leading-4 font-medium text-sky-200">
+              <GraduationCap aria-hidden="true" size={13} className="shrink-0 text-accent" />
+              <span className="truncate">{t("g1.landing.hero.category")}</span>
+            </span>
+            <h2 className="font-display text-[22px] leading-[1.26] font-semibold tracking-[-0.02em] text-white xl:text-[25px]">
               {t("g1.showcase.title")}
             </h2>
-            <p className="mt-2 max-w-[440px] text-center text-[13px] leading-5 font-normal text-white/90 sm:text-[14px] sm:leading-6">
+            <p className="text-[13.5px] leading-5 font-normal text-white/85">
               {t("g1.showcase.subtitle")}
             </p>
           </div>
 
-          {/* Full device mockups container: scaled to fit completely with all bottom details visible */}
-          <div className="relative mt-4 flex w-full flex-1 items-end justify-center overflow-hidden pb-1">
-            <img
-              src={showcaseImage}
-              alt=""
-              aria-hidden="true"
-              className="max-h-[430px] w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md xl:max-h-[460px]"
-            />
+          {/* Live Architectural Case-Tree & Governance Showcase */}
+          <div
+            aria-hidden="true"
+            className="relative z-10 my-5 flex flex-col gap-3 rounded-[16px] border border-white/16 bg-[#132540]/80 p-4 shadow-xl backdrop-blur-md"
+          >
+            {/* Root Situation Node */}
+            <div className="rounded-eb-lg border border-white/14 bg-white/10 px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] leading-4 font-semibold tracking-[0.04em] text-sky-300 uppercase">
+                  <span className="size-1.5 rounded-full bg-accent" />
+                  <span>{t("g1.landing.hero.diagram.situationLabel")}</span>
+                </span>
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] leading-4 font-medium text-white/80">
+                  {t("g1.landing.modes.branching.title")}
+                </span>
+              </div>
+              <p className="mt-1 line-clamp-2 text-[12.5px] leading-4.5 font-medium text-white/95">
+                {t("g1.landing.hero.diagram.situation")}
+              </p>
+            </div>
+
+            {/* SVG Architectural Branch Connectors */}
+            <svg viewBox="0 0 420 26" fill="none" className="h-6 w-full shrink-0">
+              <path
+                d="M 210 2 C 210 14 70 14 70 24"
+                stroke="#FFFFFF"
+                strokeOpacity="0.24"
+                strokeWidth="1.75"
+                strokeDasharray="3 4"
+              />
+              <path d="M 210 2 L 210 24" stroke="#00A5F5" strokeWidth="2.5" strokeLinecap="round" />
+              <path
+                d="M 210 2 C 210 14 350 14 350 24"
+                stroke="#FFFFFF"
+                strokeOpacity="0.24"
+                strokeWidth="1.75"
+                strokeDasharray="3 4"
+              />
+              <circle cx="210" cy="3" r="3.5" fill="#00A5F5" />
+              <circle cx="210" cy="23" r="3.5" fill="#00A5F5" />
+            </svg>
+
+            {/* Chosen Decision Branch */}
+            <div className="grid grid-cols-12 items-stretch gap-2">
+              <div className="col-span-3 flex flex-col justify-center rounded-eb-md border border-white/10 bg-white/6 px-2.5 py-2 opacity-65">
+                <span className="truncate text-[11px] leading-4 font-medium text-white/75">
+                  {t("g1.landing.hero.diagram.optionA")}
+                </span>
+              </div>
+              <div className="col-span-6 rounded-eb-lg border-2 border-accent bg-surface px-3 py-2.5 text-ink shadow-md">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-[11px] leading-4 font-semibold text-primary">
+                    {t("g1.landing.hero.diagram.chosen")}
+                  </span>
+                  <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+                    <Check size={10} strokeWidth={2.5} />
+                  </span>
+                </div>
+                <p className="mt-0.5 line-clamp-2 text-[12px] leading-4 font-medium text-ink">
+                  {t("g1.landing.hero.diagram.optionBText")}
+                </p>
+              </div>
+              <div className="col-span-3 flex flex-col justify-center rounded-eb-md border border-white/10 bg-white/6 px-2.5 py-2 opacity-65">
+                <span className="truncate text-[11px] leading-4 font-medium text-white/75">
+                  {t("g1.landing.hero.diagram.optionC")}
+                </span>
+              </div>
+            </div>
+
+            {/* Journey Review Governance Strip */}
+            <div className="flex items-center justify-between gap-2 rounded-eb-lg border border-sky-300/25 bg-sky-950/55 px-3 py-2">
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-[12px] leading-4 font-medium text-sky-200">
+                <Compass size={13} className="shrink-0 text-accent" />
+                <span className="truncate">{t("g1.landing.hero.diagram.journeyReview")}</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] leading-4 font-medium text-white/85">
+                {t("g1.landing.hero.diagram.retrospective")}
+              </span>
+            </div>
+          </div>
+
+          {/* 3 Pedagogical & Governance Pillars */}
+          <div className="relative z-10 flex flex-col gap-2 border-t border-white/12 pt-3.5 text-[12.5px] leading-4 text-white/90">
+            <div className="flex items-center gap-2">
+              <ShieldCheck size={15} className="shrink-0 text-accent" />
+              <span>{t("g1.landing.hero.badges.grounded")}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <GitBranch size={15} className="shrink-0 text-accent" />
+              <span>{t("g1.landing.hero.badges.pedagogical")}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={15} className="shrink-0 text-accent" />
+              <span>{t("g1.landing.hero.badges.approved")}</span>
+            </div>
           </div>
         </aside>
+
         <main className="flex min-w-0 flex-1 flex-col items-center justify-center py-1">
-          <div className="mb-3 flex w-full max-w-[480px] items-center justify-start lg:hidden">
+          <div className={cx("mb-3 flex w-full items-center justify-between gap-3 lg:hidden", cardWidth)}>
             <Link
               to={PATHS.HOME}
               title={`${t("g1.brand")} — ${t("common.backHome")}`}
+              className={cx("flex items-center gap-2 rounded-eb-sm", FOCUS_RING)}
+            >
+              <LogoMark size={26} />
+              <span className="font-display text-[19px] leading-7 font-semibold text-ink">{t("g1.brand")}</span>
+            </Link>
+            <Link
+              to={PATHS.HOME}
               className={cx(
-                "flex items-center gap-2 transition-transform hover:scale-[1.02] focus:outline-none",
+                "inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-[12.5px] leading-4 font-medium text-ink-secondary shadow-eb-card transition-colors hover:text-primary",
                 FOCUS_RING,
               )}
             >
-              <LogoMark size={26} />
-              <span className="text-[20px] leading-7 font-medium text-ink">{t("g1.brand")}</span>
+              <ArrowLeft aria-hidden="true" size={14} strokeWidth={1.75} />
+              <span>{t("common.backHome")}</span>
             </Link>
           </div>
-          {children}
+          <div className={cx("w-full rounded-eb-xl bg-surface p-6 shadow-eb-card sm:p-8", cardWidth)}>
+            {children}
+          </div>
         </main>
       </div>
     </div>
@@ -420,7 +562,7 @@ export function AuthCheckbox({ label, checked, onChange }: { label: ReactNode; c
   );
 }
 
-/** "Primary action": padding-top 16; button h44 #2A4E7F radius 8, label Regular 15/22 white. */
+/** Primary submit action with specular inner highlight and tactile press feedback. */
 export function AuthSubmitButton({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
   return (
     <div className="flex w-full flex-col pt-2">
@@ -428,8 +570,8 @@ export function AuthSubmitButton({ children, disabled }: { children: ReactNode; 
         type="submit"
         disabled={disabled}
         className={cx(
-          "flex h-11 w-full cursor-pointer items-center justify-center rounded-eb-md bg-primary text-[15px] leading-[22px] font-medium text-ink-inverse transition-colors",
-          "hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:bg-primary-disabled",
+          "flex h-11 w-full cursor-pointer items-center justify-center rounded-eb-md bg-primary text-[15px] leading-[22px] font-medium text-ink-inverse shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_1px_3px_rgb(27_50_83/0.2)] transition-[background-color,box-shadow,transform] duration-150 select-none",
+          "hover:bg-primary-hover active:bg-primary-active enabled:active:scale-[0.985] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:bg-primary-disabled disabled:shadow-none",
           FOCUS_RING,
         )}
       >

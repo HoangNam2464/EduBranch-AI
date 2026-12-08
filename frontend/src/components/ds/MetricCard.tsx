@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { AnimatedCount } from "@/components/ds/motion";
 import { cx } from "@/components/ds/shared";
 
 /** Pure decision helper for empty metric values (null, undefined, or empty string). */
@@ -80,7 +81,7 @@ export function MetricCard({
       </span>
     </>
   ) : (
-    value
+    <AnimatedCount value={value} />
   );
 
   if (variant === "kpi") {

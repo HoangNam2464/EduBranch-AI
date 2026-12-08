@@ -49,6 +49,10 @@ export function StudentCoursesPage() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(() => params.get("q") ?? "");
 
+  useEffect(() => {
+    setQuery(params.get("q") ?? "");
+  }, [params]);
+
   const [code, setCode] = useState("");
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);

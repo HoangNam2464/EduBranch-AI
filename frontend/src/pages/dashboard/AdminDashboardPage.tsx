@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowRight,
@@ -10,6 +11,7 @@ import {
   Database,
   FileText,
   GitBranch,
+  RotateCcw,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -20,7 +22,7 @@ import {
   formatDateTime,
   isValidDate,
 } from "@/components/feedback";
-import { Button, cx, FOCUS_RING, StatusPill } from "@/components/ds";
+import { AnimatedCount, Button, cx, FOCUS_RING, SPRING_PILL, StatusPill, TWEEN_DATA } from "@/components/ds";
 import {
   InteractiveActivityTrendChart,
   InteractiveRoleDonutChart,
@@ -219,7 +221,11 @@ function AlertTriageStrip({
                   FOCUS_RING,
                 )}
               >
-                <Check size={12} aria-hidden="true" />
+                {isUnacked ? (
+                  <Check size={12} aria-hidden="true" />
+                ) : (
+                  <RotateCcw size={12} aria-hidden="true" />
+                )}
                 <span>{isUnacked ? t("g3.status.REVIEWED") : t("shell.notificationTray.unreadBadge")}</span>
               </button>
             </div>
@@ -268,15 +274,25 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
           {t("g6.dashboard.kpi.users")}
         </span>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">{kpis.totalUsers}</span>
+          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+            <AnimatedCount value={kpis.totalUsers} />
+          </span>
           <StatusPill tone="info" size="xs" icon={TrendingUp}>
             {t("g6.dashboard.kpi.growthThisMonth", { count: kpis.userGrowthThisMonth, month: currentMonth })}
           </StatusPill>
         </div>
-        <span className="text-[12px] leading-4 tabular-nums text-ink-secondary">
-          {roleBreakdown.studentsCount} {t("g6.dashboard.usersByRole.students")} · {roleBreakdown.lecturersCount}{" "}
-          {t("g6.dashboard.usersByRole.lecturers")} · {roleBreakdown.adminsCount}{" "}
-          {t("g6.dashboard.usersByRole.admins")}
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] leading-4 tabular-nums text-ink-secondary">
+          <span className="whitespace-nowrap">
+            {roleBreakdown.studentsCount} {t("g6.dashboard.usersByRole.students")}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="whitespace-nowrap">
+            {roleBreakdown.lecturersCount} {t("g6.dashboard.usersByRole.lecturers")}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="whitespace-nowrap">
+            {roleBreakdown.adminsCount} {t("g6.dashboard.usersByRole.admins")}
+          </span>
         </span>
       </div>
 
@@ -285,7 +301,9 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
           {t("g6.dashboard.kpi.openCourses")}
         </span>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">{kpis.openCourses}</span>
+          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+            <AnimatedCount value={kpis.openCourses} />
+          </span>
           <StatusPill tone="info" size="xs" icon={TrendingUp}>
             {t("g6.dashboard.kpi.growthThisMonth", { count: kpis.courseGrowthThisMonth, month: currentMonth })}
           </StatusPill>
@@ -303,7 +321,9 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
           {t("g6.dashboard.kpi.publishedCases")}
         </span>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">{kpis.publishedCases}</span>
+          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+            <AnimatedCount value={kpis.publishedCases} />
+          </span>
           <StatusPill tone="success" size="xs" icon={TrendingUp}>
             {t("g6.dashboard.kpi.growthThisMonth", { count: kpis.caseGrowthThisMonth, month: currentMonth })}
           </StatusPill>
@@ -319,7 +339,9 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
           {t("g6.dashboard.kpi.aiGenerations")}
         </span>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">{kpis.aiCaseGenerations}</span>
+          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+            <AnimatedCount value={kpis.aiCaseGenerations} />
+          </span>
           {kpis.aiCaseFailures > 0 ? (
             <Link to={PATHS.ADMIN.AI_SERVICE} className={cx("rounded-full", FOCUS_RING)}>
               <StatusPill tone="warning" size="xs" icon={AlertTriangle}>
@@ -351,6 +373,7 @@ function healthLabel(state: HealthState | undefined, t: (k: string) => string): 
 
 export function AdminDashboardPage() {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
   const { state, range, rangeLoading, setRange, setAlertStates, retry } = useAdminOverview();
   const health = useSystemHealth();
 
@@ -453,12 +476,22 @@ export function AdminDashboardPage() {
                     aria-pressed={active}
                     onClick={() => setRange(opt)}
                     className={cx(
-                      "cursor-pointer rounded-[6px] px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
-                      active ? "bg-primary text-ink-inverse shadow-xs" : "text-ink-secondary hover:text-ink",
+                      "relative cursor-pointer rounded-[6px] px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
+                      active ? "text-ink-inverse" : "text-ink-secondary hover:text-ink",
                       FOCUS_RING,
                     )}
                   >
-                    {t(opt === "7d" ? "g6.dashboard.activity.range7d" : "g6.dashboard.activity.range30d")}
+                    {active && (
+                      <motion.span
+                        aria-hidden="true"
+                        layoutId={reduced ? undefined : "admin-activity-range-pill"}
+                        transition={SPRING_PILL}
+                        className="pointer-events-none absolute inset-0 rounded-[6px] bg-primary shadow-xs"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {t(opt === "7d" ? "g6.dashboard.activity.range7d" : "g6.dashboard.activity.range30d")}
+                    </span>
                   </button>
                 );
               })}
@@ -564,14 +597,18 @@ export function AdminDashboardPage() {
           <div className="flex flex-col gap-3.5 text-[13px]">
             <div className="flex flex-col gap-2">
               <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-canvas">
-                <span
-                  style={{ width: `${pct(caseBreakdown.branching, totalCases)}%` }}
-                  className="bg-primary transition-all"
+                <motion.div
+                  initial={reduced ? false : { width: 0 }}
+                  animate={{ width: `${pct(caseBreakdown.branching, totalCases)}%` }}
+                  transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                  className="h-full bg-primary"
                   title={`${t("g6.cases.card.branchingMode")}: ${caseBreakdown.branching}`}
                 />
-                <span
-                  style={{ width: `${pct(caseBreakdown.review, totalCases)}%` }}
-                  className="bg-accent transition-all"
+                <motion.div
+                  initial={reduced ? false : { width: 0 }}
+                  animate={{ width: `${pct(caseBreakdown.review, totalCases)}%` }}
+                  transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                  className="h-full bg-accent"
                   title={`${t("g6.cases.card.reviewMode")}: ${caseBreakdown.review}`}
                 />
               </div>
@@ -619,13 +656,17 @@ export function AdminDashboardPage() {
                       <span className="shrink-0 font-semibold tabular-nums text-ink">{course.totalCount}</span>
                     </div>
                     <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-canvas">
-                      <span
-                        style={{ width: `${Math.round((course.publishedCount / maxCourseCases) * 100)}%` }}
-                        className="bg-primary"
+                      <motion.div
+                        initial={reduced ? false : { width: 0 }}
+                        animate={{ width: `${Math.round((course.publishedCount / maxCourseCases) * 100)}%` }}
+                        transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                        className="h-full bg-primary"
                       />
-                      <span
-                        style={{ width: `${Math.round((course.draftCount / maxCourseCases) * 100)}%` }}
-                        className="bg-accent"
+                      <motion.div
+                        initial={reduced ? false : { width: 0 }}
+                        animate={{ width: `${Math.round((course.draftCount / maxCourseCases) * 100)}%` }}
+                        transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                        className="h-full bg-accent"
                       />
                     </div>
                   </li>
@@ -660,17 +701,23 @@ export function AdminDashboardPage() {
               <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-canvas">
                 {totalAiRuns > 0 && (
                   <>
-                    <span
-                      style={{ width: `${pct(aiBreakdown.succeeded, totalAiRuns)}%` }}
-                      className="bg-success"
+                    <motion.div
+                      initial={reduced ? false : { width: 0 }}
+                      animate={{ width: `${pct(aiBreakdown.succeeded, totalAiRuns)}%` }}
+                      transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                      className="h-full bg-success"
                     />
-                    <span
-                      style={{ width: `${pct(aiBreakdown.upstreamFailures, totalAiRuns)}%` }}
-                      className="bg-error"
+                    <motion.div
+                      initial={reduced ? false : { width: 0 }}
+                      animate={{ width: `${pct(aiBreakdown.upstreamFailures, totalAiRuns)}%` }}
+                      transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                      className="h-full bg-error"
                     />
-                    <span
-                      style={{ width: `${pct(aiBreakdown.timeoutFailures, totalAiRuns)}%` }}
-                      className="bg-warning"
+                    <motion.div
+                      initial={reduced ? false : { width: 0 }}
+                      animate={{ width: `${pct(aiBreakdown.timeoutFailures, totalAiRuns)}%` }}
+                      transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                      className="h-full bg-warning"
                     />
                   </>
                 )}
@@ -737,17 +784,23 @@ export function AdminDashboardPage() {
         >
           <div className="flex flex-col gap-3.5 text-[13px]">
             <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-canvas">
-              <span
-                style={{ width: `${pct(materialBreakdown.completed, totalMaterials)}%` }}
-                className="bg-success"
+              <motion.div
+                initial={reduced ? false : { width: 0 }}
+                animate={{ width: `${pct(materialBreakdown.completed, totalMaterials)}%` }}
+                transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                className="h-full bg-success"
               />
-              <span
-                style={{ width: `${pct(materialBreakdown.processing + materialBreakdown.pending, totalMaterials)}%` }}
-                className="bg-accent"
+              <motion.div
+                initial={reduced ? false : { width: 0 }}
+                animate={{ width: `${pct(materialBreakdown.processing + materialBreakdown.pending, totalMaterials)}%` }}
+                transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                className="h-full bg-accent"
               />
-              <span
-                style={{ width: `${pct(materialBreakdown.failed, totalMaterials)}%` }}
-                className="bg-error"
+              <motion.div
+                initial={reduced ? false : { width: 0 }}
+                animate={{ width: `${pct(materialBreakdown.failed, totalMaterials)}%` }}
+                transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                className="h-full bg-error"
               />
             </div>
 

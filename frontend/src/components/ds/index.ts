@@ -5,6 +5,16 @@
  * exactly as they are instanced on page "EduBranch AI – Screens".
  */
 export { cx, FOCUS_RING } from "@/components/ds/shared";
+export {
+  AnimatedCount,
+  SPRING_OVERLAY,
+  SPRING_PILL,
+  SPRING_TOAST,
+  SPRING_TOOLTIP,
+  TAP_TACTILE,
+  TWEEN_DATA,
+  TWEEN_REVEAL,
+} from "@/components/ds/motion";
 
 export { Button, ButtonContent } from "@/components/ds/Button";
 export { buttonClassName, publicButtonClassName } from "@/components/ds/buttonStyles";
