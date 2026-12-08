@@ -174,3 +174,14 @@ Báo cáo ngắn gọn theo giá trị người dùng: *(1) Trước đây ngư�
 8. Sinh viên dễ dàng thực hiện toàn bộ quá trình học.
 9. Dữ liệu, lịch sử và nhận xét hiển thị chính xác.
 10. Sẵn sàng đưa sản phẩm cho giảng viên, sinh viên và mentor sử dụng thực tế.
+
+---
+
+## Phần V — Chuẩn Kiến Trúc Giao Diện 5 Tầng, 8 Layout Templates & Clean Code (`2026-12-08`)
+
+Theo chỉ thị **`PROFESSIONAL UI ARCHITECTURE & DESIGN SKILL DIRECTIVE`** (`2026-12-08`), mọi tác vụ giao diện bắt buộc kích hoạt skill chính thức **[`.agents/skills/edubranch-product-design/SKILL.md`](../../.agents/skills/edubranch-product-design/SKILL.md)** (đã liên kết trong [`AGENTS.md`](../../AGENTS.md)):
+
+1. **Kiến trúc 5 tầng thống nhất**: `Design Tokens → Shared Components → 8 Layout Templates (Public, Authentication, Dashboard, Management List/Table, Detail, Editor Workspace, Learning Workspace, Settings) → Business Screens → User Journeys`. Cấm vá lẻ từng thẻ/nút hoặc sinh control/card riêng lẻ lệch khỏi hệ thống dùng chung.
+2. **Loại bỏ AI-generated aesthetics & đảm bảo cân đối toàn trang**: Cấm lồng thẻ có viền/bóng chồng nhiều lớp (`card-in-card`); tối đa 1 nút chính (`primary`) trên mỗi thanh công cụ; kiểm tra sự cân đối từ đầu trang tới chân trang và giữa các màn hình cùng loại nghiệp vụ.
+3. **Ngôn ngữ giáo dục đại học hướng người dùng**: Tuyệt đối không gắn badge `v1`, `v2`, `v3` mặc định lên các thẻ tình huống/danh sách; không phơi bày thuật ngữ nội bộ (`chunk`, `RAG`, `embedding`, `token`, `case_group_id`, `idempotency`, `HTTP 403`) ra giao diện; giữ trọn vẹn cơ chế Case Versioning ở tầng dữ liệu và hiển thị `Lịch sử chỉnh sửa` theo nguyên tắc *progressive disclosure* trong trình biên tập.
+4. **Clean Code & Comment Policy**: Không ghi nhật ký Spec/OPT-D/QG/Recovery hoặc lời dặn `"không được sửa file này"` vào runtime source code; không bao giờ dừng việc cải thiện UI/code hợp lệ vì các comment lịch sử cũ; xóa dứt điểm các component/helper cũ đã được thay thế hoàn toàn.

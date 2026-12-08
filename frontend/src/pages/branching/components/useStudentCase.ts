@@ -56,7 +56,7 @@ export interface StudentCaseContext {
 
 export async function loadStudentCase(caseId: string): Promise<StudentCaseContext> {
   const caseData = await caseService.getCaseById(caseId);
-  // UI-DC-01 (Spec 024): When GET /cases/:id already includes courseName on PUBLISHED cases,
+  // When GET /cases/:id already includes courseName on PUBLISHED cases,
   // build the Course display metadata directly without firing an extra GET /courses/:id (which 403s for non-enrolled direct links).
   if (caseData.courseName) {
     return {

@@ -54,7 +54,7 @@ export function getOptionBarColor(isFocal: boolean, optIdx: number): string {
 }
 
 /**
- * Sorts cases for the Statistics selector (`PX-A`):
+ * Sorts cases for the Statistics selector:
  * `PUBLISHED` cases come first, highest `version` first, then newest `updatedAt` first.
  */
 export function sortCasesForStatisticsSelector(cases: Case[]): Case[] {

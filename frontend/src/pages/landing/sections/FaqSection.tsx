@@ -129,7 +129,7 @@ export function FaqSection() {
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <CardTitle>{group.title}</CardTitle>
-                    <p className="text-[12px] leading-4 text-ink-muted">{t("g1.landing.faq.count", { count: group.questions.length })}</p>
+                    <p className="text-[12px] leading-4 text-ink-secondary">{t("g1.landing.faq.count", { count: group.questions.length })}</p>
                   </div>
                 </header>
                 <div className="flex flex-col">

@@ -3,7 +3,7 @@
  *
  * Route: /student/cases/:caseId/review-study
  *
- * Rules (feature-review-study.md & Task FE-018 / EBA-413):
+ * Rules (feature-review-study.md):
  * 1. Accessible only for PUBLISHED cases with learning_mode = 'REVIEW_STUDY'.
  * 2. Displays context_text and problem_text from the backend case.
  * 3. Form input:
@@ -129,14 +129,14 @@ function AnswerCard({
 }) {
   const { t } = useTranslation();
   return (
-    <Card className="gap-[23px]">
+    <Card className="gap-4">
       <CardTitle>
         <label htmlFor={id}>{title}</label>
       </CardTitle>
       <div className="flex flex-col gap-1.5">
         <textarea
           id={id}
-          rows={3}
+          rows={4}
           value={value}
           maxLength={maxLength}
           disabled={disabled}
@@ -144,7 +144,7 @@ function AnswerCard({
           placeholder={placeholder}
           aria-describedby={`${id}-count ${error ? `${id}-error` : ""}`}
           aria-invalid={Boolean(error)}
-          className={`min-h-[88px] w-full resize-y rounded-eb-md border px-4 py-3 text-[14px] leading-5 text-ink outline-none transition-colors placeholder:text-ink-muted focus:shadow-eb-focus disabled:bg-surface-muted disabled:text-ink-secondary ${
+          className={`min-h-[104px] w-full resize-y rounded-eb-md border px-4 py-3 text-[15px] leading-6 text-ink outline-none transition-colors placeholder:text-ink-muted focus:shadow-eb-focus disabled:bg-surface-muted disabled:text-ink-secondary ${
             error ? "border-error focus:border-error" : "border-line-strong bg-surface focus:border-accent"
           }`}
         />
@@ -178,8 +178,10 @@ function ReadOnlyAnswerCard({
   return (
     <Card className="gap-3">
       <CardTitle>{title}</CardTitle>
-      <div className="rounded-eb-md bg-surface-muted p-4 text-[14px] leading-6 wrap-anywhere whitespace-pre-line text-ink">
-        {value && value.trim().length > 0 ? value : <span className="text-ink-secondary italic">{emptyFallback ?? "—"}</span>}
+      <div className="rounded-eb-lg bg-canvas p-4">
+        <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-line text-ink">
+          {value && value.trim().length > 0 ? value : <span className="text-ink-secondary italic">{emptyFallback ?? "—"}</span>}
+        </p>
       </div>
     </Card>
   );
@@ -358,7 +360,7 @@ function Workspace({
         <div
           role="status"
           data-testid="review-study-status-banner"
-          className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-eb-xl border border-line bg-surface p-5 shadow-eb-card"
+          className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
         >
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-success-bg text-success">
@@ -366,7 +368,7 @@ function Workspace({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[16px] leading-6 font-medium text-ink">
+                <span className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">
                   {t("g5.reviewStudy.submittedStatus")}
                 </span>
                 <span data-testid="review-study-status-badge">
@@ -384,8 +386,8 @@ function Workspace({
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 text-[12px] leading-4 text-ink-secondary">
-            <Clock size={14} className="shrink-0 text-ink-muted" />
+          <div className="flex shrink-0 items-center gap-1.5 text-[12px] leading-4 tabular-nums text-ink-secondary">
+            <Clock size={14} className="shrink-0 text-ink-secondary" />
             <span>{t("g5.reviewStudy.submittedAt", { time: formatSubmissionDate(submission.submittedAt) })}</span>
           </div>
         </div>
@@ -395,7 +397,7 @@ function Workspace({
         <div className="mb-5 flex flex-col gap-2">
           <div
             data-testid="review-study-challenge-cta"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-eb-md bg-canvas"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-eb-xl bg-surface p-4 shadow-eb-card"
           >
             <Button
               variant="primary"
@@ -477,15 +479,15 @@ function Workspace({
 
       <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
-          <Card className="gap-6">
+          <Card className="gap-4">
             <CardTitle>{t("g5.reviewStudy.contextTitle")}</CardTitle>
-            <p className="max-w-[68ch] text-[14px] leading-5 wrap-anywhere whitespace-pre-line text-ink">
+            <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-line text-ink">
               {caseData.contextText ?? caseData.description ?? "—"}
             </p>
             {caseData.problemText && (
               <div className="flex flex-col gap-1.5 rounded-eb-lg bg-selected p-4">
                 <span className="text-[12px] leading-4 font-medium text-link">{t("g5.reviewStudy.problem")}</span>
-                <p className="max-w-[68ch] text-[14px] leading-5 wrap-anywhere whitespace-pre-line text-ink">{caseData.problemText}</p>
+                <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-line text-ink">{caseData.problemText}</p>
               </div>
             )}
           </Card>
@@ -581,11 +583,11 @@ function Workspace({
             />
           </Card>
 
-          <Card className="gap-[23px]">
+          <Card className="gap-4">
             <CardTitle>{t("g5.reviewStudy.requirementsTitle")}</CardTitle>
-            <ol className="flex flex-col gap-2">
+            <ol className="flex flex-col divide-y divide-line-soft">
               {(["solution", "reasoning"] as const).map((key) => (
-                <li key={key} className="border-b border-surface-hover py-2 text-[14px] leading-5 text-balance text-ink">
+                <li key={key} className="py-2.5 first:pt-0 last:pb-0 text-[14px] leading-5 text-balance text-ink">
                   {t(`g5.reviewStudy.requirement.${key}`)}
                 </li>
               ))}

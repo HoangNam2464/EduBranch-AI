@@ -28,14 +28,12 @@ export function CaseLibraryCard({ item, courseName, instructorInitials, nodeCoun
   const Icon = mode.icon;
   const editable = isEditable(item.status);
   const structure =
-    item.learningMode === "REVIEW_STUDY"
-      ? t("g3.list.noTree")
-      : nodeCount === undefined
-        ? ""
-        : t("g3.list.nodes", { count: nodeCount });
+    item.learningMode === "BRANCHING_STUDY" && nodeCount !== undefined
+      ? t("g3.list.nodes", { count: nodeCount })
+      : "";
 
   return (
-    <article className="flex flex-col gap-5 rounded-[14px] bg-canvas p-4">
+    <article className="flex flex-col gap-4 rounded-eb-lg bg-canvas p-4 transition-colors hover:bg-surface-hover">
       <div className="relative h-40">
         <div className={cx("flex h-full items-center justify-center rounded-eb-md px-6 pt-[34px] pb-4", mode.tile)}>
           <Icon aria-hidden="true" size={48} absoluteStrokeWidth strokeWidth={mode.iconStroke} />
@@ -52,9 +50,9 @@ export function CaseLibraryCard({ item, courseName, instructorInitials, nodeCoun
           >
             {t(`g3.mode.${item.learningMode}`)}
           </BadgeBase>
-          <span className="truncate text-[16px] leading-6 text-link">{structure}</span>
+          {structure && <span className="shrink-0 whitespace-nowrap text-[13px] leading-5 font-medium text-link">{structure}</span>}
         </div>
-        <h3 className="truncate text-[16px] leading-6 font-normal text-ink" title={item.title}>
+        <h3 className="line-clamp-2 min-h-[44px] text-[15px] leading-[22px] font-medium text-ink" title={item.title}>
           {item.title}
         </h3>
         <InstructorLine name={courseName} initials={instructorInitials} avatarTone="accent" />

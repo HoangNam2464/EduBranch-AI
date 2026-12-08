@@ -140,18 +140,47 @@ export function sanitizeLogText(raw: string | undefined): string {
     .join(" · ");
 }
 
-/** Context line with raw JSON blobs sanitized and login failure reasons, case status changes and role changes translated. */
+const TECHNICAL_STATUS_PATTERN = /^HTTP[_\s-]?(\d{3})$/i;
+
+function humanizeTechnicalFragment(part: string, t: Translate): string {
+  const trimmed = part.trim();
+  if (!trimmed) return "";
+  const httpMatch = trimmed.match(TECHNICAL_STATUS_PATTERN);
+  if (httpMatch) {
+    const code = Number(httpMatch[1]);
+    if (code === 429) return t("g3.generation.failedTitle");
+    if (code === 408 || code === 504) return t("g6.noData.apiUnavailable");
+    if (code === 403) return t("states.forbidden.title");
+    return t("g6.logs.events.CASE_GENERATION_FAILED");
+  }
+  if (
+    /^AI Service error\s*\(\d+\)(?:\s*:\s*.*)?$/i.test(trimmed) ||
+    /^Internal ingestion error$/i.test(trimmed) ||
+    /^AI ingestion failed$/i.test(trimmed)
+  ) {
+    return t("g2.materials.statusFailed");
+  }
+  return trimmed;
+}
+
+/** Context line with raw JSON blobs and technical status tokens sanitized into readable labels. */
 export function eventMetaLabel(t: Translate, eventMeta: string | undefined): string {
   const sanitized = sanitizeLogText(eventMeta);
   if (!sanitized) return "";
-  return sanitized
+  const mapped = sanitized
     .split(" · ")
     .map((part) => {
       if (has(LOGIN_FAILURE_REASONS, part)) return t(`g6.logs.reasons.${part}`);
       const change = part.match(/^([A-Z]+) → ([A-Z]+)$/);
-      return (change && changeLabel(t, change[1], change[2])) ?? part;
+      if (change) {
+        const translated = changeLabel(t, change[1], change[2]);
+        if (translated) return translated;
+      }
+      return humanizeTechnicalFragment(part, t);
     })
-    .join(" · ");
+    .filter(Boolean);
+  // Deduplicate adjacent identical phrases (e.g. "AI Service error (500) · Internal ingestion error")
+  return mapped.filter((item, idx) => idx === 0 || item !== mapped[idx - 1]).join(" · ");
 }
 
 export type AdminLogOutcomeFilter = "ALL" | "SUCCESS" | "ERROR";

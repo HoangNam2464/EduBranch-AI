@@ -152,7 +152,7 @@ export type SourcesCardResolution =
   | { mode: "untracked" };
 
 /**
- * Resolves RAG grounding display mode for `SourcesCard` (`PX-C`):
+ * Resolves RAG grounding display mode for `SourcesCard`:
  * - Tracked AI case (`grounding.tracked && sourceChunks.length > 0`) -> render exact cited chunks
  * - Manual or legacy untracked case -> NEVER fabricate chunk citations; list course materials only
  */
@@ -242,7 +242,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
     };
   }, [courseId]);
 
-  // Spec 023 (D4): Load lineage version history for version switcher & student-activity badges.
+  // Load lineage version history for version switcher & student-activity badges.
   const savedStatus = saved?.status;
   useEffect(() => {
     if (!savedStatus) return;
@@ -639,10 +639,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
           <span />
         )}
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex h-10 items-center rounded-eb-md bg-selected px-3 text-[13px] leading-5 font-medium whitespace-nowrap text-link">
-            {t("caseReview.review.version", { version: currentVersion })}
-          </span>
-          {versions.length > 0 && (
+          {versions.length > 1 && (
             <div className="relative flex h-10 items-center rounded-eb-md border border-line-strong bg-surface">
               <select
                 aria-label={t("caseReview.versioning.switcherLabel")}
@@ -700,7 +697,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
 
       {/* ══ 03.6 sticky above-the-fold governance bar & 03.7 publish dialog ══ */}
       <CaseGovernanceBar
-        className="sticky top-2 z-20 shadow-eb-card ring-1 ring-line-soft"
+        className="sticky top-2 z-20 shadow-eb-card"
         status={status}
         version={currentVersion}
         nextVersion={nextVersion}
@@ -1093,7 +1090,16 @@ function CaseEditor({ caseId }: { caseId: string }) {
                       ["modeLabel", modeLabel],
                       ["courseLabel", course && course.id === saved.courseId ? course.name : t("caseReview.review.unknown")],
                       ["statusLabel", t(`caseReview.status.${status}`)],
-                      ["versionLabel", saved.version !== undefined ? t("caseReview.review.version", { version: saved.version }) : t("caseReview.review.unknown")],
+                      ...(versions.length > 1
+                        ? ([
+                            [
+                              "versionLabel",
+                              saved.version !== undefined
+                                ? t("caseReview.review.version", { version: saved.version })
+                                : t("caseReview.review.unknown"),
+                            ],
+                          ] as const)
+                        : []),
                       ["structureLabel", t("caseReview.review.noTree")],
                     ] as const
                   ).map(([label, value]) => (
@@ -1158,7 +1164,7 @@ function ErrorMessage({ error }: { error: RequestError }) {
   return (
     <>
       {error.summary}
-      {error.detail && <span className="mt-0.5 block text-ink-muted">{t("caseReview.errors.detail", { detail: error.detail })}</span>}
+      {error.detail && <span className="mt-0.5 block text-ink-secondary">{t("caseReview.errors.detail", { detail: error.detail })}</span>}
     </>
   );
 }
@@ -1371,7 +1377,7 @@ function DeleteIcon({ label, disabled, onDelete }: { label: string; disabled: bo
   );
 }
 
-// ── "Hạn nộp bài & chính sách quá hạn" (Spec 025 E4, E5, E6) ────────────────
+// ── "Hạn nộp bài & chính sách quá hạn" ───────────────────────────────────────
 
 function DeadlineSettingsCard({
   uid,
@@ -1449,7 +1455,7 @@ function DeadlineSettingsCard({
   );
 }
 
-// ── "Đoạn nguồn được trích" (03.4 / 03.5 — PX-C 100% Honest RAG Grounding) ──
+// ── "Đoạn nguồn được trích" (03.4 / 03.5 — Grounded Source Citations) ────────
 // When `grounding?.tracked && grounding.sourceChunks.length > 0`: renders ONLY exact tracked cited chunks.
 // When `!grounding?.tracked` (manual or legacy untracked case): NEVER fabricates Chunk #1 & #2 citations;
 // lists only the course's indexed TeachingMaterial links so lecturers can inspect sources honestly.

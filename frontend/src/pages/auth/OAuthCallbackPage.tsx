@@ -50,10 +50,10 @@ function clearStoredOAuthContext(): void {
 }
 
 /**
- * `/auth/oauth/callback` — Handles Google & Microsoft OIDC callback outcomes (Spec 021 US1):
+ * `/auth/oauth/callback` — Handles Google & Microsoft OIDC callback outcomes:
  *   1. Direct `AUTHENTICATED` session establishment
- *   2. `ONBOARDING_REQUIRED` (`A2` role choice + `studentCode` / localized `department`)
- *   3. `LINK_VERIFICATION_REQUIRED` (`A4` anti-hijacking ownership check via password OR one-time email link)
+ *   2. `ONBOARDING_REQUIRED` (role choice + `studentCode` / localized `department`)
+ *   3. `LINK_VERIFICATION_REQUIRED` (anti-hijacking ownership check via password or one-time email link)
  *   4. Single-use email link confirmation (`?linkToken=...`)
  */
 export function OAuthCallbackPage() {
@@ -72,7 +72,7 @@ export function OAuthCallbackPage() {
   );
   const [error, setError] = useState<string | null>(null);
 
-  // Onboarding state (A2)
+  // Onboarding state
   const [onboardingToken, setOnboardingToken] = useState("");
   const [role, setRole] = useState<RegisterRole>(storedCtx.roleHint ?? "STUDENT");
   const [fullName, setFullName] = useState("");
@@ -82,7 +82,7 @@ export function OAuthCallbackPage() {
   const [customDepartment, setCustomDepartment] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Link verification state (A4)
+  // Link verification state
   const [linkTicket, setLinkTicket] = useState("");
   const [maskedEmail, setMaskedEmail] = useState("");
   const [linkProviderLabel, setLinkProviderLabel] = useState("Google");
@@ -280,7 +280,7 @@ export function OAuthCallbackPage() {
         )}
 
         {step === "ONBOARDING" && (
-          <form onSubmit={handleOnboardingSubmit} noValidate className="flex flex-col gap-5">
+          <form onSubmit={handleOnboardingSubmit} noValidate className="flex flex-col gap-3.5">
             <AuthFormHeading
               title={t("g1.oauth.onboardingTitle")}
               subtitle={t("g1.oauth.onboardingSubtitle", { email: profileEmail })}
@@ -351,7 +351,7 @@ export function OAuthCallbackPage() {
                     size={16}
                     className="shrink-0 text-status-approved-text"
                   />
-                  <p className="min-w-0 flex-1 text-[12px] leading-4 text-ink">
+                  <p className="min-w-0 flex-1 text-[12px] leading-4 text-ink-secondary">
                     {t("g1.register.lecturerNote")}
                   </p>
                 </div>
@@ -371,7 +371,7 @@ export function OAuthCallbackPage() {
                 <ShieldAlert size={20} aria-hidden="true" />
               </span>
               <div className="flex flex-col gap-1">
-                <h1 className="text-[22px] leading-7 font-semibold text-ink">
+                <h1 className="font-display text-[22px] leading-7 font-semibold tracking-[-0.015em] text-ink">
                   {t("g1.oauth.linkVerifyTitle")}
                 </h1>
                 <p className="text-[14px] leading-5 text-ink-secondary">

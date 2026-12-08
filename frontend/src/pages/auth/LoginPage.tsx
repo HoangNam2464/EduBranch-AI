@@ -22,8 +22,7 @@ import {
 import showcaseImage from "@/pages/auth/assets/showcase-login.webp";
 
 /**
- * 00.3 · Đăng nhập · Mặc định (Figma page EduBranch AI – Screens, node 483:17474).
- * Spec 021: wires stateful Remember Me (8h sessionStorage vs 30d localStorage),
+ * Sign-in page (`00.3`) with Remember Me session persistence,
  * Google & Microsoft OIDC sign-in, and unverified Lecturer pending redirect.
  */
 export function LoginPage() {
@@ -145,7 +144,7 @@ export function LoginPage() {
       <form
         onSubmit={handleLogin}
         noValidate
-        className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5"
+        className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5"
       >
         <AuthFormHeading title={t("g1.login.title")} subtitle={t("g1.login.subtitle")} />
 

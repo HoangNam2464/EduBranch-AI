@@ -14,10 +14,17 @@ import {
   Calendar,
   LogIn,
   ScrollText,
-  Search,
   Sparkles,
 } from "lucide-react";
-import { Dialog, MetricCard, cx } from "@/components/ds";
+import {
+  Dialog,
+  FilterControl,
+  MetricCard,
+  Pagination,
+  SearchField,
+  SectionHeading,
+  cx,
+} from "@/components/ds";
 import { EmptyState, ErrorState, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import {
   adminService,
@@ -144,147 +151,140 @@ export function AdminLogsPage() {
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
       {/* 4 KPI Cards (Figma 10.9) */}
-      <div className="grid grid-cols-2 gap-4 min-[1280px]:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
+          variant="inline"
           icon={Calendar}
           label={t("g6.logs.kpi.eventsToday")}
           value={kpi(metrics.eventsToday)}
         />
         <MetricCard
+          variant="inline"
           icon={LogIn}
           label={t("g6.logs.kpi.loginCount")}
           value={kpi(metrics.loginCount)}
         />
         <MetricCard
+          variant="inline"
           icon={Sparkles}
           label={t("g6.logs.kpi.aiGenerationsCount")}
           value={kpi(metrics.aiGenerationsCount)}
         />
         <MetricCard
+          variant="inline"
           icon={AlertTriangle}
           label={t("g6.logs.kpi.errorsCount")}
           value={kpi(metrics.errorsCount)}
         />
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-card">
-        {/* Search */}
-        <div className="relative flex min-w-[280px] flex-1 items-center">
-          <Search aria-hidden="true" size={16} className="absolute left-3 text-ink-muted" />
-          <input
-            type="search"
-            aria-label={t("g6.logs.searchPlaceholder")}
-            placeholder={t("g6.logs.searchPlaceholder")}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="w-full rounded-eb-md border border-line bg-canvas py-2 pr-3 pl-9 text-[14px] text-ink placeholder:text-ink-muted focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          />
-        </div>
+      {/* Unified Logs Management Section (Layout 4) */}
+      <section
+        aria-labelledby="admin-logs-heading"
+        className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+      >
+        <SectionHeading
+          id="admin-logs-heading"
+          title={t("shell.titles.adminLogs")}
+          count={!loading && !loadError ? total : undefined}
+          actions={
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <SearchField
+                className="w-full sm:w-[240px]"
+                label={t("g6.logs.searchPlaceholder")}
+                placeholder={t("g6.logs.searchPlaceholder")}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
+              />
+              <FilterControl
+                label={t("g6.logs.filterEventAria")}
+                value={eventFilter}
+                onChange={(e) => {
+                  setEventFilter(e.target.value as "ALL" | AdminLogEventGroup);
+                  setCurrentPage(1);
+                }}
+                options={[
+                  { value: "ALL", label: t("g6.logs.filterEvent.all") },
+                  { value: "login", label: t("g6.logs.filterEvent.login") },
+                  { value: "aiGen", label: t("g6.logs.filterEvent.aiGen") },
+                  { value: "material", label: t("g6.logs.filterEvent.material") },
+                ]}
+              />
+              <FilterControl
+                label={t("g6.logs.columns.result")}
+                value={outcomeFilter}
+                onChange={(e) => {
+                  setOutcomeFilter(e.target.value as AdminLogOutcomeFilter);
+                  setCurrentPage(1);
+                }}
+                options={[
+                  { value: "ALL", label: `${t("g6.logs.columns.result")}: ${t("g4.common.all")}` },
+                  { value: "SUCCESS", label: t("g6.logs.status.success") },
+                  { value: "ERROR", label: t("g6.logs.status.error") },
+                ]}
+              />
+              <FilterControl
+                label={t("g6.logs.filterTimeAria")}
+                value={timeFilter}
+                onChange={(e) => {
+                  setTimeFilter(e.target.value as AdminLogTimeRange);
+                  setCurrentPage(1);
+                }}
+                options={[
+                  { value: "today", label: t("g6.logs.filterTime.today") },
+                  { value: "7d", label: t("g6.logs.filterTime.sevenDays") },
+                  { value: "30d", label: t("g6.logs.filterTime.thirtyDays") },
+                  { value: "all", label: t("g6.logs.filterTime.all") },
+                ]}
+              />
+              <FilterControl
+                label={t("g6.logs.sortAria")}
+                value={sortOrder}
+                onChange={(e) => {
+                  setSortOrder(e.target.value as AdminLogOrder);
+                  setCurrentPage(1);
+                }}
+                options={[
+                  { value: "newest", label: t("g6.logs.sort.newest") },
+                  { value: "oldest", label: t("g6.logs.sort.oldest") },
+                ]}
+              />
+            </div>
+          }
+        />
 
-        {/* Dropdowns */}
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={eventFilter}
-            onChange={(e) => {
-              setEventFilter(e.target.value as "ALL" | AdminLogEventGroup);
-              setCurrentPage(1);
-            }}
-            aria-label={t("g6.logs.filterEventAria")}
-            className="rounded-eb-md border border-line bg-canvas px-3 py-2 text-[14px] text-ink focus:border-primary focus:outline-none"
-          >
-            <option value="ALL">{t("g6.logs.filterEvent.all")}</option>
-            {/* No "Nộp bài" option: the API records no submission event yet. */}
-            <option value="login">{t("g6.logs.filterEvent.login")}</option>
-            <option value="aiGen">{t("g6.logs.filterEvent.aiGen")}</option>
-            <option value="material">{t("g6.logs.filterEvent.material")}</option>
-          </select>
-
-          <select
-            value={outcomeFilter}
-            onChange={(e) => {
-              setOutcomeFilter(e.target.value as AdminLogOutcomeFilter);
-              setCurrentPage(1);
-            }}
-            aria-label={t("g6.logs.columns.result")}
-            className="rounded-eb-md border border-line bg-canvas px-3 py-2 text-[14px] text-ink focus:border-primary focus:outline-none"
-          >
-            <option value="ALL">{`${t("g6.logs.columns.result")}: ${t("g4.common.all")}`}</option>
-            <option value="SUCCESS">{t("g6.logs.status.success")}</option>
-            <option value="ERROR">{t("g6.logs.status.error")}</option>
-          </select>
-
-          <select
-            value={timeFilter}
-            onChange={(e) => {
-              // A new filter starts from page 1; staying on page 3 of a shorter range shows an empty page.
-              setTimeFilter(e.target.value as AdminLogTimeRange);
-              setCurrentPage(1);
-            }}
-            aria-label={t("g6.logs.filterTimeAria")}
-            className="rounded-eb-md border border-line bg-canvas px-3 py-2 text-[14px] text-ink focus:border-primary focus:outline-none"
-          >
-            <option value="today">{t("g6.logs.filterTime.today")}</option>
-            <option value="7d">{t("g6.logs.filterTime.sevenDays")}</option>
-            <option value="30d">{t("g6.logs.filterTime.thirtyDays")}</option>
-            <option value="all">{t("g6.logs.filterTime.all")}</option>
-          </select>
-
-          <select
-            value={sortOrder}
-            onChange={(e) => {
-              setSortOrder(e.target.value as AdminLogOrder);
-              setCurrentPage(1);
-            }}
-            aria-label={t("g6.logs.sortAria")}
-            className="rounded-eb-md border border-line bg-canvas px-3 py-2 text-[14px] text-ink focus:border-primary focus:outline-none"
-          >
-            <option value="newest">{t("g6.logs.sort.newest")}</option>
-            <option value="oldest">{t("g6.logs.sort.oldest")}</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Logs Table (Figma 10.9) */}
-      <div className="overflow-hidden rounded-eb-xl bg-surface shadow-eb-card">
         {loading ? (
-          <div className="p-6">
-            <SkeletonRegion label={t("g6.logs.loading")} className="flex flex-col gap-4">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-12 w-full rounded-eb-md bg-canvas/60" />
-              ))}
-            </SkeletonRegion>
-          </div>
+          <SkeletonRegion label={t("g6.logs.loading")} className="flex flex-col gap-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-12 w-full rounded-eb-md bg-canvas/60" />
+            ))}
+          </SkeletonRegion>
         ) : loadError ? (
-          <div className="p-6">
-            <ErrorState title={t("g6.logs.loadErrorTitle")} description={t(loadError)} onRetry={reload} />
-          </div>
+          <ErrorState framed={false} title={t("g6.logs.loadErrorTitle")} description={t(loadError)} onRetry={reload} />
         ) : displayedLogs.length === 0 ? (
-          <div className="p-8">
-            <EmptyState
-              icon={ScrollText}
-              title={t("g6.logs.emptyFilteredTitle")}
-              description={t("g6.logs.emptyFilteredDescription")}
-            />
-          </div>
+          <EmptyState
+            framed={false}
+            icon={ScrollText}
+            title={t("g6.logs.emptyFilteredTitle")}
+            description={t("g6.logs.emptyFilteredDescription")}
+          />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-eb-md">
             <table className="w-full text-left text-[14px]">
-              <thead className="border-b border-line bg-canvas text-[12px] font-medium text-ink-secondary">
+              <thead className="bg-surface-muted text-[12px] font-medium text-ink-secondary">
                 <tr>
-                  <th className="py-3 pr-4 pl-5">{t("g6.logs.columns.actor")}</th>
+                  <th className="rounded-l-eb-md py-3 pr-4 pl-4">{t("g6.logs.columns.actor")}</th>
                   <th className="px-4 py-3">{t("g6.logs.columns.time")}</th>
                   <th className="min-w-40 px-4 py-3">{t("g6.logs.columns.event")}</th>
-                  {/* Below 1280 the code column is hidden so the event name has room; the code stays in the detail dialog title. */}
                   <th className="hidden px-4 py-3 text-center xl:table-cell">{t("g6.logs.columns.code")}</th>
                   <th className="px-4 py-3 text-center">{t("g6.logs.columns.detail")}</th>
-                  <th className="py-3 pr-5 pl-4 text-right">{t("g6.logs.columns.result")}</th>
+                  <th className="rounded-r-eb-md py-3 pr-4 pl-4 text-right">{t("g6.logs.columns.result")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="divide-y divide-line-soft">
                 {displayedLogs.map((log) => {
                   const isSuccess = log.status === "SUCCESS";
                   const isWarning = log.status === "WARNING";
@@ -299,12 +299,12 @@ export function AdminLogsPage() {
                   return (
                     <tr
                       key={log.id}
-                      className="hover:bg-surface-hover/50 transition-colors"
+                      className="transition-colors hover:bg-surface-hover/50"
                     >
                       {/* Column 1: Actor */}
-                      <td className="py-3.5 pr-4 pl-5">
+                      <td className="py-3.5 pr-4 pl-4">
                         <div className="flex items-center gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-eb-full bg-primary-subtle text-[13px] font-semibold text-primary">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-[13px] font-semibold text-primary">
                             {initials}
                           </span>
                           <div className="flex flex-col">
@@ -315,7 +315,7 @@ export function AdminLogsPage() {
                       </td>
 
                       {/* Column 2: Timestamp */}
-                      <td className="px-4 py-3.5 text-ink-secondary">
+                      <td className="px-4 py-3.5 whitespace-nowrap tabular-nums text-ink-secondary">
                         {shownTime(log.timestamp)}
                       </td>
 
@@ -332,7 +332,7 @@ export function AdminLogsPage() {
                       </td>
 
                       {/* Column 4: Code */}
-                      <td className="hidden px-4 py-3.5 text-center font-mono text-[13px] whitespace-nowrap text-ink-secondary xl:table-cell">
+                      <td className="hidden px-4 py-3.5 text-center text-[13px] whitespace-nowrap tabular-nums text-ink-secondary xl:table-cell">
                         {log.code}
                       </td>
 
@@ -341,14 +341,14 @@ export function AdminLogsPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedLog(log)}
-                          className="shrink-0 rounded-eb-md border border-line bg-canvas px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-link hover:bg-surface-hover hover:underline"
+                          className="shrink-0 cursor-pointer rounded-eb-sm border border-line bg-canvas px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-link transition-colors hover:bg-surface-hover hover:underline"
                         >
                           {t("g6.logs.action.viewDetail")}
                         </button>
                       </td>
 
                       {/* Column 6: Result Pill */}
-                      <td className="py-3.5 pr-5 pl-4 text-right">
+                      <td className="py-3.5 pr-4 pl-4 text-right">
                         <span
                           className={cx(
                             "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
@@ -382,39 +382,27 @@ export function AdminLogsPage() {
 
         {/* Pagination Footer */}
         {total > pageSize && (
-          <div className="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-ink-secondary">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-[13px] tabular-nums text-ink-secondary">
             <span>
               {t("g6.logs.pagination.showing", {
                 shown: Math.min(displayedLogs.length, pageSize),
                 total,
               })}
             </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-                aria-label={t("g6.logs.pagination.prev")}
-              >
-                &lt;
-              </button>
-              <span className="flex size-7 items-center justify-center rounded bg-primary text-[12px] font-semibold text-white">
-                {currentPage}
-              </span>
-              <button
-                type="button"
-                disabled={currentPage * pageSize >= total}
-                onClick={() => setCurrentPage((p) => p + 1)}
-                className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-                aria-label={t("g6.logs.pagination.next")}
-              >
-                &gt;
-              </button>
-            </div>
+            <Pagination
+              page={currentPage}
+              pageCount={Math.max(1, Math.ceil(total / pageSize))}
+              onPageChange={setCurrentPage}
+              labels={{
+                nav: t("g3.list.pagination"),
+                previous: t("g6.logs.pagination.prev"),
+                next: t("g6.logs.pagination.next"),
+                page: (n) => t("g3.list.page", { page: n }),
+              }}
+            />
           </div>
         )}
-      </div>
+      </section>
 
       {/* Log Detail Dialog */}
       {selectedLog && (

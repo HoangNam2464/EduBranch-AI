@@ -50,7 +50,7 @@ type PageState =
 export type FeedbackBindingOutcome = "ready" | "notFound" | "unauthorized";
 
 /**
- * R04-ALLOWLIST (06.3 direct-link guard):
+ * Direct-link ownership guard (Frame 06.3):
  * Verifies that the loaded case and submission match the active URL caseId,
  * optional submissionId, REVIEW_STUDY mode, and authenticated student owner
  * before fetching feedback or rendering/mounting any reflection form.
@@ -136,7 +136,7 @@ function BoundReviewFeedbackPage({ caseId, submissionId, currentUserId }: {
           return;
         }
 
-        // 2. Load Course metadata (UI-DC-01: use courseName from PUBLISHED case when present; fallback for older mocks)
+        // 2. Load Course metadata (use courseName from PUBLISHED case when present; fallback to course endpoint)
         let course: Course | undefined;
         if (caseData.courseName) {
           course = {
@@ -356,7 +356,7 @@ function BoundReviewFeedbackPage({ caseId, submissionId, currentUserId }: {
   );
 }
 
-const CARD = "min-w-0 space-y-3 rounded-eb-xl border border-line bg-surface p-5";
+const CARD = "min-w-0 space-y-3 rounded-eb-xl bg-surface p-5 shadow-eb-card";
 const ANSWER = "rounded-eb-md bg-canvas px-4 py-3 text-sm leading-6 wrap-anywhere whitespace-pre-wrap text-ink";
 const PREVIEW_LENGTH = 220;
 

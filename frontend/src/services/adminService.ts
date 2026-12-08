@@ -221,7 +221,7 @@ export interface AdminSystemSettings {
 
 export const adminService = {
   /**
-   * System overview and dashboard metrics for Admin (`GET /admin/overview?range=7d|30d`, BE-032 / FE-031 / Spec 025 E3).
+   * System overview and dashboard metrics for Admin (`GET /admin/overview?range=7d|30d`, BE-032 / FE-031).
    */
   async getOverview(range?: AdminActivityRange): Promise<AdminOverview> {
     const res = range
@@ -247,7 +247,7 @@ export const adminService = {
   },
 
   /**
-   * Verify or reject a self-registered Lecturer account (`PATCH /admin/users/:id/lecturer-verification`, Spec 021 A1 / 10.3).
+   * Verify or reject a self-registered Lecturer account (`PATCH /admin/users/:id/lecturer-verification`, Figma 10.3).
    */
   async verifyLecturer(
     userId: string,
@@ -296,7 +296,7 @@ export const adminService = {
   },
 
   /**
-   * Soft-archive a course on 10.5 (`PATCH /admin/courses/:courseId/archive`, Spec 022 B5).
+   * Soft-archive a course on 10.5 (`PATCH /admin/courses/:courseId/archive`).
    */
   async archiveCourse(courseId: string): Promise<{
     id: string;
@@ -320,7 +320,7 @@ export const adminService = {
   },
 
   /**
-   * Restore an archived course on 10.5 (`PATCH /admin/courses/:courseId/restore`, Spec 022 B6).
+   * Restore an archived course on 10.5 (`PATCH /admin/courses/:courseId/restore`).
    */
   async restoreCourse(courseId: string): Promise<{
     id: string;

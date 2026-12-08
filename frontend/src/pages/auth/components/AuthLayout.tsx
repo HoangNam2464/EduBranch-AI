@@ -87,7 +87,7 @@ export function AuthSplitLayout({ showcaseImage, children }: { showcaseImage: st
 export function AuthFormHeading({ title, subtitle }: { title: ReactNode; subtitle: ReactNode }) {
   return (
     <div className="flex w-full flex-col items-center gap-2 pb-3 text-center sm:pb-4">
-      <h1 className="text-[24px] leading-8 font-medium tracking-normal text-ink sm:text-[28px] sm:leading-9">{title}</h1>
+      <h1 className="font-display text-[24px] leading-8 font-semibold tracking-[-0.015em] text-ink sm:text-[28px] sm:leading-9">{title}</h1>
       <p className="w-full text-[14px] leading-5 font-normal text-ink-secondary sm:text-[15px] sm:leading-6">{subtitle}</p>
     </div>
   );
@@ -105,19 +105,28 @@ const CONTROL =
 const VALUE =
   "h-[22px] min-w-0 flex-1 appearance-none bg-transparent p-0 text-[15px] leading-[22px] font-normal text-ink outline-none placeholder:text-ink-muted";
 
-/** Label Regular 14/20 · gap 8 · input h44, 1px #D1D9E8, radius 8, padding 0 14, value 15/22. */
+/** Label Regular 14/20 · gap 6 · input h44, 1px #D1D9E8, radius 8, padding 0 14, value 15/22 + fixed-height error slot. */
 export function AuthTextField({ label, className, id, error, ...rest }: AuthInputProps) {
   const autoId = useId();
   const inputId = id ?? `auth-${autoId}`;
+  const errorId = `${inputId}-error`;
   return (
-    <div className={cx("flex w-full min-w-0 flex-col gap-2", className)}>
+    <div className={cx("flex w-full min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={inputId} className="self-start text-[14px] leading-5 font-normal text-ink">
         {label}
       </label>
       <div className={cx(CONTROL, error && "border-error")}>
-        <input {...rest} id={inputId} aria-invalid={error ? true : rest["aria-invalid"]} aria-describedby={error ? inputId + "-error" : rest["aria-describedby"]} className={VALUE} />
+        <input
+          {...rest}
+          id={inputId}
+          aria-invalid={error ? true : rest["aria-invalid"]}
+          aria-describedby={error ? errorId : rest["aria-describedby"]}
+          className={VALUE}
+        />
       </div>
-      {error && <p id={inputId + "-error"} className="text-sm text-error-text">{error}</p>}
+      <p id={error ? errorId : undefined} className="min-h-4 text-[12px] leading-4 text-error-text">
+        {error ?? ""}
+      </p>
     </div>
   );
 }
@@ -227,7 +236,7 @@ export function AuthSelectField({
   return (
     <div
       ref={containerRef}
-      className={cx("relative flex w-full min-w-0 flex-col gap-2", className)}
+      className={cx("relative flex w-full min-w-0 flex-col gap-1.5", className)}
       onBlur={(event) => {
         if (open && !event.currentTarget.contains(event.relatedTarget)) close(false);
       }}
@@ -255,7 +264,7 @@ export function AuthSelectField({
         options[next].focus();
       }}
     >
-      <label id={labelId} htmlFor={inputId} className="self-start text-sm text-ink">
+      <label id={labelId} htmlFor={inputId} className="self-start text-[14px] leading-5 font-normal text-ink">
         {label}
       </label>
       <input type="hidden" name={name || inputId} value={value || ""} />
@@ -291,10 +300,12 @@ export function AuthSelectField({
         <ChevronDown size={16} className={cx("shrink-0 text-ink-secondary", open && "rotate-180")} aria-hidden="true" />
       </button>
       {required && <span className="sr-only">{t("g1.select.required")}</span>}
-      {error && <p id={inputId + "-error"} className="text-sm text-error-text">{error}</p>}
+      <p id={error ? inputId + "-error" : undefined} className="min-h-4 text-[12px] leading-4 text-error-text">
+        {error ?? ""}
+      </p>
 
       {open && (
-        <div className="absolute left-0 top-[calc(100%+6px)] z-50 flex w-full flex-col overflow-hidden rounded-eb-lg border border-line bg-surface shadow-eb-card">
+        <div className="absolute left-0 top-[calc(100%-10px)] z-50 flex w-full flex-col overflow-hidden rounded-eb-lg bg-surface shadow-eb-card">
           <div className="flex items-center gap-2.5 border-b border-line bg-canvas px-3.5 py-2 focus-within:shadow-eb-focus">
             <Search size={14} className="shrink-0 text-ink-muted" aria-hidden="true" />
             <input
@@ -349,15 +360,23 @@ export function AuthPasswordField({ label, className, id, error, ...rest }: Omit
   const { t } = useTranslation();
   const autoId = useId();
   const inputId = id ?? `auth-${autoId}`;
+  const errorId = `${inputId}-error`;
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return (
-    <div className={cx("flex w-full min-w-0 flex-col gap-2", className)}>
+    <div className={cx("flex w-full min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={inputId} className="self-start text-[14px] leading-5 font-normal text-ink">
         {label}
       </label>
       <div className={cx(CONTROL, error && "border-error")}>
-        <input {...rest} id={inputId} type={visible ? "text" : "password"} aria-invalid={error ? true : rest["aria-invalid"]} aria-describedby={error ? inputId + "-error" : rest["aria-describedby"]} className={VALUE} />
+        <input
+          {...rest}
+          id={inputId}
+          type={visible ? "text" : "password"}
+          aria-invalid={error ? true : rest["aria-invalid"]}
+          aria-describedby={error ? errorId : rest["aria-describedby"]}
+          className={VALUE}
+        />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
@@ -368,7 +387,9 @@ export function AuthPasswordField({ label, className, id, error, ...rest }: Omit
           <Icon aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} />
         </button>
       </div>
-      {error && <p id={inputId + "-error"} className="text-sm text-error-text">{error}</p>}
+      <p id={error ? errorId : undefined} className="min-h-4 text-[12px] leading-4 text-error-text">
+        {error ?? ""}
+      </p>
     </div>
   );
 }
@@ -403,12 +424,12 @@ export function AuthCheckbox({ label, checked, onChange }: { label: ReactNode; c
 /** "Primary action": padding-top 16; button h44 #2A4E7F radius 8, label Regular 15/22 white. */
 export function AuthSubmitButton({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
   return (
-    <div className="flex w-full flex-col pt-4">
+    <div className="flex w-full flex-col pt-2">
       <button
         type="submit"
         disabled={disabled}
         className={cx(
-          "flex h-11 w-full cursor-pointer items-center justify-center rounded-eb-md bg-primary text-[15px] leading-[22px] font-normal text-ink-inverse transition-colors",
+          "flex h-11 w-full cursor-pointer items-center justify-center rounded-eb-md bg-primary text-[15px] leading-[22px] font-medium text-ink-inverse transition-colors",
           "hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:bg-primary-disabled",
           FOCUS_RING,
         )}

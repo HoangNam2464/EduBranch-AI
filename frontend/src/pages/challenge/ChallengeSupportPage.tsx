@@ -1,11 +1,10 @@
 /**
- * EduBranch AI — AI Reasoning / Challenge Support (OPD-005 -> A: Dedicated Challenge Page;
- * Figma 05.5 / 05.6 modal frames remain HOLD).
+ * EduBranch AI — AI Reasoning / Challenge Support (Dedicated Challenge Page).
  *
  * NON-NEGOTIABLE (feature-challenge-support.md, FND §6.1): Socratic counter-questions only,
  * 1–2 rounds hard cap, the AI never grades, scores or judges correctness.
  *
- * Real Gateway Integration (FE-021 + BE-027 + RCV-04):
+ * Gateway Integration:
  *   - Supports both BRANCHING_STUDY (reasoningId) and REVIEW_STUDY (reviewSubmissionId).
  *   - Round 1: displays AI counter-question, allows 1 student reply (up to 1000 chars) or Skip.
  *   - Round 2: sends reply via POST /api/v1/challenge-support/sessions/:id/replies,
@@ -59,7 +58,7 @@ function useElapsedSeconds(active: boolean): number {
   return elapsed;
 }
 
-/** Maps API error status/code to localized user-friendly message (AGENTS rule 12, R1-M3) */
+/** Maps API error status/code to localized user-friendly message. */
 export function getChallengeErrorMessage(err: any, t: (key: string) => string): string {
   const status = err?.response?.status;
   const code = err?.response?.data?.code;
@@ -141,7 +140,7 @@ export function ChallengeDialog({
     } catch (err: any) {
       const status = err?.response?.status;
       const code = err?.response?.data?.code;
-      // Over the limit or completed (R1-M3): reload session so completed view is rendered
+      // Over the limit or completed: reload session so completed view is rendered
       if (status === 409 || code === "MAX_ROUNDS_REACHED") {
         try {
           const reloaded = await challengeSupportService.getSession(session.id);
@@ -433,14 +432,14 @@ export function resolveChallengeBackTarget(
   };
 }
 
-/** Round 2 completion banner/footer must appear ONLY when currentRound >= 2 (Plan §9, not on Round 1 skip). */
+/** Round 2 completion banner/footer must appear ONLY when currentRound >= 2 (not on Round 1 skip). */
 export function shouldShowCompletedRound2Banner(
   session: Pick<ChallengeSession, "isCompleted" | "currentRound">,
 ): boolean {
   return Boolean(session.isCompleted && session.currentRound >= 2);
 }
 
-/** Standalone route PATHS.STUDENT.CHALLENGE — Dedicated Challenge Page (OPD-005 -> A) */
+/** Standalone route PATHS.STUDENT.CHALLENGE — Dedicated Challenge Page */
 export function ChallengeSupportPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -707,12 +706,12 @@ export function ChallengeSupportPage() {
                 </p>
               )}
               {validSession.contextSummary.promptText && (
-                <p className="text-[13px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink-secondary">
+                <p className="max-w-[72ch] text-[14px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink-secondary">
                   {validSession.contextSummary.promptText}
                 </p>
               )}
               {validSession.contextSummary.reasoningText && (
-                <p className="border-t border-line/50 pt-2 text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+                <p className="max-w-[72ch] border-t border-line-soft pt-2.5 text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
                   {validSession.contextSummary.reasoningText}
                 </p>
               )}
@@ -724,7 +723,7 @@ export function ChallengeSupportPage() {
                   <span className="text-[12px] leading-4 font-medium text-link">
                     {t("g5.reviewStudy.problem")}
                   </span>
-                  <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+                  <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
                     {validSession.contextSummary.promptText}
                   </p>
                 </div>
@@ -735,7 +734,7 @@ export function ChallengeSupportPage() {
                     <span className="text-[12px] leading-4 font-medium text-ink-secondary">
                       {t("g5.reviewStudy.submittedAnalysisTitle")}
                     </span>
-                    <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+                    <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
                       {validSession.contextSummary.analysisText}
                     </p>
                   </div>
@@ -745,17 +744,17 @@ export function ChallengeSupportPage() {
                   <span className="text-[12px] leading-4 font-medium text-ink-secondary">
                     {t("g5.reviewStudy.submittedSolutionTitle")}
                   </span>
-                  <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+                  <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
                     {validSession.contextSummary.decisionOrSolutionText}
                   </p>
                 </div>
               )}
               {validSession.contextSummary.reasoningText && (
-                <div className="flex flex-col gap-1 border-t border-line/50 pt-2">
+                <div className="flex flex-col gap-1 border-t border-line-soft pt-2.5">
                   <span className="text-[12px] leading-4 font-medium text-ink-secondary">
                     {t("g5.reviewStudy.submittedReasoningTitle")}
                   </span>
-                  <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+                  <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
                     {validSession.contextSummary.reasoningText}
                   </p>
                 </div>
@@ -807,7 +806,7 @@ export function ChallengeSupportPage() {
               <span className="text-[12px] leading-4 font-medium text-link">
                 {t("g5.challenge.counterQuestionLabel")}
               </span>
-              <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{q1.content}</p>
+              <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">{q1.content}</p>
             </div>
           )}
 
@@ -836,7 +835,7 @@ export function ChallengeSupportPage() {
               <span className="text-[12px] leading-4 font-medium text-link">
                 {t("g5.challenge.r1Question")}
               </span>
-              <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{q1.content}</p>
+              <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">{q1.content}</p>
             </div>
           )}
 
@@ -845,7 +844,7 @@ export function ChallengeSupportPage() {
               <span className="text-[12px] leading-4 font-medium text-ink-secondary">
                 {t("g5.challenge.r1Answer")}
               </span>
-              <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{a1.content}</p>
+              <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">{a1.content}</p>
             </div>
           )}
 
@@ -854,7 +853,7 @@ export function ChallengeSupportPage() {
               <span className="text-[12px] leading-4 font-medium text-link">
                 {t("g5.challenge.r2Question")}
               </span>
-              <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{q2.content}</p>
+              <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">{q2.content}</p>
             </div>
           )}
         </Card>

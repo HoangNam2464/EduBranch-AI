@@ -95,7 +95,7 @@ export interface OAuthCompleteOnboardingRequest {
 }
 
 /**
- * Canonical 29-item University Faculty/Department catalog (Spec 021 A5 / FE-A02).
+ * Canonical 29-item University Faculty/Department catalog.
  * Values are language-neutral keys (`computerScience`, `law`, `other`, etc.);
  * UI screens always render `t("g1.register.faculties." + key)` so switching VI/EN
  * translates stored department codes cleanly without hardcoded Vietnamese strings.
@@ -269,37 +269,37 @@ export interface CaseGrounding {
  */
 export interface Case {
   id: string;
-  /** Lineage root identifier shared across v1, v2... (Spec 023 V13). */
+  /** Lineage root identifier shared across versions of the same case. */
   caseGroupId?: string;
   /** Source case ID from which this version was cloned, if version > 1. */
   parentCaseId?: string;
   title: string;
   description?: string;
   courseId: string;
-  /** Course display metadata included on PUBLISHED case detail (Spec 024 / UI-DC-01). */
+  /** Course display metadata included on PUBLISHED case detail. */
   courseName?: string;
   courseCode?: string;
   /** Lecturer who created the case (absent in the student projection). */
   createdBy?: string;
   learningMode: LearningMode;
-  /** Optional retry ceiling per student on BRANCHING_STUDY cases (NULL/undefined = unlimited, Spec 024 / C4). */
+  /** Optional retry ceiling per student on BRANCHING_STUDY cases (NULL/undefined = unlimited). */
   maxAttempts?: number | null;
-  /** Optional ISO-8601 deadline timestamp (`Spec 025` / E4). */
+  /** Optional ISO-8601 deadline timestamp. */
   dueAt?: string | null;
-  /** Late submission policy (`ALLOW_LATE_WITH_TAG` | `CLOSE_AFTER_DEADLINE`, `Spec 025` / E6). */
+  /** Late submission policy (`ALLOW_LATE_WITH_TAG` | `CLOSE_AFTER_DEADLINE`). */
   latePolicy?: LatePolicy;
   contextText?: string;    // REVIEW_STUDY only
   problemText?: string;    // REVIEW_STUDY only
   status: CaseStatus;
   version?: number;
   versionsCount?: number;
-  /** True when >= 1 branching attempt or review submission exists on this version (Spec 023 D1). */
+  /** True when >= 1 branching attempt or review submission exists on this version. */
   hasStudentActivity?: boolean;
   /** Highest PUBLISHED version number in this caseGroupId (lecturer/admin detail view). */
   latestPublishedVersion?: number;
   /** Sibling unpublished draft case ID in this caseGroupId, if one already exists. */
   unpublishedDraftCaseId?: string;
-  /** RAG grounding provenance attached on lecturer/admin case detail (`PX-C`). */
+  /** RAG grounding provenance attached on lecturer/admin case detail. */
   grounding?: CaseGrounding;
   rootNodeId?: string;     // BRANCHING_STUDY only
   createdAt: string;
@@ -328,7 +328,7 @@ export interface CaseNode {
   caseId: string;
   situation: string;
   isTerminal: boolean;
-  /** Marks a pivotal decision node requiring non-empty trimmed reasoning before reflection (Spec 024 / C3). */
+  /** Marks a pivotal decision node requiring non-empty trimmed reasoning before reflection. */
   isPivotal?: boolean;
   nodeIndex?: number;
   options: CaseOption[];
@@ -578,7 +578,7 @@ export interface PagedResponse<T> {
 }
 
 // ============================================================================
-// In-App Notifications (Spec 025 / E5)
+// In-App Notifications
 // ============================================================================
 export interface NotificationItem {
   id: string;

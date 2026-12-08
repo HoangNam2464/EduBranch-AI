@@ -29,6 +29,8 @@ export function rubricBackPath(role: RubricRole, caseId: string, caseErrorCode?:
 
 export interface RubricPickerOption {
   id: string;
+  caseGroupId?: string | null;
+  hasSiblings?: boolean;
   title: string;
   courseCode?: string | null;
   version?: number;
@@ -39,20 +41,34 @@ export interface RubricPickerOption {
 /**
  * Sorts cases for the inline Rubric case picker (`07.8` / `10.8`):
  * `PUBLISHED` cases first, highest `version` first, newest `updatedAt` first.
+ * Marks `hasSiblings` so version labels only appear when a case family has >1 revision.
  */
 export function sortRubricPickerOptions(options: RubricPickerOption[]): RubricPickerOption[] {
-  return [...options].sort((a, b) => {
-    const pubDiff = Number(b.status === "PUBLISHED") - Number(a.status === "PUBLISHED");
-    if (pubDiff !== 0) return pubDiff;
-    const verDiff = (b.version ?? 1) - (a.version ?? 1);
-    if (verDiff !== 0) return verDiff;
-    return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
-  });
+  const groupCounts = new Map<string, number>();
+  for (const opt of options) {
+    const key = opt.caseGroupId ?? opt.id;
+    groupCounts.set(key, (groupCounts.get(key) ?? 0) + 1);
+  }
+  return options
+    .map((opt) => ({
+      ...opt,
+      hasSiblings: opt.hasSiblings ?? (groupCounts.get(opt.caseGroupId ?? opt.id) ?? 0) > 1,
+    }))
+    .sort((a, b) => {
+      const pubDiff = Number(b.status === "PUBLISHED") - Number(a.status === "PUBLISHED");
+      if (pubDiff !== 0) return pubDiff;
+      const verDiff = (b.version ?? 1) - (a.version ?? 1);
+      if (verDiff !== 0) return verDiff;
+      return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+    });
 }
 
-export function formatRubricPickerOptionLabel(option: RubricPickerOption, versionBadge: string): string {
+export function formatRubricPickerOptionLabel(option: RubricPickerOption, versionBadge?: string): string {
   const prefix = option.courseCode?.trim() ? `${option.courseCode.trim()} · ` : "";
-  return `${prefix}${option.title} (${versionBadge})`;
+  if (option.hasSiblings && versionBadge) {
+    return `${prefix}${option.title} (${versionBadge})`;
+  }
+  return `${prefix}${option.title}`;
 }
 
 export function buildRubricExportParams(

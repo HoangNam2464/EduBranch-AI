@@ -48,13 +48,13 @@ export function AdminLoginPage() {
     setError(null);
 
     try {
-      const result = await authService.login({ email: email.trim(), password });
+      const result = await authService.login({ email: email.trim(), password, rememberMe });
       // This entry point is for administrators only: never keep a session for another role.
       if (result.user.role !== "ADMIN") {
         setError(t("g1.errors.notAdmin"));
         return;
       }
-      login(result.user, result.accessToken);
+      login(result.user, result.accessToken, { rememberMe });
       navigate(PATHS.ADMIN.DASHBOARD, { replace: true });
     } catch (err) {
       setError(authErrorMessage(err, t, "login"));
@@ -65,7 +65,7 @@ export function AdminLoginPage() {
 
   return (
     <AuthSplitLayout showcaseImage={showcaseImage}>
-      <form onSubmit={handleAdminLogin} noValidate className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5 pb-6 sm:pb-8">
+      <form onSubmit={handleAdminLogin} noValidate className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5 pb-6 sm:pb-8">
         <AuthFormHeading title={t("g1.admin.title")} subtitle={t("g1.admin.subtitle")} />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}

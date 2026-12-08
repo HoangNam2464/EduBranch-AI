@@ -1,16 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  BookOpen,
-  Calendar,
-  ChevronRight,
-  GraduationCap,
-  KeyRound,
-  Mail,
-  ShieldCheck,
-  type LucideIcon,
-} from "lucide-react";
+import { BookOpen, ChevronRight, KeyRound } from "lucide-react";
 import { Button, Dialog, Field, SectionHeading, StatusPill, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { PATHS, withQuery } from "@/routes/paths";
@@ -26,6 +17,7 @@ import {
 } from "@/types";
 import { useAuthStore } from "@/stores/authStore";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
+import { groupCaseFamilies } from "@/pages/cases/caseUi";
 import { formatDate } from "@/pages/profile/components/calendar";
 import {
   describeTodo,
@@ -38,11 +30,10 @@ import {
 } from "@/pages/statistics/useLecturerCourseCases";
 
 /*
- * 09.1 Hồ sơ tài khoản · Giảng viên (node 484:11904) and 09.2 · Sinh viên (node 484:12467);
- * also serves /admin/profile with the account card only.
- * Data: `GET /users/me` (id, email, fullName, role, createdAt) and `PATCH /users/me` (FE-030 / BE-031).
- * For lecturers, `GET /courses` + `GET /courses/:id/cases` + `GET /courses/:id/materials`.
- * For students, `GET /student/courses` (FE-028 / BE-029).
+ * Account Profile & Settings — Lecturer, Student, and Admin profile.
+ * Data: `GET /users/me` and `PATCH /users/me`.
+ * For lecturers: `GET /courses` + `GET /courses/:id/cases` + `GET /courses/:id/materials`.
+ * For students: `GET /student/courses`.
  */
 
 function useMyProfile() {
@@ -93,18 +84,18 @@ function useStudentCourses() {
 
 function Card({ title, className, children }: { title?: string; className?: string; children: ReactNode }) {
   return (
-    <section className={cx("flex min-w-0 flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card", className)} aria-label={title}>
-      {title && <SectionHeading title={title} className="h-8" />}
+    <section className={cx("flex min-w-0 flex-col gap-5 rounded-eb-xl bg-surface p-6 shadow-eb-card", className)} aria-label={title}>
+      {title && <SectionHeading title={title} />}
       {children}
     </section>
   );
 }
 
 function Note({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cx("rounded-eb-lg bg-canvas p-4 text-[12px] leading-4 text-ink-secondary", className)}>{children}</p>;
+  return <p className={cx("rounded-eb-lg bg-canvas p-4 text-[13px] leading-5 text-ink-secondary", className)}>{children}</p>;
 }
 
-function SecurityAndLanguageCard({ email }: { email: string }) {
+function SecurityAndLanguageCard() {
   const { t, i18n } = useTranslation();
   const activeLang: "vi" | "en" = i18n.resolvedLanguage === "en" ? "en" : "vi";
 
@@ -146,15 +137,11 @@ function SecurityAndLanguageCard({ email }: { email: string }) {
 
       <span aria-hidden="true" className="h-px bg-line-soft" />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-lg bg-canvas p-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[13px] leading-5 font-medium text-ink">{email}</span>
-          <span className="text-[12px] leading-4 text-ink-secondary">{t("g4.profile.emailImmutable")}</span>
-        </div>
+      <div className="flex items-center justify-between gap-3">
         <Link
           to={PATHS.AUTH.FORGOT_PASSWORD}
           className={cx(
-            "inline-flex items-center gap-1.5 rounded-eb-sm px-2.5 py-1.5 text-[13px] leading-5 font-medium text-link hover:bg-selected",
+            "inline-flex items-center gap-1.5 rounded-eb-sm py-1 text-[13px] leading-5 font-medium text-link hover:underline",
             FOCUS_RING,
           )}
         >
@@ -167,19 +154,29 @@ function SecurityAndLanguageCard({ email }: { email: string }) {
 }
 
 function roleLabelKey(role: UserProfile["role"]): string {
-  return role === "LECTURER" ? "g4.profile.roles.lecturer" : role === "STUDENT" ? "g4.profile.roles.student" : "g4.profile.roles.admin";
+  return role === "LECTURER"
+    ? "g4.profile.roles.lecturer"
+    : role === "STUDENT"
+      ? "g4.profile.roles.student"
+      : "g4.profile.roles.admin";
 }
 
 /** Initials tile used where Figma shows a portrait (the API has no avatar). */
 function Portrait({ name, className }: { name: string; className: string }) {
   return (
-    <span aria-hidden="true" className={cx("inline-flex shrink-0 select-none items-center justify-center bg-selected font-medium text-link", className)}>
+    <span
+      aria-hidden="true"
+      className={cx(
+        "inline-flex shrink-0 select-none items-center justify-center bg-selected font-semibold text-link",
+        className,
+      )}
+    >
       {initialsOf(name)}
     </span>
   );
 }
 
-/* ───────────────────────── Edit Profile Dialog (FE-030) ───────────────────────── */
+/* ───────────────────────── Edit Profile Dialog ───────────────────────── */
 
 interface EditProfileDialogProps {
   open: boolean;
@@ -269,7 +266,6 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
         });
       } catch (err: unknown) {
         const status = httpStatusOf(err);
-        // Graceful fallback if backend BE-031 is pending (404/501/502)
         if (status === 404 || status === 501 || status === 502) {
           updatedUser = {
             ...profile,
@@ -360,7 +356,7 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
                 if (e.target.value !== OTHER_FACULTY_KEY) setCustomDepartment("");
                 if (error) setError(null);
               }}
-              className="h-10 w-full rounded-eb-md border border-line bg-surface px-3 text-[14px] text-ink focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-eb-md border border-line-strong bg-surface px-3 text-[14px] text-ink focus:border-accent focus:shadow-eb-focus focus:outline-none"
             >
               <option value="">{t("g1.register.departmentSelectPlaceholder")}</option>
               {FACULTY_CATALOG.map(({ key }) => (
@@ -391,7 +387,7 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
             readOnly
             disabled
             value={profile.email}
-            className="h-10 w-full rounded-eb-md border border-line bg-canvas px-3 text-[14px] text-ink-muted cursor-not-allowed select-none"
+            className="h-10 w-full cursor-not-allowed select-none rounded-eb-md border border-line-soft bg-canvas px-3 text-[14px] text-ink-muted"
           />
           <p className="text-[12px] text-ink-secondary">{t("g4.profile.emailImmutable")}</p>
         </div>
@@ -403,7 +399,7 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
             readOnly
             disabled
             value={t(roleLabelKey(profile.role))}
-            className="h-10 w-full rounded-eb-md border border-line bg-canvas px-3 text-[14px] text-ink-muted cursor-not-allowed select-none"
+            className="h-10 w-full cursor-not-allowed select-none rounded-eb-md border border-line-soft bg-canvas px-3 text-[14px] text-ink-muted"
           />
         </div>
 
@@ -418,7 +414,7 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
                 "flex flex-1 items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
                 FOCUS_RING,
                 selectedLang === "vi"
-                  ? "border-primary bg-selected text-primary font-semibold"
+                  ? "border-primary bg-selected font-semibold text-primary"
                   : "border-line bg-surface text-ink hover:bg-canvas",
               )}
             >
@@ -431,7 +427,7 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
                 "flex flex-1 items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
                 FOCUS_RING,
                 selectedLang === "en"
-                  ? "border-primary bg-selected text-primary font-semibold"
+                  ? "border-primary bg-selected font-semibold text-primary"
                   : "border-line bg-surface text-ink hover:bg-canvas",
               )}
             >
@@ -444,13 +440,13 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
   );
 }
 
-/* ───────────────────────── 09.1 Lecturer ───────────────────────── */
+/* ───────────────────────── Unified Account Card (Lecturer / Student / Admin) ───────────────────────── */
 
-function Detail({ label, value }: { label: string; value: ReactNode }) {
+function AccountDetailRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <p className="text-[12px] leading-4 text-ink-secondary">{label}</p>
-      <p className="truncate text-[12px] leading-4 text-ink">{value}</p>
+    <div className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+      <dt className="shrink-0 text-[13px] leading-5 text-ink-secondary">{label}</dt>
+      <dd className="min-w-0 text-[14px] leading-5 font-medium text-ink sm:text-right">{children}</dd>
     </div>
   );
 }
@@ -471,94 +467,110 @@ function AccountCard({
   const codes = active.map(({ course }) => course.courseCode).filter(Boolean).join(" · ");
 
   return (
-    <section className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card sm:flex-row" aria-label={t("g4.profile.accountLabel")}>
-      <Portrait name={profile.fullName} className="size-24 rounded-eb-lg text-[32px] leading-10 sm:size-32 2xl:size-36 2xl:text-[40px] 2xl:leading-[48px]" />
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 flex-1 truncate text-[22px] leading-7 font-normal text-ink">{profile.fullName}</h2>
-          <StatusPill tone="info" size="xs">
-            {role}
-          </StatusPill>
-          {profile.role === "LECTURER" && (
-            <StatusPill
-              tone={
-                profile.lecturerVerificationStatus === "PENDING"
-                  ? "warning"
-                  : profile.lecturerVerificationStatus === "REJECTED"
-                    ? "error"
-                    : "success"
-              }
-              size="xs"
-            >
-              {profile.lecturerVerificationStatus === "PENDING"
-                ? t("g1.pendingVerification.badgePending")
-                : profile.lecturerVerificationStatus === "REJECTED"
-                  ? t("g1.pendingVerification.badgeRejected")
-                  : t("g6.users.filterVerification.verified")}
-            </StatusPill>
-          )}
-          <span className="text-[12px] leading-4 text-ink-secondary">{t("g4.profile.joinedOn", { date: joined })}</span>
-          {onEdit && (
-            <Button variant="secondary" size="sm" onClick={onEdit} className="ml-auto">
-              {t("g4.profile.editProfile")}
-            </Button>
-          )}
-        </div>
-        <div className="flex flex-col gap-3 rounded-eb-lg bg-canvas p-4">
-          {courses && (
-            <>
-              <div className="flex gap-4">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <p className="text-[12px] leading-4 text-ink-secondary">{t("g4.profile.teaching")}</p>
-                  {courses.status === "ready" ? (
-                    <div className="flex min-h-5 flex-wrap items-center justify-between gap-2">
-                      <p className="text-[12px] leading-4 text-ink">{t("g4.profile.teachingCount", { count: active.length })}</p>
-                      {codes && (
-                        <StatusPill tone="info" size="xs">
-                          {codes}
-                        </StatusPill>
-                      )}
-                    </div>
-                  ) : courses.status === "loading" ? (
-                    <SkeletonRegion className="flex h-5 items-center">
-                      <SkeletonLine width={120} size="sm" />
-                    </SkeletonRegion>
-                  ) : (
-                    <p className="h-5 text-[12px] leading-4 text-error-text">{t("g4.profile.coursesError")}</p>
-                  )}
-                </div>
-                <span aria-hidden="true" className="hidden h-[42px] w-px shrink-0 bg-line-soft 2xl:block" />
-              </div>
-              <span aria-hidden="true" className="h-px bg-line-soft" />
-            </>
-          )}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:flex 2xl:items-center 2xl:gap-4">
-            <Detail label={t("g4.profile.email")} value={profile.email} />
-            <span aria-hidden="true" className="hidden h-[50px] w-px shrink-0 bg-line-soft 2xl:block" />
-            <Detail label={t("g4.profile.role")} value={role} />
-            {(profile.role === "LECTURER" || Boolean(profile.department)) && (
-              <>
-                <span aria-hidden="true" className="hidden h-[50px] w-px shrink-0 bg-line-soft 2xl:block" />
-                <Detail
-                  label={t("g4.profile.department")}
-                  value={resolveDepartmentLabel(profile.department, t) || "—"}
-                />
-              </>
-            )}
-            <span aria-hidden="true" className="hidden h-[50px] w-px shrink-0 bg-line-soft 2xl:block" />
-            <Detail label={t("g4.profile.joined")} value={joined} />
+    <section
+      className="flex min-w-0 flex-col gap-5 rounded-eb-xl bg-surface p-6 shadow-eb-card"
+      aria-label={t("g4.profile.accountLabel")}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <Portrait
+            name={profile.fullName}
+            className="size-16 rounded-eb-lg text-[22px] leading-7"
+          />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h2 className="truncate text-[20px] leading-7 font-semibold tracking-[-0.01em] text-ink">
+              {profile.fullName}
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill tone="info" size="xs">
+                {role}
+              </StatusPill>
+              {profile.role === "LECTURER" && (
+                <StatusPill
+                  tone={
+                    profile.lecturerVerificationStatus === "PENDING"
+                      ? "warning"
+                      : profile.lecturerVerificationStatus === "REJECTED"
+                        ? "error"
+                        : "success"
+                  }
+                  size="xs"
+                >
+                  {profile.lecturerVerificationStatus === "PENDING"
+                    ? t("g1.pendingVerification.badgePending")
+                    : profile.lecturerVerificationStatus === "REJECTED"
+                      ? t("g1.pendingVerification.badgeRejected")
+                      : t("g6.users.filterVerification.verified")}
+                </StatusPill>
+              )}
+            </div>
           </div>
         </div>
+
+        {onEdit && (
+          <Button variant="secondary" size="sm" onClick={onEdit}>
+            {t("g4.profile.editProfile")}
+          </Button>
+        )}
       </div>
+
+      <dl className="divide-y divide-line-soft border-t border-line-soft pt-4">
+        <AccountDetailRow label={t("g4.profile.email")}>
+          <span className="flex flex-col gap-0.5 sm:items-end">
+            <span className="truncate">{profile.email}</span>
+            <span className="text-[12px] leading-4 font-normal text-ink-secondary">
+              {t("g4.profile.emailImmutable")}
+            </span>
+          </span>
+        </AccountDetailRow>
+
+        {profile.role === "STUDENT" && (
+          <AccountDetailRow label={t("g4.profile.studentCode")}>
+            <span className="tabular-nums">{profile.studentCode || "—"}</span>
+          </AccountDetailRow>
+        )}
+
+        {(profile.role === "LECTURER" || Boolean(profile.department)) && (
+          <AccountDetailRow label={t("g4.profile.department")}>
+            <span>{resolveDepartmentLabel(profile.department, t) || "—"}</span>
+          </AccountDetailRow>
+        )}
+
+        {courses && (
+          <AccountDetailRow label={t("g4.profile.teaching")}>
+            {courses.status === "ready" ? (
+              <span className="inline-flex flex-wrap items-center gap-2 sm:justify-end">
+                <span>{t("g4.profile.teachingCount", { count: active.length })}</span>
+                {codes && (
+                  <StatusPill tone="info" size="xs">
+                    {codes}
+                  </StatusPill>
+                )}
+              </span>
+            ) : courses.status === "loading" ? (
+              <SkeletonRegion className="inline-flex h-5 items-center">
+                <SkeletonLine width={120} size="sm" />
+              </SkeletonRegion>
+            ) : (
+              <span className="text-[12px] leading-4 font-normal text-error-text">
+                {t("g4.profile.coursesError")}
+              </span>
+            )}
+          </AccountDetailRow>
+        )}
+
+        <AccountDetailRow label={t("g4.profile.role")}>{role}</AccountDetailRow>
+
+        <AccountDetailRow label={t("g4.profile.joined")}>
+          <span className="tabular-nums">{joined}</span>
+        </AccountDetailRow>
+      </dl>
     </section>
   );
 }
 
-/**
- * "Completion" (09.1): progress track 108x20 #DFEDF9 radius 20 padding 4 with a #00A5F5 value
- * (h12, radius 10) ending in a 10px white marker (1px #00A5F5 stroke) + label 12/16 #202124, gap 8.
- * Percent = share of the course's materials whose ingestion COMPLETED (`GET /courses/:id/materials`).
- */
+/* ───────────────────────── 09.1 Lecturer ───────────────────────── */
+
 function MaterialReadiness({ percent }: { percent: number | null }) {
   const { t } = useTranslation();
   const value = percent ?? 0;
@@ -583,7 +595,7 @@ function MaterialReadiness({ percent }: { percent: number | null }) {
           </>
         )}
       </span>
-      <span className="truncate text-[12px] leading-4 text-ink">
+      <span className="truncate text-[12px] leading-4 tabular-nums text-ink">
         {percent === null ? t("g4.profile.noMaterials") : t("g4.profile.materialsReady", { percent })}
       </span>
     </span>
@@ -593,20 +605,21 @@ function MaterialReadiness({ percent }: { percent: number | null }) {
 function CourseRow({ item }: { item: CourseWithCases }) {
   const { t } = useTranslation();
   const { course, cases } = item;
+  const caseFamilyCount = groupCaseFamilies(cases).length;
+
   return (
-    <li className="flex min-h-24 flex-wrap items-center gap-4 rounded-eb-lg bg-canvas p-4 2xl:flex-nowrap">
-      <span aria-hidden="true" className="inline-flex size-16 shrink-0 items-center justify-center rounded-eb-md bg-selected">
-        <BookOpen size={24} absoluteStrokeWidth strokeWidth={1.7} className="text-link" />
+    <li className="flex min-h-20 flex-wrap items-center gap-4 rounded-eb-lg bg-canvas p-4 2xl:flex-nowrap">
+      <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-eb-md bg-selected">
+        <BookOpen size={20} absoluteStrokeWidth strokeWidth={1.7} className="text-link" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5 2xl:w-[152px] 2xl:flex-none">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 2xl:w-[180px] 2xl:flex-none">
         {course.courseCode && (
           <StatusPill tone="info" size="xs">
             {course.courseCode}
           </StatusPill>
         )}
-        <p className="line-clamp-2 text-[16px] leading-5 text-ink">{course.name}</p>
+        <p className="line-clamp-2 text-[15px] leading-5 font-medium text-ink">{course.name}</p>
       </div>
-      {/* Figma "Course statistics": material readiness 250 · status slot 96 · case count 130, gap 20. */}
       <div className="flex w-full flex-wrap items-center justify-between gap-3 2xl:w-auto 2xl:min-w-0 2xl:flex-1 2xl:flex-nowrap 2xl:justify-end 2xl:gap-5">
         <MaterialReadiness percent={materialReadiness(item.materials)} />
         <span className="flex shrink-0 items-center 2xl:w-24">
@@ -614,8 +627,8 @@ function CourseRow({ item }: { item: CourseWithCases }) {
             {t(course.active ? "g4.profile.courseActive" : "g4.profile.courseInactive")}
           </StatusPill>
         </span>
-        <p className="text-right text-[16px] leading-5 font-medium text-link 2xl:w-[130px] 2xl:text-[18px]">
-          {cases.length > 0 ? t("g4.profile.caseCount", { count: cases.length }) : t("g4.profile.noCases")}
+        <p className="text-right text-[15px] leading-5 font-semibold tabular-nums text-link 2xl:w-[120px]">
+          {caseFamilyCount > 0 ? t("g4.profile.caseCount", { count: caseFamilyCount }) : t("g4.profile.noCases")}
         </p>
       </div>
     </li>
@@ -635,12 +648,21 @@ function LecturerProfile({ profile, onEdit }: { profile: UserProfile; onEdit: ()
       </SkeletonRegion>
     );
   } else if (state.status === "error") {
-    courseList = <ErrorState framed={false} title={t("g4.profile.coursesError")} onRetry={retry} errorCode={state.code} occurredAt={state.at} className="self-center" />;
+    courseList = (
+      <ErrorState
+        framed={false}
+        title={t("g4.profile.coursesError")}
+        onRetry={retry}
+        errorCode={state.code}
+        occurredAt={state.at}
+        className="self-center"
+      />
+    );
   } else if (state.data.length === 0) {
     courseList = <Note>{t("g4.profile.noCourses")}</Note>;
   } else {
     courseList = (
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-3">
         {state.data.map((item) => (
           <CourseRow key={item.course.id} item={item} />
         ))}
@@ -651,13 +673,13 @@ function LecturerProfile({ profile, onEdit }: { profile: UserProfile; onEdit: ()
   const todos = state.status === "ready" ? lecturerTodos(state.data) : [];
 
   return (
-    <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+      <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
         <AccountCard profile={profile} courses={state} onEdit={onEdit} />
         <Card title={t("g4.profile.teachingTitle")}>{courseList}</Card>
       </div>
-      <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-96">
-        <SecurityAndLanguageCard email={profile.email} />
+      <aside className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+        <SecurityAndLanguageCard />
         <Card title={t("g4.profile.todoTitle")}>
           {state.status !== "ready" ? (
             <SkeletonRegion className="flex flex-col gap-2">
@@ -666,13 +688,13 @@ function LecturerProfile({ profile, onEdit }: { profile: UserProfile; onEdit: ()
           ) : todos.length === 0 ? (
             <Note>{t("g4.dashboard.todoEmpty")}</Note>
           ) : (
-            <ul className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-3">
               {todos.map((todo) => {
                 const text = describeTodo(todo, t, "profile");
                 return (
                   <li key={todo.key} className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-3.5">
                     <span className="flex items-center gap-2">
-                      <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-[3px] bg-selected">
+                      <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-eb-sm bg-selected">
                         <BookOpen size={12} absoluteStrokeWidth strokeWidth={1.2} className="text-link" />
                       </span>
                       <span className="truncate text-[12px] leading-4 text-ink-secondary">{todo.courseName}</span>
@@ -693,20 +715,6 @@ function LecturerProfile({ profile, onEdit }: { profile: UserProfile; onEdit: ()
 }
 
 /* ───────────────────────── 09.2 Student ───────────────────────── */
-
-function ContactRow({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
-  return (
-    <li className="flex items-center gap-3">
-      <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-canvas">
-        <Icon size={16} absoluteStrokeWidth strokeWidth={1.5} className="text-ink" />
-      </span>
-      <span className="flex min-w-0 flex-col gap-1">
-        <span className="text-[12px] leading-[13px] text-ink-secondary">{label}</span>
-        <span className="truncate text-[13px] leading-[15px] text-ink">{value}</span>
-      </span>
-    </li>
-  );
-}
 
 function StudentCourseRow({ item }: { item: EnrolledCourse }) {
   const { t } = useTranslation();
@@ -739,7 +747,7 @@ function StudentCourseRow({ item }: { item: EnrolledCourse }) {
       </div>
       <div className="flex shrink-0 items-center gap-3">
         {hasCounts && (
-          <StatusPill tone="neutral" size="xs">
+          <StatusPill tone="neutral" size="xs" className="tabular-nums">
             {`${item.completedCasesCount ?? 0}/${item.publishedCasesCount ?? 0}`}
           </StatusPill>
         )}
@@ -758,8 +766,6 @@ function StudentCourseRow({ item }: { item: EnrolledCourse }) {
 
 function StudentProfile({ profile, onEdit }: { profile: UserProfile; onEdit: () => void }) {
   const { t } = useTranslation();
-  const role = t(roleLabelKey(profile.role));
-  const joined = formatDate(profile.joinedAt);
   const { state: coursesState, retry: retryCourses } = useStudentCourses();
 
   let coursesContent: ReactNode;
@@ -794,44 +800,13 @@ function StudentProfile({ profile, onEdit }: { profile: UserProfile; onEdit: () 
   }
 
   return (
-    <div className="flex flex-col gap-5 pb-5 xl:flex-row xl:items-start">
-      <div className="flex w-full shrink-0 flex-col gap-2 rounded-eb-xl bg-primary p-2 shadow-eb-card xl:w-[379px]">
-        <div className="flex flex-col items-center py-3 text-center">
-          <Portrait name={profile.fullName} className="size-20 rounded-eb-lg text-[24px] leading-8" />
-          <h2 className="mt-[18px] text-[20px] leading-[23px] font-normal text-ink-inverse">{profile.fullName}</h2>
-          <p className="mt-2 text-[13px] leading-[15px] whitespace-pre-line text-ink-inverse">{t("g4.profile.studentMeta", { role, date: joined })}</p>
-          <button
-            type="button"
-            onClick={onEdit}
-            className={cx(
-              "mt-3 inline-flex items-center justify-center rounded-eb-md bg-surface px-3 py-1.5 text-[12px] font-medium text-ink shadow-sm hover:bg-canvas transition-colors",
-              FOCUS_RING,
-            )}
-          >
-            {t("g4.profile.editProfile")}
-          </button>
-        </div>
-        <ul className="flex flex-col gap-4 rounded-eb-lg bg-surface p-4 shadow-eb-card" aria-label={t("g4.profile.accountLabel")}>
-          <ContactRow icon={Mail} label={t("g4.profile.email")} value={profile.email} />
-          <ContactRow
-            icon={GraduationCap}
-            label={t("g4.profile.studentCode")}
-            value={profile.studentCode || "—"}
-          />
-          {profile.department && (
-            <ContactRow
-              icon={BookOpen}
-              label={t("g4.profile.department")}
-              value={resolveDepartmentLabel(profile.department, t)}
-            />
-          )}
-          <ContactRow icon={ShieldCheck} label={t("g4.profile.role")} value={role} />
-          <ContactRow icon={Calendar} label={t("g4.profile.joined")} value={joined} />
-        </ul>
+    <div className="grid grid-cols-1 gap-5 pb-5 lg:grid-cols-12 lg:items-start">
+      <div className="min-w-0 lg:col-span-5">
+        <AccountCard profile={profile} courses={null} onEdit={onEdit} />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
         <Card title={t("g4.profile.myCoursesTitle")}>{coursesContent}</Card>
-        <SecurityAndLanguageCard email={profile.email} />
+        <SecurityAndLanguageCard />
       </div>
     </div>
   );
@@ -853,8 +828,8 @@ export function ProfileEditPage() {
 
   if (state.status === "loading" && !currentProfile) {
     return (
-      <SkeletonRegion className="flex gap-5 rounded-eb-xl bg-surface p-5">
-        <span className="size-48 shrink-0 rounded-eb-lg bg-selected" />
+      <SkeletonRegion className="flex gap-5 rounded-eb-xl bg-surface p-6 shadow-eb-card">
+        <span className="size-16 shrink-0 rounded-eb-lg bg-selected" />
         <span className="flex flex-1 flex-col gap-3">
           <SkeletonLine width="40%" />
           <SkeletonLine width="60%" size="sm" />
@@ -880,12 +855,12 @@ export function ProfileEditPage() {
       ) : profile.role === "STUDENT" ? (
         <StudentProfile profile={profile} onEdit={() => setIsEditOpen(true)} />
       ) : (
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-          <div className="min-w-0 flex-1">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+          <div className="min-w-0 lg:col-span-7">
             <AccountCard profile={profile} courses={null} onEdit={() => setIsEditOpen(true)} />
           </div>
-          <aside className="w-full shrink-0 xl:w-96">
-            <SecurityAndLanguageCard email={profile.email} />
+          <aside className="min-w-0 lg:col-span-5">
+            <SecurityAndLanguageCard />
           </aside>
         </div>
       )}

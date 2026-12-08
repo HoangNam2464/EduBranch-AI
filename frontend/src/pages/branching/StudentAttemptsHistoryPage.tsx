@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { CircleCheck, Clock, GitBranch, History, MessageSquareText, RotateCcw, Search } from "lucide-react";
+import { ArrowUpDown, CircleCheck, Clock, GitBranch, History, MessageSquareText, RotateCcw } from "lucide-react";
 import {
   Button,
   LearningModeBadge,
@@ -16,6 +16,7 @@ import {
   Pagination,
   ProcessingBadge,
   ResultCount,
+  SearchField,
   StatusPill,
   SubmissionBadge,
   cx,
@@ -177,12 +178,10 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
         <button
           type="button"
           onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : 1 }))}
-          className={cx("inline-flex cursor-pointer items-center gap-[5px] rounded-sm text-[12px] leading-4 text-ink-secondary", FOCUS_RING)}
+          className={cx("inline-flex cursor-pointer items-center gap-1 rounded-sm text-[12px] leading-4 font-medium text-ink-secondary hover:text-ink", FOCUS_RING)}
         >
           {label}
-          <span aria-hidden="true" className="text-[12px] leading-[14px]">
-            ↕
-          </span>
+          <ArrowUpDown aria-hidden="true" size={12} className="shrink-0" />
         </button>
       ) : (
         <span className="text-[12px] leading-4 text-ink-secondary">{label}</span>
@@ -243,26 +242,21 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
       </Card>
 
       <Card className="gap-5">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <CardTitle className="py-1">{t("g5.history.listTitle")}</CardTitle>
           <div className="flex flex-wrap items-center gap-3">
+            <SearchField
+              label={t("g5.history.search")}
+              placeholder={t("g5.history.searchPlaceholder")}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+            />
             <Button size="sm" leadingIcon={RotateCcw} onClick={() => setDialogOpen(true)} disabled={starting || capReached || deadlineClosed}>
               {t("g5.common.newAttempt")}
             </Button>
-            <label className="flex h-8 w-[200px] items-center gap-2.5 rounded-eb-md bg-canvas px-3 focus-within:outline-2 focus-within:outline-focus">
-              <span className="sr-only">{t("g5.history.search")}</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(1);
-                }}
-                placeholder={t("g5.history.searchPlaceholder")}
-                className="min-w-0 flex-1 bg-transparent text-[12px] leading-4 text-ink outline-none placeholder:text-ink-muted"
-              />
-              <Search aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.6} className="shrink-0 text-control-icon" />
-            </label>
           </div>
         </div>
         {deadlineClosed && (
@@ -285,36 +279,40 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
           )
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-[1336px] border-separate border-spacing-0">
+            <table className="w-full min-w-[760px] border-separate border-spacing-0">
               <caption className="sr-only">{t("g5.history.listTitle")}</caption>
               <thead>
-                <tr className="[&>th:first-child]:rounded-l-eb-md [&>th:first-child]:pl-4 [&>th]:bg-canvas">
-                  {header("completed", t("g5.history.colCompleted"), "w-[156px]")}
-                  {header("number", t("g5.history.colAttempt"), "w-[200px]")}
-                  {header("started", t("g5.history.colStarted"), "w-[140px]")}
-                  {header(null, t("g5.history.colCase"), "w-[300px]")}
-                  {header(null, t("g5.history.colMode"), "w-[140px]")}
-                  {header("steps", t("g5.history.colSteps"), "w-[90px]")}
-                  {header("status", t("g5.history.colStatus"), "w-[130px]")}
-                  {header(null, t("g5.history.colActions"), "w-[180px]")}
+                <tr className="[&>th:first-child]:rounded-l-eb-md [&>th:first-child]:pl-4 [&>th:last-child]:rounded-r-eb-md [&>th]:bg-surface-muted">
+                  {header("completed", t("g5.history.colCompleted"), "pr-3")}
+                  {header("number", t("g5.history.colAttempt"), "pr-3")}
+                  {header("started", t("g5.history.colStarted"), "pr-3")}
+                  <th scope="col" className="hidden h-10 p-0 pr-3 text-left font-normal 2xl:table-cell">
+                    <span className="text-[12px] leading-4 text-ink-secondary">{t("g5.history.colCase")}</span>
+                  </th>
+                  <th scope="col" className="hidden h-10 p-0 pr-3 text-left font-normal xl:table-cell">
+                    <span className="text-[12px] leading-4 text-ink-secondary">{t("g5.history.colMode")}</span>
+                  </th>
+                  {header("steps", t("g5.history.colSteps"), "pr-3")}
+                  {header("status", t("g5.history.colStatus"), "pr-3")}
+                  {header(null, t("g5.history.colActions"), "pr-4")}
                 </tr>
               </thead>
               <tbody>
                 {visible.map((a) => (
-                  <tr key={a.id} className="h-16 [&>td]:border-b [&>td]:border-surface-hover">
-                    <td className="pl-4 text-[12px] leading-4 text-ink-secondary">{a.completedAt ? formatAttemptTime(a.completedAt) : "—"}</td>
-                    <td>
+                  <tr key={a.id} className="h-16 [&>td]:border-b [&>td]:border-line-soft">
+                    <td className="pr-3 pl-4 text-[12px] leading-4 tabular-nums text-ink-secondary">{a.completedAt ? formatAttemptTime(a.completedAt) : "—"}</td>
+                    <td className="pr-3">
                       <span className="flex items-center gap-2">
                         <span
                           className={cx(
-                            "flex size-8 shrink-0 items-center justify-center rounded-[7px] text-[12px] leading-4",
+                            "flex size-8 shrink-0 items-center justify-center rounded-eb-md text-[12px] leading-4 font-medium tabular-nums",
                             a.completed ? "bg-selected text-link" : "bg-warning-bg text-status-approved-text",
                           )}
                         >
-                          #{a.attemptNumber}
+                          {a.attemptNumber}
                         </span>
                         <span className="flex flex-col gap-[3px] text-[12px] leading-4">
-                          <span className="text-ink">{t("g5.common.attemptN", { n: a.attemptNumber })}</span>
+                          <span className="font-medium text-ink">{t("g5.common.attemptN", { n: a.attemptNumber })}</span>
                           <span className="text-ink-secondary">
                             {!a.completed
                               ? t("g5.common.inProgress")
@@ -325,15 +323,15 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
                         </span>
                       </span>
                     </td>
-                    <td className="text-[12px] leading-4 text-ink-secondary">{formatAttemptTime(a.startedAt)}</td>
-                    <td className="pr-5 text-[12px] leading-4 text-ink">
+                    <td className="pr-3 text-[12px] leading-4 tabular-nums text-ink-secondary">{formatAttemptTime(a.startedAt)}</td>
+                    <td className="hidden max-w-[240px] pr-4 text-[12px] leading-4 text-ink 2xl:table-cell">
                       <span className="line-clamp-1">{caseData.title}</span>
                     </td>
-                    <td>
+                    <td className="hidden pr-3 xl:table-cell">
                       <LearningModeBadge mode="branching">{t("g5.common.modeBranching")}</LearningModeBadge>
                     </td>
-                    <td className="text-[12px] leading-4 text-ink">{t("g5.common.stepsCount", { count: stepsOf(a) })}</td>
-                    <td>
+                    <td className="pr-3 text-[12px] leading-4 tabular-nums text-ink">{t("g5.common.stepsCount", { count: stepsOf(a) })}</td>
+                    <td className="pr-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {!a.completed ? (
                           <ProcessingBadge status="processing">{t("g5.history.processing")}</ProcessingBadge>
@@ -383,7 +381,7 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
             {visibleFeedbackItems.map(({ attempt: a, feedback }) => (
               <div
                 key={`feedback-${a.id}`}
-                className="flex min-w-0 flex-col gap-2.5 rounded-eb-lg border border-line bg-canvas p-4"
+                className="flex min-w-0 flex-col gap-2.5 rounded-eb-lg bg-canvas p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -394,11 +392,11 @@ function HistoryContent({ ctx }: { ctx: CaseAttemptsContext }) {
                       </span>
                     )}
                   </div>
-                  <span className="text-[12px] leading-4 text-ink-secondary">
+                  <span className="text-[12px] leading-4 tabular-nums text-ink-secondary">
                     {formatAttemptTime(feedback.updatedAt ?? feedback.createdAt)}
                   </span>
                 </div>
-                <p className="rounded-eb-md bg-selected px-3.5 py-3 text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+                <p className="max-w-[72ch] rounded-eb-md bg-selected px-3.5 py-3 text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
                   {feedback.feedbackText}
                 </p>
               </div>

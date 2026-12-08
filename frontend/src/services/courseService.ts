@@ -45,7 +45,7 @@ export interface ValidatedCourseFormResult {
 }
 
 /**
- * Shared client-side validation & normalization for Create / Edit Course modals (Spec 022 B1).
+ * Shared client-side validation & normalization for Create / Edit Course modals.
  * Enforces trimmed `name` (>= 2 chars) and mandatory trimmed `courseCode` (1..32 chars).
  */
 export function validateCourseModalInput(raw: {
@@ -111,7 +111,7 @@ export interface StudentDashboardCase {
 }
 
 /**
- * Resolves the direct Student Desk destination for a published case (`UI-SD-02` / `RUN-03`):
+ * Resolves the direct Student Desk destination for a published case:
  * `REVIEW_STUDY` cases open `/student/cases/:caseId/review-study` directly instead of routing
  * through `/branching-play`.
  */
@@ -127,7 +127,7 @@ export function resolveStudentDeskCasePath(caseItem: {
 }
 
 /**
- * Resolves the best 1-click destination on Student Desk (`PX-A`):
+ * Resolves the best 1-click destination on Student Desk:
  * - Completed Branching Study with attemptId -> Journey Review (`/attempt/:attemptId/review`)
  * - Completed Review Study with lecturer feedback & submissionId -> Review Feedback (`/review-study/:submissionId/feedback`)
  * - Otherwise -> `resolveStudentDeskCasePath(caseItem)`
@@ -257,7 +257,7 @@ export const courseService = {
   },
 
   /**
-   * Restores an archived course (`PATCH /courses/:courseId/restore`, owner lecturer, Spec 022 B6).
+   * Restores an archived course (`PATCH /courses/:courseId/restore`, owner lecturer).
    */
   async restoreCourse(courseId: string): Promise<Course> {
     const res = await apiClient.patch<Envelope<CourseRow>>(`/courses/${courseId}/restore`);

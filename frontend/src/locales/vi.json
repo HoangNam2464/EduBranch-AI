@@ -98,7 +98,7 @@
       "lecturerDashboard": "Tổng quan · Lịch hạn nộp",
       "courses": "Quản lý khóa học",
       "courseDetail": "Chi tiết khóa học",
-      "materialSources": "Đoạn trích của tài liệu",
+      "materialSources": "Nội dung tài liệu đã đọc",
       "cases": "Quản lý Case Study",
       "aiStudio": "AI Studio",
       "caseEditor": "Trình chỉnh sửa Case Study",
@@ -251,7 +251,7 @@
       "badgeOutcome": "Kết cục",
       "badgePoint": "Điểm {{n}}",
       "treeHint": "Chọn một nút để sửa nội dung ở cột trái.",
-      "topologyLabel": "Cấu trúc:",
+      "topologyLabel": "Cấu trúc nhánh:",
       "checkLabel": "Kiểm tra cây:",
       "issueCount": "{{count}} lỗi cấu trúc",
       "optionSummary": "Phương án {{n}} · {{text}} → {{target}}",
@@ -281,8 +281,8 @@
       "modeLabel": "Chế độ:",
       "courseLabel": "Khóa học:",
       "statusLabel": "Trạng thái:",
-      "versionLabel": "Phiên bản:",
-      "version": "v{{version}}",
+      "versionLabel": "Bản lưu:",
+      "version": "Bản {{version}}",
       "structureLabel": "Cấu trúc:",
       "noTree": "Không dùng cây quyết định",
       "unknown": "—",
@@ -332,13 +332,13 @@
       "copyLink": "Sao chép đường dẫn",
       "copied": "Đã sao chép đường dẫn bài làm của sinh viên!",
       "copyFailed": "Không sao chép được đường dẫn. Hãy chọn và sao chép thủ công.",
-      "createNewVersion": "Tạo phiên bản mới (v{{version}})",
+      "createNewVersion": "Tạo bản chỉnh sửa mới",
       "openDraftVersion": "Mở bản nháp đang biên soạn",
       "subtitle": {
-        "DRAFT": "{{mode}} · Phiên bản {{version}} · Chưa rà soát",
-        "REVIEWED": "{{mode}} · Phiên bản {{version}} · Chờ phê duyệt",
-        "APPROVED": "{{mode}} · Phiên bản {{version}} · Sẵn sàng xuất bản",
-        "PUBLISHED": "{{mode}} · Phiên bản {{version}} · Sinh viên đã truy cập được"
+        "DRAFT": "{{mode}} · Bản nháp · Chưa rà soát",
+        "REVIEWED": "{{mode}} · Đã rà soát · Chờ phê duyệt",
+        "APPROVED": "{{mode}} · Đã phê duyệt · Sẵn sàng xuất bản",
+        "PUBLISHED": "{{mode}} · Đang sử dụng · Sinh viên đã truy cập được"
       },
       "label": "Thanh duyệt case",
       "stepper": "Tiến độ duyệt case",
@@ -383,24 +383,24 @@
     },
     "sources": {
       "title": "Đoạn nguồn được trích",
-      "unavailable": "Case này được biên soạn thủ công hoặc chưa ghi nhận đoạn trích AI cụ thể. Bạn có thể mở tài liệu học phần để đối chiếu nguồn."
+      "unavailable": "Tình huống này được biên soạn thủ công hoặc chưa ghi nhận đoạn nội dung nguồn cụ thể. Bạn có thể mở tài liệu học phần để đối chiếu."
     },
     "versioning": {
-      "switcherLabel": "Lịch sử phiên bản",
-      "optionBranching": "v{{version}} · {{status}} · {{count}} lượt làm",
-      "optionReview": "v{{version}} · {{status}} · {{count}} bài nộp",
-      "lockedByStudentsNotice": "Phiên bản v{{version}} đã có sinh viên tham gia nên được khóa bất biến để bảo toàn lịch sử học tập. Hãy tạo phiên bản mới để cập nhật nội dung.",
-      "supersededNotice": "Bạn đang xem phiên bản cũ v{{version}}. Sinh viên mới sẽ tự động học trên phiên bản xuất bản mới nhất (v{{latest}}), còn sinh viên đã làm trên v{{version}} vẫn được giữ nguyên hành trình.",
-      "draftExistsNotice": "Tình huống này đang có một bản nháp phiên bản mới chưa xuất bản. Hãy mở bản nháp đó để tiếp tục biên soạn và duyệt xuất bản.",
+      "switcherLabel": "Lịch sử chỉnh sửa",
+      "optionBranching": "Bản chỉnh sửa {{version}} · {{status}} · {{count}} lượt làm",
+      "optionReview": "Bản chỉnh sửa {{version}} · {{status}} · {{count}} bài nộp",
+      "lockedByStudentsNotice": "Tình huống này đã có sinh viên tham gia nên nội dung được giữ cố định để bảo toàn lịch sử học tập. Hãy tạo bản chỉnh sửa mới để cập nhật.",
+      "supersededNotice": "Bạn đang xem bản lưu trước đây. Sinh viên mới sẽ học trên bản xuất bản mới nhất, còn sinh viên đã làm bài trước đó vẫn được giữ nguyên lịch sử.",
+      "draftExistsNotice": "Tình huống này đang có một bản nháp chỉnh sửa chưa xuất bản. Hãy mở bản nháp đó để tiếp tục biên soạn và duyệt xuất bản.",
       "cloneDialog": {
-        "title": "Tạo phiên bản mới (v{{nextVersion}})?",
-        "description": "Hệ thống sẽ nhân bản nguyên vẹn nội dung của v{{currentVersion}} sang bản nháp mới v{{nextVersion}} để bạn chỉnh sửa và duyệt 4 bước độc lập. Mọi bài làm của sinh viên trên v{{currentVersion}} được bảo toàn tuyệt đối.",
+        "title": "Tạo bản chỉnh sửa mới?",
+        "description": "Hệ thống sẽ sao chép toàn bộ nội dung hiện tại sang một bản nháp mới để bạn chỉnh sửa và duyệt 4 bước độc lập. Mọi bài làm đã có của sinh viên vẫn được bảo toàn nguyên vẹn.",
         "cancel": "Hủy bỏ",
-        "confirm": "Tạo bản nháp v{{nextVersion}}",
+        "confirm": "Tạo bản nháp mới",
         "creating": "Đang nhân bản…"
       },
       "toast": {
-        "createFailedTitle": "Không tạo được phiên bản mới"
+        "createFailedTitle": "Không tạo được bản chỉnh sửa mới"
       }
     }
   },
@@ -618,9 +618,9 @@
           {
             "title": "Tải tài liệu",
             "actor": "Giảng viên",
-            "desc": "Tải giáo trình, slide; hệ thống lập chỉ mục.",
+            "desc": "Tải giáo trình, tài liệu; hệ thống tự động đọc nội dung.",
             "chip": "Tải tài liệu",
-            "status": "Bước 1 trên 5: giảng viên tải giáo trình, slide; hệ thống lập chỉ mục."
+            "status": "Bước 1 trên 5: giảng viên tải giáo trình, học liệu để hệ thống đọc và chuẩn bị nguồn."
           },
           {
             "title": "AI soạn bản nháp",
@@ -803,7 +803,7 @@
             "questions": [
               {
                 "q": "Tôi tải được những loại tài liệu nào?",
-                "a": "Tệp PDF và DOCX, tối đa 50 MB mỗi tệp. Hệ thống tách tài liệu thành đoạn trích và lập chỉ mục để AI trích dẫn."
+                "a": "Hỗ trợ tệp PDF và DOCX, tối đa 50 MB mỗi tệp. Hệ thống tự động tách tài liệu thành các đoạn nội dung nguồn để đối chiếu khi soạn tình huống."
               },
               {
                 "q": "Bản nháp do AI tạo có tự xuất bản không?",
@@ -892,7 +892,7 @@
       "cases_other": "{{count}} case",
       "noCases": "Chưa có case",
       "note": {
-        "failedFiles": "{{count}} tệp lỗi lập chỉ mục",
+        "failedFiles": "{{count}} tệp lỗi xử lý",
         "processingFiles": "{{count}} tệp đang xử lý",
         "reviewedCases": "{{count}} case chờ phê duyệt",
         "draftCases": "{{count}} bản nháp chờ rà soát"
@@ -918,9 +918,9 @@
         "statDocuments": "Tài liệu",
         "statCases": "Case Study",
         "attention": "Cần xử lý",
-        "failedFile": "Lập chỉ mục thất bại",
-        "pendingFile": "Đang chờ lập chỉ mục",
-        "processingFile": "Đang lập chỉ mục",
+        "failedFile": "Xử lý tệp chưa thành công",
+        "pendingFile": "Đang chờ đọc tài liệu",
+        "processingFile": "Đang đọc tài liệu",
         "draftCase": "Bản nháp AI chờ rà soát",
         "reviewedCase": "Đã rà soát, chờ phê duyệt",
         "view": "Xem",
@@ -1010,22 +1010,22 @@
       "statCases": "Case Study",
       "statCasesValue": "{{count}} case",
       "about": "Giới thiệu khóa học",
-      "indexing": "Lập chỉ mục tài liệu",
+      "indexing": "Xử lý tài liệu học phần",
       "formats": "Định dạng hỗ trợ",
       "maxSize": "Dung lượng tối đa",
       "maxSizeValue": "50 MB mỗi tệp",
-      "indexStatus": "Trạng thái lập chỉ mục",
+      "indexStatus": "Trạng thái xử lý tài liệu",
       "indexStatusValue": "{{ready}} / {{total}} tài liệu đã sẵn sàng cho AI",
       "sectionTitle": "Tài liệu môn học ({{count}})",
-      "uploadSection": "Tải lên tài liệu để AI lập chỉ mục",
+      "uploadSection": "Tải lên giáo trình và tài liệu môn học",
       "formatsChip": "PDF · DOCX",
       "collapse": "Thu gọn",
       "expand": "Mở rộng",
       "pipeline": "Quy trình xử lý",
       "step1": "Tải tệp lên",
       "step1Hint": "PDF/DOCX",
-      "step2": "Tách thành đoạn trích",
-      "step3": "Tạo vector & lập chỉ mục",
+      "step2": "Tách đoạn nội dung nguồn",
+      "step3": "Chuẩn bị nguồn trích dẫn",
       "stepAuto": "Tự động",
       "step4": "Sẵn sàng cho AI trích dẫn",
       "step4Hint": "Khi sinh case",
@@ -1037,21 +1037,21 @@
       "casesChip": "{{count}} case",
       "noCases": "Khóa học chưa có case study.",
       "uploadedTitle": "Tài liệu đã tải lên ({{count}})",
-      "indexedSummary": "{{ready}}/{{total}} đã lập chỉ mục",
-      "chunks": "{{count}} đoạn trích",
-      "statusDone": "Đã lập chỉ mục",
+      "indexedSummary": "{{ready}}/{{total}} tài liệu sẵn sàng",
+      "chunks": "{{count}} đoạn nội dung nguồn",
+      "statusDone": "Sẵn sàng sử dụng",
       "statusPending": "Đang chờ",
       "statusProcessing": "Đang xử lý",
-      "statusFailed": "Lập chỉ mục thất bại",
+      "statusFailed": "Xử lý chưa thành công",
       "statusFailedReason": "Không đọc được nội dung tệp",
       "retry": "Tải lên lại",
-      "openSources": "Xem đoạn trích của {{name}}",
+      "openSources": "Xem nội dung đã đọc của {{name}}",
       "delete": "Xóa {{name}}",
       "noMaterials": "Chưa có tài liệu nào. Tải tài liệu lên để AI có nguồn khi sinh case.",
       "loadError": "Không tải được thông tin khóa học",
       "uploadDialog": {
         "title": "Tải tài liệu môn học",
-        "description": "Tài liệu được tách thành các đoạn trích và lập chỉ mục để AI dùng làm nguồn khi sinh case.",
+        "description": "Tài liệu được đọc và tách thành các đoạn nội dung nguồn để đối chiếu khi tạo tình huống học tập.",
         "dropTitle": "Kéo thả tệp vào đây hoặc chọn tệp từ máy",
         "dropHint": "PDF hoặc DOCX · tối đa 50 MB mỗi tệp",
         "ready": "{{size}} · Sẵn sàng tải lên",
@@ -1069,8 +1069,8 @@
       },
       "deleteDialog": {
         "title": "Xóa tài liệu này?",
-        "message": "Tệp và các đoạn trích đã lập chỉ mục sẽ bị xóa vĩnh viễn. AI sẽ không dùng tài liệu này khi sinh case mới. Thao tác này không thể hoàn tác.",
-        "summary": "{{name}} · {{count}} đoạn trích",
+        "message": "Tệp và toàn bộ đoạn nội dung nguồn đã trích xuất sẽ bị xóa vĩnh viễn và không dùng cho các tình huống mới. Thao tác này không thể hoàn tác.",
+        "summary": "{{name}} · {{count}} đoạn nội dung nguồn",
         "confirm": "Xóa vĩnh viễn",
         "failed": "Không xóa được tài liệu. Vui lòng thử lại."
       },
@@ -1099,17 +1099,17 @@
       }
     },
     "sources": {
-      "chunksCard": "Đoạn trích",
+      "chunksCard": "Đoạn nội dung nguồn",
       "chunksHint": "Sẵn sàng để AI trích dẫn",
       "chunksHintNotReady": "Chưa sẵn sàng để AI trích dẫn",
       "sizeCard": "Dung lượng",
       "sizeHint": "{{type}} · giới hạn 50 MB mỗi tệp",
-      "chunksTitle": "Đoạn trích đã lập chỉ mục",
+      "chunksTitle": "Nội dung đã trích xuất từ tài liệu",
       "chunksSubtitle": "Nguồn AI dùng để trích dẫn khi sinh case",
-      "chunksUnavailable": "Chưa xem được nội dung đoạn trích",
-      "chunksUnavailableHint": "Hệ thống chưa cung cấp danh sách đoạn trích của tài liệu.",
-      "notIndexed": "Tài liệu chưa được lập chỉ mục",
-      "notIndexedHint": "Lập chỉ mục chưa hoàn tất nên chưa có đoạn trích nào cho AI dùng.",
+      "chunksUnavailable": "Chưa có đoạn nội dung nguồn",
+      "chunksUnavailableHint": "Chưa thể hiển thị danh sách đoạn nội dung nguồn của tài liệu này.",
+      "notIndexed": "Tài liệu chưa xử lý xong",
+      "notIndexedHint": "Quá trình đọc tài liệu chưa hoàn tất nên chưa có đoạn nội dung nguồn.",
       "otherTitle": "Tài liệu khác trong khóa ({{count}})",
       "noOther": "Khóa học chưa có tài liệu khác.",
       "info": "Thông tin tài liệu",
@@ -1157,9 +1157,9 @@
       "tabAll": "Tất cả · {{count}}",
       "tabStatus": "{{label}} · {{count}}",
       "create": "Tạo Case mới bằng AI",
-      "notice": "AI chỉ dùng tài liệu đã lập chỉ mục xong.",
-      "noticeCourse": "AI chỉ dùng tài liệu đã lập chỉ mục xong. {{code}} hiện có {{ready}}/{{total}} tài liệu sẵn sàng.",
-      "noticeCourseFailed": "AI chỉ dùng tài liệu đã lập chỉ mục xong. {{code}} hiện có {{ready}}/{{total}} tài liệu sẵn sàng; {{failed}} tệp lỗi cần tải lại.",
+      "notice": "AI chỉ sử dụng các tài liệu học phần đã xử lý hoàn tất.",
+      "noticeCourse": "{{code}} hiện có {{ready}}/{{total}} tài liệu sẵn sàng làm nguồn biên soạn.",
+      "noticeCourseFailed": "{{code}} hiện có {{ready}}/{{total}} tài liệu sẵn sàng; {{failed}} tệp lỗi cần tải lại.",
       "manageMaterials": "Quản lý tài liệu",
       "nodes_one": "{{count}} nút",
       "nodes_other": "{{count}} nút",
@@ -1181,7 +1181,7 @@
       "noCoursesTitle": "Chưa có khóa học nào",
       "noCoursesDescription": "Tạo khóa học và tải tài liệu trước khi sinh case.",
       "goToCourses": "Đến Khóa học",
-      "versionBadge": "v{{version}}",
+      "versionBadge": "Bản {{version}}",
       "supersededBadge": "Bản cũ"
     },
     "generation": {
@@ -1198,9 +1198,9 @@
       "failedMaterialNotReady": "Tài liệu nguồn chưa xử lý xong hoặc khóa học đã lưu trữ. Hãy kiểm tra lại tài liệu của khóa học.",
       "failedInvalidRequest": "Yêu cầu sinh case không hợp lệ hoặc tài liệu nguồn không thuộc khóa học đã chọn.",
       "failedTimeout": "Dịch vụ AI phản hồi quá thời gian chờ. Vui lòng thử lại sau.",
-      "failedEmbeddingMismatch": "Tài liệu nguồn được lập chỉ mục bằng mô hình vector khác với cấu hình hiện tại. Vui lòng tải lại tài liệu để lập chỉ mục lại.",
+      "failedEmbeddingMismatch": "Tài liệu nguồn cần được đọc lại theo định dạng hiện hành. Vui lòng tải lại tài liệu để cập nhật.",
       "failedAlreadyInProgress": "Yêu cầu sinh case này đang được xử lý. Vui lòng đợi trong giây lát.",
-      "failedIdempotencyConflict": "Khóa chống trùng lặp đã được dùng cho cấu hình khác. Hãy thử bấm sinh lại bản nháp.",
+      "failedIdempotencyConflict": "Yêu cầu tạo bản nháp đang được xử lý với thiết lập trước đó. Vui lòng thử tạo lại bản nháp.",
       "close": "Đóng thông báo",
       "stepRetrieve_one": "Đang truy xuất đoạn liên quan từ {{count}} tài liệu đã chọn",
       "stepRetrieve_other": "Đang truy xuất đoạn liên quan từ {{count}} tài liệu đã chọn"
@@ -1255,8 +1255,8 @@
       "infoMode": "Chế độ:",
       "infoCourse": "Khóa học:",
       "infoStatus": "Trạng thái:",
-      "infoVersion": "Phiên bản:",
-      "infoVersionValue": "v{{version}}",
+      "infoVersion": "Bản lưu:",
+      "infoVersionValue": "Bản {{version}}",
       "infoStructure": "Cấu trúc:",
       "noTreeStructure": "Không dùng cây quyết định",
       "studentSubmits": "Sinh viên sẽ nộp",
@@ -1317,9 +1317,9 @@
       "materials": "Chọn tài liệu nguồn để AI trích xuất bối cảnh",
       "materialsSelected": "{{count}} tài liệu đã chọn",
       "materialNotReady": "Đang xử lý · chưa thể chọn",
-      "materialFailed": "Lỗi lập chỉ mục · chưa thể chọn",
-      "materialNoChunks": "Chưa có đoạn trích · chưa thể chọn",
-      "materialsNeedReady": "Cần ít nhất 1 tài liệu đã xử lý xong và có đoạn trích để sinh Case Study.",
+      "materialFailed": "Lỗi đọc tệp · chưa thể chọn",
+      "materialNoChunks": "Chưa có nội dung nguồn · chưa thể chọn",
+      "materialsNeedReady": "Cần chọn ít nhất 1 tài liệu đã xử lý xong và có đoạn nội dung nguồn để sinh tình huống.",
       "materialsEmpty": "Khóa học này chưa có tài liệu nào.",
       "materialsError": "Không tải được tài liệu của khóa học",
       "note": "Lưu ý: Không cố định số điểm quyết định; AI sẽ phác thảo tự nhiên theo diễn biến tình huống.",
@@ -1336,7 +1336,7 @@
       "materialsSummary": "{{count}} tài liệu · {{names}}",
       "noMaterials": "Không chọn",
       "after": "Sau khi bấm tạo",
-      "after1": "AI truy xuất đoạn trích liên quan từ tài liệu nguồn đã chọn và đã lập chỉ mục (bắt buộc)",
+      "after1": "AI đối chiếu các đoạn nội dung nguồn liên quan từ tài liệu học phần đã chọn",
       "after2": "Tổng hợp tình huống và các điểm quyết định",
       "after3": "Kiểm tra mạch nhánh quyết định hợp lệ và đầy đủ kết cục",
       "after4": "Mở trình chỉnh sửa ở trạng thái Bản nháp để rà soát",
@@ -1376,10 +1376,10 @@
       "scoreNone": "–/5",
       "scoreLabel": "{{criterion}}: {{value}} điểm",
       "note": "Ghi chú (không bắt buộc)",
-      "notePlaceholder": "Điểm cần chỉnh ở phiên bản sau…",
+      "notePlaceholder": "Ghi chú điểm cần hoàn thiện thêm cho tình huống…",
       "noteCount": "{{count}}/1000 ký tự",
       "save": "Lưu phiếu đánh giá",
-      "saveUnavailable": "Hệ thống chưa có API lưu phiếu rubric.",
+      "saveUnavailable": "Chưa thể lưu phiếu đánh giá lúc này. Vui lòng thử lại sau.",
       "saved": "Phiếu đánh giá đã lưu ({{count}})",
       "savedEmpty": "Chưa có phiếu đánh giá nào được lưu.",
       "pickTitle": "Chọn case để đánh giá",
@@ -1419,7 +1419,7 @@
       "reviewed_one": "{{count}} case chờ phê duyệt",
       "reviewed_other": "{{count}} case chờ phê duyệt",
       "meta": "Case Study · {{code}}",
-      "materialFailed": "Lập chỉ mục thất bại · {{code}}",
+      "materialFailed": "Tệp tài liệu lỗi · {{code}}",
       "metaCode": "{{code}} · Case Study"
     },
     "dashboard": {
@@ -1460,7 +1460,7 @@
         },
         "materials": {
           "title": "Kho tài liệu học phần",
-          "desc": "Tải lên syllabus, giáo trình PDF/DOCX và theo dõi lập chỉ mục."
+          "desc": "Tải lên đề cương, giáo trình PDF/DOCX và kiểm tra nội dung đã đọc."
         },
         "cases": {
           "title": "Phê duyệt tình huống",
@@ -1565,7 +1565,7 @@
         "solutionTitle": "2. Phương án giải pháp",
         "reasoningTitle": "3. Lập luận căn cứ & đánh đổi",
         "journeyTitle": "Lộ trình hành trình",
-        "attemptNumber": "Lần làm #{{n}}",
+        "attemptNumber": "Lần làm thứ {{n}}",
         "stepsCount": "{{count}} bước quyết định",
         "outcome": "Kết cục hành trình",
         "reflectionTitle": "Bài phản tư tổng kết của sinh viên",
@@ -1793,8 +1793,8 @@
       "modeBranching": "Branching Study",
       "modeReview": "Review Study",
       "aiAssisted": "AI hỗ trợ",
-      "attemptN": "Lần làm #{{n}}",
-      "attemptRun": "Lượt làm #{{n}}",
+      "attemptN": "Lần làm thứ {{n}}",
+      "attemptRun": "Lần làm thứ {{n}}",
       "decisionPoint": "Điểm quyết định {{n}}",
       "stepsCount": "{{count}} bước",
       "charCount": "{{count}} / {{max}} ký tự",
@@ -1834,7 +1834,7 @@
       "firstDescription": "Mỗi lần thử là một cơ hội khám phá. Lượt cũ luôn được giữ nguyên.",
       "startFirst": "Bắt đầu lượt làm",
       "startFailed": "Không thể bắt đầu lượt làm (mã lỗi {{code}}). Vui lòng thử lại.",
-      "attemptTitle": "Lần làm #{{n}} · {{status}}",
+      "attemptTitle": "Lần làm thứ {{n}} · {{status}}",
       "progressTitle": "Tiến độ lượt làm",
       "passed": "Đã đi qua",
       "nextPoint": "Điểm quyết định tiếp theo",
@@ -1844,7 +1844,7 @@
       "startedAt": "Bắt đầu {{time}}",
       "viewReview": "Xem Journey Review",
       "continueTitle": "Tiếp tục lượt đang làm",
-      "midAttempt": "Bạn đang ở giữa lượt làm #{{n}}",
+      "midAttempt": "Bạn đang thực hiện dở lần làm thứ {{n}}",
       "midAttemptNote": "Mỗi lần thử là một cơ hội khám phá. Lượt cũ được giữ nguyên.",
       "restart": "Làm lại",
       "continue": "Tiếp tục làm dở",
@@ -1886,7 +1886,7 @@
       "ended": "Đã kết thúc",
       "progressCard": "Tiến trình lượt làm",
       "nextStep": "Bước tiếp theo",
-      "nextStepBody": "Xem lại hệ quả của từng lựa chọn và viết lập luận cho lượt làm #{{n}} trước khi chuyển sang bước phản tư.",
+      "nextStepBody": "Xem lại hệ quả của từng lựa chọn và viết lập luận cho lần làm thứ {{n}} trước khi chuyển sang bước phản tư.",
       "toReview": "Chuyển sang Journey Review",
       "noteTitle": "Ghi chú",
       "noteBody": "Hệ quả chi tiết của từng lựa chọn chỉ được mở ở bước Journey Review. Lượt làm cũ được giữ nguyên.",
@@ -2005,7 +2005,7 @@
       "backToReview": "Quay lại Journey Review",
       "barNote": "Bài phản tư không chấm điểm. Sau khi nộp, giảng viên sẽ xem xét và phản hồi.",
       "submit": "Nộp bài phản tư",
-      "doneTitle": "Bạn đã hoàn thành trọn vẹn lần làm bài #{{n}}!",
+      "doneTitle": "Bạn đã hoàn thành trọn vẹn lần làm thứ {{n}}!",
       "doneBody": "Toàn bộ đường đi, bản lập luận và bài phản tư của bạn đã được ghi nhận.",
       "viewReview": "Xem lại Journey Review",
       "newAttempt": "Bắt đầu lượt làm mới",
@@ -2096,7 +2096,7 @@
       "submitFailed": "Không thể nộp bài: {{error}}",
       "submitFailedGeneric": "Gửi bài nộp thất bại. Vui lòng thử lại.",
       "duplicateSubmission": "Bạn đã có bài nộp cho tình huống này. Hệ thống chỉ cho phép nộp 1 lần duy nhất.",
-      "submitUnavailable": "Chưa thể nộp bài: máy chủ chưa có API nộp bài Review Study.",
+      "submitUnavailable": "Chưa thể gửi bài nộp lúc này. Vui lòng thử lại sau.",
       "validation": {
         "solutionMin": "Phương án giải pháp phải có ít nhất 10 ký tự.",
         "reasoningMin": "Lập luận căn cứ phải có ít nhất 10 ký tự."
@@ -2257,7 +2257,7 @@
         "updatedAt": "Cập nhật lúc {{time}}",
         "appServer": "Máy chủ ứng dụng",
         "aiService": "Dịch vụ AI",
-        "indexing": "Lập chỉ mục tài liệu",
+        "indexing": "Xử lý tài liệu",
         "indexingProcessing": "{{count}} tệp đang xử lý",
         "database": "Cơ sở dữ liệu",
         "up": "Ổn định",
@@ -2281,8 +2281,8 @@
       },
       "loadError": "Không tải được dữ liệu tổng quan",
       "alerts": {
-        "indexing_failure_one": "{{count}} tài liệu lập chỉ mục thất bại",
-        "indexing_failure_other": "{{count}} tài liệu lập chỉ mục thất bại",
+        "indexing_failure_one": "{{count}} tài liệu xử lý chưa thành công",
+        "indexing_failure_other": "{{count}} tài liệu xử lý chưa thành công",
         "login_failure_one": "{{count}} lần đăng nhập thất bại",
         "login_failure_other": "{{count}} lần đăng nhập thất bại",
         "locked_account_one": "{{count}} tài khoản đang bị khóa",
@@ -2414,7 +2414,7 @@
       "stats": {
         "materials": "{{ready}}/{{total}} tài liệu sẵn sàng",
         "cases": "{{count}} case",
-        "indexingError": "{{count}} tệp lỗi lập chỉ mục"
+        "indexingError": "{{count}} tệp lỗi xử lý"
       },
       "pagination": {
         "showing": "Hiển thị {{shown}} trên {{total}} khóa học",
@@ -2449,7 +2449,7 @@
       },
       "dialog": {
         "archiveTitle": "Lưu trữ khóa học {{name}}?",
-        "archiveDescription": "Khóa học sẽ chuyển sang trạng thái đã lưu trữ. Tài liệu, đoạn trích và Case Study hiện có được bảo toàn; giảng viên hoặc quản trị viên có thể khôi phục bất cứ lúc nào.",
+        "archiveDescription": "Khóa học sẽ chuyển sang trạng thái đã lưu trữ. Tài liệu, nội dung nguồn và Case Study hiện có được bảo toàn; giảng viên hoặc quản trị viên có thể khôi phục bất cứ lúc nào.",
         "archiveConfirm": "Lưu trữ khóa học",
         "archivePending": "Đang lưu trữ…",
         "restoreTitle": "Khôi phục khóa học {{name}}?",
@@ -2516,9 +2516,9 @@
         "empty": "Chưa có lần sinh case nào được ghi nhận."
       },
       "indexing": {
-        "title": "Trạng thái lập chỉ mục tài liệu",
-        "subtitle": "Tài liệu được tách đoạn và lập chỉ mục để AI trích dẫn khi sinh case",
-        "empty": "Chưa có tài liệu nào được tải lên để lập chỉ mục."
+        "title": "Trạng thái đọc & chuẩn bị tài liệu",
+        "subtitle": "Tài liệu được đọc và tách đoạn nội dung nguồn để đối chiếu khi sinh tình huống",
+        "empty": "Chưa có tài liệu nào được tải lên hệ thống."
       },
       "config": {
         "title": "Cấu hình hiện tại",
@@ -2541,7 +2541,7 @@
         "avgDurationValue": "{{seconds}} giây",
         "avgDurationDesc": "Từ lúc gửi yêu cầu đến khi có bản nháp",
         "readyMaterials": "Tài liệu sẵn sàng",
-        "readyMaterialsDesc": "Đã lập chỉ mục, AI có thể trích dẫn"
+        "readyMaterialsDesc": "Tài liệu sẵn sàng làm nguồn trích dẫn"
       },
       "gen": {
         "duration": "Hoàn tất sau {{seconds}} giây",
@@ -2556,9 +2556,9 @@
         "active": "Hoạt động"
       },
       "idx": {
-        "completed": "{{count}} đoạn trích, sẵn sàng cho AI trích dẫn",
+        "completed": "{{count}} đoạn nội dung nguồn, sẵn sàng trích dẫn",
         "pending": "Đang chờ trong hàng đợi xử lý",
-        "processing": "Đang tách đoạn và tạo vector ({{percent}}%)",
+        "processing": "Đang đọc và tách đoạn nội dung ({{percent}}%)",
         "failedFallback": "Không đọc được nội dung tệp"
       }
     },
@@ -2679,7 +2679,7 @@
         "fileFormats": "Định dạng tài liệu:",
         "maxFileSize": "Dung lượng tối đa:",
         "registration": "Đăng ký tài khoản:",
-        "version": "Phiên bản:",
+        "version": "Bản phát hành:",
         "timezone": "Múi giờ:"
       },
       "actions": {
@@ -2707,44 +2707,44 @@
       "description": "Kiểm tra kết nối mạng rồi thử lại."
     },
     "metrics": {
-      "chunks": "Đoạn trích",
+      "chunks": "Đoạn nội dung nguồn",
       "chunksHint": {
-        "PENDING": "Đang chờ lập chỉ mục",
-        "PROCESSING": "Đang lập chỉ mục",
-        "COMPLETED": "Sẵn sàng để AI trích dẫn",
-        "FAILED": "Lập chỉ mục thất bại"
+        "PENDING": "Đang chờ đọc tài liệu",
+        "PROCESSING": "Đang đọc nội dung",
+        "COMPLETED": "Sẵn sàng đối chiếu & trích dẫn",
+        "FAILED": "Đọc tài liệu chưa thành công"
       },
-      "chunksTokensHint": "~{{tokens}} token · sẵn sàng để AI trích dẫn",
+      "chunksTokensHint": "Sẵn sàng đối chiếu & trích dẫn",
       "pages": "Số trang",
       "pagesUnavailable": "Hệ thống chưa ghi nhận số trang",
       "pagesCountHint": "Trích xuất từ tệp PDF có đánh số trang",
       "pagesDocxHint": "Tệp DOCX không cố định số trang",
-      "pagesPendingHint": "Hiển thị sau khi lập chỉ mục PDF hoàn tất",
+      "pagesPendingHint": "Hiển thị sau khi đọc xong tệp PDF",
       "size": "Dung lượng",
       "sizeHint": "{{type}} · giới hạn 50 MB mỗi tệp"
     },
     "chunks": {
-      "title": "Đoạn trích đã lập chỉ mục",
-      "subtitle": "Nguồn AI dùng để trích dẫn khi sinh case",
-      "unavailableTitle": "Chưa xem được nội dung đoạn trích",
-      "unavailableDescription": "Chưa có API xem đoạn trích của tài liệu.",
-      "loading": "Đang tải danh sách đoạn trích…",
-      "errorTitle": "Không tải được danh sách đoạn trích",
-      "processingTitle": "Tài liệu đang chờ lập chỉ mục",
-      "processingDescription": "Các đoạn trích sẽ hiển thị tại đây ngay khi quá trình tách đoạn và tạo vector hoàn tất.",
-      "failedTitle": "Lập chỉ mục không thành công",
-      "failedDescription": "Tài liệu chưa có đoạn trích nào. Kiểm tra chi tiết lỗi ở cột bên phải và tải lại tệp hợp lệ.",
-      "emptyTitle": "Chưa có đoạn trích nào được lưu",
-      "emptyDescription": "Tài liệu không có nội dung văn bản trích xuất được để AI lập chỉ mục.",
-      "searchLabel": "Tìm trong đoạn trích",
-      "searchPlaceholder": "Tìm từ khóa trong đoạn trích…",
-      "indexBadge": "#{{index}}",
+      "title": "Đoạn nội dung nguồn đã trích xuất",
+      "subtitle": "Các đoạn văn bản hệ thống đã đọc từ học liệu để làm căn cứ biên soạn tình huống",
+      "unavailableTitle": "Chưa xem được đoạn nội dung nguồn",
+      "unavailableDescription": "Danh sách đoạn nội dung nguồn hiện chưa khả dụng.",
+      "loading": "Đang tải các đoạn nội dung nguồn…",
+      "errorTitle": "Không tải được đoạn nội dung nguồn",
+      "processingTitle": "Tài liệu đang được đọc",
+      "processingDescription": "Các đoạn nội dung nguồn sẽ hiển thị ngay khi hệ thống hoàn tất đọc tệp tài liệu.",
+      "failedTitle": "Không đọc được nội dung tài liệu",
+      "failedDescription": "Chưa trích xuất được đoạn nội dung nào. Kiểm tra chi tiết lỗi ở cột bên phải và tải lại tệp hợp lệ.",
+      "emptyTitle": "Chưa có đoạn nội dung nguồn",
+      "emptyDescription": "Tài liệu không có văn bản đọc được (ví dụ tệp ảnh quét chưa nhận dạng chữ).",
+      "searchLabel": "Tìm trong nội dung tài liệu",
+      "searchPlaceholder": "Tìm từ khóa trong tài liệu…",
+      "indexBadge": "Đoạn {{index}}",
       "pageBadge": "Trang {{page}}",
-      "tokenBadge": "~{{count}} token",
+      "tokenBadge": "Đoạn văn bản",
       "showing": "Hiển thị",
-      "ofTotal": "trên {{count}} đoạn trích",
+      "ofTotal": "trên {{count}} đoạn nội dung nguồn",
       "pageSize": "Số đoạn mỗi trang",
-      "pagination": "Phân trang đoạn trích",
+      "pagination": "Phân trang đoạn nội dung nguồn",
       "previous": "Trang trước",
       "next": "Trang sau",
       "page": "Trang {{page}}"
@@ -2764,9 +2764,9 @@
       "file": "Tệp",
       "course": "Khóa học",
       "uploadedAt": "Tải lên",
-      "totalTokens": "Tổng số token",
-      "tokensValue": "~{{count}} token",
-      "embeddingModel": "Mô hình vector",
+      "totalTokens": "Dung lượng văn bản",
+      "tokensValue": "Đã trích xuất đầy đủ",
+      "embeddingModel": "Trạng thái trích dẫn",
       "processingError": "Lỗi xử lý",
       "processingErrorUnknown": "Không thể xử lý tài liệu này. Mở trang tài liệu của học phần để kiểm tra tệp."
     },
@@ -2778,7 +2778,7 @@
     },
     "howAiUses": {
       "title": "Cách AI dùng nguồn",
-      "description": "Mỗi tình huống AI sinh ra phải trích dẫn đoạn nguồn tương ứng. Giảng viên kiểm tra trích dẫn trước khi phê duyệt case.",
+      "description": "Mỗi tình huống do AI đề xuất đều đối chiếu từ các đoạn nội dung nguồn này. Giảng viên kiểm tra và duyệt toàn bộ trước khi xuất bản cho lớp.",
       "badge": "AI Draft"
     }
   },
@@ -2842,7 +2842,7 @@
     },
     "note": {
       "label": "Ghi chú (không bắt buộc)",
-      "placeholder": "Điểm cần chỉnh ở phiên bản sau…",
+      "placeholder": "Ghi chú điểm cần hoàn thiện thêm cho tình huống…",
       "counter": "{{count}}/{{max}} ký tự"
     },
     "saved": {
@@ -2860,7 +2860,7 @@
       "editAria": "Sửa phiếu đánh giá cho {{title}}",
       "delete": "Xóa",
       "deleteAria": "Xóa phiếu đánh giá cho {{title}}",
-      "fallbackTitle": "Phiếu #{{index}}"
+      "fallbackTitle": "Phiếu đánh giá {{index}}"
     },
     "deleteDialog": {
       "title": "Xóa phiếu đánh giá?",

@@ -74,7 +74,7 @@ describe("StudentDeskPage & Spec 026 Regression Suite", () => {
     const en = (await import("@/locales/en.json")).default;
 
     await i18n.changeLanguage("vi");
-    assert.equal(i18n.t("g5.common.attemptRun", { n: 2 }), "Lượt làm #2");
+    assert.equal(i18n.t("g5.common.attemptRun", { n: 2 }), "Lần làm thứ 2");
     assert.equal(i18n.t("g5.common.aiAssisted"), "AI hỗ trợ");
 
     await i18n.changeLanguage("en");
@@ -88,6 +88,8 @@ describe("StudentDeskPage & Spec 026 Regression Suite", () => {
 
     const deskSource = readFileSync(fileURLToPath(new URL("./StudentDeskPage.tsx", import.meta.url)), "utf8");
     assert.doesNotMatch(deskSource, /Lượt làm #/);
+    assert.doesNotMatch(deskSource, /g3\.list\.versionBadge/);
+    assert.doesNotMatch(deskSource, /g5\.desk\.newCases\b/);
     assert.match(deskSource, /resolveStudentDeskCasePath/);
   });
 

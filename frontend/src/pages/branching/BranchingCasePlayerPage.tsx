@@ -110,13 +110,13 @@ function PlayerSkeleton() {
   const { t } = useTranslation();
   return (
     <div role="status" aria-label={t("g5.common.loading")} className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
-      <div className="flex w-full min-w-0 flex-col gap-4 lg:w-[min(33%,379px)] lg:shrink-0 rounded-eb-xl bg-surface p-5">
-        <SkeletonBlock height={204} className="rounded-[13px] bg-selected" />
+      <div className="flex w-full min-w-0 flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card lg:w-[min(33%,379px)] lg:shrink-0">
+        <SkeletonBlock height={204} className="rounded-eb-lg bg-selected" />
         <SkeletonLine width="80%" />
         <SkeletonLine width="40%" size="sm" />
-        <SkeletonBlock height={160} className="rounded-[13px] bg-canvas" />
+        <SkeletonBlock height={160} className="rounded-eb-lg bg-canvas" />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-eb-xl bg-surface p-5">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
         <SkeletonLine width={240} />
         <SkeletonBlock height={56} className="rounded-eb-lg bg-canvas" />
         <SkeletonBlock height={56} className="rounded-eb-lg bg-canvas" />
@@ -209,7 +209,7 @@ function OverviewStage({
       <div className="flex w-full min-w-0 flex-col gap-5 lg:w-[min(33%,379px)] lg:shrink-0">
         <Card className="gap-4">
           <CaseCover badge={t("g5.common.modeBranching")} icon={GitBranch} strokeWidth={1.5} />
-          <h2 className="text-[16px] leading-6 font-normal text-ink">{caseData.title}</h2>
+          <h2 className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">{caseData.title}</h2>
           <div className="flex flex-wrap items-center gap-2">
             {deadlineClosed ? (
               <StatusPill tone="warning">{t("g5.deadline.closedTitle")}</StatusPill>
@@ -458,9 +458,9 @@ function AttemptSection({
       <div className="@container">
         <div className="flex flex-col gap-4 @min-[40rem]:flex-row">
         {progress}
-        <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-[9px] bg-surface p-4">
-          <span className="text-[12px] leading-4 text-ink-secondary">{t("g5.player.continueTitle")}</span>
-          <div aria-hidden="true" className="h-px bg-canvas" />
+        <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-eb-md bg-surface p-4">
+          <span className="text-[12px] leading-4 font-medium text-ink-secondary">{t("g5.player.continueTitle")}</span>
+          <div aria-hidden="true" className="h-px bg-line-soft" />
           <div className="flex min-h-[15.5rem] flex-col items-center justify-center gap-3 rounded-eb-lg bg-canvas p-4 text-center">
             <GitBranch aria-hidden="true" size={32} absoluteStrokeWidth strokeWidth={1.5} className="text-link" />
             <p className="text-[14px] leading-5 font-medium text-ink">{t("g5.player.midAttempt", { n })}</p>
@@ -556,10 +556,10 @@ function DecisionStage({
             <StatusPill tone="neutral">{t("g5.common.modeBranching")}</StatusPill>
             {attempt.isLate && <StatusPill tone="warning">{t("g5.deadline.lateBadge")}</StatusPill>}
           </div>
-          <h2 className="text-[18px] leading-6 font-medium text-ink">{ctx.caseData.title}</h2>
-          <div className="flex flex-col gap-3 rounded-[13px] bg-canvas p-4 text-[15px] leading-6">
+          <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.01em] text-ink">{ctx.caseData.title}</h2>
+          <div className="flex flex-col gap-3 rounded-eb-lg bg-canvas p-4 text-[15px] leading-6">
             <h3 className="text-[13px] leading-5 font-medium text-ink-secondary">{t("g5.player.situation")}</h3>
-            <p id="decision-context" className={cx("max-w-[68ch] whitespace-pre-line text-ink", longContext && !moreContext && "line-clamp-6")}>
+            <p id="decision-context" className={cx("max-w-[72ch] whitespace-pre-line text-ink", longContext && !moreContext && "line-clamp-6")}>
               {node.situation}
             </p>
             {longContext && (
@@ -617,7 +617,7 @@ function DecisionStage({
                       <LessonRow
                         icon={isSelected ? CircleCheck : Compass}
                         strokeWidth={isSelected ? 0.85 : 1.36}
-                        title={<span className="max-w-[70ch] break-words text-[14px] leading-5">{optionLabel}</span>}
+                        title={<span className="max-w-[72ch] break-words text-[14px] leading-5">{optionLabel}</span>}
                         meta={isSelected ? t("g5.player.selected") : undefined}
                         active={isSelected}
                         activeTone="selected"
@@ -677,10 +677,10 @@ function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: Att
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             <span className="text-[12px] leading-4 font-medium tracking-normal text-link uppercase">{t("g5.player.outcomeLabel")}</span>
-            <p className="line-clamp-4 text-[14px] leading-5 whitespace-pre-line text-ink-secondary">{attempt.outcome?.situation ?? "—"}</p>
+            <p className="max-w-[72ch] text-[15px] leading-6 whitespace-pre-line text-ink-secondary">{attempt.outcome?.situation ?? "—"}</p>
             <div className="mt-auto flex flex-wrap gap-3">
               <Fact label={t("g5.player.decisionCount")} value={t("g5.common.stepsCount", { count: attempt.steps.length })} />
-              <Fact label={t("g5.player.attemptLabel")} value={`#${attempt.attemptNumber}`} />
+              <Fact label={t("g5.player.attemptLabel")} value={t("g5.common.attemptN", { n: attempt.attemptNumber })} />
             </div>
           </div>
         </Card>

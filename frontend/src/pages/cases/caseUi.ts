@@ -66,8 +66,8 @@ export interface CaseFamily {
 }
 
 /**
- * Groups multi-version cases by `c.caseGroupId ?? c.id` (`PX-A` / `Spec 023` V13)
- * so case libraries, analytics, portfolios, and calendars never show `v1..v6` duplicate floods.
+ * Groups multi-version cases by `c.caseGroupId ?? c.id`
+ * so case libraries, analytics, portfolios, and calendars never show duplicate version rows.
  */
 export function groupCaseFamilies(cases: Case[]): CaseFamily[] {
   const map = new Map<string, Case[]>();

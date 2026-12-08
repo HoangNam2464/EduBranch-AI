@@ -2,8 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { validateCourseModalInput } from "@/services/courseService";
 
-describe("CoursesPage (Course List, Mandatory courseCode Validation & Archive/Restore — Spec 022)", () => {
-  it("enforces both mandatory course name (>= 2 chars) and mandatory trimmed courseCode (1..32 chars) on create & edit (Spec 022 B1)", () => {
+describe("CoursesPage (Course List, Mandatory courseCode Validation & Archive/Restore)", () => {
+  it("enforces both mandatory course name (>= 2 chars) and mandatory trimmed courseCode (1..32 chars) on create & edit", () => {
     assert.equal(validateCourseModalInput({ name: "", courseCode: "BUS101" }).valid, false);
     assert.equal(validateCourseModalInput({ name: "   ", courseCode: "BUS101" }).errors.name, "nameRequired");
 
@@ -30,7 +30,7 @@ describe("CoursesPage (Course List, Mandatory courseCode Validation & Archive/Re
     });
   });
 
-  it("keeps archived courses in local state so they remain visible in the archived filter and can be restored (Spec 022 B2/B6)", () => {
+  it("keeps archived courses in local state so they remain visible in the archived filter and can be restored", () => {
     const initial = [
       { id: "c-1", name: "Luật thương mại", courseCode: "LAW204", active: true },
       { id: "c-legacy", name: "Khóa học lịch sử", courseCode: undefined, active: true },

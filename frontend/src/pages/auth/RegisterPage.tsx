@@ -217,7 +217,7 @@ export function RegisterPage() {
             setFieldError(null);
           }
         }}
-        className="flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-3.5"
+        className="flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-2.5"
       >
         <AuthFormHeading
           title={t("g1.register.title")}
@@ -339,7 +339,7 @@ export function RegisterPage() {
               strokeWidth={1.3}
               className="mt-0.5 shrink-0 text-status-approved-text"
             />
-            <p className="min-w-0 flex-1 text-[12px] leading-4 font-normal text-ink">
+            <p className="min-w-0 flex-1 text-[12px] leading-4 font-normal text-ink-secondary">
               {t("g1.register.lecturerNote")}
             </p>
           </div>

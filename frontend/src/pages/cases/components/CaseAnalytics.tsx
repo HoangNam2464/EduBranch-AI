@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
-import { FilterControl, cx, type FilterOption } from "@/components/ds";
+import { FilterControl, SectionHeading, cx, type FilterOption } from "@/components/ds";
 import { PATHS, buildPath } from "@/routes/paths";
 import type { Case, CaseStatus, LearningMode } from "@/types";
 import { CASE_STATUSES, MODE_UI, formatDay } from "@/pages/cases/caseUi";
@@ -19,11 +19,10 @@ const SWATCH: Record<CaseStatus, string> = {
   PUBLISHED: "bg-primary",
 };
 
-// Count badges as drawn on 03.1 (fill / label). #BED9F0 has no token yet (reported to the lead).
 const COUNT_BADGE: Record<CaseStatus, string> = {
   DRAFT: "bg-primary text-ink-inverse",
   REVIEWED: "bg-accent text-ink-inverse",
-  APPROVED: "bg-[#BED9F0] text-ink",
+  APPROVED: "bg-warning-bg text-warning-text",
   PUBLISHED: "bg-selected text-ink",
 };
 
@@ -39,23 +38,21 @@ export function CaseStatusPanel({ cases }: { cases: Case[] }) {
     number
   >;
   const legend = (status: CaseStatus) => (
-    <div key={status} className="flex h-7 items-center gap-1.5">
+    <div key={status} className="flex h-7 min-w-0 items-center gap-1.5">
       <span aria-hidden="true" className={cx("size-3 shrink-0 rounded-[2px]", SWATCH[status])} />
       <span className="min-w-0 flex-1 truncate text-[14px] leading-5 text-ink">{t(`g3.status.${status}`)}</span>
-      <span className="text-[12px] leading-4 text-ink">{percent(counts[status], total)}</span>
-      <span className={cx("rounded-[20px] px-[7px] py-px text-[12px] leading-4", COUNT_BADGE[status])}>{counts[status]}</span>
+      <span className="shrink-0 text-[12px] leading-4 tabular-nums text-ink-secondary">{percent(counts[status], total)}</span>
+      <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[12px] leading-4 font-medium tabular-nums", COUNT_BADGE[status])}>
+        {counts[status]}
+      </span>
     </div>
   );
 
   return (
-    <section aria-labelledby="g3-status-panel" className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-      <div className="flex h-7 items-center">
-        <h2 id="g3-status-panel" className="text-[16px] leading-6 font-normal text-ink">
-          {t("g3.list.statusPanel")}
-        </h2>
-      </div>
+    <section aria-labelledby="g3-status-panel" className="flex min-w-0 flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+      <SectionHeading id="g3-status-panel" title={t("g3.list.statusPanel")} />
       <p className="flex h-[34px] items-end gap-2.5 border-l-2 border-primary pl-3">
-        <span className="text-[28px] leading-9 font-medium text-ink">{total}</span>
+        <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">{total}</span>
         <span className="text-[12px] leading-4 text-ink-secondary">{t("g3.list.caseUnit")}</span>
       </p>
       <div aria-hidden="true" className="flex h-[54px] gap-1.5">
@@ -67,9 +64,9 @@ export function CaseStatusPanel({ cases }: { cases: Case[] }) {
           ))
         )}
       </div>
-      <div className="flex gap-14">
-        <div className="flex min-w-0 flex-1 flex-col">{(["DRAFT", "REVIEWED", "APPROVED"] as CaseStatus[]).map(legend)}</div>
-        <div className="flex min-w-0 flex-1 flex-col">{legend("PUBLISHED")}</div>
+      <div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col">{(["DRAFT", "REVIEWED", "APPROVED"] as CaseStatus[]).map(legend)}</div>
+        <div className="flex min-w-0 flex-col">{legend("PUBLISHED")}</div>
       </div>
     </section>
   );
@@ -101,7 +98,7 @@ export function CaseModePanel({
   const column = (mode: LearningMode, value: number, label: string, track: string, fill: string) => {
     const filled = Math.min(BINS, Math.round(value / step));
     return (
-      <div className="flex w-[140px] flex-col items-center gap-3.5">
+      <div className="flex min-w-0 flex-1 flex-col items-center gap-3.5 sm:w-[132px] sm:flex-none">
         <div
           role="img"
           aria-label={`${t(`g3.mode.${mode}`)}: ${value}`}
@@ -117,35 +114,37 @@ export function CaseModePanel({
   };
 
   return (
-    <section aria-labelledby="g3-mode-panel" className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-      <div className="flex h-8 items-center justify-between">
-        <h2 id="g3-mode-panel" className="text-[16px] leading-6 font-normal text-ink">
-          {t("g3.list.modePanel")}
-        </h2>
-        <FilterControl
-          variant="dense"
-          label={t("g3.list.courseFilter")}
-          options={courseOptions}
-          value={courseId}
-          onChange={(e) => onCourseChange(e.target.value)}
-        />
-      </div>
-      <div className="flex gap-5">
-        <figure aria-label={t("g3.list.chartLabel")} className="flex w-[320px] shrink-0 gap-2">
-          <div aria-hidden="true" className="flex h-[184px] w-5 shrink-0 flex-col justify-between">
+    <section aria-labelledby="g3-mode-panel" className="flex min-w-0 flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+      <SectionHeading
+        id="g3-mode-panel"
+        title={t("g3.list.modePanel")}
+        actions={
+          <FilterControl
+            variant="dense"
+            label={t("g3.list.courseFilter")}
+            options={courseOptions}
+            value={courseId}
+            className="max-w-[240px]"
+            onChange={(e) => onCourseChange(e.target.value)}
+          />
+        }
+      />
+      <div className="flex min-w-0 flex-col gap-5 md:flex-row md:flex-wrap">
+        <figure aria-label={t("g3.list.chartLabel")} className="flex max-w-full shrink-0 gap-2">
+          <div aria-hidden="true" className="flex h-[184px] w-5 shrink-0 flex-col justify-between tabular-nums">
             {ticks.map((n) => (
               <span key={n} className="text-[12px] leading-4 text-ink-secondary">
                 {n}
               </span>
             ))}
           </div>
-          <div className="flex gap-3">
+          <div className="flex min-w-0 flex-1 gap-3">
             {column("BRANCHING_STUDY", branching, t("g3.mode.shortBranching"), "bg-surface-hover", "bg-primary")}
             {column("REVIEW_STUDY", review, t("g3.mode.shortReview"), "bg-surface", "bg-accent")}
           </div>
         </figure>
-        <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-eb-lg bg-canvas p-2">
-          <h3 className="flex h-8 items-center px-2 text-[14px] leading-5 font-normal text-ink">{t("g3.list.recent")}</h3>
+        <div className="flex min-w-[220px] flex-1 flex-col gap-1 rounded-eb-lg bg-canvas p-2">
+          <h3 className="flex h-8 items-center px-2 text-[14px] leading-5 font-medium text-ink">{t("g3.list.recent")}</h3>
           {recent.length === 0 ? (
             <p className="px-2 pb-2 text-[12px] leading-4 text-ink-secondary">{t("g3.list.recentEmpty")}</p>
           ) : (

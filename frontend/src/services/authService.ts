@@ -1,7 +1,7 @@
 /**
  * EduBranch AI — Auth Service
  * Handles login, register, stateful session logout, password recovery,
- * and Google / Microsoft OIDC flows (Spec 021).
+ * and Google / Microsoft OIDC flows.
  */
 
 import { isAxiosError } from "axios";
@@ -164,7 +164,7 @@ export type OAuthCallbackErrorContext =
   | "linkEmail";
 
 /**
- * Maps HTTP / network errors on `/auth/oauth/callback` to registered i18n keys (`F-QG2-05`).
+ * Maps HTTP / network errors on `/auth/oauth/callback` to registered i18n keys.
  */
 export function resolveOAuthCallbackErrorKey(
   err: unknown,

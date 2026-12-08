@@ -79,7 +79,7 @@ export function CourseCard({
   titleAs: Title = "h3",
   className,
 }: CourseCardProps) {
-  const stretch = "text-left after:absolute after:inset-0 after:rounded-[14px] focus-visible:outline-none";
+  const stretch = "text-left after:absolute after:inset-0 after:rounded-eb-lg focus-visible:outline-none";
   let titleNode = <>{title}</>;
   if (to !== undefined) {
     titleNode = (
@@ -103,10 +103,10 @@ export function CourseCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className={cx(
-        "relative flex rounded-[14px] bg-surface p-4",
+        "relative flex rounded-eb-lg bg-surface p-4",
         selected
           ? "shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
-          : "shadow-eb-card hover:shadow-eb-hover hover:-translate-y-0.5 transition-[box-shadow,transform] duration-200 motion-reduce:hover:translate-y-0",
+          : "shadow-eb-card hover:shadow-eb-hover transition-shadow duration-200",
         "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
         className,
       )}
@@ -120,7 +120,7 @@ export function CourseCard({
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-[18px] pt-2">
           <div className="flex items-start gap-2">
-            <Title className="min-w-0 flex-1 text-[16px] leading-6 font-normal tracking-normal text-ink">{titleNode}</Title>
+            <Title className="min-w-0 flex-1 text-[15px] leading-6 font-medium tracking-normal text-ink">{titleNode}</Title>
             <StatusPill tone="info">{code}</StatusPill>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

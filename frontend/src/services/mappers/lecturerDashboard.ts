@@ -1,5 +1,5 @@
 /**
- * `GET /lecturer/dashboard` (BE-030, spec 007 US2) → the 07.1 dashboard model.
+ * `GET /lecturer/dashboard` (BE-030) → the 07.1 dashboard model.
  * Every count comes from the backend aggregate; nothing is estimated in the browser (FE-027 AC-1).
  * A missing or malformed number becomes 0 and a missing list becomes empty — never invented data.
  */
@@ -50,7 +50,7 @@ export interface LecturerDashboard {
   publishedCases: number;
   /** Draft or reviewed cases that still need the lecturer's attention. */
   draftCases: number;
-  /** Distinct case lineages with an unpublished draft/reviewed/approved version in progress (`PX-A`). */
+  /** Distinct case lineages with an unpublished draft/reviewed/approved version in progress. */
   draftsInProgress: number;
   pendingReviews: number;
   pendingItems: PendingReviewItem[];

@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
 import { PublicFooter, PublicNav } from "@/components/ds";
 import { PATHS } from "@/routes/paths";
 import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
-import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion";
 import { HeroSection } from "@/pages/landing/sections/HeroSection";
 import { HowItWorksSection } from "@/pages/landing/sections/HowItWorksSection";
 import { LearningModesSection } from "@/pages/landing/sections/LearningModesSection";
@@ -63,13 +61,8 @@ function useSmoothAnchorScroll() {
 export function LandingPage() {
   const { t } = useTranslation();
   const active = useActiveSection();
-  const reducedMotion = usePrefersReducedMotion();
   useSmoothAnchorScroll();
   const anchor = (key: AnchorKey) => `#${LANDING_ANCHORS[key]}`;
-  const sectionInitial = reducedMotion ? false : { opacity: 0, y: 36 };
-  const sectionTransition = reducedMotion
-    ? { duration: 0 }
-    : { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const };
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-canvas">
@@ -88,60 +81,12 @@ export function LandingPage() {
       />
       <main className="flex flex-col">
         <HeroSection />
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <HowItWorksSection />
-        </motion.div>
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <LearningModesSection />
-        </motion.div>
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <LifecycleSection />
-        </motion.div>
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <RolesSection />
-        </motion.div>
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <FaqSection />
-        </motion.div>
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <CtaSection />
-        </motion.div>
+        <HowItWorksSection />
+        <LearningModesSection />
+        <LifecycleSection />
+        <RolesSection />
+        <FaqSection />
+        <CtaSection />
       </main>
       <PublicFooter
         brandName={t("g1.brand")}

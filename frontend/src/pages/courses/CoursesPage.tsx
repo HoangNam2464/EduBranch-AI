@@ -2,7 +2,7 @@
  * CoursesPage — Giảng viên · Quản lý khóa học (Figma page EduBranch AI – Screens: 02.1 list + details,
  * 02.2 create/edit dialog, 02.3 archive & restore dialogs; states 01.1 / 01.2 / 01.3 / 01.8).
  * Courses support soft-archive (`PATCH /courses/:id/archive`) and restore (`PATCH /courses/:id/restore`)
- * for the owning lecturer (`OPD-014` + `Spec 022 OPT-D B1, B2, B5, B6`).
+ * for the owning lecturer (`OPD-014`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -37,6 +37,7 @@ import {
   Pagination,
   ResultCount,
   SearchField,
+  SectionHeading,
   StatusPill,
   Toast,
   ToastRegion,
@@ -82,7 +83,7 @@ function cardNote(s: CourseSummary, t: (k: string, o?: Record<string, unknown>) 
 
 // ── Details panel pieces (02.1 "Course Details") ─────────────────────────────
 
-/** "Resource" row: 56 tall, 40x40 tile + two text lines, 1px white bottom stroke. */
+/** "Resource" row: 40x40 tile + two text lines inside a divided list. */
 function ResourceRow({
   icon: Icon,
   iconStroke,
@@ -101,22 +102,22 @@ function ResourceRow({
   action: ReactNode;
 }) {
   return (
-    <li className="flex h-14 items-center gap-2 border-b border-surface">
+    <li className="flex min-h-[52px] items-center gap-3 py-2">
       <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-eb-md", tileClass)}>
         <Icon aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={iconStroke} className={iconClass} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-[14px] leading-5 text-ink" title={title}>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-[14px] leading-5 font-medium text-ink" title={title}>
           {title}
         </span>
-        <span className="truncate text-[12px] leading-4 text-ink-muted">{subtitle}</span>
+        <span className="truncate text-[12px] leading-4 text-ink-secondary">{subtitle}</span>
       </span>
       {action}
     </li>
   );
 }
 
-/** 32x32 white chevron link of the resource rows. */
+/** 32x32 chevron link of the resource rows. */
 function ChevronLink({ to, label, state }: { to: string; label: string; state?: Record<string, unknown> }) {
   return (
     <Link
@@ -124,7 +125,7 @@ function ChevronLink({ to, label, state }: { to: string; label: string; state?: 
       state={state}
       aria-label={label}
       className={cx(
-        "flex size-8 shrink-0 items-center justify-center rounded-eb-md bg-surface text-ink-secondary transition-colors hover:bg-surface-hover",
+        "flex size-8 shrink-0 items-center justify-center rounded-eb-md bg-canvas text-ink-secondary transition-colors hover:bg-surface-hover",
         FOCUS_RING,
       )}
     >
@@ -169,7 +170,7 @@ function CourseRosterSection({
   }, [courseId, reloadTick, onCountLoaded]);
 
   return (
-    <section className="flex flex-col gap-2.5 rounded-[14px] bg-canvas p-4">
+    <section className="flex flex-col gap-2.5 border-t border-line-soft pt-4">
       <div className="flex items-center justify-between gap-2">
         <h4 className="flex items-center gap-1.5 text-[14px] leading-5 font-medium text-ink">
           <Users aria-hidden="true" size={15} strokeWidth={1.75} className="shrink-0 text-link" />
@@ -188,18 +189,18 @@ function CourseRosterSection({
           <SkeletonLine width="55%" size="sm" />
         </SkeletonRegion>
       ) : loadError ? (
-        <div role="alert" className="flex items-center justify-between gap-2 rounded-eb-md bg-surface px-3 py-2">
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-eb-md bg-canvas px-3 py-2">
           <span className="text-[12px] leading-4 text-ink-secondary">{t("g6.users.loadErrorTitle")}</span>
           <Button variant="secondary" size="sm" onClick={() => setReloadTick((n) => n + 1)}>
             {t("g2.common.retry")}
           </Button>
         </div>
       ) : students.length === 0 ? (
-        <p className="rounded-eb-md bg-surface px-3 py-2.5 text-[12px] leading-4 text-ink-secondary">
+        <p className="rounded-eb-md bg-canvas px-3 py-2.5 text-[12px] leading-4 text-ink-secondary">
           {t("g6.dashboard.usersByRole.empty")}
         </p>
       ) : (
-        <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto pr-0.5">
+        <ul className="flex max-h-44 flex-col gap-2 overflow-y-auto pr-0.5">
           {students.map((student) => {
             const enrolledDate = new Date(student.enrolledAt);
             const formattedEnrolled =
@@ -208,7 +209,7 @@ function CourseRosterSection({
             return (
               <li
                 key={student.studentId}
-                className="flex items-center justify-between gap-2.5 rounded-eb-md bg-surface px-3 py-2"
+                className="flex items-center justify-between gap-2.5 rounded-eb-md bg-canvas px-3 py-2"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <Avatar initials={initialsOf(student.fullName) || "—"} size="sm" />
@@ -310,9 +311,9 @@ function InviteCodeSection({ courseId, active }: { courseId: string; active: boo
   };
 
   return (
-    <section className="flex flex-col gap-2.5 rounded-[14px] bg-canvas p-4">
+    <section className="flex flex-col gap-2.5 border-t border-line-soft pt-4">
       <div className="flex items-center justify-between">
-        <h4 className="text-[14px] leading-5 font-normal text-ink">{t("g2.courses.details.inviteCode")}</h4>
+        <h4 className="text-[14px] leading-5 font-medium text-ink">{t("g2.courses.details.inviteCode")}</h4>
         {code && !isActive && (
           <span className="rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-medium text-warning-text">
             {t("g2.courses.details.codeDisabled")}
@@ -322,10 +323,10 @@ function InviteCodeSection({ courseId, active }: { courseId: string; active: boo
       <p className="text-[12px] leading-4 text-ink-secondary">{t("g2.courses.details.inviteCodeHelp")}</p>
 
       {loading ? (
-        <div className="h-10 animate-pulse rounded-eb-sm bg-surface-muted" />
+        <div className="h-10 animate-pulse rounded-eb-md bg-surface-muted" />
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between rounded-eb-sm border border-line bg-surface px-3 py-2">
+          <div className="flex items-center justify-between rounded-eb-md bg-canvas px-3 py-2">
             <span
               className={cx(
                 "font-mono text-[16px] tracking-wider",
@@ -489,8 +490,7 @@ function CourseDetails({
     for (const family of groupCaseFamilies(insights.cases)) {
       const pendingCase = family.primary.status !== "PUBLISHED" ? family.primary : family.latestDraft;
       if (!pendingCase || (pendingCase.status !== "DRAFT" && pendingCase.status !== "REVIEWED")) continue;
-      const ver = pendingCase.version ?? 1;
-      const displayTitle = ver > 1 ? `${pendingCase.title} (v${ver})` : pendingCase.title;
+      const displayTitle = pendingCase.title;
       attention.push(
         <ResourceRow
           key={pendingCase.id}
@@ -520,33 +520,34 @@ function CourseDetails({
       aria-labelledby="course-details-title"
       className="flex w-full flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card xl:w-[380px] xl:shrink-0 2xl:w-[424px]"
     >
-      <div className="flex h-8 items-center justify-between">
-        <h2 id="course-details-title" className="text-[16px] leading-6 font-medium tracking-normal text-ink">
-          {t("g2.courses.details.title")}
-        </h2>
-        <div className="flex items-center gap-3">
-          <Link
-            to={materialsPath}
-            className={cx(
-              "flex h-8 items-center justify-center rounded-eb-md border border-line bg-canvas px-3 text-[12px] leading-4 whitespace-nowrap text-ink transition-colors hover:bg-surface-hover",
-              FOCUS_RING,
-            )}
-          >
-            {t("g2.courses.details.open")}
-          </Link>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("g2.courses.details.close")}
-            className={cx("flex size-7 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary hover:bg-canvas", FOCUS_RING)}
-          >
-            <X aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.33} />
-          </button>
-        </div>
-      </div>
+      <SectionHeading
+        id="course-details-title"
+        title={t("g2.courses.details.title")}
+        actions={
+          <div className="flex items-center gap-2">
+            <Link
+              to={materialsPath}
+              className={cx(
+                "flex h-8 items-center justify-center rounded-eb-md bg-canvas px-3 text-[12px] leading-4 font-medium whitespace-nowrap text-ink transition-colors hover:bg-surface-hover",
+                FOCUS_RING,
+              )}
+            >
+              {t("g2.courses.details.open")}
+            </Link>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("g2.courses.details.close")}
+              className={cx("flex size-7 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary hover:bg-canvas", FOCUS_RING)}
+            >
+              <X aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.33} />
+            </button>
+          </div>
+        }
+      />
 
-      {/* Compact Course Header (replaces tall 200px decorative filler) */}
-      <div className="flex flex-col gap-3 rounded-[14px] bg-canvas p-4">
+      {/* Cohesive Course Header + 4-Metric Summary Top Block */}
+      <div className="flex flex-col gap-3 rounded-eb-lg bg-canvas p-4">
         <div className="flex items-start gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-primary text-ink-inverse">
             <Icon aria-hidden="true" size={22} strokeWidth={visual.stroke} />
@@ -581,27 +582,28 @@ function CourseDetails({
             </div>
           </div>
         )}
-      </div>
 
-      {/* Real 4-Metric Summary Band: Enrolled Students · Attempts · Documents · Case Study */}
-      <div className="grid grid-cols-2 gap-2.5 rounded-[14px] bg-selected p-3.5 sm:grid-cols-4">
-        {[
-          { label: t("g6.dashboard.usersByRole.students"), value: enrolledCount },
-          { label: t("g2.courses.details.statAttempts"), value: attemptsCount },
-          { label: t("g2.courses.details.statDocuments"), value: documentsCount },
-          { label: t("g2.courses.details.statCases"), value: casesCount },
-        ].map((stat) => (
-          <div key={stat.label} className="flex min-w-0 flex-col items-center gap-1 text-center">
-            <p className="truncate text-[12px] leading-4 text-ink-secondary">{stat.label}</p>
-            <p className="text-[16px] leading-6 font-semibold tabular-nums text-ink">{stat.value}</p>
-          </div>
-        ))}
+        <div className="grid grid-cols-4 gap-2 border-t border-line-soft pt-3">
+          {[
+            { label: t("g6.dashboard.usersByRole.students"), value: enrolledCount },
+            { label: t("g2.courses.details.statAttempts"), value: attemptsCount },
+            { label: t("g2.courses.details.statDocuments"), value: documentsCount },
+            { label: t("g2.courses.details.statCases"), value: casesCount },
+          ].map((stat) => (
+            <div key={stat.label} className="flex min-w-0 flex-col items-center gap-0.5 text-center">
+              <p className="w-full truncate text-[12px] leading-4 text-ink-secondary" title={stat.label}>
+                {stat.label}
+              </p>
+              <p className="text-[16px] leading-6 font-semibold tabular-nums text-ink">{stat.value}</p>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Resource Links: Course Materials · Case Study · AI Studio */}
-      <section className="flex flex-col gap-2 rounded-[14px] bg-canvas p-4">
+      <section className="flex flex-col gap-1 border-t border-line-soft pt-4">
         <h4 className="text-[14px] leading-5 font-medium text-ink">{t("g2.courses.details.goTo")}</h4>
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col divide-y divide-line-soft">
           <ResourceRow
             icon={FileText}
             iconStroke={1.7}
@@ -666,16 +668,16 @@ function CourseDetails({
       <CourseRosterSection courseId={course.id} onCountLoaded={handleRosterCount} />
 
       {attention.length > 0 && (
-        <section className="flex flex-col gap-2 rounded-[14px] bg-canvas p-4">
+        <section className="flex flex-col gap-1 border-t border-line-soft pt-4">
           <h4 className="text-[14px] leading-5 font-medium text-ink">{t("g2.courses.details.attention")}</h4>
-          <ul className="flex flex-col gap-1">{attention.slice(0, 3)}</ul>
+          <ul className="flex flex-col divide-y divide-line-soft">{attention.slice(0, 3)}</ul>
         </section>
       )}
     </aside>
   );
 }
 
-// ── 02.2 Create & Edit course dialogs (Spec 022 B1) ──────────────────────────
+// ── 02.2 Create & Edit course dialogs ─────────────────────────────────────────
 
 function CourseFormDialog({
   mode,
@@ -1143,13 +1145,20 @@ export function CoursesPage() {
   return (
     <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
       <section aria-labelledby="course-list-title" className="flex min-w-0 flex-1 flex-col gap-5">
-        <div className="flex min-h-[72px] flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-          <h2 id="course-list-title" className="shrink-0 text-[16px] leading-6 font-normal tracking-normal whitespace-nowrap text-ink">
-            {t("g2.courses.listTitle")}
-          </h2>
-          <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+          <SectionHeading
+            id="course-list-title"
+            title={t("g2.courses.listTitle")}
+            count={!loading && !loadError ? filtered.length : undefined}
+            actions={
+              <Button variant="primary" size="sm" leadingIcon={Plus} onClick={() => setCreateOpen(true)}>
+                {t("g2.courses.create")}
+              </Button>
+            }
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <SearchField
-              className="max-w-[180px] 2xl:max-w-none"
+              className="w-full sm:w-64"
               label={t("g2.courses.searchLabel")}
               placeholder={t("g2.courses.searchPlaceholder")}
               value={search}
@@ -1171,9 +1180,6 @@ export function CoursesPage() {
                 { value: "inactive", label: t("g2.courses.statusInactive") },
               ]}
             />
-            <Button variant="primary" size="sm" leadingIcon={Plus} onClick={() => setCreateOpen(true)}>
-              {t("g2.courses.create")}
-            </Button>
           </div>
         </div>
         {listBody}
@@ -1258,7 +1264,7 @@ export function CoursesPage() {
         )}
       </Dialog>
 
-      {/* Spec 022 B6: restore confirmation */}
+      {/* Restore confirmation */}
       <Dialog
         open={toRestore !== null}
         onClose={closeRestore}

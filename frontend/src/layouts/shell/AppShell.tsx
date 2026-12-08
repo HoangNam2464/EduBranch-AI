@@ -132,20 +132,15 @@ function ShellFrame({ role }: { role: Role }) {
 
       {!narrow && <Sidebar {...sidebar} />}
 
-      <div className="flex min-h-[calc(100vh-24px)] min-w-0 flex-1 flex-col my-2 mx-2 sm:my-3 sm:mr-3 md:ml-0 rounded-[18px] bg-canvas pt-2">
-        {/* Fluid content (PO decision 2026-11-21, spec 006): app screens use the full width next to the
-            sidebar with fixed side gutters; only the public landing and auth pages stay capped at max-w-7xl. */}
+      <div className="flex min-h-[calc(100vh-24px)] min-w-0 flex-1 flex-col my-2 mx-2 sm:my-3 sm:mr-3 md:ml-0 rounded-eb-xl bg-canvas pt-2">
         <div className="flex w-full min-w-0 flex-1 flex-col px-3 sm:px-6 lg:px-8">
-          {/* Title column takes its full width first; the actions column gets the rest and only its search
-              shrinks (Rule F3; below 1280 px it collapses to a button); a title that still does not fit wraps. */}
-          <header className="grid shrink-0 grid-cols-1 items-center gap-2 px-2 py-2 sm:px-4 md:h-[84px] md:grid-cols-[minmax(0,max-content)_minmax(min-content,1fr)] md:gap-6 md:py-0">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          <header className="grid shrink-0 grid-cols-1 items-center gap-2 px-2 py-2 sm:px-4 md:min-h-[80px] md:grid-cols-[minmax(0,1fr)_auto] md:gap-6 md:py-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3.5">
               {narrow && <NavigationDrawer
                 key={location.key}
                 {...sidebar}
                 onNavigation={() => requestAnimationFrame(() => mainContent.current?.focus())}
               />}
-              {/* Figma 10.8 "Back" (40×40, chevron-left 20) — only when a screen declares it. */}
               {headerExtras?.back && (
                 <Link
                   to={headerExtras.back.to}
@@ -157,8 +152,7 @@ function ShellFrame({ role }: { role: Role }) {
                 </Link>
               )}
               <div className="flex min-w-0 flex-col gap-0.5">
-                {/* R01: a page title may wrap but is not cut; a long title takes a second line at 1024–1280. */}
-                <h1 title={title} className="min-w-0 line-clamp-2 break-words text-[22px] leading-7 font-normal tracking-normal text-ink">{title}</h1>
+                <h1 title={title} className="min-w-0 line-clamp-2 break-words text-[20px] leading-7 font-semibold tracking-[-0.015em] text-ink sm:text-[22px]">{title}</h1>
                 {/* Figma 10.8 "Breadcrumb" (12/16, chevron-right 10) under the page heading. */}
                 {headerExtras?.crumbs && headerExtras.crumbs.length > 0 && (
                   <nav aria-label={t("shell.breadcrumb")} className="min-w-0">

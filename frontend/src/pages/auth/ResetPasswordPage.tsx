@@ -17,9 +17,8 @@ import {
 import showcaseImage from "@/pages/auth/assets/showcase-recovery.webp";
 
 /**
- * 00.3c · Mật khẩu mới · Biểu mẫu & Trạng thái hết hạn/hoàn tất (Figma 08, node 483:21621..22430).
- * Spec 021 (#6, A6): wired to `POST /api/v1/auth/reset-password` with single-use token
- * validation, expired-link recovery CTA, and full session revocation.
+ * Password reset page (`00.3c`): submits to `POST /api/v1/auth/reset-password`
+ * with single-use token validation, expired-link recovery CTA, and full session revocation.
  */
 export function ResetPasswordPage() {
   const { t } = useTranslation();
@@ -88,7 +87,7 @@ export function ResetPasswordPage() {
             <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-selected text-primary">
               <CheckCircle2 size={22} aria-hidden="true" />
             </span>
-            <h1 className="text-[24px] leading-8 font-semibold text-ink">
+            <h1 className="font-display text-[24px] leading-8 font-semibold tracking-[-0.015em] text-ink">
               {t("authRecovery.reset.successTitle")}
             </h1>
           </div>
@@ -107,7 +106,7 @@ export function ResetPasswordPage() {
             <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-warning-bg text-status-approved-text">
               <AlertCircle size={22} aria-hidden="true" />
             </span>
-            <h1 className="text-[24px] leading-8 font-semibold text-ink">
+            <h1 className="font-display text-[24px] leading-8 font-semibold tracking-[-0.015em] text-ink">
               {t("authRecovery.reset.expiredTitle")}
             </h1>
           </div>
@@ -127,7 +126,7 @@ export function ResetPasswordPage() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5"
+          className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5"
         >
           <AuthFormHeading
             title={t("authRecovery.reset.title")}

@@ -79,47 +79,49 @@ function renderInspector(overrides: Partial<RagSourceInspectorContentProps> = {}
   );
 }
 
-describe("RagSourceInspectorPage (Spec 020 B4 / Figma 02.7)", () => {
+describe("RagSourceInspectorPage (Figma 02.7)", () => {
   it("filters chunks case-insensitively by keyword or #index via search input", async () => {
     const origLang = i18n.resolvedLanguage ?? i18n.language ?? "vi";
     try {
       await i18n.changeLanguage("vi");
       const byKeyword = renderInspector({ initialSearch: "THANH KHOẢN" });
-      assert.ok(byKeyword.includes("#01"));
-      assert.ok(!byKeyword.includes("#02"));
+      assert.ok(byKeyword.includes("Đoạn 01") || byKeyword.includes("01"));
+      assert.ok(!byKeyword.includes("Đoạn 02"));
 
       const byIndex = renderInspector({ initialSearch: "#02" });
-      assert.ok(byIndex.includes("#02"));
-      assert.ok(!byIndex.includes("#01"));
+      assert.ok(byIndex.includes("Đoạn 02") || byIndex.includes("02"));
+      assert.ok(!byIndex.includes("Đoạn 01"));
     } finally {
       await i18n.changeLanguage(origLang);
     }
   });
 
-  it("renders populated PDF chunks with real pageCount, token badges, embeddingModel, and 10-per-page pagination in VI & EN", async () => {
+  it("renders populated PDF chunks with real pageCount, 10-per-page pagination, and zero token/embeddingModel leaks in VI & EN", async () => {
     const origLang = i18n.resolvedLanguage ?? i18n.language ?? "vi";
     try {
       await i18n.changeLanguage("vi");
       const htmlVi = renderInspector();
-      assert.ok(htmlVi.includes("#01"), "must render #01 index badge");
-      assert.ok(htmlVi.includes("#10"), "must render 10th chunk on page 1");
-      assert.ok(!htmlVi.includes("#11"), "must paginate past 10 chunks per page");
+      assert.ok(htmlVi.includes("Đoạn 01"), "must render 01 index badge in VI");
+      assert.ok(htmlVi.includes("Đoạn 10"), "must render 10th chunk on page 1");
+      assert.ok(!htmlVi.includes("Đoạn 11"), "must paginate past 10 chunks per page");
       assert.ok(htmlVi.includes("Trang 1"), "must render PDF page badge in VI");
-      assert.ok(htmlVi.includes("~500 token"), "must render token badge in VI");
-      assert.ok(htmlVi.includes("gemini-embedding-001"), "must display active embeddingModel");
+      assert.ok(!htmlVi.includes("~500 token"), "must not leak technical token counts in VI");
+      assert.ok(!htmlVi.includes("gemini-embedding-001"), "must not leak embeddingModel identifier in VI");
       assert.ok(!htmlVi.includes("Chưa có API xem đoạn trích"), "legacy unavailable placeholder must be gone");
 
       await i18n.changeLanguage("en");
       const htmlEn = renderInspector({ initialPage: 2 });
-      assert.ok(htmlEn.includes("#11"), "page 2 must render chunk #11");
+      assert.ok(htmlEn.includes("#11"), "page 2 must render chunk #11 in EN");
       assert.ok(htmlEn.includes("Page 6"), "must render PDF page badge in EN");
-      assert.ok(htmlEn.includes("~510 tokens"), "must render token badge in EN");
+      assert.ok(!htmlEn.includes("~510 tokens"), "must not leak per-passage token badge in EN");
+      assert.ok(!htmlEn.includes("~6000 tokens"), "must not leak total tokens hint in EN");
+      assert.ok(!htmlEn.includes("gemini-embedding-001"), "must not leak embeddingModel identifier in EN");
     } finally {
       await i18n.changeLanguage(origLang);
     }
   });
 
-  it("renders '—' page count and omits page badges for DOCX materials with null pageCount", async () => {
+  it("renders '—' page count, omits page badges, and hides embeddingModel for DOCX materials with null pageCount", async () => {
     const origLang = i18n.resolvedLanguage ?? i18n.language ?? "vi";
     try {
       await i18n.changeLanguage("vi");
@@ -157,7 +159,8 @@ describe("RagSourceInspectorPage (Spec 020 B4 / Figma 02.7)", () => {
       });
       assert.ok(html.includes("Tệp DOCX không cố định số trang"));
       assert.ok(!html.includes(">Trang 1<"), "DOCX chunk with null pageNumber must not render visible page badge");
-      assert.ok(html.includes("text-embedding-3-small"));
+      assert.ok(!html.includes("text-embedding-3-small"), "must not leak embeddingModel on DOCX inspector");
+      assert.ok(!html.includes("~410 token"), "must not leak token count on DOCX inspector");
     } finally {
       await i18n.changeLanguage(origLang);
     }
@@ -169,7 +172,7 @@ describe("RagSourceInspectorPage (Spec 020 B4 / Figma 02.7)", () => {
       await i18n.changeLanguage("vi");
 
       const loadingHtml = renderInspector({ material: { state: "loading" } });
-      assert.ok(loadingHtml.includes("Đang tải thông tin tài liệu"));
+      assert.ok(loadingHtml.includes(i18n.t("ragInspector.loading").replace("…", "")));
 
       const noResultsHtml = renderInspector({ initialSearch: "từ-khóa-không-khớp" });
       assert.ok(noResultsHtml.includes("từ-khóa-không-khớp"));
@@ -198,15 +201,44 @@ describe("RagSourceInspectorPage (Spec 020 B4 / Figma 02.7)", () => {
           },
         },
       });
-      assert.ok(failedHtml.includes("Lập chỉ mục không thành công"));
+      assert.ok(failedHtml.includes(i18n.t("ragInspector.chunks.failedTitle")));
       assert.ok(failedHtml.includes("Tệp PDF bị hỏng cấu trúc trang"));
+      assert.ok(failedHtml.includes(i18n.t("ragInspector.others.empty")));
+
+      const rawUpstreamFailedHtml = renderInspector({
+        material: {
+          state: "ready",
+          data: {
+            ...pdfMaterial,
+            processingStatus: "FAILED",
+            chunkCount: 0,
+            processingError: 'AI Service error (500): {"detail":"Internal ingestion error"}',
+          },
+        },
+        chunks: {
+          state: "ready",
+          data: {
+            materialId: "mat-pdf",
+            courseId: "course-1",
+            processingStatus: "FAILED",
+            chunkCount: 0,
+            pageCount: null,
+            totalTokens: 0,
+            embeddingModel: null,
+            chunks: [],
+          },
+        },
+      });
+      assert.ok(!rawUpstreamFailedHtml.includes("AI Service error"));
+      assert.ok(!rawUpstreamFailedHtml.includes('{"detail"'));
+      assert.ok(rawUpstreamFailedHtml.includes(i18n.t("g2.materials.statusFailed")));
 
       const errHtml = renderInspector({
         chunks: { state: "error", code: 502, at: new Date("2026-12-06T03:00:00.000Z") },
       });
-      assert.ok(errHtml.includes("Không tải được danh sách đoạn trích"));
+      assert.ok(errHtml.includes(i18n.t("ragInspector.chunks.errorTitle")));
 
-      // F-QG2-06(a): 403 Forbidden renders dedicated states.forbidden copy (never generic network error)
+      // 403 Forbidden renders dedicated states.forbidden copy (never generic network error)
       const forbiddenMatVi = renderInspector({
         material: { state: "error", code: 403, at: new Date("2026-12-06T03:00:00.000Z") },
       });
@@ -225,11 +257,11 @@ describe("RagSourceInspectorPage (Spec 020 B4 / Figma 02.7)", () => {
       assert.ok(forbiddenMatEn.includes(i18n.t("states.forbidden.title")));
       assert.ok(forbiddenMatEn.includes(i18n.t("states.forbidden.description")));
 
-      // F-QG2-06(b): WCAG AA contrast (>= 4.5:1) uses text-ink-secondary on informational token badge
+      // WCAG AA contrast (>= 4.5:1) uses text-ink-secondary on informational summary hints and page badges
       const contrastHtml = renderInspector();
       assert.ok(
-        contrastHtml.includes('text-ink-secondary">~500 tokens<'),
-        "token badge must use WCAG AA text-ink-secondary instead of text-ink-muted",
+        contrastHtml.includes('text-ink-secondary">Page 1<'),
+        "page badge must use WCAG AA text-ink-secondary instead of text-ink-muted",
       );
     } finally {
       await i18n.changeLanguage(origLang);

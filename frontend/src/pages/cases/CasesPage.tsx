@@ -10,7 +10,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BookOpen, Database, GitBranch, Plus } from "lucide-react";
 import { isAxiosError } from "axios";
-import { Button, FilterControl, FOCUS_RING, Pagination, ResultCount, SearchField, StatusTabs, Toast, ToastRegion, cx } from "@/components/ds";
+import { Button, FilterControl, FOCUS_RING, Pagination, ResultCount, SearchField, SectionHeading, StatusTabs, Toast, ToastRegion, cx } from "@/components/ds";
 import {
   EmptyState,
   ErrorState,
@@ -53,7 +53,7 @@ export interface VisibleCaseFamilyItem {
 }
 
 /**
- * Resolves which deduplicated case card to display per family for a given status tab (`PX-A`):
+ * Resolves which deduplicated case card to display per family for a given status tab:
  * - `ALL`: 1 card per family (`family.primary`)
  * - `PUBLISHED`: families whose `primary.status === "PUBLISHED"`, rendering `family.primary`
  * - `DRAFT` | `REVIEWED` | `APPROVED`: families whose `primary` OR `latestDraft` matches that status,
@@ -263,7 +263,7 @@ export function CasesPage() {
       <SkeletonRegion label={t("g3.list.loading")}>
         <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-4 min-[1280px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[1440px]:grid-cols-[repeat(4,minmax(0,1fr))]">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex min-w-0 flex-col gap-5 rounded-[14px] bg-canvas p-4">
+            <div key={i} className="flex min-w-0 flex-col gap-5 rounded-eb-lg bg-canvas p-4">
               <SkeletonBlock height={160} />
               <SkeletonLine width="70%" />
               <SkeletonLine width="90%" />
@@ -317,12 +317,10 @@ export function CasesPage() {
         className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-4 min-[1280px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[1440px]:grid-cols-[repeat(4,minmax(0,1fr))]"
       >
         {pageItems.map(({ family, displayCase: item }) => {
-          const ver = item.version ?? 1;
           const siblingDraft =
             item.status === "PUBLISHED" && family.latestDraft && family.latestDraft.id !== item.id
               ? family.latestDraft
               : undefined;
-          const siblingDraftVer = siblingDraft ? (siblingDraft.version ?? 1) : 1;
 
           return (
             <div key={item.id} className="relative min-w-0">
@@ -332,25 +330,18 @@ export function CasesPage() {
                 instructorInitials={initials}
                 nodeCount={nodeCounts[item.id]}
               />
-              <div className="absolute top-[22px] right-[22px] z-10 flex items-center gap-1.5">
-                {siblingDraft && (
-                  <Link
-                    to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: siblingDraft.id })}
-                    title={t("caseReview.bar.openDraftVersion")}
-                    className={cx(
-                      "pointer-events-auto inline-flex items-center gap-1 rounded-full bg-selected/95 px-2.5 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap text-link shadow-xs ring-1 ring-primary/30 transition-colors hover:bg-primary hover:text-ink-inverse",
-                      FOCUS_RING,
-                    )}
-                  >
-                    <span>
-                      {t("g3.list.versionBadge", { version: siblingDraftVer })} · {t(`g3.status.${siblingDraft.status}`)}
-                    </span>
-                  </Link>
-                )}
-                <span className="pointer-events-none rounded-full bg-surface/95 px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-ink shadow-xs ring-1 ring-line-soft">
-                  {t("g3.list.versionBadge", { version: ver })}
-                </span>
-              </div>
+              {siblingDraft && (
+                <Link
+                  to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: siblingDraft.id })}
+                  title={t("caseReview.bar.openDraftVersion")}
+                  className={cx(
+                    "pointer-events-auto absolute top-5.5 right-5.5 z-10 inline-flex items-center rounded-full bg-selected/95 px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link shadow-xs ring-1 ring-primary/30 transition-colors hover:bg-primary hover:text-ink-inverse",
+                    FOCUS_RING,
+                  )}
+                >
+                  <span>{t(`g3.status.${siblingDraft.status}`)}</span>
+                </Link>
+              )}
             </div>
           );
         })}
@@ -360,7 +351,7 @@ export function CasesPage() {
 
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-5">
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 [&>*]:min-w-0 [&>*]:max-w-full [&>*]:overflow-hidden [&_.gap-14]:grid [&_.gap-14]:min-w-0 [&_.gap-14]:grid-cols-2 [&_.gap-14]:gap-6 xl:[&_.gap-14]:flex xl:[&_.gap-14]:flex-wrap xl:[&_.gap-14]:gap-14 [&_select]:max-w-[260px] min-[1440px]:grid-cols-[minmax(0,478fr)_minmax(0,678fr)]">
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <CaseStatusPanel cases={primaryCasesForAnalytics} />
         <CaseModePanel
           cases={primaryCasesForAnalytics}
@@ -371,20 +362,28 @@ export function CasesPage() {
       </div>
 
       <section aria-labelledby="g3-library" className="flex min-w-0 max-w-full flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-        <div className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <h2 id="g3-library" className="text-[16px] leading-6 font-normal text-ink">
-            {t("g3.list.library")}
-          </h2>
-          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-3">
-            <SearchField
-              label={t("g3.list.search")}
-              placeholder={t("g3.list.search")}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
+        <SectionHeading
+          id="g3-library"
+          title={t("g3.list.library")}
+          count={!loading && !loadError ? visible.length : undefined}
+          actions={
+            <Button variant="primary" size="sm" leadingIcon={Plus} iconStrokeWidth={1.7} onClick={toStudio}>
+              {t("g3.list.create")}
+            </Button>
+          }
+        />
+
+        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
+          <SearchField
+            label={t("g3.list.search")}
+            placeholder={t("g3.list.search")}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
             <StatusTabs
               label={t("g3.list.statusTabs")}
               items={tabItems}
@@ -407,13 +406,10 @@ export function CasesPage() {
                 setPage(1);
               }}
             />
-            <Button variant="primary" size="sm" leadingIcon={Plus} iconStrokeWidth={1.7} onClick={toStudio}>
-              {t("g3.list.create")}
-            </Button>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 rounded-[10px] bg-selected px-3.5 py-2.5">
+        <div className="flex items-center gap-2.5 rounded-eb-md bg-selected px-3.5 py-2.5">
           <Database aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={2} className="shrink-0 text-note-info" />
           <p className="min-w-0 flex-1 text-[14px] leading-5 text-ink">{notice}</p>
           {selectedCourse && (

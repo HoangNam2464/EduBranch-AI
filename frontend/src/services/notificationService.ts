@@ -1,5 +1,5 @@
 /**
- * EduBranch AI — Notification Service (Spec 025 / OPT-D #9, E5).
+ * EduBranch AI — Notification Service.
  * Authenticated In-App Bell endpoints scoped strictly to `req.user.id`:
  *   GET   /notifications
  *   PATCH /notifications/:id/read

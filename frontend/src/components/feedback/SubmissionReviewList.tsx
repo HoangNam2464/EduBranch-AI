@@ -54,7 +54,7 @@ export function SubmissionReviewList({
         <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
           <Inbox size={32} className="text-ink-muted mb-2" />
           <p className="text-[13px] font-medium text-ink-secondary">{t("g4.queue.emptyTitle")}</p>
-          <p className="text-[12px] text-ink-muted mt-1">{t("g4.queue.emptyDescription")}</p>
+          <p className="text-[12px] text-ink-secondary mt-1">{t("g4.queue.emptyDescription")}</p>
         </div>
       );
     }
@@ -105,7 +105,13 @@ export function SubmissionReviewList({
                   isReviewStudy ? "bg-selected text-link border border-selected" : "bg-primary/10 text-primary border border-primary/20",
                 )}>
                   {isReviewStudy ? <FileCheck2 size={11} /> : <GitBranch size={11} />}
-                  <span>{isReviewStudy ? t("g4.queue.modes.review") : `${t("g4.queue.modes.branching")} ${item.attemptNumber ? `#${item.attemptNumber}` : ""}`}</span>
+                  <span>
+                    {isReviewStudy
+                      ? t("g4.queue.modes.review")
+                      : item.attemptNumber
+                        ? `${t("g4.queue.modes.branching")} · ${t("g5.common.attemptN", { n: item.attemptNumber })}`
+                        : t("g4.queue.modes.branching")}
+                  </span>
                 </span>
                 <span className="truncate text-[12px] leading-4 text-ink-secondary" title={item.caseTitle}>
                   {item.caseTitle}
@@ -149,29 +155,23 @@ export function SubmissionReviewList({
       <table className="w-full table-fixed border-separate border-spacing-0" aria-label={t("g4.queue.listLabel")}>
         <thead>
           <tr className="h-10">
-            <th scope="col" className="w-[200px] rounded-l-eb-md bg-canvas pl-4 text-left text-[12px] leading-4 font-normal text-ink-secondary">
+            <th scope="col" className="w-[200px] rounded-l-eb-md bg-surface-muted pl-4 text-left text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.student")}
-              <span aria-hidden="true" className="ml-1 text-[12px] leading-[14px]">↕</span>
             </th>
-            <th scope="col" className="hidden w-[150px] bg-canvas xl:table-cell text-left text-[12px] leading-4 font-normal text-ink-secondary">
+            <th scope="col" className="hidden w-[150px] bg-surface-muted xl:table-cell text-left text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.submittedAt")}
-              <span aria-hidden="true" className="ml-1 text-[12px] leading-[14px]">↕</span>
             </th>
-            <th scope="col" className="bg-canvas text-left text-[12px] leading-4 font-normal text-ink-secondary">
+            <th scope="col" className="bg-surface-muted text-left text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.case")}
-              <span aria-hidden="true" className="ml-1 text-[12px] leading-[14px]">↕</span>
             </th>
-            <th scope="col" className="hidden w-[72px] bg-canvas min-[1440px]:table-cell text-left text-[12px] leading-4 font-normal text-ink-secondary">
+            <th scope="col" className="hidden w-[84px] bg-surface-muted pr-3 min-[1440px]:table-cell text-right text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.attempt")}
-              <span aria-hidden="true" className="ml-1 text-[12px] leading-[14px]">↕</span>
             </th>
-            <th scope="col" className="w-[140px] bg-canvas text-left text-[12px] leading-4 font-normal text-ink-secondary">
+            <th scope="col" className="w-[140px] bg-surface-muted text-left text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.action")}
-              <span aria-hidden="true" className="ml-1 text-[12px] leading-[14px]">↕</span>
             </th>
-            <th scope="col" className="w-[148px] rounded-r-eb-md bg-canvas pr-4 text-left text-[12px] leading-4 font-normal text-ink-secondary">
+            <th scope="col" className="w-[148px] rounded-r-eb-md bg-surface-muted pr-4 text-left text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.status")}
-              <span aria-hidden="true" className="ml-1 text-[12px] leading-[14px]">↕</span>
             </th>
           </tr>
         </thead>
@@ -214,7 +214,7 @@ export function SubmissionReviewList({
 
                 {/* 2. Submitted At */}
                 <td className="hidden xl:table-cell">
-                  <span className="truncate text-[12px] leading-4 text-ink-secondary">
+                  <span className="truncate text-[12px] leading-4 tabular-nums text-ink-secondary">
                     {formattedDate}
                   </span>
                 </td>
@@ -229,8 +229,8 @@ export function SubmissionReviewList({
                       {subLine}
                     </p>
                     {/* Columns hidden at this width: attempt (below 1440 px) and submitted time (below 1280 px) on their own line. */}
-                    <p className="truncate text-[12px] leading-4 text-ink-muted min-[1440px]:hidden">
-                      {item.attemptNumber ? <span>#{item.attemptNumber}</span> : null}
+                    <p className="truncate text-[12px] leading-4 tabular-nums text-ink-secondary min-[1440px]:hidden">
+                      {item.attemptNumber ? <span>{t("g5.common.attemptN", { n: item.attemptNumber })}</span> : null}
                       {item.attemptNumber ? <span className="xl:hidden"> · </span> : null}
                       <span className="xl:hidden">{formattedDate}</span>
                     </p>
@@ -238,9 +238,9 @@ export function SubmissionReviewList({
                 </td>
 
                 {/* 4. Attempt */}
-                <td className="hidden min-[1440px]:table-cell">
-                  <span className="text-[13px] leading-4 text-ink-secondary">
-                    {item.attemptNumber ? `#${item.attemptNumber}` : "—"}
+                <td className="hidden pr-3 text-right min-[1440px]:table-cell">
+                  <span className="text-[13px] leading-4 tabular-nums text-ink-secondary">
+                    {item.attemptNumber ?? "—"}
                   </span>
                 </td>
 

@@ -15,7 +15,7 @@ export interface UserProfileRow {
   lecturerVerificationStatus?: LecturerVerificationStatus;
 }
 
-/** Account profile shown on 09.1 / 09.2 (Spec 021 A5 adds optional studentCode & department). */
+/** Account profile shown on 09.1 / 09.2 (includes optional studentCode & department). */
 export interface UserProfile {
   id: string;
   email: string;

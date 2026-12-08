@@ -67,7 +67,7 @@ export function LecturerPendingVerificationContent({
           </div>
 
           <div className="flex flex-col gap-2">
-            <h1 className="text-[22px] leading-7 font-semibold text-ink">
+            <h1 className="font-display text-[22px] leading-7 font-semibold tracking-[-0.015em] text-ink">
               {isRejected
                 ? t("g1.pendingVerification.rejectedTitle")
                 : t("g1.pendingVerification.title")}
@@ -79,24 +79,24 @@ export function LecturerPendingVerificationContent({
             </p>
           </div>
 
-          <div className="flex flex-col gap-2.5 rounded-eb-lg border border-line bg-canvas p-4 text-[13px] leading-5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-ink-secondary">{t("g1.form.fullName")}</span>
-              <span className="truncate font-medium text-ink">{user?.fullName ?? "—"}</span>
+          <dl className="divide-y divide-line-soft rounded-eb-lg bg-canvas px-4 py-1 text-[13px] leading-5">
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-ink-secondary">{t("g1.form.fullName")}</dt>
+              <dd className="truncate font-medium text-ink">{user?.fullName ?? "—"}</dd>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-ink-secondary">{t("g1.form.email")}</span>
-              <span className="truncate font-medium text-ink">{user?.email ?? "—"}</span>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-ink-secondary">{t("g1.form.email")}</dt>
+              <dd className="truncate font-medium text-ink">{user?.email ?? "—"}</dd>
             </div>
             {departmentLabel && (
-              <div className="flex items-center justify-between gap-3">
-                <span className="shrink-0 text-ink-secondary">{t("g1.register.department")}</span>
-                <span className="truncate text-right font-medium text-ink">
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="shrink-0 text-ink-secondary">{t("g1.register.department")}</dt>
+                <dd className="truncate text-right font-medium text-ink">
                   {departmentLabel}
-                </span>
+                </dd>
               </div>
             )}
-          </div>
+          </dl>
 
           {statusMessage && (
             <p className="rounded-eb-md bg-selected px-3.5 py-2.5 text-[13px] leading-5 text-primary">
@@ -134,9 +134,9 @@ export function LecturerPendingVerificationContent({
 
 /**
  * `/lecturer/pending-verification` — Dedicated gate screen for self-registered
- * Lecturers awaiting Administrator verification (`Spec 021 A1 / OPD-008`).
+ * Lecturers awaiting Administrator verification.
  * All Lecturer business endpoints & routes remain locked (`403 LECTURER_NOT_VERIFIED`)
- * until an Administrator approves the account on `10.3`.
+ * until an Administrator verifies the account.
  */
 export function LecturerPendingVerificationPage() {
   const { t } = useTranslation();

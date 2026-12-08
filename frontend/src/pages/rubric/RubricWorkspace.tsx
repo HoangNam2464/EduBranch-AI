@@ -18,6 +18,7 @@ import {
   Button,
   Dialog,
   Field,
+  FilterControl,
   LearningModeBadge,
   SectionHeading,
   Toast,
@@ -155,6 +156,8 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
         return sortRubricPickerOptions(
           res.cases.map((c) => ({
             id: c.id,
+            caseGroupId: c.caseGroupId ?? c.id,
+            hasSiblings: (c.versionsCount ?? 1) > 1,
             title: c.title,
             courseCode: c.courseCode,
             version: c.version ?? 1,
@@ -169,6 +172,7 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
       return sortRubricPickerOptions(
         byCourse.map((c) => ({
           id: c.id,
+          caseGroupId: c.caseGroupId ?? c.id,
           title: c.title,
           courseCode: courseMap.get(c.courseId),
           version: c.version ?? 1,
@@ -479,25 +483,22 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
           <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
             {!loadingPicker && pickerOptions.length > 0 && (
               <>
-                <select
-                  aria-label={t("g3.rubric.pickTitle")}
+                <FilterControl
+                  className="max-w-[320px] min-w-[210px]"
+                  label={t("g3.rubric.pickTitle")}
                   value={pickedCaseId}
                   onChange={(e) => setPickedCaseId(e.target.value)}
-                  className={cx(
-                    "h-9 max-w-[320px] min-w-[210px] rounded-eb-md border border-line-strong bg-surface px-3 text-[13px] text-ink",
-                    FOCUS_RING,
-                  )}
-                >
-                  <option value="">{t("g4.stats.filters.selectCase")}</option>
-                  {pickerOptions.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {formatRubricPickerOptionLabel(
+                  options={[
+                    { value: "", label: t("g4.stats.filters.selectCase") },
+                    ...pickerOptions.map((opt) => ({
+                      value: opt.id,
+                      label: formatRubricPickerOptionLabel(
                         opt,
                         t("g3.list.versionBadge", { version: opt.version ?? 1 }),
-                      )}
-                    </option>
-                  ))}
-                </select>
+                      ),
+                    })),
+                  ]}
+                />
                 <Button
                   variant="primary"
                   size="sm"
@@ -600,10 +601,10 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
               {t("rubric.average.label")}
             </span>
             <div className="flex items-baseline gap-1 whitespace-nowrap">
-              <span className="text-[22px] leading-7 font-medium tabular-nums text-ink">
+              <span className="text-[22px] leading-7 font-semibold tabular-nums text-ink">
                 {draftAverage !== null ? draftAverage.toFixed(1) : "—"}
               </span>
-              <span className="text-[14px] leading-5 text-ink-muted">/ 5</span>
+              <span className="text-[14px] leading-5 text-ink-secondary">/ 5</span>
             </div>
             <span className="whitespace-nowrap text-[12px] leading-4 text-ink-secondary">
               {draftAverage !== null

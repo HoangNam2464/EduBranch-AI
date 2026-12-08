@@ -3,7 +3,7 @@
 # Includes Post-Spec-027 4-Phase Sequence: Final Four Jira Tasks -> System Cleanup -> Clean Baseline -> Product Experience (2026-12-07).
 
 schema_version: "2.0"
-updated_at: "2026-12-08T04:40:00+07:00"
+updated_at: "2026-12-08T07:20:00+07:00"
 project: "EduBranch-AI"
 program: "Option D — Post-Spec-027 4-Phase Delivery: Phase 1 (Final Four Jira Tasks) -> Phase 2 (System Cleanup) -> Phase 3 (Clean Product Baseline) -> Phase 4 (Product Experience & Business Validation)"
 defense_deadline: "2026-12-15"
@@ -14,7 +14,8 @@ autonomous_qa_policy:
   enabled: true
   source: "docs/master-execution/00-MASTER-DIRECTIVE.md#Phần-III"
   qa_classification_label: "AGENT_AUTONOMOUS_BROWSER_QA / EXPERT_REVIEW (NEVER record as Team QA, Human UAT, or Direct PO Acceptance)"
-  browser_tooling: "Playwright headed Google Chrome 158.0.8127.108 on D: (Chrome DevTools MCP fallback)"
+  browser_tooling: "Playwright headed Google Chrome 158.0.8127.108 on D: + Chrome DevTools MCP whole-page interactive walkthrough"
+  canonical_ui_skill: ".agents/skills/edubranch-product-design/SKILL.md"
   mandatory_viewports: ["1024px", "1280px", "1440px", "1920px", "390px (public/auth)"]
   mandatory_languages: ["vi", "en"]
 
@@ -89,8 +90,10 @@ four_phase_execution_roadmap:
     status: "COMPLETED_EXPERT_REVIEW_AND_AGENT_BROWSER_QA_READY_FOR_PO_DIRECT_CHECK_AND_HUMAN_UAT"
     standard_doc: "docs/master-execution/14-PRODUCT-EXPERIENCE-STANDARD.md"
     backlog_doc: "docs/master-execution/13-PRODUCT-EXPERIENCE-BACKLOG.md (PX-01..PX-07 + PX-A..PX-E)"
-    evidence_dir: "D:/CAPSTONE_2026/EduBranch-AI-evidence/phase4-product-experience-2026-12-07/ (12 BEFORE + 12 AFTER screenshots & Vietnamese academic PDF/DOCX materials)"
+    evidence_dir: "D:/CAPSTONE_2026/EduBranch-AI-evidence/ui-architecture-2026-12-08/ (16 BEFORE + 22 AFTER full-page screenshots across 1440px/1920px/1024px/390px & VI/EN; inherits phase4-product-experience-2026-12-07/)"
     completed_highlights:
+      - "UI-ARCH-5-LAYER & CANONICAL SKILL: Authored .agents/skills/edubranch-product-design/SKILL.md (linked in AGENTS.md & 14-PRODUCT-EXPERIENCE-STANDARD.md Part V) defining the 5-layer UI Architecture (Design Tokens -> Shared DS Primitives -> 8 Purpose-Driven Layout Templates -> Business Screens -> User Journeys), Chanel Restraint anti-AI-slop rules, higher-education UX writing, and clean runtime comment hygiene."
+      - "UI-CLEANUP & ZERO JARGON: Flattened nested card-in-card surfaces, double borders+shadows, scroll-hiding opacity-0 landing traps, and top/bottom column imbalances across all 4 roles; eliminated v1..vN card badges (progressive disclosure in CaseReviewPage when versions.length > 1), ~token counters, embeddingModel, raw HTTP_502/500 logs, and 114 technical Vietnamese strings (chunk -> Đoạn nội dung nguồn, RAG -> Nội dung tài liệu đã đọc, Attempt #2 -> Lần làm thứ 2); deleted unused frontend/src/App.css and duplicate MetricTile; scrubbed stale Spec/OPT-D/PX runtime comments."
       - "PX-A Business Logic & IA: Deduplicated case_group_id families across Lecturer/Student/Admin, added Class Roster endpoint & drawer (GET /courses/:id/students), wired real attempts/enrollment/completion ratios, eliminated circular navigation with direct AI Studio & Rubric sidebar/header links and 1-click Student Desk escape."
       - "PX-B Human-Centered UX/UI: Consolidated single VI/EN switcher across Auth layouts, compacted mobile PublicNav (60.8px) & stacked 390px OAuth buttons without clipping, placed sticky 2-row CaseGovernanceBar with standalone Save Draft above the fold, removed 3 dead readOnly inputs, fixed AdminCases mode chart overflow & AdminSettings overlapping footer."
       - "PX-C AI Transparency & RAG Honesty: Eliminated Docker IPv6/gRPC hang in GeminiProvider via IPv4 REST (verified live 200 OK AI Feedback Suggest in 21.86s & live 201 AI Socratic Challenge in 13.49s), added real elapsed-seconds counters (zero fake % bars), persisted real CASE_GENERATED sourceChunkIds for tracked RAG citations on CaseReviewPage while removing fabricated Chunk #1/#2 from manual/untracked cases."

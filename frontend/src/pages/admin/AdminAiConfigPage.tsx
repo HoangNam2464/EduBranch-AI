@@ -16,12 +16,14 @@ import {
   FileText,
   Sparkles,
 } from "lucide-react";
-import { MetricCard, cx } from "@/components/ds";
+import { Button, MetricCard, cx } from "@/components/ds";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
 import { ErrorState, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import { adminService, type AdminAiServiceData } from "@/services/adminService";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
-import { sanitizeLogText } from "@/pages/admin/adminLogLabels";
+import { eventMetaLabel, sanitizeLogText } from "@/pages/admin/adminLogLabels";
+
+const INITIAL_VISIBLE_LIMIT = 5;
 
 function shownDateTime(iso?: string): string {
   if (!iso) return "—";
@@ -36,6 +38,8 @@ export function AdminAiConfigPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [showAllGenerations, setShowAllGenerations] = useState(false);
+  const [showAllIndexing, setShowAllIndexing] = useState(false);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -89,6 +93,13 @@ export function AdminAiConfigPage() {
     );
   }
 
+  const visibleGenerations = showAllGenerations
+    ? aiData.recentGenerations
+    : aiData.recentGenerations.slice(0, INITIAL_VISIBLE_LIMIT);
+  const visibleIndexing = showAllIndexing
+    ? aiData.indexingStatuses
+    : aiData.indexingStatuses.slice(0, INITIAL_VISIBLE_LIMIT);
+
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
       {/* Top 3 Metric Cards (Figma 10.7) */}
@@ -99,7 +110,7 @@ export function AdminAiConfigPage() {
           value={
             <span className="flex flex-col">
               <span>{aiData.metrics.totalGenerated}</span>
-              <span className="mt-1 text-[12px] font-normal leading-4 text-ink-muted">
+              <span className="mt-1 text-[12px] font-normal leading-4 text-ink-secondary">
                 {t("g6.aiService.kpi.totalGeneratedDesc")}
               </span>
             </span>
@@ -115,7 +126,7 @@ export function AdminAiConfigPage() {
                   ? t("g6.aiService.kpi.avgDurationValue", { seconds: aiData.metrics.avgDurationSeconds })
                   : "—"}
               </span>
-              <span className="mt-1 text-[12px] font-normal leading-4 text-ink-muted">
+              <span className="mt-1 text-[12px] font-normal leading-4 text-ink-secondary">
                 {t("g6.aiService.kpi.avgDurationDesc")}
               </span>
             </span>
@@ -127,7 +138,7 @@ export function AdminAiConfigPage() {
           value={
             <span className="flex flex-col">
               <span>{aiData.metrics.readyMaterials}</span>
-              <span className="mt-1 text-[12px] font-normal leading-4 text-ink-muted">
+              <span className="mt-1 text-[12px] font-normal leading-4 text-ink-secondary">
                 {t("g6.aiService.kpi.readyMaterialsDesc")}
               </span>
             </span>
@@ -135,24 +146,29 @@ export function AdminAiConfigPage() {
         />
       </div>
 
-      {/* Main Layout: 777px Left Column + 379px Right Column */}
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+      {/* Main Layout: 2/3 Left Column + 1/3 Right Column (Layout 5) */}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
         {/* Left Column: Recent Generations + Indexing Status */}
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-5 lg:w-[777px]">
+        <div className="flex min-w-0 flex-col gap-5">
           {/* Panel 1: Lần sinh case gần đây */}
           <AdminPanel
             title={t("g6.aiService.recent.title")}
             subtitle={t("g6.aiService.recent.subtitle")}
           >
             <div className="flex flex-col gap-3">
-              {aiData.recentGenerations.length === 0 && <p className="rounded-eb-lg bg-canvas p-3.5 text-[12px] leading-4 text-ink-secondary">{t("g6.aiService.recent.empty")}</p>}
-              {aiData.recentGenerations.map((gen) => {
+              {aiData.recentGenerations.length === 0 && (
+                <p className="rounded-eb-lg bg-canvas p-3.5 text-[12px] leading-4 text-ink-secondary">
+                  {t("g6.aiService.recent.empty")}
+                </p>
+              )}
+              {visibleGenerations.map((gen) => {
                 const rawStatus = (gen as { status?: string }).status;
-                const cleanNote = sanitizeLogText(gen.note);
+                const rawNote = sanitizeLogText(gen.note);
+                const localizedNote = eventMetaLabel(t, gen.note);
                 const isFailed =
                   rawStatus === "FAILED" ||
                   rawStatus === "TIMEOUT" ||
-                  Boolean(cleanNote && /\b(error|failed|timeout)\b/i.test(cleanNote));
+                  Boolean(rawNote && /\b(error|failed|timeout|http_\d{3})\b/i.test(rawNote));
 
                 return (
                   <div
@@ -177,7 +193,7 @@ export function AdminAiConfigPage() {
                             .filter(Boolean)
                             .join(" · ")}
                         </p>
-                        <p className="text-[12px] text-ink-muted">
+                        <p className="text-[12px] text-ink-secondary">
                           {t("g6.aiService.gen.duration", { seconds: gen.durationSeconds })}
                           {gen.decisionsCount
                             ? t("g6.aiService.gen.decisions", { count: gen.decisionsCount })
@@ -185,14 +201,14 @@ export function AdminAiConfigPage() {
                           {gen.materialsCitedCount
                             ? t("g6.aiService.gen.materialsCited", { count: gen.materialsCitedCount })
                             : ""}
-                          {cleanNote ? ` · ${cleanNote}` : ""}
+                          {localizedNote ? ` · ${localizedNote}` : ""}
                         </p>
                       </div>
                     </div>
 
                     <span
                       className={cx(
-                        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium",
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
                         isFailed
                           ? "bg-error-bg text-error-text"
                           : "bg-success-bg text-success-text",
@@ -211,6 +227,19 @@ export function AdminAiConfigPage() {
                   </div>
                 );
               })}
+              {aiData.recentGenerations.length > INITIAL_VISIBLE_LIMIT && (
+                <div className="flex justify-center pt-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowAllGenerations((open) => !open)}
+                  >
+                    {showAllGenerations
+                      ? t("g5.common.showLess")
+                      : `${t("g6.dashboard.viewDetails")} (${aiData.recentGenerations.length})`}
+                  </Button>
+                </div>
+              )}
             </div>
           </AdminPanel>
 
@@ -220,19 +249,24 @@ export function AdminAiConfigPage() {
             subtitle={t("g6.aiService.indexing.subtitle")}
           >
             <div className="flex flex-col gap-3">
-              {aiData.indexingStatuses.length === 0 && <p className="rounded-eb-lg bg-canvas p-3.5 text-[12px] leading-4 text-ink-secondary">{t("g6.aiService.indexing.empty")}</p>}
-              {aiData.indexingStatuses.map((idxItem) => {
+              {aiData.indexingStatuses.length === 0 && (
+                <p className="rounded-eb-lg bg-canvas p-3.5 text-[12px] leading-4 text-ink-secondary">
+                  {t("g6.aiService.indexing.empty")}
+                </p>
+              )}
+              {visibleIndexing.map((idxItem) => {
                 const isCompleted = idxItem.status === "COMPLETED";
                 const isPending = idxItem.status === "PENDING";
                 const isProcessing = idxItem.status === "PROCESSING";
+                const failureDetail = eventMetaLabel(t, idxItem.errorMessage) || t("g6.aiService.idx.failedFallback");
 
                 return (
                   <div
                     key={idxItem.id}
-                    className="flex items-center justify-between gap-3 rounded-eb-lg bg-canvas p-3.5 hover:bg-surface-hover transition-colors"
+                    className="flex items-center justify-between gap-3 rounded-eb-lg bg-canvas p-3.5 transition-colors hover:bg-surface-hover"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-surface text-ink-secondary border border-line">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-link">
                         <FileText size={18} />
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -246,32 +280,34 @@ export function AdminAiConfigPage() {
                             ? t("g6.aiService.idx.pending")
                             : isProcessing
                             ? t("g6.aiService.idx.processing", { percent: idxItem.progressPercent ?? 0 })
-                            : sanitizeLogText(idxItem.errorMessage) || t("g6.aiService.idx.failedFallback")}
+                            : failureDetail}
                         </p>
                       </div>
                     </div>
 
                     <span
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${
+                      className={cx(
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
                         isCompleted
                           ? "bg-success-bg text-success-text"
                           : isPending
                           ? "bg-warning-bg text-warning-text"
                           : isProcessing
                           ? "bg-primary-subtle text-primary"
-                          : "bg-error-bg text-error-text"
-                      }`}
+                          : "bg-error-bg text-error-text",
+                      )}
                     >
                       <span
-                        className={`size-1.5 rounded-full ${
+                        className={cx(
+                          "size-1.5 rounded-full",
                           isCompleted
                             ? "bg-success"
                             : isPending
                             ? "bg-warning"
                             : isProcessing
                             ? "bg-primary"
-                            : "bg-error"
-                        }`}
+                            : "bg-error",
+                        )}
                       />
                       {isCompleted
                         ? t("g6.aiService.status.completed")
@@ -284,12 +320,25 @@ export function AdminAiConfigPage() {
                   </div>
                 );
               })}
+              {aiData.indexingStatuses.length > INITIAL_VISIBLE_LIMIT && (
+                <div className="flex justify-center pt-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowAllIndexing((open) => !open)}
+                  >
+                    {showAllIndexing
+                      ? t("g5.common.showLess")
+                      : `${t("g6.dashboard.viewDetails")} (${aiData.indexingStatuses.length})`}
+                  </Button>
+                </div>
+              )}
             </div>
           </AdminPanel>
         </div>
 
         {/* Right Column: Configuration Info & Notice */}
-        <div className="flex w-full shrink-0 flex-col gap-5 lg:w-[379px]">
+        <div className="flex min-w-0 flex-col gap-5">
           {/* Card 1: Cấu hình hiện tại */}
           <AdminPanel title={t("g6.aiService.config.title")}>
             <div className="flex flex-col gap-4 text-[13px]">

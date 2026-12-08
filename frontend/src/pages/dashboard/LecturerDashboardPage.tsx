@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import {
-  ArrowRight,
   BarChart2,
   BookOpen,
   Clock,
@@ -15,7 +14,7 @@ import {
   SquarePen,
   type LucideIcon,
 } from "lucide-react";
-import { Avatar, Button, FilterControl, MetricCard, StatusTabs, cx } from "@/components/ds";
+import { Avatar, Button, FilterControl, MetricCard, SectionHeading, StatusTabs, cx } from "@/components/ds";
 import { ErrorState, SkeletonLine, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import { PATHS, buildPath } from "@/routes/paths";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
@@ -37,9 +36,9 @@ import type { Case } from "@/types";
 
 /*
  * 07.1 Bảng điều khiển (giảng viên) — Figma page EduBranch AI – Screens, node 483:16309.
- * Above-the-fold academic hierarchy (`PX-A` / `PX-B`):
+ * Above-the-fold academic hierarchy:
  *  1. 4 KPI Metric Cards (`courses`, `publishedCases`, `draftsInProgress`, `pendingReviews`)
- *  2. Quick Actions Hub (`4` equal-height cards `items-stretch` -> `h-full`)
+ *  2. Compact Quick Actions Hub (4 horizontal shortcut tiles)
  *  3. Actionable Queues Grid (`PendingReviews` + `TodoList` side-by-side in 2-col grid)
  *  4. Active Courses Portfolio (real deduplicated case counts & material readiness)
  *  5. Monthly Schedule Calendar (compact at bottom, deduplicated by `caseGroupId`)
@@ -49,10 +48,10 @@ const MONTH_VIEW_MIN_WEEKS = 5;
 
 const LINK_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
-export function formatPendingReviewCaseTitle(caseTitle: string, caseVersion?: number): string {
+export function formatPendingReviewCaseTitle(caseTitle: string, _caseVersion?: number): string {
+  void _caseVersion;
   const base = (caseTitle ?? "").trim();
-  if (!base) return "—";
-  return caseVersion && caseVersion > 1 ? `${base} (v${caseVersion})` : base;
+  return base || "—";
 }
 
 export function resolveCalendarCasePath(caseItem: Pick<Case, "id">): string {
@@ -73,21 +72,12 @@ function QueueCard({
   return (
     <section
       className={cx(
-        "flex h-full flex-col gap-3 rounded-eb-xl border border-line-soft bg-surface p-5 shadow-eb-card",
+        "flex flex-col gap-3 rounded-eb-xl bg-surface p-5 shadow-eb-card",
         className,
       )}
       aria-label={title}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex min-w-0 items-baseline gap-1.5 text-[16px] leading-6 font-medium text-ink">
-          <span className="truncate">{title}</span>
-          {count !== undefined && (
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-selected px-2 py-0.5 text-[12px] leading-4 font-medium tabular-nums text-link">
-              {count}
-            </span>
-          )}
-        </h2>
-      </div>
+      <SectionHeading title={title} count={count} />
       {children}
     </section>
   );
@@ -219,7 +209,7 @@ function MonthView({ month, today, cases }: { month: Date; today: Date; cases: C
   const casesByDay = useMemo(() => groupCasesByDay(cases), [cases]);
 
   return (
-    <div className="min-w-0 flex-1 rounded-eb-lg bg-canvas px-2 pb-2 ring-1 ring-line-soft ring-inset">
+    <div className="min-w-0 flex-1 rounded-eb-lg bg-canvas px-2 pb-2">
       <table
         className="w-full table-fixed border-separate border-spacing-0"
         aria-label={t("g4.calendar.monthTitle", { month: month.getMonth() + 1, year: month.getFullYear() })}
@@ -262,8 +252,7 @@ function MonthView({ month, today, cases }: { month: Date; today: Date; cases: C
                     {dayCases.length > 0 && (
                       <div className="flex flex-col gap-1 overflow-hidden">
                         {dayCases.slice(0, 2).map((c) => {
-                          const ver = c.version ?? 1;
-                          const pillTitle = ver > 1 ? `${c.title} (v${ver})` : c.title;
+                          const pillTitle = c.title;
                           return (
                             <Link
                               key={c.id}
@@ -362,14 +351,12 @@ export function LecturerDashboardPage() {
     title: string;
     desc: string;
     to: string;
-    badge?: string;
   }[] = [
     {
       icon: FileText,
       title: t("g4.dashboard.quickActions.aiStudio.title"),
       desc: t("g4.dashboard.quickActions.aiStudio.desc"),
       to: PATHS.LECTURER.AI_STUDIO,
-      badge: t("g4.dashboard.quickActions.aiStudioBadge"),
     },
     {
       icon: CloudUpload,
@@ -396,10 +383,10 @@ export function LecturerDashboardPage() {
       initial={reducedMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-5"
     >
       {/* 1. 4 KPI Metric Cards */}
-      <div className="grid grid-cols-2 gap-5 min-[1440px]:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((m) => (
           <MetricCard
             key={m.label}
@@ -412,54 +399,48 @@ export function LecturerDashboardPage() {
         ))}
       </div>
 
-      {/* 2. Quick Actions Hub (4 equal-height cards) */}
+      {/* 2. Compact Quick Actions Hub */}
       <section aria-label={t("g4.dashboard.quickActions.title")} className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-[18px] leading-6 font-medium text-ink">
-              {t("g4.dashboard.quickActions.title")}
-            </h2>
-            <p className="text-[13px] leading-5 text-ink-secondary">
-              {t("g4.dashboard.quickActions.subtitle")}
-            </p>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <SectionHeading
+          title={t("g4.dashboard.quickActions.title")}
+          subtitle={t("g4.dashboard.quickActions.subtitle")}
+        />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {quickActions.map((action) => (
             <Link
               key={action.title}
               to={action.to}
-              className="group flex h-full flex-col justify-between rounded-eb-xl border border-line-soft bg-surface p-5 shadow-eb-card transition-shadow duration-200 hover:shadow-eb-hover"
+              className={cx(
+                "group flex items-start justify-between gap-3.5 rounded-eb-xl bg-surface p-4 shadow-eb-card transition-shadow hover:shadow-eb-hover",
+                LINK_FOCUS,
+              )}
             >
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex size-10 items-center justify-center rounded-eb-lg bg-primary-subtle text-primary">
-                    <action.icon size={20} strokeWidth={1.75} />
-                  </div>
-                  {action.badge && (
-                    <span className="shrink-0 whitespace-nowrap rounded-full bg-primary-subtle px-2 py-0.5 text-[12px] font-medium text-primary">
-                      {action.badge}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-[15px] font-medium text-ink transition-colors group-hover:text-primary">
+              <div className="flex min-w-0 items-start gap-3.5">
+                <span
+                  aria-hidden="true"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-eb-lg bg-primary-subtle text-primary"
+                >
+                  <action.icon size={20} strokeWidth={1.75} />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <h3 className="text-[14px] leading-5 font-medium text-ink transition-colors group-hover:text-primary">
                     {action.title}
                   </h3>
-                  <p className="mt-1 text-[13px] leading-5 text-ink-secondary">{action.desc}</p>
+                  <p className="line-clamp-2 text-[13px] leading-5 text-ink-secondary">{action.desc}</p>
                 </div>
               </div>
-              <div className="mt-4 flex items-center gap-1 text-[12px] font-medium text-primary">
-                <span>{t("g4.dashboard.access")}</span>
-                <ArrowRight size={14} />
-              </div>
+              <ChevronRight
+                aria-hidden="true"
+                size={16}
+                className="mt-1 shrink-0 text-ink-muted transition-colors group-hover:text-primary"
+              />
             </Link>
           ))}
         </div>
       </section>
 
       {/* 3. Actionable Queues Grid (PendingReviews + TodoList side-by-side) */}
-      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <QueueCard title={t("g4.dashboard.pendingTitle")} count={dash ? dash.pendingReviews : undefined}>
           <PendingReviews dash={dashState} onRetry={retryDash} />
         </QueueCard>
@@ -477,26 +458,27 @@ export function LecturerDashboardPage() {
 
       {/* 4. Active Courses Portfolio */}
       <section aria-label={t("g4.dashboard.coursesSection.title")} className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-[18px] leading-6 font-medium text-ink">
-              {t("g4.dashboard.coursesSection.title")}
-            </h2>
-            <p className="text-[13px] leading-5 text-ink-secondary">
-              {t("g4.dashboard.coursesSection.subtitle")}
-            </p>
-          </div>
-          <Link
-            to={PATHS.LECTURER.COURSES}
-            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-primary hover:underline"
-          >
-            <span>{t("g4.dashboard.coursesSection.viewAll")}</span>
-            <ChevronRight size={16} />
-          </Link>
-        </div>
+        <SectionHeading
+          title={t("g4.dashboard.coursesSection.title")}
+          subtitle={t("g4.dashboard.coursesSection.subtitle")}
+          actions={
+            <Link
+              to={PATHS.LECTURER.COURSES}
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
+            >
+              <span>{t("g4.dashboard.coursesSection.viewAll")}</span>
+              <ChevronRight size={16} />
+            </Link>
+          }
+        />
 
         {ready && ready.length > 0 ? (
-          <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div
+            className={cx(
+              "grid items-stretch",
+              ready.length === 2 ? "grid-cols-1 gap-4 md:grid-cols-2" : "grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
+            )}
+          >
             {ready.map(({ course: c, cases, materials }) => {
               const families = groupCaseFamilies(cases);
               const totalCases = families.length;
@@ -508,11 +490,11 @@ export function LecturerDashboardPage() {
               return (
                 <div
                   key={c.id}
-                  className="flex h-full flex-col justify-between rounded-eb-xl border border-line-soft bg-surface p-5 shadow-eb-card transition-shadow duration-200 hover:shadow-eb-hover"
+                  className="flex h-full flex-col justify-between rounded-eb-xl bg-surface p-5 shadow-eb-card transition-shadow duration-200 hover:shadow-eb-hover"
                 >
                   <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center rounded-md bg-primary-subtle px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-primary">
+                      <span className="inline-flex items-center rounded-eb-sm bg-primary-subtle px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-primary">
                         {c.courseCode ?? t("g4.dashboard.courseSectionFallback")}
                       </span>
                       <span className="flex items-center gap-1.5 text-[12px] whitespace-nowrap text-ink-secondary">
@@ -534,7 +516,7 @@ export function LecturerDashboardPage() {
                         <span>{t("g4.dashboard.casesCount", { total: totalCases, published: pubCount })}</span>
                       </span>
                       <span className="flex items-center gap-1.5 whitespace-nowrap">
-                        <FileText size={14} className="shrink-0 text-ink-muted" />
+                        <FileText size={14} className="shrink-0 text-ink-secondary" />
                         <span>{t("g4.dashboard.materialsCount", { ready: readyMaterials, total: totalMaterials })}</span>
                       </span>
                     </div>
@@ -549,7 +531,7 @@ export function LecturerDashboardPage() {
                     </Link>
                     <Link
                       to={buildPath(PATHS.LECTURER.COURSE_CASES, { courseId: c.id })}
-                      className="inline-flex items-center gap-1 rounded-md bg-canvas px-3 py-1.5 text-[12px] font-medium whitespace-nowrap text-primary transition-colors hover:bg-primary-subtle"
+                      className="inline-flex items-center gap-1 rounded-eb-sm bg-canvas px-3 py-1.5 text-[12px] font-medium whitespace-nowrap text-primary transition-colors hover:bg-primary-subtle"
                     >
                       <span>{t("g4.dashboard.enterCourse")}</span>
                       <ChevronRight size={14} />
@@ -560,7 +542,7 @@ export function LecturerDashboardPage() {
             })}
           </div>
         ) : ready ? (
-          <div className="flex flex-col items-center justify-center rounded-eb-xl border border-line-soft bg-surface p-8 text-center shadow-eb-card">
+          <div className="flex flex-col items-center justify-center rounded-eb-xl bg-surface p-8 text-center shadow-eb-card">
             <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-primary-subtle text-primary">
               <BookOpen size={24} />
             </div>
@@ -591,9 +573,9 @@ export function LecturerDashboardPage() {
       <section className="flex flex-col gap-3 rounded-eb-xl bg-surface p-5 shadow-eb-card" aria-label={t("g4.dashboard.calendarLabel")}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <p className="text-[16px] leading-6 font-medium text-ink" aria-live="polite">
+            <h2 className="text-[16px] leading-6 font-semibold text-ink" aria-live="polite">
               {t("g4.calendar.monthTitle", { month: month.getMonth() + 1, year: month.getFullYear() })}
-            </p>
+            </h2>
             <MonthStepper
               onPrevious={() => setMonth((m) => addMonths(m, -1))}
               onNext={() => setMonth((m) => addMonths(m, 1))}

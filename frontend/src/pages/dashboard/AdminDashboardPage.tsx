@@ -160,7 +160,7 @@ function KpiBand({ kpis }: { kpis: AdminOverview["kpis"] }) {
   return (
     <section
       aria-label="KPI overview"
-      className="grid grid-cols-2 gap-y-5 rounded-[16px] bg-surface p-6 shadow-eb-card xl:grid-cols-4 xl:gap-y-0"
+      className="grid grid-cols-2 gap-y-5 rounded-eb-xl bg-surface p-6 shadow-eb-card xl:grid-cols-4 xl:gap-y-0"
     >
       {/* 1. Người dùng */}
       <MetricCard
@@ -212,18 +212,18 @@ function KpiBand({ kpis }: { kpis: AdminOverview["kpis"] }) {
 
       {/* 4. Lượt sinh case AI */}
       <div className="flex min-w-0 flex-col items-start gap-2 border-l border-line px-6">
-        <p className="text-[15px] leading-[22px] text-ink-secondary">{t("g6.dashboard.kpi.aiGenerations")}</p>
-        <p className="text-[28px] leading-9 font-medium text-ink">{kpis.aiCaseGenerations}</p>
+        <p className="text-[14px] leading-5 text-ink-secondary">{t("g6.dashboard.kpi.aiGenerations")}</p>
+        <p className="text-[28px] leading-9 font-semibold tabular-nums text-ink">{kpis.aiCaseGenerations}</p>
         {kpis.aiCaseFailures > 0 ? (
           <Link
             to={`${PATHS.ADMIN.LOGS}?filter=case_generation_error`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-[14px] leading-5 font-medium text-warning-text hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-[13px] leading-5 font-medium text-warning-text hover:opacity-90"
           >
             <AlertTriangle aria-hidden="true" size={14} strokeWidth={1.7} className="shrink-0 text-warning" />
             <span>{t("g6.dashboard.kpi.aiErrors", { count: kpis.aiCaseFailures })}</span>
           </Link>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-subtle px-2.5 py-1 text-[14px] leading-5 font-medium text-primary">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-subtle px-2.5 py-1 text-[13px] leading-5 font-medium text-primary">
             <TrendingUp aria-hidden="true" size={14} strokeWidth={1.7} className="shrink-0" />
             <span>{t("g6.dashboard.kpi.noAiErrors")}</span>
           </span>
@@ -239,7 +239,7 @@ function formatShortDayLabel(isoDate: string): string {
   return `${parts[2]}/${parts[1]}`;
 }
 
-/** Biểu đồ hoạt động hệ thống 7 ngày / 30 ngày từ dữ liệu PostgreSQL thật (Figma 10.2, Spec 025 E3 / R01 §2 max 3 series). */
+/** Biểu đồ hoạt động hệ thống 7 ngày / 30 ngày từ dữ liệu PostgreSQL thật (Figma 10.2 / R01 §2 max 3 series). */
 function ActivityChartPanel({
   series,
   range,
@@ -500,8 +500,8 @@ function UsersByRolePanel({ roleBreakdown }: { roleBreakdown: AdminOverview["rol
             />
           </svg>
           <div className="absolute flex flex-col items-center justify-center text-center">
-            <span className="text-[18px] font-semibold text-ink">{total}</span>
-            <span className="text-[12px] text-ink-muted">{t("g6.dashboard.kpi.users")}</span>
+            <span className="text-[18px] font-semibold tabular-nums text-ink">{total}</span>
+            <span className="text-[12px] text-ink-secondary">{t("g6.dashboard.kpi.users")}</span>
           </div>
         </div>
 
@@ -655,7 +655,7 @@ function CasesByCoursePanel({ courses }: { courses: AdminOverview["casesByCourse
                       )}
                     </div>
                   ) : (
-                    <span className="text-[12px] text-ink-muted">{t("g6.dashboard.casesByCourse.noCases")}</span>
+                    <span className="text-[12px] text-ink-secondary">{t("g6.dashboard.casesByCourse.noCases")}</span>
                   )}
                   </div>
                   <span className="w-6 shrink-0 text-right font-medium text-ink">{c.totalCount}</span>
@@ -698,7 +698,7 @@ function RecentLogsPanel({ logs }: { logs: AdminOverview["recentLogs"] }) {
               <span aria-hidden="true" className={`mt-1.5 size-2 shrink-0 rounded-full ${dotColor}`} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="line-clamp-1 text-[13px] leading-5 font-medium text-ink">{eventLabel(t, log.description)}</span>
-                <span className="text-[12px] leading-4 text-ink-muted">{eventMetaLabel(t, log.meta)}</span>
+                <span className="text-[12px] leading-4 text-ink-secondary">{eventMetaLabel(t, log.meta)}</span>
               </div>
             </li>
           );
@@ -725,7 +725,7 @@ export function AdminDashboardPage() {
       </SkeletonRegion>
     );
     kpiContent = (
-      <SkeletonRegion className="grid grid-cols-4 gap-4 rounded-[16px] bg-surface p-6 shadow-eb-card">
+      <SkeletonRegion className="grid grid-cols-4 gap-4 rounded-eb-xl bg-surface p-6 shadow-eb-card">
         <SkeletonLine width="80%" />
         <SkeletonLine width="80%" />
         <SkeletonLine width="80%" />
@@ -735,11 +735,11 @@ export function AdminDashboardPage() {
     mainContent = (
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-stretch">
-          <SkeletonRegion className="h-80 flex-1 rounded-[16px] bg-surface p-6">
+          <SkeletonRegion className="h-80 flex-1 rounded-eb-xl bg-surface p-6">
             <SkeletonLine width="40%" />
           </SkeletonRegion>
           <div className="flex w-full shrink-0 flex-col gap-5 xl:w-[360px]">
-            <SkeletonRegion className="h-44 rounded-[16px] bg-surface p-6">
+            <SkeletonRegion className="h-44 rounded-eb-xl bg-surface p-6">
               <SkeletonLine width="50%" />
             </SkeletonRegion>
             <SystemHealthCard />

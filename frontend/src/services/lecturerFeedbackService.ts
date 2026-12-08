@@ -131,7 +131,7 @@ export const lecturerFeedbackService = {
   },
 
   /**
-   * Generate a qualitative AI draft suggestion for Lecturer review & editing (Spec 024 / C8).
+   * Generate a qualitative AI draft suggestion for Lecturer review & editing.
    * Zero AI Grading; never auto-saves to lecturer_feedback until submitFeedback is explicitly called.
    */
   async suggestFeedback(dto: SuggestFeedbackDto): Promise<SuggestFeedbackResponse> {

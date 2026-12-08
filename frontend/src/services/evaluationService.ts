@@ -1,7 +1,7 @@
 /**
  * EduBranch AI — Evaluation & Anonymized Research CSV Export Service
  * Backend contract: `GET /api/v1/evaluation/export?dataset=activity|rubrics&courseId=&caseId=`
- * (`backend/src/modules/evaluation/evaluation.controller.ts`, BE-033 / Spec 007 US4).
+ * (`backend/src/modules/evaluation/evaluation.controller.ts`, BE-033).
  *
  * Restricted to LECTURER (own courses) and ADMIN (all courses).
  * Anonymizes student identifiers (HMAC pseudonyms only; zero emails, names, or student codes).

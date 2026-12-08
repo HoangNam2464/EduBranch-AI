@@ -86,11 +86,11 @@ function RecentSubmissions({ caseId }: { caseId: string }) {
     };
   }, [caseId, reload]);
 
-  const note = (text: string) => <p className="rounded-[14px] bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">{text}</p>;
+  const note = (text: string) => <p className="rounded-eb-lg bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">{text}</p>;
   if (state.status === "idle") return note(t("g4.stats.recentPickCase"));
   if (state.status === "loading") {
     return (
-      <SkeletonRegion className="flex flex-col gap-2 rounded-[14px] bg-canvas p-3">
+      <SkeletonRegion className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-3">
         <SkeletonLine width="70%" />
         <SkeletonLine width="45%" size="sm" />
       </SkeletonRegion>
@@ -98,7 +98,7 @@ function RecentSubmissions({ caseId }: { caseId: string }) {
   }
   if (state.status === "error") {
     return (
-      <div role="alert" className="flex flex-col items-start gap-2 rounded-[14px] bg-canvas p-3">
+      <div role="alert" className="flex flex-col items-start gap-2 rounded-eb-lg bg-canvas p-3">
         <p className="text-[12px] leading-4 text-ink-secondary">{t("g4.stats.recentError")}</p>
         <Button variant="secondary" size="sm" onClick={() => setReload((k) => k + 1)}>
           {t("g2.common.retry")}
@@ -116,7 +116,7 @@ function RecentSubmissions({ caseId }: { caseId: string }) {
           <li key={item.targetType + item.targetId}>
             <Link
               to={buildPath(PATHS.LECTURER.CASE_FEEDBACK, { caseId: item.caseId })}
-              className="group flex items-center gap-3 rounded-[14px] bg-canvas p-3 transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="group flex items-center gap-3 rounded-eb-lg bg-canvas p-3 transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Avatar initials={initialsOf(item.studentName) || "—"} size="sm" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -168,12 +168,7 @@ function Panel({
       )}
       aria-label={title}
     >
-      <div className="flex flex-col gap-0.5">
-        <SectionHeading title={title} className="h-7" />
-        {subtitle && (
-          <p className="text-[12px] leading-4 text-ink-secondary">{subtitle}</p>
-        )}
-      </div>
+      <SectionHeading title={title} subtitle={subtitle} />
       <div className="flex min-h-0 flex-1 flex-col justify-center">{children}</div>
     </section>
   );
@@ -208,7 +203,7 @@ function OpenCaseRow({
   return (
     <li
       className={cx(
-        "flex items-center gap-2 rounded-[14px] border p-3 transition-colors",
+        "flex items-center gap-2 rounded-eb-lg border p-3 transition-colors",
         isSelected
           ? "border-primary bg-selected/60"
           : "border-transparent bg-canvas hover:bg-surface-hover",
@@ -240,10 +235,7 @@ function OpenCaseRow({
                 {mode}
               </StatusPill>
             )}
-            <span className="rounded bg-surface px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary">
-              {t("g3.list.versionBadge", { version: item.version ?? 1 })}
-            </span>
-            <span className="text-[12px] leading-[14px] text-ink-muted">
+            <span className="text-[12px] leading-4 text-ink-secondary">
               {t("g4.stats.published")}
             </span>
           </span>
@@ -378,7 +370,7 @@ export function StatisticsPage() {
   let openCases: ReactNode;
   if (coursesState.status === "loading") {
     openCases = (
-      <SkeletonRegion className="flex flex-col gap-2 rounded-[14px] bg-canvas p-3">
+      <SkeletonRegion className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-3">
         <SkeletonLine width="40%" size="sm" />
         <SkeletonLine width="80%" />
       </SkeletonRegion>
@@ -399,7 +391,7 @@ export function StatisticsPage() {
     );
     openCases =
       published.length === 0 ? (
-        <p className="rounded-[14px] bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">
+        <p className="rounded-eb-lg bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">
           {t("g4.stats.openCasesEmpty")}
         </p>
       ) : (
@@ -818,10 +810,16 @@ export function StatisticsPage() {
               onChange={(e) => handleCaseChange(e.target.value)}
               options={[
                 { value: "", label: t("g4.stats.filters.selectCase") },
-                ...filteredCases.map((c) => ({
-                  value: c.id,
-                  label: `${c.title} (${t("g3.list.versionBadge", { version: c.version ?? 1 })})`,
-                })),
+                ...filteredCases.map((c) => {
+                  const groupId = c.caseGroupId ?? c.id;
+                  const hasSiblings = filteredCases.filter((item) => (item.caseGroupId ?? item.id) === groupId).length > 1;
+                  return {
+                    value: c.id,
+                    label: hasSiblings
+                      ? `${c.title} (${t("g3.list.versionBadge", { version: c.version ?? 1 })})`
+                      : c.title,
+                  };
+                }),
               ]}
             />
           </div>
@@ -842,16 +840,14 @@ export function StatisticsPage() {
           className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
           aria-label={t("g4.stats.openCases")}
         >
-          <h2 className="text-[16px] font-normal leading-6 text-ink">
-            {t("g4.stats.openCases")}
-          </h2>
+          <SectionHeading title={t("g4.stats.openCases")} />
           {openCases}
         </section>
         <section
           className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
           aria-label={t("g4.stats.recent")}
         >
-          <h2 className="text-[16px] font-normal leading-6 text-ink">{t("g4.stats.recent")}</h2>
+          <SectionHeading title={t("g4.stats.recent")} />
           <RecentSubmissions caseId={selectedCaseId} />
         </section>
       </aside>

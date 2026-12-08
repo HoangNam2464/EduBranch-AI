@@ -60,9 +60,11 @@ function SubmissionText({ label, text, empty = "—" }: { label: string; text?: 
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-medium text-ink">{label}</h3>
-      <p className="rounded-eb-md border border-line bg-canvas px-4 py-3 text-sm leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
-        {text?.trim() ? text : <span className="text-ink-secondary">{empty}</span>}
-      </p>
+      <div className="rounded-eb-lg bg-canvas px-4 py-3.5">
+        <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
+          {text?.trim() ? text : <span className="text-ink-secondary">{empty}</span>}
+        </p>
+      </div>
     </div>
   );
 }
@@ -184,7 +186,7 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
     if (isReady) title.current?.focus({ preventScroll: true });
   }, [isReady]);
 
-  // R05-FA-M01: Restore keyboard focus whenever a disabled button / error transition drops activeElement to document.body
+  // Restore keyboard focus whenever a disabled button / error transition drops activeElement to document.body
   useLayoutEffect(() => {
     if (typeof document === "undefined") return;
     if (load.status === "error" && !isRetryingLoad) {
@@ -206,7 +208,7 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
   function retry() {
     if (isRetryingLoad) return;
     if (load.status === "error") {
-      // Keep the error panel & Retry button mounted while retrying so focus never drops to document.body (R05-FA-M01)
+      // Keep the error panel & Retry button mounted while retrying so focus never drops to document.body
       setIsRetryingLoad(true);
     } else {
       setLoad({ status: "loading" });
@@ -363,7 +365,7 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
             />
           </div>
         ) : (
-          <p className="rounded-eb-lg border border-line bg-surface p-6 text-sm text-ink-secondary" role="status">
+          <p className="rounded-eb-xl bg-surface p-6 text-sm text-ink-secondary shadow-eb-card" role="status">
             {t("common.loading")}
           </p>
         )}
@@ -381,14 +383,14 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
   return (
     <div className="flex min-w-0 flex-col gap-5 pb-6">
       {backButton}
-      <header className="flex flex-wrap items-start justify-between gap-4 rounded-eb-xl border border-line bg-surface p-5">
+      <header className="flex flex-wrap items-start justify-between gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
         <div className="min-w-0 space-y-2">
           <LearningModeBadge mode="review">{t("g4.queue.modes.review")}</LearningModeBadge>
           <h2 ref={title} tabIndex={-1} className="text-xl leading-tight font-semibold wrap-anywhere text-ink outline-none">{item.caseTitle}</h2>
           <p className="text-sm font-medium wrap-anywhere text-ink">{item.studentName}</p>
           <p className="flex flex-wrap gap-x-3 text-sm wrap-anywhere text-ink-secondary">
             <span>{[item.courseCode, item.courseName].filter(Boolean).join(" · ")}</span>
-            <time dateTime={item.submittedAt}>{formatSubmissionDate(item.submittedAt)}</time>
+            <time dateTime={item.submittedAt} className="tabular-nums">{formatSubmissionDate(item.submittedAt)}</time>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -400,16 +402,16 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
       </header>
 
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
-        <section className="min-w-0 space-y-4 rounded-eb-xl border border-line bg-surface p-5" aria-labelledby="submission-details-heading">
-          <h2 id="submission-details-heading" className="text-base font-semibold text-ink">{t("g4.queue.inspector.submissionDetails")}</h2>
+        <section className="min-w-0 space-y-4 rounded-eb-xl bg-surface p-5 shadow-eb-card" aria-labelledby="submission-details-heading">
+          <h2 id="submission-details-heading" className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">{t("g4.queue.inspector.submissionDetails")}</h2>
           <ol role="list" className="space-y-3">
             {([
               { key: "analysisTitle", value: submission.studentAnalysis, required: false },
               { key: "solutionTitle", value: submission.proposedSolution, required: true },
               { key: "reasoningTitle", value: submission.reasoningText, required: true },
             ] as const).map(({ key, value, required }, index) => (
-              <li key={key} className="flex min-w-0 items-start gap-3 rounded-eb-md bg-canvas p-4">
-                <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-eb-md bg-selected text-sm text-link">
+              <li key={key} className="flex min-w-0 items-start gap-3 rounded-eb-lg bg-canvas p-4">
+                <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-eb-md bg-selected text-sm font-medium tabular-nums text-link">
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1 space-y-2">
@@ -417,7 +419,7 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
                     <h3 className="text-sm font-medium text-ink">{t(`g4.queue.inspector.${key}`).replace(/^\d+\.\s*/, "")}</h3>
                     <StatusPill tone="neutral">{t(required ? "caseReview.required" : "g4.detail.optional")}</StatusPill>
                   </div>
-                  <p className="text-sm leading-6 wrap-anywhere whitespace-pre-wrap text-ink-secondary">
+                  <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink-secondary">
                     {value?.trim() ? value : t("g4.queue.inspector.emptyAnalysis")}
                   </p>
                 </div>
@@ -427,15 +429,15 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
         </section>
 
         {(caseDetail.contextText || caseDetail.problemText) && (
-          <aside className="min-w-0 self-start space-y-4 rounded-eb-xl border border-line bg-surface p-5" aria-labelledby="submission-context-heading">
-            <h2 id="submission-context-heading" className="text-base font-semibold text-ink">{t("g4.detail.caseContext")}</h2>
+          <aside className="min-w-0 self-start space-y-4 rounded-eb-xl bg-surface p-5 shadow-eb-card" aria-labelledby="submission-context-heading">
+            <h2 id="submission-context-heading" className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">{t("g4.detail.caseContext")}</h2>
             {caseDetail.problemText && <SubmissionText label={t("g4.detail.caseProblem")} text={caseDetail.problemText} />}
             {caseDetail.contextText && <SubmissionText label={t("g5.reviewStudy.contextTitle")} text={caseDetail.contextText} />}
           </aside>
         )}
 
-        <section className="min-w-0 space-y-4 rounded-eb-xl border border-line bg-surface p-5 lg:col-start-1" aria-labelledby="submission-feedback-heading" aria-busy={isSending}>
-          <h2 id="submission-feedback-heading" className="text-base font-semibold text-ink">{t("g4.queue.inspector.composerTitle")}</h2>
+        <section className="min-w-0 space-y-4 rounded-eb-xl bg-surface p-5 shadow-eb-card lg:col-start-1" aria-labelledby="submission-feedback-heading" aria-busy={isSending}>
+          <h2 id="submission-feedback-heading" className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">{t("g4.queue.inspector.composerTitle")}</h2>
           {sendSucceeded && <p className="text-sm text-success-text" role="status">{t("g4.queue.inspector.feedbackSuccess")}</p>}
           {sendError && <p className="text-sm text-error-text" role="alert">{t("g4.queue.inspector.feedbackFailed", { error: t(sendError) })}</p>}
           {needsRefresh && (
@@ -506,7 +508,7 @@ function SubmissionFeedbackDetail({ principalId, submissionId }: { principalId: 
         </section>
 
         {reflectionText && (
-          <section className="min-w-0 rounded-eb-xl border border-line bg-surface p-5 lg:col-start-1" aria-label={t("g4.queue.inspector.reflectionTitle")}>
+          <section className="min-w-0 rounded-eb-xl bg-surface p-5 shadow-eb-card lg:col-start-1" aria-label={t("g4.queue.inspector.reflectionTitle")}>
             <SubmissionText label={t("g4.queue.inspector.reflectionTitle")} text={reflectionText} />
           </section>
         )}

@@ -78,5 +78,8 @@ describe("ProfileEditPage & FE-030 Acceptance Criteria", () => {
     // StudentCourseRow must not render g4.profile.courseActive ("Đang dạy")
     const studentSection = src.split("09.2 Student")[1] ?? "";
     assert.doesNotMatch(studentSection, /g4\.profile\.courseActive/);
+    assert.doesNotMatch(src, /bg-primary p-2/);
+    assert.match(src, /groupCaseFamilies\(cases\)\.length/);
+    assert.doesNotMatch(src, /Spec 021|FE-030|BE-031/);
   });
 });

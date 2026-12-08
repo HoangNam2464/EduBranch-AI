@@ -146,10 +146,9 @@ export function Sidebar({
             className={`flex h-7 items-center gap-2.5 rounded-eb-md transition-opacity hover:opacity-85 ${FOCUS}`}
           >
             <LogoMark />
-            <span className="text-xl leading-7 font-normal text-ink">{t("common.appName")}</span>
+            <span className="text-xl leading-7 font-semibold tracking-[-0.015em] text-ink">{t("common.appName")}</span>
           </Link>
-          {/* Figma: text-case UPPER, letter-spacing 4% */}
-          <span className="text-[12px] leading-4 font-medium tracking-[0.04em] text-ink-muted uppercase">
+          <span className="text-[11px] leading-4 font-semibold tracking-[0.04em] text-ink-secondary uppercase">
             {t(nav.workspaceKey)}
           </span>
         </div>

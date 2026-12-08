@@ -1,10 +1,10 @@
 /**
- * Branching Study · Phase 2 (REVIEW) — Figma 05.4 Journey Review, Dedicated Challenge Page launch (OPD-005 -> A).
+ * Branching Study · Phase 2 (REVIEW) — Journey Review (`05.4`).
  *
  * Consequences of each chosen option are revealed only here, after the attempt is completed
  * (the backend sends `consequence` only when is_completed = TRUE). The student writes
  * retrospective reasoning per decision (10–2000 chars, PUT /branching-attempts/:id/reasoning).
- * No ReactFlow on this student screen (PO decision).
+ * No ReactFlow tree is shown on this student screen.
  */
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -168,7 +168,7 @@ function ReviewContent({
       <div className="flex w-full flex-col gap-5 xl:w-[379px] xl:shrink-0">
         <Card className="gap-4">
           <CaseCover badge={t("g5.common.attemptN", { n: attempt.attemptNumber })} icon={GitBranch} strokeWidth={1.5} />
-          <h2 className="text-[16px] leading-6 font-normal text-ink">{t("g5.review.mapTitle")}</h2>
+          <h2 className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">{t("g5.review.mapTitle")}</h2>
           <div className="flex flex-wrap items-center gap-2">
             {courseCode && <StatusPill tone="success-strong">{courseCode}</StatusPill>}
             <StatusPill tone="info">{t("g5.common.stepsCount", { count: steps.length })}</StatusPill>
@@ -184,9 +184,9 @@ function ReviewContent({
               { label: t("g5.review.finishedAt"), value: formatAttemptTime(attempt.completedAt) },
             ]}
           />
-          <div className="flex flex-col gap-4 rounded-[13px] bg-canvas p-4 text-[14px] leading-5">
-            <h3 className="text-[14px] leading-5 font-normal text-ink">{t("g5.review.outcomeTitle")}</h3>
-            <p className="text-ink-secondary">{t("g5.review.outcomeNote")}</p>
+          <div className="flex flex-col gap-2.5 rounded-eb-lg bg-canvas p-4 text-[14px] leading-6">
+            <h3 className="text-[13px] leading-5 font-medium text-ink">{t("g5.review.outcomeTitle")}</h3>
+            <p className="max-w-[72ch] text-ink-secondary">{t("g5.review.outcomeNote")}</p>
           </div>
           {!reflectionLocked && missingPivotalIndices.length > 0 && (
             <p role="status" className="rounded-eb-md border border-warning-border bg-warning-bg px-3 py-2 text-[12px] leading-4 text-warning-text">
@@ -238,7 +238,7 @@ function ReviewContent({
                   .join(" · ")}
               </span>
             </div>
-            <div className="rounded-eb-lg bg-selected px-4 py-3.5 text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+            <div className="max-w-[72ch] rounded-eb-lg bg-selected px-4 py-3.5 text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
               {attempt.lecturerFeedback.feedbackText}
             </div>
           </Card>
@@ -325,7 +325,7 @@ function Panel({ label, tone, children }: { label: string; tone: "canvas" | "sel
   return (
     <div className={cx("flex flex-col gap-1.5 rounded-eb-lg px-4 py-3.5", tone === "selected" ? "bg-selected" : "bg-canvas")}>
       <span className={cx("text-[12px] leading-4 font-medium", tone === "selected" ? "text-link" : "text-ink-secondary")}>{label}</span>
-      <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">{children}</p>
+      <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">{children}</p>
     </div>
   );
 }
@@ -431,11 +431,11 @@ function StepBody({
             ) : (
               <>
                 <span className="text-[12px] leading-4 font-medium text-ink-secondary">{t("g5.review.reasoningLabel")}</span>
-                <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+                <p className="mt-1 max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
                   {step.reasoningText?.trim() ? step.reasoningText : "—"}
                 </p>
                 {locked ? (
-                  <p className="mt-2 flex items-center gap-1.5 text-[12px] leading-4 text-ink-muted">
+                  <p className="mt-2 flex items-center gap-1.5 text-[12px] leading-4 text-ink-secondary">
                     <Lock aria-hidden="true" size={12} className="shrink-0" />
                     <span>{t("g5.review.lockedAfterReflection")}</span>
                   </p>
@@ -453,7 +453,7 @@ function StepBody({
           </div>
         </SubPanel>
         {(!locked || Boolean(existingChallengeSessionId)) && (
-          <div className="flex flex-col gap-2 rounded-[9px] bg-surface p-4">
+          <div className="flex flex-col gap-2 rounded-eb-md bg-surface p-4">
             <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
               <AiOriginBadge type="assisted" className="shrink-0 whitespace-nowrap">
                 {t("g5.common.aiAssisted")}

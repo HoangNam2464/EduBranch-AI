@@ -1,6 +1,5 @@
 import { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
 import {
   Check,
   CheckCircle2,
@@ -24,7 +23,6 @@ import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion
  */
 export function HeroSection() {
   const { t } = useTranslation();
-  const reducedMotion = usePrefersReducedMotion();
 
   return (
     <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#F8FAFC] via-[#F3F6FD] to-[#F1F5FB] pt-8 pb-16 transition-colors duration-300 sm:pt-10 sm:pb-20">
@@ -36,12 +34,7 @@ export function HeroSection() {
 
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-10 px-4 sm:px-8 lg:px-12 xl:min-h-[720px] xl:flex-row xl:gap-12">
         {/* Left Column: Hero Copy & Value Props */}
-        <motion.div
-          initial={reducedMotion ? false : { opacity: 0, x: -28 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={reducedMotion ? { duration: 0 } : { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="flex w-full min-w-0 flex-1 flex-col gap-5 sm:gap-6"
-        >
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-5 sm:gap-6">
           {/* Category Chip */}
           <div className="inline-flex max-w-full items-center gap-2 self-start rounded-full border border-line bg-surface-muted/95 px-3.5 py-1.5 text-[12px] font-medium text-primary shadow-xs backdrop-blur-sm sm:text-[13px]">
             <GraduationCap className="h-4 w-4 shrink-0 text-primary" />
@@ -94,17 +87,12 @@ export function HeroSection() {
               <span>{t("g1.landing.hero.badges.approved")}</span>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Right Column: Studio Mockup Window with Branching Case Player Preview */}
-        <motion.div
-          initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={reducedMotion ? { duration: 0 } : { duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-[620px] shrink-0 xl:w-[620px]"
-        >
+        <div className="w-full max-w-[620px] shrink-0 xl:w-[620px]">
           <StudioMockupWindow />
-        </motion.div>
+        </div>
       </div>
     </section>
   );

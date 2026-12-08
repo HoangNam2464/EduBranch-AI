@@ -2,15 +2,9 @@
  * RagSourceInspectorPage — Giảng viên · Đoạn trích của tài liệu (Figma page EduBranch AI – Screens, 02.7, node 483:11148).
  * Route: /lecturer/courses/:courseId/materials/:materialId/rag
  *
- * Layout (content area, the shell draws sidebar/header/footer):
- *  - Row gap 20: left column (fills, 777 at 1440) + right column 379.
- *  - Left: 3 summary cards (grid, gap 20, white radius 12, padding 20, gap 12) →
- *    "Đoạn trích đã lập chỉ mục" card → "Tài liệu khác trong khóa (n)" card (white radius 18, padding 20).
- *  - Right: "Thông tin tài liệu" card → "Cách AI dùng nguồn" card (white radius 18, padding 20, gap 20).
- *
- * Real data only (Spec 020 OPT-D B4):
+ * Detail Layout (2/3 source passages reader + 1/3 document metadata & sibling materials rail):
  *  - Primary request: GET /materials/:id
- *  - Indexed chunks & summary metrics: GET /materials/:id/chunks
+ *  - Extracted passages & summary metrics: GET /materials/:id/chunks
  *  - Course & sibling documents: GET /courses/:id and GET /courses/:id/materials
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -30,7 +24,6 @@ import {
   cx,
 } from "@/components/ds";
 import {
-  EmptyState,
   ErrorState,
   NoResultsState,
   SkeletonBadge,
@@ -45,6 +38,7 @@ import { materialService } from "@/services/materialService";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import type { Course, MaterialChunk, MaterialChunksSummary, ProcessingStatus, TeachingMaterial } from "@/types";
 import { formatFileSize } from "@/pages/courses/courseInsights";
+import { eventMetaLabel } from "@/pages/admin/adminLogLabels";
 
 type BadgeStatus = "pending" | "processing" | "completed" | "failed";
 const toBadgeStatus = (status: ProcessingStatus): BadgeStatus => status.toLowerCase() as BadgeStatus;
@@ -80,8 +74,15 @@ function filterChunksByKeyword(chunks: MaterialChunk[], keyword: string): Materi
   const q = keyword.trim().toLowerCase();
   if (!q) return chunks;
   return chunks.filter((chunk) => {
-    const idxLabel = `#${pad2(chunk.chunkIndex + 1)}`.toLowerCase();
-    return chunk.chunkText.toLowerCase().includes(q) || idxLabel.includes(q);
+    const padded = pad2(chunk.chunkIndex + 1).toLowerCase();
+    const rawNum = String(chunk.chunkIndex + 1);
+    const hashLabel = `#${padded}`;
+    return (
+      chunk.chunkText.toLowerCase().includes(q) ||
+      hashLabel.includes(q) ||
+      padded === q ||
+      rawNum === q
+    );
   });
 }
 
@@ -124,15 +125,15 @@ function SummaryCard({
   hint: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-eb-lg bg-surface p-5">
+    <div className="flex min-w-0 flex-col gap-3 rounded-eb-lg bg-surface p-5 shadow-eb-card">
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-primary-subtle">
           <Icon size={20} absoluteStrokeWidth strokeWidth={iconStrokeWidth} className="text-primary" />
         </span>
         <p className="text-[15px] leading-[22px] text-ink-secondary">{label}</p>
       </div>
-      <p className="text-[22px] leading-7 text-ink">{value}</p>
-      <p className="min-w-0 break-words text-[12px] leading-4 text-ink-muted">{hint}</p>
+      <p className="text-[22px] leading-7 font-semibold tabular-nums text-ink">{value}</p>
+      <p className="min-w-0 break-words text-[12px] leading-4 text-ink-secondary">{hint}</p>
     </div>
   );
 }
@@ -260,10 +261,7 @@ export function RagSourceInspectorContent({
   const docType = fileTypeOf(doc);
 
   const chunkCountValue = chunksSummary ? chunksSummary.chunkCount : (doc.chunkCount ?? "—");
-  const chunkHint =
-    doc.processingStatus === "COMPLETED" && chunksSummary && chunksSummary.totalTokens > 0
-      ? t("ragInspector.metrics.chunksTokensHint", { tokens: chunksSummary.totalTokens })
-      : t(`ragInspector.metrics.chunksHint.${doc.processingStatus}`);
+  const chunkHint = t(`ragInspector.metrics.chunksHint.${doc.processingStatus}`);
 
   const pagesValue = chunksSummary?.pageCount != null ? chunksSummary.pageCount : "—";
   const pagesHint =
@@ -348,24 +346,19 @@ export function RagSourceInspectorContent({
           {visibleChunks.map((chunk) => (
             <li
               key={chunk.id}
-              className="flex flex-col gap-2.5 rounded-eb-lg border border-line-soft bg-canvas px-4 py-3.5"
+              className="flex flex-col gap-2.5 rounded-eb-lg bg-canvas px-4 py-3.5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="shrink-0 whitespace-nowrap rounded-eb-sm bg-selected px-2 py-0.5 text-[12px] leading-4 font-semibold text-link">
-                    {t("ragInspector.chunks.indexBadge", { index: pad2(chunk.chunkIndex + 1) })}
-                  </span>
-                  {chunk.pageNumber !== null && (
-                    <span className="shrink-0 whitespace-nowrap rounded-eb-sm border border-line-soft bg-surface px-2 py-0.5 text-[12px] leading-4 text-ink-secondary">
-                      {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
-                    </span>
-                  )}
-                </div>
-                <span className="shrink-0 whitespace-nowrap text-[12px] leading-4 text-ink-secondary">
-                  {t("ragInspector.chunks.tokenBadge", { count: chunk.tokenCount })}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="shrink-0 whitespace-nowrap rounded-eb-sm bg-selected px-2 py-0.5 text-[12px] leading-4 font-semibold text-link">
+                  {t("ragInspector.chunks.indexBadge", { index: pad2(chunk.chunkIndex + 1) })}
                 </span>
+                {chunk.pageNumber !== null && (
+                  <span className="shrink-0 whitespace-nowrap rounded-eb-sm bg-surface px-2 py-0.5 text-[12px] leading-4 text-ink-secondary">
+                    {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
+                  </span>
+                )}
               </div>
-              <p className="min-w-0 whitespace-pre-line break-words text-[14px] leading-6 text-ink">
+              <p className="min-w-0 whitespace-pre-line break-words text-[15px] leading-6 text-ink">
                 {chunk.chunkText}
               </p>
             </li>
@@ -466,7 +459,7 @@ export function RagSourceInspectorContent({
             />
           </div>
 
-          {/* Indexed chunks (GET /materials/:id/chunks, Spec 020 B4). */}
+          {/* Extracted source passages (GET /materials/:id/chunks). */}
           <SectionCard labelledBy="rag-chunks-title" gap="gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
@@ -488,13 +481,10 @@ export function RagSourceInspectorContent({
             </div>
             {chunksBody}
           </SectionCard>
-
-          {/* Other documents of the course (GET /courses/:id/materials). */}
-          <OtherMaterials courseId={courseId} materialId={doc.id} result={materials} onRetry={onRetryMaterials} />
         </div>
 
         {/* ── Right column ── */}
-        <div className="flex w-full flex-col gap-5 xl:w-[379px] xl:shrink-0">
+        <div className="flex w-full flex-col gap-5 xl:w-[360px] xl:shrink-0">
           <SectionCard labelledBy="rag-info-title">
             <SectionHeading id="rag-info-title" title={t("ragInspector.info.title")} />
             <dl className="contents">
@@ -507,11 +497,6 @@ export function RagSourceInspectorContent({
                 <CourseValue result={course} onRetry={onRetryCourse} />
               </InfoRow>
               <InfoRow label={t("ragInspector.info.uploadedAt")}>{uploaded ?? "—"}</InfoRow>
-              {chunksSummary && chunksSummary.totalTokens > 0 && (
-                <InfoRow label={t("ragInspector.info.totalTokens")}>
-                  {t("ragInspector.info.tokensValue", { count: chunksSummary.totalTokens })}
-                </InfoRow>
-              )}
             </dl>
             <ProcessingBadge status={toBadgeStatus(doc.processingStatus)} className="self-start">
               {t(`ragInspector.status.${doc.processingStatus}`)}
@@ -520,14 +505,9 @@ export function RagSourceInspectorContent({
               <div role="alert" className="flex flex-col gap-0.5 rounded-eb-lg bg-error-bg px-3.5 py-3">
                 <p className="text-[12px] leading-4 font-medium text-error-text">{t("ragInspector.info.processingError")}</p>
                 <p className="text-[14px] leading-5 break-words text-ink">
-                  {doc.processingError || t("ragInspector.info.processingErrorUnknown")}
+                  {eventMetaLabel(t, doc.processingError) || t("ragInspector.info.processingErrorUnknown")}
                 </p>
               </div>
-            )}
-            {chunksSummary?.embeddingModel && (
-              <p className="border-t border-line-soft pt-3 text-[12px] leading-4 text-ink-secondary">
-                {t("ragInspector.info.embeddingModel")}: {chunksSummary.embeddingModel}
-              </p>
             )}
           </SectionCard>
 
@@ -538,6 +518,9 @@ export function RagSourceInspectorContent({
               {t("ragInspector.howAiUses.badge")}
             </AiOriginBadge>
           </SectionCard>
+
+          {/* Sibling documents of the course (GET /courses/:id/materials). */}
+          <OtherMaterials courseId={courseId} materialId={doc.id} result={materials} onRetry={onRetryMaterials} />
         </div>
       </div>
     </div>
@@ -613,18 +596,10 @@ function OtherMaterials({
       />
     );
   } else if (others.length === 0) {
-    body = (
-      <EmptyState
-        framed={false}
-        icon={FileText}
-        iconStrokeWidth={1.7}
-        title={t("ragInspector.others.empty")}
-        className="self-center"
-      />
-    );
+    body = <p className="text-[13px] leading-5 text-ink-secondary">{t("ragInspector.others.empty")}</p>;
   } else {
     body = (
-      <ul className="flex flex-col gap-5">
+      <ul className="flex flex-col gap-3">
         {others.map((item) => (
           <li key={item.id}>
             <Link
@@ -696,7 +671,7 @@ function InspectorSkeleton({ label }: { label: string }) {
           ))}
         </div>
       </div>
-      <div className="flex w-full flex-col gap-5 xl:w-[379px] xl:shrink-0">
+      <div className="flex w-full flex-col gap-5 xl:w-[360px] xl:shrink-0">
         <div className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5">
           <div className="flex h-6 items-center">
             <SkeletonLine width={140} />

@@ -28,6 +28,7 @@ import {
   type LecturerTodo,
 } from "@/pages/statistics/useLecturerCourseCases";
 import { groupCasesByDay } from "./calendarGrouping";
+import { formatPendingReviewCaseTitle } from "./LecturerDashboardPage";
 import type { Case, Course, TeachingMaterial } from "@/types";
 
 describe("LecturerDashboardPage unit tests (real imports)", () => {
@@ -466,6 +467,12 @@ describe("LecturerDashboardPage unit tests (real imports)", () => {
       const draftTodos = todos.filter((t) => t.kind === "draft");
       assert.equal(draftTodos.length, 1);
       assert.equal(draftTodos[0].kind === "draft" && draftTodos[0].count, 1);
+    });
+
+    it("formatPendingReviewCaseTitle omits technical (vN) suffixes on dashboard queue rows", () => {
+      assert.equal(formatPendingReviewCaseTitle("Sự cố DDoS cổng thanh toán", 2), "Sự cố DDoS cổng thanh toán");
+      assert.equal(formatPendingReviewCaseTitle("  Sự cố DDoS  ", 7), "Sự cố DDoS");
+      assert.equal(formatPendingReviewCaseTitle("   ", 3), "—");
     });
   });
 });

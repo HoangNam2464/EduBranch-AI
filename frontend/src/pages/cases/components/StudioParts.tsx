@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
-import { cx } from "@/components/ds";
+import { SectionHeading, cx } from "@/components/ds";
 
 /*
- * Pieces of the AI Studio wizard (07.5–07.7) drawn by hand on page EduBranch AI – Screens.
+ * Pieces of the AI Studio wizard (07.5–07.7) drawn on page EduBranch AI – Screens.
  */
 
-/** White card radius 18, padding 20, column gap `gap` (24 in "Course Information", 23 elsewhere). */
-export function StudioCard({ title, gap = "gap-[23px]", children, className }: { title: ReactNode; gap?: string; children: ReactNode; className?: string }) {
+/** White card radius 18, padding 20, column gap `gap`. */
+export function StudioCard({ title, gap = "gap-5", children, className }: { title: ReactNode; gap?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cx("flex flex-col rounded-eb-xl bg-surface p-5", gap, className)}>
-      <h2 className="text-[16px] leading-6 font-normal text-ink">{title}</h2>
+    <section className={cx("flex flex-col rounded-eb-xl bg-surface p-5 shadow-eb-card", gap, className)}>
+      <SectionHeading title={title} />
       {children}
     </section>
   );
@@ -81,7 +81,7 @@ export function WizardActions({
   const base =
     "inline-flex h-11 items-center justify-center rounded-eb-md px-4 text-[14px] leading-5 font-normal transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
   return (
-    <div className="flex items-center justify-between rounded-eb-xl bg-surface p-5">
+    <div className="flex items-center justify-between rounded-eb-xl bg-surface p-5 shadow-eb-card">
       <p className="text-[14px] leading-5 text-ink-secondary">{status}</p>
       <div className="flex items-center gap-3">
         <button type="button" onClick={onSecondary} className={cx(base, "cursor-pointer border border-line-soft bg-surface text-ink hover:bg-canvas")}>

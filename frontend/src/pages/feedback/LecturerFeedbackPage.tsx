@@ -24,6 +24,7 @@ import {
   Pagination,
   ResultCount,
   SearchField,
+  SectionHeading,
   cx,
 } from "@/components/ds";
 import { SubmissionReviewList } from "@/components/feedback";
@@ -79,7 +80,7 @@ class WorkspaceFocus extends Component<WorkspaceFocusProps, object, HTMLElement 
     return (
       <section
         ref={this.workspace}
-        className="flex min-h-[646px] flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+        className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
         aria-label={this.props.label}
       >
         {this.props.children}
@@ -195,36 +196,51 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   const [submitErrorMessage, setSubmitErrorMessage] = useState<string | null>(null);
 
   const courses = coursesState.status === "ready" ? coursesState.data.map(({ course: c }) => c) : [];
-  const effectiveCaseId = routeCaseId ?? (caseFilter !== "ALL" ? caseFilter : undefined);
+  const caseGroupByCaseId = useMemo(() => {
+    const byId = new Map<string, string>();
+    if (coursesState.status === "ready") {
+      for (const entry of coursesState.data) {
+        for (const k of entry.cases) {
+          byId.set(k.id, k.caseGroupId ?? k.id);
+        }
+      }
+    }
+    return byId;
+  }, [coursesState]);
+
   const caseOptions = useMemo(() => {
     const map = new Map<string, string>();
     if (coursesState.status === "ready") {
       const scopedEntries = coursesState.data.filter(
         (entry) => course === "ALL" || entry.course.id === course,
       );
-      const groupCounts = new Map<string, number>();
-      for (const entry of scopedEntries) {
-        for (const k of entry.cases) {
-          const gk = k.caseGroupId ?? k.id;
-          groupCounts.set(gk, (groupCounts.get(gk) ?? 0) + 1);
-        }
-      }
       const sortedCases = scopedEntries
         .flatMap((entry) => entry.cases)
-        .sort((a, b) => (b.version ?? 1) - (a.version ?? 1));
+        .sort((a, b) => {
+          const aPub = a.status === "PUBLISHED" ? 1 : 0;
+          const bPub = b.status === "PUBLISHED" ? 1 : 0;
+          if (bPub !== aPub) return bPub - aPub;
+          return (b.version ?? 1) - (a.version ?? 1);
+        });
       for (const k of sortedCases) {
-        const ver = k.version ?? 1;
-        const hasSiblings = (groupCounts.get(k.caseGroupId ?? k.id) ?? 0) > 1;
-        const label = ver > 1 || hasSiblings ? `${k.title} (v${ver})` : k.title;
-        map.set(k.id, label);
+        const groupKey = k.caseGroupId ?? k.id;
+        if (!map.has(groupKey)) {
+          map.set(groupKey, k.title);
+        }
       }
     }
     for (const s of submissions) {
       if (course !== "ALL" && s.courseId !== course) continue;
-      if (!map.has(s.caseId)) map.set(s.caseId, s.caseTitle);
+      const groupKey = caseGroupByCaseId.get(s.caseId) ?? s.caseId;
+      if (!map.has(groupKey)) map.set(groupKey, s.caseTitle);
     }
     return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
-  }, [coursesState, course, submissions]);
+  }, [coursesState, course, submissions, caseGroupByCaseId]);
+
+  const selectedCaseFilterValue = useMemo(() => {
+    if (caseFilter === "ALL") return "ALL";
+    return caseGroupByCaseId.get(caseFilter) ?? caseFilter;
+  }, [caseFilter, caseGroupByCaseId]);
 
   // Fetch submissions queue
   useEffect(() => {
@@ -233,7 +249,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     lecturerFeedbackService
       .getQueueSubmissions({
         courseId: course !== "ALL" ? course : undefined,
-        caseId: effectiveCaseId,
+        caseId: routeCaseId,
       })
       .then((data) => {
         if (isMounted) {
@@ -259,7 +275,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     return () => {
       isMounted = false;
     };
-  }, [course, effectiveCaseId, reloadCounter]);
+  }, [course, routeCaseId, reloadCounter]);
 
   const handleRetry = () => {
     if (isLoading) return;
@@ -267,25 +283,33 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     setReloadCounter((prev) => prev + 1);
   };
 
+  const caseScopedSubmissions = useMemo(() => {
+    if (routeCaseId || selectedCaseFilterValue === "ALL") return submissions;
+    return submissions.filter((s) => {
+      const groupKey = caseGroupByCaseId.get(s.caseId) ?? s.caseId;
+      return groupKey === selectedCaseFilterValue || s.caseId === caseFilter;
+    });
+  }, [submissions, routeCaseId, selectedCaseFilterValue, caseFilter, caseGroupByCaseId]);
+
   // Compute metrics dynamically from loaded submissions
   const unknown = t("g4.common.unknownValue");
   const metrics = useMemo(() => {
-    const hasData = submissions.length > 0;
-    const total = isLoading ? "..." : hasData ? String(submissions.length) : unknown;
+    const hasData = caseScopedSubmissions.length > 0;
+    const total = isLoading ? "..." : hasData ? String(caseScopedSubmissions.length) : unknown;
     const pending = isLoading
       ? "..."
       : hasData
-        ? String(submissions.filter((s) => !s.existingFeedback).length)
+        ? String(caseScopedSubmissions.filter((s) => !s.existingFeedback).length)
         : unknown;
     const reviewed = isLoading
       ? "..."
       : hasData
-        ? String(submissions.filter((s) => Boolean(s.existingFeedback)).length)
+        ? String(caseScopedSubmissions.filter((s) => Boolean(s.existingFeedback)).length)
         : unknown;
     const uniqueCases = isLoading
       ? "..."
       : hasData
-        ? String(new Set(submissions.map((s) => s.caseId)).size)
+        ? String(new Set(caseScopedSubmissions.map((s) => caseGroupByCaseId.get(s.caseId) ?? s.caseId)).size)
         : unknown;
 
     return [
@@ -294,10 +318,10 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
       { icon: CircleCheck, stroke: 0.85, label: t("g4.queue.metrics.reviewed"), value: reviewed },
       { icon: GitBranch, stroke: 1.5, label: t("g4.queue.metrics.cases"), value: uniqueCases },
     ];
-  }, [submissions, isLoading, unknown, t]);
+  }, [caseScopedSubmissions, isLoading, unknown, t, caseGroupByCaseId]);
 
   // Pending count from loaded items for status filter label
-  const pendingCount = useMemo(() => countPendingSubmissions(submissions), [submissions]);
+  const pendingCount = useMemo(() => countPendingSubmissions(caseScopedSubmissions), [caseScopedSubmissions]);
 
   // Dynamic status options showing pending count from loaded items
   const statusOptions = useMemo(() => {
@@ -314,14 +338,14 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
   // Filtered and sorted submissions (AC-2)
   const filteredSubmissions = useMemo(() => {
-    return filterSubmissions(submissions, {
+    return filterSubmissions(caseScopedSubmissions, {
       search,
       course,
       learningMode,
       status,
       sort,
     });
-  }, [submissions, search, course, learningMode, status, sort]);
+  }, [caseScopedSubmissions, search, course, learningMode, status, sort]);
 
   // Pagination calculation
   const pageCount = Math.max(1, Math.ceil(filteredSubmissions.length / pageSize));
@@ -431,7 +455,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
       try {
         const refreshed = await lecturerFeedbackService.getQueueSubmissions({
           courseId: course !== "ALL" ? course : undefined,
-          caseId: effectiveCaseId,
+          caseId: routeCaseId,
         });
         if (!isActive()) return;
         setSubmissions(refreshed);
@@ -446,7 +470,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     }
   };
 
-  // Suggest qualitative AI draft without auto-saving (Spec 024 / C8)
+  // Suggest qualitative AI draft without auto-saving
   const handleSuggestFeedback = async () => {
     if (!selectedItem || selectedItem.existingFeedback || writeLocked.current || isSuggesting || isSubmitting) return;
     const target = selectedItem;
@@ -498,11 +522,11 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   return (
     <div className="flex flex-col gap-5">
       {/* 4 Metric Cards */}
-      <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((m) => (
           <MetricCard
             key={m.label}
-            variant="stacked"
+            variant="inline"
             icon={m.icon}
             iconStrokeWidth={m.stroke}
             label={m.label}
@@ -513,6 +537,11 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
       {/* Main Workspace */}
       <WorkspaceFocus label={t("g4.queue.listLabel")} restoreFocus={restoreWorkspaceFocus}>
+        <SectionHeading
+          title={t("shell.titles.feedbackQueue")}
+          count={!isLoading && !fetchErrorKey ? filteredSubmissions.length : undefined}
+        />
+
         {/* Toolbar with Search and Filters */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <SearchField
@@ -550,15 +579,12 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
             {!routeCaseId && (
               <FilterControl
                 label={t("g4.queue.caseFilter")}
-                value={caseFilter}
+                value={selectedCaseFilterValue}
                 onChange={(e) => {
                   if (writeLocked.current) return;
                   setSelectedItem(null);
                   setCaseFilter(e.target.value);
                   setPage(1);
-                  setIsLoading(true);
-                  setFetchErrorKey(null);
-                  setFetchErrorCode(undefined);
                 }}
                 options={[
                   { value: "ALL", label: t("g4.queue.allCases") },
@@ -686,8 +712,9 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                         <>
                           <GitBranch size={12} />
                           <span>
-                            {t("g4.queue.modes.branching")}{" "}
-                            {selectedItem.attemptNumber ? `#${selectedItem.attemptNumber}` : ""}
+                            {selectedItem.attemptNumber
+                              ? `${t("g4.queue.modes.branching")} · ${t("g5.common.attemptN", { n: selectedItem.attemptNumber })}`
+                              : t("g4.queue.modes.branching")}
                           </span>
                         </>
                       )}
@@ -898,7 +925,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                         {t("g4.queue.inspector.previousFeedback")}
                       </span>
                       {selectedItem.existingFeedback.createdAt && (
-                        <span className="text-[12px] text-ink-muted">
+                        <span className="text-[12px] text-ink-secondary">
                           {t("g4.queue.inspector.sentAt", {
                             time: formatDateTime(new Date(selectedItem.existingFeedback.createdAt)),
                           })}
@@ -908,7 +935,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                     <p className="whitespace-pre-wrap rounded-eb-sm bg-canvas/60 p-3 text-ink">
                       {selectedItem.existingFeedback.feedbackText}
                     </p>
-                    <p className="text-[12px] text-ink-muted italic">
+                    <p className="text-[12px] text-ink-secondary italic">
                       {t("g4.queue.inspector.alreadyReviewedNotice")}
                     </p>
                   </div>

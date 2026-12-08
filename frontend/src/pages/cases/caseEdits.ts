@@ -33,7 +33,7 @@ export function changedNodes(saved: CaseDetail, draft: CaseDetail, order: CaseNo
   });
 }
 
-/** Body of PUT /cases/:id/nodes/:nodeId (BE-017 & Spec 024 C3). New options are sent without an id. */
+/** Body of PUT /cases/:id/nodes/:nodeId (BE-017). New options are sent without an id. */
 export function toNodeRequest(node: CaseNode): UpdateCaseNodeRequest {
   return {
     situation: node.situation,
@@ -82,7 +82,7 @@ export function datetimeLocalValueToIso(localValue: string): string | null | "IN
 
 /**
  * Builds the `PUT /cases/:id` scalar update payload (title, description, Review Study texts,
- * Branching `maxAttempts`, and Spec 025 `dueAt` / `latePolicy`), or `null` if unchanged.
+ * Branching `maxAttempts`, and `dueAt` / `latePolicy`), or `null` if unchanged.
  */
 export function buildCaseScalarUpdate(saved: CaseDetail, draft: CaseDetail): UpdateCaseRequest | null {
   const body: UpdateCaseRequest = {};

@@ -46,7 +46,7 @@ frontend/src/
 ├── locales/                ← vi.json / en.json (parity + scripts/l10n-approval-check.mjs)
 ├── config/ · providers/    ← api.ts · AppProviders.tsx
 ├── lib/ · types/           ← i18n.ts · shared types
-└── index.css               ← Tailwind v4 @theme tokens [PR 4 Target: modular src/styles/, drop App.css]
+└── index.css               ← Tailwind v4 @theme tokens & base typography/surface rules
 ```
 
 ### Mandatory Conventions

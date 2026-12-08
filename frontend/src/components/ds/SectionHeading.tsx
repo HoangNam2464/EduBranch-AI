@@ -2,13 +2,12 @@ import type { ElementType, ReactNode } from "react";
 import { cx } from "@/components/ds/shared";
 
 /**
- * Page-08 "Section heading" (02.4–02.7, 04.2, 05.x) — card/section title row.
- *  - Row, centred, gap 18. Title Roboto Regular 16/24 #202124 fills the row.
- *  - Optional trailing `actions` (badges, counters, collapse chevron) keep their own size.
- * Padding differs per instance in Figma (0, 6/0, 16/12/0/12): pass it with `className`.
+ * Shared section & card heading row used across Dashboard, Management, Detail, Editor, and Settings screens.
  */
 export interface SectionHeadingProps {
   title: ReactNode;
+  subtitle?: ReactNode;
+  count?: ReactNode;
   /** Heading element (default h2). */
   as?: ElementType;
   /** id for aria-labelledby on the section. */
@@ -17,12 +16,30 @@ export interface SectionHeadingProps {
   className?: string;
 }
 
-export function SectionHeading({ title, as: Heading = "h2", id, actions, className }: SectionHeadingProps) {
+export function SectionHeading({
+  title,
+  subtitle,
+  count,
+  as: Heading = "h2",
+  id,
+  actions,
+  className,
+}: SectionHeadingProps) {
   return (
-    <div className={cx("flex min-w-0 items-center gap-[18px]", className)}>
-      <Heading id={id} className="min-w-0 flex-1 text-[16px] leading-6 font-normal tracking-normal text-ink">
-        {title}
-      </Heading>
+    <div className={cx("flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2", className)}>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <Heading id={id} className="min-w-0 truncate text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">
+            {title}
+          </Heading>
+          {count !== undefined && count !== null && (
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-selected px-2 py-0.5 text-[12px] leading-4 font-medium tabular-nums text-link">
+              {count}
+            </span>
+          )}
+        </div>
+        {subtitle && <p className="text-[13px] leading-5 text-ink-secondary">{subtitle}</p>}
+      </div>
       {actions}
     </div>
   );

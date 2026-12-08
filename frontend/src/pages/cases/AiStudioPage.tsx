@@ -24,7 +24,7 @@ import { ConfigRow, StepRow, StudioCard, WizardActions, type StepState } from "@
 import { canAdvanceStudioStep, isMaterialReady, type StudioStep } from "@/pages/cases/aiStudioValidation";
 
 type Step = StudioStep;
-/** Branching Study & Review Study use AI generation (DEC-01 A, OPT-D C7); Manual mode creates a REVIEW_STUDY draft (D-07 A). */
+/** Branching Study & Review Study use AI generation (DEC-01 A); Manual mode creates a REVIEW_STUDY draft (D-07 A). */
 export type StudioMode = "BRANCHING" | "REVIEW" | "MANUAL";
 export const MANUAL_TITLE_MAX = 500;
 

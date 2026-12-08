@@ -25,7 +25,7 @@ export function RolesSection() {
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-8 lg:flex-row lg:px-12">
         <RoleCard
           copy={lecturer}
-          className="border border-line bg-surface shadow-eb-card hover:shadow-eb-hover transition-shadow"
+          className="bg-surface shadow-eb-card transition-shadow hover:shadow-eb-hover"
           iconClassName="text-primary"
           variant="primary"
           to={`${PATHS.AUTH.REGISTER}?role=lecturer`}

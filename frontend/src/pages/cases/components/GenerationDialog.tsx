@@ -6,7 +6,7 @@ import { Clock, LoaderCircle } from "lucide-react";
 /*
  * 03.2 "Đang sinh case nháp" — progress dialog over 03.1 while POST /cases/generate runs.
  * Displays a real live elapsed-seconds counter (1s, 2s, 3s... — ZERO fake percentage progress bar)
- * so lecturers have transparent feedback throughout a 15–40s Gemini 3.5 Flash generation (`PX-C`).
+ * so lecturers have transparent feedback throughout a 15–40s Gemini 3.5 Flash generation.
  */
 export function GenerationDialog({ open, materialCount }: { open: boolean; materialCount: number }) {
   const { t } = useTranslation();

@@ -45,11 +45,11 @@ export function getFeedbackQueueNavigation(
 export type QueueStatus = "PENDING" | "REVIEWED" | "REFLECTED";
 
 /**
- * Status rule (derived only from contract E7 fields, Spec 024 QG3 Defect #2):
+ * Status rule (derived only from contract E7 fields):
  * - existingFeedback == null -> "PENDING" ("Chờ phản hồi")
  * - existingFeedback != null on REVIEW_STUDY with post-feedback reflection (submissionStatus === "REFLECTED")
  *   -> "REFLECTED" ("Đã phản tư")
- * - existingFeedback != null otherwise (including ALL graded BRANCHING_STUDY attempts, where Phase-3 reflection
+ * - existingFeedback != null otherwise (including ALL reviewed BRANCHING_STUDY attempts, where Phase-3 reflection
  *   precedes lecturer feedback) -> "REVIEWED" ("Đã phản hồi")
  */
 export function getSubmissionQueueStatus(item: SubmissionReviewItem): QueueStatus {

@@ -1,7 +1,7 @@
 /**
  * EduBranch AI — Authentication State Store (Zustand + Dual Storage Persist)
  *
- * Spec 021 (OPT-D A7):
+ * Storage lifecycle:
  * - When `rememberMe !== false` (or when `sessionStorage` is unavailable in Node test harnesses),
  *   persists session to `localStorage`.
  * - When `rememberMe === false` and `sessionStorage` is available, persists session exclusively

@@ -36,15 +36,15 @@ export interface PublishSummary {
 
 interface CaseGovernanceBarProps {
   status: GovernanceStatus;
-  /** Case version number (v1, v2...) for clone dialog & CTA label (Spec 023). */
+  /** Case version number for clone dialog & CTA label. */
   version?: number;
   /** Next version number to assign when cloning (MAX(version) + 1). */
   nextVersion?: number;
-  /** True when >= 1 student attempt/submission exists on this PUBLISHED version (Spec 023 D1). */
+  /** True when >= 1 student attempt/submission exists on this PUBLISHED version. */
   hasStudentActivity?: boolean;
   /** Sibling unpublished draft case ID in the same case_group_id, if one exists. */
   unpublishedDraftCaseId?: string;
-  /** True when a higher version already exists in this case_group_id (Spec 023 F-QG2-02). */
+  /** True when a higher version already exists in this case_group_id. */
   isSuperseded?: boolean;
   /** A save or status request is in flight: every action is disabled. */
   saving?: boolean;

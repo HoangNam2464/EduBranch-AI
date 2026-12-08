@@ -2,7 +2,7 @@
 
 > - **Document Class**: `[SUPPORTING GUIDE]` (Tài liệu Hướng dẫn Sử dụng Thực tế Theo Vai trò)
 > - **Jira Task**: `EBA-106` (`[QA-024] Test Case Documents & User Guide`)
-> - **Ngày cập nhật**: `2026-12-07` · **Đối chiếu thiết kế**: Figma `EduBranch AI – Screens` ([`05_FIGMA.md`](05_FIGMA.md)) & bản build thực tế tại `http://localhost:5173`
+> - **Ngày cập nhật**: `2026-12-08` · **Đối chiếu thiết kế**: Figma `EduBranch AI – Screens` ([`05_FIGMA.md`](05_FIGMA.md)), Kiến trúc Giao diện 5 Tầng (`.agents/skills/edubranch-product-design/SKILL.md`) & bản build thực tế tại `http://localhost:5173`
 > - **Nguyên tắc đồng bộ**: Toàn bộ hình ảnh trong tài liệu này được chụp trực tiếp từ hệ thống đang chạy thật. Khi bất kỳ màn hình nào được tinh chỉnh ở các đợt nâng cấp trải nghiệm tiếp theo, ảnh chụp và mô tả tương ứng bắt buộc được cập nhật đồng bộ.
 
 ---
@@ -45,7 +45,7 @@
 
 ### Mục tiêu 2.1. Nắm bắt nhanh công việc cần xử lý tại Dashboard
 Ngay sau khi đăng nhập, bạn được đưa tới **Dashboard Giảng viên**:
-- Xem nhanh tổng số học phần phụ trách, số lượng tình huống đã gom theo gia đình phiên bản (`case_group_id`) và danh sách bài làm mới của sinh viên đang chờ bạn nhận xét ngay trong tầm mắt đầu trang (trên lịch tháng).
+- Xem nhanh tổng số học phần phụ trách, số lượng tình huống đang giảng dạy và danh sách bài làm mới của sinh viên đang chờ bạn nhận xét ngay trong tầm mắt đầu trang (trên lịch tháng).
 - Bấm trực tiếp vào các thẻ **Hành động nhanh** hoặc thanh menu bên trái (**Bảng điều khiển**, **Khóa học**, **AI Studio**, **Case Study**, **Phản hồi sinh viên**, **Thống kê học tập**, **Rubric**) để đi thẳng tới tác vụ mong muốn trong 1 cú nhấp.
 
 ![Dashboard tổng quan của Giảng viên](assets/user-guide/03-lecturer-dashboard.png)
@@ -55,19 +55,19 @@ Ngay sau khi đăng nhập, bạn được đưa tới **Dashboard Giảng viên
 2. Bấm vào thẻ khóa học để mở ngăn thông tin bên phải:
    - **Mời sinh viên & xem danh sách lớp**: Sao chép **Mã mời lớp** (ví dụ `BUS302VKU` hoặc `LAW204VKU`) gửi cho sinh viên, đồng thời theo dõi trực tiếp **Danh sách sinh viên ghi danh (Sĩ số)** và **Tổng lượt làm bài** ngay trong ngăn chi tiết khóa học.
    - Bấm trực tiếp vào dòng **Tài liệu**, **Case Study** hoặc **AI Studio** trong ngăn chi tiết khóa học để mở đúng không gian của học phần đó.
-   - **Tải giáo trình / đề cương**: Bấm **Chọn tài liệu** và tải lên các tệp **`.pdf` hoặc `.docx` (tối đa `50 MB` mỗi tệp)**. Chờ vài giây để hệ thống trích xuất văn bản, hiển thị số trang & số đoạn trích và chuyển trạng thái sang **Đã lập chỉ mục (`COMPLETED`)**. Từ cả trang Tài liệu lẫn trang Trình xem đoạn trích RAG, bạn có thể bấm nút **AI Studio** ở thanh đầu trang để chuyển thẳng sang bước sinh tình huống.
+   - **Tải giáo trình / đề cương**: Bấm **Chọn tài liệu** và tải lên các tệp **`.pdf` hoặc `.docx` (tối đa `50 MB` mỗi tệp)**. Chờ vài giây để hệ thống đọc văn bản, hiển thị số trang & số đoạn nội dung nguồn và chuyển trạng thái sang **Hoàn tất**. Từ cả trang Tài liệu lẫn trang **Nội dung tài liệu đã đọc**, bạn có thể bấm nút **AI Studio** ở thanh đầu trang để chuyển thẳng sang bước sinh tình huống.
 
 ![Quản lý học phần, mã mời lớp và danh sách giáo trình](assets/user-guide/04-lecturer-course-materials.png)
 
-3. **Kiểm tra nội dung hệ thống đã đọc từ giáo trình**: Bấm vào hành động xem nguồn/đoạn trích trên tài liệu đã hoàn tất để mở **Trình xem đoạn trích nguồn RAG**. Tại đây bạn kiểm tra được chính xác từng đoạn văn bản mà AI sẽ dùng làm căn cứ biên soạn tình huống.
+3. **Kiểm tra nội dung hệ thống đã đọc từ giáo trình**: Bấm vào hành động xem nội dung trên tài liệu đã xử lý xong để mở trang **Nội dung tài liệu đã đọc**. Tại đây bạn kiểm tra được chính xác từng đoạn nội dung nguồn theo số trang mà AI sẽ dùng làm căn cứ biên soạn tình huống.
 
-![Trình xem đoạn trích nguồn RAG từ giáo trình đã tải lên](assets/user-guide/05-lecturer-rag-source-inspector.png)
+![Nội dung tài liệu đã đọc từ giáo trình học phần](assets/user-guide/05-lecturer-rag-source-inspector.png)
 
 ### Mục tiêu 2.3. Dùng AI Studio soạn nháp tình huống bám sát giáo trình
 1. Từ **Dashboard Giảng viên**, bấm nút **`+ Tạo Case mới`** (hoặc vào mục **Case Study** ở thanh menu bên trái rồi chọn tạo tình huống bằng AI) để mở **AI Studio**.
 2. Thực hiện lần lượt 3 bước theo thanh tiến trình trên màn hình:
    - **Bước 1 — Khóa học & chế độ học**: Chọn *Khóa học* phụ trách và chọn phương thức phù hợp với mục tiêu buổi học — **Tình huống rẽ nhánh (`Branching Study`)**, **Phân tích tình huống mở (`Review Study`)** hoặc **Tạo thủ công từ đầu**.
-   - **Bước 2 — Chủ đề & tài liệu nguồn**: Nhập chủ đề trọng tâm, độ khó, bối cảnh mong muốn và tích chọn các *Tài liệu giáo trình* (`PDF`/`DOCX` đã xử lý xong) làm nguồn tham chiếu RAG.
+   - **Bước 2 — Chủ đề & tài liệu nguồn**: Nhập chủ đề trọng tâm, độ khó, bối cảnh mong muốn và tích chọn các *Tài liệu giáo trình* (`PDF`/`DOCX` đã xử lý hoàn tất) làm căn cứ học thuật.
    - **Bước 3 — Xem lại & khởi tạo**: Kiểm tra lại tóm tắt cấu hình và bấm bắt đầu sinh tình huống.
 3. Mọi tình huống AI tạo ra luôn ở trạng thái **Bản nháp (`DRAFT`)** và sinh viên chưa thể nhìn thấy cho tới khi bạn duyệt và xuất bản.
 
@@ -80,7 +80,7 @@ Ngay sau khi đăng nhập, bạn được đưa tới **Dashboard Giảng viên
    - Đọc đối chiếu thẻ **Đoạn nguồn được trích**: với tình huống do AI sinh từ giáo trình, hệ thống hiển thị chính xác các đoạn trích và số trang thực tế mà AI đã truy xuất; với tình huống biên soạn thủ công, hệ thống hiển thị trung thực danh sách tài liệu học phần để đối chiếu mà không gắn giả trích dẫn AI.
    - Với bài *Branching Study*, bấm vào từng nút quyết định trên sơ đồ để sửa mô tả tình huống, các phương án lựa chọn và hệ quả tương ứng. Hệ thống tự động kiểm tra tính toàn vẹn của cây (không có nhánh cụt lỗi hoặc vòng lặp).
    - Tích chọn **Quyết định then chốt (`Pivotal`)**, thiết lập **Số lượt làm tối đa**, **Hạn nộp bài** và **Chính sách quá hạn**.
-3. **Quản lý phiên bản gọn gàng (`Case Family Grouping`)**: Tại kho **Case Study**, các phiên bản `v1..vN` của cùng một tình huống được gom gọn thành 1 thẻ đại diện (ưu tiên phiên bản `PUBLISHED` cao nhất kèm lối tắt mở nhanh bản nháp mới nếu đang biên soạn).
+3. **Quản lý bản chỉnh sửa gọn gàng**: Tại kho **Case Study**, các bản chỉnh sửa của cùng một tình huống được gom gọn thành 1 thẻ đại diện (ưu tiên bản **Đã xuất bản** đang sử dụng kèm lối tắt mở nhanh **Bản nháp** nếu bạn đang biên tập dở). Khi một tình huống có từ 2 bản chỉnh sửa trở lên, mục **Lịch sử chỉnh sửa** sẽ hiển thị bên trong không gian biên tập để bạn chuyển đổi hoặc đối chiếu mà không làm rối thẻ danh sách.
 
 ![Không gian biên tập cây quyết định và thanh kiểm duyệt 4 bước](assets/user-guide/07-lecturer-case-review-editor.png)
 
@@ -124,7 +124,7 @@ Ngay sau khi đăng nhập, bạn được đưa tới **Dashboard Giảng viên
    - **Phản biện cùng AI (`AI Challenge Support` — tùy chọn)**: Bạn có thể bật khung đối thoại phản biện để trợ lý AI đặt tối đa **2 vòng câu hỏi gợi mở Socratic** giúp bạn tự nhìn nhận góc khuất trong lập luận của mình (AI không chấm điểm bài của bạn).
    - **Viết bài Phản tư (`Reflection`)**: Đúc kết bài học rút ra sau toàn bộ hành trình và bấm **Nộp phản tư**.
 2. Khi giảng viên đã đọc bài và gửi phản hồi, tên giảng viên cùng toàn bộ **Nhận xét định tính** sẽ hiển thị ngay trên trang kết quả bài làm này.
-3. Nếu giảng viên cho phép làm nhiều lượt, bạn có thể bấm **Làm lại lượt mới (`Retry`)** để thử nghiệm hướng giải quyết khác — hệ thống sẽ tạo `Lượt làm #2` mới hoàn toàn và giữ nguyên lịch sử lượt làm trước để bạn tự đối chiếu.
+3. Nếu giảng viên cho phép làm nhiều lần, bạn có thể bấm **Làm lại lần mới** để thử nghiệm hướng giải quyết khác — hệ thống sẽ tạo **Lần làm thứ 2** mới hoàn toàn và giữ nguyên lịch sử lần làm trước để bạn tự đối chiếu.
 
 ![Pha 3 Branching Study — Phản tư, Phản biện Socratic AI và Nhận xét Giảng viên](assets/user-guide/12-student-reflection-and-challenge.png)
 

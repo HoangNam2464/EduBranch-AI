@@ -15,17 +15,17 @@ import { cx, FOCUS_RING } from "@/components/ds";
 
 export function EditorCard({ className, children, labelledBy }: { className?: string; children: ReactNode; labelledBy?: string }) {
   return (
-    <section aria-labelledby={labelledBy} className={cx("flex flex-col rounded-eb-xl bg-surface p-5", className)}>
+    <section aria-labelledby={labelledBy} className={cx("flex flex-col rounded-eb-xl bg-surface p-5 shadow-eb-card", className)}>
       {children}
     </section>
   );
 }
 
-/** Eduva/H3 card title. */
-export const CARD_TITLE = "text-[16px] leading-6 font-normal text-ink";
-/** Eduva/Caption field label. */
-export const FIELD_LABEL = "text-[12px] leading-4 font-normal text-ink";
-/** Eduva/Caption helper text (text/secondary). */
+/** Card title. */
+export const CARD_TITLE = "text-[16px] leading-6 font-semibold text-ink";
+/** Field label. */
+export const FIELD_LABEL = "text-[12px] leading-4 font-medium text-ink";
+/** Helper text (text/secondary). */
 export const CAPTION = "text-[12px] leading-4 font-normal text-ink-secondary";
 
 /** "Field box": 1px border/strong inside, radius 8, padding 12, Eduva/Body. Stroke is part of the layout box. */

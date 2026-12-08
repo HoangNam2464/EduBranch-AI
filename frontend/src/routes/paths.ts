@@ -78,7 +78,7 @@ export const PATHS = {
   },
 } as const;
 
-/** Landing page of each role after sign-in or after a denied role check (Spec 021 E1). */
+/** Landing page of each role after sign-in or after a denied role check. */
 export const ROLE_HOME: Record<Role, string> = {
   LECTURER: PATHS.LECTURER.DASHBOARD,
   STUDENT: PATHS.STUDENT.ROOT,

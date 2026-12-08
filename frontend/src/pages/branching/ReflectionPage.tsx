@@ -130,7 +130,7 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
           <CardTitle>
             <label htmlFor="reflection-text">{t("g5.reflection.yourReflection")}</label>
           </CardTitle>
-          <p id="reflection-hint" className="text-[14px] leading-5 text-ink-secondary">
+          <p id="reflection-hint" className="max-w-[72ch] text-[14px] leading-5 text-ink-secondary">
             {t("g5.reflection.hint")}
           </p>
           {missingPivotalCount > 0 && (
@@ -155,7 +155,7 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
               aria-describedby="reflection-hint reflection-count"
               aria-invalid={Boolean(error) || undefined}
               placeholder={t("g5.reflection.placeholder")}
-              className="h-[220px] w-full resize-y rounded-eb-md border border-line-strong bg-surface px-4 py-3 text-[14px] leading-5 text-ink outline-none placeholder:text-ink-muted focus:border-accent focus:shadow-eb-focus"
+              className="h-[220px] w-full resize-y rounded-eb-md border border-line-strong bg-surface px-4 py-3 text-[15px] leading-6 text-ink outline-none placeholder:text-ink-muted focus:border-accent focus:shadow-eb-focus"
             />
             <span id="reflection-count" className="text-[12px] leading-4 text-ink-secondary">
               {t("g5.common.charCount", { count: text.length, max: REFLECTION_MAX_LENGTH })}
@@ -170,7 +170,7 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
             <KeyValueList
               rows={[
                 { label: t("g5.common.course"), value: (course?.name ?? "—") },
-                { label: t("g5.reflection.attempt"), value: `#${attempt.attemptNumber}` },
+                { label: t("g5.reflection.attempt"), value: t("g5.common.attemptN", { n: attempt.attemptNumber }) },
                 { label: t("g5.reflection.decisions"), value: t("g5.common.stepsCount", { count: attempt.steps.length }) },
                 { label: t("g5.reflection.status"), value: t("g5.reflection.awaiting") },
               ]}
@@ -197,7 +197,7 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
                 <MessageSquareText aria-hidden="true" size={18} className="shrink-0 text-link" />
                 <CardTitle>{t("g5.review.lecturerFeedbackCardTitle")}</CardTitle>
               </div>
-              <p className="rounded-eb-lg bg-selected px-4 py-3 text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+              <p className="max-w-[72ch] rounded-eb-lg bg-selected px-4 py-3 text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
                 {attempt.lecturerFeedback.feedbackText}
               </p>
               <span className="text-[12px] leading-4 text-ink-secondary">
@@ -296,35 +296,40 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
 
   return (
     <div className="flex flex-col gap-5 pb-1 xl:flex-row xl:items-start">
-      <aside className="flex w-full flex-col gap-2 rounded-eb-xl bg-primary p-2 xl:w-[379px] xl:shrink-0">
-        <div className="relative flex flex-col items-center px-0 py-3 text-center">
-          <StatusPill tone="success" icon={CircleCheck} iconStrokeWidth={0.85} className="absolute top-3 left-3">
-            {t("g5.common.submitted")}
-          </StatusPill>
-          <span className="flex size-20 items-center justify-center rounded-full bg-selected text-[28px] leading-9 font-medium text-link">
-            {initialsOf(user?.fullName)}
-          </span>
-          <span className="mt-[18px] text-[20px] leading-7 text-ink-inverse">{user?.fullName}</span>
-          <span className="mt-2 text-[14px] leading-5 text-ink-inverse">
-            {(course?.name ?? "—")} {"  •  "} {t("g5.common.attemptN", { n: attempt.attemptNumber })}
-          </span>
-        </div>
-        <dl className="flex flex-col gap-4 rounded-eb-lg bg-surface p-4">
-          <Contact icon={<BookOpen aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.7} />} label={t("g5.common.course")}>
-            {(course?.name ?? "—")}
-          </Contact>
-          <Contact icon={<GitBranch aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.5} />} label={t("g5.reflection.attempt")}>
-            {`#${attempt.attemptNumber} · ${attempt.caseTitle}`}
-          </Contact>
-        </dl>
-        <section aria-labelledby="reflection-status" className="flex flex-col gap-2 rounded-eb-lg bg-surface p-2">
-          <h2 id="reflection-status" className="px-3 pt-4 text-[16px] leading-6 font-normal text-ink">
-            {t("g5.reflection.status")}
-          </h2>
-          <div className="flex flex-col items-center gap-2.5 px-4 py-5 text-center">
-            <CircleCheck aria-hidden="true" size={32} absoluteStrokeWidth strokeWidth={0.85} className="text-success" />
+      <aside className="flex w-full flex-col gap-5 xl:w-[379px] xl:shrink-0">
+        <Card className="gap-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-eb-lg bg-selected text-[20px] leading-7 font-semibold text-link">
+                {initialsOf(user?.fullName)}
+              </span>
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="truncate text-[16px] leading-6 font-semibold text-ink">{user?.fullName}</span>
+                <span className="truncate text-[13px] leading-5 text-ink-secondary">
+                  {t("g5.common.attemptN", { n: attempt.attemptNumber })}
+                </span>
+              </div>
+            </div>
+            <StatusPill tone="success" icon={CircleCheck} iconStrokeWidth={0.85} className="shrink-0">
+              {t("g5.common.submitted")}
+            </StatusPill>
+          </div>
+          <dl className="flex flex-col divide-y divide-line-soft rounded-eb-lg bg-canvas px-4 py-1">
+            <Contact icon={<BookOpen aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.7} />} label={t("g5.common.course")}>
+              {(course?.name ?? "—")}
+            </Contact>
+            <Contact icon={<GitBranch aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.5} />} label={t("g5.reflection.attempt")}>
+              {`${t("g5.common.attemptN", { n: attempt.attemptNumber })} · ${attempt.caseTitle}`}
+            </Contact>
+          </dl>
+        </Card>
+
+        <Card aria-labelledby="reflection-status" className="gap-4">
+          <CardTitle id="reflection-status">{t("g5.reflection.status")}</CardTitle>
+          <div className="flex flex-col items-center gap-2 rounded-eb-lg bg-canvas px-4 py-5 text-center">
+            <CircleCheck aria-hidden="true" size={28} absoluteStrokeWidth strokeWidth={0.85} className="text-success" />
             <p className="text-[14px] leading-5 font-medium text-status-published-text">{t("g5.reflection.doneTitle", { n: attempt.attemptNumber })}</p>
-            <p className="text-[14px] leading-5 text-ink">{t("g5.reflection.doneBody")}</p>
+            <p className="text-[13px] leading-5 text-ink-secondary">{t("g5.reflection.doneBody")}</p>
           </div>
           <div className="flex flex-col gap-2">
             <Button
@@ -344,30 +349,30 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
               {t("g5.reflection.newAttempt")}
             </Button>
             {capReached && maxAttempts !== null && (
-              <p className="px-2 text-[12px] leading-4 text-ink-secondary">
+              <p className="px-1 text-[12px] leading-4 text-ink-secondary">
                 {t("g5.player.maxAttemptsReached", { max: maxAttempts })}
               </p>
             )}
             {deadlineClosed && (
-              <p className="px-2 text-[12px] leading-4 text-ink-secondary">
+              <p className="px-1 text-[12px] leading-4 text-ink-secondary">
                 {t("g5.deadline.closedTitle")}
               </p>
             )}
             <ActionError message={error} />
           </div>
-        </section>
+        </Card>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         <Card className="gap-4">
-          <CardTitle className="py-1.5">{t("g5.reflection.submittedTitle")}</CardTitle>
+          <CardTitle>{t("g5.reflection.submittedTitle")}</CardTitle>
           <div className="flex gap-4 rounded-eb-lg bg-canvas p-4">
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-eb-lg bg-selected text-link">
-              <PenLine aria-hidden="true" size={28} absoluteStrokeWidth strokeWidth={1.7} />
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-eb-lg bg-selected text-link">
+              <PenLine aria-hidden="true" size={22} absoluteStrokeWidth strokeWidth={1.7} />
             </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-[18px]">
-              <h3 className="text-[16px] leading-6 font-normal text-ink">{t("g5.reflection.yourReflectionPlain")}</h3>
-              <p className="text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink-secondary">{attempt.reflectionText}</p>
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <h3 className="text-[15px] leading-5 font-medium text-ink">{t("g5.reflection.yourReflectionPlain")}</h3>
+              <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">{attempt.reflectionText}</p>
             </div>
           </div>
         </Card>
@@ -389,17 +394,15 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
                   .join(" · ")}
               </span>
             </div>
-            <div className="rounded-eb-lg bg-selected px-4 py-3.5 text-[14px] leading-5 wrap-anywhere whitespace-pre-wrap text-ink">
+            <div className="max-w-[72ch] rounded-eb-lg bg-selected px-4 py-3.5 text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
               {attempt.lecturerFeedback.feedbackText}
             </div>
           </Card>
         )}
-        <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
-          <Card className="w-full max-w-[379px] gap-5 xl:w-[379px] xl:shrink-0">
-            <CardTitle>{t("g5.reflection.noScoreTitle")}</CardTitle>
-            <p className="text-[14px] leading-5 text-ink-secondary">{t("g5.reflection.noScoreBody")}</p>
-          </Card>
-        </div>
+        <Card className="gap-3">
+          <CardTitle>{t("g5.reflection.noScoreTitle")}</CardTitle>
+          <p className="max-w-[72ch] text-[14px] leading-6 text-ink-secondary">{t("g5.reflection.noScoreBody")}</p>
+        </Card>
       </div>
 
       <NewAttemptDialog
@@ -426,11 +429,11 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
 
 function Contact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-[18px] bg-canvas text-link">{icon}</span>
-      <div className="flex min-w-0 flex-col gap-1">
+    <div className="flex items-center gap-3 py-2.5">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-eb-md bg-selected text-link">{icon}</span>
+      <div className="flex min-w-0 flex-col gap-0.5">
         <dt className="text-[12px] leading-4 text-ink-secondary">{label}</dt>
-        <dd className="text-[14px] leading-5 text-ink">{children}</dd>
+        <dd className="truncate text-[14px] leading-5 font-medium text-ink">{children}</dd>
       </div>
     </div>
   );

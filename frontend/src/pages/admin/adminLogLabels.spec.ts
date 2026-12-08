@@ -40,7 +40,24 @@ describe("10.9 event labels (VI/EN)", () => {
     assert.equal(eventMetaLabel(tEn, "Student S · LECTURER → ADMIN"), "Student S · Lecturer → Administrator");
     assert.equal(eventMetaLabel(tVi, "DRAFT → LECTURER"), "DRAFT → LECTURER", "mixed kinds are not a known change");
     assert.equal(eventMetaLabel(tVi, "Ca A · 12.3s"), "Ca A · 12.3s");
-    assert.equal(eventMetaLabel(tVi, "HTTP_504 · 30.0s"), "HTTP_504 · 30.0s");
+    assert.ok(!eventMetaLabel(tVi, "HTTP_504 · 30.0s").includes("HTTP_504"));
+    assert.ok(!eventMetaLabel(tVi, "HTTP_408 · 45.0s").includes("HTTP_408"));
+    assert.ok(!eventMetaLabel(tVi, "HTTP_502 · 3.1s").includes("HTTP_502"));
+    assert.ok(!eventMetaLabel(tVi, "HTTP_422 · 1.2s").includes("HTTP_422"));
+    assert.ok(!eventMetaLabel(tVi, "HTTP_400 · 0.8s").includes("HTTP_400"));
+    assert.equal(
+      eventMetaLabel(tVi, "CS402 · AI Service error (500) · Internal ingestion error"),
+      `CS402 · ${vi.g2.materials.statusFailed}`,
+    );
+    assert.equal(
+      eventMetaLabel(tVi, 'AI Service error (500): {"detail":"Internal ingestion error"}'),
+      vi.g2.materials.statusFailed,
+    );
+    assert.equal(
+      eventMetaLabel(tVi, "AI Service error (502): Bad Gateway"),
+      vi.g2.materials.statusFailed,
+    );
+    assert.equal(eventMetaLabel(tVi, "AI ingestion failed"), vi.g2.materials.statusFailed);
     assert.equal(eventMetaLabel(tVi, "DRAFT"), "DRAFT", "a lone status word may be a typed name; only A → B is a status change");
     assert.equal(eventMetaLabel(tVi, undefined), "");
   });

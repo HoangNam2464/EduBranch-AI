@@ -97,7 +97,7 @@ describe("AdminDashboardPage (FE-031 / Figma 10.1–10.2)", () => {
     assert.equal(o.attentionAlerts[0].count, 3);
   });
 
-  it("Spec 025 E3: adminService.getOverview supports 7d and 30d range query and all activity chart L10N keys exist in VI and EN", async () => {
+  it("adminService.getOverview supports 7d and 30d range query and all activity chart L10N keys exist in VI and EN", async () => {
     const { default: apiClient } = await import("@/services/apiClient");
     const { adminService } = await import("@/services/adminService");
     const { default: i18n } = await import("@/lib/i18n");

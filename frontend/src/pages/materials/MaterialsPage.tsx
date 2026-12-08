@@ -5,9 +5,8 @@
  *
  * Real data only: GET /courses/:id, GET /courses/:id/materials, GET /courses/:id/cases,
  * POST /courses/:id/materials (upload + synchronous AI ingestion), DELETE /materials/:id.
- * Spec 022 (OPT-D B3 & UI-MAT-01): FAILED rows offer "Tải lên lại" / "Re-upload" with automatic
- * replacement cleanup upon COMPLETED upload, and HTTP 400 upload errors show dedicated file-format
- * and 50 MB guidance instead of a misleading network error.
+ * FAILED rows offer re-upload with automatic replacement cleanup upon COMPLETED upload, and
+ * HTTP 400 upload errors show dedicated file-format and 50 MB guidance.
  */
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -130,7 +129,7 @@ function MaterialRow({
 
   return (
     <li className="border-b border-canvas last:border-b-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] px-2 py-3 transition-colors hover:bg-canvas">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-md px-2 py-3 transition-colors hover:bg-canvas">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span
             aria-hidden="true"
@@ -230,7 +229,7 @@ function UploadDialog({
   courseId: string;
   onClose: () => void;
   onUploaded: () => Promise<void>;
-  /** FAILED material record being replaced via "Tải lên lại" / "Re-upload" (Spec 022 B3). */
+  /** FAILED material record being replaced via re-upload. */
   reuploadTarget?: ReuploadTarget | null;
   onDeferReplaceCleanup?: (newMaterialId: string, oldFailedId: string) => void;
   onResult?: (result: {
@@ -642,7 +641,7 @@ export function MaterialsPage() {
                 { label: t("g2.materials.statCases"), value: t("g2.materials.statCasesValue", { count: s.cases }) },
               ]}
             >
-              <div className="flex flex-col gap-3 rounded-[13px] bg-canvas p-4">
+              <div className="flex flex-col gap-3 rounded-eb-lg bg-canvas p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13px] leading-5 text-ink-secondary">{t("g2.materials.indexStatus")}</span>
                   <Database aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0 text-link" />
@@ -682,7 +681,7 @@ export function MaterialsPage() {
                 </div>
                 {uploadExpanded && (
                   <div className="flex flex-col gap-4 lg:flex-row">
-                    <div className="flex w-full shrink-0 flex-col self-start rounded-[9px] bg-surface p-2 lg:w-[264px]">
+                    <div className="flex w-full shrink-0 flex-col self-start rounded-eb-md bg-surface p-2 lg:w-[264px]">
                       <p className="h-[35px] pl-3 pt-1.5 text-[12px] leading-4 text-ink-secondary">{t("g2.materials.pipeline")}</p>
                       <hr className="h-px border-0 bg-canvas" />
                       <ol className="flex flex-col gap-1 py-2">
@@ -695,7 +694,7 @@ export function MaterialsPage() {
                         ))}
                       </ol>
                     </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-[9px] bg-surface p-4">
+                    <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-eb-md bg-surface p-4">
                       <p className="text-[12px] leading-4 text-ink-secondary">{t("g2.materials.newUpload")}</p>
                       <hr className="h-px border-0 bg-canvas" />
                       <div className="flex h-[220px] flex-col items-center justify-center gap-2.5 rounded-eb-lg border-[1.5px] border-dashed border-line-strong bg-canvas px-4 text-center">
@@ -750,17 +749,12 @@ export function MaterialsPage() {
                     <ul className="flex flex-col gap-2">
                       {deduplicatedCases.map((c) => (
                         <li key={c.id} className="flex items-center justify-between gap-3 rounded-eb-md bg-canvas px-3 py-2">
-                          <div className="flex min-w-0 flex-1 items-center gap-2">
-                            <Link
-                              to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: c.id })}
-                              className={cx("truncate text-[14px] leading-5 text-ink hover:text-link", FOCUS_RING)}
-                            >
-                              {c.title}
-                            </Link>
-                            <span className="shrink-0 whitespace-nowrap rounded-full bg-surface px-2 py-0.5 text-[11px] leading-4 font-medium text-ink-secondary ring-1 ring-line-soft">
-                              {t("g3.list.versionBadge", { version: c.version ?? 1 })}
-                            </span>
-                          </div>
+                          <Link
+                            to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: c.id })}
+                            className={cx("min-w-0 flex-1 truncate text-[14px] leading-5 text-ink hover:text-link", FOCUS_RING)}
+                          >
+                            {c.title}
+                          </Link>
                           <CaseStatusBadge status={c.status.toLowerCase() as CaseBadgeStatus}>
                             {t(`g2.materials.caseStatus.${c.status}`)}
                           </CaseStatusBadge>

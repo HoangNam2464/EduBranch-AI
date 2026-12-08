@@ -254,8 +254,8 @@ export function HeaderActions({
             closeSearch();
           }
         }}
-        className={`h-10 max-w-56 min-[1440px]:max-w-80 xl:static xl:mt-0 xl:block xl:w-40 xl:grow xl:shadow-none ${
-          searchOpen ? "absolute top-full right-0 z-30 mt-3 w-80 max-xl:max-w-none rounded-[10px] shadow-eb-dialog" : "hidden"
+        className={`h-10 xl:static xl:mt-0 xl:block xl:w-60 min-[1440px]:w-72 xl:shadow-none ${
+          searchOpen ? "absolute top-full right-0 z-30 mt-3 w-80 rounded-[10px] shadow-eb-dialog" : "hidden"
         }`}
       >
         <label
@@ -403,7 +403,7 @@ export function HeaderActions({
         </span>
         <span className="hidden max-w-[160px] flex-col gap-0.5 xl:flex">
           <span className="truncate text-sm leading-5 font-medium text-ink">{userName}</span>
-          <span className="truncate text-xs leading-4 font-normal text-ink-muted">{roleLabel}</span>
+          <span className="truncate text-xs leading-4 font-normal text-ink-secondary">{roleLabel}</span>
         </span>
       </Link>
     </div>
