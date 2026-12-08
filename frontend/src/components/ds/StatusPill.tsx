@@ -178,7 +178,10 @@ export function NoticeBanner({
       role={resolvedRole}
       data-testid={testId}
       className={cx(
-        "flex items-start justify-between gap-3 rounded-eb-lg border",
+        "flex rounded-eb-lg border",
+        actions
+          ? "flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between"
+          : "items-start justify-between gap-3",
         compact ? "px-3 py-2.5 text-[12.5px] leading-[18px]" : "px-4 py-3 text-[13.5px] leading-5",
         cfg.container,
         className,
@@ -191,7 +194,7 @@ export function NoticeBanner({
           {resolvedBody && <div className={cx(resolvedTitle ? "mt-0.5" : "", cfg.bodyColor)}>{resolvedBody}</div>}
         </div>
       </div>
-      {actions && <div className="shrink-0 self-center">{actions}</div>}
+      {actions && <div className="shrink-0 max-sm:pl-7 sm:self-center">{actions}</div>}
     </div>
   );
 }

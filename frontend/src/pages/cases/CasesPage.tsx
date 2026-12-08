@@ -9,14 +9,13 @@ import {
   FilterControl,
   FOCUS_RING,
   LearningModeBadge,
+  NoticeBanner,
   Pagination,
   ResultCount,
   SearchField,
   SectionHeading,
   StatusPill,
   StatusTabs,
-  Toast,
-  ToastRegion,
   cx,
   type CaseStatus as CaseBadgeStatus,
 } from "@/components/ds";
@@ -40,7 +39,8 @@ import {
   isEditable,
   type CaseFamily,
 } from "@/pages/cases/caseUi";
-import { resolveGenerationErrorKey } from "@/pages/cases/aiStudioValidation";
+import { resolveGenerationErrorKey, type GenerationErrorKey } from "@/pages/cases/aiStudioValidation";
+import { createStudioIdempotencyKey } from "@/pages/cases/AiStudioPage";
 import { CaseAnalyticsStrip } from "@/pages/cases/components/CaseAnalytics";
 import { GenerationDialog } from "@/pages/cases/components/GenerationDialog";
 
@@ -112,9 +112,21 @@ export function CasesPage() {
 
   const [materials, setMaterials] = useState<TeachingMaterial[] | null>(null);
 
-  const [generating, setGenerating] = useState<{ materialCount: number } | null>(null);
-  const [generationError, setGenerationError] = useState<string | null>(null);
+  const [generating, setGenerating] = useState<{ request: GenerateCaseRequest; materialCount: number } | null>(null);
+  const [generationFailure, setGenerationFailure] = useState<{
+    request: GenerateCaseRequest;
+    materialCount: number;
+    errorKey: GenerationErrorKey;
+  } | null>(null);
   const generationStarted = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -138,26 +150,43 @@ export function CasesPage() {
     setCourseFilter(routeCourseId ?? "");
   }, [routeCourseId]);
 
+  const runCaseGeneration = useCallback(
+    (request: GenerateCaseRequest, materialCount: number) => {
+      setGenerationFailure(null);
+      setGenerating({ request, materialCount });
+      caseService
+        .generateCase(request)
+        .then((created) => {
+          if (!mountedRef.current) return;
+          navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id }));
+        })
+        .catch((error: unknown) => {
+          if (!mountedRef.current) return;
+          const errStatus = isAxiosError(error) ? error.response?.status ?? 0 : 0;
+          const data = isAxiosError(error)
+            ? (error.response?.data as { code?: string; detail?: { code?: string } } | undefined)
+            : undefined;
+          const errorCode = data?.code ?? data?.detail?.code;
+          setGenerationFailure({
+            request,
+            materialCount,
+            errorKey: resolveGenerationErrorKey(errStatus, errorCode),
+          });
+        })
+        .finally(() => {
+          if (mountedRef.current) setGenerating(null);
+        });
+    },
+    [navigate],
+  );
+
   useEffect(() => {
     if (generationStarted.current || !isGenerationState(location.state)) return;
     generationStarted.current = true;
     const { request, materialCount } = location.state.generate;
     navigate(location.pathname, { replace: true, state: null });
-    setGenerationError(null);
-    setGenerating({ materialCount });
-    caseService
-      .generateCase(request)
-      .then((created) => navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id })))
-      .catch((error: unknown) => {
-        const errStatus = isAxiosError(error) ? error.response?.status ?? 0 : 0;
-        const data = isAxiosError(error)
-          ? (error.response?.data as { code?: string; detail?: { code?: string } } | undefined)
-          : undefined;
-        const errorCode = data?.code ?? data?.detail?.code;
-        setGenerationError(t(resolveGenerationErrorKey(errStatus, errorCode)));
-      })
-      .finally(() => setGenerating(null));
-  }, [location.state, location.pathname, navigate, t]);
+    runCaseGeneration(request, materialCount);
+  }, [location.state, location.pathname, navigate, runCaseGeneration]);
 
   useEffect(() => {
     if (!courseFilter) {
@@ -436,6 +465,46 @@ export function CasesPage() {
         />
       )}
 
+      {generationFailure && (
+        <NoticeBanner
+          tone="error"
+          title={t("g3.generation.failedTitle")}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() =>
+                  runCaseGeneration(
+                    { ...generationFailure.request, idempotencyKey: createStudioIdempotencyKey() },
+                    generationFailure.materialCount,
+                  )
+                }
+              >
+                {t("g2.common.retry")}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  navigate(
+                    withQuery(PATHS.LECTURER.AI_STUDIO, { courseId: generationFailure.request.courseId }),
+                    { state: { courseId: generationFailure.request.courseId } },
+                  )
+                }
+              >
+                {t("g3.studio.title")}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setGenerationFailure(null)}>
+                {t("g3.generation.close")}
+              </Button>
+            </div>
+          }
+        >
+          {t(generationFailure.errorKey)}
+        </NoticeBanner>
+      )}
+
       <CaseAnalyticsStrip
         cases={primaryCasesForAnalytics}
         courseOptions={courseOptions}
@@ -537,19 +606,12 @@ export function CasesPage() {
         )}
       </section>
 
-      <GenerationDialog open={generating !== null} materialCount={generating?.materialCount ?? 0} />
-      {generationError && (
-        <ToastRegion>
-          <Toast
-            type="error"
-            width={480}
-            title={t("g3.generation.failedTitle")}
-            message={generationError}
-            onClose={() => setGenerationError(null)}
-            closeLabel={t("g3.generation.close")}
-          />
-        </ToastRegion>
-      )}
+      <GenerationDialog
+        open={generating !== null}
+        materialCount={generating?.materialCount ?? 0}
+        learningMode={generating?.request.learningMode}
+        topicHint={generating?.request.topicHint}
+      />
     </div>
   );
 }

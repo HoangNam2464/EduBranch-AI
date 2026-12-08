@@ -260,3 +260,70 @@ describe("CasesPage family grouping & versioning deduplication (Wave 2B / 03.1)"
     assert.equal(approvedTab[0].displayCase.id, "c-approved");
   });
 });
+
+describe("GenerationDialog truthful in-progress state (zero timer-simulated completed stages)", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  await import("@/lib/i18n");
+  const { GenerationDialog } = await import("@/pages/cases/components/GenerationDialog");
+
+  it("renders a single active processing status with live timer and mode context without fake completed checkmarks", () => {
+    const branchingHtml = renderToStaticMarkup(
+      createElement(GenerationDialog, {
+        open: true,
+        materialCount: 2,
+        learningMode: "BRANCHING_STUDY",
+        topicHint: "Đàm phán nguồn cung kép bán dẫn",
+      }),
+    );
+    assert.match(branchingHtml, /role="alertdialog"/);
+    assert.match(branchingHtml, /role="timer"/);
+    assert.match(branchingHtml, /role="status"/);
+    assert.match(branchingHtml, /Branching Study/);
+    assert.match(branchingHtml, /Đàm phán nguồn cung kép bán dẫn/);
+    assert.doesNotMatch(branchingHtml, /aria-current="step"/);
+    assert.doesNotMatch(branchingHtml, /bg-success-bg/);
+
+    const reviewHtml = renderToStaticMarkup(
+      createElement(GenerationDialog, {
+        open: true,
+        materialCount: 1,
+        learningMode: "REVIEW_STUDY",
+        topicHint: "Đánh giá nghĩa vụ thông báo rò rỉ dữ liệu",
+      }),
+    );
+    assert.match(reviewHtml, /Review Study/);
+    assert.doesNotMatch(reviewHtml, /mạch nhánh quyết định/);
+    assert.doesNotMatch(reviewHtml, /bg-success-bg/);
+
+    const closedHtml = renderToStaticMarkup(
+      createElement(GenerationDialog, { open: false, materialCount: 1 }),
+    );
+    assert.equal(closedHtml, "");
+  });
+
+  it("resolves all GenerationDialog and CasesPage failure-banner locale keys in both VI and EN", async () => {
+    const i18nMod = await import("@/lib/i18n");
+    const i18n = i18nMod.default;
+    const keys = [
+      "g2.common.retry",
+      "g3.studio.title",
+      "g3.studio.aiDraftNote",
+      "g3.generation.title",
+      "g3.generation.description",
+      "g3.generation.running",
+      "g3.generation.failedTitle",
+      "g3.generation.close",
+      "g3.generation.failedDescription",
+      "g3.generation.failedTimeout",
+      "g3.generation.failedInsufficientContext",
+    ];
+    for (const lng of ["vi", "en"]) {
+      const fixedT = i18n.getFixedT(lng);
+      for (const key of keys) {
+        const val = fixedT(key);
+        assert.ok(typeof val === "string" && val.length > 0 && val !== key, `Missing ${lng} translation for ${key}`);
+      }
+    }
+  });
+});
