@@ -1,18 +1,19 @@
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, useReducedMotion } from "framer-motion";
-import { cx, FOCUS_RING, SPRING_PILL } from "@/components/ds";
+import { cx, FOCUS_RING } from "@/components/ds";
 
 export type RegisterRole = "STUDENT" | "LECTURER";
 
 /**
- * Segmented role switcher for self-registration and OAuth onboarding (`STUDENT` | `LECTURER`)
- * with a 60fps sliding active indicator.
+ * "Role selector" on frames 00.4 / 00.5: label Medium 12/16 · gap 8 · row of two
+ * `Learning/Option Card` instances (gap 12, each fills) with the key box removed,
+ * padding 12 16 and the label centred (Regular 15/22).
+ *  - Selected: #DFEDF9, 1.5px inside stroke #2A4E7F, radius 12 (49px tall)
+ *  - Default:  white, 1px inside stroke #D1D9E8 (48px tall, centred in the row)
+ * The DS `OptionCard` always renders the key box and 16px padding, so the keyless variant
+ * lives here until the DS component supports it (reported to the lead).
  */
 export function RoleSelector({ value, onChange }: { value: RegisterRole; onChange: (role: RegisterRole) => void }) {
   const { t } = useTranslation();
-  const groupId = useId();
-  const reduced = useReducedMotion() ?? false;
   const roles: { id: RegisterRole; label: string }[] = [
     { id: "STUDENT", label: t("g1.register.roleStudent") },
     { id: "LECTURER", label: t("g1.register.roleLecturer") },
@@ -22,11 +23,7 @@ export function RoleSelector({ value, onChange }: { value: RegisterRole; onChang
       <span id="register-role-label" className="text-[12px] leading-4 font-medium text-ink">
         {t("g1.register.roleLabel")}
       </span>
-      <div
-        role="radiogroup"
-        aria-labelledby="register-role-label"
-        className="grid grid-cols-2 items-center gap-1.5 rounded-eb-lg bg-canvas p-1"
-      >
+      <div role="radiogroup" aria-labelledby="register-role-label" className="flex items-center gap-3">
         {roles.map((r) => {
           const selected = r.id === value;
           return (
@@ -37,20 +34,14 @@ export function RoleSelector({ value, onChange }: { value: RegisterRole; onChang
               aria-checked={selected}
               onClick={() => onChange(r.id)}
               className={cx(
-                "relative flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-eb-md px-4 text-center text-[14.5px] leading-[22px] transition-colors select-none",
-                selected ? "font-medium text-primary" : "font-normal text-ink-secondary hover:text-ink",
+                "flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-eb-lg border px-4 text-center text-[15px] leading-[22px] font-normal text-ink transition-colors",
+                selected
+                  ? "border-primary bg-selected shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
+                  : "border-line-strong bg-surface hover:bg-canvas",
                 FOCUS_RING,
               )}
             >
-              {selected && (
-                <motion.span
-                  aria-hidden="true"
-                  layoutId={reduced ? undefined : `role-selector-pill-${groupId}`}
-                  transition={SPRING_PILL}
-                  className="pointer-events-none absolute inset-0 rounded-eb-md border border-primary bg-surface shadow-xs"
-                />
-              )}
-              <span className="relative z-10">{r.label}</span>
+              {r.label}
             </button>
           );
         })}

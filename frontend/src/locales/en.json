@@ -73,7 +73,7 @@
     "roles": {
       "lecturer": "Lecturer",
       "student": "Student",
-      "admin": "System administrator"
+      "admin": "Admin"
     },
     "search": {
       "lecturer": "Search courses, cases, students…",

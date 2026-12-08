@@ -14,6 +14,7 @@ import {
   AuthSplitLayout,
   AuthSubmitButton,
 } from "@/pages/auth/components/AuthLayout";
+import showcaseImage from "@/pages/auth/assets/showcase-recovery.webp";
 
 /**
  * Password reset page (`00.3c`): submits to `POST /api/v1/auth/reset-password`
@@ -79,9 +80,9 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <AuthSplitLayout>
+    <AuthSplitLayout showcaseImage={showcaseImage}>
       {completed ? (
-        <div className="flex w-full flex-col gap-5">
+        <div className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
           <div className="flex items-center gap-3">
             <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-selected text-primary">
               <CheckCircle2 size={22} aria-hidden="true" />
@@ -100,7 +101,7 @@ export function ResetPasswordPage() {
           </Link>
         </div>
       ) : tokenExpired ? (
-        <div className="flex w-full flex-col gap-5">
+        <div className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
           <div className="flex items-center gap-3">
             <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-warning-bg text-status-approved-text">
               <AlertCircle size={22} aria-hidden="true" />
@@ -125,7 +126,7 @@ export function ResetPasswordPage() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="flex w-full flex-col gap-3.5"
+          className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5"
         >
           <AuthFormHeading
             title={t("authRecovery.reset.title")}

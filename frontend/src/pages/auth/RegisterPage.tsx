@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
@@ -26,6 +26,8 @@ import {
   AuthTextField,
 } from "@/pages/auth/components/AuthLayout";
 import { RoleSelector, type RegisterRole } from "@/pages/auth/components/RoleSelector";
+import showcaseStudent from "@/pages/auth/assets/showcase-register-student.webp";
+import showcaseLecturer from "@/pages/auth/assets/showcase-register-lecturer.webp";
 
 export function RegisterPage() {
   const { t } = useTranslation();
@@ -201,8 +203,15 @@ export function RegisterPage() {
   const isStudent = role === "STUDENT";
   const isBusy = loading || oauthLoading !== null;
 
+  useEffect(() => {
+    for (const src of [showcaseStudent, showcaseLecturer]) {
+      const img = new Image();
+      img.src = src;
+    }
+  }, []);
+
   return (
-    <AuthSplitLayout wide>
+    <AuthSplitLayout showcaseImage={isStudent ? showcaseStudent : showcaseLecturer} topAligned>
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -215,11 +224,12 @@ export function RegisterPage() {
             setFieldError(null);
           }
         }}
-        className="flex w-full flex-col gap-2.5"
+        className="flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-2.5"
       >
         <AuthFormHeading
           title={t("g1.register.title")}
           subtitle={isStudent ? t("g1.register.subtitleStudent") : t("g1.register.subtitleLecturer")}
+          subtitleClassName="min-h-[40px] sm:min-h-[48px] xl:-mx-12 xl:min-h-[24px] xl:w-[calc(100%+6rem)]"
         />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}

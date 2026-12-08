@@ -776,7 +776,7 @@
 | `shell.workspace.admin` | Quản trị hệ thống | System administration | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.roles.lecturer` | Giảng viên | Lecturer | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.roles.student` | Sinh viên | Student | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.roles.admin` | Quản trị hệ thống | System administrator | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.roles.admin` | Admin | Admin | APPROVED | Nguyễn Hoàng Nam | 2026-12-08 | PO direct decision 2026-12-08 (keep short Admin role badge across VI/EN) |
 | `shell.search.lecturer` | Tìm khóa học, case, sinh viên… | Search courses, cases, students… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.search.student` | Tìm case, khóa học… | Search cases, courses… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.search.admin` | Tìm người dùng, khóa học, case… | Search users, courses, cases… | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |

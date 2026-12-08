@@ -73,7 +73,7 @@
     "roles": {
       "lecturer": "Giảng viên",
       "student": "Sinh viên",
-      "admin": "Quản trị hệ thống"
+      "admin": "Admin"
     },
     "search": {
       "lecturer": "Tìm khóa học, case, sinh viên…",

@@ -19,6 +19,7 @@ import {
   AuthSubmitButton,
   AuthTextField,
 } from "@/pages/auth/components/AuthLayout";
+import showcaseImage from "@/pages/auth/assets/showcase-login.webp";
 
 /**
  * Sign-in page (`00.3`) with Remember Me session persistence,
@@ -139,11 +140,11 @@ export function LoginPage() {
   const isBusy = loading || oauthLoading !== null;
 
   return (
-    <AuthSplitLayout>
+    <AuthSplitLayout showcaseImage={showcaseImage}>
       <form
         onSubmit={handleLogin}
         noValidate
-        className="flex w-full flex-col gap-3.5"
+        className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5"
       >
         <AuthFormHeading title={t("g1.login.title")} subtitle={t("g1.login.subtitle")} />
 

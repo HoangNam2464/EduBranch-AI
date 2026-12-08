@@ -593,7 +593,7 @@ export function HeaderActions({
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm leading-5 font-medium text-ink-inverse">
           {initials}
         </span>
-        <span className="hidden max-w-[160px] flex-col gap-0.5 xl:flex">
+        <span className="hidden min-w-[88px] max-w-[160px] flex-col gap-0.5 xl:flex">
           <span className="truncate text-sm leading-5 font-medium text-ink">{userName}</span>
           <span className="truncate text-xs leading-4 font-normal text-ink-secondary">{roleLabel}</span>
         </span>

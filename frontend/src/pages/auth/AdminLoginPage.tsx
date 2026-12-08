@@ -15,6 +15,7 @@ import {
   AuthSubmitButton,
   AuthTextField,
 } from "@/pages/auth/components/AuthLayout";
+import showcaseImage from "@/pages/auth/assets/showcase-admin.webp";
 
 /**
  * 10.1 · Admin · Đăng nhập quản trị (Figma page EduBranch AI – Screens, node 536:9029).
@@ -63,8 +64,8 @@ export function AdminLoginPage() {
   };
 
   return (
-    <AuthSplitLayout>
-      <form onSubmit={handleAdminLogin} noValidate className="flex w-full flex-col gap-3.5">
+    <AuthSplitLayout showcaseImage={showcaseImage}>
+      <form onSubmit={handleAdminLogin} noValidate className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5 pb-6 sm:pb-8">
         <AuthFormHeading title={t("g1.admin.title")} subtitle={t("g1.admin.subtitle")} />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}
