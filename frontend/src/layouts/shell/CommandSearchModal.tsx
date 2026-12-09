@@ -42,6 +42,7 @@ const INLINE_QUERY_PATTERNS: readonly string[] = [
   PATHS.ADMIN.CASES,
   PATHS.ADMIN.USERS,
   PATHS.LECTURER.COURSES,
+  PATHS.LECTURER.COURSE_DETAIL,
   PATHS.LECTURER.CASES,
   PATHS.LECTURER.COURSE_CASES,
   PATHS.STUDENT.ROOT,
@@ -75,7 +76,7 @@ export function buildRoleNavCommands(
   if (role === "LECTURER") {
     const L = PATHS.LECTURER;
     return [
-      { id: "nav-lec-dashboard", group: "nav", title: t("shell.titles.lecturerDashboard"), to: L.DASHBOARD, shellIcon: "layout-dashboard" },
+      { id: "nav-lec-dashboard", group: "nav", title: t("nav.admin.dashboard"), to: L.DASHBOARD, shellIcon: "layout-dashboard" },
       { id: "nav-lec-courses", group: "nav", title: t("shell.titles.courses"), to: L.COURSES, shellIcon: "book-open" },
       { id: "nav-lec-studio", group: "nav", title: t("shell.titles.aiStudio"), to: L.AI_STUDIO, shellIcon: "cpu" },
       { id: "nav-lec-cases", group: "nav", title: t("shell.titles.cases"), to: L.CASES, shellIcon: "git-branch" },
@@ -208,7 +209,7 @@ export function CommandSearchModal({
               group: "courses",
               title: c.name,
               badge: c.courseCode ?? undefined,
-              to: buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: c.id }),
+              to: buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: c.id }),
             })),
             cases: dedupedCases.slice(0, 16).map((cs) => {
               const parentCourse = courseMap.get(cs.courseId);
@@ -234,7 +235,7 @@ export function CommandSearchModal({
             group: "courses",
             title: c.name,
             badge: c.courseCode ?? undefined,
-            to: withQuery(PATHS.STUDENT.COURSES, { q: c.courseCode ?? c.name }),
+            to: buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: c.id }),
           })),
           cases: dash.recentCases.slice(0, 16).map((cs) => {
             const isReview = (cs.learningMode ?? cs.learning_mode) === "REVIEW_STUDY";

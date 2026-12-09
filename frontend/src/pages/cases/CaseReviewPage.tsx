@@ -17,10 +17,22 @@
  * existing nodes only). Fields the backend cannot store keep their Figma slot, read-only, with a hint.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, ClipboardList, GitFork, Link2, Plus, Trash2 } from "lucide-react";
+import {
+  ChartColumn,
+  ChevronDown,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  ClipboardList,
+  GitFork,
+  Link2,
+  MessageSquare,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
@@ -40,6 +52,7 @@ import {
   Button,
   Dialog,
   NoticeBanner,
+  SlideOverDrawer,
   Toast,
   ToastRegion,
   cleanOptionContent,
@@ -50,7 +63,9 @@ import {
   type ToastType,
 } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
-import { PATHS, buildPath } from "@/routes/paths";
+import { RagSourceDrawer } from "@/pages/materials/components/RagSourceDrawer";
+import { RubricWorkspace } from "@/pages/rubric/RubricWorkspace";
+import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import { useShellHeader, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { analyzeTree } from "@/pages/cases/caseTree";
 import { isEditable } from "@/pages/cases/caseUi";
@@ -205,6 +220,8 @@ function CaseEditor({ caseId }: { caseId: string }) {
   const [course, setCourse] = useState<{ id: string; name: string; code?: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [pendingVersionTargetId, setPendingVersionTargetId] = useState<string | null>(null);
+  const [rubricDrawerOpen, setRubricDrawerOpen] = useState(false);
+  const [inspectMaterialId, setInspectMaterialId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const mounted = useRef(true);
   /** Counter for local ids of options added and not saved yet. */
@@ -219,7 +236,9 @@ function CaseEditor({ caseId }: { caseId: string }) {
 
   useShellTitle(saved?.title ?? null);
 
-  const courseCasesPath = saved ? buildPath(PATHS.LECTURER.COURSE_CASES, { courseId: saved.courseId }) : null;
+  const courseCasesPath = saved
+    ? withQuery(buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: saved.courseId }), { tab: "cases" })
+    : null;
   const headerCourseName = (course && course.id === saved?.courseId ? course.name : undefined) ?? saved?.courseName;
   const headerCourseCode = (course && course.id === saved?.courseId ? course.code : undefined) ?? saved?.courseCode;
   const courseCrumbLabel = headerCourseName
@@ -723,12 +742,39 @@ function CaseEditor({ caseId }: { caseId: string }) {
               />
             </div>
           )}
+          {(status === "PUBLISHED" || hasStudentActivity) && (
+            <>
+              <Button
+                variant="secondary"
+                size="md"
+                leadingIcon={MessageSquare}
+                iconStrokeWidth={1.7}
+                to={withQuery(PATHS.LECTURER.FEEDBACK, { courseId: saved.courseId, caseId })}
+                className="shrink-0 whitespace-nowrap"
+              >
+                {t("nav.lecturer.feedback")}
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                leadingIcon={ChartColumn}
+                iconStrokeWidth={1.7}
+                to={withQuery(buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: saved.courseId }), {
+                  tab: "statistics",
+                  caseId,
+                })}
+                className="shrink-0 whitespace-nowrap"
+              >
+                {t("nav.lecturer.statistics")}
+              </Button>
+            </>
+          )}
           <Button
             variant="secondary"
             size="md"
             leadingIcon={ClipboardList}
             iconStrokeWidth={1.7}
-            to={buildPath(PATHS.LECTURER.CASE_RUBRIC, { caseId })}
+            onClick={() => setRubricDrawerOpen(true)}
             className="shrink-0 whitespace-nowrap"
           >
             {t("caseReview.openRubric")}
@@ -1088,7 +1134,12 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 onChangeLatePolicy={(policy) => updateDraft((c) => ({ ...c, latePolicy: policy }))}
               />
 
-              <SourcesCard courseId={saved.courseId} grounding={saved.grounding} uid={uid} />
+              <SourcesCard
+                courseId={saved.courseId}
+                grounding={saved.grounding}
+                uid={uid}
+                onInspectMaterial={(matId) => setInspectMaterialId(matId)}
+              />
             </div>
           </>
         ) : (
@@ -1232,11 +1283,39 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 <p className={CAPTION}>{t("caseReview.review.answersHint")}</p>
               </EditorCard>
 
-              <SourcesCard courseId={saved.courseId} grounding={saved.grounding} uid={uid} />
+              <SourcesCard
+                courseId={saved.courseId}
+                grounding={saved.grounding}
+                uid={uid}
+                onInspectMaterial={(matId) => setInspectMaterialId(matId)}
+              />
             </div>
           </>
         )}
       </div>
+
+      <SlideOverDrawer
+        open={rubricDrawerOpen}
+        onClose={() => setRubricDrawerOpen(false)}
+        title={t("g3.rubric.title")}
+        subtitle={saved.title}
+        expandable
+        defaultExpanded
+        expandLabel={t("g2.materials.expand")}
+        collapseLabel={t("g2.materials.collapse")}
+        closeLabel={t("g2.common.close")}
+        widthClassName="w-full max-w-[720px]"
+        expandedWidthClassName="w-full max-w-[980px]"
+      >
+        <RubricWorkspace role="LECTURER" caseId={caseId} embeddedInDrawer />
+      </SlideOverDrawer>
+
+      <RagSourceDrawer
+        open={inspectMaterialId !== null}
+        onClose={() => setInspectMaterialId(null)}
+        courseId={saved.courseId}
+        materialId={inspectMaterialId}
+      />
     </div>
   );
 }
@@ -1563,10 +1642,12 @@ function SourcesCard({
   courseId,
   grounding,
   uid,
+  onInspectMaterial,
 }: {
   courseId: string;
   grounding?: CaseGrounding;
   uid: string;
+  onInspectMaterial: (materialId: string) => void;
 }) {
   const { t } = useTranslation();
   const resolution = resolveSourcesCardMode(grounding);
@@ -1620,68 +1701,58 @@ function SourcesCard({
         </h2>
         <p className={CAPTION}>{t("g2.sources.chunksSubtitle")}</p>
         <RowList>
-          {citedMaterials.map((mat) => {
-            const ragPath = buildPath(PATHS.LECTURER.MATERIAL_SOURCES, {
-              courseId,
-              materialId: mat.materialId,
-            });
-            return (
-              <Row
-                key={mat.materialId}
-                icon={<Link2 aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-link" />}
-              >
-                <span className="flex min-w-0 items-baseline justify-between gap-2">
-                  <Link
-                    to={ragPath}
-                    aria-label={t("g2.materials.openSources", { name: mat.fileName })}
-                    title={mat.fileName}
-                    className={cx("min-w-0 flex-1 truncate font-medium text-link hover:underline", FOCUS_RING)}
-                  >
-                    {mat.fileName}
-                  </Link>
-                  <span className="shrink-0 text-[12px] leading-4 whitespace-nowrap text-ink-secondary">
-                    {t("g2.materials.chunks", { count: mat.citedChunks })}
-                  </span>
+          {citedMaterials.map((mat) => (
+            <Row
+              key={mat.materialId}
+              icon={<Link2 aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-link" />}
+            >
+              <span className="flex min-w-0 items-baseline justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onInspectMaterial(mat.materialId)}
+                  aria-label={t("g2.materials.openSources", { name: mat.fileName })}
+                  title={mat.fileName}
+                  className={cx("min-w-0 flex-1 cursor-pointer truncate text-left font-medium text-link hover:underline", FOCUS_RING)}
+                >
+                  {mat.fileName}
+                </button>
+                <span className="shrink-0 text-[12px] leading-4 whitespace-nowrap text-ink-secondary">
+                  {t("g2.materials.chunks", { count: mat.citedChunks })}
                 </span>
-              </Row>
-            );
-          })}
+              </span>
+            </Row>
+          ))}
         </RowList>
         <div className="flex min-w-0 flex-col gap-2.5">
-          {resolution.sourceChunks.map((chunk) => {
-            const ragPath = buildPath(PATHS.LECTURER.MATERIAL_SOURCES, {
-              courseId,
-              materialId: chunk.materialId,
-            });
-            return (
-              <Link
-                key={chunk.chunkId}
-                to={ragPath}
-                aria-label={t("g2.materials.openSources", { name: chunk.fileName })}
-                className={cx(
-                  "flex min-w-0 flex-col gap-1.5 rounded-eb-md bg-canvas p-3 transition-colors hover:bg-surface-hover",
-                  FOCUS_RING,
+          {resolution.sourceChunks.map((chunk) => (
+            <button
+              key={chunk.chunkId}
+              type="button"
+              onClick={() => onInspectMaterial(chunk.materialId)}
+              aria-label={t("g2.materials.openSources", { name: chunk.fileName })}
+              className={cx(
+                "flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-eb-md bg-canvas p-3 text-left transition-colors hover:bg-surface-hover",
+                FOCUS_RING,
+              )}
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] leading-4">
+                <span className="shrink-0 whitespace-nowrap rounded bg-selected px-1.5 py-0.5 font-medium text-link">
+                  {t("ragInspector.chunks.indexBadge", { index: chunk.chunkIndex + 1 })}
+                </span>
+                {chunk.pageNumber !== null && (
+                  <span className="shrink-0 whitespace-nowrap rounded bg-surface px-1.5 py-0.5 text-ink-secondary">
+                    {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
+                  </span>
                 )}
-              >
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] leading-4">
-                  <span className="shrink-0 whitespace-nowrap rounded bg-selected px-1.5 py-0.5 font-medium text-link">
-                    {t("ragInspector.chunks.indexBadge", { index: chunk.chunkIndex + 1 })}
-                  </span>
-                  {chunk.pageNumber !== null && (
-                    <span className="shrink-0 whitespace-nowrap rounded bg-surface px-1.5 py-0.5 text-ink-secondary">
-                      {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1 truncate text-ink-secondary" title={chunk.fileName}>
-                    {chunk.fileName}
-                  </span>
-                </div>
-                <p className="line-clamp-4 text-[12px] leading-4 wrap-anywhere text-ink">
-                  {chunk.chunkText}
-                </p>
-              </Link>
-            );
-          })}
+                <span className="min-w-0 flex-1 truncate text-ink-secondary" title={chunk.fileName}>
+                  {chunk.fileName}
+                </span>
+              </div>
+              <p className="line-clamp-4 text-[12px] leading-4 wrap-anywhere text-ink">
+                {chunk.chunkText}
+              </p>
+            </button>
+          ))}
         </div>
       </EditorCard>
     );
@@ -1710,32 +1781,27 @@ function SourcesCard({
         <>
           <p className={CAPTION}>{t("caseReview.sources.unavailable")}</p>
           <RowList>
-            {indexedMaterials.map((mat) => {
-              const ragPath = buildPath(PATHS.LECTURER.MATERIAL_SOURCES, {
-                courseId,
-                materialId: mat.id,
-              });
-              return (
-                <Row
-                  key={mat.id}
-                  icon={<Link2 aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-link" />}
-                >
-                  <span className="flex min-w-0 items-baseline justify-between gap-2">
-                    <Link
-                      to={ragPath}
-                      aria-label={t("g2.materials.openSources", { name: mat.originalFilename })}
-                      title={mat.originalFilename}
-                      className={cx("min-w-0 flex-1 truncate font-medium text-link hover:underline", FOCUS_RING)}
-                    >
-                      {mat.originalFilename}
-                    </Link>
-                    <span className="shrink-0 text-[12px] leading-4 whitespace-nowrap text-ink-secondary">
-                      {t("g2.materials.chunks", { count: mat.chunkCount ?? 0 })}
-                    </span>
+            {indexedMaterials.map((mat) => (
+              <Row
+                key={mat.id}
+                icon={<Link2 aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-link" />}
+              >
+                <span className="flex min-w-0 items-baseline justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onInspectMaterial(mat.id)}
+                    aria-label={t("g2.materials.openSources", { name: mat.originalFilename })}
+                    title={mat.originalFilename}
+                    className={cx("min-w-0 flex-1 cursor-pointer truncate text-left font-medium text-link hover:underline", FOCUS_RING)}
+                  >
+                    {mat.originalFilename}
+                  </button>
+                  <span className="shrink-0 text-[12px] leading-4 whitespace-nowrap text-ink-secondary">
+                    {t("g2.materials.chunks", { count: mat.chunkCount ?? 0 })}
                   </span>
-                </Row>
-              );
-            })}
+                </span>
+              </Row>
+            ))}
           </RowList>
         </>
       )}

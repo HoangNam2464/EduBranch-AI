@@ -281,6 +281,8 @@ export interface Case {
   /** Course display metadata included on PUBLISHED case detail. */
   courseName?: string;
   courseCode?: string;
+  /** Owning lecturer full name included on ADMIN case detail. */
+  lecturerName?: string;
   /** Lecturer who created the case (absent in the student projection). */
   createdBy?: string;
   learningMode: LearningMode;
@@ -303,6 +305,13 @@ export interface Case {
   unpublishedDraftCaseId?: string;
   /** RAG grounding provenance attached on lecturer/admin case detail. */
   grounding?: CaseGrounding;
+  /** Student-scoped progress/feedback metadata returned on GET /courses/:courseId/cases (STUDENT). */
+  isCompletedByStudent?: boolean;
+  hasLecturerFeedback?: boolean;
+  latestCompletedAttemptId?: string;
+  latestFeedbackAttemptId?: string;
+  activeAttemptId?: string;
+  reviewSubmissionId?: string;
   rootNodeId?: string;     // BRANCHING_STUDY only
   createdAt: string;
   updatedAt: string;

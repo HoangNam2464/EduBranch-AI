@@ -722,6 +722,7 @@ export class CaseService {
                 co.lecturer_id,
                 co.name AS course_name,
                 co.course_code AS course_code,
+                u.full_name AS lecturer_name,
                 (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = c.id)
                  OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = c.id)) AS has_student_activity,
                 (SELECT MAX(c2.version)::int
@@ -736,6 +737,7 @@ export class CaseService {
                 ${CASE_GROUNDING_JSON_SQL}
          FROM cases c
          JOIN courses co ON c.course_id = co.id
+         LEFT JOIN users u ON u.id = co.lecturer_id
          WHERE c.id = $1`,
         [caseId],
       );
@@ -900,10 +902,54 @@ export class CaseService {
 
     const res = await this.db.query(
       `SELECT sub.id, sub.title, sub.description, sub.course_id, sub.status, sub.learning_mode,
+              sub.due_at, sub.late_policy, sub.version, sub.case_group_id,
+              sub.is_completed_by_student, sub.has_lecturer_feedback,
+              sub.latest_completed_attempt_id, sub.latest_feedback_attempt_id,
+              sub.active_attempt_id, sub.review_submission_id,
               sub.created_at, sub.updated_at
        FROM (
          SELECT DISTINCT ON (c.case_group_id)
                 c.id, c.title, c.description, c.course_id, c.status, c.learning_mode,
+                c.due_at, c.late_policy, c.version, c.case_group_id,
+                (EXISTS (
+                   SELECT 1 FROM branching_attempts ba
+                    WHERE ba.case_id = c.id AND ba.student_id = $2 AND ba.is_completed = TRUE
+                 )
+                 OR EXISTS (
+                   SELECT 1 FROM review_study_submissions rss
+                    WHERE rss.case_id = c.id AND rss.student_id = $2
+                 )) AS is_completed_by_student,
+                (EXISTS (
+                   SELECT 1 FROM lecturer_feedback lf
+                   JOIN branching_attempts ba ON ba.id = lf.branching_attempt_id
+                    WHERE ba.case_id = c.id AND ba.student_id = $2
+                 )
+                 OR EXISTS (
+                   SELECT 1 FROM lecturer_feedback lf
+                   JOIN review_study_submissions rss ON rss.id = lf.review_submission_id
+                    WHERE rss.case_id = c.id AND rss.student_id = $2
+                 )) AS has_lecturer_feedback,
+                (SELECT ba.id
+                   FROM branching_attempts ba
+                  WHERE ba.case_id = c.id AND ba.student_id = $2 AND ba.is_completed = TRUE
+                  ORDER BY ba.attempt_number DESC, ba.completed_at DESC NULLS LAST
+                  LIMIT 1) AS latest_completed_attempt_id,
+                (SELECT ba.id
+                   FROM lecturer_feedback lf
+                   JOIN branching_attempts ba ON ba.id = lf.branching_attempt_id
+                  WHERE ba.case_id = c.id AND ba.student_id = $2 AND ba.is_completed = TRUE
+                  ORDER BY lf.created_at DESC, ba.attempt_number DESC
+                  LIMIT 1) AS latest_feedback_attempt_id,
+                (SELECT ba.id
+                   FROM branching_attempts ba
+                  WHERE ba.case_id = c.id AND ba.student_id = $2 AND ba.is_completed = FALSE
+                  ORDER BY ba.attempt_number DESC, ba.started_at DESC
+                  LIMIT 1) AS active_attempt_id,
+                (SELECT rss.id
+                   FROM review_study_submissions rss
+                  WHERE rss.case_id = c.id AND rss.student_id = $2
+                  ORDER BY rss.submitted_at DESC
+                  LIMIT 1) AS review_submission_id,
                 c.created_at, c.updated_at
            FROM cases c
            JOIN course_enrollments ce ON ce.course_id = c.course_id AND ce.student_id = $2
@@ -916,7 +962,7 @@ export class CaseService {
        ORDER BY sub.updated_at DESC`,
       [courseId, userId],
     );
-    return res.rows;
+    return res.rows.map((r: any) => this.normalizeCaseDeadlineRow(r));
   }
 
   private normalizeCaseDeadlineRow(row: any) {

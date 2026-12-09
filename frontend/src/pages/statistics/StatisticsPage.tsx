@@ -48,16 +48,25 @@ import type { Case } from "@/types";
 import { lecturerFeedbackService, type SubmissionReviewItem } from "@/services/lecturerFeedbackService";
 import { getSubmissionQueueStatus } from "@/pages/feedback/lecturerFeedbackLogic";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
-import { PATHS, buildPath } from "@/routes/paths";
+import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
+import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import { formatDateTime, isValidDate } from "@/components/feedback";
 
 const RECENT_LIMIT = 5;
+
+function extractStatsActivityCount(stats: CaseStatisticsDto | null | undefined): number {
+  if (!stats) return 0;
+  if (stats.learningMode === "REVIEW_STUDY" || stats.reviewStudy) {
+    return stats.reviewStudy?.totalSubmissions ?? 0;
+  }
+  return stats.branching?.totalAttempts ?? 0;
+}
 
 /**
  * 04.3 "Bài nộp gần đây": the newest submissions of the selected case, from the lecturer feedback queue
  * (`GET /lecturer-feedback/submissions?caseId=`, already used by 04.1). Each row opens the case feedback queue.
  */
-function RecentSubmissions({ caseId }: { caseId: string }) {
+function RecentSubmissions({ caseId, courseId }: { caseId: string; courseId?: string }) {
   const { t } = useTranslation();
   const [state, setState] = useState<{ status: "idle" | "loading" | "error" | "ready"; items: SubmissionReviewItem[] }>({
     status: "idle",
@@ -115,7 +124,11 @@ function RecentSubmissions({ caseId }: { caseId: string }) {
         return (
           <li key={item.targetType + item.targetId}>
             <Link
-              to={buildPath(PATHS.LECTURER.CASE_FEEDBACK, { caseId: item.caseId })}
+              to={withQuery(PATHS.LECTURER.FEEDBACK, {
+                ...(courseId && courseId !== "ALL" ? { courseId } : {}),
+                caseId: item.caseId,
+                submissionId: item.targetId,
+              })}
               className="group flex items-center gap-3 rounded-eb-lg bg-canvas p-3 transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Avatar initials={initialsOf(item.studentName) || "—"} size="sm" />
@@ -254,23 +267,40 @@ function OpenCaseRow({
   );
 }
 
-export function StatisticsPage() {
+export interface StatisticsPageProps {
+  fixedCourseId?: string;
+}
+
+export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
   const { t } = useTranslation();
   const { caseId: routeCaseId } = useParams<{ caseId?: string }>();
   const [searchParams] = useSearchParams();
   const preferredCaseId = routeCaseId ?? searchParams.get("caseId");
+  const queryCourseId = searchParams.get("courseId");
   const { state: coursesState, retry: retryCourses } = useLecturerCourseCases();
 
   // Filter states
-  const [selectedCourse, setSelectedCourse] = useState("ALL");
+  const [selectedCourse, setSelectedCourse] = useState(
+    () => fixedCourseId ?? (queryCourseId && queryCourseId.trim() ? queryCourseId.trim() : "ALL"),
+  );
+  const effectiveCourse = fixedCourseId ?? selectedCourse;
+
   const [selectedCaseId, setSelectedCaseId] = useState(() => (preferredCaseId ?? "").trim());
   const [userClearedCase, setUserClearedCase] = useState(false);
 
   // Statistics data states
   const [caseStats, setCaseStats] = useState<CaseStatisticsDto | null>(null);
+  const [siblingStats, setSiblingStats] = useState<Record<string, CaseStatisticsDto>>({});
   const [isLoadingStats, setIsLoadingStats] = useState(() => Boolean((preferredCaseId ?? "").trim()));
   const [statsError, setStatsError] = useState<unknown | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    if (fixedCourseId) {
+      setSelectedCourse(fixedCourseId);
+      setUserClearedCase(false);
+    }
+  }, [fixedCourseId]);
 
   // Available courses and cases
   const courses =
@@ -283,13 +313,25 @@ export function StatisticsPage() {
 
   const filteredCases = useMemo(() => {
     const raw =
-      selectedCourse === "ALL"
+      effectiveCourse === "ALL"
         ? allCases
         : coursesState.status === "ready"
-          ? (coursesState.data.find(({ course: c }) => c.id === selectedCourse)?.cases ?? [])
+          ? (coursesState.data.find(({ course: c }) => c.id === effectiveCourse)?.cases ?? [])
           : [];
     return sortCasesForStatisticsSelector(raw);
-  }, [allCases, selectedCourse, coursesState]);
+  }, [allCases, effectiveCourse, coursesState]);
+
+  useEffect(() => {
+    if (coursesState.status !== "ready" || !selectedCaseId) return;
+    const stillVisible = filteredCases.some((c) => c.id === selectedCaseId);
+    if (!stillVisible) {
+      const nextDefault = pickInitialStatisticsCaseId(filteredCases, null);
+      setSelectedCaseId(nextDefault ?? "");
+      setCaseStats(null);
+      setStatsError(null);
+      setIsLoadingStats(Boolean(nextDefault));
+    }
+  }, [coursesState.status, filteredCases, selectedCaseId]);
 
   // Auto-select the first PUBLISHED (or highest-version available) case when courses load
   useEffect(() => {
@@ -302,6 +344,44 @@ export function StatisticsPage() {
       setIsLoadingStats(true);
     }
   }, [coursesState.status, filteredCases, preferredCaseId, selectedCaseId, userClearedCase]);
+
+  const selectedCaseObj = useMemo(
+    () => allCases.find((c) => c.id === selectedCaseId) ?? null,
+    [allCases, selectedCaseId],
+  );
+
+  const familyVersions = useMemo(() => {
+    if (!selectedCaseObj) return [];
+    const groupKey = selectedCaseObj.caseGroupId ?? selectedCaseObj.id;
+    return filteredCases
+      .filter((c) => (c.caseGroupId ?? c.id) === groupKey)
+      .sort((a, b) => (b.version ?? 1) - (a.version ?? 1));
+  }, [filteredCases, selectedCaseObj]);
+
+  const familyVersionIdsKey = familyVersions.map((v) => v.id).join(",");
+
+  useEffect(() => {
+    if (familyVersions.length <= 1) {
+      setSiblingStats({});
+      return;
+    }
+    let cancelled = false;
+    void Promise.allSettled(
+      familyVersions.map(async (v) => [v.id, await statisticsService.getCaseStatistics(v.id)] as const),
+    ).then((results) => {
+      if (cancelled) return;
+      const next: Record<string, CaseStatisticsDto> = {};
+      for (const res of results) {
+        if (res.status === "fulfilled") {
+          next[res.value[0]] = res.value[1];
+        }
+      }
+      setSiblingStats(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [familyVersionIdsKey, familyVersions.length, reloadToken]);
 
   // Handler functions update selection and state from events
   const handleCourseChange = (newCourseId: string) => {
@@ -386,9 +466,12 @@ export function StatisticsPage() {
       />
     );
   } else {
-    const published = deduplicateOpenPublishedCases(
-      coursesState.data.flatMap(({ cases }) => cases),
-    );
+    const scopedRawCases =
+      effectiveCourse === "ALL"
+        ? coursesState.data.flatMap(({ cases }) => cases)
+        : (coursesState.data.find(({ course: c }) => c.id === effectiveCourse)?.cases ?? []);
+    const published = deduplicateOpenPublishedCases(scopedRawCases);
+    const activeGroupKey = selectedCaseObj ? (selectedCaseObj.caseGroupId ?? selectedCaseObj.id) : null;
     openCases =
       published.length === 0 ? (
         <p className="rounded-eb-lg bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">
@@ -400,7 +483,7 @@ export function StatisticsPage() {
             <OpenCaseRow
               key={c.id}
               item={c}
-              isSelected={c.id === selectedCaseId}
+              isSelected={c.id === selectedCaseId || (activeGroupKey !== null && (c.caseGroupId ?? c.id) === activeGroupKey)}
               onSelect={handleCaseChange}
             />
           ))}
@@ -785,6 +868,20 @@ export function StatisticsPage() {
     mainContent = null;
   }
 
+  const familyActivitySummary = useMemo(() => {
+    if (familyVersions.length <= 1) return null;
+    let total = 0;
+    const perVersion = familyVersions.map((ver) => {
+      const dto = ver.id === selectedCaseId && caseStats ? caseStats : siblingStats[ver.id];
+      const count = extractStatsActivityCount(dto);
+      total += count;
+      return { ver, count, loaded: Boolean(dto) };
+    });
+    return { total, perVersion };
+  }, [familyVersions, selectedCaseId, caseStats, siblingStats]);
+
+  const activeCourseObj = effectiveCourse !== "ALL" ? courses.find((c) => c.id === effectiveCourse) : undefined;
+
   return (
     <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
       {/* Main Workspace */}
@@ -792,18 +889,17 @@ export function StatisticsPage() {
         {/* Filter Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-card">
           <div className="flex flex-wrap items-center gap-3">
-            <FilterControl
-              label={t("g4.stats.filters.course")}
-              value={selectedCourse}
-              onChange={(e) => handleCourseChange(e.target.value)}
-              options={[
-                { value: "ALL", label: t("g4.stats.filters.allCourses") },
-                ...courses.map((c) => ({
-                  value: c.id,
-                  label: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
-                })),
-              ]}
-            />
+            {!fixedCourseId && (
+              <CourseQuickSwitcher
+                courseId={effectiveCourse === "ALL" ? "" : effectiveCourse}
+                courseCode={activeCourseObj?.courseCode}
+                courseName={activeCourseObj?.name}
+                courses={courses}
+                allowAllCourses
+                allCoursesLabel={t("g4.stats.filters.allCourses")}
+                onSelectCourse={(nextId) => handleCourseChange(nextId || "ALL")}
+              />
+            )}
             <FilterControl
               label={t("g4.stats.filters.case")}
               value={selectedCaseId}
@@ -830,6 +926,43 @@ export function StatisticsPage() {
           )}
         </div>
 
+        {/* Multi-version case family activity strip (prevents newly published versions with 0 attempts from masking prior version activity) */}
+        {familyActivitySummary && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-xl border border-line-soft bg-surface px-4 py-3 shadow-eb-card">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[12.5px] leading-4 font-medium text-ink-secondary">
+                {t("caseReview.bar.versionHistory", { count: familyVersions.length })}:
+              </span>
+              {familyActivitySummary.perVersion.map(({ ver, count, loaded }) => {
+                const active = ver.id === selectedCaseId;
+                return (
+                  <button
+                    key={ver.id}
+                    type="button"
+                    onClick={() => handleCaseChange(ver.id)}
+                    className={cx(
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-eb-md border px-2.5 py-1 text-[12px] leading-4 font-medium transition-colors",
+                      active
+                        ? "border-primary bg-selected text-link"
+                        : "border-line bg-canvas text-ink-secondary hover:bg-surface-hover hover:text-ink",
+                    )}
+                  >
+                    <span>{t("g3.list.versionBadge", { version: ver.version ?? 1 })}</span>
+                    <StatusPill tone={active ? "info" : "neutral"} size="xs">
+                      {loaded ? count : "…"}
+                    </StatusPill>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-[12.5px] leading-4 font-medium tabular-nums text-ink-secondary">
+              {selectedCaseObj?.learningMode === "REVIEW_STUDY"
+                ? `${t("g4.stats.reviewStudy.totalSubmissions")}: ${familyActivitySummary.total}`
+                : `${t("g4.stats.kpi.totalAttempts")}: ${familyActivitySummary.total}`}
+            </span>
+          </div>
+        )}
+
         {/* Dynamic Analytics Workspace Content */}
         {mainContent}
       </div>
@@ -848,7 +981,7 @@ export function StatisticsPage() {
           aria-label={t("g4.stats.recent")}
         >
           <SectionHeading title={t("g4.stats.recent")} />
-          <RecentSubmissions caseId={selectedCaseId} />
+          <RecentSubmissions caseId={selectedCaseId} courseId={effectiveCourse} />
         </section>
       </aside>
     </div>

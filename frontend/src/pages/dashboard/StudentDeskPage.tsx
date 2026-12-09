@@ -40,6 +40,7 @@ import {
   courseService,
   resolveStudentDeskAssignmentPath,
   resolveStudentDeskCasePath,
+  type StudentDashboardAttempt,
   type StudentDashboardCase,
   type StudentDashboardData,
 } from "@/services/courseService";
@@ -318,7 +319,10 @@ export function StudentDeskPage() {
         </div>
 
         <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-[340px]">
-          <MonthCalendar />
+          <MonthCalendar
+            cases={data.recentCases}
+            activeAttempts={data.activeCases}
+          />
 
           <Card className="gap-4">
             <SectionHeading
@@ -327,26 +331,29 @@ export function StudentDeskPage() {
             />
 
             {data.enrolledCourses.length === 0 ? (
-              <p className="text-[14px] leading-5 text-ink-secondary">
-                {t("g5.desk.noEnrolledCourses")}
-              </p>
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-[14px] leading-5 text-ink-secondary">
+                  {t("g5.desk.noEnrolledCourses")}
+                </p>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  leadingIcon={KeyRound}
+                  to={withQuery(PATHS.STUDENT.COURSES, { join: true })}
+                >
+                  {t("g5.courses.join")}
+                </Button>
+              </div>
             ) : (
               <div className="flex flex-col divide-y divide-line-soft">
                 {data.enrolledCourses.map((c) => {
-                  const isFiltered = c.id === selectedCourseId;
                   const hasCounts = typeof c.publishedCasesCount === "number";
                   return (
                     <div key={c.id} className="py-3 first:pt-0 last:pb-0">
                       <Link
-                        to={
-                          isFiltered
-                            ? PATHS.STUDENT.ROOT
-                            : withQuery(PATHS.STUDENT.ROOT, { courseId: c.id })
-                        }
-                        aria-current={isFiltered ? "true" : undefined}
+                        to={buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: c.id })}
                         className={cx(
-                          "flex items-center justify-between gap-3 rounded-eb-md px-2.5 py-2 -mx-2.5 transition-colors",
-                          isFiltered ? "bg-selected" : "hover:bg-surface-hover",
+                          "flex items-center justify-between gap-3 rounded-eb-md px-2.5 py-2 -mx-2.5 transition-colors hover:bg-surface-hover",
                           FOCUS_RING,
                         )}
                       >
@@ -382,7 +389,7 @@ export function StudentDeskPage() {
               </div>
             )}
 
-            <div className="border-t border-line-soft pt-3">
+            <div className="flex items-center justify-between gap-2 border-t border-line-soft pt-3">
               <Link
                 to={PATHS.STUDENT.COURSES}
                 className={cx(
@@ -393,6 +400,18 @@ export function StudentDeskPage() {
                 <span>{t("g5.desk.toCourses")}</span>
                 <ChevronRight size={14} aria-hidden="true" />
               </Link>
+              {data.enrolledCourses.length > 0 && (
+                <Link
+                  to={withQuery(PATHS.STUDENT.COURSES, { join: true })}
+                  className={cx(
+                    "inline-flex items-center gap-1 rounded-eb-sm text-[12.5px] leading-4 font-medium text-ink-secondary hover:text-ink",
+                    FOCUS_RING,
+                  )}
+                >
+                  <KeyRound size={13} aria-hidden="true" />
+                  <span>{t("g5.courses.join")}</span>
+                </Link>
+              )}
             </div>
           </Card>
         </aside>
@@ -484,10 +503,34 @@ function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
   );
 }
 
-function MonthCalendar() {
+interface CalendarDeadlineItem {
+  id: string;
+  title: string;
+  courseCode: string | null;
+  dueAt: string;
+  dueDate: Date;
+  dateKey: string;
+  isCompleted: boolean;
+  hasFeedback: boolean;
+  isOverdue: boolean;
+  to: string;
+}
+
+function toLocalDateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function MonthCalendar({
+  cases,
+  activeAttempts,
+}: {
+  cases: StudentDashboardCase[];
+  activeAttempts: StudentDashboardAttempt[];
+}) {
   const { t, i18n } = useTranslation();
   const today = new Date();
   const [view, setView] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const year = view.getFullYear();
   const month = view.getMonth();
   const first = new Date(year, month, 1).getDay(); // 0 = Sunday ("CN")
@@ -498,7 +541,84 @@ function MonthCalendar() {
     a.getFullYear() === b.getFullYear() &&
     a.getMonth() === b.getMonth() &&
     a.getDate() === b.getDate();
-  const monthLabel = t("g5.desk.month", { month: month + 1, year });
+
+  const locale = (i18n.resolvedLanguage ?? i18n.language) === "en" ? "en-US" : "vi-VN";
+  const rawMonthLabel = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(view);
+  const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1);
+
+  const deadlineItems = useMemo<CalendarDeadlineItem[]>(() => {
+    const now = Date.now();
+    const seenCaseIds = new Set<string>();
+    const items: CalendarDeadlineItem[] = [];
+
+    for (const cs of cases) {
+      const rawDue = cs.due_at ?? cs.dueAt ?? null;
+      if (!rawDue) continue;
+      const dueDate = new Date(rawDue);
+      if (Number.isNaN(dueDate.getTime())) continue;
+      seenCaseIds.add(cs.id);
+      const isCompleted = Boolean(cs.is_completed_by_student ?? cs.isCompletedByStudent);
+      const hasFeedback = Boolean(cs.has_lecturer_feedback ?? cs.hasLecturerFeedback);
+      items.push({
+        id: cs.id,
+        title: cs.title,
+        courseCode: cs.course_code ?? cs.courseCode ?? null,
+        dueAt: rawDue,
+        dueDate,
+        dateKey: toLocalDateKey(dueDate),
+        isCompleted,
+        hasFeedback,
+        isOverdue: !isCompleted && dueDate.getTime() < now,
+        to: isCompleted || hasFeedback ? resolveStudentDeskAssignmentPath(cs) : resolveStudentDeskCasePath(cs),
+      });
+    }
+
+    for (const att of activeAttempts) {
+      const caseId = att.case_id ?? att.caseId ?? "";
+      if (!caseId || seenCaseIds.has(caseId)) continue;
+      const rawDue = att.due_at ?? att.dueAt ?? null;
+      if (!rawDue) continue;
+      const dueDate = new Date(rawDue);
+      if (Number.isNaN(dueDate.getTime())) continue;
+      seenCaseIds.add(caseId);
+      items.push({
+        id: caseId,
+        title: att.case_title,
+        courseCode: att.course_code ?? att.courseCode ?? null,
+        dueAt: rawDue,
+        dueDate,
+        dateKey: toLocalDateKey(dueDate),
+        isCompleted: false,
+        hasFeedback: false,
+        isOverdue: dueDate.getTime() < now,
+        to: withQuery(buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId }), { resume: 1 }),
+      });
+    }
+
+    return items.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
+  }, [cases, activeAttempts]);
+
+  const byDateKey = useMemo(() => {
+    const map = new Map<string, CalendarDeadlineItem[]>();
+    for (const item of deadlineItems) {
+      const existing = map.get(item.dateKey);
+      if (existing) {
+        existing.push(item);
+      } else {
+        map.set(item.dateKey, [item]);
+      }
+    }
+    return map;
+  }, [deadlineItems]);
+
+  const displayedDeadlines = useMemo(() => {
+    if (selectedDateKey) {
+      return byDateKey.get(selectedDateKey) ?? [];
+    }
+    const pending = deadlineItems.filter((item) => !item.isCompleted);
+    return (pending.length > 0 ? pending : deadlineItems).slice(0, 4);
+  }, [byDateKey, deadlineItems, selectedDateKey]);
+
   const navBtn =
     "inline-flex size-8 cursor-pointer items-center justify-center rounded-eb-md bg-canvas text-ink transition-colors hover:bg-surface-hover";
 
@@ -537,7 +657,7 @@ function MonthCalendar() {
       </div>
       <table
         className="w-full table-fixed border-separate border-spacing-y-1"
-        lang={i18n.language}
+        lang={i18n.resolvedLanguage ?? i18n.language}
       >
         <thead>
           <tr>
@@ -558,6 +678,53 @@ function MonthCalendar() {
               {week.map((day) => {
                 const isToday = sameDay(day, today);
                 const outside = day.getMonth() !== month;
+                const key = toLocalDateKey(day);
+                const dayDeadlines = byDateKey.get(key) ?? [];
+                const hasDeadlines = dayDeadlines.length > 0;
+                const hasOverdue = dayDeadlines.some((d) => d.isOverdue);
+                const isSelected = selectedDateKey === key;
+
+                if (hasDeadlines) {
+                  return (
+                    <td key={day.toISOString()} className="h-8 p-0 text-center">
+                      <button
+                        type="button"
+                        aria-current={isToday ? "date" : undefined}
+                        aria-pressed={isSelected}
+                        title={dayDeadlines.map((d) => d.title).join(" · ")}
+                        onClick={() => {
+                          if (outside) {
+                            setView(new Date(day.getFullYear(), day.getMonth(), 1));
+                          }
+                          setSelectedDateKey((prev) => (prev === key ? null : key));
+                        }}
+                        className={cx(
+                          "relative inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-[12px] leading-4 font-semibold tabular-nums transition-colors",
+                          isToday
+                            ? "bg-primary text-ink-inverse"
+                            : isSelected
+                              ? "bg-selected text-primary ring-2 ring-primary"
+                              : "bg-canvas text-ink hover:bg-selected",
+                          FOCUS_RING,
+                        )}
+                      >
+                        <span>{day.getDate()}</span>
+                        <span
+                          aria-hidden="true"
+                          className={cx(
+                            "absolute bottom-1 size-1.5 rounded-full",
+                            isToday
+                              ? "bg-ink-inverse"
+                              : hasOverdue
+                                ? "bg-error-text"
+                                : "bg-accent",
+                          )}
+                        />
+                      </button>
+                    </td>
+                  );
+                }
+
                 return (
                   <td key={day.toISOString()} className="h-8 p-0 text-center">
                     <span
@@ -580,6 +747,74 @@ function MonthCalendar() {
           ))}
         </tbody>
       </table>
+
+      <div className="flex flex-col gap-2 border-t border-line-soft pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] leading-4 font-semibold text-ink-secondary">
+            {t("g5.deadline.label")}
+          </span>
+          {selectedDateKey && (
+            <button
+              type="button"
+              onClick={() => setSelectedDateKey(null)}
+              className={cx(
+                "cursor-pointer rounded-sm text-[11.5px] leading-4 font-medium text-link hover:underline",
+                FOCUS_RING,
+              )}
+            >
+              {t("states.noResults.clear")}
+            </button>
+          )}
+        </div>
+
+        {displayedDeadlines.length === 0 ? (
+          <p className="text-[12.5px] leading-4 text-ink-secondary">
+            {t("g5.deadline.none")}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {displayedDeadlines.map((item) => (
+              <li key={item.id}>
+                <Link
+                  to={item.to}
+                  className={cx(
+                    "flex items-center justify-between gap-2 rounded-eb-md bg-canvas px-3 py-2 transition-colors hover:bg-surface-hover",
+                    FOCUS_RING,
+                  )}
+                >
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex items-center gap-1.5">
+                      {item.courseCode && (
+                        <StatusPill tone="info" size="xs">
+                          {item.courseCode}
+                        </StatusPill>
+                      )}
+                      <span className="truncate text-[13px] leading-4 font-medium text-ink">
+                        {item.title}
+                      </span>
+                    </div>
+                    <span
+                      className={cx(
+                        "text-[11.5px] leading-4 tabular-nums",
+                        item.isOverdue ? "font-medium text-error-text" : "text-ink-secondary",
+                      )}
+                    >
+                      {formatAttemptTime(item.dueAt)}
+                    </span>
+                  </div>
+                  {item.hasFeedback ? (
+                    <MessageSquareText size={14} className="shrink-0 text-link" aria-hidden="true" />
+                  ) : item.isCompleted ? (
+                    <CircleCheck size={14} className="shrink-0 text-success" aria-hidden="true" />
+                  ) : (
+                    <ChevronRight size={14} className="shrink-0 text-ink-secondary" aria-hidden="true" />
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

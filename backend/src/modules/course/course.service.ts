@@ -143,14 +143,37 @@ export class CourseService {
     }
 
     const result = await this.db.query(
-      `SELECT c.id, c.name, c.description, c.course_code, c.is_active AS active, c.is_active, c.created_at, c.updated_at
+      `SELECT c.id, c.name, c.description, c.course_code, c.lecturer_id,
+              c.is_active AS active, c.is_active, c.created_at, c.updated_at,
+              ce.enrolled_at,
+              (SELECT u.full_name FROM users u WHERE u.id = c.lecturer_id) AS lecturer_name,
+              (SELECT COUNT(*)::int
+                 FROM (
+                   SELECT DISTINCT ON (cs.case_group_id) cs.id
+                     FROM cases cs
+                    WHERE cs.course_id = c.id AND cs.status = 'PUBLISHED'
+                    ORDER BY cs.case_group_id,
+                             (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $2)
+                              OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $2)) DESC,
+                             cs.version DESC
+                 ) rep_pub) AS published_cases_count,
+              (SELECT COUNT(*)::int
+                 FROM (
+                   SELECT DISTINCT ON (cs.case_group_id)
+                          cs.id,
+                          (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $2 AND ba.is_completed = TRUE)
+                           OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $2)) AS is_completed
+                     FROM cases cs
+                    WHERE cs.course_id = c.id AND cs.status = 'PUBLISHED'
+                    ORDER BY cs.case_group_id,
+                             (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $2)
+                              OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $2)) DESC,
+                             cs.version DESC
+                 ) rep_done
+                WHERE rep_done.is_completed = TRUE) AS completed_cases_count
        FROM courses c
-       WHERE c.id = $1
-         AND EXISTS (
-           SELECT 1
-           FROM course_enrollments ce
-           WHERE ce.course_id = c.id AND ce.student_id = $2
-         )`,
+       JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = $2
+       WHERE c.id = $1`,
       [courseId, userId],
     );
     if (result.rows.length === 0) {

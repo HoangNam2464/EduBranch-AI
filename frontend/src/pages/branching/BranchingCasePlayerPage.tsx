@@ -6,17 +6,20 @@
  * and reasoning belong to Journey Review (05.4). No ReactFlow on student screens.
  */
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "framer-motion";
 import { isAxiosError } from "axios";
 import {
   ArrowRight,
+  BookOpen,
+  ChevronRight,
   CircleCheck,
   Clock,
   Eye,
   Flag,
   GitBranch,
+  MessageSquareText,
   RotateCcw,
 } from "lucide-react";
 import {
@@ -31,10 +34,10 @@ import {
   FOCUS_RING,
 } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine } from "@/components/feedback";
-import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
+import { useShellHeader, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
 import { branchingAttemptService } from "@/services/branchingAttemptService";
-import type { AttemptDetail, AttemptSummary } from "@/types";
+import type { AttemptDetail } from "@/types";
 import {
   AccordionSection,
   Card,
@@ -42,10 +45,8 @@ import {
   CaseCover,
   InfoPanel,
   JourneyPath,
-  LessonRow,
   ListRow,
   SectionPill,
-  SubPanel,
   TextPanel,
 } from "@/pages/branching/components/parts";
 import {
@@ -67,6 +68,7 @@ function isDeadlineClosedError(error: unknown): boolean {
 }
 
 export function BranchingCasePlayerPage() {
+  const { t } = useTranslation();
   const { caseId = "" } = useParams();
   const [searchParams] = useSearchParams();
   const shouldResume = searchParams.get("resume") === "1";
@@ -79,6 +81,34 @@ export function BranchingCasePlayerPage() {
     setStage(null);
     setClosedByServer(false);
   }, [caseId]);
+
+  const readyCtx = state.status === "ready" ? state.data : null;
+  const courseDetailPath = readyCtx?.course?.id
+    ? buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: readyCtx.course.id })
+    : null;
+
+  useShellHeader(
+    readyCtx
+      ? {
+          back: {
+            to: courseDetailPath ?? PATHS.STUDENT.COURSES,
+            label: readyCtx.course?.courseCode || readyCtx.course?.name || t("shell.titles.myCourses"),
+          },
+          crumbs: [
+            { label: t("shell.titles.myCourses"), to: PATHS.STUDENT.COURSES },
+            ...(readyCtx.course
+              ? [
+                  {
+                    label: readyCtx.course.courseCode || readyCtx.course.name,
+                    ...(courseDetailPath ? { to: courseDetailPath } : {}),
+                  },
+                ]
+              : []),
+            { label: readyCtx.caseData.title },
+          ],
+        }
+      : null,
+  );
 
   if (state.status === "loading") return <PlayerSkeleton />;
   if (state.status === "error") return <PlayerError code={state.code} at={state.at} onRetry={reload} />;
@@ -94,32 +124,101 @@ export function BranchingCasePlayerPage() {
   const deadlineClosed = (isPastDue && latePolicy === "CLOSE_AFTER_DEADLINE") || closedByServer;
   const inProgressSummary = ctx.attempts.find((a) => !a.completed);
   const inProgressDetail = inProgressSummary ? ctx.details[inProgressSummary.id] : undefined;
+  const latestCompletedAttempt = ctx.attempts.find((a) => a.completed);
   const effectiveStage: Stage =
     stage ??
     (shouldResume && inProgressDetail && !inProgressDetail.completed && !deadlineClosed
       ? { kind: "decision", attempt: inProgressDetail }
       : { kind: "overview" });
 
-  if (effectiveStage.kind === "decision") {
-    return (
-      <DecisionStage
-        key={effectiveStage.attempt.currentNode?.id}
-        ctx={ctx}
-        attempt={effectiveStage.attempt}
-        deadlineClosed={deadlineClosed}
-        onDeadlineClosed={() => setClosedByServer(true)}
-        onAdvance={(next) => setStage(next.completed ? { kind: "outcome", attempt: next } : { kind: "decision", attempt: next })}
-      />
-    );
-  }
-  if (effectiveStage.kind === "outcome") return <OutcomeStage ctx={ctx} attempt={effectiveStage.attempt} />;
   return (
-    <OverviewStage
-      ctx={ctx}
-      deadlineClosed={deadlineClosed}
-      onDeadlineClosed={() => setClosedByServer(true)}
-      onPlay={(attempt) => setStage(attempt.completed ? { kind: "outcome", attempt } : { kind: "decision", attempt })}
-    />
+    <div className="flex min-w-0 flex-col gap-4">
+      <BranchingWorkspacePhaseBar
+        ctx={ctx}
+        latestCompletedAttemptId={latestCompletedAttempt?.id ?? null}
+      />
+      {effectiveStage.kind === "decision" ? (
+        <DecisionStage
+          key={effectiveStage.attempt.currentNode?.id}
+          ctx={ctx}
+          attempt={effectiveStage.attempt}
+          deadlineClosed={deadlineClosed}
+          onDeadlineClosed={() => setClosedByServer(true)}
+          onAdvance={(next) =>
+            setStage(next.completed ? { kind: "outcome", attempt: next } : { kind: "decision", attempt: next })
+          }
+        />
+      ) : effectiveStage.kind === "outcome" ? (
+        <OutcomeStage ctx={ctx} attempt={effectiveStage.attempt} />
+      ) : (
+        <OverviewStage
+          ctx={ctx}
+          deadlineClosed={deadlineClosed}
+          onDeadlineClosed={() => setClosedByServer(true)}
+          onPlay={(attempt) =>
+            setStage(attempt.completed ? { kind: "outcome", attempt } : { kind: "decision", attempt })
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function BranchingWorkspacePhaseBar({
+  ctx,
+  latestCompletedAttemptId,
+}: {
+  ctx: CaseAttemptsContext;
+  latestCompletedAttemptId: string | null;
+}) {
+  const { t } = useTranslation();
+  const { course, caseData } = ctx;
+  const courseLink = course?.id
+    ? buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: course.id })
+    : PATHS.STUDENT.COURSES;
+  const reviewLink = latestCompletedAttemptId
+    ? buildPath(PATHS.STUDENT.BRANCHING_REVIEW, {
+        caseId: caseData.id,
+        attemptId: latestCompletedAttemptId,
+      })
+    : null;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-xl bg-surface px-4 py-3 shadow-eb-card">
+      <div className="flex min-w-0 items-center gap-2 text-[13px] leading-5">
+        <BookOpen size={15} className="shrink-0 text-link" aria-hidden="true" />
+        <Link
+          to={courseLink}
+          className={cx("truncate font-medium text-ink-secondary hover:text-link hover:underline", FOCUS_RING)}
+        >
+          {course?.courseCode
+            ? `${course.courseCode} · ${course.name}`
+            : course?.name || t("shell.titles.myCourses")}
+        </Link>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-[12.5px] leading-4">
+        <span className="inline-flex items-center gap-1.5 rounded-eb-md bg-primary px-3 py-1.5 font-medium whitespace-nowrap text-ink-inverse">
+          <span>{`1. ${t("g5.common.phase.experience")}`}</span>
+        </span>
+        <ChevronRight size={14} className="shrink-0 text-ink-muted" aria-hidden="true" />
+        {reviewLink ? (
+          <Link
+            to={reviewLink}
+            className={cx(
+              "inline-flex items-center gap-1.5 rounded-eb-md bg-canvas px-3 py-1.5 font-medium whitespace-nowrap text-ink-secondary transition-colors hover:bg-selected hover:text-primary",
+              FOCUS_RING,
+            )}
+          >
+            <span>{`2. ${t("g5.player.how.review.title")} & ${t("g5.player.how.reflect.title")}`}</span>
+          </Link>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-eb-md bg-canvas px-3 py-1.5 font-medium whitespace-nowrap text-ink-muted">
+            <span>{`2. ${t("g5.player.how.review.title")} & ${t("g5.player.how.reflect.title")}`}</span>
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -195,7 +294,6 @@ function OverviewStage({
   const dueAt = caseData.dueAt ?? null;
   const latePolicy = caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
   const capReached = maxAttempts !== null && attempts.length >= maxAttempts;
-  const [openId, setOpenId] = useState<string | null>(inProgress?.id ?? null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -277,17 +375,37 @@ function OverviewStage({
         </Card>
       </div>
 
-      {/* Learning content · 777 */}
+      {/* Learning content · Compact Attempt History & 3-Phase Overview */}
       <div className="w-full min-w-0 flex-1 space-y-5">
         <Card className="gap-4">
-          <CardTitle>{t("g5.player.historyTitle", { count: attempts.length })}</CardTitle>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>{t("g5.player.historyTitle", { count: attempts.length })}</CardTitle>
+            {attempts.length > 0 && !inProgress && (
+              <Button
+                size="sm"
+                leadingIcon={RotateCcw}
+                onClick={() => setDialogOpen(true)}
+                disabled={starting || capReached || deadlineClosed}
+              >
+                {t("g5.common.newAttempt")}
+              </Button>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-3">
             {deadlineClosed && (
               <NoticeBanner tone="warning" compact title={t("g5.deadline.closedTitle")}>
                 {dueAt ? t("g5.deadline.closedBody", { dueAt: formatAttemptTime(dueAt) }) : undefined}
               </NoticeBanner>
             )}
-            {attempts.length === 0 && (
+
+            {capReached && maxAttempts !== null && !inProgress && (
+              <p role="status" className="rounded-eb-md bg-canvas px-3.5 py-2.5 text-[12.5px] leading-5 text-ink-secondary">
+                {t("g5.player.maxAttemptsReached", { max: maxAttempts })}
+              </p>
+            )}
+
+            {attempts.length === 0 ? (
               <StartPanel
                 title={t("g5.player.firstTitle")}
                 description={t("g5.player.firstDescription")}
@@ -297,34 +415,114 @@ function OverviewStage({
                   </Button>
                 }
               />
-            )}
-            {attempts.map((summary) => (
-              <AttemptSection
-                key={summary.id}
-                summary={summary}
-                detail={details[summary.id]}
-                open={openId === summary.id}
-                onToggle={() => setOpenId(openId === summary.id ? null : summary.id)}
-                onContinue={() => onPlay(details[summary.id])}
-                onRestart={() => setDialogOpen(true)}
-                canRestart={!capReached && !deadlineClosed}
-                deadlineClosed={deadlineClosed}
-                onReview={() =>
-                  navigate(buildPath(PATHS.STUDENT.BRANCHING_REVIEW, { caseId: caseData.id, attemptId: summary.id }))
-                }
-                busy={starting}
-              />
-            ))}
-            {attempts.length > 0 && !inProgress && (
-              <div className="flex flex-col items-end gap-2 pt-2">
-                {capReached && maxAttempts !== null && (
-                  <p role="status" className="w-full rounded-eb-md bg-canvas px-3 py-2 text-[12px] leading-4 text-ink-secondary">
-                    {t("g5.player.maxAttemptsReached", { max: maxAttempts })}
-                  </p>
-                )}
-                <Button size="sm" leadingIcon={RotateCcw} onClick={() => setDialogOpen(true)} disabled={starting || capReached || deadlineClosed}>
-                  {t("g5.common.newAttempt")}
-                </Button>
+            ) : (
+              <div className="flex flex-col divide-y divide-line-soft rounded-eb-lg bg-canvas px-4 py-1">
+                {attempts.map((summary) => {
+                  const detail = details[summary.id];
+                  const stepsCount = detail?.steps.length ?? 0;
+                  const isLate = Boolean(summary.isLate ?? detail?.isLate);
+                  const hasFeedback = Boolean(summary.lecturerFeedback ?? detail?.lecturerFeedback);
+                  const reflected = summary.reflectionStatus === "SUBMITTED";
+                  return (
+                    <div
+                      key={summary.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 sm:flex-nowrap"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <span
+                          className={cx(
+                            "flex size-9 shrink-0 items-center justify-center rounded-eb-md text-[13px] leading-4 font-semibold tabular-nums",
+                            summary.completed
+                              ? "bg-primary text-ink-inverse"
+                              : "bg-selected text-primary",
+                          )}
+                        >
+                          {summary.attemptNumber}
+                        </span>
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[14px] leading-5 font-semibold text-ink">
+                              {t("g5.common.attemptN", { n: summary.attemptNumber })}
+                            </span>
+                            {!summary.completed ? (
+                              <StatusPill tone="warning" size="xs" icon={Clock}>
+                                {t("g5.common.inProgress")}
+                              </StatusPill>
+                            ) : reflected ? (
+                              <StatusPill tone="success" size="xs" icon={CircleCheck}>
+                                {t("g5.history.reflectedSub")}
+                              </StatusPill>
+                            ) : (
+                              <StatusPill tone="info" size="xs" icon={CircleCheck}>
+                                {t("g5.common.completed")}
+                              </StatusPill>
+                            )}
+                            {hasFeedback && (
+                              <StatusPill tone="success" size="xs" icon={MessageSquareText}>
+                                {t("g5.history.feedbackBadge")}
+                              </StatusPill>
+                            )}
+                            {isLate && (
+                              <StatusPill tone="warning" size="xs">
+                                {t("g5.deadline.lateBadge")}
+                              </StatusPill>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] leading-4 tabular-nums text-ink-secondary">
+                            <span>{t("g5.common.stepsCount", { count: stepsCount })}</span>
+                            <span>
+                              {summary.completed
+                                ? t("g5.player.completedAt", { time: formatAttemptTime(summary.completedAt) })
+                                : t("g5.player.startedAt", { time: formatAttemptTime(summary.startedAt) })}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        {!summary.completed ? (
+                          <>
+                            {!capReached && !deadlineClosed && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                leadingIcon={RotateCcw}
+                                onClick={() => setDialogOpen(true)}
+                                disabled={starting}
+                              >
+                                {t("g5.player.restart")}
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              leadingIcon={ArrowRight}
+                              onClick={() => detail && onPlay(detail)}
+                              disabled={!detail || starting || deadlineClosed}
+                            >
+                              {t("g5.desk.continueCase")}
+                            </Button>
+                          </>
+                        ) : (
+                          <Button
+                            variant={summary.id === latest?.id ? "primary" : "secondary"}
+                            size="sm"
+                            leadingIcon={hasFeedback ? MessageSquareText : Eye}
+                            onClick={() =>
+                              navigate(
+                                buildPath(PATHS.STUDENT.BRANCHING_REVIEW, {
+                                  caseId: caseData.id,
+                                  attemptId: summary.id,
+                                }),
+                              )
+                            }
+                          >
+                            {t("g5.player.viewReview")}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
             <ActionError message={error} />
@@ -368,133 +566,6 @@ function StartPanel({ title, description, action }: { title: string; description
       <p className="text-[12px] leading-4 text-ink-secondary">{description}</p>
       <div className="flex items-center gap-2">{action}</div>
     </div>
-  );
-}
-
-function AttemptSection({
-  summary,
-  detail,
-  open,
-  onToggle,
-  onContinue,
-  onRestart,
-  canRestart = true,
-  deadlineClosed = false,
-  onReview,
-  busy,
-}: {
-  summary: AttemptSummary;
-  detail: AttemptDetail | undefined;
-  open: boolean;
-  onToggle: () => void;
-  onContinue: () => void;
-  onRestart: () => void;
-  canRestart?: boolean;
-  deadlineClosed?: boolean;
-  onReview: () => void;
-  busy: boolean;
-}) {
-  const { t } = useTranslation();
-  const n = summary.attemptNumber;
-  const steps = detail?.steps ?? [];
-  const isLate = Boolean(summary.isLate ?? detail?.isLate);
-  const status = !summary.completed
-    ? t("g5.common.inProgress")
-    : summary.reflectionStatus === "SUBMITTED"
-      ? t("g5.common.submitted")
-      : t("g5.common.completed");
-  const title = t("g5.player.attemptTitle", { n, status });
-
-  const progress = (
-    <SubPanel title={t("g5.player.progressTitle")} className="w-full max-w-[284px] self-start">
-      <ul className="flex flex-col gap-1 py-2">
-        {steps.map((_, index) => (
-          <li key={index}>
-            <LessonRow
-              icon={CircleCheck}
-              strokeWidth={0.85}
-              title={t("g5.common.decisionPoint", { n: index + 1 })}
-              meta={t("g5.player.passed")}
-              active
-            />
-          </li>
-        ))}
-        {!summary.completed ? (
-          <li>
-            <LessonRow icon={Clock} strokeWidth={1.51} title={t("g5.player.nextPoint")} meta={t("g5.player.waiting")} />
-          </li>
-        ) : (
-          <li>
-            <LessonRow icon={Flag} strokeWidth={1.94} title={t("g5.player.outcomeReached")} meta={t("g5.player.passed")} />
-          </li>
-        )}
-      </ul>
-    </SubPanel>
-  );
-
-  if (summary.completed) {
-    return (
-      <AccordionSection
-        expanded={open}
-        onToggle={onToggle}
-        toggleLabel={t(open ? "g5.common.collapse" : "g5.common.expand", { title })}
-        title={title}
-        meta={
-          <span className="inline-flex flex-wrap items-center gap-1.5">
-            <SectionPill icon={CircleCheck} strokeWidth={0.85} muted={!open}>
-              {t("g5.player.completedAt", { time: formatAttemptTime(summary.completedAt) })}
-            </SectionPill>
-            {isLate && <StatusPill tone="warning">{t("g5.deadline.lateBadge")}</StatusPill>}
-          </span>
-        }
-        actions={
-          <Button variant="secondary" size="sm" leadingIcon={Eye} onClick={onReview}>
-            {t("g5.player.viewReview")}
-          </Button>
-        }
-      >
-        <div className="flex gap-4">{progress}</div>
-      </AccordionSection>
-    );
-  }
-
-  return (
-    <AccordionSection
-      expanded={open}
-      onToggle={onToggle}
-      toggleLabel={t(open ? "g5.common.collapse" : "g5.common.expand", { title })}
-      title={title}
-      meta={
-        <SectionPill icon={Clock} strokeWidth={1.5} muted={!open}>
-          {t("g5.player.startedAt", { time: formatAttemptTime(summary.startedAt) })}
-        </SectionPill>
-      }
-    >
-      <div className="@container">
-        <div className="flex flex-col gap-4 @min-[40rem]:flex-row">
-        {progress}
-        <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-eb-md bg-surface p-4">
-          <span className="text-[12px] leading-4 font-medium text-ink-secondary">{t("g5.player.continueTitle")}</span>
-          <div aria-hidden="true" className="h-px bg-line-soft" />
-          <div className="flex min-h-[15.5rem] flex-col items-center justify-center gap-3 rounded-eb-lg bg-canvas p-4 text-center">
-            <GitBranch aria-hidden="true" size={32} absoluteStrokeWidth strokeWidth={1.5} className="text-link" />
-            <p className="text-[14px] leading-5 font-medium text-ink">{t("g5.player.midAttempt", { n })}</p>
-            <p className="text-[12px] leading-4 text-ink-secondary">{t("g5.player.midAttemptNote")}</p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {canRestart && (
-                <Button variant="secondary" size="sm" leadingIcon={RotateCcw} onClick={onRestart} disabled={busy}>
-                  {t("g5.player.restart")}
-                </Button>
-              )}
-              <Button size="sm" leadingIcon={ArrowRight} onClick={onContinue} disabled={!detail || busy || deadlineClosed}>
-                {t("g5.player.continue")}
-              </Button>
-            </div>
-          </div>
-        </div>
-        </div>
-      </div>
-    </AccordionSection>
   );
 }
 

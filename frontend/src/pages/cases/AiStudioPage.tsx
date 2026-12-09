@@ -11,18 +11,19 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { BookOpen, Check, CircleCheck, ExternalLink, FileText } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, CircleCheck, FileText } from "lucide-react";
 import { AiOriginBadge, Field, FOCUS_RING, NoticeBanner, OptionCard, cx } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { caseService, type GenerateCaseRequest } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
-import { PATHS, buildPath } from "@/routes/paths";
+import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import type { Course, TeachingMaterial } from "@/types";
 import type { CaseGenerationState } from "@/pages/cases/CasesPage";
 import { ConfigRow, StepRow, StudioCard, WizardActions, type StepState } from "@/pages/cases/components/StudioParts";
 import { canAdvanceStudioStep, isMaterialReady, type StudioStep } from "@/pages/cases/aiStudioValidation";
-import { CourseWorkflowBar } from "@/pages/courses/components/CourseWorkflowBar";
+import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
+import { RagSourceDrawer } from "@/pages/materials/components/RagSourceDrawer";
 
 type Step = StudioStep;
 /** Branching Study & Review Study use AI generation (DEC-01 A); Manual mode creates a REVIEW_STUDY draft (D-07 A). */
@@ -126,6 +127,7 @@ export function AiStudioPage() {
   const [materialsError, setMaterialsError] = useState(false);
   const [materialsReload, setMaterialsReload] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
+  const [inspectMaterialId, setInspectMaterialId] = useState<string | null>(null);
 
   async function loadCourses() {
     setLoading(true);
@@ -293,16 +295,36 @@ export function AiStudioPage() {
     </StudioCard>
   );
 
+  const backHref = course
+    ? withQuery(buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: course.id }), { tab: "cases" })
+    : PATHS.LECTURER.CASES;
+
   return (
     <div className="flex flex-col gap-5">
-      {course && (
-        <CourseWorkflowBar
-          courseId={course.id}
-          courseCode={course.courseCode}
-          courseName={course.name}
-          activeTab="studio"
-        />
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-xl bg-surface px-4 py-2.5 shadow-eb-card">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <Link
+            to={backHref}
+            className={cx(
+              "inline-flex shrink-0 items-center gap-1.5 rounded-eb-md px-2 py-1 text-[13px] leading-5 font-medium whitespace-nowrap text-ink-secondary transition-colors hover:bg-canvas hover:text-ink",
+              FOCUS_RING,
+            )}
+          >
+            <ArrowLeft aria-hidden="true" size={15} strokeWidth={1.75} />
+            <span>{t("g3.studio.back")}</span>
+          </Link>
+          <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
+          <CourseQuickSwitcher
+            courseId={courseId}
+            courseCode={course?.courseCode}
+            courseName={course?.name}
+            courses={courses}
+            placeholderLabel={t("g3.studio.coursePlaceholder")}
+            onSelectCourse={(nextId) => setCourseId(nextId)}
+          />
+        </div>
+        <AiOriginBadge type="draft">{t("g3.studio.title")}</AiOriginBadge>
+      </div>
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,678fr)_minmax(0,478fr)]">
         <div className="flex flex-col gap-5">
@@ -508,9 +530,9 @@ export function AiStudioPage() {
                         <MaterialRow
                           key={m.id}
                           material={m}
-                          courseId={courseId}
                           checked={selectedReadyIds.includes(m.id)}
                           onToggle={() => toggle(m.id)}
+                          onInspect={() => setInspectMaterialId(m.id)}
                         />
                       ))}
                     </ul>
@@ -597,7 +619,7 @@ export function AiStudioPage() {
       <WizardActions
         status={t(isManual ? "g3.studio.manualProgress" : `g3.studio.footer${step}`)}
         secondaryLabel={isManual || step === 1 ? t("g3.studio.cancel") : t("g3.studio.previous")}
-        onSecondary={() => (isManual || step === 1 ? navigate(PATHS.LECTURER.CASES) : setStep((s) => (s - 1) as Step))}
+        onSecondary={() => (isManual || step === 1 ? navigate(backHref) : setStep((s) => (s - 1) as Step))}
         primaryLabel={isManual
           ? t(creatingManual ? "g3.studio.creatingDraft" : "g3.studio.createDraft")
           : t(step === 3 ? "g3.studio.generate" : "g3.studio.next")}
@@ -626,6 +648,13 @@ export function AiStudioPage() {
           }
         }}
       />
+
+      <RagSourceDrawer
+        open={inspectMaterialId !== null}
+        onClose={() => setInspectMaterialId(null)}
+        courseId={courseId}
+        materialId={inspectMaterialId}
+      />
     </div>
   );
 }
@@ -642,21 +671,18 @@ function AiDraftNote() {
 
 function MaterialRow({
   material,
-  courseId,
   checked,
   onToggle,
+  onInspect,
 }: {
   material: TeachingMaterial;
-  courseId: string;
   checked: boolean;
   onToggle: () => void;
+  onInspect: () => void;
 }) {
   const { t } = useTranslation();
   const ready = isMaterialReady(material);
   const id = useId();
-  const sourcesPath = courseId
-    ? buildPath(PATHS.LECTURER.MATERIAL_SOURCES, { courseId, materialId: material.id })
-    : null;
 
   return (
     <li>
@@ -703,20 +729,19 @@ function MaterialRow({
           </span>
         </label>
 
-        {ready && sourcesPath ? (
-          <Link
-            to={sourcesPath}
-            target="_blank"
-            rel="noreferrer"
+        {ready ? (
+          <button
+            type="button"
+            onClick={onInspect}
             aria-label={t("g2.materials.openSources", { name: material.originalFilename })}
             className={cx(
-              "inline-flex shrink-0 items-center gap-1 rounded-eb-md border border-line bg-surface px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-canvas",
+              "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-eb-md border border-line bg-surface px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-canvas",
               FOCUS_RING,
             )}
           >
+            <FileText aria-hidden="true" size={12} strokeWidth={1.75} />
             <span>{t("shell.titles.materialSources")}</span>
-            <ExternalLink aria-hidden="true" size={12} strokeWidth={1.75} />
-          </Link>
+          </button>
         ) : (
           <span className="shrink-0 text-[12px] leading-4 text-ink-secondary">
             {material.processingStatus === "FAILED"

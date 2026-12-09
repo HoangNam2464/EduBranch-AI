@@ -1,16 +1,30 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, FileText, GitBranch, Sparkles, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  ChartColumn,
+  FileText,
+  GitBranch,
+  MessageSquare,
+  type LucideIcon,
+} from "lucide-react";
 import { cx, FOCUS_RING, SPRING_PILL } from "@/components/ds";
 import { buildPath, PATHS, withQuery } from "@/routes/paths";
+import type { Course } from "@/types";
+import {
+  CourseQuickSwitcher,
+  type CourseSwitcherTab,
+} from "@/pages/courses/components/CourseQuickSwitcher";
 
-export type CourseWorkflowTab = "materials" | "cases" | "studio";
+export type CourseWorkflowTab = CourseSwitcherTab;
 
 export interface CourseWorkflowBarProps {
   courseId: string;
   courseCode?: string | null;
   courseName?: string | null;
+  courses?: Course[];
   activeTab: CourseWorkflowTab;
   className?: string;
 }
@@ -19,37 +33,49 @@ export function CourseWorkflowBar({
   courseId,
   courseCode,
   courseName,
+  courses,
   activeTab,
   className,
 }: CourseWorkflowBarProps) {
   const { t } = useTranslation();
   const reduced = useReducedMotion() ?? false;
+  const detailPath = buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId });
 
   const tabs: Array<{
     id: CourseWorkflowTab;
     label: string;
     to: string;
     icon: LucideIcon;
-    state?: Record<string, string>;
   }> = [
+    {
+      id: "overview",
+      label: t("g2.courses.details.title"),
+      to: detailPath,
+      icon: BookOpen,
+    },
     {
       id: "materials",
       label: t("g2.courses.details.materials"),
-      to: buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId }),
+      to: withQuery(detailPath, { tab: "materials" }),
       icon: FileText,
     },
     {
       id: "cases",
-      label: t("nav.lecturer.cases"),
-      to: buildPath(PATHS.LECTURER.COURSE_CASES, { courseId }),
+      label: t("g2.courses.details.cases"),
+      to: withQuery(detailPath, { tab: "cases" }),
       icon: GitBranch,
     },
     {
-      id: "studio",
-      label: t("shell.titles.aiStudio"),
-      to: withQuery(PATHS.LECTURER.AI_STUDIO, { courseId }),
-      icon: Sparkles,
-      state: { courseId },
+      id: "feedback",
+      label: t("nav.lecturer.feedback"),
+      to: withQuery(detailPath, { tab: "feedback" }),
+      icon: MessageSquare,
+    },
+    {
+      id: "statistics",
+      label: t("nav.lecturer.statistics"),
+      to: withQuery(detailPath, { tab: "statistics" }),
+      icon: ChartColumn,
     },
   ];
 
@@ -60,7 +86,7 @@ export function CourseWorkflowBar({
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
         <Link
           to={PATHS.LECTURER.COURSES}
           className={cx(
@@ -72,29 +98,20 @@ export function CourseWorkflowBar({
           <span>{t("nav.lecturer.courses")}</span>
         </Link>
 
-        {(courseCode || courseName) && (
-          <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
-        )}
+        <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
 
-        {courseCode && (
-          <span className="shrink-0 rounded-eb-sm bg-selected px-2 py-0.5 text-[12px] leading-4 font-semibold whitespace-nowrap text-link">
-            {courseCode}
-          </span>
-        )}
-
-        {courseName && (
-          <span
-            className="hidden max-w-[320px] truncate text-[13.5px] leading-5 font-medium text-ink sm:inline lg:max-w-[420px]"
-            title={courseName}
-          >
-            {courseName}
-          </span>
-        )}
+        <CourseQuickSwitcher
+          courseId={courseId}
+          courseCode={courseCode}
+          courseName={courseName}
+          courses={courses}
+          activeTab={activeTab}
+        />
       </div>
 
       <nav
         aria-label={t("shell.breadcrumb")}
-        className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-eb-md bg-canvas p-1"
+        className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-eb-md bg-canvas p-1 [scrollbar-width:none]"
       >
         {tabs.map((tab) => {
           const active = tab.id === activeTab;
@@ -103,7 +120,6 @@ export function CourseWorkflowBar({
             <Link
               key={tab.id}
               to={tab.to}
-              state={tab.state}
               aria-current={active ? "page" : undefined}
               className={cx(
                 "relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-eb-sm px-3 text-[12.5px] leading-4 font-medium whitespace-nowrap transition-colors select-none",

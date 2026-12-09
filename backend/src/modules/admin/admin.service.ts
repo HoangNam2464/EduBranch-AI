@@ -863,26 +863,32 @@ export class AdminService {
   // ---------------------------------------------------------------------------
   async listCases(q: AdminCasesQueryDto) {
     const { page, size, offset } = pageParams(q.page, q.size);
-    const where: string[] = [];
-    const params: unknown[] = [];
+    const analyticsWhere: string[] = [];
+    const analyticsParams: unknown[] = [];
     if (q.search) {
-      params.push(likePattern(q.search));
-      const n = params.length;
-      where.push(`(ca.title ILIKE $${n} ESCAPE '\\' OR co.name ILIKE $${n} ESCAPE '\\' OR co.course_code ILIKE $${n} ESCAPE '\\')`);
-    }
-    if (q.status) {
-      params.push(q.status);
-      where.push(`ca.status = $${params.length}`);
+      analyticsParams.push(likePattern(q.search));
+      const n = analyticsParams.length;
+      analyticsWhere.push(
+        `(ca.title ILIKE $${n} ESCAPE '\\' OR co.name ILIKE $${n} ESCAPE '\\' OR co.course_code ILIKE $${n} ESCAPE '\\' OR u.full_name ILIKE $${n} ESCAPE '\\')`,
+      );
     }
     if (q.learningMode) {
-      params.push(q.learningMode);
-      where.push(`ca.learning_mode = $${params.length}`);
+      analyticsParams.push(q.learningMode);
+      analyticsWhere.push(`ca.learning_mode = $${analyticsParams.length}`);
     }
     if (q.courseId) {
-      params.push(q.courseId);
-      where.push(`ca.course_id = $${params.length}`);
+      analyticsParams.push(q.courseId);
+      analyticsWhere.push(`ca.course_id = $${analyticsParams.length}`);
     }
-    params.push(size, offset);
+
+    const listWhere = [...analyticsWhere];
+    const listParams = [...analyticsParams];
+    if (q.status) {
+      listParams.push(q.status);
+      listWhere.push(`ca.status = $${listParams.length}`);
+    }
+    const filterParams = [...listParams];
+    listParams.push(size, offset);
 
     const representativeCasesSubquery = `(
       SELECT DISTINCT ON (c_all.case_group_id)
@@ -903,19 +909,23 @@ export class AdminService {
        ORDER BY c_all.case_group_id, (c_all.status = 'PUBLISHED') DESC, c_all.version DESC, c_all.updated_at DESC
     )`;
 
+    const baseJoins = `FROM ${representativeCasesSubquery} ca
+           JOIN courses co ON co.id = ca.course_id
+           JOIN users u ON u.id = co.lecturer_id`;
+
     const [list, analytics, recent] = await Promise.all([
       this.db.query(
         `SELECT ca.id, ca.case_group_id, ca.version, ca.versions_count, ca.has_draft_version,
                 ca.title, ca.course_id, ca.learning_mode, ca.status, ca.updated_at,
                 co.name AS course_name, co.course_code,
+                u.full_name AS lecturer_name,
                 (SELECT COUNT(*) FROM case_nodes n WHERE n.case_id = ca.id) AS nodes_count,
                 COUNT(*) OVER () AS total
-           FROM ${representativeCasesSubquery} ca
-           JOIN courses co ON co.id = ca.course_id
-          ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+           ${baseJoins}
+          ${listWhere.length ? `WHERE ${listWhere.join(" AND ")}` : ""}
           ORDER BY ca.updated_at DESC, ca.id
-          LIMIT $${params.length - 1} OFFSET $${params.length}`,
-        params,
+          LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
+        listParams,
       ),
       this.db.query(
         `SELECT COUNT(*) AS total,
@@ -925,7 +935,9 @@ export class AdminService {
                 COUNT(*) FILTER (WHERE ca.status = 'PUBLISHED') AS published,
                 COUNT(*) FILTER (WHERE ca.learning_mode = 'BRANCHING_STUDY') AS branching,
                 COUNT(*) FILTER (WHERE ca.learning_mode = 'REVIEW_STUDY')    AS review
-           FROM ${representativeCasesSubquery} ca`,
+           ${baseJoins}
+          ${analyticsWhere.length ? `WHERE ${analyticsWhere.join(" AND ")}` : ""}`,
+        analyticsParams,
       ),
       this.db.query(
         `SELECT ca.id, ca.case_group_id, ca.version, ca.versions_count, ca.has_draft_version,
@@ -948,6 +960,7 @@ export class AdminService {
         courseId: r.course_id,
         courseName: r.course_name,
         courseCode: r.course_code ?? "",
+        lecturerName: r.lecturer_name ?? "",
         learningMode: r.learning_mode,
         status: r.status,
         nodesCount: toInt(r.nodes_count),
@@ -975,8 +988,8 @@ export class AdminService {
       },
       total: await this.pageTotal(
         list.rows,
-        `FROM ${representativeCasesSubquery} ca JOIN courses co ON co.id = ca.course_id ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`,
-        params.slice(0, -2),
+        `${baseJoins} ${listWhere.length ? `WHERE ${listWhere.join(" AND ")}` : ""}`,
+        filterParams,
       ),
       page,
       size,

@@ -283,11 +283,22 @@ export function AdminCoursesPage() {
                               </span>
                             </button>
                           </td>
-                          <td className="px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums text-ink">
+                          <td className="px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums text-ink-secondary">
                             {c.materialsReady}/{c.materialsCount}
                           </td>
-                          <td className="px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums text-ink">
-                            {c.casesCount}
+                          <td
+                            className="px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Link
+                              to={withQuery(PATHS.ADMIN.CASES, { courseId: c.id })}
+                              className={cx(
+                                "inline-flex items-center justify-end rounded-eb-sm px-1.5 py-0.5 font-semibold text-link hover:bg-selected/70 hover:underline",
+                                FOCUS_RING,
+                              )}
+                            >
+                              {c.casesCount}
+                            </Link>
                           </td>
                           <td className="px-2.5 py-2.5 whitespace-nowrap">
                             <StatusPill tone={isArchived ? "neutral" : "success"} size="xs">
@@ -419,15 +430,9 @@ export function AdminCoursesPage() {
             </dl>
 
             <div className="flex flex-col gap-1.5 border-t border-line-soft pt-3 text-[13px]">
-              <Link
-                to={PATHS.ADMIN.AI_SERVICE}
-                className={cx(
-                  "flex items-center justify-between rounded-eb-md bg-canvas px-3 py-2.5 transition-colors hover:bg-surface-hover",
-                  FOCUS_RING,
-                )}
-              >
+              <div className="flex items-center justify-between rounded-eb-md bg-canvas px-3 py-2.5">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <FileText size={16} className="shrink-0 text-primary" />
+                  <FileText size={16} className="shrink-0 text-ink-secondary" />
                   <div className="flex min-w-0 flex-col">
                     <span className="font-medium text-ink">{t("g6.courses.detail.navMaterials")}</span>
                     <span className="truncate text-[12px] text-ink-secondary">
@@ -441,8 +446,7 @@ export function AdminCoursesPage() {
                     </span>
                   </div>
                 </div>
-                <ChevronRight size={15} className="shrink-0 text-ink-secondary" />
-              </Link>
+              </div>
 
               <Link
                 to={withQuery(PATHS.ADMIN.CASES, { courseId: selectedCourse.id })}

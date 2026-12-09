@@ -30,12 +30,14 @@ export const REPLY_MAX = 1000;
 export interface ChallengeDialogProps {
   open: boolean;
   onClose: () => void;
-  stepNumber: number;
-  decision: string;
+  stepNumber?: number;
+  decision?: string;
   reasoningId?: string;
   reasoning?: string;
   reviewSubmissionId?: string;
+  caseId?: string;
   caseContext?: string;
+  existingSessionId?: string | null;
 }
 
 /** Formats an honest elapsed-seconds status label (`1s, 2s...`, zero fake percentage bar). */
@@ -89,45 +91,97 @@ export function getChallengeErrorMessage(err: any, t: (key: string) => string): 
 export function ChallengeDialog({
   open,
   onClose,
-  stepNumber,
-  decision,
+  stepNumber = 1,
+  decision = "",
   reasoningId,
   reasoning = "",
+  reviewSubmissionId,
+  caseId,
+  caseContext,
+  existingSessionId = null,
 }: ChallengeDialogProps) {
   const { t } = useTranslation();
   const [session, setSession] = useState<ChallengeSession | null>(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [completing, setCompleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const dialogElapsed = useElapsedSeconds(loading || sending);
+  const seqRef = useRef(0);
+
+  const hasTarget = Boolean(
+    reasoningId?.trim() || reviewSubmissionId?.trim() || existingSessionId?.trim(),
+  );
+  const isReviewMode = Boolean(reviewSubmissionId) || session?.learningMode === "REVIEW_STUDY";
 
   const loadSession = useCallback(async () => {
-    if (!reasoningId) return;
+    const trimmedExisting = existingSessionId?.trim() || "";
+    const trimmedReview = reviewSubmissionId?.trim() || "";
+    const trimmedReasoning = reasoningId?.trim() || "";
+    if (!trimmedExisting && !trimmedReview && !trimmedReasoning) return;
+
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
-      const data = await challengeSupportService.createOrGetSession(reasoningId);
+      let data: ChallengeSession;
+      if (trimmedExisting) {
+        try {
+          data = await challengeSupportService.getSession(trimmedExisting);
+        } catch (getErr: any) {
+          if (getErr?.response?.status === 404 && (trimmedReview || trimmedReasoning)) {
+            data = trimmedReview
+              ? await challengeSupportService.createOrGetSession({
+                  reviewSubmissionId: trimmedReview,
+                  ...(caseId ? { caseId } : {}),
+                })
+              : await challengeSupportService.createOrGetSession(
+                  caseId ? { reasoningId: trimmedReasoning, caseId } : trimmedReasoning,
+                );
+          } else {
+            throw getErr;
+          }
+        }
+      } else if (trimmedReview) {
+        data = await challengeSupportService.createOrGetSession({
+          reviewSubmissionId: trimmedReview,
+          ...(caseId ? { caseId } : {}),
+        });
+      } else {
+        data = await challengeSupportService.createOrGetSession(
+          caseId ? { reasoningId: trimmedReasoning, caseId } : trimmedReasoning,
+        );
+      }
+      if (seqRef.current !== seq) return;
       setSession(data);
     } catch (err: any) {
+      if (seqRef.current !== seq) return;
       setError(getChallengeErrorMessage(err, t));
     } finally {
-      setLoading(false);
+      if (seqRef.current === seq) {
+        setLoading(false);
+      }
     }
-  }, [reasoningId, t]);
+  }, [caseId, existingSessionId, reasoningId, reviewSubmissionId, t]);
 
   useEffect(() => {
-    if (open && reasoningId) {
-      loadSession();
+    if (open && hasTarget) {
+      void loadSession();
     } else if (!open) {
+      seqRef.current += 1;
       setSession(null);
+      setLoading(false);
+      setSending(false);
+      setCompleting(false);
       setError(null);
       setReplyText("");
     }
-  }, [open, reasoningId, loadSession]);
+  }, [open, hasTarget, loadSession]);
 
   const handleSendReply = async () => {
-    if (!session || !replyText.trim()) return;
+    if (!session || !replyText.trim() || sending || completing) return;
+    const seq = ++seqRef.current;
     setSending(true);
     setError(null);
     try {
@@ -135,25 +189,56 @@ export function ChallengeDialog({
         session.id,
         replyText.trim(),
       );
+      if (seqRef.current !== seq) return;
       setSession(updated);
       setReplyText("");
     } catch (err: any) {
+      if (seqRef.current !== seq) return;
       const status = err?.response?.status;
       const code = err?.response?.data?.code;
-      // Over the limit or completed: reload session so completed view is rendered
       if (status === 409 || code === "MAX_ROUNDS_REACHED") {
         try {
           const reloaded = await challengeSupportService.getSession(session.id);
-          setSession(reloaded);
+          if (seqRef.current === seq) {
+            setSession(reloaded);
+          }
         } catch {
-          setSession((prev) =>
-            prev ? { ...prev, isCompleted: true, currentRound: 2 } : null,
-          );
+          if (seqRef.current === seq) {
+            setSession((prev) =>
+              prev ? { ...prev, isCompleted: true, currentRound: 2 } : null,
+            );
+          }
         }
       }
       setError(getChallengeErrorMessage(err, t));
     } finally {
-      setSending(false);
+      if (seqRef.current === seq) {
+        setSending(false);
+      }
+    }
+  };
+
+  const handleSkipEarly = async () => {
+    if (!session || sending || completing) {
+      onClose();
+      return;
+    }
+    const seq = ++seqRef.current;
+    setCompleting(true);
+    setError(null);
+    try {
+      const updated = await challengeSupportService.completeSession(session.id);
+      if (seqRef.current !== seq) return;
+      setSession(updated);
+      onClose();
+    } catch {
+      if (seqRef.current === seq) {
+        onClose();
+      }
+    } finally {
+      if (seqRef.current === seq) {
+        setCompleting(false);
+      }
     }
   };
 
@@ -170,10 +255,28 @@ export function ChallengeDialog({
   const isCompleted = Boolean(
     session && (session.isCompleted || session.currentRound >= 2 || (a1 && q2)),
   );
+  const showRound2Completed = session
+    ? shouldShowCompletedRound2Banner({
+        isCompleted,
+        currentRound: session.currentRound,
+      })
+    : false;
+  const backLabelKey = isReviewMode ? "g5.feedback.backToWork" : "g5.challenge.backToReview";
 
-  // Render actions depending on state
+  const resolvedPrompt = caseContext?.trim() || session?.contextSummary?.promptText || "";
+  const resolvedDecision = decision.trim() || session?.contextSummary?.decisionOrSolutionText || "";
+  const resolvedReasoning = reasoning.trim() || session?.contextSummary?.reasoningText || "";
+
   const renderActions = () => {
-    if (loading) return null;
+    if (loading) {
+      return (
+        <div className="flex justify-end">
+          <Button variant="secondary" size="md" onClick={onClose}>
+            {t("g5.common.close")}
+          </Button>
+        </div>
+      );
+    }
 
     if (error && !session) {
       return (
@@ -181,7 +284,7 @@ export function ChallengeDialog({
           <Button variant="secondary" size="md" onClick={onClose}>
             {t("g5.common.close")}
           </Button>
-          <Button size="md" onClick={loadSession}>
+          <Button size="md" onClick={() => void loadSession()}>
             {t("g5.challenge.retry")}
           </Button>
         </div>
@@ -190,12 +293,16 @@ export function ChallengeDialog({
 
     if (isCompleted) {
       return (
-        <div className="flex w-full items-center justify-between">
-          <span className="text-[12px] leading-4 text-ink-secondary">
-            {t("g5.challenge.completedFooter")}
-          </span>
+        <div className="flex w-full items-center justify-between gap-3">
+          {showRound2Completed ? (
+            <span className="text-[12px] leading-4 text-ink-secondary">
+              {t("g5.challenge.completedFooter")}
+            </span>
+          ) : (
+            <span />
+          )}
           <Button size="md" onClick={onClose}>
-            {t("g5.challenge.backToReview")}
+            {t(backLabelKey)}
           </Button>
         </div>
       );
@@ -203,13 +310,18 @@ export function ChallengeDialog({
 
     return (
       <div className="flex justify-end gap-2">
-        <Button variant="secondary" size="md" onClick={onClose} disabled={sending}>
+        <Button
+          variant="secondary"
+          size="md"
+          onClick={() => void handleSkipEarly()}
+          disabled={sending || completing}
+        >
           {t("g5.challenge.skip")}
         </Button>
         <Button
           size="md"
-          onClick={handleSendReply}
-          disabled={!replyText.trim() || sending}
+          onClick={() => void handleSendReply()}
+          disabled={!replyText.trim() || sending || completing}
         >
           {sending ? (
             <span className="flex items-center gap-1.5 tabular-nums">
@@ -228,11 +340,13 @@ export function ChallengeDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      width={600}
+      width={640}
       title={t("g5.challenge.title")}
       description={
-        isCompleted
-          ? t("g5.challenge.completedSubtitle", { n: stepNumber })
+        showRound2Completed
+          ? isReviewMode
+            ? t("g5.challenge.completedBanner")
+            : t("g5.challenge.completedSubtitle", { n: stepNumber })
           : t("g5.challenge.description")
       }
       actions={renderActions()}
@@ -249,30 +363,82 @@ export function ChallengeDialog({
         <X aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.33} />
       </button>
 
-      <div className="flex flex-col gap-3 pt-3">
-        {/* Figma 05.5 shows the AI-assisted badge; the completed state 05.6 does not. */}
-        {!isCompleted && (
-          <AiOriginBadge type="assisted" className="self-start">
-            {t("g5.common.aiAssisted")}
-          </AiOriginBadge>
-        )}
-
-        {/* Decision Block */}
-        <div className="flex flex-col gap-1.5 rounded-eb-lg bg-canvas px-4 py-3.5">
-          <span className="text-[12px] font-medium leading-4 text-ink-secondary">
-            {t("g5.challenge.decisionAt", { n: stepNumber })}
-          </span>
-          <p className="text-[14px] leading-5 text-ink">{decision}</p>
-          {reasoning && (
-            <p className="text-[13px] leading-4 text-ink-secondary mt-1 whitespace-pre-line border-t border-line/50 pt-2">
-              {reasoning}
-            </p>
+      <div className="flex max-h-[68vh] flex-col gap-3 overflow-y-auto pt-3 pr-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill tone="info" size="xs">
+              {showRound2Completed
+                ? t("g5.challenge.roundCompleted")
+                : t("g5.challenge.roundIndicator", {
+                    round: Math.max(1, session?.currentRound ?? 1),
+                  })}
+            </StatusPill>
+            <StatusPill tone="neutral" size="xs">
+              {t(isReviewMode ? "g5.common.modeReview" : "g5.common.modeBranching")}
+            </StatusPill>
+            <StatusPill tone="neutral" size="xs">
+              {t("g5.common.notGraded")}
+            </StatusPill>
+          </div>
+          {!isCompleted && (
+            <AiOriginBadge type="assisted">{t("g5.common.aiAssisted")}</AiOriginBadge>
           )}
         </div>
 
-        {/* Loading state */}
+        {/* Context Block: Branching Decision or Review Study Submission Summary */}
+        {isReviewMode ? (
+          <div className="flex max-h-44 flex-col gap-2 overflow-y-auto rounded-eb-lg bg-canvas px-4 py-3.5">
+            {resolvedPrompt && (
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[12px] leading-4 font-medium text-link">
+                  {t("g5.reviewStudy.problem")}
+                </span>
+                <p className="line-clamp-3 text-[13.5px] leading-5 whitespace-pre-line text-ink">
+                  {resolvedPrompt}
+                </p>
+              </div>
+            )}
+            {resolvedDecision && (
+              <div className="flex flex-col gap-0.5 border-t border-line-soft pt-2">
+                <span className="text-[12px] leading-4 font-medium text-ink-secondary">
+                  {t("g5.reviewStudy.submittedSolutionTitle")}
+                </span>
+                <p className="line-clamp-3 text-[13.5px] leading-5 whitespace-pre-line text-ink">
+                  {resolvedDecision}
+                </p>
+              </div>
+            )}
+            {resolvedReasoning && (
+              <div className="flex flex-col gap-0.5 border-t border-line-soft pt-2">
+                <span className="text-[12px] leading-4 font-medium text-ink-secondary">
+                  {t("g5.reviewStudy.submittedReasoningTitle")}
+                </span>
+                <p className="line-clamp-3 text-[13px] leading-5 whitespace-pre-line text-ink-secondary">
+                  {resolvedReasoning}
+                </p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5 rounded-eb-lg bg-canvas px-4 py-3.5">
+            <span className="text-[12px] leading-4 font-medium text-ink-secondary">
+              {t("g5.challenge.decisionAt", { n: stepNumber })}
+            </span>
+            <p className="text-[14px] leading-5 text-ink">{resolvedDecision}</p>
+            {resolvedReasoning && (
+              <p className="mt-1 border-t border-line/50 pt-2 text-[13px] leading-5 whitespace-pre-line text-ink-secondary">
+                {resolvedReasoning}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Loading state (instant open with honest elapsed-seconds counter) */}
         {loading && (
-          <div role="status" className="flex flex-col items-center justify-center gap-2 py-8 text-ink-secondary">
+          <div
+            role="status"
+            className="flex flex-col items-center justify-center gap-2 rounded-eb-lg bg-canvas py-8 text-ink-secondary"
+          >
             <Loader2 className="animate-spin text-link" size={28} />
             <span className="text-[14px] leading-5 font-medium tabular-nums">
               {formatChallengeElapsedLabel(t("g5.challenge.generating"), dialogElapsed)}
@@ -286,18 +452,18 @@ export function ChallengeDialog({
             role="alert"
             className="flex flex-col gap-2 rounded-eb-lg border border-error-border bg-error-bg px-4 py-3.5"
           >
-            <span className="flex items-center gap-1.5 text-[12px] font-medium leading-4 text-error-text">
+            <span className="flex items-center gap-1.5 text-[12px] leading-4 font-medium text-error-text">
               <CircleAlert aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.5} />
               {t("g5.challenge.errorTitle")}
             </span>
             <p className="text-[14px] leading-5 text-ink">{error}</p>
             <p className="text-[12px] leading-4 text-ink-secondary">{t("g5.review.challengeNote")}</p>
-            {session && (
+            {session && !isCompleted && (
               <div className="flex justify-end gap-2">
                 <Button size="sm" variant="secondary" onClick={onClose}>
-                  {t("g5.challenge.backToReview")}
+                  {t(backLabelKey)}
                 </Button>
-                <Button size="sm" onClick={handleSendReply}>
+                <Button size="sm" onClick={() => void handleSendReply()} disabled={sending || !replyText.trim()}>
                   {t("g5.challenge.retry")}
                 </Button>
               </div>
@@ -305,13 +471,13 @@ export function ChallengeDialog({
           </div>
         )}
 
-        {/* Missing reasoning error */}
-        {!reasoningId && !loading && !error && (
+        {/* Missing target error */}
+        {!hasTarget && !loading && !error && (
           <div
             role="alert"
             className="flex flex-col gap-1.5 rounded-eb-lg bg-error-bg px-4 py-3.5"
           >
-            <span className="flex items-center gap-1.5 text-[12px] font-medium leading-4 text-error-text">
+            <span className="flex items-center gap-1.5 text-[12px] leading-4 font-medium text-error-text">
               <CircleAlert aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.5} />
               {t("g5.challenge.unavailableTitle")}
             </span>
@@ -321,16 +487,16 @@ export function ChallengeDialog({
           </div>
         )}
 
-        {/* Active Flow: Round 1 (Figma 05.5) */}
+        {/* Active Flow: Round 1 */}
         {session && !isCompleted && !loading && (
           <>
             {q1 && (
               <div className="flex flex-col gap-1.5 rounded-eb-lg bg-selected px-4 py-3.5">
-                <span className="text-[12px] font-medium leading-4 text-link">
+                <span className="text-[12px] leading-4 font-medium text-link">
                   {t("g5.challenge.counterQuestionLabel")}
                 </span>
-                <p className="text-[14px] leading-5 text-ink">
-                  "{q1.content}"
+                <p className="text-[14.5px] leading-6 whitespace-pre-wrap text-ink">
+                  {q1.content}
                 </p>
               </div>
             )}
@@ -338,7 +504,7 @@ export function ChallengeDialog({
             <Field
               multiline
               label={t("g5.challenge.replyLabel")}
-              placeholder={t("g5.challenge.replyPlaceholder")}
+              placeholder={!isReviewMode ? t("g5.challenge.replyPlaceholder") : undefined}
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
               helper={t("g5.common.charCount", {
@@ -346,46 +512,55 @@ export function ChallengeDialog({
                 max: REPLY_MAX,
               })}
               maxLength={REPLY_MAX}
-              disabled={sending}
+              disabled={sending || completing}
             />
           </>
         )}
 
-        {/* Completed Flow: Round 2 (Figma 05.6) */}
+        {/* Completed Flow: Round 1/2 Transcript */}
         {session && isCompleted && !loading && (
           <div className="flex flex-col gap-3">
-            {/* Round 1 AI Counter-Question */}
+            {showRound2Completed && (
+              <div
+                role="status"
+                className="flex items-center gap-2.5 rounded-eb-lg border border-success/30 bg-success-bg px-3.5 py-2.5 text-success-text"
+              >
+                <CheckCircle2 aria-hidden="true" size={18} className="shrink-0 text-success" />
+                <span className="text-[13.5px] leading-5 font-medium">
+                  {t("g5.challenge.completedBanner")}
+                </span>
+              </div>
+            )}
+
             {q1 && (
               <div className="flex flex-col gap-1.5 rounded-eb-lg bg-selected px-4 py-3.5">
-                <span className="text-[12px] font-medium leading-4 text-link">
+                <span className="text-[12px] leading-4 font-medium text-link">
                   {t("g5.challenge.r1Question")}
                 </span>
-                <p className="text-[14px] leading-5 text-ink">
-                  "{q1.content}"
+                <p className="text-[14.5px] leading-6 whitespace-pre-wrap text-ink">
+                  {q1.content}
                 </p>
               </div>
             )}
 
-            {/* Round 1 Student Reply */}
             {a1 && (
               <div className="flex flex-col gap-1.5 rounded-eb-lg bg-canvas px-4 py-3.5">
-                <span className="text-[12px] font-medium leading-4 text-ink-secondary">
+                <span className="text-[12px] leading-4 font-medium text-ink-secondary">
                   {t("g5.challenge.r1Answer")}
                 </span>
-                <p className="text-[14px] leading-5 text-ink whitespace-pre-line">
+                <p className="text-[14.5px] leading-6 whitespace-pre-line text-ink">
                   {a1.content}
                 </p>
               </div>
             )}
 
-            {/* Round 2 AI Counter-Question */}
             {q2 && (
               <div className="flex flex-col gap-1.5 rounded-eb-lg bg-selected px-4 py-3.5">
-                <span className="text-[12px] font-medium leading-4 text-link">
+                <span className="text-[12px] leading-4 font-medium text-link">
                   {t("g5.challenge.r2Question")}
                 </span>
-                <p className="text-[14px] leading-5 text-ink">
-                  "{q2.content}"
+                <p className="text-[14.5px] leading-6 whitespace-pre-wrap text-ink">
+                  {q2.content}
                 </p>
               </div>
             )}

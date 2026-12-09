@@ -481,6 +481,7 @@ describe("AdminService — status and role (BE-032)", () => {
                 course_id: "c-1",
                 course_name: "Corporate Law",
                 course_code: "LAW301",
+                lecturer_name: "Dr. Tran",
                 learning_mode: "BRANCHING_STUDY",
                 status: "PUBLISHED",
                 nodes_count: "5",
@@ -511,12 +512,14 @@ describe("AdminService — status and role (BE-032)", () => {
       const casesSvc = new AdminService(dbCases as any, { record: jest.fn() } as any, { check: jest.fn() } as any);
       const casesRes = await casesSvc.listCases({});
       expect(dbCases.query.mock.calls[0][0]).toContain("DISTINCT ON (c_all.case_group_id)");
+      expect(dbCases.query.mock.calls[0][0]).toContain("JOIN users u ON u.id = co.lecturer_id");
       expect(casesRes.cases[0]).toMatchObject({
         id: "case-v3",
         caseGroupId: "grp-1",
         version: 3,
         versionsCount: 4,
         hasDraftVersion: true,
+        lecturerName: "Dr. Tran",
         status: "PUBLISHED",
       });
       expect(casesRes.analytics.recentUpdates[0]).toMatchObject({
@@ -526,6 +529,26 @@ describe("AdminService — status and role (BE-032)", () => {
         versionsCount: 4,
         hasDraftVersion: true,
       });
+
+      const dbFilteredCases = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({
+            rows: [{ total: "2", draft: "1", reviewed: "0", approved: "0", published: "1", branching: "2", review: "0" }],
+          })
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({ rows: [{ total: "1" }] }),
+        getClient: jest.fn(),
+      };
+      const filteredSvc = new AdminService(dbFilteredCases as any, { record: jest.fn() } as any, { check: jest.fn() } as any);
+      await filteredSvc.listCases({ search: "Tran", courseId: "c-1", status: "DRAFT" } as any);
+      expect(dbFilteredCases.query.mock.calls[0][0]).toContain("u.full_name ILIKE");
+      expect(dbFilteredCases.query.mock.calls[0][0]).toContain("ca.status = $3");
+      expect(dbFilteredCases.query.mock.calls[1][0]).toContain("u.full_name ILIKE");
+      expect(dbFilteredCases.query.mock.calls[1][0]).toContain("ca.course_id = $2");
+      expect(dbFilteredCases.query.mock.calls[1][0]).not.toContain("ca.status = $");
+      expect(dbFilteredCases.query.mock.calls[1][1]).toEqual(["%Tran%", "c-1"]);
     });
 
     it("persists admin alert acknowledgements by fingerprint and re-escalates when count or timestamp changes", async () => {

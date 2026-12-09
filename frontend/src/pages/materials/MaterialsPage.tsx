@@ -9,7 +9,7 @@
  * HTTP 400 upload errors show dedicated file-format and 50 MB guidance.
  */
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import {
@@ -19,27 +19,22 @@ import {
   CircleCheck,
   Clock,
   CloudUpload,
-  Database,
   File,
   FileText,
-  GitBranch,
   LoaderCircle,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
-import { Button, CaseStatusBadge, CourseOverview, Dialog, FilterControl, NoticeBanner, Toast, ToastRegion, cx, FOCUS_RING, type CaseStatus as CaseBadgeStatus } from "@/components/ds";
+import { Button, Dialog, FilterControl, NoticeBanner, Toast, ToastRegion, cx, FOCUS_RING } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import { httpStatusOf } from "@/pages/statistics/useLecturerCourseCases";
-import { useAuthStore } from "@/stores/authStore";
-import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
-import { PATHS, buildPath } from "@/routes/paths";
 import type { Course, TeachingMaterial } from "@/types";
-import { groupCaseFamilies } from "@/pages/cases/caseUi";
 import { CourseWorkflowBar } from "@/pages/courses/components/CourseWorkflowBar";
+import { RagSourceDrawer } from "@/pages/materials/components/RagSourceDrawer";
 import {
   ACCEPTED_EXTENSIONS as ACCEPTED,
   extensionOf,
@@ -48,7 +43,7 @@ import {
   type MaterialStatusFilter,
   type MaterialTypeFilter,
 } from "@/pages/materials/materialFileRules";
-import { courseVisual, formatFileSize, loadCourseInsights, summarize, type CourseInsights } from "@/pages/courses/courseInsights";
+import { formatFileSize, loadCourseInsights, summarize, type CourseInsights } from "@/pages/courses/courseInsights";
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const LOW_EXTRACTED_CHARS_THRESHOLD = 400;
@@ -57,14 +52,14 @@ const LOW_EXTRACTED_CHARS_THRESHOLD = 400;
 
 function MaterialRow({
   material,
-  courseId,
   courseActive,
+  onInspect,
   onDelete,
   onRetry,
 }: {
   material: TeachingMaterial;
-  courseId: string;
   courseActive: boolean;
+  onInspect: () => void;
   onDelete: () => void;
   onRetry: () => void;
 }) {
@@ -89,7 +84,6 @@ function MaterialRow({
       : status === "COMPLETED"
         ? completedMetaParts.join(" · ")
         : `${size} · ${uploaded}`;
-  const sourcesPath = buildPath(PATHS.LECTURER.MATERIAL_SOURCES, { courseId, materialId: material.id });
   const isLowExtractedText =
     status === "COMPLETED" &&
     material.extractedChars !== undefined &&
@@ -138,14 +132,15 @@ function MaterialRow({
             <span className="text-[11px] leading-3.5 font-semibold">{ext}</span>
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <Link
-              to={sourcesPath}
+            <button
+              type="button"
+              onClick={onInspect}
               title={material.originalFilename}
               aria-label={t("g2.materials.openSources", { name: material.originalFilename })}
-              className={cx("truncate text-[14px] leading-5 font-medium text-ink hover:text-link", FOCUS_RING)}
+              className={cx("cursor-pointer truncate text-left text-[14px] leading-5 font-medium text-ink hover:text-link", FOCUS_RING)}
             >
               {material.originalFilename}
-            </Link>
+            </button>
             <span
               className={cx("truncate text-[12px] leading-4", status === "FAILED" ? "text-error-text" : "text-ink-secondary")}
             >
@@ -168,17 +163,18 @@ function MaterialRow({
           )}
           {statusBadge}
           {status === "COMPLETED" && (
-            <Link
-              to={sourcesPath}
+            <button
+              type="button"
+              onClick={onInspect}
               aria-label={t("g2.materials.openSources", { name: material.originalFilename })}
               className={cx(
-                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-eb-md border border-line bg-surface px-2.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-selected",
+                "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-eb-md border border-line bg-surface px-2.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-selected",
                 FOCUS_RING,
               )}
             >
               <FileText aria-hidden="true" size={13} strokeWidth={1.75} />
               <span>{t("shell.titles.materialSources")}</span>
-            </Link>
+            </button>
           )}
           {status === "FAILED" && (
             <Button variant="secondary" size="sm" onClick={onRetry} disabled={!courseActive}>
@@ -436,23 +432,31 @@ function UploadDialog({
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
-export function MaterialsPage() {
-  const { courseId = "" } = useParams<{ courseId: string }>();
+function MaterialsShellTitleSync({ title }: { title?: string }) {
+  useShellTitle(title);
+  return null;
+}
+
+export interface MaterialsPageProps {
+  propCourseId?: string;
+  hideWorkflowBar?: boolean;
+}
+
+export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: MaterialsPageProps = {}) {
+  const { courseId: routeCourseId = "" } = useParams<{ courseId: string }>();
+  const courseId = propCourseId ?? routeCourseId;
   const { t } = useTranslation();
-  const user = useAuthStore((s) => s.user);
-  const lecturerName = user?.fullName ?? "";
 
   const [course, setCourse] = useState<Course | null>(null);
   const [insights, setInsights] = useState<CourseInsights | null>(null);
-  const [courseIndex, setCourseIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [loadErrorCode, setLoadErrorCode] = useState<number | undefined>(undefined);
   const [reloadKey, setReloadKey] = useState(0);
 
   const [uploadExpanded, setUploadExpanded] = useState(true);
-  const [casesExpanded, setCasesExpanded] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [inspectMaterialId, setInspectMaterialId] = useState<string | null>(null);
   const [reuploadTarget, setReuploadTarget] = useState<ReuploadTarget | null>(null);
   const deferredReplaceRef = useRef<{
     newMaterialId: string;
@@ -465,16 +469,14 @@ export function MaterialsPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  useShellTitle(course?.name);
-
   useEffect(() => {
     let cancelled = false;
-    Promise.all([courseService.getCourseById(courseId), loadCourseInsights(courseId), courseService.getMyCourses({ includeArchived: true })])
-      .then(([c, ins, mine]) => {
+    setLoading(true);
+    Promise.all([courseService.getCourseById(courseId), loadCourseInsights(courseId)])
+      .then(([c, ins]) => {
         if (cancelled) return;
         setCourse(c);
         setInsights(ins);
-        setCourseIndex(Math.max(0, mine.findIndex((m) => m.id === c.id)));
         setLoadError(false);
         setLoadErrorCode(undefined);
       })
@@ -544,9 +546,9 @@ export function MaterialsPage() {
 
   if (loading) {
     return (
-      <SkeletonRegion className="flex gap-5">
-        <SkeletonBlock width={379} height={604} className="rounded-eb-xl bg-surface" />
-        <SkeletonBlock height={544} className="flex-1 rounded-eb-xl bg-surface" />
+      <SkeletonRegion className="flex flex-col gap-5">
+        <SkeletonBlock height={280} className="w-full rounded-eb-xl bg-surface" />
+        <SkeletonBlock height={320} className="w-full rounded-eb-xl bg-surface" />
       </SkeletonRegion>
     );
   }
@@ -563,9 +565,7 @@ export function MaterialsPage() {
   }
 
   const s = summarize(insights);
-  const deduplicatedCases = groupCaseFamilies(insights.cases).map((f) => f.primary);
   const visibleMaterials = filterMaterials(insights.materials, statusFilter, typeFilter);
-  const visual = courseVisual(courseIndex);
   const indexedPercent = s.documents > 0 ? (s.ready / s.documents) * 100 : 0;
   const steps: Array<[string, string]> = [
     [t("g2.materials.step1"), t("g2.materials.stepAuto")],
@@ -576,223 +576,167 @@ export function MaterialsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <CourseWorkflowBar
-        courseId={course.id}
-        courseCode={course.courseCode}
-        courseName={course.name}
-        activeTab="materials"
-      />
+      {!hideWorkflowBar && <MaterialsShellTitleSync title={course.name} />}
+      {!hideWorkflowBar && (
+        <CourseWorkflowBar
+          courseId={course.id}
+          courseCode={course.courseCode}
+          courseName={course.name}
+          activeTab="materials"
+        />
+      )}
 
-      <div className="flex flex-col gap-5 min-[1440px]:flex-row min-[1440px]:items-start">
-        {/* ── Course information (379) ── */}
-        <div className="flex w-full flex-col gap-5 min-[1440px]:w-[379px] min-[1440px]:shrink-0">
-          <section className="rounded-eb-xl bg-surface p-5 shadow-eb-card">
-            <CourseOverview
-              variant="sidebar"
-              title={course.name}
-              code={course.courseCode ?? ""}
-              coverIcon={visual.icon}
-              coverIconStrokeWidth={visual.stroke}
-              coverTone="primary"
-              instructorName={lecturerName}
-              instructorInitials={initialsOf(lecturerName)}
-              statuses={[{ label: t(course.active ? "g2.courses.statusActive" : "g2.courses.statusInactive"), tone: course.active ? "success" : "neutral" }]}
-              stats={[
-                { label: t("g2.materials.statDocuments"), value: t("g2.materials.statDocumentsValue", { count: s.documents }) },
-                { label: t("g2.materials.statCases"), value: t("g2.materials.statCasesValue", { count: s.cases }) },
-              ]}
+      <div className="flex min-w-0 flex-1 flex-col gap-5">
+        <section className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[16px] leading-6 font-medium text-ink">
+              {t("g2.materials.sectionTitle", { count: s.documents })}
+            </h2>
+            <Button
+              variant="primary"
+              size="sm"
+              leadingIcon={Upload}
+              disabled={!course.active}
+              onClick={() => {
+                setReuploadTarget(null);
+                setUploadOpen(true);
+              }}
             >
-              <div className="flex flex-col gap-3 rounded-eb-lg bg-canvas p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] leading-5 text-ink-secondary">{t("g2.materials.indexStatus")}</span>
-                  <Database aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0 text-link" />
+              {t("g2.materials.choose")}
+            </Button>
+          </div>
+          <div className={cx("flex flex-col gap-4 rounded-eb-lg border border-selected px-4", uploadExpanded ? "bg-canvas py-4" : "h-14 justify-center")}>
+            <div className="flex items-center gap-[18px]">
+              <h3 className="min-w-0 flex-1 text-[15px] leading-6 font-medium text-ink">{t("g2.materials.uploadSection")}</h3>
+              <button
+                type="button"
+                aria-expanded={uploadExpanded}
+                aria-label={t(uploadExpanded ? "g2.materials.collapse" : "g2.materials.expand")}
+                onClick={() => setUploadExpanded((v) => !v)}
+                className={cx("flex size-7 cursor-pointer items-center justify-center rounded-eb-sm text-ink", FOCUS_RING)}
+              >
+                {uploadExpanded ? (
+                  <ChevronUp aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.5} />
+                ) : (
+                  <ChevronDown aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} className="text-control-icon" />
+                )}
+              </button>
+            </div>
+            {uploadExpanded && (
+              <div className="flex flex-col gap-4 lg:flex-row">
+                <div className="flex w-full shrink-0 flex-col self-start rounded-eb-md bg-surface p-2 lg:w-[264px]">
+                  <p className="h-[35px] pl-3 pt-1.5 text-[12px] leading-4 text-ink-secondary">{t("g2.materials.pipeline")}</p>
+                  <hr className="h-px border-0 bg-canvas" />
+                  <ol className="flex flex-col gap-1 py-2">
+                    {steps.map(([title, hint], i) => (
+                      <li key={title} className={cx("flex h-11 items-center gap-3 rounded-eb-md px-3", i === 0 && "border border-selected bg-canvas")}>
+                        <CircleCheck aria-hidden="true" size={12} absoluteStrokeWidth strokeWidth={0.85} className="shrink-0 text-link" />
+                        <span className="min-w-0 flex-1 text-[12px] leading-4 text-ink">{title}</span>
+                        <span className="text-[12px] leading-[14px] whitespace-nowrap text-ink-secondary">{hint}</span>
+                      </li>
+                    ))}
+                  </ol>
                 </div>
-                <p className="text-[14px] leading-5 font-medium text-ink">
-                  {t("g2.materials.indexStatusValue", { ready: s.ready, total: s.documents })}
-                </p>
-                <hr className="h-px border-0 bg-line-soft" />
-                <h3 className="text-[14px] leading-5 font-medium text-ink">{t("g2.materials.about")}</h3>
-                <p className="text-[14px] leading-5 text-ink-secondary">{course.description || t("g2.courses.details.noDescription")}</p>
-              </div>
-            </CourseOverview>
-          </section>
-        </div>
-
-        {/* ── Learning content (777) ── */}
-        <div className="flex min-w-0 flex-1 flex-col gap-5">
-          <section className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-            <h2 className="text-[16px] leading-6 font-normal tracking-normal text-ink">{t("g2.materials.sectionTitle", { count: s.documents })}</h2>
-            <div className="flex flex-col gap-2">
-              <div className={cx("flex flex-col gap-4 rounded-eb-lg border border-selected px-4", uploadExpanded ? "bg-canvas py-4" : "h-14 justify-center")}>
-                <div className="flex items-center gap-[18px]">
-                  <h3 className="min-w-0 flex-1 text-[16px] leading-6 font-normal text-ink">{t("g2.materials.uploadSection")}</h3>
-                  <button
-                    type="button"
-                    aria-expanded={uploadExpanded}
-                    aria-label={t(uploadExpanded ? "g2.materials.collapse" : "g2.materials.expand")}
-                    onClick={() => setUploadExpanded((v) => !v)}
-                    className={cx("flex size-7 cursor-pointer items-center justify-center rounded-eb-sm text-ink", FOCUS_RING)}
-                  >
-                    {uploadExpanded ? (
-                      <ChevronUp aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.5} />
-                    ) : (
-                      <ChevronDown aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} className="text-control-icon" />
-                    )}
-                  </button>
-                </div>
-                {uploadExpanded && (
-                  <div className="flex flex-col gap-4 lg:flex-row">
-                    <div className="flex w-full shrink-0 flex-col self-start rounded-eb-md bg-surface p-2 lg:w-[264px]">
-                      <p className="h-[35px] pl-3 pt-1.5 text-[12px] leading-4 text-ink-secondary">{t("g2.materials.pipeline")}</p>
-                      <hr className="h-px border-0 bg-canvas" />
-                      <ol className="flex flex-col gap-1 py-2">
-                        {steps.map(([title, hint], i) => (
-                          <li key={title} className={cx("flex h-11 items-center gap-3 rounded-eb-md px-3", i === 0 && "border border-selected bg-canvas")}>
-                            <CircleCheck aria-hidden="true" size={12} absoluteStrokeWidth strokeWidth={0.85} className="shrink-0 text-link" />
-                            <span className="min-w-0 flex-1 text-[12px] leading-4 text-ink">{title}</span>
-                            <span className="text-[12px] leading-[14px] whitespace-nowrap text-ink-secondary">{hint}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-eb-md bg-surface p-4">
-                      <p className="text-[12px] leading-4 text-ink-secondary">{t("g2.materials.newUpload")}</p>
-                      <hr className="h-px border-0 bg-canvas" />
-                      <div className="flex h-[220px] flex-col items-center justify-center gap-2.5 rounded-eb-lg border-[1.5px] border-dashed border-line-strong bg-canvas px-4 text-center">
-                        <CloudUpload aria-hidden="true" size={32} absoluteStrokeWidth strokeWidth={1.09} className="text-link" />
-                        <p className="text-[14px] leading-5 font-medium text-ink">{t("g2.materials.dropTitle")}</p>
-                        <p className="text-[12px] leading-4 text-ink-secondary">
-                          {course.active ? t("g2.materials.dropHint") : t("g2.materials.archivedUploadLocked")}
-                        </p>
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          leadingIcon={Upload}
-                          disabled={!course.active}
-                          onClick={() => {
-                            setReuploadTarget(null);
-                            setUploadOpen(true);
-                          }}
-                        >
-                          {t("g2.materials.choose")}
-                        </Button>
-                      </div>
-                    </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-eb-md bg-surface p-4">
+                  <p className="text-[12px] leading-4 text-ink-secondary">{t("g2.materials.newUpload")}</p>
+                  <hr className="h-px border-0 bg-canvas" />
+                  <div className="flex h-[200px] flex-col items-center justify-center gap-2.5 rounded-eb-lg border-[1.5px] border-dashed border-line-strong bg-canvas px-4 text-center">
+                    <CloudUpload aria-hidden="true" size={32} absoluteStrokeWidth strokeWidth={1.09} className="text-link" />
+                    <p className="text-[14px] leading-5 font-medium text-ink">{t("g2.materials.dropTitle")}</p>
+                    <p className="text-[12px] leading-4 text-ink-secondary">
+                      {course.active ? t("g2.materials.dropHint") : t("g2.materials.archivedUploadLocked")}
+                    </p>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      leadingIcon={Upload}
+                      disabled={!course.active}
+                      onClick={() => {
+                        setReuploadTarget(null);
+                        setUploadOpen(true);
+                      }}
+                    >
+                      {t("g2.materials.choose")}
+                    </Button>
                   </div>
-                )}
-              </div>
-
-              <div className={cx("flex flex-col rounded-eb-lg border border-selected px-4", casesExpanded && "pb-4")}>
-                <div className="flex h-14 items-center gap-[18px]">
-                  <h3 className="min-w-0 flex-1 text-[16px] leading-6 font-normal text-ink">{t("g2.materials.casesSection", { count: deduplicatedCases.length })}</h3>
-                  <span className="flex items-center gap-1.5 rounded-2xl bg-canvas px-[9px] py-[3px] text-[12px] leading-4 whitespace-nowrap text-ink-secondary">
-                    <GitBranch aria-hidden="true" size={10} absoluteStrokeWidth strokeWidth={1.5} className="text-link" />
-                    {t("g2.materials.casesChip", { count: deduplicatedCases.length })}
-                  </span>
-                  <button
-                    type="button"
-                    aria-expanded={casesExpanded}
-                    aria-label={t(casesExpanded ? "g2.materials.collapse" : "g2.materials.expand")}
-                    onClick={() => setCasesExpanded((v) => !v)}
-                    className={cx("flex size-7 cursor-pointer items-center justify-center rounded-eb-sm text-control-icon", FOCUS_RING)}
-                  >
-                    {casesExpanded ? (
-                      <ChevronUp aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} />
-                    ) : (
-                      <ChevronDown aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} />
-                    )}
-                  </button>
                 </div>
-                {casesExpanded &&
-                  (deduplicatedCases.length === 0 ? (
-                    <p className="text-[14px] leading-5 text-ink-secondary">{t("g2.materials.noCases")}</p>
-                  ) : (
-                    <ul className="flex flex-col gap-2">
-                      {deduplicatedCases.map((c) => (
-                        <li key={c.id} className="flex items-center justify-between gap-3 rounded-eb-md bg-canvas px-3 py-2">
-                          <Link
-                            to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: c.id })}
-                            className={cx("min-w-0 flex-1 truncate text-[14px] leading-5 text-ink hover:text-link", FOCUS_RING)}
-                          >
-                            {c.title}
-                          </Link>
-                          <CaseStatusBadge status={c.status.toLowerCase() as CaseBadgeStatus}>
-                            {t(`g2.materials.caseStatus.${c.status}`)}
-                          </CaseStatusBadge>
-                        </li>
-                      ))}
-                    </ul>
-                  ))}
               </div>
-            </div>
-          </section>
+            )}
+          </div>
+        </section>
 
-          <section className="flex flex-col gap-1 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-            <div className="flex h-6 items-center justify-between gap-3">
-              <h2 className="text-[16px] leading-6 font-normal tracking-normal text-ink">{t("g2.materials.uploadedTitle", { count: s.documents })}</h2>
-              {s.documents > 0 && (
-                <span className="flex items-center gap-2">
-                  <span className="text-[12px] leading-4 whitespace-nowrap text-ink-secondary">{t("g2.materials.indexedSummary", { ready: s.ready, total: s.documents })}</span>
-                  <span aria-hidden="true" className="h-1 w-20 rounded-[2px] bg-line">
-                    <span className="block h-1 rounded-[2px] bg-primary" style={{ width: `${indexedPercent}%` }} />
-                  </span>
+        <section className="flex flex-col gap-1 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[16px] leading-6 font-medium text-ink">{t("g2.materials.uploadedTitle", { count: s.documents })}</h2>
+            {s.documents > 0 && (
+              <span className="flex items-center gap-2">
+                <span className="text-[12px] leading-4 whitespace-nowrap text-ink-secondary">{t("g2.materials.indexedSummary", { ready: s.ready, total: s.documents })}</span>
+                <span aria-hidden="true" className="h-1.5 w-24 rounded-full bg-line">
+                  <span className="block h-1.5 rounded-full bg-primary" style={{ width: `${indexedPercent}%` }} />
                 </span>
-              )}
+              </span>
+            )}
+          </div>
+          {insights.materials.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 py-2">
+              <FilterControl
+                label={t("g2.materials.filterStatus")}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+                options={[
+                  { value: "ALL", label: t("g2.materials.filterAllStatuses") },
+                  { value: "PENDING", label: t("g2.materials.statusPending") },
+                  { value: "PROCESSING", label: t("g2.materials.statusProcessing") },
+                  { value: "COMPLETED", label: t("g2.materials.statusDone") },
+                  { value: "FAILED", label: t("g2.materials.statusFailed") },
+                ]}
+              />
+              <FilterControl
+                label={t("g2.materials.filterType")}
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}
+                options={[
+                  { value: "ALL", label: t("g2.materials.filterAllTypes") },
+                  { value: "PDF", label: "PDF" },
+                  { value: "DOCX", label: "DOCX" },
+                ]}
+              />
             </div>
-            {insights.materials.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 py-2">
-                <FilterControl
-                  label={t("g2.materials.filterStatus")}
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-                  options={[
-                    { value: "ALL", label: t("g2.materials.filterAllStatuses") },
-                    { value: "PENDING", label: t("g2.materials.statusPending") },
-                    { value: "PROCESSING", label: t("g2.materials.statusProcessing") },
-                    { value: "COMPLETED", label: t("g2.materials.statusDone") },
-                    { value: "FAILED", label: t("g2.materials.statusFailed") },
-                  ]}
+          )}
+          {insights.materials.length === 0 ? (
+            <p className="py-4 text-[14px] leading-5 text-ink-secondary">{t("g2.materials.noMaterials")}</p>
+          ) : (
+            <ul>
+              {visibleMaterials.length === 0 && (
+                <li className="py-4 text-[14px] leading-5 text-ink-secondary">{t("g2.materials.noFilterMatch")}</li>
+              )}
+              {visibleMaterials.map((m) => (
+                <MaterialRow
+                  key={m.id}
+                  material={m}
+                  courseActive={course.active}
+                  onInspect={() => setInspectMaterialId(m.id)}
+                  onDelete={() => {
+                    setDeleteError(null);
+                    setToDelete(m);
+                  }}
+                  onRetry={() => {
+                    setReuploadTarget({ id: m.id, name: m.originalFilename });
+                    setUploadOpen(true);
+                  }}
                 />
-                <FilterControl
-                  label={t("g2.materials.filterType")}
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}
-                  options={[
-                    { value: "ALL", label: t("g2.materials.filterAllTypes") },
-                    { value: "PDF", label: "PDF" },
-                    { value: "DOCX", label: "DOCX" },
-                  ]}
-                />
-              </div>
-            )}
-            {insights.materials.length === 0 ? (
-              <p className="py-4 text-[14px] leading-5 text-ink-secondary">{t("g2.materials.noMaterials")}</p>
-            ) : (
-              <ul>
-                {visibleMaterials.length === 0 && (
-                  <li className="py-4 text-[14px] leading-5 text-ink-secondary">{t("g2.materials.noFilterMatch")}</li>
-                )}
-                {visibleMaterials.map((m) => (
-                  <MaterialRow
-                    key={m.id}
-                    material={m}
-                    courseId={courseId}
-                    courseActive={course.active}
-                    onDelete={() => {
-                      setDeleteError(null);
-                      setToDelete(m);
-                    }}
-                    onRetry={() => {
-                      setReuploadTarget({ id: m.id, name: m.originalFilename });
-                      setUploadOpen(true);
-                    }}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
+
+      <RagSourceDrawer
+        open={inspectMaterialId !== null}
+        onClose={() => setInspectMaterialId(null)}
+        courseId={courseId}
+        materialId={inspectMaterialId}
+      />
 
       {uploadOpen && (
         <UploadDialog

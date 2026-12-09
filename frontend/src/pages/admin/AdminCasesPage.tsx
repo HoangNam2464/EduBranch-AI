@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
+  ClipboardList,
+  Eye,
   FileText,
   GitBranch,
   X,
@@ -21,6 +23,7 @@ import {
   cx,
   type CaseStatus as CaseBadgeStatus,
 } from "@/components/ds";
+import { AdminCasePreviewDrawer } from "@/pages/admin/components/AdminCasePreviewDrawer";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
 import { EmptyState, ErrorState, SkeletonRegion } from "@/components/feedback";
 import {
@@ -63,6 +66,7 @@ export function AdminCasesPage() {
   const [statusTab, setStatusTab] = useState<string>("ALL");
   const [courseFilter, setCourseFilter] = useState<string>(initialCourseId);
   const [currentPage, setCurrentPage] = useState(1);
+  const [previewCase, setPreviewCase] = useState<{ id: string; lecturerName?: string } | null>(null);
   const pageSize = 10;
 
   useEffect(() => {
@@ -146,7 +150,8 @@ export function AdminCasesPage() {
         (c) =>
           c.title.toLowerCase().includes(q) ||
           c.courseName.toLowerCase().includes(q) ||
-          (c.courseCode && c.courseCode.toLowerCase().includes(q)),
+          (c.courseCode && c.courseCode.toLowerCase().includes(q)) ||
+          (c.lecturerName && c.lecturerName.toLowerCase().includes(q)),
       );
     }
     if (statusTab !== "ALL") {
@@ -198,8 +203,8 @@ export function AdminCasesPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      {/* Content-Weighted 3-Column Compact Analytics Strip (Zero Dead Vertical Space) */}
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
+      {/* Balanced 2-Column Compact Analytics Strip (Lifecycle Status + Learning Mode Split) */}
+      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
         {/* 1. Lifecycle Status */}
         <AdminPanel
           title={t("g6.cases.byStatus")}
@@ -302,34 +307,6 @@ export function AdminCasesPage() {
             </div>
           </div>
         </AdminPanel>
-
-        {/* 3. Recently Updated Cases (Compact Hairline Rows — Zero Fat Nested Cards) */}
-        <AdminPanel title={t("g6.cases.analytics.recentTitle")}>
-          {analytics.recentUpdates.length === 0 ? (
-            <p className="py-2 text-[12.5px] text-ink-secondary">{t("g3.list.recentEmpty")}</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-line-soft text-[12.5px]">
-              {analytics.recentUpdates.slice(0, 3).map((item) => (
-                <li key={item.id} className="py-1.5 first:pt-0 last:pb-0">
-                  <Link
-                    to={buildPath(PATHS.ADMIN.CASE_RUBRIC, { caseId: item.id })}
-                    className={cx(
-                      "flex items-center justify-between gap-3 rounded-eb-sm py-0.5 hover:text-primary",
-                      FOCUS_RING,
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 truncate font-medium text-ink" title={item.title}>
-                      {item.title}
-                    </span>
-                    <span className="shrink-0 whitespace-nowrap tabular-nums text-ink-secondary">
-                      {shownDay(item.updatedAt)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </AdminPanel>
       </div>
 
       {/* Bottom Section: Compact Case Study Management Data Table */}
@@ -404,17 +381,18 @@ export function AdminCasesPage() {
           />
         ) : (
           <div className="overflow-x-auto rounded-eb-md">
-            <table className="w-full table-fixed text-left text-[13.5px]">
+            <table className="w-full min-w-[920px] table-fixed text-left text-[13.5px]">
               <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
                 <tr>
                   <th className="rounded-l-eb-md px-3 py-2.5 whitespace-nowrap">{t("g4.queue.columns.case")}</th>
-                  <th className="w-[144px] px-2.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.mode")}</th>
-                  <th className="w-[116px] px-2.5 py-2.5 whitespace-nowrap">
+                  <th className="w-[156px] px-2.5 py-2.5 whitespace-nowrap">{t("shell.roles.lecturer")}</th>
+                  <th className="w-[136px] px-2.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.mode")}</th>
+                  <th className="w-[104px] px-2.5 py-2.5 whitespace-nowrap">
                     {t("caseReview.review.structureLabel").replace(/:$/, "")}
                   </th>
-                  <th className="w-[196px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
-                  <th className="w-[100px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
-                  <th className="w-[84px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
+                  <th className="w-[172px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
+                  <th className="w-[96px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
+                  <th className="w-[216px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
                     {t("g6.users.columns.action")}
                   </th>
                 </tr>
@@ -448,18 +426,24 @@ export function AdminCasesPage() {
                             )}
                           </span>
                           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <Link
-                              to={buildPath(PATHS.ADMIN.CASE_RUBRIC, { caseId: c.id })}
-                              className={cx("truncate font-medium text-ink hover:text-primary", FOCUS_RING)}
+                            <button
+                              type="button"
+                              onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
+                              className={cx("cursor-pointer truncate text-left font-medium text-ink hover:text-primary", FOCUS_RING)}
                               title={c.title}
                             >
                               {c.title}
-                            </Link>
+                            </button>
                             <span className="truncate text-[12px] text-ink-secondary">
                               {c.courseCode ? `${c.courseCode} · ${c.courseName}` : c.courseName}
                             </span>
                           </div>
                         </div>
+                      </td>
+                      <td className="px-2.5 py-2.5 text-[13px] text-ink">
+                        <span className="block truncate" title={c.lecturerName || undefined}>
+                          {c.lecturerName || "—"}
+                        </span>
                       </td>
                       <td className="px-2.5 py-2.5 whitespace-nowrap">
                         <LearningModeBadge mode={isBranching ? "branching" : "review"}>
@@ -490,13 +474,24 @@ export function AdminCasesPage() {
                         {shownDay(c.updatedAt)}
                       </td>
                       <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          to={buildPath(PATHS.ADMIN.CASE_RUBRIC, { caseId: c.id })}
-                        >
-                          {t("g6.cases.card.viewAction")}
-                        </Button>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            leadingIcon={Eye}
+                            onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
+                          >
+                            {t("g6.cases.card.viewAction")}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            leadingIcon={ClipboardList}
+                            to={buildPath(PATHS.ADMIN.CASE_RUBRIC, { caseId: c.id })}
+                          >
+                            {t("caseReview.openRubric")}
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -528,6 +523,13 @@ export function AdminCasesPage() {
           </div>
         )}
       </section>
+
+      <AdminCasePreviewDrawer
+        open={previewCase !== null}
+        onClose={() => setPreviewCase(null)}
+        caseId={previewCase?.id ?? null}
+        fallbackLecturerName={previewCase?.lecturerName}
+      />
     </div>
   );
 }

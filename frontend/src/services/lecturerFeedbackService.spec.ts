@@ -266,4 +266,38 @@ describe("lecturerFeedbackService (FE-019 / PR #68 Contract 002 Alignment)", () 
       apiClient.post = originalPost;
     }
   });
+
+  it("getSubmissionDetail calls GET /review-study/submissions/:id and maps camelCase fields for inline Master-Detail workspace", async () => {
+    const originalGet = apiClient.get;
+    try {
+      apiClient.get = (async (url: string) => {
+        assert.equal(url, "/review-study/submissions/sub-99");
+        return {
+          data: {
+            status: "SUCCESS",
+            data: {
+              id: "sub-99",
+              case_id: "case-1",
+              student_id: "stu-1",
+              student_analysis: "Phân tích tình huống",
+              proposed_solution: "Giải pháp đề xuất",
+              reasoning_text: "Lập luận căn cứ",
+              reflection_text: "Phản tư sau bài làm",
+              submission_status: "SUBMITTED",
+              submitted_at: "2026-11-22T10:00:00Z",
+            },
+          },
+        };
+      }) as any;
+
+      const detail = await lecturerFeedbackService.getSubmissionDetail("sub-99");
+      assert.equal(detail.id, "sub-99");
+      assert.equal(detail.studentAnalysis, "Phân tích tình huống");
+      assert.equal(detail.proposedSolution, "Giải pháp đề xuất");
+      assert.equal(detail.reasoningText, "Lập luận căn cứ");
+      assert.equal(detail.reflectionText, "Phản tư sau bài làm");
+    } finally {
+      apiClient.get = originalGet;
+    }
+  });
 });

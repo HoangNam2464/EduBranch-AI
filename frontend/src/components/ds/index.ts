@@ -44,6 +44,8 @@ export type { FieldProps, InputFieldProps, TextareaFieldProps } from "@/componen
 
 export { Dialog, DialogPanelPreview } from "@/components/ds/Dialog";
 export type { DialogProps, DialogType } from "@/components/ds/Dialog";
+export { SlideOverDrawer } from "@/components/ds/SlideOverDrawer";
+export type { SlideOverDrawerProps } from "@/components/ds/SlideOverDrawer";
 export { Toast, ToastRegion } from "@/components/ds/Toast";
 export type { ToastProps, ToastType } from "@/components/ds/Toast";
 

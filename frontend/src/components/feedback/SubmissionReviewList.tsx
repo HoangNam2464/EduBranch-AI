@@ -164,14 +164,14 @@ export function SubmissionReviewList({
             <th scope="col" className="bg-surface-muted text-left text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.case")}
             </th>
-            <th scope="col" className="hidden w-[84px] bg-surface-muted pr-3 min-[1440px]:table-cell text-right text-[12px] leading-4 font-medium text-ink-secondary">
+            <th scope="col" className="hidden w-[112px] bg-surface-muted pr-3 min-[1440px]:table-cell text-right text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.attempt")}
             </th>
-            <th scope="col" className="w-[140px] bg-surface-muted text-left text-[12px] leading-4 font-medium text-ink-secondary">
-              {t("g4.queue.columns.action")}
-            </th>
-            <th scope="col" className="w-[148px] rounded-r-eb-md bg-surface-muted pr-4 text-left text-[12px] leading-4 font-medium text-ink-secondary">
+            <th scope="col" className="w-[152px] bg-surface-muted text-left text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.status")}
+            </th>
+            <th scope="col" className="w-[144px] rounded-r-eb-md bg-surface-muted pr-4 text-right text-[12px] leading-4 font-medium text-ink-secondary">
+              {t("g4.queue.columns.action")}
             </th>
           </tr>
         </thead>
@@ -240,30 +240,12 @@ export function SubmissionReviewList({
                 {/* 4. Attempt */}
                 <td className="hidden pr-3 text-right min-[1440px]:table-cell">
                   <span className="text-[13px] leading-4 tabular-nums text-ink-secondary">
-                    {item.attemptNumber ?? "—"}
+                    {item.attemptNumber ? t("g5.common.attemptN", { n: item.attemptNumber }) : "—"}
                   </span>
                 </td>
 
-                {/* 5. Action */}
-                <td>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectItem(item);
-                    }}
-                  >
-                    <span>
-                      {item.existingFeedback
-                        ? t("g4.queue.actions.viewFeedback")
-                        : t("g4.queue.actions.review")}
-                    </span>
-                  </Button>
-                </td>
-
-                {/* 6. Status */}
-                <td className="pr-4">
+                {/* 5. Status */}
+                <td className="pr-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {queueStatus === "PENDING" && (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-status-approved-text">
@@ -289,6 +271,24 @@ export function SubmissionReviewList({
                       </span>
                     )}
                   </div>
+                </td>
+
+                {/* 6. Action (Rightmost) */}
+                <td className="pr-4 text-right">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectItem(item);
+                    }}
+                  >
+                    <span>
+                      {item.existingFeedback
+                        ? t("g4.queue.actions.viewFeedback")
+                        : t("g4.queue.actions.review")}
+                    </span>
+                  </Button>
                 </td>
               </tr>
             );

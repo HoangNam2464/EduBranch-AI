@@ -27,6 +27,7 @@ export interface CaseRow {
   course_id: string;
   course_name?: string | null;
   course_code?: string | null;
+  lecturer_name?: string | null;
   created_by?: string;
   status: CaseStatus;
   version?: number;
@@ -44,6 +45,12 @@ export interface CaseRow {
   dueAt?: string | null;
   late_policy?: LatePolicy | null;
   latePolicy?: LatePolicy | null;
+  is_completed_by_student?: boolean | null;
+  has_lecturer_feedback?: boolean | null;
+  latest_completed_attempt_id?: string | null;
+  latest_feedback_attempt_id?: string | null;
+  active_attempt_id?: string | null;
+  review_submission_id?: string | null;
   context_text?: string | null;
   problem_text?: string | null;
   created_at: string;
@@ -128,6 +135,9 @@ export function toCase(row: CaseRow): Case {
   if (row.course_code !== undefined) {
     mapped.courseCode = opt(row.course_code);
   }
+  if (row.lecturer_name !== undefined) {
+    mapped.lecturerName = opt(row.lecturer_name);
+  }
   if (row.max_attempts !== undefined) {
     mapped.maxAttempts = row.max_attempts === null ? null : Number(row.max_attempts);
   }
@@ -142,6 +152,24 @@ export function toCase(row: CaseRow): Case {
   const rawVersionsCount = row.versionsCount ?? row.versions_count;
   if (rawVersionsCount !== undefined && rawVersionsCount !== null) {
     mapped.versionsCount = Number(rawVersionsCount);
+  }
+  if (row.is_completed_by_student !== undefined && row.is_completed_by_student !== null) {
+    mapped.isCompletedByStudent = Boolean(row.is_completed_by_student);
+  }
+  if (row.has_lecturer_feedback !== undefined && row.has_lecturer_feedback !== null) {
+    mapped.hasLecturerFeedback = Boolean(row.has_lecturer_feedback);
+  }
+  if (row.latest_completed_attempt_id !== undefined) {
+    mapped.latestCompletedAttemptId = opt(row.latest_completed_attempt_id);
+  }
+  if (row.latest_feedback_attempt_id !== undefined) {
+    mapped.latestFeedbackAttemptId = opt(row.latest_feedback_attempt_id);
+  }
+  if (row.active_attempt_id !== undefined) {
+    mapped.activeAttemptId = opt(row.active_attempt_id);
+  }
+  if (row.review_submission_id !== undefined) {
+    mapped.reviewSubmissionId = opt(row.review_submission_id);
   }
   const rawGrounding = row.grounding ?? row.grounding_json;
   if (rawGrounding && typeof rawGrounding === "object") {

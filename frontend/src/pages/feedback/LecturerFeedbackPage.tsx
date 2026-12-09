@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   CircleCheck,
   Clock,
   FileCheck2,
@@ -21,11 +23,13 @@ import {
   FilterControl,
   FOCUS_RING,
   MetricCard,
+  NoticeBanner,
   OptionCard,
   Pagination,
   ResultCount,
   SearchField,
   SectionHeading,
+  StatusPill,
   cleanOptionContent,
   cx,
   optionLetterAt,
@@ -34,9 +38,11 @@ import {
 import { SubmissionReviewList } from "@/components/feedback";
 import { ErrorState } from "@/components/feedback/ErrorState";
 import { formatDateTime } from "@/components/feedback/stateFormat";
-import { PATHS, buildPath } from "@/routes/paths";
+import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
 import { useAuthStore } from "@/stores/authStore";
 import { useLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
+import { caseService } from "@/services/caseService";
+import type { CaseDetail, ReviewStudySubmission } from "@/types";
 import {
   FEEDBACK_MAX_LENGTH,
   FEEDBACK_MIN_LENGTH,
@@ -102,17 +108,40 @@ class WorkspaceFocus extends Component<WorkspaceFocusProps, object, HTMLElement 
  * AC-3: Qualitative feedback composer for lecturers (min 10 chars, strictly no AI grading / scores),
  *       saving feedback, transitioning Review Study status to REVIEWED.
  */
-export function LecturerFeedbackPage() {
+export interface LecturerFeedbackPageProps {
+  fixedCourseId?: string;
+}
+
+export function LecturerFeedbackPage({ fixedCourseId }: LecturerFeedbackPageProps = {}) {
   const { caseId } = useParams<{ caseId?: string }>();
   const user = useAuthStore((state) => state.user);
   if (user?.role !== "LECTURER") return null;
-  return <LecturerFeedbackQueue key={JSON.stringify([user.id, caseId])} principalId={user.id} routeCaseId={caseId} />;
+  return (
+    <LecturerFeedbackQueue
+      key={JSON.stringify([user.id, caseId, fixedCourseId ?? ""])}
+      principalId={user.id}
+      routeCaseId={caseId}
+      fixedCourseId={fixedCourseId}
+    />
+  );
 }
 
-function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: string; routeCaseId?: string }) {
+function LecturerFeedbackQueue({
+  principalId,
+  routeCaseId,
+  fixedCourseId,
+}: {
+  principalId: string;
+  routeCaseId?: string;
+  fixedCourseId?: string;
+}) {
   const { t, i18n } = useTranslation();
   const { pathname, search: urlSearch, state: navigationState } = useLocation();
   const navigate = useNavigate();
+  const queryCourseId = useMemo(() => {
+    const raw = new URLSearchParams(urlSearch).get("courseId")?.trim();
+    return raw || undefined;
+  }, [urlSearch]);
   const queryCaseId = useMemo(() => {
     const raw = new URLSearchParams(urlSearch).get("caseId")?.trim();
     return raw || undefined;
@@ -149,10 +178,10 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
   // Filter states
   const [search, setSearch] = useState(previous?.filters.search ?? "");
-  const [course, setCourse] = useState(previous?.filters.course ?? "ALL");
+  const [course, setCourse] = useState(fixedCourseId ?? queryCourseId ?? previous?.filters.course ?? "ALL");
+  const effectiveCourse = fixedCourseId ?? course;
   const [caseFilter, setCaseFilter] = useState<string>(routeCaseId ?? queryCaseId ?? "ALL");
   const [status, setStatus] = useState(previous?.filters.status ?? "ALL");
-  // FE-019 AC: filter by learning mode; each mode keeps its own status rules (lecturerFeedbackLogic).
   const [learningMode, setLearningMode] = useState<"ALL" | "BRANCHING_STUDY" | "REVIEW_STUDY">(previous?.filters.learningMode ?? "ALL");
   const [sort, setSort] = useState<"NEWEST" | "OLDEST">(previous?.filters.sort ?? "NEWEST");
 
@@ -160,8 +189,12 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   const [page, setPage] = useState(previous?.page ?? 1);
   const [pageSize, setPageSize] = useState(previous?.pageSize ?? 10);
 
-  // Selection & Feedback composer states
+  // Selection, inline detail cache & Feedback composer states
   const [selectedItem, setSelectedItem] = useState<SubmissionReviewItem | null>(null);
+  const [caseDetailsById, setCaseDetailsById] = useState<Record<string, CaseDetail>>({});
+  const [reviewDetailsById, setReviewDetailsById] = useState<Record<string, ReviewStudySubmission>>({});
+  const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
+  const [contextExpanded, setContextExpanded] = useState(true);
   const [feedbackText, setFeedbackText] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -191,16 +224,17 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   const queueNavigation: FeedbackQueueNavigation = useMemo(() => ({
     principalId,
     caseId: routeCaseId,
-    filters: { search, course, learningMode, status, sort },
+    filters: { search, course: effectiveCourse, learningMode, status, sort },
     page,
     pageSize,
-  }), [principalId, routeCaseId, search, course, learningMode, status, sort, page, pageSize]);
+  }), [principalId, routeCaseId, search, effectiveCourse, learningMode, status, sort, page, pageSize]);
 
   useEffect(() => {
+    if (fixedCourseId) return;
     if (JSON.stringify(navigationState) !== JSON.stringify(queueNavigation)) {
       void navigate({ pathname, search: urlSearch }, { state: queueNavigation, replace: true, preventScrollReset: true });
     }
-  }, [navigate, navigationState, pathname, queueNavigation, urlSearch]);
+  }, [fixedCourseId, navigate, navigationState, pathname, queueNavigation, urlSearch]);
   const [submitSuccessMessage, setSubmitSuccessMessage] = useState<string | null>(null);
   const [submitErrorMessage, setSubmitErrorMessage] = useState<string | null>(null);
 
@@ -221,7 +255,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     const map = new Map<string, string>();
     if (coursesState.status === "ready") {
       const scopedEntries = coursesState.data.filter(
-        (entry) => course === "ALL" || entry.course.id === course,
+        (entry) => effectiveCourse === "ALL" || entry.course.id === effectiveCourse,
       );
       const sortedCases = scopedEntries
         .flatMap((entry) => entry.cases)
@@ -239,12 +273,12 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
       }
     }
     for (const s of submissions) {
-      if (course !== "ALL" && s.courseId !== course) continue;
+      if (effectiveCourse !== "ALL" && s.courseId !== effectiveCourse) continue;
       const groupKey = caseGroupByCaseId.get(s.caseId) ?? s.caseId;
       if (!map.has(groupKey)) map.set(groupKey, s.caseTitle);
     }
     return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
-  }, [coursesState, course, submissions, caseGroupByCaseId]);
+  }, [coursesState, effectiveCourse, submissions, caseGroupByCaseId]);
 
   const selectedCaseFilterValue = useMemo(() => {
     if (caseFilter === "ALL") return "ALL";
@@ -257,7 +291,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
     lecturerFeedbackService
       .getQueueSubmissions({
-        courseId: course !== "ALL" ? course : undefined,
+        courseId: effectiveCourse !== "ALL" ? effectiveCourse : undefined,
         caseId: routeCaseId,
       })
       .then((data) => {
@@ -284,7 +318,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     return () => {
       isMounted = false;
     };
-  }, [course, routeCaseId, reloadCounter]);
+  }, [effectiveCourse, routeCaseId, reloadCounter]);
 
   useEffect(() => {
     if (isLoading || !querySubmissionId || autoOpenedSubmissionRef.current === querySubmissionId) return;
@@ -292,13 +326,6 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     const target = submissions.find((s) => s.targetId === querySubmissionId);
     if (!target) return;
     autoOpenedSubmissionRef.current = querySubmissionId;
-    if (target.targetType === "REVIEW_STUDY") {
-      void navigate(buildPath(PATHS.LECTURER.FEEDBACK_DETAIL, { submissionId: target.targetId }), {
-        state: queueNavigation,
-        replace: true,
-      });
-      return;
-    }
     inspectorOpener.current = target.targetId;
     setSelectedItem(target);
     setFeedbackText(target.existingFeedback?.feedbackText || "");
@@ -307,7 +334,43 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     setSubmitErrorMessage(null);
     setSuggestMessage(null);
     setSuggestErrorMessage(null);
-  }, [isLoading, navigate, querySubmissionId, queueNavigation, submissions]);
+  }, [isLoading, querySubmissionId, submissions]);
+
+  // Load full CaseDetail (for REVIEW_STUDY prompt/context & BRANCHING_STUDY pivotal/options/consequence)
+  // and freshest ReviewStudySubmission detail inline without leaving Master-Detail workspace.
+  useEffect(() => {
+    if (!selectedItem) return;
+    let cancelled = false;
+    const targetCaseId = selectedItem.caseId;
+    const targetSubmissionId = selectedItem.targetId;
+    const isReview = selectedItem.targetType === "REVIEW_STUDY";
+
+    if (!caseDetailsById[targetCaseId]) {
+      caseService
+        .getCaseById(targetCaseId)
+        .then((detail) => {
+          if (!cancelled) {
+            setCaseDetailsById((prev) => ({ ...prev, [targetCaseId]: detail }));
+          }
+        })
+        .catch(() => undefined);
+    }
+
+    if (isReview && !reviewDetailsById[targetSubmissionId]) {
+      lecturerFeedbackService
+        .getSubmissionDetail(targetSubmissionId)
+        .then((sub) => {
+          if (!cancelled) {
+            setReviewDetailsById((prev) => ({ ...prev, [targetSubmissionId]: sub }));
+          }
+        })
+        .catch(() => undefined);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedItem, caseDetailsById, reviewDetailsById]);
 
   const handleRetry = () => {
     if (isLoading) return;
@@ -372,12 +435,12 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
   const filteredSubmissions = useMemo(() => {
     return filterSubmissions(caseScopedSubmissions, {
       search,
-      course,
+      course: effectiveCourse,
       learningMode,
       status,
       sort,
     });
-  }, [caseScopedSubmissions, search, course, learningMode, status, sort]);
+  }, [caseScopedSubmissions, search, effectiveCourse, learningMode, status, sort]);
 
   // Pagination calculation
   const pageCount = Math.max(1, Math.ceil(filteredSubmissions.length / pageSize));
@@ -420,15 +483,12 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     else returnTarget.current = null;
   });
 
-  // Select item for inspection & feedback
+  // Select item for inline Master-Detail inspection & feedback (both REVIEW_STUDY and BRANCHING_STUDY)
   const handleSelectItem = (item: SubmissionReviewItem) => {
     if (writeLocked.current) return;
-    if (item.targetType === "REVIEW_STUDY") {
-      void navigate(buildPath(PATHS.LECTURER.FEEDBACK_DETAIL, { submissionId: item.targetId }), { state: queueNavigation });
-      return;
-    }
     if (!selectedItem) inspectorOpener.current = item.targetId;
     setSelectedItem(item);
+    setExpandedSteps({});
     setFeedbackText(item.existingFeedback?.feedbackText || "");
     setValidationError(null);
     setSubmitSuccessMessage(null);
@@ -439,13 +499,13 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
   const closeInspector = () => {
     if (writeLocked.current) return;
-    if (inspectorOpener.current) {
-      returnTarget.current = { targetId: inspectorOpener.current, targetType: "BRANCHING_STUDY" };
+    if (inspectorOpener.current && selectedItem) {
+      returnTarget.current = { targetId: inspectorOpener.current, targetType: selectedItem.targetType };
     }
     setSelectedItem(null);
   };
 
-  // Submit qualitative feedback (AC-3, E6)
+  // Submit qualitative feedback (AC-3, E6 — supports both BRANCHING_STUDY and REVIEW_STUDY inline)
   const handleSubmitFeedback = async () => {
     if (!selectedItem || selectedItem.existingFeedback || writeLocked.current || isLoading) return;
     const target = selectedItem;
@@ -457,6 +517,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     const isActive = () => visiting.current && useAuthStore.getState().user?.id === principalId &&
       useAuthStore.getState().user?.role === "LECTURER";
     const matchesTarget = (item: SubmissionReviewItem) => isSameSubmission(item, target);
+    const isReviewTarget = target.targetType === "REVIEW_STUDY";
     writeLocked.current = true;
     setIsSubmitting(true);
     setSubmitErrorMessage(null);
@@ -464,16 +525,26 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
     try {
       try {
-        const feedback = await lecturerFeedbackService.submitFeedback({
-          branchingAttemptId: target.targetId,
-          feedbackText: trimmed,
-        });
+        const feedback = await lecturerFeedbackService.submitFeedback(
+          isReviewTarget
+            ? { reviewSubmissionId: target.targetId, feedbackText: trimmed }
+            : { branchingAttemptId: target.targetId, feedbackText: trimmed },
+        );
         if (!isActive()) return;
-        if (feedback.branchingAttemptId === target.targetId && feedback.reviewSubmissionId === null &&
-          feedback.lecturerId === principalId) {
-          const updatedItem: SubmissionReviewItem = { ...target, feedbackStatus: "REVIEWED", existingFeedback: feedback };
+        const targetMatchesResponse = isReviewTarget
+          ? feedback.reviewSubmissionId === target.targetId && feedback.branchingAttemptId === null
+          : feedback.branchingAttemptId === target.targetId && feedback.reviewSubmissionId === null;
+        if (targetMatchesResponse && feedback.lecturerId === principalId) {
+          const updatedItem: SubmissionReviewItem = {
+            ...target,
+            feedbackStatus: "REVIEWED",
+            ...(isReviewTarget && target.submissionStatus !== "REFLECTED"
+              ? { submissionStatus: "REVIEWED" }
+              : {}),
+            existingFeedback: feedback,
+          };
           setSelectedItem(updatedItem);
-          setSubmissions((items) => items.map((item) => matchesTarget(item) ? updatedItem : item));
+          setSubmissions((items) => items.map((item) => (matchesTarget(item) ? updatedItem : item)));
           setSubmitSuccessMessage(t("g4.queue.inspector.feedbackSuccess"));
           setFeedbackText("");
         }
@@ -486,7 +557,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
       try {
         const refreshed = await lecturerFeedbackService.getQueueSubmissions({
-          courseId: course !== "ALL" ? course : undefined,
+          courseId: effectiveCourse !== "ALL" ? effectiveCourse : undefined,
           caseId: routeCaseId,
         });
         if (!isActive()) return;
@@ -576,38 +647,37 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
         {/* Toolbar with Search and Filters */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <SearchField
-            label={t("g4.queue.searchLabel")}
-            placeholder={t("g4.queue.searchPlaceholder")}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="w-full sm:w-[280px]"
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <FilterControl
-              label={t("g4.queue.courseFilter")}
-              value={course}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {!fixedCourseId && (
+              <CourseQuickSwitcher
+                courseId={effectiveCourse === "ALL" ? "" : effectiveCourse}
+                courses={courses}
+                allowAllCourses
+                allCoursesLabel={t("g4.queue.allCourses")}
+                onSelectCourse={(nextId) => {
+                  if (writeLocked.current) return;
+                  setSelectedItem(null);
+                  setCourse(nextId || "ALL");
+                  if (!routeCaseId) setCaseFilter("ALL");
+                  setPage(1);
+                  setIsLoading(true);
+                  setFetchErrorKey(null);
+                  setFetchErrorCode(undefined);
+                }}
+              />
+            )}
+            <SearchField
+              label={t("g4.queue.searchLabel")}
+              placeholder={t("g4.queue.searchPlaceholder")}
+              value={search}
               onChange={(e) => {
-                if (writeLocked.current) return;
-                setSelectedItem(null);
-                setCourse(e.target.value);
-                if (!routeCaseId) setCaseFilter("ALL");
+                setSearch(e.target.value);
                 setPage(1);
-                setIsLoading(true);
-                setFetchErrorKey(null);
-                setFetchErrorCode(undefined);
               }}
-              options={[
-                { value: "ALL", label: t("g4.queue.allCourses") },
-                ...courses.map((c) => ({
-                  value: c.id,
-                  label: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
-                })),
-              ]}
+              className="w-full sm:w-[260px]"
             />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
             {!routeCaseId && (
               <FilterControl
                 label={t("g4.queue.caseFilter")}
@@ -790,45 +860,124 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                 </h3>
 
                 {selectedItem.targetType === "REVIEW_STUDY" ? (
-                  <div className="flex flex-col gap-4">
-                    {/* Situation Analysis */}
-                    <div className="flex flex-col gap-1.5">
-                      <span className="text-[12px] font-medium text-ink-secondary">
-                        {t("g4.queue.inspector.analysisTitle")}
-                      </span>
-                      <div className="rounded-eb-md border border-line bg-canvas/60 p-3.5 text-[14px] leading-5 text-ink">
-                        {selectedItem.studentAnalysis || (
-                          <span className="italic text-ink-muted">
-                            {t("g4.queue.inspector.emptyAnalysis")}
+                  (() => {
+                    const activeCaseDetail = caseDetailsById[selectedItem.caseId];
+                    const activeReviewDetail = reviewDetailsById[selectedItem.targetId];
+                    const analysisText = activeReviewDetail?.studentAnalysis ?? selectedItem.studentAnalysis;
+                    const solutionText = activeReviewDetail?.proposedSolution ?? selectedItem.proposedSolution;
+                    const reasoningText = activeReviewDetail?.reasoningText ?? selectedItem.reasoningText;
+                    const reflectionText = activeReviewDetail?.reflectionText ?? selectedItem.reflectionText;
+                    const hasPromptContext = Boolean(
+                      activeCaseDetail?.problemText || activeCaseDetail?.contextText || activeCaseDetail?.description,
+                    );
+
+                    return (
+                      <div className="flex flex-col gap-4">
+                        {hasPromptContext && (
+                          <div className="rounded-eb-lg border border-selected bg-canvas/80 p-3.5">
+                            <button
+                              type="button"
+                              aria-expanded={contextExpanded}
+                              onClick={() => setContextExpanded((prev) => !prev)}
+                              className={cx(
+                                "flex w-full cursor-pointer items-center justify-between gap-2 text-left text-[13px] leading-5 font-semibold text-primary",
+                                FOCUS_RING,
+                              )}
+                            >
+                              <span>{t("g4.detail.caseContext")}</span>
+                              {contextExpanded ? (
+                                <ChevronUp size={15} aria-hidden="true" />
+                              ) : (
+                                <ChevronDown size={15} aria-hidden="true" />
+                              )}
+                            </button>
+                            {contextExpanded && (
+                              <div className="mt-3 flex flex-col gap-3 border-t border-line-soft pt-3 text-[13.5px] leading-6 text-ink">
+                                {activeCaseDetail?.problemText && (
+                                  <div className="flex flex-col gap-1">
+                                    <span className="text-[12px] leading-4 font-semibold text-ink-secondary">
+                                      {t("g4.detail.caseProblem")}
+                                    </span>
+                                    <p className="whitespace-pre-line">{activeCaseDetail.problemText}</p>
+                                  </div>
+                                )}
+                                {activeCaseDetail?.contextText && (
+                                  <div className="flex flex-col gap-1">
+                                    <span className="text-[12px] leading-4 font-semibold text-ink-secondary">
+                                      {t("g5.reviewStudy.contextTitle")}
+                                    </span>
+                                    <p className="whitespace-pre-line text-ink-secondary">
+                                      {activeCaseDetail.contextText}
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 1. Situation Analysis */}
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-[12px] font-medium text-ink-secondary">
+                            {t("g4.queue.inspector.analysisTitle")}
                           </span>
-                        )}
-                      </div>
-                    </div>
+                          <div className="whitespace-pre-wrap rounded-eb-md border border-line bg-canvas/60 p-3.5 text-[14px] leading-6 text-ink">
+                            {analysisText?.trim() ? (
+                              analysisText
+                            ) : (
+                              <span className="italic text-ink-muted">
+                                {t("g4.queue.inspector.emptyAnalysis")}
+                              </span>
+                            )}
+                          </div>
+                        </div>
 
-                    {/* Proposed Solution */}
-                    <div className="flex flex-col gap-1.5">
-                      <span className="text-[12px] font-medium text-ink-secondary">
-                        {t("g4.queue.inspector.solutionTitle")}
-                      </span>
-                      <div className="rounded-eb-md border border-line bg-canvas/60 p-3.5 text-[14px] leading-5 text-ink">
-                        {selectedItem.proposedSolution || (
-                          <span className="italic text-ink-muted">—</span>
-                        )}
-                      </div>
-                    </div>
+                        {/* 2. Proposed Solution */}
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-[12px] font-medium text-ink-secondary">
+                            {t("g4.queue.inspector.solutionTitle")}
+                          </span>
+                          <div className="whitespace-pre-wrap rounded-eb-md border border-line bg-canvas/60 p-3.5 text-[14px] leading-6 text-ink">
+                            {solutionText?.trim() ? (
+                              solutionText
+                            ) : (
+                              <span className="italic text-ink-muted">—</span>
+                            )}
+                          </div>
+                        </div>
 
-                    {/* Supporting Reasoning */}
-                    <div className="flex flex-col gap-1.5">
-                      <span className="text-[12px] font-medium text-ink-secondary">
-                        {t("g4.queue.inspector.reasoningTitle")}
-                      </span>
-                      <div className="rounded-eb-md border border-line bg-canvas/60 p-3.5 text-[14px] leading-5 text-ink">
-                        {selectedItem.reasoningText || (
-                          <span className="italic text-ink-muted">—</span>
-                        )}
+                        {/* 3. Supporting Reasoning */}
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-[12px] font-medium text-ink-secondary">
+                            {t("g4.queue.inspector.reasoningTitle")}
+                          </span>
+                          <div className="whitespace-pre-wrap rounded-eb-md border border-line bg-canvas/60 p-3.5 text-[14px] leading-6 text-ink">
+                            {reasoningText?.trim() ? (
+                              reasoningText
+                            ) : (
+                              <span className="italic text-ink-muted">—</span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* 4. Post-Activity Reflection */}
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-[12px] font-medium text-ink-secondary">
+                            {t("g4.queue.inspector.reflectionTitle")}
+                          </span>
+                          <div className="whitespace-pre-wrap rounded-eb-md border border-line bg-canvas/60 p-3.5 text-[14px] leading-6 text-ink">
+                            {reflectionText?.trim() ? (
+                              reflectionText
+                            ) : (
+                              <span className="italic text-ink-muted">
+                                {t("g4.queue.inspector.emptyReflection")}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
+                    );
+                  })()
                 ) : (
                   <div className="flex flex-col gap-4">
                     {/* Journey Details */}
@@ -857,70 +1006,165 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                       </div>
                     </div>
 
-                    {/* Journey Steps in Order */}
+                    {/* Journey Steps in Order with Pivotal Indicator & Expandable Options/Consequences */}
                     <div className="flex flex-col gap-3">
                       {selectedItem.steps && selectedItem.steps.length > 0 ? (
-                        selectedItem.steps.map((step, idx) => (
-                          <div
-                            key={step.nodeId || idx}
-                            className="flex flex-col gap-2 rounded-eb-md border border-line bg-canvas/40 p-3.5"
-                          >
-                            <div className="flex items-center justify-between border-b border-line/60 pb-2">
-                              <span className="text-[12px] font-medium text-primary">
-                                {t("g4.queue.inspector.stepNumber", { n: idx + 1 })}
-                              </span>
-                            </div>
+                        selectedItem.steps.map((step, idx) => {
+                          const activeCaseDetail = caseDetailsById[selectedItem.caseId];
+                          const matchedNode = activeCaseDetail?.nodes.find((n) => n.id === step.nodeId);
+                          const isPivotal = Boolean(matchedNode?.isPivotal);
+                          const stepKey = step.nodeId || String(idx);
+                          const isStepExpanded = Boolean(expandedSteps[stepKey]);
+                          const letter =
+                            typeof step.selectedOptionIndex === "number" && step.selectedOptionIndex >= 0
+                              ? optionLetterAt(step.selectedOptionIndex)
+                              : resolveNodeOptionLetter(matchedNode?.options, null, step.selectedOptionText);
+                          const cleaned = cleanOptionContent(step.selectedOptionText, letter ?? undefined);
+                          const matchedOption =
+                            matchedNode?.options.find((opt, optIdx) =>
+                              typeof step.selectedOptionIndex === "number" && step.selectedOptionIndex >= 0
+                                ? (opt.optionIndex ?? optIdx) === step.selectedOptionIndex
+                                : cleanOptionContent(opt.text, optionLetterAt(optIdx) ?? undefined) === cleaned ||
+                                  opt.text === step.selectedOptionText,
+                            ) ?? null;
 
-                            {/* Situation */}
-                            <div className="text-[13px] leading-5 text-ink">
-                              <span className="font-medium text-ink-secondary">
-                                {t("g4.queue.inspector.situation")}:{" "}
-                              </span>
-                              <span>{step.situation}</span>
-                            </div>
-
-                            {/* Chosen Option */}
-                            {(() => {
-                              const letter =
-                                typeof step.selectedOptionIndex === "number" && step.selectedOptionIndex >= 0
-                                  ? optionLetterAt(step.selectedOptionIndex)
-                                  : resolveNodeOptionLetter(undefined, null, step.selectedOptionText);
-                              const cleaned = cleanOptionContent(step.selectedOptionText, letter ?? undefined);
-                              return (
-                                <div className="flex flex-col gap-1.5">
-                                  <span className="text-[12px] font-medium text-ink-secondary">
-                                    {t("g4.queue.inspector.selectedOption")}
+                          return (
+                            <div
+                              key={stepKey}
+                              className={cx(
+                                "flex flex-col gap-2.5 rounded-eb-md border p-3.5",
+                                isPivotal ? "border-primary/35 bg-selected/25" : "border-line bg-canvas/40",
+                              )}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-[12px] font-semibold text-primary">
+                                    {t("g4.queue.inspector.stepNumber", { n: idx + 1 })}
                                   </span>
-                                  {letter ? (
-                                    <OptionCard optionKey={letter} confirmed interactive={false} size="sm">
-                                      {cleaned}
-                                    </OptionCard>
-                                  ) : (
-                                    <div className="rounded-eb-md border border-primary bg-selected px-3 py-2 text-[13px] leading-5 font-medium text-ink">
-                                      {cleaned}
-                                    </div>
+                                  {isPivotal && (
+                                    <StatusPill tone="info" size="xs">
+                                      {t("caseReview.branching.pivotalBadge")}
+                                    </StatusPill>
                                   )}
                                 </div>
-                              );
-                            })()}
-
-                            {/* Retrospective Reasoning */}
-                            <div className="flex flex-col gap-1 pt-1">
-                              <span className="text-[12px] font-medium text-ink-secondary">
-                                {t("g4.queue.inspector.stepReasoningTitle")}
-                              </span>
-                              <div className="rounded-eb-sm border border-line/80 bg-surface p-2.5 text-[13px] leading-5 text-ink">
-                                {step.reasoningText && step.reasoningText.trim() ? (
-                                  step.reasoningText
-                                ) : (
-                                  <span className="italic text-ink-muted">
-                                    {t("g4.queue.inspector.emptyStepReasoning")}
-                                  </span>
+                                {matchedNode && matchedNode.options.length > 0 && (
+                                  <button
+                                    type="button"
+                                    aria-expanded={isStepExpanded}
+                                    onClick={() =>
+                                      setExpandedSteps((prev) => ({ ...prev, [stepKey]: !prev[stepKey] }))
+                                    }
+                                    className={cx(
+                                      "inline-flex cursor-pointer items-center gap-1 rounded-eb-sm px-2 py-0.5 text-[12px] leading-4 font-medium text-link hover:bg-selected/70",
+                                      FOCUS_RING,
+                                    )}
+                                  >
+                                    <span>
+                                      {t("g3.editor.options", { count: matchedNode.options.length })}
+                                    </span>
+                                    {isStepExpanded ? (
+                                      <ChevronUp size={13} aria-hidden="true" />
+                                    ) : (
+                                      <ChevronDown size={13} aria-hidden="true" />
+                                    )}
+                                  </button>
                                 )}
                               </div>
+
+                              {/* Situation */}
+                              <div className="text-[13.5px] leading-5 text-ink">
+                                <span className="font-medium text-ink-secondary">
+                                  {t("g4.queue.inspector.situation")}:{" "}
+                                </span>
+                                <span>{step.situation}</span>
+                              </div>
+
+                              {/* Chosen Option */}
+                              <div className="flex flex-col gap-1.5">
+                                <span className="text-[12px] font-medium text-ink-secondary">
+                                  {t("g4.queue.inspector.selectedOption")}
+                                </span>
+                                {letter ? (
+                                  <OptionCard optionKey={letter} confirmed interactive={false} size="sm">
+                                    {cleaned}
+                                  </OptionCard>
+                                ) : (
+                                  <div className="rounded-eb-md border border-primary bg-selected px-3 py-2 text-[13px] leading-5 font-medium text-ink">
+                                    {cleaned}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Selected Consequence (always shown calmly when available, plus full alternative options when expanded) */}
+                              {matchedOption?.consequence && (
+                                <div className="rounded-eb-md border border-line-soft bg-surface px-3 py-2 text-[12.5px] leading-5 text-ink-secondary">
+                                  <span className="font-semibold text-ink">
+                                    {t("caseReview.branching.consequence")}:{" "}
+                                  </span>
+                                  <span>{matchedOption.consequence}</span>
+                                </div>
+                              )}
+
+                              {isStepExpanded && matchedNode && matchedNode.options.length > 0 && (
+                                <div className="flex flex-col gap-2 rounded-eb-md border border-line-soft bg-surface p-3">
+                                  <span className="text-[12px] leading-4 font-semibold text-ink-secondary">
+                                    {t("g3.editor.options", { count: matchedNode.options.length })}
+                                  </span>
+                                  <div className="flex flex-col gap-2">
+                                    {matchedNode.options.map((opt, optIdx) => {
+                                      const optKey = optionLetterAt(opt.optionIndex ?? optIdx) ?? "A";
+                                      const isSelectedOpt = matchedOption?.id === opt.id;
+                                      return (
+                                        <div
+                                          key={opt.id}
+                                          className={cx(
+                                            "flex flex-col gap-1 rounded-eb-md border p-2.5 text-[12.5px] leading-5",
+                                            isSelectedOpt
+                                              ? "border-primary/40 bg-selected/45"
+                                              : "border-line-soft bg-canvas/60",
+                                          )}
+                                        >
+                                          <OptionCard
+                                            optionKey={optKey}
+                                            confirmed={isSelectedOpt}
+                                            interactive={false}
+                                            size="sm"
+                                          >
+                                            {cleanOptionContent(opt.text, optKey)}
+                                          </OptionCard>
+                                          {opt.consequence && (
+                                            <p className="pl-1 text-[12px] leading-4 text-ink-secondary">
+                                              <span className="font-medium text-ink">
+                                                {t("caseReview.branching.consequence")}:{" "}
+                                              </span>
+                                              {opt.consequence}
+                                            </p>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Retrospective Reasoning */}
+                              <div className="flex flex-col gap-1 pt-1">
+                                <span className="text-[12px] font-medium text-ink-secondary">
+                                  {t("g4.queue.inspector.stepReasoningTitle")}
+                                </span>
+                                <div className="whitespace-pre-wrap rounded-eb-sm border border-line/80 bg-surface p-2.5 text-[13px] leading-5 text-ink">
+                                  {step.reasoningText && step.reasoningText.trim() ? (
+                                    step.reasoningText
+                                  ) : (
+                                    <span className="italic text-ink-muted">
+                                      {t("g4.queue.inspector.emptyStepReasoning")}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        ))
+                          );
+                        })
                       ) : (
                         <div className="rounded-eb-md border border-line bg-canvas/40 p-3 text-[13px] text-ink-muted italic">
                           {t("g4.queue.inspector.emptySteps")}
@@ -1041,16 +1285,23 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                       maxLength={FEEDBACK_MAX_LENGTH}
                     />
 
-                    {/* Submit Button */}
-                    <div className="flex justify-end pt-2">
+                    {/* Calm Qualitative & One-Send Notice + Submit Button */}
+                    <NoticeBanner tone="info" compact>
+                      {t("g4.detail.oneSendNotice")}
+                    </NoticeBanner>
+
+                    <div className="flex justify-end pt-1">
                       <Button
                         ref={feedbackSubmit}
                         variant="primary"
                         size="md"
                         onClick={handleSubmitFeedback}
-                        disabled={!isSubmitting && feedbackText.trim().length < FEEDBACK_MIN_LENGTH}
-                        aria-disabled={isSubmitting || isLoading || undefined}
-                        className="aria-disabled:cursor-not-allowed aria-disabled:bg-primary-disabled aria-disabled:hover:bg-primary-disabled aria-disabled:active:bg-primary-disabled"
+                        disabled={
+                          isSubmitting ||
+                          isSuggesting ||
+                          isLoading ||
+                          feedbackText.trim().length < FEEDBACK_MIN_LENGTH
+                        }
                         leadingIcon={MessageSquareText}
                       >
                         {isSubmitting ? t("g4.queue.inspector.submittingFeedback") : t("g4.queue.inspector.submitFeedback")}
@@ -1095,6 +1346,7 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
                 <ResultCount
                   leadingLabel={t("g4.queue.pagination.showing")}
                   trailingLabel={t("g4.queue.pagination.ofTotal", { count: filteredSubmissions.length })}
+                  shownCount={paginatedSubmissions.length}
                   pageSize={pageSize}
                   pageSizeOptions={[10, 20, 50]}
                   onPageSizeChange={(size) => {

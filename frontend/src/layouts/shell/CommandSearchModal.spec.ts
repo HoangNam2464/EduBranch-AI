@@ -20,6 +20,7 @@ describe("CommandSearchModal RBAC & inline query filter rules", () => {
     assert.equal(supportsInlineQueryFilter("/admin/cases"), true);
     assert.equal(supportsInlineQueryFilter("/admin/users"), true);
     assert.equal(supportsInlineQueryFilter("/lecturer/courses"), true);
+    assert.equal(supportsInlineQueryFilter("/lecturer/courses/c-123"), true);
     assert.equal(supportsInlineQueryFilter("/lecturer/cases"), true);
     assert.equal(supportsInlineQueryFilter("/lecturer/courses/c-123/cases"), true);
     assert.equal(supportsInlineQueryFilter("/student"), true);

@@ -13,7 +13,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { AlertCircle, ClipboardList, Download, FileCheck2, GitBranch, Pencil, Save, Trash2, X } from "lucide-react";
+import { AlertCircle, ClipboardList, Download, Eye, FileCheck2, GitBranch, Pencil, Save, Trash2, X } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -61,6 +61,8 @@ const NOTE_MAX = 1000;
 export interface RubricWorkspaceProps {
   role: "LECTURER" | "ADMIN";
   caseId?: string;
+  embeddedInDrawer?: boolean;
+  onPreviewCase?: () => void;
 }
 
 function errorCodeOf(error: unknown): number | undefined {
@@ -83,11 +85,50 @@ function scoresFromEvaluation(ev: RubricEvaluation): RubricDraftScores {
   return next;
 }
 
-export function RubricWorkspace({ role, caseId }: RubricWorkspaceProps) {
-  return <RubricWorkspaceContent key={`${role}:${caseId ?? ""}`} role={role} caseId={caseId} />;
+function RubricShellHeaderSync({
+  role,
+  caseId,
+  casesPath,
+  errorCode,
+}: {
+  role: "LECTURER" | "ADMIN";
+  caseId?: string;
+  casesPath: string;
+  errorCode?: number;
+}) {
+  const { t } = useTranslation();
+  useShellHeader(
+    caseId
+      ? {
+          back: { to: rubricBackPath(role, caseId, errorCode), label: t("shell.back") },
+          crumbs: [
+            { label: t(role === "ADMIN" ? "nav.admin.cases" : "nav.lecturer.cases"), to: casesPath },
+            { label: t("rubric.breadcrumb.current") },
+          ],
+        }
+      : null,
+  );
+  return null;
 }
 
-function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
+export function RubricWorkspace({ role, caseId, embeddedInDrawer = false, onPreviewCase }: RubricWorkspaceProps) {
+  return (
+    <RubricWorkspaceContent
+      key={`${role}:${caseId ?? ""}:${embeddedInDrawer ? "drawer" : "page"}`}
+      role={role}
+      caseId={caseId}
+      embeddedInDrawer={embeddedInDrawer}
+      onPreviewCase={onPreviewCase}
+    />
+  );
+}
+
+function RubricWorkspaceContent({
+  role,
+  caseId,
+  embeddedInDrawer = false,
+  onPreviewCase,
+}: RubricWorkspaceProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const currentUserId = useAuthStore((state) => state.user?.id);
@@ -99,20 +140,6 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
   const [loadingCase, setLoadingCase] = useState(Boolean(caseId));
   const [caseError, setCaseError] = useState<{ code?: number; at: Date } | null>(null);
   const [caseReloadTick, setCaseReloadTick] = useState(0);
-
-  // Figma 10.8 header: back button + "Case Study › Rubric nghiên cứu" when a case is open.
-  // Without a case (sidebar entry, D3a) the screen is a top-level page: no back, no breadcrumb.
-  useShellHeader(
-    caseId
-      ? {
-          back: { to: rubricBackPath(role, caseId, caseError?.code), label: t("shell.back") },
-          crumbs: [
-            { label: t(role === "ADMIN" ? "nav.admin.cases" : "nav.lecturer.cases"), to: casesPath },
-            { label: t("rubric.breadcrumb.current") },
-          ],
-        }
-      : null,
-  );
 
   // Saved evaluations list state (always all visible evaluations via GET /evaluation/rubrics)
   const [savedEvaluations, setSavedEvaluations] = useState<RubricEvaluation[]>([]);
@@ -447,9 +474,21 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
 
   const courseLabel = course ? [course.courseCode, course.name].filter(Boolean).join(" · ") : "";
   const canShowScoringForm = Boolean(caseId && !loadingCase && !caseError && caseData);
+  const exportableRubricsCount = useMemo(
+    () => (caseId ? savedEvaluations.filter((ev) => ev.caseId === caseId).length : savedEvaluations.length),
+    [caseId, savedEvaluations],
+  );
 
   return (
-    <div className="flex flex-col gap-5 pb-4">
+    <div className={cx("flex flex-col pb-4", embeddedInDrawer ? "gap-4" : "gap-5")}>
+      {!embeddedInDrawer && (
+        <RubricShellHeaderSync
+          role={role}
+          caseId={caseId}
+          casesPath={casesPath}
+          errorCode={caseError?.code}
+        />
+      )}
       {toast && (
         <ToastRegion>
           <Toast
@@ -584,6 +623,18 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
                   <span className="text-[12px] leading-4 text-ink-secondary">{courseLabel}</span>
                 )}
               </div>
+              {onPreviewCase && (
+                <div className="pt-1">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leadingIcon={Eye}
+                    onClick={onPreviewCase}
+                  >
+                    {t("g6.cases.card.viewAction")}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -608,8 +659,8 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
         </section>
       )}
 
-      {/* Main Content Area: Scoring Form (left) + Saved Evaluations (right or full-width when no case is open) */}
-      <div className={cx("flex flex-col gap-5", caseId && "xl:flex-row xl:items-start")}>
+      {/* Main Content Area: Scoring Form (left) + Saved Evaluations (right or stacked in drawer / full-width when no case is open) */}
+      <div className={cx("flex flex-col gap-5", caseId && !embeddedInDrawer && "xl:flex-row xl:items-start")}>
         {caseId && loadingCase && (
           <section
             aria-label={t("rubric.scoring.title")}
@@ -715,12 +766,12 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
           </section>
         )}
 
-        {/* Saved Evaluations Card: right column (379px) when a case is open, full width when no case is open */}
+        {/* Saved Evaluations Card: right column (379px) when a case is open on full page, full width in drawer or when no case is open */}
         <section
           aria-labelledby="rubric-saved-title"
           className={cx(
             "flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card",
-            caseId ? "w-full shrink-0 xl:w-[379px]" : "w-full",
+            caseId && !embeddedInDrawer ? "w-full shrink-0 xl:w-[379px]" : "w-full",
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -738,7 +789,12 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
                 size="sm"
                 leadingIcon={Download}
                 iconStrokeWidth={1.6}
-                disabled={exportingDataset !== null}
+                disabled={
+                  exportingDataset !== null ||
+                  loadingRubrics ||
+                  savedEvaluations.length === 0 ||
+                  exportableRubricsCount === 0
+                }
                 onClick={() => void handleExportCsv("rubrics")}
                 className="whitespace-nowrap"
               >

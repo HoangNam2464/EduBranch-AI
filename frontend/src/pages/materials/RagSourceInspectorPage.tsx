@@ -54,13 +54,13 @@ function errorCodeOf(error: unknown): number | undefined {
 const pad2 = (value: number): string => String(value).padStart(2, "0");
 
 /** "20/10/2026" — upload date as shown in the Figma "Tải lên" row. */
-function formatUploadDate(value: string | undefined): string | null {
+export function formatUploadDate(value: string | undefined): string | null {
   if (!value) return null;
   const date = new Date(value);
   return isValidDate(date) ? `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}` : null;
 }
 
-function fileTypeOf(material: TeachingMaterial): string {
+export function fileTypeOf(material: TeachingMaterial): string {
   const dot = material.originalFilename.lastIndexOf(".");
   if (dot !== -1 && dot < material.originalFilename.length - 1) {
     return material.originalFilename.slice(dot + 1).toUpperCase();
@@ -70,7 +70,7 @@ function fileTypeOf(material: TeachingMaterial): string {
   return material.mimeType;
 }
 
-function filterChunksByKeyword(chunks: MaterialChunk[], keyword: string): MaterialChunk[] {
+export function filterChunksByKeyword(chunks: MaterialChunk[], keyword: string): MaterialChunk[] {
   const q = keyword.trim().toLowerCase();
   if (!q) return chunks;
   return chunks.filter((chunk) => {
@@ -368,6 +368,7 @@ export function RagSourceInspectorContent({
           <ResultCount
             leadingLabel={t("ragInspector.chunks.showing")}
             trailingLabel={t("ragInspector.chunks.ofTotal", { count: filteredChunks.length })}
+            shownCount={visibleChunks.length}
             pageSize={pageSize}
             pageSizeOptions={CHUNK_PAGE_SIZES}
             onPageSizeChange={(n) => {

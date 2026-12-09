@@ -124,4 +124,13 @@ describe("CoursesPage (Course List, Mandatory courseCode Validation & Archive/Re
     assert.equal(summary.published, 1);
     assert.equal(summary.drafts, 1);
   });
+
+  it("resolveCourseTabTarget preserves the active 5-tab workspace context when switching courses", async () => {
+    const { resolveCourseTabTarget } = await import("./components/CourseQuickSwitcher");
+    assert.equal(resolveCourseTabTarget("cs402", "overview"), "/lecturer/courses/cs402");
+    assert.equal(resolveCourseTabTarget("cs402", "materials"), "/lecturer/courses/cs402?tab=materials");
+    assert.equal(resolveCourseTabTarget("cs402", "cases"), "/lecturer/courses/cs402?tab=cases");
+    assert.equal(resolveCourseTabTarget("cs402", "feedback"), "/lecturer/courses/cs402?tab=feedback");
+    assert.equal(resolveCourseTabTarget("cs402", "statistics"), "/lecturer/courses/cs402?tab=statistics");
+  });
 });

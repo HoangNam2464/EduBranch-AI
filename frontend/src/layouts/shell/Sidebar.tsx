@@ -25,9 +25,9 @@ export interface SidebarProps {
   compact: boolean;
   onToggleCollapsed: () => void;
   homePath: string;
-  userName: string;
-  userEmail: string;
-  initials: string;
+  userName?: string;
+  userEmail?: string;
+  initials?: string;
   onSignOut: () => void;
   onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
@@ -96,9 +96,6 @@ export function Sidebar({
   compact,
   onToggleCollapsed,
   homePath,
-  userName,
-  userEmail,
-  initials,
   onSignOut,
   onNavigate,
 }: SidebarProps) {
@@ -188,60 +185,50 @@ export function Sidebar({
         </ul>
       </nav>
 
-      {/* Account — pinned footer that never overflows or gets clipped offscreen */}
+      {/* Controls — pinned footer without duplicating top-right HeaderActions profile block */}
       {collapsed ? (
-        <div className="mt-auto flex shrink-0 flex-col items-center gap-2 border-t border-line-soft pt-3 pb-5">
-          {!compact && <button
-            type="button"
-            onClick={onToggleCollapsed}
-            aria-controls={navigationId}
-            aria-label={t("shell.expand")}
-            aria-expanded="false"
-            title={t("shell.expand")}
-            className={`flex h-9 w-12 items-center justify-center rounded-eb-md text-ink-secondary hover:bg-canvas ${FOCUS}`}
-          >
-            <ChevronRight size={16} strokeWidth={1.71} aria-hidden="true" />
-          </button>}
-          <div className="flex h-9 w-12 items-center justify-center" title={`${userName} · ${userEmail}`}>
-            <span className="flex size-9 items-center justify-center rounded-eb-md bg-selected text-sm leading-5 font-medium text-link">
-              {initials}
-            </span>
-          </div>
+        <div className="mt-auto flex shrink-0 flex-col items-center gap-1.5 border-t border-line-soft pt-3 pb-4">
+          {!compact && (
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-controls={navigationId}
+              aria-label={t("shell.expand")}
+              aria-expanded="false"
+              title={t("shell.expand")}
+              className={`flex h-9 w-12 items-center justify-center rounded-eb-md text-ink-secondary hover:bg-canvas hover:text-ink ${FOCUS}`}
+            >
+              <ChevronRight size={16} strokeWidth={1.71} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void handleSignOut()}
             aria-label={t("common.logout")}
             title={t("common.logout")}
-            className={`flex h-9 w-12 items-center justify-center rounded-eb-md text-ink-secondary hover:bg-canvas ${FOCUS}`}
+            className={`flex h-9 w-12 items-center justify-center rounded-eb-md text-ink-secondary hover:bg-canvas hover:text-ink ${FOCUS}`}
           >
             <LogOut size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
       ) : (
-        <div className="mt-auto flex shrink-0 flex-col gap-3 border-t border-line-soft px-5 pt-3.5 pb-5">
-          {!compact && <button
-            type="button"
-            onClick={onToggleCollapsed}
-            aria-controls={navigationId}
-            aria-expanded="true"
-            className={`flex h-9 w-full items-center gap-[14px] rounded-eb-md px-3 text-left text-xs leading-4 font-normal text-ink-secondary hover:bg-canvas ${FOCUS}`}
-          >
-            <ChevronLeft size={16} strokeWidth={1.71} aria-hidden="true" className="shrink-0" />
-            {t("shell.collapse")}
-          </button>}
-          <div className="flex h-10 items-center gap-2.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-sm leading-5 font-medium text-link">
-              {initials}
-            </span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate text-sm leading-5 font-medium text-ink">{userName}</span>
-              <span className="truncate text-xs leading-4 font-normal text-ink-secondary">{userEmail}</span>
-            </span>
-          </div>
+        <div className="mt-auto flex shrink-0 flex-col gap-1.5 border-t border-line-soft px-4 pt-3 pb-4">
+          {!compact && (
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-controls={navigationId}
+              aria-expanded="true"
+              className={`flex h-9 w-full items-center gap-[14px] rounded-eb-md px-3 text-left text-xs leading-4 font-normal text-ink-secondary hover:bg-canvas hover:text-ink ${FOCUS}`}
+            >
+              <ChevronLeft size={16} strokeWidth={1.71} aria-hidden="true" className="shrink-0" />
+              {t("shell.collapse")}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className={`flex h-9 w-full items-center gap-[14px] rounded-eb-md px-3 text-left text-sm leading-5 font-normal text-ink-secondary hover:bg-canvas ${FOCUS}`}
+            className={`flex h-9 w-full items-center gap-[14px] rounded-eb-md px-3 text-left text-sm leading-5 font-normal text-ink-secondary hover:bg-canvas hover:text-ink ${FOCUS}`}
           >
             <LogOut size={16} strokeWidth={2} aria-hidden="true" />
             {t("common.logout")}

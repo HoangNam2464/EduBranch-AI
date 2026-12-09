@@ -249,12 +249,38 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    itDb("H2: enrolled student S sees only pA with exact student columns; un-enrolled gets 403; unknown course gets 404", async () => {
+    itDb("H2: enrolled student S sees only pA with safe student progress projection; un-enrolled gets 403; unknown course gets 404", async () => {
       const sCases = await caseService.getCasesByCourse(id.cA, { id: id.stuS, role: "STUDENT" });
       expect(sCases).toHaveLength(1);
       expect(sCases[0].id).toBe(id.pA);
+      expect(sCases[0].root_node_id).toBeUndefined();
+      expect(sCases[0].context_text).toBeUndefined();
+      expect(sCases[0].problem_text).toBeUndefined();
+      expect(sCases[0].created_by).toBeUndefined();
+      expect(sCases[0].grounding_json).toBeUndefined();
       expect(Object.keys(sCases[0]).sort()).toEqual(
-        ["id", "title", "description", "course_id", "status", "learning_mode", "created_at", "updated_at"].sort(),
+        [
+          "id",
+          "title",
+          "description",
+          "course_id",
+          "status",
+          "learning_mode",
+          "due_at",
+          "dueAt",
+          "late_policy",
+          "latePolicy",
+          "version",
+          "case_group_id",
+          "is_completed_by_student",
+          "has_lecturer_feedback",
+          "latest_completed_attempt_id",
+          "latest_feedback_attempt_id",
+          "active_attempt_id",
+          "review_submission_id",
+          "created_at",
+          "updated_at",
+        ].sort(),
       );
 
       await expect(
@@ -290,14 +316,28 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    itDb("H3: student S sees enrolled course A projection without lecturer_id/invite; unenrolled T gets 403 on course B (even with pB) and course C (no PUBLISHED)", async () => {
+    itDb("H3: student S sees enrolled course A projection without invite/materials; unenrolled T gets 403 on course B (even with pB) and course C (no PUBLISHED)", async () => {
       const sCourse = await courseService.getCourseForViewer(id.cA, { id: id.stuS, role: "STUDENT" });
       expect(sCourse.id).toBe(id.cA);
-      expect(sCourse.lecturer_id).toBeUndefined();
+      expect(sCourse.lecturer_id).toBe(id.lectA);
       expect(sCourse.invite_code).toBeUndefined();
       expect(sCourse.invite_code_active).toBeUndefined();
       expect(Object.keys(sCourse).sort()).toEqual(
-        ["id", "name", "description", "course_code", "active", "is_active", "created_at", "updated_at"].sort(),
+        [
+          "id",
+          "name",
+          "description",
+          "course_code",
+          "lecturer_id",
+          "lecturer_name",
+          "enrolled_at",
+          "published_cases_count",
+          "completed_cases_count",
+          "active",
+          "is_active",
+          "created_at",
+          "updated_at",
+        ].sort(),
       );
 
       await expect(

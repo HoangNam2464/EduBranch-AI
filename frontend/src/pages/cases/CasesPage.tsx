@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ClipboardList, Database, FileText, GitBranch, Plus } from "lucide-react";
+import { BookOpen, ClipboardList, Database, FileText, FlaskConical, GitBranch, Plus } from "lucide-react";
 import { isAxiosError } from "axios";
 import {
   Button,
   CaseStatusBadge,
-  FilterControl,
+  Dialog,
+  Field,
   FOCUS_RING,
   LearningModeBadge,
   NoticeBanner,
@@ -30,6 +31,7 @@ import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import type { Case, CaseStatus, Course, TeachingMaterial } from "@/types";
+import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
 import { CourseWorkflowBar } from "@/pages/courses/components/CourseWorkflowBar";
 import {
   CASE_STATUSES,
@@ -40,7 +42,13 @@ import {
   type CaseFamily,
 } from "@/pages/cases/caseUi";
 import { resolveGenerationErrorKey, type GenerationErrorKey } from "@/pages/cases/aiStudioValidation";
-import { createStudioIdempotencyKey } from "@/pages/cases/AiStudioPage";
+import {
+  canCreateManualReviewCase,
+  createStudioIdempotencyKey,
+  formatStudioCourseLabel,
+  MANUAL_TITLE_MAX,
+  resolveManualCreateErrorKey,
+} from "@/pages/cases/AiStudioPage";
 import { CaseAnalyticsStrip } from "@/pages/cases/components/CaseAnalytics";
 import { GenerationDialog } from "@/pages/cases/components/GenerationDialog";
 
@@ -96,12 +104,19 @@ function isGenerationState(state: unknown): state is CaseGenerationState {
   return typeof state === "object" && state !== null && "generate" in state;
 }
 
-export function CasesPage() {
+export interface CasesPageProps {
+  propCourseId?: string;
+  hideWorkflowBar?: boolean;
+}
+
+export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPageProps = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { courseId: routeCourseId } = useParams<{ courseId: string }>();
+  const { courseId: paramCourseId } = useParams<{ courseId: string }>();
+  const routeCourseId = propCourseId ?? paramCourseId;
   const [searchParams] = useSearchParams();
+  const manualCourseSelectId = useId();
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [cases, setCases] = useState<Case[]>([]);
@@ -114,6 +129,15 @@ export function CasesPage() {
   const [courseFilter, setCourseFilter] = useState(routeCourseId ?? "");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualCourseId, setManualCourseId] = useState(routeCourseId ?? "");
+  const [manualTitle, setManualTitle] = useState("");
+  const [manualDescription, setManualDescription] = useState("");
+  const [manualContext, setManualContext] = useState("");
+  const [manualProblem, setManualProblem] = useState("");
+  const [creatingManual, setCreatingManual] = useState(false);
+  const [manualErrorKey, setManualErrorKey] = useState<string | null>(null);
 
   useEffect(() => {
     setSearch(searchParams.get("q") ?? "");
@@ -316,6 +340,54 @@ export function CasesPage() {
       { state: effectiveCourseFilter ? { courseId: effectiveCourseFilter } : undefined },
     );
 
+  const activeCourses = useMemo(() => courses.filter((c) => c.active), [courses]);
+
+  const openManualDialog = () => {
+    const preferredCourse =
+      effectiveCourseFilter ||
+      activeCourses[0]?.id ||
+      courses[0]?.id ||
+      "";
+    setManualCourseId(preferredCourse);
+    setManualTitle("");
+    setManualDescription("");
+    setManualContext("");
+    setManualProblem("");
+    setManualErrorKey(null);
+    setManualOpen(true);
+  };
+
+  async function handleCreateManualReview(event?: FormEvent) {
+    event?.preventDefault();
+    if (
+      !canCreateManualReviewCase({
+        hasCourse: Boolean(manualCourseId),
+        title: manualTitle,
+        creating: creatingManual,
+      })
+    ) {
+      return;
+    }
+    setCreatingManual(true);
+    setManualErrorKey(null);
+    try {
+      const created = await caseService.createCase({
+        courseId: manualCourseId,
+        learningMode: "REVIEW_STUDY",
+        title: manualTitle.trim(),
+        description: manualDescription.trim() || undefined,
+        contextText: manualContext.trim() || undefined,
+        problemText: manualProblem.trim() || undefined,
+      });
+      setManualOpen(false);
+      navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id }));
+    } catch (error) {
+      setManualErrorKey(resolveManualCreateErrorKey(error));
+    } finally {
+      setCreatingManual(false);
+    }
+  }
+
   let library;
   if (loading) {
     library = (
@@ -483,11 +555,12 @@ export function CasesPage() {
 
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-5">
-      {selectedCourse && (
+      {!hideWorkflowBar && routeCourseId && selectedCourse && (
         <CourseWorkflowBar
           courseId={selectedCourse.id}
           courseCode={selectedCourse.courseCode}
           courseName={selectedCourse.name}
+          courses={courses}
           activeTab="cases"
         />
       )}
@@ -549,25 +622,72 @@ export function CasesPage() {
       >
         <SectionHeading
           id="g3-library"
-          title={t("g3.list.library")}
+          title={routeCourseId ? t("g2.courses.details.cases") : t("g3.list.library")}
           count={!loading && !loadError ? visible.length : undefined}
           actions={
-            <Button variant="primary" size="sm" leadingIcon={Plus} iconStrokeWidth={1.7} onClick={toStudio}>
-              {t("g3.list.create")}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {!routeCourseId && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leadingIcon={FlaskConical}
+                  iconStrokeWidth={1.7}
+                  to={PATHS.LECTURER.RUBRIC}
+                >
+                  {t("nav.admin.rubric")}
+                </Button>
+              )}
+              {courses.length > 0 && (!selectedCourse || selectedCourse.active) && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leadingIcon={FileText}
+                  iconStrokeWidth={1.7}
+                  onClick={openManualDialog}
+                >
+                  {t("g3.studio.manualProgress")}
+                </Button>
+              )}
+              <Button
+                variant="primary"
+                size="sm"
+                leadingIcon={Plus}
+                iconStrokeWidth={1.7}
+                disabled={Boolean(selectedCourse && !selectedCourse.active)}
+                onClick={toStudio}
+              >
+                {t("g3.list.create")}
+              </Button>
+            </div>
           }
         />
 
         <div className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
-          <SearchField
-            label={t("g3.list.search")}
-            placeholder={t("g3.list.search")}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-2.5">
+            {!routeCourseId && (
+              <CourseQuickSwitcher
+                courseId={courseFilter}
+                courseCode={selectedCourse?.courseCode}
+                courseName={selectedCourse?.name}
+                courses={courses}
+                allowAllCourses
+                allCoursesLabel={t("g3.list.allCourses")}
+                onSelectCourse={(nextId) => {
+                  setCourseFilter(nextId);
+                  setPage(1);
+                }}
+              />
+            )}
+            <SearchField
+              label={t("g3.list.search")}
+              placeholder={t("g3.list.search")}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
             <StatusTabs
               label={t("g3.list.statusTabs")}
@@ -580,19 +700,6 @@ export function CasesPage() {
                 setPage(1);
               }}
             />
-            {!routeCourseId && (
-              <FilterControl
-                variant="dense"
-                label={t("g3.list.courseFilter")}
-                options={courseOptions}
-                value={courseFilter}
-                className="max-w-[240px]"
-                onChange={(e) => {
-                  setCourseFilter(e.target.value);
-                  setPage(1);
-                }}
-              />
-            )}
           </div>
         </div>
 
@@ -602,7 +709,7 @@ export function CasesPage() {
           {selectedCourse && (
             <Link
               className="shrink-0 rounded-eb-sm text-[12px] leading-4 font-medium whitespace-nowrap text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: selectedCourse.id })}
+              to={withQuery(buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: selectedCourse.id }), { tab: "materials" })}
             >
               {t("g3.list.manageMaterials")}
             </Link>
@@ -616,6 +723,7 @@ export function CasesPage() {
             <ResultCount
               leadingLabel={t("g3.list.showing")}
               trailingLabel={t("g3.list.ofTotal", { count: visible.length })}
+              shownCount={pageItems.length}
               pageSize={pageSize}
               pageSizeOptions={PAGE_SIZES}
               onPageSizeChange={(n) => {
@@ -638,6 +746,113 @@ export function CasesPage() {
           </div>
         )}
       </section>
+
+      <Dialog
+        open={manualOpen}
+        onClose={() => !creatingManual && setManualOpen(false)}
+        width={600}
+        title={t("g3.studio.manualProgress")}
+        description={t("g3.studio.manualHelp")}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={creatingManual}
+              onClick={() => setManualOpen(false)}
+            >
+              {t("g3.studio.cancel")}
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              type="submit"
+              form="manual-review-study-form"
+              disabled={
+                !canCreateManualReviewCase({
+                  hasCourse: Boolean(manualCourseId),
+                  title: manualTitle,
+                  creating: creatingManual,
+                })
+              }
+            >
+              {t(creatingManual ? "g3.studio.creatingDraft" : "g3.studio.createDraft")}
+            </Button>
+          </>
+        }
+      >
+        <form id="manual-review-study-form" noValidate onSubmit={handleCreateManualReview} className="flex flex-col gap-4">
+          {!routeCourseId && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={manualCourseSelectId} className="text-[13.5px] leading-5 font-medium text-ink">
+                {t("g3.studio.course")} *
+              </label>
+              <div className="flex h-10 items-center gap-2 rounded-eb-md border border-line-strong bg-surface px-3 focus-within:border-accent focus-within:shadow-eb-focus">
+                <BookOpen aria-hidden="true" size={15} strokeWidth={1.75} className="shrink-0 text-ink-secondary" />
+                <select
+                  id={manualCourseSelectId}
+                  disabled={creatingManual}
+                  value={manualCourseId}
+                  onChange={(e) => setManualCourseId(e.target.value)}
+                  className="min-w-0 flex-1 cursor-pointer bg-transparent text-[14px] leading-5 text-ink outline-none"
+                >
+                  <option value="" disabled>
+                    {t("g3.studio.coursePlaceholder")}
+                  </option>
+                  {(activeCourses.length > 0 ? activeCourses : courses).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {formatStudioCourseLabel(c)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
+          <Field
+            label={`${t("caseReview.review.title")} *`}
+            placeholder={t("caseReview.review.title")}
+            value={manualTitle}
+            maxLength={MANUAL_TITLE_MAX}
+            disabled={creatingManual}
+            onChange={(e) => {
+              setManualTitle(e.target.value);
+              if (manualErrorKey) setManualErrorKey(null);
+            }}
+            required
+          />
+          <Field
+            label={t("caseReview.review.shortDesc")}
+            placeholder={t("caseReview.review.shortDesc")}
+            value={manualDescription}
+            maxLength={1000}
+            disabled={creatingManual}
+            onChange={(e) => setManualDescription(e.target.value)}
+          />
+          <Field
+            multiline
+            label={t("caseReview.review.context")}
+            placeholder={t("caseReview.review.context")}
+            value={manualContext}
+            disabled={creatingManual}
+            onChange={(e) => setManualContext(e.target.value)}
+          />
+          <Field
+            multiline
+            label={t("caseReview.review.problem")}
+            placeholder={t("caseReview.review.problem")}
+            value={manualProblem}
+            disabled={creatingManual}
+            onChange={(e) => setManualProblem(e.target.value)}
+          />
+
+          {manualErrorKey && (
+            <NoticeBanner tone="error" compact>
+              {t(manualErrorKey)}
+            </NoticeBanner>
+          )}
+        </form>
+      </Dialog>
 
       <GenerationDialog
         open={generating !== null}

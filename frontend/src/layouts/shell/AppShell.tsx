@@ -93,7 +93,8 @@ function ShellFrame({ role }: { role: Role }) {
   const navigate = useNavigate();
   const mainContent = useRef<HTMLElement>(null);
   const { user, logout, sessionExpired } = useAuthStore();
-  const { collapsed, compact, narrow, toggle } = useSidebarCollapsed();
+  const isStudentCaseWorkspace = role === "STUDENT" && location.pathname.startsWith("/student/cases/");
+  const { collapsed, compact, narrow, toggle } = useSidebarCollapsed(isStudentCaseWorkspace);
   const titleOverride = useShellTitleOverride();
   const headerExtras = useShellHeaderExtras();
   const navContext = useShellNavContextValue();

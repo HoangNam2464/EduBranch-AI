@@ -1288,7 +1288,15 @@ describe('CaseService', () => {
       const studentCasesSql = mockDbService.query.mock.calls[10][0] as string;
       expect(studentCasesSql).toContain('course_enrollments');
       expect(studentCasesSql).toContain("c.status = 'PUBLISHED'");
+      expect(studentCasesSql).toContain('is_completed_by_student');
+      expect(studentCasesSql).toContain('has_lecturer_feedback');
+      expect(studentCasesSql).toContain('latest_completed_attempt_id');
+      expect(studentCasesSql).toContain('latest_feedback_attempt_id');
+      expect(studentCasesSql).toContain('review_submission_id');
       expect(studentCasesSql).not.toContain('SELECT *');
+      expect(studentCasesSql).not.toContain('grounding_json');
+      expect(studentCasesSql).not.toContain('context_text');
+      expect(studentCasesSql).not.toContain('problem_text');
       expect(mockDbService.query.mock.calls[10][1]).toEqual(['c-1', 'stu-1']);
     });
   });

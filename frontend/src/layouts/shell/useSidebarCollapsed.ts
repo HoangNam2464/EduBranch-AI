@@ -26,14 +26,27 @@ function readInitial(): boolean {
   }
 }
 
-/** Sidebar collapsed state, remembered for the browser session (FE-025 AC). */
-export function useSidebarCollapsed() {
+/** Sidebar collapsed state, remembered for the browser session, with optional auto-collapse focus mode. */
+export function useSidebarCollapsed(autoCollapse = false) {
   const compact = useSyncExternalStore(compactViewport.subscribe, compactViewport.matches, () => false);
   const narrow = useSyncExternalStore(narrowViewport.subscribe, narrowViewport.matches, () => false);
   const [desktopCollapsed, setCollapsed] = useState<boolean>(readInitial);
+  const [focusExpanded, setFocusExpanded] = useState(false);
+  const [wasAutoCollapse, setWasAutoCollapse] = useState(autoCollapse);
+
+  if (wasAutoCollapse !== autoCollapse) {
+    setWasAutoCollapse(autoCollapse);
+    if (!autoCollapse && focusExpanded) {
+      setFocusExpanded(false);
+    }
+  }
 
   const toggle = useCallback(() => {
     if (compact) return;
+    if (autoCollapse) {
+      setFocusExpanded((prev) => !prev);
+      return;
+    }
     setCollapsed((prev) => {
       const next = !prev;
       try {
@@ -43,7 +56,8 @@ export function useSidebarCollapsed() {
       }
       return next;
     });
-  }, [compact]);
+  }, [autoCollapse, compact]);
 
-  return { collapsed: compact || desktopCollapsed, compact, narrow, toggle };
+  const effectiveDesktopCollapsed = autoCollapse ? !focusExpanded : desktopCollapsed;
+  return { collapsed: compact || effectiveDesktopCollapsed, compact, narrow, toggle };
 }

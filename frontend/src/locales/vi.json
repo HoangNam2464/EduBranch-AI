@@ -9,7 +9,7 @@
   "nav": {
     "lecturer": {
       "courses": "Khóa học",
-      "cases": "Case Study",
+      "cases": "Kho Case Study",
       "feedback": "Phản hồi sinh viên",
       "statistics": "Thống kê học tập"
     },
@@ -1352,7 +1352,7 @@
       "createDraft": "Tạo bản nháp",
       "creatingDraft": "Đang tạo bản nháp",
       "manualHelp": "Sau khi tạo, bạn có thể soạn bối cảnh và câu hỏi trong trình chỉnh sửa Case Study.",
-      "manualProgress": "Bản nháp thủ công",
+      "manualProgress": "Soạn Review Study",
       "noteReview": "Hướng dẫn: AI tổng hợp bối cảnh tình huống và câu hỏi phân tích mở từ tài liệu nguồn đã chọn, không chấm điểm và không sinh lời giải mẫu.",
       "after2Review": "Tổng hợp bối cảnh học thuật, dữ kiện và vấn đề mở cần phân tích",
       "after3Review": "Kiểm tra trích dẫn nguồn tài liệu và quy tắc không sinh lời giải mẫu hay thang điểm"

@@ -14,38 +14,43 @@ function viText(key: string): string {
   return value as string;
 }
 
-describe("resolveShellNav — Lecturer (Figma 02.x–04.x, 07.1, 07.8)", () => {
-  it("shows the seven lecturer items including Dashboard, AI Studio, and Rubric", () => {
+describe("resolveShellNav — Lecturer (Course-Centric IA)", () => {
+  it("shows strictly the four primary lecturer sidebar items", () => {
     assert.deepEqual(ids(resolveShellNav("LECTURER", at("/lecturer/courses"))), [
       "dashboard",
       "courses",
-      "aiStudio",
       "cases",
       "feedback",
-      "statistics",
-      "rubric",
     ]);
   });
 
-  it("marks Bảng điều khiển active on /lecturer and /lecturer/dashboard", () => {
+  it("marks Dashboard active on /lecturer and /lecturer/dashboard", () => {
     for (const p of ["/lecturer", "/lecturer/dashboard"]) {
       assert.deepEqual(activeIds(resolveShellNav("LECTURER", at(p))), ["dashboard"], p);
     }
   });
 
-  it("marks Khóa học active on course list, course detail and material sources", () => {
-    for (const p of ["/lecturer/courses", "/lecturer/courses/cs402/materials", "/lecturer/courses/cs402/materials/m1/rag"]) {
+  it("marks Khóa học active on course list, course workspace, materials, cases, and material sources", () => {
+    for (const p of [
+      "/lecturer/courses",
+      "/lecturer/courses/cs402",
+      "/lecturer/courses/cs402/materials",
+      "/lecturer/courses/cs402/cases",
+      "/lecturer/courses/cs402/materials/m1/rag",
+    ]) {
       assert.deepEqual(activeIds(resolveShellNav("LECTURER", at(p))), ["courses"], p);
     }
   });
 
-  it("marks AI Studio, Case Study, Feedback, and Rubric active on their dedicated routes", () => {
-    assert.deepEqual(activeIds(resolveShellNav("LECTURER", at("/lecturer/ai-studio"))), ["aiStudio"]);
-    for (const p of ["/lecturer/cases", "/lecturer/cases/c1/review"]) {
+  it("marks Case Study active on global cases, case review, AI Studio, and Rubric routes, and Feedback on feedback routes", () => {
+    for (const p of [
+      "/lecturer/cases",
+      "/lecturer/cases/c1/review",
+      "/lecturer/ai-studio",
+      "/lecturer/rubric",
+      "/lecturer/cases/c1/rubric",
+    ]) {
       assert.deepEqual(activeIds(resolveShellNav("LECTURER", at(p))), ["cases"], p);
-    }
-    for (const p of ["/lecturer/rubric", "/lecturer/cases/c1/rubric"]) {
-      assert.deepEqual(activeIds(resolveShellNav("LECTURER", at(p))), ["rubric"], p);
     }
     for (const p of ["/lecturer/feedback", "/lecturer/cases/c1/feedback"]) {
       assert.deepEqual(activeIds(resolveShellNav("LECTURER", at(p))), ["feedback"], p);
@@ -57,79 +62,58 @@ describe("resolveShellNav — Lecturer (Figma 02.x–04.x, 07.1, 07.8)", () => {
   });
 });
 
-describe("resolveShellNav — Student", () => {
-  it("main area: Bàn học / Khóa học của tôi / Tham gia lớp học (07.2–07.4)", () => {
-    assert.deepEqual(ids(resolveShellNav("STUDENT", at("/student"))), ["desk", "courses", "join"]);
-    assert.deepEqual(activeIds(resolveShellNav("STUDENT", at("/student"))), ["desk"]);
-    assert.deepEqual(activeIds(resolveShellNav("STUDENT", at("/student/desk"))), ["desk"]);
+describe("resolveShellNav — Student (Consistent 2-Item Global IA)", () => {
+  it("keeps strictly 2 consistent items (Bàn học · Khóa học của tôi) across main, course detail, and case workspaces", () => {
+    for (const loc of [
+      at("/student"),
+      at("/student/desk"),
+      at("/student/courses"),
+      at("/student/courses", "?join=true"),
+      at("/student/courses/cs402"),
+      at("/student/cases/cs301/branching-play"),
+      at("/student/cases/cs301/attempt/a1/review"),
+      at("/student/cases/cs301/attempt/a1/reflect"),
+      at("/student/cases/cs301/history"),
+      at("/student/cases/mk210/review-study"),
+      at("/student/cases/mk210/review-study/sub-9/feedback"),
+      at("/student/cases/cs301/challenge/s1"),
+      at("/student/profile"),
+      at("/student/settings"),
+    ]) {
+      const nav = resolveShellNav("STUDENT", loc);
+      assert.deepEqual(ids(nav), ["desk", "courses"], `${loc.pathname}${loc.search}`);
+      assert.equal(nav.items[0].to, "/student");
+      assert.equal(nav.items[1].to, "/student/courses");
+    }
+  });
+
+  it("highlights Bàn học on /student and /student/desk", () => {
+    for (const p of ["/student", "/student/desk"]) {
+      assert.deepEqual(activeIds(resolveShellNav("STUDENT", at(p))), ["desk"], p);
+    }
+  });
+
+  it("highlights Khóa học của tôi across /student/courses*, ?join=true modal, and all /student/cases/* workspaces", () => {
     assert.deepEqual(activeIds(resolveShellNav("STUDENT", at("/student/courses"))), ["courses"]);
-    assert.deepEqual(activeIds(resolveShellNav("STUDENT", at("/student/courses", "?join=true"))), ["join"]);
+    assert.deepEqual(activeIds(resolveShellNav("STUDENT", at("/student/courses", "?join=true"))), ["courses"]);
+    assert.deepEqual(activeIds(resolveShellNav("STUDENT", at("/student/courses/cs402"))), ["courses"]);
+
+    for (const p of [
+      "/student/cases/cs301/branching-play",
+      "/student/cases/cs301/attempt/a1/review",
+      "/student/cases/cs301/attempt/a1/reflect",
+      "/student/cases/cs301/history",
+      "/student/cases/mk210/review-study",
+      "/student/cases/mk210/review-study/sub-9/feedback",
+      "/student/cases/cs301/challenge/s1",
+    ]) {
+      assert.deepEqual(activeIds(resolveShellNav("STUDENT", at(p))), ["courses"], p);
+    }
+  });
+
+  it("has no active item on /student/profile and /student/settings", () => {
     assert.deepEqual(activeIds(resolveShellNav("STUDENT", at("/student/profile"))), []);
-  });
-
-  it("branching case context: Bàn học escape + Tình huống / Lịch sử lần làm / Journey Review / Phản tư (05.x)", () => {
-    const play = resolveShellNav("STUDENT", at("/student/cases/cs301/branching-play"));
-    assert.deepEqual(ids(play), ["desk", "case", "history", "journey"]);
-    assert.deepEqual(activeIds(play), ["case"]);
-    assert.equal(play.items[0].to, "/student");
-    assert.equal(play.items[1].to, "/student/cases/cs301/branching-play");
-    assert.equal(play.items[2].to, "/student/cases/cs301/history");
-    // No attempt in the URL yet → Journey Review cannot be opened.
-    assert.equal(play.items[3].to, null);
-
-    const review = resolveShellNav("STUDENT", at("/student/cases/cs301/attempt/a1/review"));
-    assert.deepEqual(ids(review), ["desk", "case", "history", "journey", "reflection"]);
-    assert.deepEqual(activeIds(review), ["journey"]);
-    assert.equal(review.items[3].to, "/student/cases/cs301/attempt/a1/review");
-    assert.equal(review.items[4].to, "/student/cases/cs301/attempt/a1/reflect");
-
-    const reflect = resolveShellNav("STUDENT", at("/student/cases/cs301/attempt/a1/reflect"));
-    assert.deepEqual(ids(reflect), ["desk", "case", "history", "journey", "reflection"]);
-    assert.deepEqual(activeIds(reflect), ["reflection"]);
-
-    assert.deepEqual(activeIds(resolveShellNav("STUDENT", at("/student/cases/cs301/challenge/s1"))), ["journey"]);
-    assert.deepEqual(activeIds(resolveShellNav("STUDENT", at("/student/cases/cs301/history"))), ["history"]);
-  });
-
-  it("review study context: Bàn học escape + Bài làm / Phản hồi (06.x)", () => {
-    const work = resolveShellNav("STUDENT", at("/student/cases/mk210/review-study"));
-    assert.deepEqual(ids(work), ["desk", "work", "feedback"]);
-    assert.deepEqual(activeIds(work), ["work"]);
-    assert.equal(work.items[0].to, "/student");
-    assert.equal(work.items[2].to, null);
-
-    const feedback = resolveShellNav("STUDENT", at("/student/cases/mk210/review-study/sub-9/feedback"));
-    assert.deepEqual(activeIds(feedback), ["feedback"]);
-    assert.equal(feedback.items[2].to, "/student/cases/mk210/review-study/sub-9/feedback");
-    assert.equal(feedback.items[1].to, "/student/cases/mk210/review-study");
-
-    // 06.2: once submission exists in ShellNavContext, sidebar Feedback item unlocks immediately.
-    const submitted = resolveShellNav("STUDENT", at("/student/cases/mk210/review-study"), {
-      reviewSubmissionId: "sub-9",
-    });
-    assert.deepEqual(ids(submitted), ["desk", "work", "feedback"]);
-    assert.deepEqual(activeIds(submitted), ["work"]);
-    assert.equal(submitted.items[2].to, "/student/cases/mk210/review-study/sub-9/feedback");
-
-    // Dedicated Challenge page in REVIEW_STUDY mode uses Review Study sidebar group.
-    const reviewChallenge = resolveShellNav("STUDENT", at("/student/cases/mk210/challenge/ses-1"), {
-      challengeLearningMode: "REVIEW_STUDY",
-      reviewSubmissionId: "sub-9",
-    });
-    assert.deepEqual(ids(reviewChallenge), ["desk", "work", "feedback"]);
-    assert.deepEqual(activeIds(reviewChallenge), ["work"]);
-    assert.equal(reviewChallenge.items[1].to, "/student/cases/mk210/review-study");
-    assert.equal(reviewChallenge.items[2].to, "/student/cases/mk210/review-study/sub-9/feedback");
-
-    // Dedicated Challenge page in BRANCHING_STUDY mode uses Branching group and links Journey Review & Reflection when attemptId is known.
-    const branchingChallenge = resolveShellNav("STUDENT", at("/student/cases/cs301/challenge/ses-2"), {
-      challengeLearningMode: "BRANCHING_STUDY",
-      attemptId: "att-7",
-    });
-    assert.deepEqual(ids(branchingChallenge), ["desk", "case", "history", "journey", "reflection"]);
-    assert.deepEqual(activeIds(branchingChallenge), ["journey"]);
-    assert.equal(branchingChallenge.items[3].to, "/student/cases/cs301/attempt/att-7/review");
-    assert.equal(branchingChallenge.items[4].to, "/student/cases/cs301/attempt/att-7/reflect");
+    assert.deepEqual(activeIds(resolveShellNav("STUDENT", at("/student/settings"))), []);
   });
 });
 
@@ -155,13 +139,15 @@ describe("resolveShellNav — Admin (10.x)", () => {
 describe("resolveTitleKey — header titles match Figma", () => {
   const cases: Array<[string, string, string]> = [
     ["/lecturer/courses", "", "Quản lý khóa học"],
+    ["/lecturer/courses/cs402", "", "Chi tiết khóa học"],
     ["/lecturer/dashboard", "", "Dashboard"],
     ["/lecturer/cases", "", "Quản lý Case Study"],
     ["/lecturer/feedback", "", "Hàng đợi Review và phản hồi lập luận"],
     ["/lecturer/statistics", "", "Thống kê luồng học tập"],
     ["/student", "", "Bàn học"],
     ["/student/courses", "", "Khóa học của tôi"],
-    ["/student/courses", "?join=true", "Tham gia lớp học"],
+    ["/student/courses/cs402", "", "Chi tiết khóa học"],
+    ["/student/courses", "?join=true", "Khóa học của tôi"],
     ["/student/cases/c/attempt/a/reflect", "", "Phản tư & đúc kết"],
     ["/admin/dashboard", "", "Dashboard"],
     ["/admin/courses", "", "Khóa học toàn hệ thống"],

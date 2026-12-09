@@ -9,8 +9,13 @@
  */
 
 import apiClient from "@/services/apiClient";
+import {
+  toReviewStudySubmission,
+  type ReviewStudySubmissionRow,
+} from "@/services/mappers/reviewStudy";
 import type {
   ReflectionStatus,
+  ReviewStudySubmission,
   SubmissionStatus,
 } from "@/types";
 
@@ -149,5 +154,16 @@ export const lecturerFeedbackService = {
       suggestedText: data.suggestedText.trim(),
       model: data.model ?? "default",
     };
+  },
+
+  /**
+   * Retrieve full Review Study submission detail by ID (`GET /review-study/submissions/:id`)
+   * for inline inspection inside the unified Master-Detail feedback workspace.
+   */
+  async getSubmissionDetail(submissionId: string): Promise<ReviewStudySubmission> {
+    const res = await apiClient.get<Envelope<ReviewStudySubmissionRow> | ReviewStudySubmissionRow>(
+      `/review-study/submissions/${encodeURIComponent(submissionId)}`,
+    );
+    return toReviewStudySubmission(unwrap(res.data));
   },
 };

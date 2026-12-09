@@ -5,7 +5,7 @@
  * Joining: POST /courses/enroll with { inviteCode }.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import {
@@ -33,7 +33,7 @@ import {
   FOCUS_RING,
 } from "@/components/ds";
 import { EmptyState, ErrorState, NoResultsState } from "@/components/feedback";
-import { PATHS, withQuery } from "@/routes/paths";
+import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import { Card } from "@/pages/branching/components/parts";
 import { courseService } from "@/services/courseService";
 import type { EnrolledCourse } from "@/services/mappers/course";
@@ -120,12 +120,10 @@ export function StudentCoursesPage() {
     try {
       const enrolled = await courseService.enrollCourse(trimmed);
       setCourses((prev) => [enrolled, ...prev.filter((c) => c.id !== enrolled.id)]);
-      void courseService
-        .getStudentCourses()
-        .then((fresh) => setCourses(fresh))
-        .catch(() => undefined);
-      closeJoin();
+      setJoinError(null);
+      setCode("");
       setToastMessage(t("g5.courses.joinSuccess"));
+      navigate(buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: enrolled.id }));
     } catch (err: unknown) {
       if (isAxiosError(err)) {
         const status = err.response?.status;
@@ -260,10 +258,15 @@ export function StudentCoursesPage() {
               const publishedCount = course.publishedCasesCount ?? 0;
               const completedCount = course.completedCasesCount ?? 0;
               const hasCaseMetrics = typeof course.publishedCasesCount === "number";
+              const detailPath = buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: course.id });
               return (
                 <div
                   key={course.id}
-                  className="flex flex-col justify-between rounded-eb-lg bg-canvas p-5 transition-colors hover:bg-surface-hover"
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest("a,button")) return;
+                    navigate(detailPath);
+                  }}
+                  className="flex cursor-pointer flex-col justify-between rounded-eb-lg bg-canvas p-5 transition-colors hover:bg-surface-hover"
                 >
                   <div className="flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-2">
@@ -289,7 +292,9 @@ export function StudentCoursesPage() {
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <h3 className="line-clamp-2 text-[15px] leading-5 font-medium text-ink" title={course.name}>
-                        {course.name}
+                        <Link to={detailPath} className={cx("rounded-sm hover:text-link", FOCUS_RING)}>
+                          {course.name}
+                        </Link>
                       </h3>
                       {course.lecturerName && (
                         <p className="flex items-center gap-1.5 truncate text-[12px] leading-4 text-ink-secondary">
@@ -322,7 +327,7 @@ export function StudentCoursesPage() {
                       size="sm"
                       variant="secondary"
                       trailingIcon={ChevronRight}
-                      to={withQuery(PATHS.STUDENT.ROOT, { courseId: course.id })}
+                      to={detailPath}
                     >
                       {t("g5.courses.viewCases")}
                     </Button>

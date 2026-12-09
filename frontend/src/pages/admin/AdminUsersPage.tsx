@@ -9,18 +9,24 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
+  Eye,
   GraduationCap,
   Lock,
+  Unlock,
   UserCheck,
   Users,
 } from "lucide-react";
 import {
+  Button,
   Dialog,
   FilterControl,
+  FOCUS_RING,
   MetricCard,
   Pagination,
   SearchField,
   SectionHeading,
+  SlideOverDrawer,
+  StatusPill,
   Toast,
   ToastRegion,
   cx,
@@ -32,6 +38,7 @@ import {
   formatDateTime,
   isValidDate,
 } from "@/components/feedback";
+import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { adminService, type AdminUserItem } from "@/services/adminService";
 import { useAuthStore } from "@/stores/authStore";
 import { resolveDepartmentLabel } from "@/types";
@@ -87,11 +94,17 @@ export function AdminUsersPage() {
     setCurrentPage(1);
   }, [searchParams]);
 
-  // Dialog State (Figma 10.4 + Lecturer Verification)
+  // Dialog & User Detail Drawer State (Figma 10.4 + Lecturer Verification + User Detail Drawer)
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
+  const [detailUserId, setDetailUserId] = useState<string | null>(null);
   const [actionType, setActionType] = useState<UserActionType>("LOCK");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const detailUser = useMemo(
+    () => (detailUserId ? (users.find((u) => u.id === detailUserId) ?? null) : null),
+    [detailUserId, users],
+  );
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -401,29 +414,27 @@ export function AdminUsersPage() {
                   <th className="hidden px-3 py-3 xl:px-4 xl:table-cell">{t("g6.users.columns.createdAt")}</th>
                   <th className="px-3 py-3 xl:px-4">{t("g6.users.columns.role")}</th>
                   <th className="hidden px-3 py-3 xl:px-4 text-right whitespace-nowrap xl:table-cell">{t("g6.users.columns.attempts")}</th>
-                  <th className="px-3 py-3 xl:px-4 text-center whitespace-nowrap">{t("g6.users.columns.action")}</th>
-                  <th className="rounded-r-eb-md py-3 pr-4 pl-4 text-right whitespace-nowrap">{t("g6.users.columns.status")}</th>
+                  <th className="px-3 py-3 xl:px-4 whitespace-nowrap">{t("g6.users.columns.status")}</th>
+                  <th className="rounded-r-eb-md py-3 pr-4 pl-3 text-right whitespace-nowrap">{t("g6.users.columns.action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft">
                 {filteredUsers.map((user) => {
                   const isLocked = user.status === "LOCKED";
-                  const initials =
-                    user.name
-                      .split(" ")
-                      .filter(Boolean)
-                      .slice(-2)
-                      .map((w) => w[0])
-                      .join("")
-                      .toUpperCase() || "ND";
+                  const initials = initialsOf(user.name) || "—";
                   const verStatus = user.lecturerVerificationStatus;
                   const deptLabel = resolveDepartmentLabel(user.department, t);
                   const isSelf = isAdminSelfAccount(user.id, currentUserId);
+                  const isActiveDrawerRow = detailUserId === user.id;
 
                   return (
                     <tr
                       key={user.id}
-                      className="transition-colors hover:bg-surface-hover/50"
+                      onClick={() => setDetailUserId(user.id)}
+                      className={cx(
+                        "cursor-pointer transition-colors",
+                        isActiveDrawerRow ? "bg-selected/65" : "hover:bg-surface-hover/50",
+                      )}
                     >
                       {/* Column 1: User */}
                       <td className="py-3.5 pr-4 pl-4">
@@ -432,7 +443,16 @@ export function AdminUsersPage() {
                             {initials}
                           </span>
                           <div className="flex min-w-0 flex-col">
-                            <span className="truncate font-medium text-ink">{user.name}</span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDetailUserId(user.id);
+                              }}
+                              className={cx("cursor-pointer truncate text-left font-medium text-ink hover:text-primary", FOCUS_RING)}
+                            >
+                              {user.name}
+                            </button>
                             <span
                               className="max-w-[180px] truncate text-[12px] text-ink-secondary xl:max-w-none"
                               title={user.email}
@@ -503,56 +523,13 @@ export function AdminUsersPage() {
                         </div>
                       </td>
 
-                      {/* Column 4: Attempts */}
+                      {/* Column 4: Attempts ("—" for non-students instead of misleading "0") */}
                       <td className="hidden px-3 py-3.5 xl:px-4 text-right font-medium tabular-nums text-ink xl:table-cell">
-                        {user.attemptCount !== undefined ? user.attemptCount : "—"}
+                        {user.role === "STUDENT" ? (user.attemptCount ?? 0) : "—"}
                       </td>
 
-                      {/* Column 5: Action Buttons */}
-                      <td className="px-3 py-3.5 xl:px-4 text-center">
-                        <div className="inline-flex flex-wrap items-center justify-center gap-1.5">
-                          {user.role === "LECTURER" &&
-                            (verStatus === "PENDING" || verStatus === "REJECTED") && (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenDialog(user, "VERIFY_LECTURER")}
-                                className="cursor-pointer rounded-eb-sm border border-primary bg-primary px-3 py-1 text-[13px] font-medium whitespace-nowrap text-ink-inverse transition-opacity hover:opacity-90"
-                              >
-                                {t("g6.users.action.verifyLecturer")}
-                              </button>
-                            )}
-                          {user.role === "LECTURER" && verStatus === "PENDING" && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenDialog(user, "REJECT_LECTURER")}
-                              className="cursor-pointer rounded-eb-sm border border-line px-2.5 py-1 text-[13px] font-medium whitespace-nowrap text-error transition-colors hover:bg-error-bg/50"
-                            >
-                              {t("g6.users.action.rejectLecturer")}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            disabled={isSelf}
-                            aria-disabled={isSelf || undefined}
-                            onClick={() =>
-                              handleOpenDialog(user, isLocked ? "UNLOCK" : "LOCK")
-                            }
-                            className={cx(
-                              "rounded-eb-sm border px-3 py-1 text-[13px] font-medium whitespace-nowrap transition-colors",
-                              isSelf
-                                ? "cursor-not-allowed border-line text-ink-muted opacity-45"
-                                : isLocked
-                                  ? "cursor-pointer border-primary text-primary hover:bg-primary-subtle"
-                                  : "cursor-pointer border-line text-ink hover:bg-canvas hover:text-error",
-                            )}
-                          >
-                            {isLocked ? t("g6.users.action.unlock") : t("g6.users.action.lock")}
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* Column 6: Status Pill */}
-                      <td className="py-3.5 pr-4 pl-4 text-right">
+                      {/* Column 5: Status Pill */}
+                      <td className="px-3 py-3.5 xl:px-4 whitespace-nowrap">
                         <span
                           className={cx(
                             "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
@@ -569,6 +546,71 @@ export function AdminUsersPage() {
                           />
                           {isLocked ? t("g6.users.status.locked") : t("g6.users.status.active")}
                         </span>
+                      </td>
+
+                      {/* Column 6: Action Buttons (Rightmost) */}
+                      <td
+                        className="py-3.5 pr-4 pl-3 text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setDetailUserId(user.id)}
+                            aria-label={`${t("g3.list.view")}: ${user.name}`}
+                            className={cx(
+                              "inline-flex cursor-pointer items-center gap-1 rounded-eb-sm border border-line bg-canvas px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-ink transition-colors hover:bg-surface-hover",
+                              FOCUS_RING,
+                            )}
+                          >
+                            <Eye aria-hidden="true" size={13} />
+                            <span>{t("g3.list.view")}</span>
+                          </button>
+                          {user.role === "LECTURER" &&
+                            (verStatus === "PENDING" || verStatus === "REJECTED") && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenDialog(user, "VERIFY_LECTURER")}
+                                className={cx(
+                                  "cursor-pointer rounded-eb-sm border border-primary bg-primary px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-ink-inverse transition-opacity hover:opacity-90",
+                                  FOCUS_RING,
+                                )}
+                              >
+                                {t("g6.users.action.verifyLecturer")}
+                              </button>
+                            )}
+                          {user.role === "LECTURER" && verStatus === "PENDING" && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDialog(user, "REJECT_LECTURER")}
+                              className={cx(
+                                "cursor-pointer rounded-eb-sm border border-line px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-error transition-colors hover:bg-error-bg/50",
+                                FOCUS_RING,
+                              )}
+                            >
+                              {t("g6.users.action.rejectLecturer")}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={isSelf}
+                            aria-disabled={isSelf || undefined}
+                            onClick={() =>
+                              handleOpenDialog(user, isLocked ? "UNLOCK" : "LOCK")
+                            }
+                            className={cx(
+                              "rounded-eb-sm border px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap transition-colors",
+                              FOCUS_RING,
+                              isSelf
+                                ? "cursor-not-allowed border-line text-ink-muted opacity-45"
+                                : isLocked
+                                  ? "cursor-pointer border-primary text-primary hover:bg-primary-subtle"
+                                  : "cursor-pointer border-line text-ink hover:bg-canvas hover:text-error",
+                            )}
+                          >
+                            {isLocked ? t("g6.users.action.unlock") : t("g6.users.action.lock")}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -601,6 +643,195 @@ export function AdminUsersPage() {
           </div>
         )}
       </section>
+
+      {/* User Detail Drawer (A-06) */}
+      <SlideOverDrawer
+        open={detailUser !== null}
+        onClose={() => setDetailUserId(null)}
+        title={detailUser?.name ?? t("g6.users.columns.user")}
+        subtitle={detailUser?.email}
+        headerBadges={
+          detailUser ? (
+            <>
+              <StatusPill tone="info" size="xs">
+                {detailUser.role === "LECTURER"
+                  ? t("g6.users.role.lecturer")
+                  : detailUser.role === "ADMIN"
+                    ? t("g6.users.role.admin")
+                    : t("g6.users.role.student")}
+              </StatusPill>
+              <StatusPill tone={detailUser.status === "LOCKED" ? "error" : "success"} size="xs">
+                {detailUser.status === "LOCKED"
+                  ? t("g6.users.status.locked")
+                  : t("g6.users.status.active")}
+              </StatusPill>
+            </>
+          ) : undefined
+        }
+        closeLabel={t("g2.common.close")}
+        widthClassName="w-full max-w-[540px]"
+        footer={
+          detailUser ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                leadingIcon={detailUser.status === "LOCKED" ? Unlock : Lock}
+                disabled={isAdminSelfAccount(detailUser.id, currentUserId)}
+                onClick={() =>
+                  handleOpenDialog(
+                    detailUser,
+                    detailUser.status === "LOCKED" ? "UNLOCK" : "LOCK",
+                  )
+                }
+              >
+                {detailUser.status === "LOCKED"
+                  ? t("g6.users.action.unlock")
+                  : t("g6.users.action.lock")}
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setDetailUserId(null)}>
+                {t("g2.common.close")}
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        {detailUser && (
+          <div className="flex flex-col gap-5">
+            {/* Profile identity card */}
+            <div className="flex items-center gap-3.5 rounded-eb-xl border border-line-soft bg-canvas p-4">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-[16px] font-semibold text-primary">
+                {initialsOf(detailUser.name) || "—"}
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="truncate text-[16px] leading-6 font-semibold text-ink">
+                  {detailUser.name}
+                </p>
+                <p className="truncate text-[13px] leading-5 text-ink-secondary">
+                  {detailUser.email}
+                </p>
+              </div>
+            </div>
+
+            {/* Profile metadata grid */}
+            <dl className="flex flex-col divide-y divide-line-soft rounded-eb-xl border border-line-soft bg-surface px-4 py-1 text-[13.5px]">
+              <div className="flex items-center justify-between gap-3 py-3">
+                <dt className="text-ink-secondary">{t("g6.users.columns.role")}</dt>
+                <dd className="font-medium text-ink">
+                  {detailUser.role === "LECTURER"
+                    ? t("g6.users.role.lecturer")
+                    : detailUser.role === "ADMIN"
+                      ? t("g6.users.role.admin")
+                      : t("g6.users.role.student")}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 py-3">
+                <dt className="text-ink-secondary">{t("g6.users.columns.createdAt")}</dt>
+                <dd className="font-medium tabular-nums text-ink">
+                  {isValidDate(new Date(detailUser.createdAt))
+                    ? formatDateTime(new Date(detailUser.createdAt))
+                    : detailUser.createdAt || "—"}
+                </dd>
+              </div>
+
+              {detailUser.role === "STUDENT" && (
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <dt className="text-ink-secondary">{t("g4.profile.studentCode")}</dt>
+                  <dd className="font-medium tabular-nums text-ink">
+                    {detailUser.studentCode || "—"}
+                  </dd>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-3 py-3">
+                <dt className="text-ink-secondary">{t("g4.profile.department")}</dt>
+                <dd className="max-w-[260px] truncate text-right font-medium text-ink">
+                  {resolveDepartmentLabel(detailUser.department, t) || "—"}
+                </dd>
+              </div>
+
+              {detailUser.role !== "ADMIN" && (
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <dt className="text-ink-secondary">{t("nav.admin.courses")}</dt>
+                  <dd className="font-medium tabular-nums text-ink">
+                    {t(
+                      detailUser.role === "LECTURER"
+                        ? "g6.users.coursesTaught"
+                        : "g6.users.coursesJoined",
+                      { count: Number(detailUser.coursesInfo) || 0 },
+                    )}
+                  </dd>
+                </div>
+              )}
+
+              {detailUser.role === "STUDENT" && (
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <dt className="text-ink-secondary">{t("g6.users.columns.attempts")}</dt>
+                  <dd className="font-semibold tabular-nums text-ink">
+                    {detailUser.attemptCount ?? 0}
+                  </dd>
+                </div>
+              )}
+            </dl>
+
+            {/* Lecturer Verification Section */}
+            {detailUser.role === "LECTURER" && (
+              <section className="flex flex-col gap-3 rounded-eb-xl border border-line-soft bg-canvas p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[13.5px] leading-5 font-semibold text-ink">
+                    {t("g6.users.filterVerificationAria")}
+                  </span>
+                  <StatusPill
+                    tone={
+                      detailUser.lecturerVerificationStatus === "VERIFIED"
+                        ? "success"
+                        : detailUser.lecturerVerificationStatus === "REJECTED"
+                          ? "error"
+                          : "warning"
+                    }
+                    size="xs"
+                  >
+                    {detailUser.lecturerVerificationStatus === "VERIFIED"
+                      ? t("g6.users.filterVerification.verified")
+                      : detailUser.lecturerVerificationStatus === "REJECTED"
+                        ? t("g6.users.verification.rejected")
+                        : t("g6.users.verification.pending")}
+                  </StatusPill>
+                </div>
+
+                {detailUser.lecturerVerifiedAt && isValidDate(new Date(detailUser.lecturerVerifiedAt)) && (
+                  <p className="text-[12px] leading-4 tabular-nums text-ink-secondary">
+                    {formatDateTime(new Date(detailUser.lecturerVerifiedAt))}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {detailUser.lecturerVerificationStatus !== "VERIFIED" && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      leadingIcon={UserCheck}
+                      onClick={() => handleOpenDialog(detailUser, "VERIFY_LECTURER")}
+                    >
+                      {t("g6.users.action.verifyLecturer")}
+                    </Button>
+                  )}
+                  {detailUser.lecturerVerificationStatus !== "REJECTED" && (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => handleOpenDialog(detailUser, "REJECT_LECTURER")}
+                    >
+                      {t("g6.users.action.rejectLecturer")}
+                    </Button>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+      </SlideOverDrawer>
 
       {/* Confirmation Dialog (10.4 Lock/Unlock & Lecturer Verification) */}
       {selectedUser && (

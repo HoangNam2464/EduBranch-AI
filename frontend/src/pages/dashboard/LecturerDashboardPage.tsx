@@ -182,9 +182,7 @@ function PendingReviews({
         const displayCaseTitle = formatPendingReviewCaseTitle(item.caseTitle, item.caseVersion);
         const resolvedCourseCode =
           item.courseCode ?? (item.courseId ? courseCodeById?.get(item.courseId) : undefined);
-        const contextBadge = resolvedCourseCode
-          ? `${resolvedCourseCode} · v${item.caseVersion}`
-          : `v${item.caseVersion}`;
+        const contextBadge = resolvedCourseCode || t("g3.list.versionBadge", { version: item.caseVersion });
         const feedbackHref = withQuery(PATHS.LECTURER.FEEDBACK, {
           ...(item.caseId ? { caseId: item.caseId } : {}),
           submissionId: item.submissionId,
@@ -539,7 +537,15 @@ export function LecturerDashboardPage() {
                       </span>
                     </div>
                     <div>
-                      <h3 className="line-clamp-1 text-[16px] leading-6 font-medium text-ink">{c.name}</h3>
+                      <Link
+                        to={buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: c.id })}
+                        className={cx(
+                          "line-clamp-1 text-[16px] leading-6 font-medium text-ink transition-colors hover:text-primary",
+                          LINK_FOCUS,
+                        )}
+                      >
+                        {c.name}
+                      </Link>
                       {c.description && (
                         <p className="mt-1 line-clamp-2 max-w-[68ch] text-[13px] leading-5 text-ink-secondary">
                           {c.description}
@@ -584,7 +590,7 @@ export function LecturerDashboardPage() {
                       )}
                     </div>
                     <Link
-                      to={buildPath(PATHS.LECTURER.COURSE_CASES, { courseId: c.id })}
+                      to={buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: c.id })}
                       className={cx(
                         "inline-flex items-center gap-1 rounded-eb-sm bg-canvas px-3 py-1.5 text-[12px] font-medium whitespace-nowrap text-primary transition-colors hover:bg-primary-subtle",
                         LINK_FOCUS,

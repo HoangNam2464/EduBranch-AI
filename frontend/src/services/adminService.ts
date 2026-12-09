@@ -88,6 +88,7 @@ export interface AdminCaseItem {
   courseId: string;
   courseName: string;
   courseCode?: string;
+  lecturerName?: string;
   learningMode: "BRANCHING_STUDY" | "REVIEW_STUDY";
   status: "DRAFT" | "REVIEWED" | "APPROVED" | "PUBLISHED";
   isAiDraft?: boolean;

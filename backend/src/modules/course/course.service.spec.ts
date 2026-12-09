@@ -745,19 +745,33 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       );
     });
 
-    it("allows STUDENT course details only through enrollment", async () => {
-      const safeRow = { id: "c-1", name: "C", description: null, course_code: "C1", active: true, is_active: true };
+    it("allows STUDENT course details only through enrollment with safe lecturer & case progress aggregates", async () => {
+      const safeRow = {
+        id: "c-1",
+        name: "C",
+        description: "Full description",
+        course_code: "C1",
+        lecturer_id: "l-1",
+        lecturer_name: "TS. Nguyễn Văn An",
+        enrolled_at: "2026-12-01T08:00:00.000Z",
+        published_cases_count: 3,
+        completed_cases_count: 1,
+        active: true,
+        is_active: true,
+      };
       mockDbService.query.mockResolvedValueOnce({ rows: [safeRow] });
 
       const result = await service.getCourseForViewer("c-1", { id: "s-1", role: "STUDENT" });
       expect(result).toEqual(safeRow);
       const sql = mockDbService.query.mock.calls[0][0] as string;
-      expect(sql).toContain("course_enrollments");
-      expect(sql).toContain("ce.student_id = $2");
-      expect(sql).not.toContain("PUBLISHED");
-      expect(sql).not.toContain("FROM cases");
+      expect(sql).toContain("JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = $2");
+      expect(sql).toContain("WHERE c.id = $1");
+      expect(sql).toContain("AS lecturer_name");
+      expect(sql).toContain("AS published_cases_count");
+      expect(sql).toContain("AS completed_cases_count");
       expect(sql).not.toContain("SELECT *");
-      expect(sql).not.toMatch(/\bc\.lecturer_id\b/);
+      expect(sql).not.toContain("invite_code");
+      expect(sql).not.toContain("teaching_materials");
       expect(mockDbService.query.mock.calls[0][1]).toEqual(["c-1", "s-1"]);
     });
 
@@ -769,9 +783,9 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         ForbiddenException,
       );
       const sql = mockDbService.query.mock.calls[0][0] as string;
-      expect(sql).toContain("course_enrollments");
-      expect(sql).toContain("ce.student_id = $2");
-      expect(sql).not.toContain("FROM cases");
+      expect(sql).toMatch(
+        /FROM courses c\s+JOIN course_enrollments ce ON ce\.course_id = c\.id AND ce\.student_id = \$2\s+WHERE c\.id = \$1\s*$/,
+      );
     });
   });
 
