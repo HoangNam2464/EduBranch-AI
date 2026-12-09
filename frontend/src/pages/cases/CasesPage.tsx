@@ -81,6 +81,17 @@ export function filterCaseFamiliesByTab(
   return matched;
 }
 
+export function resolveRetryGenerateRequest(
+  request: GenerateCaseRequest,
+  errorCode?: string,
+): GenerateCaseRequest {
+  const existingKey = (request.idempotencyKey ?? "").trim();
+  if (existingKey && errorCode !== "IDEMPOTENCY_PARAMETER_MISMATCH") {
+    return { ...request, idempotencyKey: existingKey };
+  }
+  return { ...request, idempotencyKey: createStudioIdempotencyKey() };
+}
+
 function isGenerationState(state: unknown): state is CaseGenerationState {
   return typeof state === "object" && state !== null && "generate" in state;
 }
@@ -117,6 +128,7 @@ export function CasesPage() {
     request: GenerateCaseRequest;
     materialCount: number;
     errorKey: GenerationErrorKey;
+    errorCode?: string;
   } | null>(null);
   const generationStarted = useRef(false);
   const mountedRef = useRef(true);
@@ -162,7 +174,12 @@ export function CasesPage() {
         })
         .catch((error: unknown) => {
           if (!mountedRef.current) return;
-          const errStatus = isAxiosError(error) ? error.response?.status ?? 0 : 0;
+          const isClientTimeout = isAxiosError(error) && error.code === "ECONNABORTED";
+          const errStatus = isClientTimeout
+            ? 504
+            : isAxiosError(error)
+              ? error.response?.status ?? 0
+              : 0;
           const data = isAxiosError(error)
             ? (error.response?.data as { code?: string; detail?: { code?: string } } | undefined)
             : undefined;
@@ -171,6 +188,7 @@ export function CasesPage() {
             request,
             materialCount,
             errorKey: resolveGenerationErrorKey(errStatus, errorCode),
+            errorCode,
           });
         })
         .finally(() => {
@@ -476,7 +494,7 @@ export function CasesPage() {
                 size="sm"
                 onClick={() =>
                   runCaseGeneration(
-                    { ...generationFailure.request, idempotencyKey: createStudioIdempotencyKey() },
+                    resolveRetryGenerateRequest(generationFailure.request, generationFailure.errorCode),
                     generationFailure.materialCount,
                   )
                 }

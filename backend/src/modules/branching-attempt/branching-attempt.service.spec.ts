@@ -820,4 +820,45 @@ describe('BranchingAttemptService', () => {
       expect(insertCall![1][5]).toBe(true);
     });
   });
+
+  describe('V17 historical NULL vs authoritative selectedOptionIndex', () => {
+    it('includes selectedOptionIndex only when o.option_index is a non-null number and never queries ctid', async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{ id: 'att-v17', student_id: 'stu-1', case_status: 'PUBLISHED', is_completed: true, outcome_node_id: null }],
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              reasoning_id: 'r-hist',
+              node_id: 'n-hist',
+              selected_option_id: 'opt-hist',
+              option_text: 'Historical choice without stored order',
+              selected_option_index: null,
+              consequence: 'Hist consequence',
+              situation: 'Hist sit',
+            },
+            {
+              reasoning_id: 'r-new',
+              node_id: 'n-new',
+              selected_option_id: 'opt-new',
+              option_text: 'Authoritative second choice',
+              selected_option_index: 1,
+              consequence: 'New consequence',
+              situation: 'New sit',
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const res = await service.getAttempt('att-v17', 'stu-1');
+      expect(res.steps[0].selectedOptionIndex).toBeUndefined();
+      expect(res.steps[1].selectedOptionIndex).toBe(1);
+
+      for (const [sql] of mockDbService.query.mock.calls) {
+        expect(String(sql)).not.toContain('ctid');
+      }
+    });
+  });
 });

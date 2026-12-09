@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { GenerateCaseRequest } from "@/types";
 import "../../services/caseService.spec";
 import {
   canAdvanceStudioStep,
@@ -325,5 +326,29 @@ describe("GenerationDialog truthful in-progress state (zero timer-simulated comp
         assert.ok(typeof val === "string" && val.length > 0 && val !== key, `Missing ${lng} translation for ${key}`);
       }
     }
+  });
+
+  it("preserves existing idempotencyKey on timeout or network failure retries and rotates only on parameter mismatch", async () => {
+    const { resolveRetryGenerateRequest } = await import("@/pages/cases/CasesPage");
+    const baseReq: GenerateCaseRequest = {
+      courseId: "course-bus302",
+      learningMode: "BRANCHING_STUDY",
+      materialIds: ["mat-1"],
+      topicHint: "Đứt gãy chuỗi cung ứng",
+      idempotencyKey: "studio-original-key-12345",
+    };
+
+    const timeoutRetry = resolveRetryGenerateRequest(baseReq, undefined);
+    assert.equal(timeoutRetry.idempotencyKey, "studio-original-key-12345");
+
+    const inProgressRetry = resolveRetryGenerateRequest(baseReq, "GENERATION_ALREADY_IN_PROGRESS");
+    assert.equal(inProgressRetry.idempotencyKey, "studio-original-key-12345");
+
+    const mismatchRetry = resolveRetryGenerateRequest(baseReq, "IDEMPOTENCY_PARAMETER_MISMATCH");
+    assert.notEqual(mismatchRetry.idempotencyKey, "studio-original-key-12345");
+    assert.ok(mismatchRetry.idempotencyKey!.startsWith("studio-"));
+
+    const missingKeyRetry = resolveRetryGenerateRequest({ ...baseReq, idempotencyKey: undefined });
+    assert.ok(missingKeyRetry.idempotencyKey!.startsWith("studio-"));
   });
 });

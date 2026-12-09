@@ -11,7 +11,7 @@
 
 import { useTranslation } from "react-i18next";
 import { GitFork, Inbox } from "lucide-react";
-import { cleanOptionContent, cx, optionLetterAt } from "@/components/ds";
+import { cleanOptionContent, cx, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds";
 import { getOptionBarColor } from "@/pages/statistics/statisticsHelpers";
 import type { BranchingDecisionPointStat } from "@/services/statisticsService";
 
@@ -102,21 +102,26 @@ export function BranchStatsChart({
                 const isFocal = opt.percentage === maxPercent && maxPercent > 0;
                 const barColor = getOptionBarColor(isFocal, optIdx);
                 const percentVal = Math.round(opt.percentage);
-                const letter = optionLetterAt(optIdx);
-                const cleanText = cleanOptionContent(opt.optionText, letter) || opt.optionText;
+                const letter =
+                  typeof opt.optionIndex === "number" && opt.optionIndex >= 0
+                    ? optionLetterAt(opt.optionIndex)
+                    : resolveNodeOptionLetter(undefined, null, opt.optionText);
+                const cleanText = cleanOptionContent(opt.optionText, letter ?? undefined) || opt.optionText;
 
                 return (
                   <div key={opt.optionId || optIdx} className="flex flex-col gap-1.5">
                     <div className="flex items-start justify-between gap-3 text-[12.5px] leading-[18px]">
                       <div className="flex min-w-0 flex-1 items-start gap-2">
-                        <span
-                          className={cx(
-                            "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[11px] leading-4 font-semibold",
-                            isFocal ? "bg-primary text-ink-inverse" : "bg-surface border border-line text-ink-secondary",
-                          )}
-                        >
-                          {letter}
-                        </span>
+                        {letter && (
+                          <span
+                            className={cx(
+                              "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[11px] leading-4 font-semibold",
+                              isFocal ? "bg-primary text-ink-inverse" : "bg-surface border border-line text-ink-secondary",
+                            )}
+                          >
+                            {letter}
+                          </span>
+                        )}
                         <span className="min-w-0 flex-1 whitespace-normal break-words text-ink">
                           {cleanText}
                         </span>

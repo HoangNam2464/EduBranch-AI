@@ -14,6 +14,7 @@ import { OptionCard, cleanOptionContent, optionLetterAt, resolveNodeOptionLetter
 import { NoticeBanner } from "@/components/ds/StatusPill";
 import { PublicNav } from "@/components/ds/PublicNav";
 import { toAttemptDetail } from "@/services/mappers/branchingAttempt";
+import { toCaseOption } from "@/services/mappers/case";
 import { MemoryRouter } from "react-router-dom";
 import "@/lib/i18n";
 
@@ -166,9 +167,45 @@ describe("OptionCard & NoticeBanner visual standardization", () => {
           submittedAt: "2026-12-08T10:02:00Z",
           otherOptions: [{ id: "opt-a", text: "Chờ nhà cung cấp chính" }],
         },
+        {
+          nodeId: "node-hist",
+          situation: "Bước lịch sử chưa lưu thứ tự",
+          selectedOptionId: "opt-legacy",
+          selectedOptionText: "Chờ nhà cung cấp chính khôi phục điện lưới",
+          selectedOptionIndex: null,
+          consequence: "Hệ quả lịch sử",
+          reasoningId: "res-2",
+          reasoningText: null,
+          submittedAt: "2026-12-08T10:03:00Z",
+          otherOptions: [],
+        },
       ],
     });
     assert.equal(mapped.steps[0]?.selectedOptionIndex, 1);
     assert.equal(optionLetterAt(mapped.steps[0]!.selectedOptionIndex!), "B");
+    assert.equal(mapped.steps[1]?.selectedOptionIndex, undefined);
+
+    assert.equal(
+      toCaseOption({
+        id: "o1",
+        node_id: "n1",
+        option_text: "Phương án",
+        consequence: "Hệ quả",
+        option_index: 2,
+        next_node_id: null,
+      }).optionIndex,
+      2,
+    );
+    assert.equal(
+      toCaseOption({
+        id: "o2",
+        node_id: "n1",
+        option_text: "Phương án lịch sử",
+        consequence: "Hệ quả",
+        option_index: null,
+        next_node_id: null,
+      }).optionIndex,
+      undefined,
+    );
   });
 });

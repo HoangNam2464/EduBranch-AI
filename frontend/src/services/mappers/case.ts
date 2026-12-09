@@ -72,6 +72,7 @@ export interface CaseOptionRow {
   node_id: string;
   option_text: string;
   consequence: string;
+  option_index?: number | null;
   next_node_id: string | null;
 }
 
@@ -191,13 +192,17 @@ export function toCaseVersionSummary(row: CaseVersionRow): CaseVersionSummary {
 }
 
 export function toCaseOption(row: CaseOptionRow): CaseOption {
-  return {
+  const mapped: CaseOption = {
     id: row.id,
     nodeId: row.node_id,
     text: row.option_text,
     consequence: row.consequence,
     nextNodeId: opt(row.next_node_id),
   };
+  if (typeof row.option_index === "number" && Number.isFinite(row.option_index) && row.option_index >= 0) {
+    mapped.optionIndex = row.option_index;
+  }
+  return mapped;
 }
 
 export function toCaseNode(row: CaseNodeRow): CaseNode {

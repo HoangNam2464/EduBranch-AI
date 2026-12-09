@@ -339,6 +339,7 @@ export interface CaseOption {
   nodeId: string;
   text: string;
   consequence: string;
+  optionIndex?: number;
   /** Null/absent = the option ends the journey. */
   nextNodeId?: string;
 }

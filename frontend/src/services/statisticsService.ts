@@ -16,6 +16,7 @@ import apiClient from "@/services/apiClient";
 export interface BranchingOptionStat {
   optionId: string;
   optionText: string;
+  optionIndex?: number | null;
   count: number;
   percentage: number; // 0 - 100
 }

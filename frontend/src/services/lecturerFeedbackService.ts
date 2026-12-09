@@ -52,6 +52,7 @@ export interface BranchingStepItem {
   nodeId: string;
   situation: string;
   selectedOptionText: string;
+  selectedOptionIndex?: number | null;
   reasoningText: string | null;
 }
 

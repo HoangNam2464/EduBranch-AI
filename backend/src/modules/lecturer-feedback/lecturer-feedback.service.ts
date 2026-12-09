@@ -54,6 +54,7 @@ export interface StepDto {
   nodeId: string;
   situation: string;
   selectedOptionText: string;
+  selectedOptionIndex?: number;
   reasoningText: string | null;
 }
 
@@ -547,6 +548,7 @@ export class LecturerFeedbackService {
            sr.node_id AS "nodeId",
            cn.situation,
            co.option_text AS "selectedOptionText",
+           co.option_index AS "selectedOptionIndex",
            sr.reasoning_text AS "reasoningText",
            sr.submitted_at
          FROM student_reasoning sr
@@ -566,6 +568,9 @@ export class LecturerFeedbackService {
           nodeId: stepRow.nodeId,
           situation: stepRow.situation,
           selectedOptionText: stepRow.selectedOptionText,
+          ...(typeof stepRow.selectedOptionIndex === "number"
+            ? { selectedOptionIndex: stepRow.selectedOptionIndex }
+            : {}),
           reasoningText: stepRow.reasoningText ?? null,
         });
       }

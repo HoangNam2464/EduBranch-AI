@@ -218,16 +218,7 @@ export class BranchingAttemptService {
     const stepsRes = await this.db.query(
       `SELECT r.id as reasoning_id, r.node_id, r.selected_option_id, r.reasoning_text, r.submitted_at,
               n.situation, n.is_terminal, n.is_pivotal, n.node_index,
-              o.option_text, o.consequence, o.next_node_id,
-              (
-                SELECT (idx - 1)::int
-                  FROM (
-                    SELECT id, ROW_NUMBER() OVER (ORDER BY ctid ASC) AS idx
-                      FROM case_options
-                     WHERE node_id = r.node_id
-                  ) ord
-                 WHERE ord.id = r.selected_option_id
-              ) AS selected_option_index
+              o.option_text, o.consequence, o.next_node_id, o.option_index as selected_option_index
        FROM student_reasoning r
        JOIN case_nodes n ON r.node_id = n.id
        JOIN case_options o ON r.selected_option_id = o.id
@@ -242,7 +233,7 @@ export class BranchingAttemptService {
       // Only reveal alternative options and consequences after completion (REVIEW phase)
       if (attempt.is_completed) {
         const otherOptionsRes = await this.db.query(
-          "SELECT id, option_text as text FROM case_options WHERE node_id = $1 AND id != $2 ORDER BY ctid ASC",
+          "SELECT id, option_text as text FROM case_options WHERE node_id = $1 AND id != $2 ORDER BY option_index ASC NULLS LAST, id ASC",
           [step.node_id, step.selected_option_id],
         );
         otherOptions = otherOptionsRes.rows;
@@ -276,7 +267,7 @@ export class BranchingAttemptService {
         const node = nodeRes.rows[0];
         // Only return id and text; NO next_node_id, NO consequence
         const optionsRes = await this.db.query(
-          "SELECT id, option_text as text FROM case_options WHERE node_id = $1 ORDER BY ctid ASC",
+          "SELECT id, option_text as text FROM case_options WHERE node_id = $1 ORDER BY option_index ASC NULLS LAST, id ASC",
           [node.id],
         );
         currentNode = {

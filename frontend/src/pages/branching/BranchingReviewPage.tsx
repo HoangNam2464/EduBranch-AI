@@ -77,8 +77,9 @@ function resolveStepOptionLetter(caseData: CaseDetail, step: AttemptStep): strin
     return optionLetterAt(step.selectedOptionIndex);
   }
   const node = caseData.nodes?.find((n) => n.id === step.nodeId);
-  if (node?.options?.length) {
-    return resolveNodeOptionLetter(node.options, step.selectedOptionId, step.selectedOptionText);
+  const matched = node?.options?.find((o) => Boolean(step.selectedOptionId && o.id === step.selectedOptionId));
+  if (matched && typeof matched.optionIndex === "number" && matched.optionIndex >= 0) {
+    return optionLetterAt(matched.optionIndex);
   }
   return resolveNodeOptionLetter(undefined, step.selectedOptionId, step.selectedOptionText);
 }

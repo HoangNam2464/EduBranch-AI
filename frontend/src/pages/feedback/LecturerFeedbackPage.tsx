@@ -28,15 +28,14 @@ import {
   SectionHeading,
   cleanOptionContent,
   cx,
+  optionLetterAt,
   resolveNodeOptionLetter,
 } from "@/components/ds";
 import { SubmissionReviewList } from "@/components/feedback";
 import { ErrorState } from "@/components/feedback/ErrorState";
 import { formatDateTime } from "@/components/feedback/stateFormat";
 import { PATHS, buildPath } from "@/routes/paths";
-import { caseService } from "@/services/caseService";
 import { useAuthStore } from "@/stores/authStore";
-import type { CaseNode } from "@/types";
 import { useLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
 import {
   FEEDBACK_MAX_LENGTH,
@@ -158,25 +157,6 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
   // Selection & Feedback composer states
   const [selectedItem, setSelectedItem] = useState<SubmissionReviewItem | null>(null);
-  const [selectedCaseTree, setSelectedCaseTree] = useState<{ caseId: string; nodes: CaseNode[] } | null>(null);
-  const selectedBranchingCaseId = selectedItem?.targetType === "BRANCHING_STUDY" ? selectedItem.caseId : null;
-
-  useEffect(() => {
-    if (!selectedBranchingCaseId) return;
-    let alive = true;
-    const requestedCaseId = selectedBranchingCaseId;
-    caseService
-      .getCaseById(requestedCaseId)
-      .then((detail) => {
-        if (alive) setSelectedCaseTree({ caseId: requestedCaseId, nodes: detail.nodes ?? [] });
-      })
-      .catch(() => {
-        if (alive) setSelectedCaseTree(null);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [selectedBranchingCaseId]);
   const [feedbackText, setFeedbackText] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -873,10 +853,10 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
 
                             {/* Chosen Option */}
                             {(() => {
-                              const activeNodes =
-                                selectedCaseTree?.caseId === selectedBranchingCaseId ? selectedCaseTree.nodes : [];
-                              const node = activeNodes.find((n) => n.id === step.nodeId);
-                              const letter = resolveNodeOptionLetter(node?.options, null, step.selectedOptionText);
+                              const letter =
+                                typeof step.selectedOptionIndex === "number" && step.selectedOptionIndex >= 0
+                                  ? optionLetterAt(step.selectedOptionIndex)
+                                  : resolveNodeOptionLetter(undefined, null, step.selectedOptionText);
                               const cleaned = cleanOptionContent(step.selectedOptionText, letter ?? undefined);
                               return (
                                 <div className="flex flex-col gap-1.5">

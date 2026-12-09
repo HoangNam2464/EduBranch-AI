@@ -52,7 +52,7 @@ erDiagram
 | `cases` | Case studies supporting both `BRANCHING_STUDY` and `REVIEW_STUDY`, with immutable version lineage (`case_group_id`, `parent_case_id`, `version`, `UNIQUE(case_group_id, version)` — V13), optional retry ceiling `max_attempts` (`>= 1` or `NULL` — V14), and deadline governance `due_at` & `late_policy` (`ALLOW_LATE_WITH_TAG` / `CLOSE_AFTER_DEADLINE` — V15) | Shared |
 | `case_generation_requests` | Persistent idempotency & deduplication ledger for AI case generation (`UNIQUE(lecturer_id, idempotency_key)`, `IN_PROGRESS`/`COMPLETED`/`FAILED`) — V10 | Both |
 | `case_nodes` | Situation nodes in a decision tree, including `is_terminal` and pivotal-decision flag `is_pivotal` (`BOOLEAN NOT NULL DEFAULT FALSE` — V14) | Branching Study |
-| `case_options` | Decision options with consequences connecting nodes in a decision tree | Branching Study |
+| `case_options` | Decision options with consequences connecting nodes in a decision tree, including deterministic business `option_index` (`INTEGER NULL`, `>= 0` when populated, `UNIQUE(node_id, option_index) DEFERRABLE INITIALLY DEFERRED` — V17) | Branching Study |
 | `branching_attempts` | Student attempts on Branching Study cases, tracking current node, outcome, reflection, and `is_late` (`BOOLEAN NOT NULL DEFAULT FALSE` — V15) | Branching Study |
 | `student_reasoning` | Student written justifications submitted at decision points, owned by attempt | Branching Study |
 | `review_study_submissions` | Student submissions for Review Study (proposed solution, reasoning, reflection, and `is_late` `BOOLEAN NOT NULL DEFAULT FALSE` — V15) | Review Study |
@@ -95,6 +95,17 @@ erDiagram
   - `idx_cases_course_group_status ON cases (course_id, case_group_id, status, version DESC)` (V13)
   - `chk_cases_max_attempts_positive CHECK (max_attempts IS NULL OR max_attempts >= 1)` (V14)
   - `chk_cases_late_policy CHECK (late_policy IN ('ALLOW_LATE_WITH_TAG', 'CLOSE_AFTER_DEADLINE'))` (V15)
+
+### 3.1b `case_options` (V1, V17)
+- `id`: UUID PRIMARY KEY DEFAULT `uuid_generate_v4()`
+- `node_id`: UUID NOT NULL FK → `case_nodes(id)` ON DELETE CASCADE
+- `option_text`: TEXT NOT NULL
+- `consequence`: TEXT NOT NULL
+- `next_node_id`: UUID NULL FK → `case_nodes(id)`
+- `option_index`: INTEGER NULL (`0..N-1` on all new, edited, and newly versioned cases; `NULL` preserved on pre-V17 historical rows without authoritative stored order — V17)
+- **Constraints**:
+  - `chk_case_options_option_index_nonneg CHECK (option_index IS NULL OR option_index >= 0)` (V17)
+  - `uq_case_options_node_option_index UNIQUE (node_id, option_index) DEFERRABLE INITIALLY DEFERRED` (V17 — allows multiple historical `NULL`s per node while permitting atomic in-transaction option reordering)
 
 ### 3.2 `branching_attempts`
 - `attempt_number`: INTEGER NOT NULL DEFAULT 1
