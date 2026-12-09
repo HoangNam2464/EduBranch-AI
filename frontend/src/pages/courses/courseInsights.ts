@@ -33,6 +33,10 @@ export interface CourseSummary {
   inProgress: number;
   cases: number;
   published: number;
+  /** Case families without any PUBLISHED version yet (`published + unpublishedCases === cases`). */
+  unpublishedCases: number;
+  /** Published case families that also have an in-progress revision draft. */
+  revisionDrafts: number;
   drafts: number;
   reviewed: number;
 }
@@ -55,6 +59,8 @@ export function summarize({ materials, cases }: CourseInsights): CourseSummary {
     inProgress: count(materials, (m) => m.processingStatus === "PENDING" || m.processingStatus === "PROCESSING"),
     cases: families.length,
     published: count(families, (f) => f.primary.status === "PUBLISHED"),
+    unpublishedCases: count(families, (f) => f.primary.status !== "PUBLISHED"),
+    revisionDrafts: count(families, (f) => f.primary.status === "PUBLISHED" && Boolean(f.latestDraft)),
     drafts: count(families, (f) => f.primary.status === "DRAFT" || f.latestDraft?.status === "DRAFT"),
     reviewed: count(families, (f) => f.primary.status === "REVIEWED" || f.latestDraft?.status === "REVIEWED"),
   };

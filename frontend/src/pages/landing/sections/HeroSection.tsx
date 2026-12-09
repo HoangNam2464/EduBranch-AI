@@ -18,12 +18,22 @@ import {
   cx,
   publicButtonClassName,
 } from "@/components/ds";
-import { PATHS } from "@/routes/paths";
+import { PATHS, ROLE_HOME } from "@/routes/paths";
+import { useAuthStore } from "@/stores/authStore";
 import { DISPLAY_FONT, LANDING_ANCHORS } from "@/pages/landing/landingConstants";
 import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion";
 
 export function HeroSection() {
   const { t } = useTranslation();
+  const { isAuthenticated, user } = useAuthStore();
+  const authenticatedHome =
+    isAuthenticated && user
+      ? user.role === "LECTURER" &&
+        (user.lecturerVerificationStatus === "PENDING" ||
+          user.lecturerVerificationStatus === "REJECTED")
+        ? PATHS.LECTURER.PENDING_VERIFICATION
+        : ROLE_HOME[user.role]
+      : null;
 
   return (
     <section className="relative w-full overflow-hidden pt-8 pb-16 transition-colors duration-300 sm:pt-12 sm:pb-20">
@@ -57,11 +67,11 @@ export function HeroSection() {
             <PublicButton
               variant="primary"
               size="md"
-              to={PATHS.AUTH.REGISTER}
+              to={authenticatedHome ?? PATHS.AUTH.REGISTER}
               className="shadow-[0_8px_20px_-6px_rgb(42_78_127/0.32)]"
             >
               <span className="flex items-center gap-2">
-                <span>{t("g1.landing.hero.register")}</span>
+                <span>{t(authenticatedHome ? "states.forbidden.home" : "g1.landing.hero.register")}</span>
                 <ArrowRight size={16} />
               </span>
             </PublicButton>

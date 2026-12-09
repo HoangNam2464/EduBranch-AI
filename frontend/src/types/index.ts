@@ -173,6 +173,8 @@ export interface Course {
   totalChunks?: number;
   casesCount?: number;
   publishedCasesCount?: number;
+  draftCasesCount?: number;
+  unpublishedVersionsCount?: number;
   completedCasesCount?: number;
   attemptsCount?: number;
   createdAt: string;

@@ -772,6 +772,9 @@ export class CaseService {
         course_name: caseData.course_name ?? null,
         course_code: caseData.course_code ?? null,
         status: caseData.status,
+        ...(caseData.version !== undefined && caseData.version !== null
+          ? { version: Number(caseData.version) }
+          : {}),
         learning_mode: caseData.learning_mode,
         max_attempts: caseData.max_attempts ?? null,
         due_at: dueIso,

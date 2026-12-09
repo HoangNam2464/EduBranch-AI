@@ -47,6 +47,8 @@ export interface AdminCaseBreakdown {
   published: number;
   branching: number;
   review: number;
+  publishedBranching: number;
+  publishedReview: number;
 }
 
 export interface AdminMaterialBreakdown {
@@ -154,8 +156,8 @@ export interface AdminOverviewRow {
   adminPercent?: number;
   weekly_signups?: Array<{ week_start?: string; weekStart?: string; count?: number }>;
   weeklySignups?: Array<{ week_start?: string; weekStart?: string; count?: number }>;
-  case_breakdown?: Partial<AdminCaseBreakdown>;
-  caseBreakdown?: Partial<AdminCaseBreakdown>;
+  case_breakdown?: Partial<AdminCaseBreakdown> & { published_branching?: number; published_review?: number };
+  caseBreakdown?: Partial<AdminCaseBreakdown> & { published_branching?: number; published_review?: number };
   material_breakdown?: Partial<AdminMaterialBreakdown> & { failed_course_codes?: string[] };
   materialBreakdown?: Partial<AdminMaterialBreakdown> & { failed_course_codes?: string[] };
   ai_breakdown?: Partial<AdminAiBreakdown>;
@@ -267,7 +269,17 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
         adminPercent: 0,
       },
       weeklySignups: [],
-      caseBreakdown: { total: 0, draft: 0, reviewed: 0, approved: 0, published: 0, branching: 0, review: 0 },
+      caseBreakdown: {
+        total: 0,
+        draft: 0,
+        reviewed: 0,
+        approved: 0,
+        published: 0,
+        branching: 0,
+        review: 0,
+        publishedBranching: 0,
+        publishedReview: 0,
+      },
       materialBreakdown: { total: 0, completed: 0, processing: 0, pending: 0, failed: 0, failedCourseCodes: [] },
       aiBreakdown: {
         succeeded: 0,
@@ -407,6 +419,8 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
     published: Number(rawCb?.published ?? publishedCases),
     branching: Number(rawCb?.branching ?? 0),
     review: Number(rawCb?.review ?? 0),
+    publishedBranching: Number(rawCb?.publishedBranching ?? rawCb?.published_branching ?? 0),
+    publishedReview: Number(rawCb?.publishedReview ?? rawCb?.published_review ?? 0),
   };
 
   const rawMb = row.materialBreakdown ?? row.material_breakdown;

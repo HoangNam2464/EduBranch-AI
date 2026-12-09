@@ -24,6 +24,8 @@ export interface LecturerDashboardRow {
       case_version?: unknown;
       courseId?: string;
       course_id?: string;
+      courseCode?: string;
+      course_code?: string;
       courseName?: string;
       studentName?: string;
       submittedAt?: string;
@@ -39,6 +41,7 @@ export interface PendingReviewItem {
   caseTitle: string;
   caseVersion: number;
   courseId?: string;
+  courseCode?: string;
   courseName: string;
   studentName: string;
   submittedAt: string;
@@ -82,6 +85,7 @@ export function toLecturerDashboard(row: LecturerDashboardRow | null | undefined
         const rawVersion = i.caseVersion ?? i.case_version;
         const parsedVersion = count(rawVersion);
         const rawCourseId = i.courseId ?? i.course_id;
+        const rawCourseCode = i.courseCode ?? i.course_code;
         return {
           submissionId: i.submissionId as string,
           targetType,
@@ -89,6 +93,9 @@ export function toLecturerDashboard(row: LecturerDashboardRow | null | undefined
           caseTitle: i.caseTitle ?? "",
           caseVersion: parsedVersion > 0 ? parsedVersion : 1,
           ...(typeof rawCourseId === "string" && rawCourseId.length > 0 ? { courseId: rawCourseId } : {}),
+          ...(typeof rawCourseCode === "string" && rawCourseCode.trim().length > 0
+            ? { courseCode: rawCourseCode.trim() }
+            : {}),
           courseName: i.courseName ?? "",
           studentName: i.studentName ?? "",
           submittedAt: i.submittedAt ?? "",

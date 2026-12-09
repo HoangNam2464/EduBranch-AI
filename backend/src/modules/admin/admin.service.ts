@@ -109,12 +109,14 @@ export class AdminService {
                   COUNT(*) FILTER (WHERE rc.status = 'REVIEWED')                            AS reviewed,
                   COUNT(*) FILTER (WHERE rc.status = 'APPROVED')                            AS approved,
                   COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED')                           AS published,
-                  COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED' AND rc.created_at >= ${MONTH}) AS growth,
+                  COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED' AND rc.updated_at >= ${MONTH}) AS growth,
                   COUNT(*) FILTER (WHERE rc.learning_mode = 'BRANCHING_STUDY')              AS branching,
-                  COUNT(*) FILTER (WHERE rc.learning_mode = 'REVIEW_STUDY')                 AS review
+                  COUNT(*) FILTER (WHERE rc.learning_mode = 'REVIEW_STUDY')                 AS review,
+                  COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED' AND rc.learning_mode = 'BRANCHING_STUDY') AS published_branching,
+                  COUNT(*) FILTER (WHERE rc.status = 'PUBLISHED' AND rc.learning_mode = 'REVIEW_STUDY')    AS published_review
              FROM (
                SELECT DISTINCT ON (case_group_id)
-                      id, status, learning_mode, created_at
+                      id, status, learning_mode, created_at, updated_at
                  FROM cases
                 ORDER BY case_group_id, (status = 'PUBLISHED') DESC, version DESC, updated_at DESC
              ) rc`,
@@ -347,6 +349,8 @@ export class AdminService {
         published: publishedCases,
         branching: toInt(cs.branching),
         review: toInt(cs.review),
+        publishedBranching: toInt(cs.published_branching),
+        publishedReview: toInt(cs.published_review),
       },
       materialBreakdown: {
         total: totalMaterials,

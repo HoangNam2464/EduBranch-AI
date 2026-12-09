@@ -68,7 +68,7 @@ export function InteractiveActivityTrendChart({
   const W = 720;
   const H = 200;
   const PAD_L = 38;
-  const PAD_R = 16;
+  const PAD_R = 20;
   const PAD_T = 16;
   const PAD_B = 28;
   const plotW = W - PAD_L - PAD_R;
@@ -108,7 +108,7 @@ export function InteractiveActivityTrendChart({
   ];
 
   return (
-    <div className={cx("flex flex-col gap-3 transition-opacity", loading && "opacity-60")}>
+    <div className={cx("flex min-w-0 flex-col gap-3 transition-opacity", loading && "opacity-60")}>
       {/* Interactive Metric Isolation Strip */}
       <div className="flex flex-wrap items-center gap-2">
         {filterButtons.map((btn) => {
@@ -149,14 +149,14 @@ export function InteractiveActivityTrendChart({
         <p className="rounded-eb-lg bg-canvas px-4 py-8 text-center text-[13px] text-ink-secondary">{labels.empty}</p>
       ) : (
         <div
-          className="relative w-full select-none"
+          className="relative min-w-0 w-full overflow-hidden select-none"
           onMouseLeave={() => setHoveredIdx(null)}
         >
           <svg
             role="img"
             aria-label={labels.chartAria}
             viewBox={`0 0 ${W} ${H}`}
-            className="h-[208px] w-full overflow-visible"
+            className="block h-[208px] w-full max-w-full overflow-hidden"
           >
             <defs>
               <linearGradient id="eb-trend-primary" x1="0" y1="0" x2="0" y2="1">
@@ -431,7 +431,7 @@ export function InteractiveRoleDonutChart({
   const activeSeg = computed.find((s) => s.id === hoveredId) ?? null;
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex min-w-0 flex-col items-center gap-4 sm:flex-row xl:flex-col 2xl:flex-row">
       <div className="relative size-28 shrink-0">
         <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
           <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--color-surface-muted)" strokeWidth={12} />
@@ -469,7 +469,7 @@ export function InteractiveRoleDonutChart({
         </div>
       </div>
 
-      <ul className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <ul className="flex w-full min-w-0 flex-1 flex-col gap-1.5">
         {computed.map((seg) => {
           const isActive = hoveredId === seg.id;
           return (
@@ -488,7 +488,7 @@ export function InteractiveRoleDonutChart({
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span aria-hidden="true" className={cx("size-2.5 shrink-0 rounded-full", seg.dotClass)} />
-                  <span className="truncate text-ink">{seg.label}</span>
+                  <span className="min-w-0 break-words text-ink">{seg.label}</span>
                 </span>
                 <span className="shrink-0 font-medium whitespace-nowrap tabular-nums text-ink">
                   {seg.count} <span className="text-[12px] font-normal text-ink-secondary">({seg.percent}%)</span>

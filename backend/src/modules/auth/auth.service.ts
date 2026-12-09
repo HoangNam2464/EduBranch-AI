@@ -14,7 +14,11 @@ import { AuditService } from "../../common/audit/audit.service";
 import { MailService } from "../../common/mail/mail.service";
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
-import { ForgotPasswordDto, ResetPasswordDto } from "./dto/password-recovery.dto";
+import {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from "./dto/password-recovery.dto";
 import {
   AuthResponse,
   AuthUserSummary,
@@ -417,6 +421,98 @@ export class AuthService {
     }
 
     return executeReset(this.db);
+  }
+
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    currentSessionId?: string,
+  ): Promise<{ passwordUpdated: boolean }> {
+    const userRes = await this.db.query<{
+      id: string;
+      is_active?: boolean;
+      password_hash?: string | null;
+    }>(
+      `SELECT id, is_active, password_hash
+         FROM users
+        WHERE id = $1`,
+      [userId],
+    );
+
+    if (userRes.rows.length === 0 || userRes.rows[0].is_active === false) {
+      throw new UnauthorizedException("Account is unavailable");
+    }
+
+    const user = userRes.rows[0];
+    if (!user.password_hash) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: "Bad Request",
+        code: "PASSWORD_NOT_SET",
+        message: "This account uses external sign-in and has no password set",
+      });
+    }
+
+    const matches = await bcrypt.compare(dto.currentPassword, user.password_hash);
+    if (!matches) {
+      await this.audit?.record({
+        type: "SETTINGS_UPDATED",
+        outcome: "WARNING",
+        actorId: userId,
+        targetId: userId,
+        meta: { scope: "PASSWORD_CHANGE", reason: "BAD_PASSWORD" },
+      });
+      throw new BadRequestException({
+        statusCode: 400,
+        error: "Bad Request",
+        code: "INVALID_CURRENT_PASSWORD",
+        message: "Current password is incorrect",
+      });
+    }
+
+    const nextHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    const executeUpdate = async (queryable: { query: DatabaseService["query"] }) => {
+      await queryable.query(
+        `UPDATE users
+            SET password_hash = $2, updated_at = NOW()
+          WHERE id = $1`,
+        [userId, nextHash],
+      );
+      await queryable.query(
+        `UPDATE auth_sessions
+            SET revoked_at = NOW()
+          WHERE user_id = $1
+            AND ($2::uuid IS NULL OR id <> $2::uuid)
+            AND revoked_at IS NULL`,
+        [userId, currentSessionId ?? null],
+      );
+    };
+
+    if (typeof (this.db as any).getClient === "function") {
+      const client = await this.db.getClient();
+      try {
+        await client.query("BEGIN");
+        await executeUpdate(client as any);
+        await client.query("COMMIT");
+      } catch (err) {
+        await Promise.resolve(client.query("ROLLBACK")).catch(() => undefined);
+        throw err;
+      } finally {
+        client.release();
+      }
+    } else {
+      await executeUpdate(this.db);
+    }
+
+    await this.audit?.record({
+      type: "SETTINGS_UPDATED",
+      outcome: "SUCCESS",
+      actorId: userId,
+      targetId: userId,
+      meta: { scope: "PASSWORD_CHANGE" },
+    });
+
+    return { passwordUpdated: true };
   }
 
   async issueSessionForUser(

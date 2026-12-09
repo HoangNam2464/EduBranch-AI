@@ -112,7 +112,6 @@ export function CasesPage() {
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [status, setStatus] = useState<CasesStatusTab>("ALL");
   const [courseFilter, setCourseFilter] = useState(routeCourseId ?? "");
-  const [chartCourse, setChartCourse] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
@@ -206,20 +205,22 @@ export function CasesPage() {
     runCaseGeneration(request, materialCount);
   }, [location.state, location.pathname, navigate, runCaseGeneration]);
 
+  const effectiveCourseFilter = routeCourseId ?? courseFilter;
+
   useEffect(() => {
-    if (!courseFilter) {
+    if (!effectiveCourseFilter) {
       setMaterials(null);
       return;
     }
     let active = true;
     materialService
-      .getMaterialsByCourse(courseFilter)
+      .getMaterialsByCourse(effectiveCourseFilter)
       .then((list) => active && setMaterials(list))
       .catch(() => active && setMaterials(null));
     return () => {
       active = false;
     };
-  }, [courseFilter]);
+  }, [effectiveCourseFilter]);
 
   const courseById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
   const courseOptions = useMemo(
@@ -230,12 +231,18 @@ export function CasesPage() {
     [courses, t],
   );
 
-  const allFamilies = useMemo(() => groupCaseFamilies(cases), [cases]);
-  const primaryCasesForAnalytics = useMemo(() => allFamilies.map((f) => f.primary), [allFamilies]);
+  const rootScopedCases = useMemo(
+    () => (routeCourseId ? cases.filter((c) => c.courseId === routeCourseId) : cases),
+    [cases, routeCourseId],
+  );
+  const allFamilies = useMemo(() => groupCaseFamilies(rootScopedCases), [rootScopedCases]);
 
   const scopedFamilies = useMemo(
-    () => (courseFilter ? allFamilies.filter((f) => f.primary.courseId === courseFilter) : allFamilies),
-    [allFamilies, courseFilter],
+    () =>
+      effectiveCourseFilter
+        ? allFamilies.filter((f) => f.primary.courseId === effectiveCourseFilter)
+        : allFamilies,
+    [allFamilies, effectiveCourseFilter],
   );
 
   const keyword = search.trim().toLowerCase();
@@ -292,7 +299,7 @@ export function CasesPage() {
     })),
   ];
 
-  const selectedCourse = courseFilter ? courseById.get(courseFilter) : undefined;
+  const selectedCourse = effectiveCourseFilter ? courseById.get(effectiveCourseFilter) : undefined;
   let notice = t("g3.list.notice");
   if (selectedCourse && materials && materials.length > 0) {
     const ready = materials.filter((m) => m.processingStatus === "COMPLETED").length;
@@ -303,8 +310,10 @@ export function CasesPage() {
 
   const toStudio = () =>
     navigate(
-      courseFilter ? withQuery(PATHS.LECTURER.AI_STUDIO, { courseId: courseFilter }) : PATHS.LECTURER.AI_STUDIO,
-      { state: courseFilter ? { courseId: courseFilter } : undefined },
+      effectiveCourseFilter
+        ? withQuery(PATHS.LECTURER.AI_STUDIO, { courseId: effectiveCourseFilter })
+        : PATHS.LECTURER.AI_STUDIO,
+      { state: effectiveCourseFilter ? { courseId: effectiveCourseFilter } : undefined },
     );
 
   let library;
@@ -352,17 +361,17 @@ export function CasesPage() {
   } else {
     library = (
       <div id="g3-case-grid" role="tabpanel" className="overflow-x-auto rounded-eb-md">
-        <table className="w-full table-fixed text-left text-[13.5px]">
+        <table className="w-full min-w-[820px] table-fixed text-left text-[13.5px]">
           <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
             <tr>
               <th className="rounded-l-eb-md px-3 py-2.5 whitespace-nowrap">{t("g4.queue.columns.case")}</th>
               <th className="w-[144px] px-2.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.mode")}</th>
-              <th className="w-[116px] px-2.5 py-2.5 whitespace-nowrap">
+              <th className="w-[112px] px-2.5 py-2.5 whitespace-nowrap">
                 {t("caseReview.review.structureLabel").replace(/:$/, "")}
               </th>
-              <th className="w-[196px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
-              <th className="w-[100px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
-              <th className="w-[116px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
+              <th className="w-[188px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
+              <th className="w-[96px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
+              <th className="w-[164px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
                 {t("g6.users.columns.action")}
               </th>
             </tr>
@@ -455,7 +464,7 @@ export function CasesPage() {
                         aria-label={t("caseReview.openRubric")}
                         title={t("caseReview.openRubric")}
                         className={cx(
-                          "inline-flex size-8 items-center justify-center rounded-eb-md border border-line bg-canvas text-ink-secondary transition-colors hover:bg-surface-hover hover:text-primary",
+                          "inline-flex size-8 shrink-0 items-center justify-center rounded-eb-md border border-line bg-canvas text-ink-secondary transition-colors hover:bg-surface-hover hover:text-primary",
                           FOCUS_RING,
                         )}
                       >
@@ -524,10 +533,14 @@ export function CasesPage() {
       )}
 
       <CaseAnalyticsStrip
-        cases={primaryCasesForAnalytics}
+        families={allFamilies}
         courseOptions={courseOptions}
-        courseId={chartCourse}
-        onCourseChange={setChartCourse}
+        courseId={effectiveCourseFilter}
+        hideCourseFilter={Boolean(routeCourseId)}
+        onCourseChange={(nextId) => {
+          setCourseFilter(nextId);
+          setPage(1);
+        }}
       />
 
       <section
@@ -567,17 +580,19 @@ export function CasesPage() {
                 setPage(1);
               }}
             />
-            <FilterControl
-              variant="dense"
-              label={t("g3.list.courseFilter")}
-              options={courseOptions}
-              value={courseFilter}
-              className="max-w-[240px]"
-              onChange={(e) => {
-                setCourseFilter(e.target.value);
-                setPage(1);
-              }}
-            />
+            {!routeCourseId && (
+              <FilterControl
+                variant="dense"
+                label={t("g3.list.courseFilter")}
+                options={courseOptions}
+                value={courseFilter}
+                className="max-w-[240px]"
+                onChange={(e) => {
+                  setCourseFilter(e.target.value);
+                  setPage(1);
+                }}
+              />
+            )}
           </div>
         </div>
 

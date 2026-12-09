@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useRef, useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { useAuthStore } from "@/stores/authStore";
@@ -29,7 +29,10 @@ export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
   const login = useAuthStore((s) => s.login);
+  const submittingRef = useRef(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -57,6 +60,7 @@ export function LoginPage() {
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     setError(null);
     setInfoMsg(null);
@@ -81,6 +85,7 @@ export function LoginPage() {
       const destination = resolveSafeReturnUrl(returnUrl, result.user.role);
       navigate(destination, { replace: true });
     } catch (err) {
+      submittingRef.current = false;
       setError(authErrorMessage(err, t, "login"));
     } finally {
       setLoading(false);
@@ -138,6 +143,17 @@ export function LoginPage() {
   };
 
   const isBusy = loading || oauthLoading !== null;
+
+  if (isAuthenticated && user && !isBusy && !submittingRef.current) {
+    const isUnverifiedLecturer =
+      user.role === "LECTURER" &&
+      (user.lecturerVerificationStatus === "PENDING" ||
+        user.lecturerVerificationStatus === "REJECTED");
+    const destination = isUnverifiedLecturer
+      ? PATHS.LECTURER.PENDING_VERIFICATION
+      : resolveSafeReturnUrl(returnUrl, user.role);
+    return <Navigate to={destination} replace />;
+  }
 
   return (
     <AuthSplitLayout showcaseImage={showcaseImage}>

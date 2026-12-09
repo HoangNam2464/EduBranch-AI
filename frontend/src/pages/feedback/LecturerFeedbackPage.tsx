@@ -117,6 +117,11 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
     const raw = new URLSearchParams(urlSearch).get("caseId")?.trim();
     return raw || undefined;
   }, [urlSearch]);
+  const querySubmissionId = useMemo(() => {
+    const raw = new URLSearchParams(urlSearch).get("submissionId")?.trim();
+    return raw || undefined;
+  }, [urlSearch]);
+  const autoOpenedSubmissionRef = useRef<string | null>(null);
   const persisted = getFeedbackQueueNavigation(navigationState, principalId);
   const previous = persisted && persisted.caseId === routeCaseId ? persisted : null;
   const { state: coursesState } = useLecturerCourseCases();
@@ -280,6 +285,29 @@ function LecturerFeedbackQueue({ principalId, routeCaseId }: { principalId: stri
       isMounted = false;
     };
   }, [course, routeCaseId, reloadCounter]);
+
+  useEffect(() => {
+    if (isLoading || !querySubmissionId || autoOpenedSubmissionRef.current === querySubmissionId) return;
+    if (submissions.length === 0) return;
+    const target = submissions.find((s) => s.targetId === querySubmissionId);
+    if (!target) return;
+    autoOpenedSubmissionRef.current = querySubmissionId;
+    if (target.targetType === "REVIEW_STUDY") {
+      void navigate(buildPath(PATHS.LECTURER.FEEDBACK_DETAIL, { submissionId: target.targetId }), {
+        state: queueNavigation,
+        replace: true,
+      });
+      return;
+    }
+    inspectorOpener.current = target.targetId;
+    setSelectedItem(target);
+    setFeedbackText(target.existingFeedback?.feedbackText || "");
+    setValidationError(null);
+    setSubmitSuccessMessage(null);
+    setSubmitErrorMessage(null);
+    setSuggestMessage(null);
+    setSuggestErrorMessage(null);
+  }, [isLoading, navigate, querySubmissionId, queueNavigation, submissions]);
 
   const handleRetry = () => {
     if (isLoading) return;

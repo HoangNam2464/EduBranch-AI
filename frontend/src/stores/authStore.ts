@@ -15,6 +15,25 @@ import { createJSONStorage, persist, type StateStorage } from "zustand/middlewar
 import type { User } from "@/types";
 
 export const AUTH_STORAGE_KEY = "edubranch-auth";
+const EPHEMERAL_USER_KEY_PREFIXES = ["edubranch:review-draft:", "edubranch-oauth-context"] as const;
+
+function purgeEphemeralUserCaches(storage: Storage | null): void {
+  if (!storage) return;
+  try {
+    const toRemove: string[] = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
+      if (key && EPHEMERAL_USER_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+        toRemove.push(key);
+      }
+    }
+    for (const key of toRemove) {
+      storage.removeItem(key);
+    }
+  } catch {
+    // ignore storage access errors
+  }
+}
 
 const logoutListeners = new Set<() => void>();
 
@@ -89,6 +108,10 @@ export interface LoginPersistOptions {
   rememberMe?: boolean;
 }
 
+export interface LogoutOptions {
+  preserveReturnLocation?: boolean;
+}
+
 interface AuthState {
   user: User | null;
   accessToken: string | null;
@@ -97,6 +120,8 @@ interface AuthState {
   isAuthenticated: boolean;
   /** True after an API call returned 401 while signed in (Figma 01.6 dialog). Not persisted. */
   sessionExpired: boolean;
+  /** True immediately after an explicit user sign-out so PrivateRoute suppresses state.from. Not persisted. */
+  explicitLogout: boolean;
 
   // Actions
   setUser: (user: User) => void;
@@ -107,7 +132,7 @@ interface AuthState {
     refreshTokenOrOptions?: string | LoginPersistOptions,
     options?: LoginPersistOptions,
   ) => void;
-  logout: () => void;
+  logout: (options?: LogoutOptions) => void;
   markSessionExpired: () => void;
 
   // Computed helpers
@@ -124,8 +149,9 @@ export const useAuthStore = create<AuthState>()(
       rememberMe: true,
       isAuthenticated: false,
       sessionExpired: false,
+      explicitLogout: false,
 
-      setUser: (user) => set({ user, isAuthenticated: true }),
+      setUser: (user) => set({ user, isAuthenticated: true, explicitLogout: false }),
 
       setTokens: (accessToken, refreshToken) =>
         set({ accessToken, refreshToken: refreshToken ?? null }),
@@ -147,10 +173,13 @@ export const useAuthStore = create<AuthState>()(
           rememberMe,
           isAuthenticated: true,
           sessionExpired: false,
+          explicitLogout: false,
         });
       },
 
-      logout: () => {
+      logout: (options) => {
+        purgeEphemeralUserCaches(getLocalStorageSafe());
+        purgeEphemeralUserCaches(getSessionStorageSafe());
         logoutListeners.forEach((fn) => {
           try {
             fn();
@@ -165,6 +194,7 @@ export const useAuthStore = create<AuthState>()(
           rememberMe: true,
           isAuthenticated: false,
           sessionExpired: false,
+          explicitLogout: !options?.preserveReturnLocation,
         });
         dualAuthStorage.removeItem(AUTH_STORAGE_KEY);
       },

@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
+import { authService } from "@/services/authService";
 import { ROLE_HOME } from "@/routes/paths";
 import { SessionExpiredDialog } from "@/components/feedback";
 import { Dialog } from "@/components/ds";
@@ -105,14 +106,13 @@ function ShellFrame({ role }: { role: Role }) {
   const initials = initialsOf(userName);
 
   function signOut() {
+    void authService.logout().catch(() => undefined);
     logout();
     navigate(links.signedOut, { replace: true });
   }
 
-  // Figma 01.6: after a 401 the dialog covers the current screen; signing in
-  // again returns the user to where they were.
   function signInAgain() {
-    logout();
+    logout({ preserveReturnLocation: true });
     navigate(links.signedOut, { replace: true, state: { from: location } });
   }
 
@@ -186,7 +186,7 @@ function ShellFrame({ role }: { role: Role }) {
                 )}
               </div>
             </div>
-            <div className="order-1 justify-self-end md:order-2">
+            <div className="order-1 min-w-0 justify-self-end md:order-2">
               <HeaderActions
                 searchPlaceholder={t(ROLE_SEARCH_PLACEHOLDER[role])}
                 userName={userName}

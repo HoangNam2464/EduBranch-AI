@@ -81,12 +81,23 @@ export function datetimeLocalValueToIso(localValue: string): string | null | "IN
 }
 
 /**
+ * Removes redundant leading "KẾT CỤC:" / "Kết cục N:" / "OUTCOME:" prefixes from terminal node display text
+ * so UI summaries like `Kết cục 1: ...` never double up as `Kết cục 1: KẾT CỤC: ...`.
+ */
+export function stripDuplicateOutcomePrefix(text: string, isTerminal = true): string {
+  if (!isTerminal || !text) return text;
+  const cleaned = text.replace(/^\s*(?:kết\s*cục|ket\s*cuc|outcome)\s*(?:\d+\s*)?[:\-–—]\s*/iu, "");
+  return cleaned.length > 0 ? cleaned : text;
+}
+
+/**
  * Builds the `PUT /cases/:id` scalar update payload (title, description, Review Study texts,
  * Branching `maxAttempts`, and `dueAt` / `latePolicy`), or `null` if unchanged.
  */
 export function buildCaseScalarUpdate(saved: CaseDetail, draft: CaseDetail): UpdateCaseRequest | null {
   const body: UpdateCaseRequest = {};
-  if (draft.title !== saved.title) body.title = draft.title;
+  const draftTitle = draft.title.trim();
+  if (draftTitle !== saved.title.trim()) body.title = draftTitle;
   if ((draft.description ?? "") !== (saved.description ?? "")) body.description = draft.description ?? "";
 
   const savedDue = saved.dueAt ?? null;

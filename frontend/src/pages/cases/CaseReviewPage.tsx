@@ -51,7 +51,7 @@ import {
 } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { PATHS, buildPath } from "@/routes/paths";
-import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
+import { useShellHeader, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { analyzeTree } from "@/pages/cases/caseTree";
 import { isEditable } from "@/pages/cases/caseUi";
 import {
@@ -62,6 +62,7 @@ import {
   isoToDatetimeLocalValue,
   MAX_OPTIONS,
   NEW_OPTION_PREFIX,
+  stripDuplicateOutcomePrefix,
   toNodeRequest,
   withDerivedTerminal,
 } from "@/pages/cases/caseEdits";
@@ -217,6 +218,25 @@ function CaseEditor({ caseId }: { caseId: string }) {
   }, []);
 
   useShellTitle(saved?.title ?? null);
+
+  const courseCasesPath = saved ? buildPath(PATHS.LECTURER.COURSE_CASES, { courseId: saved.courseId }) : null;
+  const headerCourseName = (course && course.id === saved?.courseId ? course.name : undefined) ?? saved?.courseName;
+  const headerCourseCode = (course && course.id === saved?.courseId ? course.code : undefined) ?? saved?.courseCode;
+  const courseCrumbLabel = headerCourseName
+    ? `${headerCourseCode ? `${headerCourseCode} · ` : ""}${headerCourseName}`
+    : t("shell.titles.cases");
+
+  useShellHeader(
+    saved && courseCasesPath
+      ? {
+          back: { to: courseCasesPath, label: t("shell.back") },
+          crumbs: [
+            { label: courseCrumbLabel, to: courseCasesPath },
+            { label: t("shell.titles.caseEditor") },
+          ],
+        }
+      : null,
+  );
 
   // ── Load the case (GET /cases/:id) ──
   useEffect(() => {
@@ -791,11 +811,45 @@ function CaseEditor({ caseId }: { caseId: string }) {
         }
       />
 
-      <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
+      <div className="flex flex-col items-stretch gap-5 lg:flex-row lg:items-start">
         {saved.learningMode === "BRANCHING_STUDY" ? (
           <>
             {/* ══ 03.4 left column ══ */}
             <div className="flex min-w-0 flex-1 flex-col gap-5">
+              <EditorCard className="gap-5" labelledBy={`${uid}-branching-meta`}>
+                <div className="flex flex-col gap-[18px]">
+                  <div className="flex flex-col gap-2">
+                    <label id={`${uid}-branching-meta`} htmlFor={`${uid}-branching-title`} className={FIELD_LABEL}>
+                      {t("caseReview.review.title")} *
+                    </label>
+                    <input
+                      id={`${uid}-branching-title`}
+                      type="text"
+                      value={draft.title}
+                      maxLength={TITLE_MAX}
+                      disabled={fieldsDisabled}
+                      aria-required="true"
+                      aria-invalid={!draft.title.trim() || undefined}
+                      onChange={(e) => updateDraft((c) => ({ ...c, title: e.target.value }))}
+                      className={cx(FIELD_BOX, "h-[46px]")}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor={`${uid}-branching-desc`} className={FIELD_LABEL}>
+                      {t("caseReview.review.shortDesc")}
+                    </label>
+                    <input
+                      id={`${uid}-branching-desc`}
+                      type="text"
+                      value={draft.description ?? ""}
+                      disabled={fieldsDisabled}
+                      onChange={(e) => updateDraft((c) => ({ ...c, description: e.target.value }))}
+                      className={cx(FIELD_BOX, "h-11 px-[15px] py-0")}
+                    />
+                  </div>
+                </div>
+              </EditorCard>
+
               {!selectedNode ? (
                 <EditorCard>
                   <p className={CAPTION}>{t("caseReview.branching.noNodes")}</p>
@@ -887,7 +941,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
             </div>
 
             {/* ══ 03.4 right column ══ */}
-            <div className="flex min-w-0 flex-col gap-5 xl:w-[39%] xl:max-w-[478px] xl:shrink-0">
+            <div className="flex min-w-0 flex-col gap-5 lg:w-[45%] lg:shrink-0 xl:w-[46%] xl:max-w-[560px]">
               <EditorCard className="gap-[23px]" labelledBy={`${uid}-tree`}>
                 <div className="flex items-center gap-2">
                   <h2 id={`${uid}-tree`} className={cx(CARD_TITLE, "min-w-0 flex-1")}>
@@ -925,7 +979,12 @@ function CaseEditor({ caseId }: { caseId: string }) {
                         ? `${baseBadge} · ${t("caseReview.branching.pivotalBadge")}`
                         : baseBadge;
                     }}
-                    nodeLabel={(n) => t("caseReview.branching.nodeLabel", { label: nodeTag(n), text: n.situation })}
+                    nodeLabel={(n) =>
+                      t("caseReview.branching.nodeLabel", {
+                        label: nodeTag(n),
+                        text: stripDuplicateOutcomePrefix(n.situation, n.isTerminal),
+                      })
+                    }
                     optionLetter={optionLetter}
                     ariaLabel={t("caseReview.branching.treeTitle")}
                   />
@@ -1102,7 +1161,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
             </div>
 
             {/* ══ 03.5 right column ══ */}
-            <div className="flex min-w-0 flex-col gap-5 xl:w-[39%] xl:max-w-[478px] xl:shrink-0">
+            <div className="flex min-w-0 flex-col gap-5 lg:w-[45%] lg:shrink-0 xl:w-[46%] xl:max-w-[560px]">
               <EditorCard className="gap-[23px]" labelledBy={`${uid}-info`}>
                 <h2 id={`${uid}-info`} className={CARD_TITLE}>
                   {t("caseReview.review.infoCard")}
@@ -1326,7 +1385,7 @@ function OptionEditor({
             </option>
             {targets.map((n) => (
               <option key={n.id} value={n.id}>
-                {`${targetTag(n)}: ${n.situation}`}
+                {`${targetTag(n)}: ${stripDuplicateOutcomePrefix(n.situation, n.isTerminal)}`}
               </option>
             ))}
           </select>
@@ -1698,13 +1757,13 @@ function EditorSkeleton({ label }: { label: string }) {
   );
   return (
     <SkeletonRegion label={label} className="flex flex-col gap-5">
-      <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
+      <div className="flex flex-col items-stretch gap-5 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           {card([120, 520, 120, 520], 46)}
           {card([], 84)}
           {card([360], 300)}
         </div>
-        <div className="flex min-w-0 flex-col gap-5 xl:w-[39%] xl:max-w-[478px] xl:shrink-0">
+        <div className="flex min-w-0 flex-col gap-5 lg:w-[45%] lg:shrink-0 xl:w-[46%] xl:max-w-[560px]">
           {card([200], 420)}
           {card([300, 260])}
           {card([300, 260])}

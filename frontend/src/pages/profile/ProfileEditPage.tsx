@@ -1,10 +1,21 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { isAxiosError } from "axios";
 import { BookOpen, ChevronRight, KeyRound } from "lucide-react";
-import { Button, Dialog, Field, SectionHeading, StatusPill, cx, FOCUS_RING } from "@/components/ds";
+import {
+  Button,
+  Dialog,
+  Field,
+  SectionHeading,
+  StatusPill,
+  Toast,
+  ToastRegion,
+  cx,
+  FOCUS_RING,
+} from "@/components/ds";
 import { ErrorState, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { PATHS, withQuery } from "@/routes/paths";
+import { authService } from "@/services/authService";
 import { userService } from "@/services/userService";
 import { courseService } from "@/services/courseService";
 import type { UserProfile } from "@/services/mappers/user";
@@ -95,61 +106,225 @@ function Note({ children, className }: { children: ReactNode; className?: string
   return <p className={cx("rounded-eb-lg bg-canvas p-4 text-[13px] leading-5 text-ink-secondary", className)}>{children}</p>;
 }
 
+function ChangePasswordDialog({
+  open,
+  onClose,
+  onSuccess,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const { t } = useTranslation();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setError(null);
+      setSaving(false);
+    }
+  }, [open]);
+
+  const handleSubmit = async () => {
+    if (!currentPassword || !newPassword) {
+      setError(t("g1.errors.passwordRequired"));
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError(t("g1.errors.passwordMin"));
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError(t("g1.errors.passwordMismatch"));
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+    try {
+      await authService.changePassword(currentPassword, newPassword);
+      onClose();
+      onSuccess();
+    } catch (err: unknown) {
+      if (isAxiosError(err)) {
+        if (!err.response || err.response.status >= 502) {
+          setError(t("g1.errors.network"));
+        } else if (err.response.status === 429) {
+          setError(t("g1.errors.tooManyAttempts"));
+        } else {
+          const code = (err.response.data as { code?: string } | undefined)?.code;
+          if (code === "INVALID_CURRENT_PASSWORD" || err.response.status === 401) {
+            setError(t("g6.logs.reasons.BAD_PASSWORD"));
+          } else if (code === "PASSWORD_NOT_SET") {
+            setError(t("authRecovery.unavailable"));
+          } else if (err.response.status === 400) {
+            setError(t("g1.errors.invalidData"));
+          } else {
+            setError(t("g1.errors.generic"));
+          }
+        }
+      } else {
+        setError(t("g1.errors.generic"));
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={() => !saving && onClose()}
+      title={t("authRecovery.reset.title")}
+      description={t("authRecovery.reset.subtitle")}
+      width={480}
+      confirmLabel={saving ? t("authRecovery.reset.submitting") : t("authRecovery.reset.submit")}
+      confirmDisabled={saving || !currentPassword || !newPassword || !confirmPassword}
+      cancelLabel={t("g4.profile.cancel")}
+      onConfirm={() => void handleSubmit()}
+    >
+      <div className="flex flex-col gap-4 py-2">
+        {error && (
+          <div
+            role="alert"
+            className="rounded-eb-md border border-error-border bg-error-bg p-3 text-[13px] leading-5 text-error-text"
+          >
+            {error}
+          </div>
+        )}
+        <Field
+          type="password"
+          autoComplete="current-password"
+          label={t("g1.oauth.currentPasswordLabel")}
+          value={currentPassword}
+          onChange={(e) => {
+            setCurrentPassword(e.target.value);
+            if (error) setError(null);
+          }}
+          maxLength={128}
+          required
+        />
+        <Field
+          type="password"
+          autoComplete="new-password"
+          label={t("authRecovery.reset.passwordLabel")}
+          value={newPassword}
+          onChange={(e) => {
+            setNewPassword(e.target.value);
+            if (error) setError(null);
+          }}
+          minLength={8}
+          maxLength={128}
+          required
+        />
+        <Field
+          type="password"
+          autoComplete="new-password"
+          label={t("authRecovery.reset.confirmLabel")}
+          placeholder={t("authRecovery.reset.confirmPlaceholder")}
+          value={confirmPassword}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            if (error) setError(null);
+          }}
+          minLength={8}
+          maxLength={128}
+          required
+        />
+      </div>
+    </Dialog>
+  );
+}
+
 function SecurityAndLanguageCard() {
   const { t, i18n } = useTranslation();
   const activeLang: "vi" | "en" = i18n.resolvedLanguage === "en" ? "en" : "vi";
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [passwordToast, setPasswordToast] = useState(false);
+
+  useEffect(() => {
+    if (!passwordToast) return;
+    const timer = window.setTimeout(() => setPasswordToast(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [passwordToast]);
 
   return (
-    <Card title={t("g4.profile.language")}>
-      <div className="flex flex-col gap-3">
-        <p className="text-[13px] leading-5 text-ink-secondary">{t("g4.profile.languageDesc")}</p>
-        <div className="flex gap-3">
+    <>
+      {passwordToast && (
+        <ToastRegion>
+          <Toast
+            type="success"
+            title={t("authRecovery.reset.successTitle")}
+            onClose={() => setPasswordToast(false)}
+            closeLabel={t("g2.common.close")}
+          />
+        </ToastRegion>
+      )}
+      <Card title={t("g4.profile.language")}>
+        <div className="flex flex-col gap-3">
+          <p className="text-[13px] leading-5 text-ink-secondary">{t("g4.profile.languageDesc")}</p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => void i18n.changeLanguage("vi")}
+              aria-pressed={activeLang === "vi"}
+              className={cx(
+                "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
+                FOCUS_RING,
+                activeLang === "vi"
+                  ? "border-primary bg-selected text-primary shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
+                  : "border-line bg-surface text-ink hover:bg-canvas",
+              )}
+            >
+              {t("g4.profile.languageVi")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void i18n.changeLanguage("en")}
+              aria-pressed={activeLang === "en"}
+              className={cx(
+                "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
+                FOCUS_RING,
+                activeLang === "en"
+                  ? "border-primary bg-selected text-primary shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
+                  : "border-line bg-surface text-ink hover:bg-canvas",
+              )}
+            >
+              {t("g4.profile.languageEn")}
+            </button>
+          </div>
+        </div>
+
+        <span aria-hidden="true" className="h-px bg-line-soft" />
+
+        <div className="flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => void i18n.changeLanguage("vi")}
-            aria-pressed={activeLang === "vi"}
+            onClick={() => setChangePasswordOpen(true)}
             className={cx(
-              "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-eb-sm py-1 text-[13px] leading-5 font-medium text-link hover:underline",
               FOCUS_RING,
-              activeLang === "vi"
-                ? "border-primary bg-selected text-primary shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
-                : "border-line bg-surface text-ink hover:bg-canvas",
             )}
           >
-            {t("g4.profile.languageVi")}
-          </button>
-          <button
-            type="button"
-            onClick={() => void i18n.changeLanguage("en")}
-            aria-pressed={activeLang === "en"}
-            className={cx(
-              "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
-              FOCUS_RING,
-              activeLang === "en"
-                ? "border-primary bg-selected text-primary shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
-                : "border-line bg-surface text-ink hover:bg-canvas",
-            )}
-          >
-            {t("g4.profile.languageEn")}
+            <KeyRound size={15} aria-hidden="true" />
+            <span>{t("authRecovery.forgot.title")}</span>
           </button>
         </div>
-      </div>
+      </Card>
 
-      <span aria-hidden="true" className="h-px bg-line-soft" />
-
-      <div className="flex items-center justify-between gap-3">
-        <Link
-          to={PATHS.AUTH.FORGOT_PASSWORD}
-          className={cx(
-            "inline-flex items-center gap-1.5 rounded-eb-sm py-1 text-[13px] leading-5 font-medium text-link hover:underline",
-            FOCUS_RING,
-          )}
-        >
-          <KeyRound size={15} aria-hidden="true" />
-          <span>{t("authRecovery.forgot.title")}</span>
-        </Link>
-      </div>
-    </Card>
+      <ChangePasswordDialog
+        open={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+        onSuccess={() => setPasswordToast(true)}
+      />
+    </>
   );
 }
 

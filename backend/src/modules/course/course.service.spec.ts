@@ -627,7 +627,12 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       expect(recentCasesSql).toContain("is_completed_by_student");
       expect(recentCasesSql).toContain("has_lecturer_feedback");
       expect(recentCasesSql).toContain("latest_completed_attempt_id");
+      expect(recentCasesSql).toContain("latest_feedback_attempt_id");
       expect(recentCasesSql).toContain("review_submission_id");
+
+      const enrolledSql = queryCalls[0][0] as string;
+      expect(enrolledSql).toContain("DISTINCT ON (cs.case_group_id)");
+      expect(enrolledSql).toContain("WHERE rep_done.is_completed = TRUE");
     });
 
     it("includes student's own in-progress direct-link PUBLISHED attempt without widening enrolledCourses or recentCases (BE-A01, Q19-1 -> B)", async () => {

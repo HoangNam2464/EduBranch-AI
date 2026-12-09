@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PublicFooter, PublicNav } from "@/components/ds";
-import { PATHS } from "@/routes/paths";
+import { PATHS, ROLE_HOME } from "@/routes/paths";
+import { useAuthStore } from "@/stores/authStore";
 import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
 import { HeroSection } from "@/pages/landing/sections/HeroSection";
 import { HowItWorksSection } from "@/pages/landing/sections/HowItWorksSection";
@@ -62,7 +63,16 @@ export function LandingPage() {
   const { t } = useTranslation();
   const active = useActiveSection();
   useSmoothAnchorScroll();
+  const { isAuthenticated, user } = useAuthStore();
   const anchor = (key: AnchorKey) => `#${LANDING_ANCHORS[key]}`;
+  const authenticatedHome =
+    isAuthenticated && user
+      ? user.role === "LECTURER" &&
+        (user.lecturerVerificationStatus === "PENDING" ||
+          user.lecturerVerificationStatus === "REJECTED")
+        ? PATHS.LECTURER.PENDING_VERIFICATION
+        : ROLE_HOME[user.role]
+      : null;
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[linear-gradient(180deg,var(--color-landing-bg)_0%,var(--color-landing-band)_38%,var(--color-surface-soft)_72%,var(--color-landing-bg)_100%)]">
@@ -76,8 +86,14 @@ export function LandingPage() {
           { label: t("g1.landing.nav.modes"), to: anchor("modes"), active: active === "modes" },
           { label: t("g1.landing.nav.faq"), to: anchor("faq"), active: active === "faq" },
         ]}
-        secondaryAction={{ label: t("g1.landing.nav.login"), to: PATHS.AUTH.LOGIN }}
-        primaryAction={{ label: t("g1.landing.nav.register"), to: PATHS.AUTH.REGISTER }}
+        secondaryAction={
+          authenticatedHome ? undefined : { label: t("g1.landing.nav.login"), to: PATHS.AUTH.LOGIN }
+        }
+        primaryAction={
+          authenticatedHome
+            ? { label: t("states.forbidden.home"), to: authenticatedHome }
+            : { label: t("g1.landing.nav.register"), to: PATHS.AUTH.REGISTER }
+        }
       />
       <main className="flex flex-col">
         <HeroSection />

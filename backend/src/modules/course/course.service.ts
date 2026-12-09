@@ -30,6 +30,25 @@ const LECTURER_COURSE_ENRICHED_SELECT = `
   (SELECT COUNT(*)::int FROM document_chunks dc WHERE dc.course_id = courses.id) AS total_chunks,
   (SELECT COUNT(DISTINCT cs.case_group_id)::int FROM cases cs WHERE cs.course_id = courses.id) AS cases_count,
   (SELECT COUNT(DISTINCT cs.case_group_id)::int FROM cases cs WHERE cs.course_id = courses.id AND cs.status = 'PUBLISHED') AS published_cases_count,
+  (SELECT COUNT(DISTINCT cs.case_group_id)::int
+     FROM cases cs
+    WHERE cs.course_id = courses.id
+      AND NOT EXISTS (
+        SELECT 1 FROM cases p
+         WHERE p.course_id = courses.id
+           AND p.case_group_id = cs.case_group_id
+           AND p.status = 'PUBLISHED'
+      )) AS draft_cases_count,
+  (SELECT COUNT(DISTINCT cs.case_group_id)::int
+     FROM cases cs
+    WHERE cs.course_id = courses.id
+      AND cs.status <> 'PUBLISHED'
+      AND EXISTS (
+        SELECT 1 FROM cases p
+         WHERE p.course_id = courses.id
+           AND p.case_group_id = cs.case_group_id
+           AND p.status = 'PUBLISHED'
+      )) AS unpublished_versions_count,
   ((SELECT COUNT(*)::int FROM branching_attempts ba JOIN cases cs ON cs.id = ba.case_id WHERE cs.course_id = courses.id)
    + (SELECT COUNT(*)::int FROM review_study_submissions rss JOIN cases cs ON cs.id = rss.case_id WHERE cs.course_id = courses.id)) AS attempts_count
 `;
@@ -409,18 +428,26 @@ export class CourseService {
               u.student_code,
               u.department,
               ce.enrolled_at,
-              (SELECT COUNT(DISTINCT cs.case_group_id)::int
-                 FROM cases cs
-                WHERE cs.course_id = ce.course_id
-                  AND cs.status = 'PUBLISHED'
-                  AND (EXISTS (
-                         SELECT 1 FROM branching_attempts ba
-                          WHERE ba.case_id = cs.id AND ba.student_id = u.id AND ba.is_completed = TRUE
-                       )
-                       OR EXISTS (
-                         SELECT 1 FROM review_study_submissions rss
-                          WHERE rss.case_id = cs.id AND rss.student_id = u.id
-                       ))) AS completed_cases_count,
+              (SELECT COUNT(*)::int
+                 FROM (
+                   SELECT DISTINCT ON (cs.case_group_id)
+                          cs.id,
+                          (EXISTS (
+                             SELECT 1 FROM branching_attempts ba
+                              WHERE ba.case_id = cs.id AND ba.student_id = u.id AND ba.is_completed = TRUE
+                           )
+                           OR EXISTS (
+                             SELECT 1 FROM review_study_submissions rss
+                              WHERE rss.case_id = cs.id AND rss.student_id = u.id
+                           )) AS is_completed
+                     FROM cases cs
+                    WHERE cs.course_id = ce.course_id AND cs.status = 'PUBLISHED'
+                    ORDER BY cs.case_group_id,
+                             (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = u.id)
+                              OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = u.id)) DESC,
+                             cs.version DESC
+                 ) rep
+                WHERE rep.is_completed = TRUE) AS completed_cases_count,
               ((SELECT COUNT(*)::int
                   FROM branching_attempts ba
                   JOIN cases cs ON cs.id = ba.case_id
@@ -453,13 +480,30 @@ export class CourseService {
     const result = await this.db.query(
       `SELECT c.id, c.name, c.description, c.course_code, c.lecturer_id, c.is_active AS active, c.is_active, c.created_at, c.updated_at, ce.enrolled_at,
               (SELECT u.full_name FROM users u WHERE u.id = c.lecturer_id) AS lecturer_name,
-              (SELECT COUNT(DISTINCT cs.case_group_id)::int FROM cases cs WHERE cs.course_id = c.id AND cs.status = 'PUBLISHED') AS published_cases_count,
-              (SELECT COUNT(DISTINCT cs.case_group_id)::int
-                 FROM cases cs
-                WHERE cs.course_id = c.id
-                  AND cs.status = 'PUBLISHED'
-                  AND (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $1 AND ba.is_completed = TRUE)
-                       OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $1))) AS completed_cases_count
+              (SELECT COUNT(*)::int
+                 FROM (
+                   SELECT DISTINCT ON (cs.case_group_id) cs.id
+                     FROM cases cs
+                    WHERE cs.course_id = c.id AND cs.status = 'PUBLISHED'
+                    ORDER BY cs.case_group_id,
+                             (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $1)
+                              OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $1)) DESC,
+                             cs.version DESC
+                 ) rep_pub) AS published_cases_count,
+              (SELECT COUNT(*)::int
+                 FROM (
+                   SELECT DISTINCT ON (cs.case_group_id)
+                          cs.id,
+                          (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $1 AND ba.is_completed = TRUE)
+                           OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $1)) AS is_completed
+                     FROM cases cs
+                    WHERE cs.course_id = c.id AND cs.status = 'PUBLISHED'
+                    ORDER BY cs.case_group_id,
+                             (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $1)
+                              OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $1)) DESC,
+                             cs.version DESC
+                 ) rep_done
+                WHERE rep_done.is_completed = TRUE) AS completed_cases_count
        FROM course_enrollments ce
        JOIN courses c ON c.id = ce.course_id
        WHERE ce.student_id = $1 AND c.is_active = TRUE
@@ -472,15 +516,12 @@ export class CourseService {
   async getStudentDashboard(studentId: string) {
     const enrolledCourses = await this.getStudentEnrolledCourses(studentId);
 
-    // Spec 023 (D2, D4): return at most 1 PUBLISHED version per case_group_id on Student Desk —
-    // preferring the PUBLISHED version where the student already has an attempt/submission,
-    // otherwise the highest PUBLISHED version.
     const casesRes = await this.db.query(
       `SELECT sub.id, sub.title, sub.description, sub.learning_mode, sub.course_id, sub.status,
               sub.created_at, sub.updated_at, sub.course_name, sub.course_code,
               sub.due_at, sub.late_policy, sub.version, sub.case_group_id,
               sub.is_completed_by_student, sub.has_lecturer_feedback,
-              sub.latest_completed_attempt_id, sub.review_submission_id
+              sub.latest_completed_attempt_id, sub.latest_feedback_attempt_id, sub.review_submission_id
        FROM (
          SELECT DISTINCT ON (cs.case_group_id)
                 cs.id, cs.title, cs.description, cs.learning_mode, cs.course_id, cs.status,
@@ -509,6 +550,12 @@ export class CourseService {
                   WHERE ba.case_id = cs.id AND ba.student_id = $1 AND ba.is_completed = TRUE
                   ORDER BY ba.attempt_number DESC, ba.completed_at DESC NULLS LAST
                   LIMIT 1) AS latest_completed_attempt_id,
+                (SELECT ba.id
+                   FROM lecturer_feedback lf
+                   JOIN branching_attempts ba ON ba.id = lf.branching_attempt_id
+                  WHERE ba.case_id = cs.id AND ba.student_id = $1 AND ba.is_completed = TRUE
+                  ORDER BY lf.created_at DESC, ba.attempt_number DESC
+                  LIMIT 1) AS latest_feedback_attempt_id,
                 (SELECT rss.id
                    FROM review_study_submissions rss
                   WHERE rss.case_id = cs.id AND rss.student_id = $1

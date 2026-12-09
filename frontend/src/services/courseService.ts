@@ -104,6 +104,8 @@ export interface StudentDashboardCase {
   hasLecturerFeedback?: boolean;
   latest_completed_attempt_id?: string | null;
   latestCompletedAttemptId?: string | null;
+  latest_feedback_attempt_id?: string | null;
+  latestFeedbackAttemptId?: string | null;
   review_submission_id?: string | null;
   reviewSubmissionId?: string | null;
   created_at: string;
@@ -119,15 +121,36 @@ export function resolveStudentDeskCasePath(caseItem: {
   id: string;
   learning_mode?: string | null;
   learningMode?: string | null;
+  has_lecturer_feedback?: boolean;
+  hasLecturerFeedback?: boolean;
+  latest_feedback_attempt_id?: string | null;
+  latestFeedbackAttemptId?: string | null;
+  latest_completed_attempt_id?: string | null;
+  latestCompletedAttemptId?: string | null;
 }): string {
   const mode = (caseItem.learning_mode ?? caseItem.learningMode ?? "BRANCHING_STUDY").toUpperCase();
-  return mode === "REVIEW_STUDY"
-    ? buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: caseItem.id })
-    : buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseItem.id });
+  if (mode === "REVIEW_STUDY") {
+    return buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: caseItem.id });
+  }
+  const hasFeedback = Boolean(caseItem.has_lecturer_feedback ?? caseItem.hasLecturerFeedback);
+  const feedbackAttemptId =
+    caseItem.latest_feedback_attempt_id ??
+    caseItem.latestFeedbackAttemptId ??
+    caseItem.latest_completed_attempt_id ??
+    caseItem.latestCompletedAttemptId ??
+    null;
+  if (hasFeedback && feedbackAttemptId) {
+    return buildPath(PATHS.STUDENT.BRANCHING_REVIEW, {
+      caseId: caseItem.id,
+      attemptId: feedbackAttemptId,
+    });
+  }
+  return buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseItem.id });
 }
 
 /**
  * Resolves the best 1-click destination on Student Desk:
+ * - Branching Study with lecturer feedback -> Journey Review of `latest_feedback_attempt_id ?? latest_completed_attempt_id`
  * - Completed Branching Study with attemptId -> Journey Review (`/attempt/:attemptId/review`)
  * - Completed Review Study with lecturer feedback & submissionId -> Review Feedback (`/review-study/:submissionId/feedback`)
  * - Otherwise -> `resolveStudentDeskCasePath(caseItem)`
@@ -142,13 +165,17 @@ export function resolveStudentDeskAssignmentPath(caseItem: {
   hasLecturerFeedback?: boolean;
   latest_completed_attempt_id?: string | null;
   latestCompletedAttemptId?: string | null;
+  latest_feedback_attempt_id?: string | null;
+  latestFeedbackAttemptId?: string | null;
   review_submission_id?: string | null;
   reviewSubmissionId?: string | null;
 }): string {
   const mode = (caseItem.learning_mode ?? caseItem.learningMode ?? "BRANCHING_STUDY").toUpperCase();
   const isCompleted = Boolean(caseItem.is_completed_by_student ?? caseItem.isCompletedByStudent);
   const hasFeedback = Boolean(caseItem.has_lecturer_feedback ?? caseItem.hasLecturerFeedback);
-  const attemptId = caseItem.latest_completed_attempt_id ?? caseItem.latestCompletedAttemptId ?? null;
+  const completedAttemptId = caseItem.latest_completed_attempt_id ?? caseItem.latestCompletedAttemptId ?? null;
+  const feedbackAttemptId = caseItem.latest_feedback_attempt_id ?? caseItem.latestFeedbackAttemptId ?? null;
+  const attemptId = hasFeedback ? (feedbackAttemptId ?? completedAttemptId) : completedAttemptId;
   const submissionId = caseItem.review_submission_id ?? caseItem.reviewSubmissionId ?? null;
 
   if (mode === "REVIEW_STUDY") {
@@ -157,7 +184,7 @@ export function resolveStudentDeskAssignmentPath(caseItem: {
     }
     return buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: caseItem.id });
   }
-  if (isCompleted && attemptId) {
+  if ((isCompleted || hasFeedback) && attemptId) {
     return buildPath(PATHS.STUDENT.BRANCHING_REVIEW, { caseId: caseItem.id, attemptId });
   }
   return buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseItem.id });
@@ -294,6 +321,8 @@ export const courseService = {
       const hasFeedback = Boolean(cs.has_lecturer_feedback ?? cs.hasLecturerFeedback);
       const latestCompletedAttemptId =
         cs.latest_completed_attempt_id ?? cs.latestCompletedAttemptId ?? null;
+      const latestFeedbackAttemptId =
+        cs.latest_feedback_attempt_id ?? cs.latestFeedbackAttemptId ?? null;
       const reviewSubmissionId = cs.review_submission_id ?? cs.reviewSubmissionId ?? null;
 
       return {
@@ -316,6 +345,8 @@ export const courseService = {
         hasLecturerFeedback: hasFeedback,
         latest_completed_attempt_id: latestCompletedAttemptId,
         latestCompletedAttemptId,
+        latest_feedback_attempt_id: latestFeedbackAttemptId,
+        latestFeedbackAttemptId,
         review_submission_id: reviewSubmissionId,
         reviewSubmissionId,
       };

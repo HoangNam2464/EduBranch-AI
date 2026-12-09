@@ -5,8 +5,8 @@
  * picks an option and moves on — no reasoning form and no consequence text mid-flow; consequences
  * and reasoning belong to Journey Review (05.4). No ReactFlow on student screens.
  */
-import { useEffect, useId, useRef, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "framer-motion";
 import { isAxiosError } from "axios";
@@ -68,13 +68,15 @@ function isDeadlineClosedError(error: unknown): boolean {
 
 export function BranchingCasePlayerPage() {
   const { caseId = "" } = useParams();
+  const [searchParams] = useSearchParams();
+  const shouldResume = searchParams.get("resume") === "1";
   const [state, reload] = useLoad(() => loadCaseAttempts(caseId), [caseId]);
-  const [stage, setStage] = useState<Stage>({ kind: "overview" });
+  const [stage, setStage] = useState<Stage | null>(null);
   const [closedByServer, setClosedByServer] = useState(false);
 
-  // A different case resets the flow to its introduction.
+  // A different case resets the flow to its introduction (or ?resume=1 active node).
   useEffect(() => {
-    setStage({ kind: "overview" });
+    setStage(null);
     setClosedByServer(false);
   }, [caseId]);
 
@@ -90,20 +92,27 @@ export function BranchingCasePlayerPage() {
   const latePolicy = ctx.caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
   const isPastDue = Boolean(dueAt && Date.now() > new Date(dueAt).getTime());
   const deadlineClosed = (isPastDue && latePolicy === "CLOSE_AFTER_DEADLINE") || closedByServer;
+  const inProgressSummary = ctx.attempts.find((a) => !a.completed);
+  const inProgressDetail = inProgressSummary ? ctx.details[inProgressSummary.id] : undefined;
+  const effectiveStage: Stage =
+    stage ??
+    (shouldResume && inProgressDetail && !inProgressDetail.completed && !deadlineClosed
+      ? { kind: "decision", attempt: inProgressDetail }
+      : { kind: "overview" });
 
-  if (stage.kind === "decision") {
+  if (effectiveStage.kind === "decision") {
     return (
       <DecisionStage
-        key={stage.attempt.currentNode?.id}
+        key={effectiveStage.attempt.currentNode?.id}
         ctx={ctx}
-        attempt={stage.attempt}
+        attempt={effectiveStage.attempt}
         deadlineClosed={deadlineClosed}
         onDeadlineClosed={() => setClosedByServer(true)}
         onAdvance={(next) => setStage(next.completed ? { kind: "outcome", attempt: next } : { kind: "decision", attempt: next })}
       />
     );
   }
-  if (stage.kind === "outcome") return <OutcomeStage ctx={ctx} attempt={stage.attempt} />;
+  if (effectiveStage.kind === "outcome") return <OutcomeStage ctx={ctx} attempt={effectiveStage.attempt} />;
   return (
     <OverviewStage
       ctx={ctx}
@@ -135,14 +144,16 @@ function PlayerSkeleton() {
   );
 }
 
-/** 403 = case not published / not a student case; 404 = unknown case; anything else = load error. */
+/** 403 = forbidden access / attempt ownership mismatch; 404 = unknown case; anything else = load error. */
 export function PlayerError({ code, at, onRetry }: { code?: number | string; at: Date; onRetry: () => void }) {
   const { t } = useTranslation();
   if (code === 403 || code === 404) {
     return (
       <ErrorState
-        title={t(code === 403 ? "g5.common.caseForbiddenTitle" : "g5.common.caseNotFoundTitle")}
-        description={t(code === 403 ? "g5.common.caseForbiddenDescription" : "g5.common.caseNotFoundDescription")}
+        title={t(code === 403 ? "states.forbidden.title" : "g5.common.caseNotFoundTitle")}
+        description={t(code === 403 ? "states.forbidden.description" : "g5.common.caseNotFoundDescription")}
+        actionVariant="primary"
+        action={{ label: t("g5.feedback.backToDesk"), to: PATHS.STUDENT.ROOT }}
         errorCode={code}
         occurredAt={at}
       />
@@ -508,7 +519,7 @@ function DecisionStage({
   const pointNumber = attempt.steps.length + 1;
   useShellTitle(t("g5.common.decisionPoint", { n: pointNumber }));
   const [selected, setSelected] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(true);
+  const [recapOpen, setRecapOpen] = useState(false);
   const [moreContext, setMoreContext] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -529,6 +540,9 @@ function DecisionStage({
   const selectedIndex = options.findIndex((o) => o.id === selected);
   const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : null;
   const longContext = node.situation.length > 720;
+  const caseDescription = ctx.caseData.description?.trim() ?? "";
+  const hasRecap = Boolean(caseDescription) || attempt.steps.length > 0;
+  const recapTitle = attempt.steps.length > 0 ? t("g5.player.pathTitle") : t("g5.player.contextTitle");
 
   async function choose() {
     if (!selectedOption || !node || savingRef.current) return;
@@ -583,69 +597,106 @@ function DecisionStage({
               </button>
             )}
           </div>
+
+          {hasRecap && (
+            <AccordionSection
+              expanded={recapOpen}
+              onToggle={() => setRecapOpen((v) => !v)}
+              toggleLabel={t(recapOpen ? "g5.common.collapse" : "g5.common.expand", { title: recapTitle })}
+              title={recapTitle}
+              meta={
+                attempt.steps.length > 0 ? (
+                  <SectionPill icon={GitBranch} strokeWidth={1.5} muted={!recapOpen}>
+                    {t("g5.common.stepsCount", { count: attempt.steps.length })}
+                  </SectionPill>
+                ) : undefined
+              }
+            >
+              <div className="flex flex-col gap-3">
+                {caseDescription && <TextPanel title={t("g5.player.contextTitle")}>{caseDescription}</TextPanel>}
+                {attempt.steps.length > 0 && (
+                  <ol className="flex flex-col gap-2.5">
+                    {attempt.steps.map((step, idx) => {
+                      const chosenKey = step.selectedOptionIndex !== undefined ? optionKey(step.selectedOptionIndex) : "";
+                      return (
+                        <li
+                          key={`${step.nodeId}-${idx}`}
+                          className="flex flex-col gap-1.5 rounded-eb-md bg-surface p-3 text-[13px] leading-5"
+                        >
+                          <span className="text-[12px] leading-4 font-semibold text-link">
+                            {t("g5.common.decisionPoint", { n: idx + 1 })}
+                          </span>
+                          <p className="line-clamp-3 whitespace-pre-line text-ink-secondary">{step.situation}</p>
+                          <div className="flex items-start gap-2 rounded-eb-sm bg-selected/70 px-2.5 py-1.5 text-ink">
+                            {chosenKey && (
+                              <span className="shrink-0 font-semibold text-primary">{`${chosenKey}.`}</span>
+                            )}
+                            <span className="font-medium">{cleanOptionContent(step.selectedOptionText, chosenKey)}</span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </div>
+            </AccordionSection>
+          )}
         </Card>
       </div>
 
       <div className="w-full min-w-0 flex-1 space-y-5">
         <Card className="gap-4">
-          <CardTitle>{t("g5.player.chooseTitle")}</CardTitle>
-          <AccordionSection
-            expanded={expanded}
-            onToggle={() => setExpanded((v) => !v)}
-            toggleLabel={t(expanded ? "g5.common.collapse" : "g5.common.expand", { title: t("g5.player.chooseSubtitle") })}
-            title={t("g5.player.chooseSubtitle")}
-            meta={
-              <SectionPill icon={GitBranch} strokeWidth={1.5} muted={!expanded}>
-                {t("g5.player.optionCount", { count: options.length })}
-              </SectionPill>
-            }
-          >
-            <div className="flex flex-col gap-4">
-              <div
-                ref={radioGroupRef}
-                role="radiogroup"
-                aria-label={t("g5.player.optionsHeading")}
-                className="flex flex-col gap-3"
-              >
-                {options.map((option, index) => {
-                  const isSelected = option.id === selected;
-                  const letter = optionKey(index);
-                  return (
-                    <OptionCard
-                      key={option.id}
-                      optionKey={letter}
-                      selected={isSelected}
-                      disabled={saving || deadlineClosed}
-                      onSelect={() => setSelected(option.id)}
-                      trailing={
-                        isSelected ? (
-                          <span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-[11.5px] leading-4 font-semibold whitespace-nowrap text-primary">
-                            {t("g5.player.selected")}
-                          </span>
-                        ) : undefined
-                      }
-                    >
-                      {cleanOptionContent(option.text, letter)}
-                    </OptionCard>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-lg bg-canvas px-4 py-3">
-                <p className="text-[12px] leading-4 text-ink-secondary">
-                  {selectedOption ? t("g5.player.commitNote") : t("g5.player.chooseSubtitle")}
-                </p>
-                <Button
-                  leadingIcon={ArrowRight}
-                  onClick={choose}
-                  disabled={!selectedOption || saving || deadlineClosed}
-                >
-                  {t("g5.player.confirmAdvance")}
-                </Button>
-              </div>
-              <ActionError message={error} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>{t("g5.player.chooseTitle")}</CardTitle>
+            <SectionPill icon={GitBranch} strokeWidth={1.5}>
+              {t("g5.player.optionCount", { count: options.length })}
+            </SectionPill>
+          </div>
+          <div className="flex flex-col gap-4">
+            <div
+              ref={radioGroupRef}
+              role="radiogroup"
+              aria-label={t("g5.player.optionsHeading")}
+              className="flex flex-col gap-3"
+            >
+              {options.map((option, index) => {
+                const isSelected = option.id === selected;
+                const letter = optionKey(index);
+                return (
+                  <OptionCard
+                    key={option.id}
+                    optionKey={letter}
+                    selected={isSelected}
+                    disabled={saving || deadlineClosed}
+                    onSelect={() => setSelected(option.id)}
+                    trailing={
+                      isSelected ? (
+                        <span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-[11.5px] leading-4 font-semibold whitespace-nowrap text-primary">
+                          {t("g5.player.selected")}
+                        </span>
+                      ) : undefined
+                    }
+                  >
+                    {cleanOptionContent(option.text, letter)}
+                  </OptionCard>
+                );
+              })}
             </div>
-          </AccordionSection>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-lg bg-canvas px-4 py-3">
+              <p className="text-[12px] leading-4 text-ink-secondary">
+                {selectedOption ? t("g5.player.commitNote") : t("g5.player.chooseSubtitle")}
+              </p>
+              <Button
+                leadingIcon={ArrowRight}
+                onClick={choose}
+                disabled={!selectedOption || saving || deadlineClosed}
+              >
+                {t("g5.player.confirmAdvance")}
+              </Button>
+            </div>
+            <ActionError message={error} />
+          </div>
         </Card>
       </div>
     </motion.div>

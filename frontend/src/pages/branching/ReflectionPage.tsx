@@ -239,39 +239,63 @@ function ReflectionForm({ ctx, onSubmitted }: { ctx: AttemptContext; onSubmitted
   );
 }
 
+export function isReflectionRetryDisabled(opts: {
+  maxAttempts: number | null | undefined;
+  attemptsCount: number;
+  attemptsLoading?: boolean;
+  starting?: boolean;
+  deadlineClosed?: boolean;
+}): boolean {
+  if (opts.starting || opts.attemptsLoading || opts.deadlineClosed) return true;
+  return opts.maxAttempts != null && opts.attemptsCount >= opts.maxAttempts;
+}
+
 function Submitted({ ctx }: { ctx: AttemptContext }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const { attempt, course, caseData } = ctx;
+  const maxAttempts = caseData.maxAttempts ?? attempt.maxAttempts ?? null;
   const [attemptsCount, setAttemptsCount] = useState<number>(attempt.attemptNumber);
+  const [attemptsLoading, setAttemptsLoading] = useState<boolean>(maxAttempts !== null);
   const [closedByServer, setClosedByServer] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setAttemptsCount(attempt.attemptNumber);
+    setAttemptsLoading(maxAttempts !== null);
     branchingAttemptService
       .getAttemptsByCase(caseData.id)
       .then((list) => {
         if (alive && Array.isArray(list)) {
-          setAttemptsCount(Math.max(attempt.attemptNumber, list.length));
+          const highestNumber = list.reduce((acc, item) => Math.max(acc, item.attemptNumber ?? 0), 0);
+          setAttemptsCount(Math.max(attempt.attemptNumber, list.length, highestNumber));
         }
       })
       .catch(() => {
         // Keep attempt.attemptNumber fallback if count fetch fails transiently
+      })
+      .finally(() => {
+        if (alive) setAttemptsLoading(false);
       });
     return () => {
       alive = false;
     };
-  }, [caseData.id, attempt.attemptNumber]);
+  }, [caseData.id, attempt.attemptNumber, maxAttempts]);
 
-  const maxAttempts = caseData.maxAttempts ?? attempt.maxAttempts ?? null;
   const dueAt = caseData.dueAt ?? null;
   const latePolicy = caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
   const deadlineClosed =
     (Boolean(dueAt && Date.now() > new Date(dueAt).getTime()) && latePolicy === "CLOSE_AFTER_DEADLINE") ||
     closedByServer;
   const capReached = maxAttempts !== null && attemptsCount >= maxAttempts;
+  const retryDisabled = isReflectionRetryDisabled({
+    maxAttempts,
+    attemptsCount,
+    attemptsLoading,
+    starting: false,
+    deadlineClosed,
+  });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -349,7 +373,7 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
               leadingIcon={RotateCcw}
               className="w-full"
               onClick={() => setDialogOpen(true)}
-              disabled={starting || capReached || deadlineClosed}
+              disabled={starting || retryDisabled}
             >
               {t("g5.reflection.newAttempt")}
             </Button>
@@ -415,7 +439,7 @@ function Submitted({ ctx }: { ctx: AttemptContext }) {
         onClose={() => setDialogOpen(false)}
         onConfirm={startNew}
         busy={starting}
-        nextNumber={attempt.attemptNumber + 1}
+        nextNumber={Math.max(attemptsCount, attempt.attemptNumber) + 1}
         previous={{
           summary: {
             id: attempt.id,

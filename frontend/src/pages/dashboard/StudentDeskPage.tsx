@@ -89,6 +89,14 @@ export function StudentDeskPage() {
 
   const filteredRecentCases = useMemo(() => {
     if (!data) return [];
+    const activeCaseIds = new Set(
+      filteredActiveCases.map((att) => att.case_id ?? att.caseId).filter(Boolean),
+    );
+    const activeGroupIds = new Set(
+      filteredActiveCases
+        .map((att) => att.case_group_id ?? att.caseGroupId ?? att.case_id ?? att.caseId)
+        .filter(Boolean),
+    );
     return data.recentCases.filter((cs) => {
       if (selectedCourseId && (cs.course_id ?? cs.courseId) !== selectedCourseId) {
         return false;
@@ -97,9 +105,14 @@ export function StudentDeskPage() {
         const hay = `${cs.title} ${cs.course_name} ${cs.course_code ?? ""}`.toLowerCase();
         if (!hay.includes(searchKeyword)) return false;
       }
+      const hasFeedback = Boolean(cs.has_lecturer_feedback ?? cs.hasLecturerFeedback);
+      const groupId = cs.case_group_id ?? cs.caseGroupId ?? cs.id;
+      if (!hasFeedback && (activeCaseIds.has(cs.id) || activeGroupIds.has(groupId))) {
+        return false;
+      }
       return true;
     });
-  }, [data, selectedCourseId, searchKeyword]);
+  }, [data, filteredActiveCases, selectedCourseId, searchKeyword]);
 
   const hasContent =
     data &&
@@ -232,6 +245,11 @@ export function StudentDeskPage() {
               <div className="flex flex-col divide-y divide-line-soft">
                 {filteredActiveCases.map((attempt) => {
                   const dueAt = attempt.due_at ?? attempt.dueAt ?? null;
+                  const isOverdue = Boolean(dueAt && new Date(dueAt).getTime() < Date.now());
+                  const resumePath = withQuery(
+                    buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: attempt.case_id }),
+                    { resume: 1 },
+                  );
                   return (
                     <div
                       key={attempt.id}
@@ -239,7 +257,7 @@ export function StudentDeskPage() {
                     >
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                         <Link
-                          to={buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: attempt.case_id })}
+                          to={resumePath}
                           className={cx(
                             "truncate text-[15px] leading-5 font-medium text-ink hover:text-link",
                             FOCUS_RING,
@@ -247,25 +265,20 @@ export function StudentDeskPage() {
                         >
                           {attempt.case_title}
                         </Link>
-                        <div className="flex flex-wrap items-center gap-2 text-[12px] leading-4 text-ink-secondary">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] leading-4 text-ink-secondary">
                           {attempt.course_code && (
                             <StatusPill tone="info" size="xs">
                               {attempt.course_code}
                             </StatusPill>
                           )}
                           <span className="truncate">{attempt.course_name}</span>
-                          <span>·</span>
-                          <span className="tabular-nums">
+                          <StatusPill tone="neutral" size="xs">
                             {t("g5.common.attemptRun", { n: attempt.attempt_number })}
-                          </span>
+                          </StatusPill>
                           {dueAt && (
-                            <>
-                              <span>·</span>
-                              <span className="inline-flex items-center gap-1 tabular-nums">
-                                <Calendar size={12} aria-hidden="true" />
-                                {`${t("g5.deadline.label")}: ${formatAttemptTime(dueAt)}`}
-                              </span>
-                            </>
+                            <StatusPill tone={isOverdue ? "error" : "neutral"} size="xs" icon={Calendar}>
+                              {`${t("g5.deadline.label")}: ${formatAttemptTime(dueAt)}`}
+                            </StatusPill>
                           )}
                         </div>
                       </div>
@@ -273,7 +286,7 @@ export function StudentDeskPage() {
                         variant="secondary"
                         size="sm"
                         leadingIcon={Play}
-                        to={buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: attempt.case_id })}
+                        to={resumePath}
                       >
                         {t("g5.desk.continueCase")}
                       </Button>
@@ -395,10 +408,13 @@ function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
   const dueAt = cs.due_at ?? cs.dueAt ?? null;
   const isCompleted = Boolean(cs.is_completed_by_student ?? cs.isCompletedByStudent);
   const hasFeedback = Boolean(cs.has_lecturer_feedback ?? cs.hasLecturerFeedback);
-  const attemptId = cs.latest_completed_attempt_id ?? cs.latestCompletedAttemptId ?? null;
+  const completedAttemptId = cs.latest_completed_attempt_id ?? cs.latestCompletedAttemptId ?? null;
+  const feedbackAttemptId = cs.latest_feedback_attempt_id ?? cs.latestFeedbackAttemptId ?? null;
+  const attemptId = hasFeedback ? (feedbackAttemptId ?? completedAttemptId) : completedAttemptId;
   const submissionId = cs.review_submission_id ?? cs.reviewSubmissionId ?? null;
+  const isOverdue = Boolean(dueAt && !isCompleted && new Date(dueAt).getTime() < Date.now());
 
-  const destination = isCompleted
+  const destination = isCompleted || hasFeedback
     ? resolveStudentDeskAssignmentPath(cs)
     : resolveStudentDeskCasePath(cs);
 
@@ -440,7 +456,7 @@ function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[12px] leading-4 text-ink-secondary">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] leading-4 text-ink-secondary">
           {cs.course_code && (
             <StatusPill tone="info" size="xs">
               {cs.course_code}
@@ -448,13 +464,9 @@ function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
           )}
           <span className="truncate">{cs.course_name}</span>
           {dueAt && (
-            <>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <Calendar size={12} aria-hidden="true" />
-                <span>{`${t("g5.deadline.label")}: ${formatAttemptTime(dueAt)}`}</span>
-              </span>
-            </>
+            <StatusPill tone={isOverdue ? "error" : "neutral"} size="xs" icon={Calendar}>
+              {`${t("g5.deadline.label")}: ${formatAttemptTime(dueAt)}`}
+            </StatusPill>
           )}
         </div>
       </div>

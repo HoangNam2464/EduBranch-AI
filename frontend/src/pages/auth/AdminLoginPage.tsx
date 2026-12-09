@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRef, useState, type FormEvent } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/authStore";
-import { PATHS } from "@/routes/paths";
+import { PATHS, ROLE_HOME } from "@/routes/paths";
 import { authService } from "@/services/authService";
 import { authErrorMessage } from "@/pages/auth/components/authErrors";
 import { FormMessage } from "@/pages/auth/components/FormMessage";
@@ -26,7 +26,10 @@ import showcaseImage from "@/pages/auth/assets/showcase-admin.webp";
 export function AdminLoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
   const login = useAuthStore((s) => s.login);
+  const submittingRef = useRef(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,6 +47,7 @@ export function AdminLoginPage() {
       setError(t("g1.errors.passwordRequired"));
       return;
     }
+    submittingRef.current = true;
     setLoading(true);
     setError(null);
 
@@ -51,17 +55,32 @@ export function AdminLoginPage() {
       const result = await authService.login({ email: email.trim(), password, rememberMe });
       // This entry point is for administrators only: never keep a session for another role.
       if (result.user.role !== "ADMIN") {
+        submittingRef.current = false;
         setError(t("g1.errors.notAdmin"));
         return;
       }
       login(result.user, result.accessToken, { rememberMe });
       navigate(PATHS.ADMIN.DASHBOARD, { replace: true });
     } catch (err) {
+      submittingRef.current = false;
       setError(authErrorMessage(err, t, "login"));
     } finally {
       setLoading(false);
     }
   };
+
+  if (isAuthenticated && user && !loading && !submittingRef.current) {
+    const isUnverifiedLecturer =
+      user.role === "LECTURER" &&
+      (user.lecturerVerificationStatus === "PENDING" ||
+        user.lecturerVerificationStatus === "REJECTED");
+    return (
+      <Navigate
+        to={isUnverifiedLecturer ? PATHS.LECTURER.PENDING_VERIFICATION : ROLE_HOME[user.role]}
+        replace
+      />
+    );
+  }
 
   return (
     <AuthSplitLayout showcaseImage={showcaseImage}>

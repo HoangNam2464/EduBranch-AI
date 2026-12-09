@@ -74,4 +74,26 @@ describe("toAdminOverview (BE-032 / FE-031 Mapper)", () => {
       { date: "2026-12-06", logins: 9, learningCompletions: 7, publishedCases: 2 },
     ]);
   });
+
+  it("maps publishedBranching and publishedReview under caseBreakdown so Published KPI matches mode breakdown", () => {
+    const mapped = toAdminOverview({
+      publishedCases: 6,
+      caseBreakdown: {
+        total: 8,
+        published: 6,
+        draft: 2,
+        branching: 5,
+        review: 3,
+        publishedBranching: 3,
+        publishedReview: 3,
+      },
+    });
+    assert.equal(mapped.kpis.publishedCases, 6);
+    assert.equal(mapped.caseBreakdown.publishedBranching, 3);
+    assert.equal(mapped.caseBreakdown.publishedReview, 3);
+    assert.equal(
+      mapped.caseBreakdown.publishedBranching + mapped.caseBreakdown.publishedReview,
+      mapped.kpis.publishedCases,
+    );
+  });
 });

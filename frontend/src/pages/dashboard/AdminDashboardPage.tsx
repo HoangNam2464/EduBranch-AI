@@ -175,7 +175,7 @@ function AlertTriageStrip({
     <section
       aria-label={t("g2.courses.details.attention")}
       className={cx(
-        "flex flex-col gap-3 rounded-eb-xl bg-surface px-5 py-3.5 shadow-eb-card lg:flex-row lg:items-center lg:justify-between",
+        "flex min-w-0 flex-col gap-3 rounded-eb-xl bg-surface px-5 py-3.5 shadow-eb-card lg:flex-row lg:items-center lg:justify-between",
         allAcknowledged ? "border-l-3 border-line-strong" : "border-l-3 border-warning",
       )}
     >
@@ -267,9 +267,9 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
   return (
     <section
       aria-label={t("shell.titles.adminDashboard")}
-      className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid min-w-0 grid-cols-1 items-stretch gap-4 sm:grid-cols-2 2xl:grid-cols-4"
     >
-      <div className="flex flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+      <div className="flex min-w-0 flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
         <span className="text-[13px] leading-5 font-medium text-ink-secondary">
           {t("g6.dashboard.kpi.users")}
         </span>
@@ -296,7 +296,7 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
         </span>
       </div>
 
-      <div className="flex flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+      <div className="flex min-w-0 flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
         <span className="text-[13px] leading-5 font-medium text-ink-secondary">
           {t("g6.dashboard.kpi.openCourses")}
         </span>
@@ -316,7 +316,7 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
         </span>
       </div>
 
-      <div className="flex flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+      <div className="flex min-w-0 flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
         <span className="text-[13px] leading-5 font-medium text-ink-secondary">
           {t("g6.dashboard.kpi.publishedCases")}
         </span>
@@ -329,12 +329,12 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
           </StatusPill>
         </div>
         <span className="text-[12px] leading-4 tabular-nums text-ink-secondary">
-          {caseBreakdown.branching} {t("g6.cases.analytics.modeBranching")} · {caseBreakdown.review}{" "}
+          {caseBreakdown.publishedBranching} {t("g6.cases.analytics.modeBranching")} · {caseBreakdown.publishedReview}{" "}
           {t("g6.cases.analytics.modeReview")}
         </span>
       </div>
 
-      <div className="flex flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+      <div className="flex min-w-0 flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
         <span className="text-[13px] leading-5 font-medium text-ink-secondary">
           {t("g6.dashboard.kpi.aiGenerations")}
         </span>
@@ -379,9 +379,9 @@ export function AdminDashboardPage() {
 
   if (state.status === "loading") {
     return (
-      <div className="flex flex-1 flex-col gap-5 pb-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-5 pb-6">
         <SkeletonRegion label={t("common.loading")} className="flex flex-col gap-5">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-28 rounded-eb-xl bg-surface p-5 shadow-eb-card">
                 <SkeletonLine width="60%" size="sm" />
@@ -448,7 +448,7 @@ export function AdminDashboardPage() {
   const maxCourseCases = Math.max(1, ...casesByCourse.map((c) => c.totalCount));
 
   return (
-    <div className="flex flex-1 flex-col gap-5 pb-6">
+    <div className="flex min-w-0 flex-1 flex-col gap-5 pb-6">
       {/* Group 8: Persisted Unresolved Issues Triage */}
       <AlertTriageStrip alertStates={alertStates} onAlertsChanged={setAlertStates} />
 

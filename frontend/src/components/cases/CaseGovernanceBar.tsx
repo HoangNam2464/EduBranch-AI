@@ -90,7 +90,7 @@ export function computeGovernanceActionVisibility(params: {
 }
 
 const BAR_BUTTON = cx(
-  "inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-eb-md px-4 text-[14px] leading-5 font-normal transition-colors",
+  "inline-flex min-h-11 max-w-full shrink items-center justify-center gap-2 rounded-eb-md px-3.5 py-2 text-center text-[14px] leading-5 font-normal whitespace-normal transition-colors sm:h-11 sm:shrink-0 sm:px-4 sm:py-0 sm:whitespace-nowrap",
   "enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-45",
   FOCUS_RING,
 );
@@ -164,11 +164,11 @@ export function CaseGovernanceBar({
         role="group"
         aria-label={t("caseReview.bar.label")}
         className={cx(
-          "relative z-10 grid grid-cols-[auto_auto] items-center justify-between gap-x-6 gap-y-3 rounded-eb-xl bg-surface px-5 py-3 min-[1680px]:min-h-[76px] min-[1680px]:grid-cols-[auto_minmax(0,1fr)_auto]",
+          "relative z-10 flex max-w-full min-w-0 flex-col gap-3 rounded-eb-xl bg-surface px-4 py-3 sm:px-5 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:justify-between md:gap-x-6 md:gap-y-3 min-[1680px]:min-h-[76px] min-[1680px]:grid-cols-[auto_minmax(0,1fr)_auto]",
           className,
         )}
       >
-        <div className="col-start-1 row-start-1 flex flex-wrap items-center gap-2">
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 md:col-start-1 md:row-start-1">
           {status === "DRAFT" && (
             <>
               <button
@@ -240,10 +240,10 @@ export function CaseGovernanceBar({
           status={status === "DRAFT" ? "draft" : status === "REVIEWED" ? "reviewed" : status === "APPROVED" ? "approved" : "published"}
           labels={[t("caseReview.status.DRAFT"), t("caseReview.status.REVIEWED"), t("caseReview.status.APPROVED"), t("caseReview.status.PUBLISHED")]}
           ariaLabel={t("caseReview.bar.stepper")}
-          className="col-span-2 row-start-2 mx-auto w-full max-w-[720px] min-w-0 min-[1680px]:col-span-1 min-[1680px]:col-start-2 min-[1680px]:row-start-1"
+          className="mx-auto w-full max-w-[720px] min-w-0 md:col-span-2 md:row-start-2 min-[1680px]:col-span-1 min-[1680px]:col-start-2 min-[1680px]:row-start-1"
         />
 
-        <div className="col-start-2 row-start-1 flex flex-wrap items-center justify-self-end gap-2 min-[1680px]:col-start-3">
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 md:col-start-2 md:row-start-1 md:justify-self-end min-[1680px]:col-start-3">
           <span id={lockedHintId} className="sr-only">
             {t(`caseReview.bar.locked.${status}`)}
           </span>

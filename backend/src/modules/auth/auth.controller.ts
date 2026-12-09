@@ -17,7 +17,11 @@ import { AuthService } from "./auth.service";
 import { OAuthService } from "./oauth.service";
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
-import { ForgotPasswordDto, ResetPasswordDto } from "./dto/password-recovery.dto";
+import {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from "./dto/password-recovery.dto";
 import {
   OAuthAuthorizeQueryDto,
   OAuthCompleteOnboardingDto,
@@ -137,6 +141,25 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async resetPassword(@Body() dto: ResetPasswordDto) {
     const result = await this.authService.resetPassword(dto);
+    return {
+      status: "SUCCESS",
+      data: result,
+    };
+  }
+
+  @UseGuards(RateLimiterGuard)
+  @RateLimit()
+  @Post("change-password")
+  @HttpCode(HttpStatus.OK)
+  async changePassword(
+    @CurrentUser() user: { id: string; sessionId?: string },
+    @Body() dto: ChangePasswordDto,
+  ) {
+    const result = await this.authService.changePassword(
+      user.id,
+      dto,
+      user.sessionId,
+    );
     return {
       status: "SUCCESS",
       data: result,

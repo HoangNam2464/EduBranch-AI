@@ -28,7 +28,7 @@ import {
   type LecturerTodo,
 } from "@/pages/statistics/useLecturerCourseCases";
 import { groupCasesByDay } from "./calendarGrouping";
-import { formatPendingReviewCaseTitle } from "./LecturerDashboardPage";
+import { formatPendingReviewCaseTitle, sumLecturerTodoItems } from "./LecturerDashboardPage";
 import type { Case, Course, TeachingMaterial } from "@/types";
 
 describe("LecturerDashboardPage unit tests (real imports)", () => {
@@ -308,8 +308,8 @@ describe("LecturerDashboardPage unit tests (real imports)", () => {
     });
   });
 
-  describe("groupCasesByDay (pure calendar grouping helper)", () => {
-    it("groups cases by local date key YYYY-M-D matching buildMonthWeeks", () => {
+  describe("groupCasesByDay (pure calendar grouping helper — dueAt-only)", () => {
+    it("groups cases strictly by non-null dueAt local date key YYYY-M-D matching buildMonthWeeks", () => {
       const cases: Case[] = [
         {
           id: "c-1",
@@ -317,8 +317,9 @@ describe("LecturerDashboardPage unit tests (real imports)", () => {
           title: "Case Alpha",
           status: "PUBLISHED",
           learningMode: "BRANCHING_STUDY",
-          createdAt: "2026-05-15T10:00:00.000Z",
-          updatedAt: "2026-05-15T10:00:00.000Z",
+          dueAt: "2026-05-15T10:00:00.000Z",
+          createdAt: "2026-05-01T10:00:00.000Z",
+          updatedAt: "2026-05-01T10:00:00.000Z",
         },
         {
           id: "c-2",
@@ -326,8 +327,9 @@ describe("LecturerDashboardPage unit tests (real imports)", () => {
           title: "Case Beta",
           status: "DRAFT",
           learningMode: "BRANCHING_STUDY",
-          createdAt: "2026-05-15T16:00:00.000Z",
-          updatedAt: "2026-05-15T16:00:00.000Z",
+          dueAt: "2026-05-15T16:00:00.000Z",
+          createdAt: "2026-05-02T16:00:00.000Z",
+          updatedAt: "2026-05-02T16:00:00.000Z",
         },
         {
           id: "c-3",
@@ -335,8 +337,9 @@ describe("LecturerDashboardPage unit tests (real imports)", () => {
           title: "Case Gamma",
           status: "APPROVED",
           learningMode: "REVIEW_STUDY",
-          createdAt: "2026-05-20T08:00:00.000Z",
-          updatedAt: "2026-05-20T08:00:00.000Z",
+          dueAt: "2026-05-20T08:00:00.000Z",
+          createdAt: "2026-05-03T08:00:00.000Z",
+          updatedAt: "2026-05-03T08:00:00.000Z",
         },
       ];
 
@@ -354,42 +357,45 @@ describe("LecturerDashboardPage unit tests (real imports)", () => {
       assert.equal(grouped.get(key2)?.[0].title, "Case Gamma");
     });
 
-    it("skips cases with missing or invalid createdAt", () => {
+    it("skips cases with null, missing, or invalid dueAt (never falling back to createdAt/updatedAt)", () => {
       const cases: Case[] = [
         {
           id: "c-valid",
           courseId: "course-1",
-          title: "Valid Case",
+          title: "Valid Deadline Case",
           status: "PUBLISHED",
+          learningMode: "BRANCHING_STUDY",
+          dueAt: "2026-06-01T12:00:00.000Z",
+          createdAt: "2026-05-01T12:00:00.000Z",
+          updatedAt: "2026-05-01T12:00:00.000Z",
+        },
+        {
+          id: "c-null-due",
+          courseId: "course-1",
+          title: "Draft Without Deadline",
+          status: "DRAFT",
+          learningMode: "BRANCHING_STUDY",
+          dueAt: null,
+          createdAt: "2026-06-01T12:00:00.000Z",
+          updatedAt: "2026-06-01T12:00:00.000Z",
+        },
+        {
+          id: "c-no-due",
+          courseId: "course-1",
+          title: "Undefined Deadline Case",
+          status: "DRAFT",
           learningMode: "BRANCHING_STUDY",
           createdAt: "2026-06-01T12:00:00.000Z",
           updatedAt: "2026-06-01T12:00:00.000Z",
         },
         {
-          id: "c-no-date",
+          id: "c-invalid-due",
           courseId: "course-1",
-          title: "No Date Case",
+          title: "Invalid Deadline Case",
           status: "DRAFT",
           learningMode: "BRANCHING_STUDY",
-          createdAt: undefined as unknown as string,
-          updatedAt: "2026-06-01T12:00:00.000Z",
-        },
-        {
-          id: "c-invalid-date",
-          courseId: "course-1",
-          title: "Invalid Date Case",
-          status: "DRAFT",
-          learningMode: "BRANCHING_STUDY",
-          createdAt: "not-a-valid-date",
-          updatedAt: "2026-06-01T12:00:00.000Z",
-        },
-        {
-          id: "c-empty-date",
-          courseId: "course-1",
-          title: "Empty Date Case",
-          status: "DRAFT",
-          learningMode: "BRANCHING_STUDY",
-          createdAt: "",
+          dueAt: "not-a-valid-date",
+          createdAt: "2026-06-01T12:00:00.000Z",
           updatedAt: "2026-06-01T12:00:00.000Z",
         },
       ];
@@ -469,10 +475,16 @@ describe("LecturerDashboardPage unit tests (real imports)", () => {
       assert.equal(draftTodos[0].kind === "draft" && draftTodos[0].count, 1);
     });
 
-    it("formatPendingReviewCaseTitle omits technical (vN) suffixes on dashboard queue rows", () => {
+    it("formatPendingReviewCaseTitle omits technical (vN) suffixes on dashboard queue rows and sumLecturerTodoItems sums total items across courses", () => {
       assert.equal(formatPendingReviewCaseTitle("Sự cố DDoS cổng thanh toán", 2), "Sự cố DDoS cổng thanh toán");
       assert.equal(formatPendingReviewCaseTitle("  Sự cố DDoS  ", 7), "Sự cố DDoS");
       assert.equal(formatPendingReviewCaseTitle("   ", 3), "—");
+
+      const multiCourseTodos: LecturerTodo[] = [
+        { kind: "draft", key: "d-bus", courseId: "c1", courseCode: "BUS302", courseName: "Quản trị", count: 2 },
+        { kind: "reviewed", key: "r-law", courseId: "c2", courseCode: "LAW204", courseName: "Luật", count: 1 },
+      ];
+      assert.equal(sumLecturerTodoItems(multiCourseTodos), 3);
     });
   });
 });

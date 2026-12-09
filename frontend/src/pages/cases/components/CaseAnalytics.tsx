@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FilterControl, FOCUS_RING, SectionHeading, cx, type FilterOption } from "@/components/ds";
 import { PATHS, buildPath } from "@/routes/paths";
 import type { Case, CaseStatus } from "@/types";
-import { CASE_STATUSES, formatDay } from "@/pages/cases/caseUi";
+import { CASE_STATUSES, formatDay, type CaseFamily } from "@/pages/cases/caseUi";
 
 const SWATCH: Record<CaseStatus, string> = {
   DRAFT: "bg-line-strong",
@@ -16,30 +16,63 @@ function pct(count: number, total: number): number {
   return total === 0 ? 0 : Math.round((count / total) * 100);
 }
 
+function countFamiliesMatchingStatus(families: CaseFamily[], status: CaseStatus): number {
+  if (status === "PUBLISHED") {
+    return families.filter((f) => f.primary.status === "PUBLISHED").length;
+  }
+  return families.filter((f) => f.primary.status === status || f.latestDraft?.status === status).length;
+}
+
 export function CaseAnalyticsStrip({
+  families,
   cases,
   courseOptions,
   courseId,
   onCourseChange,
+  hideCourseFilter = false,
 }: {
-  cases: Case[];
+  families?: CaseFamily[];
+  cases?: Case[];
   courseOptions: FilterOption[];
   courseId: string;
   onCourseChange: (courseId: string) => void;
+  hideCourseFilter?: boolean;
 }) {
   const { t } = useTranslation();
-  const scoped = courseId ? cases.filter((c) => c.courseId === courseId) : cases;
-  const total = scoped.length;
-  const totalSafe = Math.max(1, total);
+  const scopedFamilies = families
+    ? courseId
+      ? families.filter((f) => f.primary.courseId === courseId)
+      : families
+    : undefined;
+  const scopedCases = scopedFamilies
+    ? scopedFamilies.map((f) => f.primary)
+    : courseId
+      ? (cases ?? []).filter((c) => c.courseId === courseId)
+      : (cases ?? []);
+  const total = scopedCases.length;
 
   const counts = Object.fromEntries(
-    CASE_STATUSES.map((s) => [s, scoped.filter((c) => c.status === s).length]),
+    CASE_STATUSES.map((s) => [
+      s,
+      scopedFamilies
+        ? countFamiliesMatchingStatus(scopedFamilies, s)
+        : scopedCases.filter((c) => c.status === s).length,
+    ]),
   ) as Record<CaseStatus, number>;
+  const barTotalSafe = Math.max(
+    1,
+    CASE_STATUSES.reduce((sum, s) => sum + counts[s], 0),
+  );
 
-  const branching = scoped.filter((c) => c.learningMode === "BRANCHING_STUDY").length;
-  const review = scoped.filter((c) => c.learningMode === "REVIEW_STUDY").length;
+  const branching = scopedCases.filter((c) => c.learningMode === "BRANCHING_STUDY").length;
+  const review = scopedCases.filter((c) => c.learningMode === "REVIEW_STUDY").length;
   const modeTotalSafe = Math.max(1, branching + review);
-  const recent = [...scoped].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3);
+  const recentCandidates = scopedFamilies
+    ? scopedFamilies.map((f) =>
+        f.latestDraft && f.latestDraft.updatedAt > f.primary.updatedAt ? f.latestDraft : f.primary,
+      )
+    : scopedCases;
+  const recent = [...recentCandidates].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3);
 
   return (
     <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-3">
@@ -64,7 +97,7 @@ export function CaseAnalyticsStrip({
               .map((s) => (
                 <span
                   key={s}
-                  style={{ width: `${(counts[s] / totalSafe) * 100}%` }}
+                  style={{ width: `${(counts[s] / barTotalSafe) * 100}%` }}
                   className={cx("transition-all", SWATCH[s])}
                 />
               ))}
@@ -93,14 +126,16 @@ export function CaseAnalyticsStrip({
           id="g3-mode-panel"
           title={t("g3.list.modePanel")}
           actions={
-            <FilterControl
-              variant="dense"
-              label={t("g3.list.courseFilter")}
-              options={courseOptions}
-              value={courseId}
-              className="max-w-[180px]"
-              onChange={(e) => onCourseChange(e.target.value)}
-            />
+            !hideCourseFilter ? (
+              <FilterControl
+                variant="dense"
+                label={t("g3.list.courseFilter")}
+                options={courseOptions}
+                value={courseId}
+                className="max-w-[180px]"
+                onChange={(e) => onCourseChange(e.target.value)}
+              />
+            ) : undefined
           }
         />
         <div role="img" aria-label={t("g3.list.chartLabel")} className="flex flex-col gap-3 text-[12.5px] tabular-nums">

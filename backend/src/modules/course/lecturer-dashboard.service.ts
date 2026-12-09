@@ -73,7 +73,7 @@ export class LecturerDashboardService {
       this.db.query(
         `SELECT q.submission_id, q.target_type, q.submitted_at,
                 q.case_id, q.case_title, q.case_version,
-                q.course_id, q.course_name, q.student_name
+                q.course_id, q.course_name, q.course_code, q.student_name
            FROM (
              SELECT s.id AS submission_id,
                     'REVIEW_STUDY'::text AS target_type,
@@ -83,6 +83,7 @@ export class LecturerDashboardService {
                     ca.version AS case_version,
                     co.id AS course_id,
                     co.name AS course_name,
+                    co.course_code AS course_code,
                     u.full_name AS student_name
                FROM review_study_submissions s
                JOIN cases ca   ON ca.id = s.case_id
@@ -100,6 +101,7 @@ export class LecturerDashboardService {
                     ca.version AS case_version,
                     co.id AS course_id,
                     co.name AS course_name,
+                    co.course_code AS course_code,
                     u.full_name AS student_name
                FROM branching_attempts ba
                JOIN cases ca   ON ca.id = ba.case_id
@@ -165,6 +167,7 @@ export class LecturerDashboardService {
           caseVersion: r.case_version !== undefined && r.case_version !== null ? toInt(r.case_version) : 1,
           courseId: r.course_id,
           courseName: r.course_name,
+          ...(r.course_code ? { courseCode: r.course_code } : {}),
           studentName: r.student_name,
           submittedAt: r.submitted_at,
         })),
@@ -177,6 +180,7 @@ export class LecturerDashboardService {
           caseTitle: r.case_title,
           courseId: r.course_id,
           courseName: r.course_name,
+          ...(r.course_code ? { courseCode: r.course_code } : {}),
           studentName: r.student_name,
           attemptNumber: toInt(r.attempt_number),
           completedAt: r.completed_at,

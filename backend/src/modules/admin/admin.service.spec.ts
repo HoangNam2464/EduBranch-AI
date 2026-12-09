@@ -543,7 +543,20 @@ describe("AdminService — status and role (BE-032)", () => {
           }
           if (sql.includes("FROM cases") && sql.includes("AS published") && !sql.includes("JOIN")) {
             return {
-              rows: [{ total: "6", draft: "0", reviewed: "0", approved: "0", published: "6", growth: "3", branching: "3", review: "3" }],
+              rows: [
+                {
+                  total: "6",
+                  draft: "0",
+                  reviewed: "0",
+                  approved: "0",
+                  published: "6",
+                  growth: "3",
+                  branching: "3",
+                  review: "3",
+                  published_branching: "3",
+                  published_review: "3",
+                },
+              ],
             };
           }
           if (sql.includes("CASE_GENERATION_FAILED")) {
@@ -584,6 +597,8 @@ describe("AdminService — status and role (BE-032)", () => {
         published: 6,
         branching: 3,
         review: 3,
+        publishedBranching: 3,
+        publishedReview: 3,
       });
       expect(initial.materialBreakdown).toMatchObject({
         total: 12,

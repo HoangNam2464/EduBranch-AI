@@ -31,6 +31,10 @@ export interface CourseRow {
   casesCount?: number | null;
   published_cases_count?: number | string | null;
   publishedCasesCount?: number | null;
+  draft_cases_count?: number | string | null;
+  draftCasesCount?: number | null;
+  unpublished_versions_count?: number | string | null;
+  unpublishedVersionsCount?: number | null;
   completed_cases_count?: number | string | null;
   completedCasesCount?: number | null;
   attempts_count?: number | string | null;
@@ -104,6 +108,14 @@ export function toCourse(row: CourseRow): EnrolledCourse {
 
   const publishedCasesCount = toOptionalCount(row.publishedCasesCount ?? row.published_cases_count);
   if (publishedCasesCount !== undefined) mapped.publishedCasesCount = publishedCasesCount;
+
+  const draftCasesCount = toOptionalCount(row.draftCasesCount ?? row.draft_cases_count);
+  if (draftCasesCount !== undefined) mapped.draftCasesCount = draftCasesCount;
+
+  const unpublishedVersionsCount = toOptionalCount(
+    row.unpublishedVersionsCount ?? row.unpublished_versions_count,
+  );
+  if (unpublishedVersionsCount !== undefined) mapped.unpublishedVersionsCount = unpublishedVersionsCount;
 
   const completedCasesCount = toOptionalCount(row.completedCasesCount ?? row.completed_cases_count);
   if (completedCasesCount !== undefined) mapped.completedCasesCount = completedCasesCount;

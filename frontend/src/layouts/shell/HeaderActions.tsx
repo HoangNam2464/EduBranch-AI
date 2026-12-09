@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, Bell, Check, CheckCheck, ExternalLink, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { AlertTriangle, Bell, Check, CheckCheck, ExternalLink, RotateCcw, Search } from "lucide-react";
 import { cx, FOCUS_RING, LanguageSwitcher, SPRING_OVERLAY, SPRING_PILL, StatusPill } from "@/components/ds";
 import { formatDateTime, isValidDate } from "@/components/feedback/stateFormat";
 import { CommandSearchModal, supportsInlineQueryFilter } from "@/layouts/shell/CommandSearchModal";
@@ -56,7 +56,6 @@ export function HeaderActions({
   roleLabel,
   initials,
   profilePath,
-  settingsPath,
   unreadCount = 0,
 }: HeaderActionsProps) {
   const { t } = useTranslation();
@@ -273,7 +272,7 @@ export function HeaderActions({
   const totalHistoryCount = notifications.length + adminAlerts.length;
 
   return (
-    <div ref={rootRef} className="relative flex h-10 min-w-0 items-center justify-end gap-3">
+    <div ref={rootRef} className="relative flex h-10 min-w-0 items-center justify-end gap-1.5 sm:gap-2.5 md:gap-3">
       <button
         type="button"
         className={`${ICON_BUTTON} xl:hidden`}
@@ -545,7 +544,7 @@ export function HeaderActions({
                               {isUnread ? (
                                 <span className="font-medium text-link">{t("shell.notificationTray.unreadBadge")}</span>
                               ) : (
-                                <span>{t("g3.status.REVIEWED")}</span>
+                                <span>{t("g1.landing.how.demo.done")}</span>
                               )}
                               <span aria-hidden="true">·</span>
                               <span>{formatNotificationTimestamp(item.readAt ?? item.createdAt)}</span>
@@ -555,8 +554,8 @@ export function HeaderActions({
                             <button
                               type="button"
                               disabled={Boolean(pendingItemIds[item.id])}
-                              title={t("g3.status.REVIEWED")}
-                              aria-label={t("g3.status.REVIEWED")}
+                              title={t("g1.landing.how.demo.done")}
+                              aria-label={t("g1.landing.how.demo.done")}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 void handleMarkSingleRead(item);
@@ -581,13 +580,7 @@ export function HeaderActions({
         </AnimatePresence>
       </div>
 
-      {settingsPath !== profilePath && isAdmin && (
-        <Link to={settingsPath} className={ICON_BUTTON} aria-label={t("shell.settings")} title={t("shell.settings")}>
-          <SlidersHorizontal size={18} strokeWidth={1.07} aria-hidden="true" />
-        </Link>
-      )}
-
-      <span data-shell="divider" className="h-7 w-px shrink-0 bg-line" aria-hidden="true" />
+      <span data-shell="divider" className="hidden h-7 w-px shrink-0 bg-line sm:block" aria-hidden="true" />
 
       <Link to={profilePath} className={`flex h-10 shrink-0 items-center gap-2.5 rounded-[10px] ${FOCUS}`} aria-label={t("shell.account")}>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm leading-5 font-medium text-ink-inverse">

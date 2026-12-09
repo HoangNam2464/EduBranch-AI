@@ -632,14 +632,31 @@ function CourseDetails({
             title={t("g2.courses.details.cases")}
             subtitle={
               summary
-                ? t("g2.courses.details.casesSummary", {
-                    total: summary.cases,
-                    published: summary.published,
-                    drafts: summary.drafts,
-                  })
-                : casesCount > 0
-                  ? t("g2.courses.cases", { count: casesCount })
-                  : t("g2.courses.noCases")
+                ? (() => {
+                    const base = t("g2.courses.details.casesSummary", {
+                      total: summary.cases,
+                      published: summary.published,
+                      drafts: summary.unpublishedCases,
+                    });
+                    return summary.revisionDrafts > 0
+                      ? `${base} (+${t("g2.courses.note.draftCases", { count: summary.revisionDrafts })})`
+                      : base;
+                  })()
+                : course.publishedCasesCount !== undefined && course.draftCasesCount !== undefined
+                  ? (() => {
+                      const base = t("g2.courses.details.casesSummary", {
+                        total: casesCount,
+                        published: course.publishedCasesCount,
+                        drafts: course.draftCasesCount,
+                      });
+                      const revCount = course.unpublishedVersionsCount ?? 0;
+                      return revCount > 0
+                        ? `${base} (+${t("g2.courses.note.draftCases", { count: revCount })})`
+                        : base;
+                    })()
+                  : casesCount > 0
+                    ? t("g2.courses.cases", { count: casesCount })
+                    : t("g2.courses.noCases")
             }
             action={<ChevronLink to={casesPath} label={t("g2.courses.details.cases")} />}
           />

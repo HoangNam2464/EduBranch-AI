@@ -17,7 +17,7 @@
  * 8. Real API communication, validation & API error handling without faking success.
  * 9. Loading, submitting, success, and error states properly represented.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
@@ -27,6 +27,13 @@ import { SubmissionBadge, type SubmissionStatus } from "@/components/ds/Submissi
 import { formatDateTime, isValidDate } from "@/components/feedback/stateFormat";
 import { useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { PATHS, buildPath } from "@/routes/paths";
+import { useAuthStore } from "@/stores/authStore";
+import {
+  buildReviewDraftStorageKey,
+  readReviewDraft,
+  removeReviewDraft,
+  writeReviewDraft,
+} from "@/pages/review-study/reviewDraftStorage";
 import { ActionBar, Card, CardTitle, KeyValueList } from "@/pages/branching/components/parts";
 import { BarButton } from "@/pages/branching/ReflectionPage";
 import { PlayerError } from "@/pages/branching/BranchingCasePlayerPage";
@@ -196,12 +203,67 @@ function Workspace({
   const navigate = useNavigate();
   const { caseData, course, initialSubmission } = ctx;
   useShellTitle(caseData.title);
+  const userId = useAuthStore((s) => s.user?.id ?? "");
+  const caseVersion = caseData.version ?? 1;
+  const draftIdentity = buildReviewDraftStorageKey(userId, caseData.id, caseVersion);
 
   const [submission, setSubmission] = useState<ReviewStudySubmission | null>(initialSubmission);
   useShellNavContext({ reviewSubmissionId: submission?.id ?? null });
   const [analysis, setAnalysis] = useState("");
   const [solution, setSolution] = useState("");
   const [reasoning, setReasoning] = useState("");
+  const restoredIdentityRef = useRef<string | null>(null);
+  const latestDraftRef = useRef({ analysis: "", solution: "", reasoning: "" });
+  const submittedRef = useRef(initialSubmission !== null);
+  submittedRef.current = submission !== null;
+  latestDraftRef.current = { analysis, solution, reasoning };
+
+  useEffect(() => {
+    if (initialSubmission !== null || !userId) return;
+    if (restoredIdentityRef.current === draftIdentity) return;
+    restoredIdentityRef.current = draftIdentity;
+    const saved = readReviewDraft(userId, caseData.id, caseVersion);
+    if (!saved) return;
+    setAnalysis((cur) => (cur.length > 0 ? cur : saved.analysis));
+    setSolution((cur) => (cur.length > 0 ? cur : saved.solution));
+    setReasoning((cur) => (cur.length > 0 ? cur : saved.reasoning));
+  }, [initialSubmission, userId, caseData.id, caseVersion, draftIdentity]);
+
+  useEffect(() => {
+    if (submission !== null || !userId) return;
+    const timer = window.setTimeout(() => {
+      if (submittedRef.current) return;
+      if (useAuthStore.getState().user?.id !== userId) return;
+      writeReviewDraft(userId, caseData.id, caseVersion, latestDraftRef.current);
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [analysis, solution, reasoning, submission, userId, caseData.id, caseVersion]);
+
+  useEffect(() => {
+    return () => {
+      if (submittedRef.current || !userId) return;
+      if (useAuthStore.getState().user?.id !== userId) return;
+      writeReviewDraft(userId, caseData.id, caseVersion, latestDraftRef.current);
+    };
+  }, [userId, caseData.id, caseVersion]);
+
+  const hasUnsavedDraftText =
+    submission === null &&
+    (analysis.trim().length > 0 || solution.trim().length > 0 || reasoning.trim().length > 0);
+
+  useEffect(() => {
+    if (!hasUnsavedDraftText || typeof window === "undefined") return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [hasUnsavedDraftText]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState<{ solution?: string; reasoning?: string }>({});
   const [apiError, setApiError] = useState<string | null>(null);
@@ -293,6 +355,8 @@ function Workspace({
         proposedSolution: trimmedSolution,
         reasoningText: trimmedReasoning,
       });
+      submittedRef.current = true;
+      removeReviewDraft(userId, caseData.id, caseVersion);
       setSubmission(res);
       setSuccessBanner(t("g5.reviewStudy.submitSuccess"));
     } catch (err: unknown) {
@@ -305,6 +369,8 @@ function Workspace({
         try {
           const existing = await reviewStudyService.getMySubmission(caseData.id);
           if (existing) {
+            submittedRef.current = true;
+            removeReviewDraft(userId, caseData.id, caseVersion);
             setSubmission(existing);
             return;
           }

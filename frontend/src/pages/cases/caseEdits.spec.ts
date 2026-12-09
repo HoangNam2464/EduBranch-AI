@@ -7,9 +7,11 @@ import {
   datetimeLocalValueToIso,
   isNewOption,
   isoToDatetimeLocalValue,
+  stripDuplicateOutcomePrefix,
   toNodeRequest,
   withDerivedTerminal,
 } from "./caseEdits";
+import { computeTreeFitScale } from "./CaseReviewParts";
 import type { CaseDetail, CaseNode } from "@/types";
 
 const node = (id: string, options: Array<{ id: string; next?: string; text?: string }> = []): CaseNode => ({
@@ -208,5 +210,38 @@ describe("CaseGovernanceBar & SourcesCard honest RAG grounding (Wave 2B / PX-C)"
 
     const untrackedUndefined = resolveSourcesCardMode(undefined);
     assert.equal(untrackedUndefined.mode, "untracked");
+  });
+
+  it("saves trimmed title and description on BRANCHING_STUDY, strips duplicate KẾT CỤC:/OUTCOME: prefix, and computes DecisionTreeCanvas fitScale", () => {
+    const baseBranching: CaseDetail = {
+      ...saved,
+      title: "Original Branching Title",
+      description: "Initial short summary",
+    };
+    const editedBranching: CaseDetail = {
+      ...baseBranching,
+      title: "  Updated Branching Title  ",
+      description: "Updated short summary",
+    };
+    assert.deepEqual(buildCaseScalarUpdate(baseBranching, editedBranching), {
+      title: "Updated Branching Title",
+      description: "Updated short summary",
+    });
+
+    assert.equal(
+      stripDuplicateOutcomePrefix("KẾT CỤC: Doanh nghiệp giữ vững uy tín."),
+      "Doanh nghiệp giữ vững uy tín.",
+    );
+    assert.equal(
+      stripDuplicateOutcomePrefix("OUTCOME: Market share recovers within 2 quarters."),
+      "Market share recovers within 2 quarters.",
+    );
+    assert.equal(
+      stripDuplicateOutcomePrefix("Doanh nghiệp giữ vững uy tín."),
+      "Doanh nghiệp giữ vững uy tín.",
+    );
+
+    assert.equal(computeTreeFitScale(380, 760), 0.5);
+    assert.equal(computeTreeFitScale(540, 444), 1);
   });
 });

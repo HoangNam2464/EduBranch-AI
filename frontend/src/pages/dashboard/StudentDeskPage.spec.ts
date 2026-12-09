@@ -230,6 +230,38 @@ describe("StudentDeskPage & Spec 026 Regression Suite", () => {
     assert.match(deskSource, /ChevronLeft/);
     assert.match(deskSource, /ChevronRight/);
     assert.doesNotMatch(deskSource, /ChevronUp|ChevronDown/);
-    assert.match(deskSource, /searchParams\.get\("courseId"\)/);
+    assert.equal(deskSource.includes('searchParams.get("courseId")'), true);
+  });
+
+  it("routes BRANCHING_STUDY feedback CTA to latest_feedback_attempt_id over latest_completed_attempt_id and disables reflection retry at maxAttempts", async () => {
+    const { resolveStudentDeskCasePath, resolveStudentDeskAssignmentPath } = await import("@/services/courseService");
+    const { isReflectionRetryDisabled } = await import("@/pages/branching/ReflectionPage");
+
+    assert.equal(
+      resolveStudentDeskCasePath({
+        id: "case-fb",
+        learning_mode: "BRANCHING_STUDY",
+        has_lecturer_feedback: true,
+        latest_feedback_attempt_id: "att-1-with-fb",
+        latest_completed_attempt_id: "att-2-no-fb",
+      }),
+      "/student/cases/case-fb/attempt/att-1-with-fb/review",
+    );
+    assert.equal(
+      resolveStudentDeskAssignmentPath({
+        id: "case-fb",
+        learning_mode: "BRANCHING_STUDY",
+        is_completed_by_student: true,
+        has_lecturer_feedback: true,
+        latest_feedback_attempt_id: "att-1-with-fb",
+        latest_completed_attempt_id: "att-2-no-fb",
+      }),
+      "/student/cases/case-fb/attempt/att-1-with-fb/review",
+    );
+
+    assert.equal(isReflectionRetryDisabled({ maxAttempts: 2, attemptsCount: 2 }), true);
+    assert.equal(isReflectionRetryDisabled({ maxAttempts: 2, attemptsCount: 1, attemptsLoading: true }), true);
+    assert.equal(isReflectionRetryDisabled({ maxAttempts: 2, attemptsCount: 1, attemptsLoading: false }), false);
+    assert.equal(isReflectionRetryDisabled({ maxAttempts: null, attemptsCount: 5, attemptsLoading: false }), false);
   });
 });

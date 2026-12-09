@@ -39,7 +39,7 @@ export const authService = {
     const res = await apiClient.post<Envelope<{ revoked: boolean }>>(
       "/auth/logout",
       {},
-      { _retry: true } as any,
+      { _retry: true, headers: { Authorization: `Bearer ${token}` } } as any,
     );
     return res.data.data;
   },
@@ -75,6 +75,18 @@ export const authService = {
     const res = await apiClient.post<Envelope<{ passwordUpdated: boolean }>>(
       "/auth/reset-password",
       { token, newPassword },
+    );
+    return res.data.data;
+  },
+
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ passwordUpdated: boolean }> {
+    const res = await apiClient.post<Envelope<{ passwordUpdated: boolean }>>(
+      "/auth/change-password",
+      { currentPassword, newPassword },
+      { _retry: true } as any,
     );
     return res.data.data;
   },

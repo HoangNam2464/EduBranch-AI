@@ -59,6 +59,10 @@ export function resolveCalendarCasePath(caseItem: Pick<Case, "id">): string {
   return buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: caseItem.id });
 }
 
+export function sumLecturerTodoItems(todos: LecturerTodo[]): number {
+  return todos.reduce((sum, todo) => sum + (todo.kind === "materialFailed" ? 1 : todo.count), 0);
+}
+
 function QueueCard({
   title,
   count,
@@ -139,7 +143,15 @@ function TodoList({ todos }: { todos: LecturerTodo[] }) {
   );
 }
 
-function PendingReviews({ dash, onRetry }: { dash: LoadState<LecturerDashboard>; onRetry: () => void }) {
+function PendingReviews({
+  dash,
+  courseCodeById,
+  onRetry,
+}: {
+  dash: LoadState<LecturerDashboard>;
+  courseCodeById?: ReadonlyMap<string, string>;
+  onRetry: () => void;
+}) {
   const { t } = useTranslation();
   if (dash.status === "loading") {
     return (
@@ -168,10 +180,19 @@ function PendingReviews({ dash, onRetry }: { dash: LoadState<LecturerDashboard>;
       {items.map((item) => {
         const at = new Date(item.submittedAt);
         const displayCaseTitle = formatPendingReviewCaseTitle(item.caseTitle, item.caseVersion);
+        const resolvedCourseCode =
+          item.courseCode ?? (item.courseId ? courseCodeById?.get(item.courseId) : undefined);
+        const contextBadge = resolvedCourseCode
+          ? `${resolvedCourseCode} · v${item.caseVersion}`
+          : `v${item.caseVersion}`;
+        const feedbackHref = withQuery(PATHS.LECTURER.FEEDBACK, {
+          ...(item.caseId ? { caseId: item.caseId } : {}),
+          submissionId: item.submissionId,
+        });
         return (
           <li key={item.submissionId}>
             <Link
-              to={item.caseId ? buildPath(PATHS.LECTURER.CASE_FEEDBACK, { caseId: item.caseId }) : PATHS.LECTURER.FEEDBACK}
+              to={feedbackHref}
               className={cx(
                 "group flex items-center justify-between gap-3 rounded-eb-lg bg-canvas px-3.5 py-3 transition-colors hover:bg-surface-hover",
                 LINK_FOCUS,
@@ -179,13 +200,18 @@ function PendingReviews({ dash, onRetry }: { dash: LoadState<LecturerDashboard>;
             >
               <Avatar initials={initialsOf(item.studentName) || "—"} size="sm" />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p
-                  className="truncate text-[14px] leading-5 font-medium text-ink transition-colors group-hover:text-primary"
-                  title={item.studentName}
-                >
-                  {item.studentName || "—"}
-                </p>
-                <p className="flex min-w-0 gap-1 text-[12px] leading-4 text-ink-secondary">
+                <div className="flex min-w-0 items-center gap-2">
+                  <p
+                    className="truncate text-[14px] leading-5 font-medium text-ink transition-colors group-hover:text-primary"
+                    title={item.studentName}
+                  >
+                    {item.studentName || "—"}
+                  </p>
+                  <span className="shrink-0 rounded-eb-sm bg-primary-subtle px-1.5 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap tabular-nums text-primary">
+                    {contextBadge}
+                  </span>
+                </div>
+                <p className="flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-ink-secondary">
                   <span className="truncate" title={displayCaseTitle}>
                     {displayCaseTitle}
                   </span>
@@ -232,20 +258,20 @@ function MonthView({ month, today, cases }: { month: Date; today: Date; cases: C
                 return (
                   <td
                     key={d.key}
-                    className="h-24 bg-surface p-2 align-top shadow-[inset_0_0_0_0.5px_var(--color-line-soft)] transition-colors hover:bg-surface-muted/60"
+                    className="h-20 overflow-hidden bg-surface p-1 align-top shadow-[inset_0_0_0_0.5px_var(--color-line-soft)] transition-colors hover:bg-surface-muted/60 sm:h-24 sm:p-2"
                   >
-                    <div className="mb-1 flex items-center justify-between">
+                    <div className="mb-1 flex min-w-0 items-center justify-between gap-1">
                       <span
                         aria-current={d.isToday ? "date" : undefined}
                         className={cx(
-                          "inline-flex size-5 items-center justify-center rounded-full text-[12px] leading-4 font-medium",
+                          "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[12px] leading-4 font-medium",
                           d.isToday ? "bg-primary text-white" : d.inMonth ? "text-ink" : "text-ink-muted",
                         )}
                       >
                         {d.day}
                       </span>
                       {d.isToday && (
-                        <span className="rounded-full bg-primary-subtle px-1.5 py-0.5 text-[12px] font-medium whitespace-nowrap text-primary">
+                        <span className="hidden truncate rounded-full bg-primary-subtle px-1.5 py-0.5 text-[11px] font-medium text-primary sm:inline-block">
                           {t("g4.calendar.today")}
                         </span>
                       )}
@@ -300,6 +326,15 @@ export function LecturerDashboardPage() {
   const [course, setCourse] = useState("ALL");
 
   const ready = state.status === "ready" ? state.data : null;
+  const courseCodeById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const entry of ready ?? []) {
+      if (entry.course.courseCode) {
+        map.set(entry.course.id, entry.course.courseCode);
+      }
+    }
+    return map;
+  }, [ready]);
 
   // Deduplicated cases filtered by selected course and learning mode for the calendar
   const filteredCases = useMemo(() => {
@@ -443,9 +478,9 @@ export function LecturerDashboardPage() {
       {/* 3. Actionable Queues Grid (PendingReviews + TodoList side-by-side) */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <QueueCard title={t("g4.dashboard.pendingTitle")} count={dash ? dash.pendingReviews : undefined}>
-          <PendingReviews dash={dashState} onRetry={retryDash} />
+          <PendingReviews dash={dashState} courseCodeById={courseCodeById} onRetry={retryDash} />
         </QueueCard>
-        <QueueCard title={t("g4.dashboard.todoTitle")} count={ready ? todos.length : undefined}>
+        <QueueCard title={t("g4.dashboard.todoTitle")} count={ready ? sumLecturerTodoItems(todos) : undefined}>
           {ready ? (
             <TodoList todos={todos} />
           ) : (
