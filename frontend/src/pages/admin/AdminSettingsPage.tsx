@@ -7,11 +7,13 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check } from "lucide-react";
-import { Button, Dialog, Field, Toast, ToastRegion } from "@/components/ds";
+import { ArrowRight, Check } from "lucide-react";
+import { Button, Dialog, Field, FOCUS_RING, Toast, ToastRegion, cx } from "@/components/ds";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
 import { ErrorState, SkeletonRegion } from "@/components/feedback";
+import { PATHS } from "@/routes/paths";
 import { adminService, type AdminSystemSettings } from "@/services/adminService";
 import { isAdminSettingsDirty, mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
 
@@ -150,12 +152,14 @@ export function AdminSettingsPage() {
               <Field
                 label={t("g6.settings.form.operatorUnit")}
                 value={operatorUnit}
+                placeholder={t("shell.footer.project")}
                 onChange={(e) => setOperatorUnit(e.target.value)}
               />
               <Field
                 label={t("g6.settings.form.supportEmailLabel")}
                 type="email"
                 value={supportEmail}
+                placeholder={t("shell.footer.supportEmail")}
                 onChange={(e) => setSupportEmail(e.target.value)}
               />
             </div>
@@ -210,7 +214,16 @@ export function AdminSettingsPage() {
                 <span className="text-ink-secondary">{t("g6.settings.ai.provider")}</span>
               </div>
               <div className="flex flex-col gap-1 border-t border-line-soft pt-2.5">
-                <span className="font-medium text-primary">{t("g6.settings.ai.monitor")}</span>
+                <Link
+                  to={PATHS.ADMIN.AI_SERVICE}
+                  className={cx(
+                    "inline-flex w-fit items-center gap-1.5 font-medium text-link hover:underline",
+                    FOCUS_RING,
+                  )}
+                >
+                  <span>{t("g6.settings.ai.monitor")}</span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
               </div>
               <p className="border-t border-line-soft pt-2.5 text-[12px] leading-4 text-ink-secondary">
                 {settings.aiPolicyNote || t("g6.settings.ai.note")}

@@ -339,6 +339,7 @@ export class BranchingAttemptService {
    */
   async chooseOption(attemptId: string, studentId: string, dto: ChooseOptionDto) {
     const client = await this.db.getClient();
+    let completedCaseId: string | null = null;
     try {
       await client.query("BEGIN");
 
@@ -410,6 +411,7 @@ export class BranchingAttemptService {
            WHERE id = $2`,
           [nextNodeId, attemptId, stepDeadline.isPastDue],
         );
+        completedCaseId = attempt.case_id;
       } else {
         await client.query(
           `UPDATE branching_attempts
@@ -434,7 +436,67 @@ export class BranchingAttemptService {
       client.release();
     }
 
-    return this.getAttempt(attemptId, studentId);
+    const completedAttempt = await this.getAttempt(attemptId, studentId);
+    if (completedCaseId) {
+      await this.notifyLecturerOfSubmission(
+        completedCaseId,
+        studentId,
+        completedAttempt.attemptNumber ?? 1,
+      );
+    }
+    return completedAttempt;
+  }
+
+  private async notifyLecturerOfSubmission(
+    caseId: string,
+    studentId: string,
+    attemptNumber: number,
+  ): Promise<void> {
+    try {
+      const metaRes = await this.db.query(
+        `SELECT c.title AS case_title,
+                co.lecturer_id,
+                co.name AS course_name,
+                co.course_code,
+                COALESCE(lec.preferred_language, 'vi') AS lecturer_lang,
+                stu.full_name AS student_name
+           FROM cases c
+           JOIN courses co ON co.id = c.course_id
+           JOIN users lec ON lec.id = co.lecturer_id
+           JOIN users stu ON stu.id = $2
+          WHERE c.id = $1`,
+        [caseId, studentId],
+      );
+      const row = metaRes?.rows?.[0];
+      if (!row?.lecturer_id) return;
+
+      const locale = row.lecturer_lang === "en" ? "en" : "vi";
+      const caseTitle = String(row.case_title ?? "Case Study");
+      const studentName = String(row.student_name ?? "Student");
+      const courseTag = row.course_code
+        ? `${row.course_code} · ${row.course_name}`
+        : String(row.course_name ?? "");
+      const title = (
+        locale === "en"
+          ? `New Branching Study submission: ${caseTitle}`
+          : `Bài làm Branching Study mới: ${caseTitle}`
+      ).slice(0, 250);
+      const body =
+        locale === "en"
+          ? `${studentName} completed attempt #${attemptNumber} for "${caseTitle}" (${courseTag}) and is awaiting your feedback.`
+          : `${studentName} đã hoàn thành lần làm thứ ${attemptNumber} cho tình huống "${caseTitle}" (${courseTag}) và đang chờ nhận xét.`;
+      const linkPath = `/lecturer/feedback?caseId=${caseId}`;
+
+      await this.db.query(
+        `INSERT INTO notifications (id, user_id, case_id, type, title, body, link_path)
+         VALUES ($1, $2, $3, 'STUDENT_SUBMISSION', $4, $5, $6)`,
+        [randomUUID(), row.lecturer_id, caseId, title, body, linkPath],
+      );
+    } catch (err: any) {
+      this.logger.debug?.(
+        `Non-blocking lecturer submission notification skipped: ${err?.message ?? String(err)}`,
+      );
+    }
   }
 
   /**

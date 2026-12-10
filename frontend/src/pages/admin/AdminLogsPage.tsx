@@ -6,7 +6,7 @@
  * log detail dialog, loading/empty/error states, and pagination.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -27,19 +27,19 @@ import {
 } from "@/components/ds";
 import { EmptyState, ErrorState, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import {
+  ADMIN_LOG_EVENT_GROUPS,
   adminService,
   type AdminLogEventGroup,
   type AdminLogOrder,
   type AdminLogTimeRange,
   type AdminSystemLogItem,
 } from "@/services/adminService";
+import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
 import {
   eventLabel,
   eventMetaLabel,
-  matchesAdminLogOutcome,
-  resolveAdminLogEventTypes,
-  sanitizeLogText,
+  parseAdminLogsSearchParams,
   type AdminLogOutcomeFilter,
 } from "@/pages/admin/adminLogLabels";
 
@@ -52,7 +52,7 @@ function shownTime(iso: string): string {
 export function AdminLogsPage() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const isAiErrorShortcut = searchParams.get("filter") === "case_generation_error";
+  const initialQueryFilters = parseAdminLogsSearchParams(searchParams);
 
   const [logs, setLogs] = useState<AdminSystemLogItem[]>([]);
   const [metrics, setMetrics] = useState({
@@ -63,36 +63,45 @@ export function AdminLogsPage() {
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // Rule F2: KPI cards show "—" until real metrics arrive, and again after a failed load — never a placeholder 0.
   const [metricsReady, setMetricsReady] = useState(false);
   const kpi = (value: number) => (metricsReady && !loadError ? value : "—");
   const [reloadToken, setReloadToken] = useState(0);
 
   // Filters
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [eventFilter, setEventFilter] = useState<"ALL" | AdminLogEventGroup>(
-    isAiErrorShortcut ? "aiGen" : "ALL",
+    initialQueryFilters.eventFilter,
   );
   const [outcomeFilter, setOutcomeFilter] = useState<AdminLogOutcomeFilter>(
-    isAiErrorShortcut ? "ERROR" : "ALL",
+    initialQueryFilters.outcomeFilter,
   );
   const [timeFilter, setTimeFilter] = useState<AdminLogTimeRange>(
-    isAiErrorShortcut ? "all" : "today",
+    initialQueryFilters.timeFilter,
   );
   const [sortOrder, setSortOrder] = useState<AdminLogOrder>("newest");
   const [currentPage, setCurrentPage] = useState(1);
-  /** Events matching the current filters across all pages (API `total`), not today's KPI count. */
   const [total, setTotal] = useState(0);
   const pageSize = 10;
 
-  // Selected Log for detail modal
   const [selectedLog, setSelectedLog] = useState<AdminSystemLogItem | null>(null);
 
   useEffect(() => {
-    if (searchParams.get("filter") === "case_generation_error") {
-      setEventFilter("aiGen");
-      setOutcomeFilter("ERROR");
-      setTimeFilter("all");
+    const parsed = parseAdminLogsSearchParams(searchParams);
+    const paramQ = searchParams.get("q");
+    if (paramQ !== null) {
+      setSearch(paramQ);
+    }
+    if (
+      searchParams.has("filter") ||
+      searchParams.has("eventGroup") ||
+      searchParams.has("outcome") ||
+      searchParams.has("result") ||
+      searchParams.has("timeRange") ||
+      searchParams.has("range")
+    ) {
+      setEventFilter(parsed.eventFilter);
+      setOutcomeFilter(parsed.outcomeFilter);
+      setTimeFilter(parsed.timeFilter);
       setCurrentPage(1);
     }
   }, [searchParams]);
@@ -105,18 +114,12 @@ export function AdminLogsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const resolved = resolveAdminLogEventTypes(eventFilter, outcomeFilter);
-    if (resolved.skipFetch) {
-      setLogs([]);
-      setTotal(0);
-      setLoading(false);
-      return;
-    }
+    setLoading(true);
     adminService
       .getSystemLogs({
         search: search.trim() || undefined,
-        eventTypes: resolved.eventTypes,
-        // Contract values only (`today` · `7d` · `30d` · `all`): the old TODAY/7_DAYS values made every load a 400.
+        eventTypes: eventFilter === "ALL" ? undefined : ADMIN_LOG_EVENT_GROUPS[eventFilter],
+        outcome: outcomeFilter !== "ALL" ? outcomeFilter : undefined,
         timeRange: timeFilter,
         order: sortOrder,
         page: currentPage,
@@ -142,10 +145,17 @@ export function AdminLogsPage() {
     };
   }, [search, eventFilter, outcomeFilter, timeFilter, sortOrder, currentPage, reloadToken]);
 
-  const displayedLogs = useMemo(
-    () => logs.filter((item) => matchesAdminLogOutcome(item.status, outcomeFilter)),
-    [logs, outcomeFilter],
-  );
+  const displayedLogs = logs;
+  const eventsWindowLabel =
+    timeFilter === "today"
+      ? t("g6.logs.kpi.eventsToday")
+      : `${t("g6.logs.columns.event")} (${t(
+          timeFilter === "7d"
+            ? "g6.logs.filterTime.sevenDays"
+            : timeFilter === "30d"
+              ? "g6.logs.filterTime.thirtyDays"
+              : "g6.logs.filterTime.all",
+        )})`;
 
 
   return (
@@ -155,7 +165,7 @@ export function AdminLogsPage() {
         <MetricCard
           variant="inline"
           icon={Calendar}
-          label={t("g6.logs.kpi.eventsToday")}
+          label={eventsWindowLabel}
           value={kpi(metrics.eventsToday)}
         />
         <MetricCard
@@ -211,6 +221,7 @@ export function AdminLogsPage() {
                   { value: "login", label: t("g6.logs.filterEvent.login") },
                   { value: "aiGen", label: t("g6.logs.filterEvent.aiGen") },
                   { value: "material", label: t("g6.logs.filterEvent.material") },
+                  { value: "course", label: t("g5.common.course") },
                 ]}
               />
               <FilterControl
@@ -223,6 +234,7 @@ export function AdminLogsPage() {
                 options={[
                   { value: "ALL", label: `${t("g6.logs.columns.result")}: ${t("g4.common.all")}` },
                   { value: "SUCCESS", label: t("g6.logs.status.success") },
+                  { value: "WARNING", label: t("g6.logs.status.warning") },
                   { value: "ERROR", label: t("g6.logs.status.error") },
                 ]}
               />
@@ -288,13 +300,7 @@ export function AdminLogsPage() {
                 {displayedLogs.map((log) => {
                   const isSuccess = log.status === "SUCCESS";
                   const isWarning = log.status === "WARNING";
-                  const initials = log.actorName
-                    .split(" ")
-                    .filter(Boolean)
-                    .slice(-2)
-                    .map((w) => w[0])
-                    .join("")
-                    .toUpperCase() || "—";
+                  const initials = initialsOf(log.actorName) || "—";
 
                   return (
                     <tr
@@ -405,47 +411,55 @@ export function AdminLogsPage() {
       </section>
 
       {/* Log Detail Dialog */}
-      {selectedLog && (
-        <Dialog
-          open={Boolean(selectedLog)}
-          onClose={() => setSelectedLog(null)}
-          title={t("g6.logs.dialog.title", { code: selectedLog.code })}
-          confirmLabel={t("g6.logs.dialog.close")}
-          onConfirm={() => setSelectedLog(null)}
-        >
-          <div className="flex flex-col gap-3 text-[13px]">
-            <div className="flex items-center justify-between border-b border-line pb-2">
-              <span className="text-ink-secondary">{t("g6.logs.dialog.actor")}</span>
-              <span className="font-semibold text-ink">
-                {selectedLog.actorName || "—"}
-                {selectedLog.actorEmail ? ` (${selectedLog.actorEmail})` : ""}
-              </span>
-            </div>
-            <div className="flex items-center justify-between border-b border-line pb-2">
-              <span className="text-ink-secondary">{t("g6.logs.dialog.time")}</span>
-              <span className="font-medium text-ink">{shownTime(selectedLog.timestamp)}</span>
-            </div>
-            <div className="flex items-center justify-between border-b border-line pb-2">
-              <span className="text-ink-secondary">{t("g6.logs.dialog.action")}</span>
-              <span className="font-semibold text-ink">{eventLabel(t, selectedLog.eventTitle)}</span>
-            </div>
-            {selectedLog.eventMeta && (
-              <div className="flex items-center justify-between border-b border-line pb-2">
-                <span className="text-ink-secondary">{t("g6.logs.dialog.target")}</span>
-                <span className="font-medium text-ink">{eventMetaLabel(t, selectedLog.eventMeta)}</span>
+      {selectedLog && (() => {
+        const actionText = eventLabel(t, selectedLog.eventTitle);
+        const targetText = selectedLog.eventMeta ? eventMetaLabel(t, selectedLog.eventMeta) : "";
+        const techText = selectedLog.details ? eventMetaLabel(t, selectedLog.details) : "";
+        const distinctTarget = targetText && targetText !== actionText ? targetText : "";
+        const distinctTech =
+          techText && techText !== actionText && techText !== distinctTarget
+            ? `${selectedLog.code} · ${techText}`
+            : `${selectedLog.code} · ${t("g6.logs.dialog.noDetails")}`;
+        return (
+          <Dialog
+            open={Boolean(selectedLog)}
+            onClose={() => setSelectedLog(null)}
+            title={t("g6.logs.dialog.title", { code: selectedLog.code })}
+            confirmLabel={t("g6.logs.dialog.close")}
+            onConfirm={() => setSelectedLog(null)}
+          >
+            <div className="flex flex-col gap-3 text-[13px]">
+              <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
+                <span className="shrink-0 text-ink-secondary">{t("g6.logs.dialog.actor")}</span>
+                <span className="text-right font-semibold text-ink">
+                  {selectedLog.actorName || "—"}
+                  {selectedLog.actorEmail ? ` (${selectedLog.actorEmail})` : ""}
+                </span>
               </div>
-            )}
-            <div className="flex flex-col gap-1 pt-1">
-              <span className="text-ink-secondary">{t("g6.logs.dialog.technicalDetails")}</span>
-              <p className="rounded-eb-md bg-canvas p-3 text-[12px] leading-5 break-words text-ink">
-                {sanitizeLogText(selectedLog.details) ||
-                  (selectedLog.eventMeta ? eventMetaLabel(t, selectedLog.eventMeta) : "") ||
-                  t("g6.logs.dialog.noDetails")}
-              </p>
+              <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
+                <span className="shrink-0 text-ink-secondary">{t("g6.logs.dialog.time")}</span>
+                <span className="font-medium tabular-nums text-ink">{shownTime(selectedLog.timestamp)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
+                <span className="shrink-0 text-ink-secondary">{t("g6.logs.dialog.action")}</span>
+                <span className="text-right font-semibold text-ink">{actionText}</span>
+              </div>
+              {distinctTarget && (
+                <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
+                  <span className="shrink-0 text-ink-secondary">{t("g6.logs.dialog.target")}</span>
+                  <span className="text-right font-medium text-ink">{distinctTarget}</span>
+                </div>
+              )}
+              <div className="flex flex-col gap-1 pt-1">
+                <span className="text-ink-secondary">{t("g6.logs.dialog.technicalDetails")}</span>
+                <p className="rounded-eb-md bg-canvas p-3 text-[12px] leading-5 break-words tabular-nums text-ink">
+                  {distinctTech}
+                </p>
+              </div>
             </div>
-          </div>
-        </Dialog>
-      )}
+          </Dialog>
+        );
+      })()}
     </div>
   );
 }

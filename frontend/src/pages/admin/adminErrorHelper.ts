@@ -51,9 +51,10 @@ export function resolveAdminAlertDestination(type: AttentionAlertType): string {
     case "ai_generation_failure":
       return PATHS.ADMIN.AI_SERVICE;
     case "login_failure":
+      return withQuery(PATHS.ADMIN.LOGS, { eventGroup: "login", outcome: "ERROR", timeRange: "30d" });
     case "general":
     default:
-      return PATHS.ADMIN.LOGS;
+      return withQuery(PATHS.ADMIN.LOGS, { outcome: "ERROR", timeRange: "30d" });
   }
 }
 

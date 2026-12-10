@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, BookOpen, Compass, GitBranch, Search, X } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, GitBranch, Search, Users, X } from "lucide-react";
 import { cx, FOCUS_RING, SPRING_OVERLAY, SPRING_PILL } from "@/components/ds";
 import { SHELL_ICONS } from "@/layouts/shell/icons";
 import type { ShellIconName } from "@/layouts/shell/shellRoutes";
@@ -15,7 +15,7 @@ import type { Role } from "@/types";
 
 export interface CommandItem {
   id: string;
-  group: "filter" | "nav" | "courses" | "cases";
+  group: "filter" | "nav" | "courses" | "cases" | "users";
   title: string;
   subtitle?: string;
   badge?: string;
@@ -26,6 +26,7 @@ export interface CommandItem {
 interface DynamicRecords {
   courses: CommandItem[];
   cases: CommandItem[];
+  users: CommandItem[];
 }
 
 export interface CommandSearchModalProps {
@@ -123,7 +124,7 @@ export function CommandSearchModal({
   const [query, setQuery] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(0);
   const [loadingRecords, setLoadingRecords] = useState(false);
-  const [records, setRecords] = useState<DynamicRecords>({ courses: [], cases: [] });
+  const [records, setRecords] = useState<DynamicRecords>({ courses: [], cases: [], users: [] });
 
   useEffect(() => {
     if (!open) return;
@@ -150,7 +151,10 @@ export function CommandSearchModal({
 
   useEffect(() => {
     if (!open) return;
-    if (loadedCacheKeyRef.current === cacheKey && (records.courses.length > 0 || records.cases.length > 0)) {
+    if (
+      loadedCacheKeyRef.current === cacheKey &&
+      (records.courses.length > 0 || records.cases.length > 0 || records.users.length > 0)
+    ) {
       return;
     }
 
@@ -160,9 +164,10 @@ export function CommandSearchModal({
     const load = async () => {
       try {
         if (role === "ADMIN") {
-          const [courseRes, caseRes] = await Promise.all([
+          const [courseRes, caseRes, userRes] = await Promise.all([
             adminService.getCourses({ size: 20 }),
             adminService.getCases({ size: 20 }),
+            adminService.getUsers({ size: 50 }).catch(() => ({ users: [] })),
           ]);
           if (cancelled) return;
           setRecords({
@@ -182,6 +187,14 @@ export function CommandSearchModal({
               badge: cs.courseCode,
               to: withQuery(PATHS.ADMIN.CASES, { q: cs.title }),
             })),
+            users: userRes.users.map((u) => ({
+              id: `user-${u.id}`,
+              group: "users",
+              title: u.name,
+              subtitle: u.email,
+              badge: t(`g6.users.role.${u.role.toLowerCase()}`),
+              to: withQuery(PATHS.ADMIN.USERS, { q: u.email || u.name }),
+            })),
           });
           loadedCacheKeyRef.current = cacheKey;
           return;
@@ -189,10 +202,17 @@ export function CommandSearchModal({
 
         if (role === "LECTURER") {
           const myCourses = await courseService.getMyCourses({ includeArchived: false });
-          const myCases =
+          const [myCases, rosterResults] = await Promise.all([
             myCourses.length > 0
-              ? await caseService.getCasesByCourses(myCourses.slice(0, 8).map((c) => c.id))
-              : [];
+              ? caseService.getCasesByCourses(myCourses.slice(0, 8).map((c) => c.id))
+              : Promise.resolve([]),
+            Promise.allSettled(
+              myCourses.slice(0, 6).map(async (c) => ({
+                course: c,
+                students: await courseService.getCourseStudents(c.id),
+              })),
+            ),
+          ]);
           if (cancelled) return;
           const courseMap = new Map(myCourses.map((c) => [c.id, c]));
           const seenGroups = new Set<string>();
@@ -202,6 +222,26 @@ export function CommandSearchModal({
             seenGroups.add(groupKey);
             return true;
           });
+
+          const seenStudents = new Set<string>();
+          const studentItems: CommandItem[] = [];
+          for (const res of rosterResults) {
+            if (res.status !== "fulfilled") continue;
+            const { course, students } = res.value;
+            for (const st of students) {
+              const key = st.studentId || st.email;
+              if (!key || seenStudents.has(key)) continue;
+              seenStudents.add(key);
+              studentItems.push({
+                id: `student-${key}`,
+                group: "users",
+                title: st.fullName,
+                subtitle: st.email,
+                badge: course.courseCode ?? course.name,
+                to: buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: course.id }),
+              });
+            }
+          }
 
           setRecords({
             courses: myCourses.map((c) => ({
@@ -222,6 +262,7 @@ export function CommandSearchModal({
                 to: buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: cs.id }),
               };
             }),
+            users: studentItems,
           });
           loadedCacheKeyRef.current = cacheKey;
           return;
@@ -251,6 +292,7 @@ export function CommandSearchModal({
               ),
             };
           }),
+          users: [],
         });
         loadedCacheKeyRef.current = cacheKey;
       } catch {
@@ -264,7 +306,7 @@ export function CommandSearchModal({
     return () => {
       cancelled = true;
     };
-  }, [open, role, cacheKey, records.courses.length, records.cases.length]);
+  }, [open, role, cacheKey, records.courses.length, records.cases.length, records.users.length, t]);
 
   const navCommands = useMemo(() => buildRoleNavCommands(role, t), [role, t]);
   const canFilterCurrentPage = supportsInlineQueryFilter(location.pathname);
@@ -282,6 +324,7 @@ export function CommandSearchModal({
     };
 
     const navMatches = navCommands.filter(matches);
+    const userMatches = needle ? records.users.filter(matches).slice(0, 8) : records.users.slice(0, 3);
     const courseMatches = records.courses.filter(matches).slice(0, needle ? 8 : 5);
     const caseMatches = records.cases.filter(matches).slice(0, needle ? 8 : 5);
 
@@ -301,8 +344,8 @@ export function CommandSearchModal({
           ]
         : [];
 
-    return [...navMatches, ...courseMatches, ...caseMatches, ...filterCurrent];
-  }, [query, navCommands, records.courses, records.cases, canFilterCurrentPage, location.pathname, location.search, t]);
+    return [...navMatches, ...userMatches, ...courseMatches, ...caseMatches, ...filterCurrent];
+  }, [query, navCommands, records.users, records.courses, records.cases, canFilterCurrentPage, location.pathname, location.search, t]);
 
   const safeActiveIndex =
     filteredItems.length === 0 ? -1 : Math.min(activeIndex, filteredItems.length - 1);
@@ -369,6 +412,7 @@ export function CommandSearchModal({
   const groupedSections: Array<{ key: CommandItem["group"]; heading: string; items: Array<{ item: CommandItem; flatIndex: number }> }> = [];
   const groupHeadings: Record<CommandItem["group"], string> = {
     nav: t("shell.mainNav"),
+    users: role === "ADMIN" ? t("nav.admin.users") : t("g6.users.kpi.students"),
     courses: t("nav.lecturer.courses"),
     cases: t("nav.lecturer.cases"),
     filter: t("shell.searchLabel"),
@@ -512,6 +556,8 @@ export function CommandSearchModal({
                           <span className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-eb-sm bg-canvas text-primary">
                             {NavIcon ? (
                               <NavIcon size={16} strokeWidth={2} aria-hidden="true" />
+                            ) : item.group === "users" ? (
+                              <Users size={16} strokeWidth={1.9} aria-hidden="true" />
                             ) : item.group === "courses" ? (
                               <BookOpen size={16} strokeWidth={1.9} aria-hidden="true" />
                             ) : item.group === "cases" ? (

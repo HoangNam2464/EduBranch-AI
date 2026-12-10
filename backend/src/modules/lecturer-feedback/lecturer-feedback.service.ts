@@ -68,6 +68,8 @@ export interface SubmissionQueueItemDto {
   courseName: string;
   courseCode: string | null;
   caseId: string;
+  caseGroupId?: string;
+  caseVersion?: number;
   caseTitle: string;
   submittedAt: string;
   isLate: boolean;
@@ -437,6 +439,8 @@ export class LecturerFeedbackService {
          co.name AS "courseName",
          co.course_code AS "courseCode",
          c.id AS "caseId",
+         COALESCE(c.case_group_id, c.id) AS "caseGroupId",
+         c.version AS "caseVersion",
          c.title AS "caseTitle",
          s.submitted_at AS "submittedAt",
          s.is_late AS "isLate",
@@ -474,6 +478,9 @@ export class LecturerFeedbackService {
       courseName: row.courseName,
       courseCode: row.courseCode ?? null,
       caseId: row.caseId,
+      caseGroupId: row.caseGroupId ?? row.caseId,
+      caseVersion:
+        row.caseVersion !== undefined && row.caseVersion !== null ? Number(row.caseVersion) || 1 : 1,
       caseTitle: row.caseTitle,
       submittedAt: new Date(row.submittedAt).toISOString(),
       isLate: Boolean(row.isLate),
@@ -509,6 +516,8 @@ export class LecturerFeedbackService {
          co.name AS "courseName",
          co.course_code AS "courseCode",
          c.id AS "caseId",
+         COALESCE(c.case_group_id, c.id) AS "caseGroupId",
+         c.version AS "caseVersion",
          c.title AS "caseTitle",
          COALESCE(a.completed_at, a.updated_at) AS "submittedAt",
          a.is_late AS "isLate",
@@ -588,6 +597,9 @@ export class LecturerFeedbackService {
         courseName: row.courseName,
         courseCode: row.courseCode ?? null,
         caseId: row.caseId,
+        caseGroupId: row.caseGroupId ?? row.caseId,
+        caseVersion:
+          row.caseVersion !== undefined && row.caseVersion !== null ? Number(row.caseVersion) || 1 : 1,
         caseTitle: row.caseTitle,
         submittedAt: new Date(row.submittedAt).toISOString(),
         isLate: Boolean(row.isLate),

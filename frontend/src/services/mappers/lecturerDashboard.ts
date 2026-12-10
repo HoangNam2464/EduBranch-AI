@@ -18,6 +18,8 @@ export interface LecturerDashboardRow {
       submissionId?: string;
       targetType?: string;
       target_type?: string;
+      attemptNumber?: unknown;
+      attempt_number?: unknown;
       caseId?: string;
       caseTitle?: string;
       caseVersion?: unknown;
@@ -36,6 +38,7 @@ export interface LecturerDashboardRow {
 export interface PendingReviewItem {
   submissionId: string;
   targetType: "REVIEW_STUDY" | "BRANCHING_STUDY";
+  attemptNumber?: number;
   /** Opens the case's feedback queue (07.2); empty when the backend did not send it. */
   caseId: string;
   caseTitle: string;
@@ -84,11 +87,14 @@ export function toLecturerDashboard(row: LecturerDashboardRow | null | undefined
           rawTargetType === "BRANCHING_STUDY" ? "BRANCHING_STUDY" : "REVIEW_STUDY";
         const rawVersion = i.caseVersion ?? i.case_version;
         const parsedVersion = count(rawVersion);
+        const rawAttempt = i.attemptNumber ?? i.attempt_number;
+        const parsedAttempt = count(rawAttempt);
         const rawCourseId = i.courseId ?? i.course_id;
         const rawCourseCode = i.courseCode ?? i.course_code;
         return {
           submissionId: i.submissionId as string,
           targetType,
+          ...(parsedAttempt > 0 ? { attemptNumber: parsedAttempt } : {}),
           caseId: typeof i.caseId === "string" ? i.caseId : "",
           caseTitle: i.caseTitle ?? "",
           caseVersion: parsedVersion > 0 ? parsedVersion : 1,

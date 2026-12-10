@@ -71,7 +71,7 @@ export function BranchStatsChart({
       {decisionPoints.map((point) => {
         const options = point.options || [];
         const maxPercent = Math.max(...options.map((o) => o.percentage), 0);
-        const pointTitle = `${point.nodeIndex + 1}. ${point.situation}`;
+        const pointHeading = `${t("g5.common.decisionPoint", { n: point.nodeIndex + 1 })}: ${point.situation}`;
 
         return (
           <div
@@ -88,7 +88,7 @@ export function BranchStatsChart({
                   className="min-w-0 text-[13px] leading-6 font-medium break-words text-ink"
                   title={point.situation}
                 >
-                  {t("g4.stats.branchChart.nodeTitle", { title: pointTitle })}
+                  {pointHeading}
                 </h4>
               </div>
               <span className="shrink-0 rounded-full border border-line bg-surface px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-ink-secondary">

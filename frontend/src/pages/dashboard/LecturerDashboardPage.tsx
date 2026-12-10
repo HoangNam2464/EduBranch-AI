@@ -3,17 +3,14 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import {
-  BarChart2,
   BookOpen,
   Clock,
-  CloudUpload,
   ChevronRight,
   FileText,
   GitBranch,
   Plus,
   Sparkles,
   SquarePen,
-  type LucideIcon,
 } from "lucide-react";
 import { Avatar, Button, FilterControl, MetricCard, SectionHeading, StatusTabs, cx } from "@/components/ds";
 import { ErrorState, SkeletonLine, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
@@ -182,7 +179,16 @@ function PendingReviews({
         const displayCaseTitle = formatPendingReviewCaseTitle(item.caseTitle, item.caseVersion);
         const resolvedCourseCode =
           item.courseCode ?? (item.courseId ? courseCodeById?.get(item.courseId) : undefined);
-        const contextBadge = resolvedCourseCode || t("g3.list.versionBadge", { version: item.caseVersion });
+        const versionTag =
+          item.caseVersion && item.caseVersion > 1
+            ? t("g3.list.versionBadge", { version: item.caseVersion })
+            : "";
+        const attemptTag =
+          item.targetType === "BRANCHING_STUDY" && item.attemptNumber
+            ? t("g5.common.attemptN", { n: item.attemptNumber })
+            : t("g4.queue.modes.review");
+        const metaTags = [versionTag, attemptTag].filter(Boolean).join(" · ");
+        const contextBadge = resolvedCourseCode || versionTag || attemptTag;
         const feedbackHref = withQuery(PATHS.LECTURER.FEEDBACK, {
           ...(item.caseId ? { caseId: item.caseId } : {}),
           submissionId: item.submissionId,
@@ -209,12 +215,20 @@ function PendingReviews({
                     {contextBadge}
                   </span>
                 </div>
-                <p className="flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-ink-secondary">
-                  <span className="truncate" title={displayCaseTitle}>
+                <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] leading-4 text-ink-secondary">
+                  <span className="max-w-[260px] truncate" title={displayCaseTitle}>
                     {displayCaseTitle}
                   </span>
+                  {metaTags && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="shrink-0 font-medium whitespace-nowrap tabular-nums">{metaTags}</span>
+                    </>
+                  )}
                   <span aria-hidden="true">·</span>
-                  <span className="shrink-0 whitespace-nowrap">{isValidDate(at) ? formatDateTime(at) : "—"}</span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums">
+                    {isValidDate(at) ? formatDateTime(at) : "—"}
+                  </span>
                 </p>
               </div>
               <ChevronRight size={16} className="shrink-0 text-ink-muted transition-colors group-hover:text-primary" />
@@ -380,38 +394,6 @@ export function LecturerDashboardPage() {
     { icon: FileText, stroke: 1.7, label: t("g4.dashboard.metrics.pending"), value: metricValue(dash ? dash.pendingReviews : null) },
   ];
 
-  const quickActions: {
-    icon: LucideIcon;
-    title: string;
-    desc: string;
-    to: string;
-  }[] = [
-    {
-      icon: FileText,
-      title: t("g4.dashboard.quickActions.aiStudio.title"),
-      desc: t("g4.dashboard.quickActions.aiStudio.desc"),
-      to: PATHS.LECTURER.AI_STUDIO,
-    },
-    {
-      icon: CloudUpload,
-      title: t("g4.dashboard.quickActions.materials.title"),
-      desc: t("g4.dashboard.quickActions.materials.desc"),
-      to: PATHS.LECTURER.COURSES,
-    },
-    {
-      icon: Clock,
-      title: t("g4.dashboard.quickActions.cases.title"),
-      desc: t("g4.dashboard.quickActions.cases.desc"),
-      to: PATHS.LECTURER.CASES,
-    },
-    {
-      icon: BarChart2,
-      title: t("g4.dashboard.quickActions.stats.title"),
-      desc: t("g4.dashboard.quickActions.stats.desc"),
-      to: PATHS.LECTURER.STATISTICS,
-    },
-  ];
-
   return (
     <motion.div
       initial={reducedMotion ? false : { opacity: 0, y: 6 }}
@@ -433,47 +415,7 @@ export function LecturerDashboardPage() {
         ))}
       </div>
 
-      {/* 2. Compact Quick Actions Hub */}
-      <section aria-label={t("g4.dashboard.quickActions.title")} className="flex flex-col gap-3">
-        <SectionHeading
-          title={t("g4.dashboard.quickActions.title")}
-          subtitle={t("g4.dashboard.quickActions.subtitle")}
-        />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {quickActions.map((action) => (
-            <Link
-              key={action.title}
-              to={action.to}
-              className={cx(
-                "group flex items-start justify-between gap-3.5 rounded-eb-xl bg-surface p-4 shadow-eb-card transition-shadow hover:shadow-eb-hover",
-                LINK_FOCUS,
-              )}
-            >
-              <div className="flex min-w-0 items-start gap-3.5">
-                <span
-                  aria-hidden="true"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-eb-lg bg-primary-subtle text-primary"
-                >
-                  <action.icon size={20} strokeWidth={1.75} />
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <h3 className="text-[14px] leading-5 font-medium text-ink transition-colors group-hover:text-primary">
-                    {action.title}
-                  </h3>
-                  <p className="text-[13px] leading-5 text-ink-secondary">{action.desc}</p>
-                </div>
-              </div>
-              <ChevronRight
-                aria-hidden="true"
-                size={16}
-                className="mt-1 shrink-0 text-ink-muted transition-colors group-hover:text-primary"
-              />
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 3. Actionable Queues Grid (PendingReviews + TodoList side-by-side) */}
+      {/* 2. Actionable Queues Grid (PendingReviews + TodoList side-by-side) */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <QueueCard title={t("g4.dashboard.pendingTitle")} count={dash ? dash.pendingReviews : undefined}>
           <PendingReviews dash={dashState} courseCodeById={courseCodeById} onRetry={retryDash} />

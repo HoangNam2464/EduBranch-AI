@@ -3,9 +3,10 @@ import { motion, useReducedMotion } from "framer-motion";
 import { cx, FOCUS_RING, SPRING_PILL, SPRING_TOOLTIP } from "@/components/ds";
 import type { AdminActivityPoint, WeeklySignupPoint } from "@/services/mappers/adminOverview";
 
-export type ActivityMetricFocus = "ALL" | "COMPLETIONS" | "LOGINS" | "PUBLISHED";
+export type ActivityMetricFocus = "ACADEMIC" | "COMPLETIONS" | "PUBLISHED" | "LOGINS" | "ALL";
 
 export interface TrendSeriesLabels {
+  academic?: string;
   all: string;
   completions: string;
   logins: string;
@@ -20,6 +21,21 @@ function formatShortDay(isoDate: string): string {
   return `${parts[2]}/${parts[1]}`;
 }
 
+function formatFullDay(isoDate: string): string {
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function computeNiceYMax(peak: number): number {
+  if (peak <= 4) return 4;
+  if (peak <= 8) return 8;
+  if (peak <= 12) return 12;
+  if (peak <= 20) return 20;
+  const niceStep = Math.ceil(peak / 20) * 5;
+  return niceStep * 4;
+}
+
 export function InteractiveActivityTrendChart({
   series,
   labels,
@@ -31,7 +47,7 @@ export function InteractiveActivityTrendChart({
 }) {
   const reducedMotion = useReducedMotion() ?? false;
   const pillGroupId = useId();
-  const [focusMetric, setFocusMetric] = useState<ActivityMetricFocus>("ALL");
+  const [focusMetric, setFocusMetric] = useState<ActivityMetricFocus>("ACADEMIC");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const totals = useMemo(
@@ -47,9 +63,11 @@ export function InteractiveActivityTrendChart({
     [series],
   );
 
-  const showCompletions = focusMetric === "ALL" || focusMetric === "COMPLETIONS";
+  const showCompletions =
+    focusMetric === "ACADEMIC" || focusMetric === "ALL" || focusMetric === "COMPLETIONS";
+  const showPublished =
+    focusMetric === "ACADEMIC" || focusMetric === "ALL" || focusMetric === "PUBLISHED";
   const showLogins = focusMetric === "ALL" || focusMetric === "LOGINS";
-  const showPublished = focusMetric === "ALL" || focusMetric === "PUBLISHED";
 
   const yMax = useMemo(() => {
     let peak = 0;
@@ -58,9 +76,7 @@ export function InteractiveActivityTrendChart({
       if (showLogins) peak = Math.max(peak, pt.logins);
       if (showPublished) peak = Math.max(peak, pt.publishedCases);
     }
-    if (peak <= 4) return 4;
-    const step = Math.ceil(peak / 4);
-    return step * 4;
+    return computeNiceYMax(peak);
   }, [series, showCompletions, showLogins, showPublished]);
 
   const ticks = useMemo(() => [yMax, Math.round((yMax * 3) / 4), Math.round(yMax / 2), Math.round(yMax / 4), 0], [yMax]);
@@ -68,7 +84,7 @@ export function InteractiveActivityTrendChart({
   const W = 720;
   const H = 200;
   const PAD_L = 38;
-  const PAD_R = 20;
+  const PAD_R = 30;
   const PAD_T = 16;
   const PAD_B = 28;
   const plotW = W - PAD_L - PAD_R;
@@ -101,10 +117,10 @@ export function InteractiveActivityTrendChart({
     total?: number;
     dotClass?: string;
   }> = [
-    { id: "ALL", label: labels.all },
-    { id: "COMPLETIONS", label: labels.completions, total: totals.completions, dotClass: "bg-primary" },
-    { id: "LOGINS", label: labels.logins, total: totals.logins, dotClass: "bg-accent" },
+    { id: "ACADEMIC", label: labels.completions, total: totals.completions, dotClass: "bg-primary" },
     { id: "PUBLISHED", label: labels.published, total: totals.published, dotClass: "bg-warning" },
+    { id: "LOGINS", label: labels.logins, total: totals.logins, dotClass: "bg-accent" },
+    { id: "ALL", label: labels.all },
   ];
 
   return (
@@ -118,7 +134,7 @@ export function InteractiveActivityTrendChart({
               key={btn.id}
               type="button"
               aria-pressed={active}
-              onClick={() => setFocusMetric((cur) => (cur === btn.id && btn.id !== "ALL" ? "ALL" : btn.id))}
+              onClick={() => setFocusMetric((cur) => (cur === btn.id && btn.id !== "ACADEMIC" ? "ACADEMIC" : btn.id))}
               className={cx(
                 "relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
                 active
@@ -305,7 +321,7 @@ export function InteractiveActivityTrendChart({
               const cxPos = xOf(idx);
               const colW = series.length > 1 ? plotW / series.length : plotW;
               const isLast = idx === series.length - 1;
-              const minEndGap = Math.max(2, Math.ceil(labelStride * 0.65));
+              const minEndGap = series.length <= 10 ? 1 : Math.max(2, Math.ceil(labelStride * 0.65));
               const showLabel =
                 isLast || (idx % labelStride === 0 && series.length - 1 - idx >= minEndGap);
               const isHovered = hoveredIdx === idx;
@@ -356,7 +372,7 @@ export function InteractiveActivityTrendChart({
                 className="pointer-events-none absolute top-2 z-20 w-48 -translate-x-1/2 rounded-eb-md bg-ink px-3 py-2.5 text-[12px] leading-4 text-ink-inverse shadow-eb-dialog"
               >
                 <div className="mb-1.5 border-b border-white/15 pb-1 font-semibold tabular-nums">
-                  {activePoint.date}
+                  {formatFullDay(activePoint.date)}
                 </div>
                 <div className="flex flex-col gap-1 tabular-nums">
                   <div className="flex items-center justify-between gap-2">

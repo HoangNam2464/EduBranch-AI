@@ -72,6 +72,7 @@ export interface AdminCourseItem {
   materialsCount: number;
   materialsReady: number;
   casesCount: number;
+  studentsCount?: number;
   errorCount?: number;
   description?: string;
   attemptsCount?: number;
@@ -147,6 +148,8 @@ export interface AdminAiIndexingLog {
 export interface AdminAiServiceData {
   metrics: {
     totalGenerated: number;
+    failedTotal?: number;
+    timeoutCount?: number;
     avgDurationSeconds: number;
     readyMaterials: number;
   };
@@ -377,13 +380,15 @@ export const adminService = {
     search?: string;
     /** Audit event types; several are sent as one comma-separated `eventType` (e.g. a filter group). */
     eventTypes?: readonly string[];
+    outcome?: "SUCCESS" | "WARNING" | "ERROR";
     timeRange?: AdminLogTimeRange;
     order?: AdminLogOrder;
     page?: number;
     size?: number;
   }): Promise<AdminLogsResponse> {
-    const { eventTypes, ...rest } = params ?? {};
-    const query = eventTypes?.length ? { ...rest, eventType: eventTypes.join(",") } : rest;
+    const { eventTypes, outcome, ...rest } = params ?? {};
+    const withOutcome = outcome ? { ...rest, outcome } : rest;
+    const query = eventTypes?.length ? { ...withOutcome, eventType: eventTypes.join(",") } : withOutcome;
     const res = await apiClient.get<Envelope<AdminLogsResponse>>("/admin/logs", { params: query });
     return extractData<AdminLogsResponse>(res);
   },

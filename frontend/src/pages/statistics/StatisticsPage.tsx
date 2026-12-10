@@ -9,7 +9,6 @@ import {
   GitBranch,
   Inbox,
   RotateCcw,
-  Users,
 } from "lucide-react";
 import {
   Avatar,
@@ -29,7 +28,6 @@ import {
 } from "@/components/feedback";
 import { BranchStatsChart } from "@/components/stats/BranchStatsChart";
 import {
-  deduplicateOpenPublishedCases,
   formatPercentage,
   isCaseStatisticsEmpty,
   mapStatisticsErrorStatus,
@@ -49,7 +47,7 @@ import { lecturerFeedbackService, type SubmissionReviewItem } from "@/services/l
 import { getSubmissionQueueStatus } from "@/pages/feedback/lecturerFeedbackLogic";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
-import { PATHS, buildPath, withQuery } from "@/routes/paths";
+import { PATHS, withQuery } from "@/routes/paths";
 import { formatDateTime, isValidDate } from "@/components/feedback";
 
 const RECENT_LIMIT = 5;
@@ -187,86 +185,6 @@ function Panel({
   );
 }
 
-function OpenCaseRow({
-  item,
-  isSelected,
-  onSelect,
-}: {
-  item: Case;
-  isSelected: boolean;
-  onSelect: (caseId: string) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const updated = new Date(item.updatedAt);
-  const valid = !Number.isNaN(updated.getTime());
-  const isEn = i18n.language?.startsWith("en");
-  // EN shows the short month name ("Nov"); VI keeps the Figma "Th11" form.
-  const monthLabel = !valid
-    ? ""
-    : isEn
-      ? updated.toLocaleDateString("en-GB", { month: "short" })
-      : t("g4.calendar.monthShort", { month: updated.getMonth() + 1 });
-  const mode =
-    item.learningMode === "REVIEW_STUDY"
-      ? t("g4.queue.modes.review")
-      : item.learningMode === "BRANCHING_STUDY"
-        ? t("g4.queue.modes.branching")
-        : null;
-
-  return (
-    <li
-      className={cx(
-        "flex items-center gap-2 rounded-eb-lg border p-3 transition-colors",
-        isSelected
-          ? "border-primary bg-selected/60"
-          : "border-transparent bg-canvas hover:bg-surface-hover",
-      )}
-    >
-      <button
-        type="button"
-        onClick={() => onSelect(item.id)}
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        <span
-          className={cx(
-            "flex h-14 w-[46px] shrink-0 flex-col items-center justify-center gap-[3px] rounded-eb-md text-ink-inverse",
-            item.learningMode === "REVIEW_STUDY" ? "bg-primary" : "bg-accent",
-          )}
-          aria-label={
-            valid
-              ? t("g4.stats.updatedOn", { date: updated.toLocaleDateString(isEn ? "en-GB" : "vi-VN") })
-              : undefined
-          }
-        >
-          <span className="text-[14px] font-medium leading-5">{valid ? updated.getDate() : "—"}</span>
-          <span className="text-[12px] leading-[14px]">{monthLabel}</span>
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-          <span className="flex flex-wrap items-center gap-1.5">
-            {mode && (
-              <StatusPill tone="info" size="xs">
-                {mode}
-              </StatusPill>
-            )}
-            <span className="text-[12px] leading-4 text-ink-secondary">
-              {t("g4.stats.published")}
-            </span>
-          </span>
-          <span className="truncate text-[14px] leading-5 font-medium text-ink" title={item.title}>
-            {item.title}
-          </span>
-        </span>
-      </button>
-      <Link
-        to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: item.id })}
-        className="shrink-0 rounded-eb-sm px-2 py-1 text-[12px] font-medium text-link hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        {t("g3.list.view")}
-      </Link>
-    </li>
-  );
-}
-
 export interface StatisticsPageProps {
   fixedCourseId?: string;
 }
@@ -318,8 +236,26 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
         : coursesState.status === "ready"
           ? (coursesState.data.find(({ course: c }) => c.id === effectiveCourse)?.cases ?? [])
           : [];
-    return sortCasesForStatisticsSelector(raw);
-  }, [allCases, effectiveCourse, coursesState]);
+    const eligible = raw.filter(
+      (c) =>
+        c.status === "PUBLISHED" ||
+        Boolean(c.hasStudentActivity) ||
+        (preferredCaseId && c.id === preferredCaseId.trim()),
+    );
+    return sortCasesForStatisticsSelector(eligible);
+  }, [allCases, effectiveCourse, coursesState, preferredCaseId]);
+
+  const selectorRepresentatives = useMemo(() => {
+    const seenGroups = new Set<string>();
+    const out: Case[] = [];
+    for (const c of filteredCases) {
+      const grp = c.caseGroupId ?? c.id;
+      if (seenGroups.has(grp)) continue;
+      seenGroups.add(grp);
+      out.push(c);
+    }
+    return out;
+  }, [filteredCases]);
 
   useEffect(() => {
     if (coursesState.status !== "ready" || !selectedCaseId) return;
@@ -446,51 +382,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
     };
   }, [selectedCaseId, reloadToken]);
 
-  // Right column: published cases list
-  let openCases: ReactNode;
-  if (coursesState.status === "loading") {
-    openCases = (
-      <SkeletonRegion className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-3">
-        <SkeletonLine width="40%" size="sm" />
-        <SkeletonLine width="80%" />
-      </SkeletonRegion>
-    );
-  } else if (coursesState.status === "error") {
-    openCases = (
-      <ErrorState
-        framed={false}
-        title={t("g4.stats.openCasesError")}
-        onRetry={retryCourses}
-        errorCode={coursesState.code}
-        occurredAt={coursesState.at}
-      />
-    );
-  } else {
-    const scopedRawCases =
-      effectiveCourse === "ALL"
-        ? coursesState.data.flatMap(({ cases }) => cases)
-        : (coursesState.data.find(({ course: c }) => c.id === effectiveCourse)?.cases ?? []);
-    const published = deduplicateOpenPublishedCases(scopedRawCases);
-    const activeGroupKey = selectedCaseObj ? (selectedCaseObj.caseGroupId ?? selectedCaseObj.id) : null;
-    openCases =
-      published.length === 0 ? (
-        <p className="rounded-eb-lg bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">
-          {t("g4.stats.openCasesEmpty")}
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {published.map((c) => (
-            <OpenCaseRow
-              key={c.id}
-              item={c}
-              isSelected={c.id === selectedCaseId || (activeGroupKey !== null && (c.caseGroupId ?? c.id) === activeGroupKey)}
-              onSelect={handleCaseChange}
-            />
-          ))}
-        </ul>
-      );
-  }
-
   // Render main analytics content according to states
   let mainContent: ReactNode;
 
@@ -575,51 +466,20 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
       </div>
     );
   } else if (caseStats.learningMode === "REVIEW_STUDY" || caseStats.reviewStudy) {
-    // Review Study case analytics
+    // Review Study case analytics — single balanced 2-column layout without 1:1 duplicate KPI cards
     const rs = caseStats.reviewStudy!;
     mainContent = (
-      <div className="flex flex-col gap-5">
-        <div className="grid grid-cols-2 gap-4 min-[1920px]:grid-cols-4">
-          <MetricCard
-            variant="compact"
-            icon={CircleCheck}
-            iconStrokeWidth={1.7}
-            label={t("g4.stats.reviewStudy.totalSubmissions")}
-            value={String(rs.totalSubmissions)}
-          />
-          <MetricCard
-            variant="compact"
-            icon={RotateCcw}
-            iconStrokeWidth={1.5}
-            label={t("g4.stats.reviewStudy.submitted")}
-            value={String(rs.flowStatus.submitted)}
-          />
-          <MetricCard
-            variant="compact"
-            icon={GitBranch}
-            iconStrokeWidth={1.5}
-            label={t("g4.stats.reviewStudy.reviewed")}
-            value={String(rs.flowStatus.reviewed)}
-          />
-          <MetricCard
-            variant="compact"
-            icon={FileCheck2}
-            iconStrokeWidth={1.5}
-            label={t("g4.stats.reviewStudy.reflected")}
-            value={String(rs.flowStatus.reflected)}
-          />
-        </div>
-
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <Panel
           title={t("g4.stats.reviewStudy.title")}
-          subtitle={t("g4.stats.reviewStudy.subtitle")}
-          className="min-h-[300px]"
+          subtitle={`${t("g4.stats.reviewStudy.totalSubmissions")}: ${rs.totalSubmissions}`}
+          className="lg:col-span-7"
         >
           <div className="flex flex-col gap-4 py-2">
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between text-[13px] leading-5 text-ink">
                 <span>{t("g4.stats.reviewStudy.submitted")}</span>
-                <span className="font-medium">{rs.flowStatus.submitted}</span>
+                <span className="font-medium tabular-nums">{rs.flowStatus.submitted}</span>
               </div>
               <div
                 className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
@@ -640,7 +500,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between text-[13px] leading-5 text-ink">
                 <span>{t("g4.stats.reviewStudy.reviewed")}</span>
-                <span className="font-medium">{rs.flowStatus.reviewed}</span>
+                <span className="font-medium tabular-nums">{rs.flowStatus.reviewed}</span>
               </div>
               <div
                 className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
@@ -661,7 +521,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between text-[13px] leading-5 text-ink">
                 <span>{t("g4.stats.reviewStudy.reflected")}</span>
-                <span className="font-medium">{rs.flowStatus.reflected}</span>
+                <span className="font-medium tabular-nums">{rs.flowStatus.reflected}</span>
               </div>
               <div
                 className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
@@ -680,6 +540,14 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
             </div>
           </div>
         </Panel>
+
+        <section
+          className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card lg:col-span-5"
+          aria-label={t("g4.stats.recent")}
+        >
+          <SectionHeading title={t("g4.stats.recent")} />
+          <RecentSubmissions caseId={selectedCaseId} courseId={effectiveCourse} />
+        </section>
       </div>
     );
   } else if (caseStats.branching) {
@@ -828,40 +696,14 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
           </Panel>
         </div>
 
-        {/* Learning Flow Status Panel */}
-        <Panel
-          title={t("g4.stats.flow.title")}
-          subtitle={t("g4.stats.flow.subtitle")}
-          className="min-h-[220px]"
+        {/* Recent Submissions for the active case */}
+        <section
+          className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+          aria-label={t("g4.stats.recent")}
         >
-          <div className="grid grid-cols-2 gap-4 py-2 min-[1440px]:grid-cols-4">
-            <div className="flex flex-col gap-1 rounded-eb-lg border border-line bg-canvas/40 p-3">
-              <span className="flex items-center gap-1.5 text-[12px] text-ink-secondary">
-                <Users size={14} className="text-primary" />
-                {t("g4.stats.flow.participants")}
-              </span>
-              <span className="text-[16px] font-medium text-ink">{b.participants}</span>
-            </div>
-            <div className="flex flex-col gap-1 rounded-eb-lg border border-line bg-canvas/40 p-3">
-              <span className="text-[12px] text-ink-secondary">
-                {t("g4.stats.flow.inProgress")}
-              </span>
-              <span className="text-[16px] font-medium text-ink">{b.flowStatus.inProgress}</span>
-            </div>
-            <div className="flex flex-col gap-1 rounded-eb-lg border border-line bg-canvas/40 p-3">
-              <span className="text-[12px] text-ink-secondary">
-                {t("g4.stats.flow.completed")}
-              </span>
-              <span className="text-[16px] font-medium text-ink">{b.flowStatus.completed}</span>
-            </div>
-            <div className="flex flex-col gap-1 rounded-eb-lg border border-line bg-canvas/40 p-3">
-              <span className="text-[12px] text-ink-secondary">
-                {t("g4.stats.flow.reflected")}
-              </span>
-              <span className="text-[16px] font-medium text-ink">{b.flowStatus.reflected}</span>
-            </div>
-          </div>
-        </Panel>
+          <SectionHeading title={t("g4.stats.recent")} />
+          <RecentSubmissions caseId={selectedCaseId} courseId={effectiveCourse} />
+        </section>
       </div>
     );
   } else {
@@ -882,9 +724,13 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
 
   const activeCourseObj = effectiveCourse !== "ALL" ? courses.find((c) => c.id === effectiveCourse) : undefined;
 
+  const activeGroupKey = selectedCaseObj ? (selectedCaseObj.caseGroupId ?? selectedCaseObj.id) : "";
+  const activeDropdownId =
+    selectorRepresentatives.find((c) => (c.caseGroupId ?? c.id) === activeGroupKey)?.id ?? selectedCaseId;
+
   return (
-    <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-      {/* Main Workspace */}
+    <div className="flex min-w-0 flex-1 flex-col gap-5">
+      {/* Main Workspace (full-width without lopsided 320px right column) */}
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         {/* Filter Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-card">
@@ -902,20 +748,14 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
             )}
             <FilterControl
               label={t("g4.stats.filters.case")}
-              value={selectedCaseId}
+              value={activeDropdownId}
               onChange={(e) => handleCaseChange(e.target.value)}
               options={[
                 { value: "", label: t("g4.stats.filters.selectCase") },
-                ...filteredCases.map((c) => {
-                  const groupId = c.caseGroupId ?? c.id;
-                  const hasSiblings = filteredCases.filter((item) => (item.caseGroupId ?? item.id) === groupId).length > 1;
-                  return {
-                    value: c.id,
-                    label: hasSiblings
-                      ? `${c.title} (${t("g3.list.versionBadge", { version: c.version ?? 1 })})`
-                      : c.title,
-                  };
-                }),
+                ...selectorRepresentatives.map((c) => ({
+                  value: c.id,
+                  label: c.title,
+                })),
               ]}
             />
           </div>
@@ -926,7 +766,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
           )}
         </div>
 
-        {/* Multi-version case family activity strip (prevents newly published versions with 0 attempts from masking prior version activity) */}
+        {/* Multi-version case family activity strip (progressive disclosure when versions > 1) */}
         {familyActivitySummary && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-xl border border-line-soft bg-surface px-4 py-3 shadow-eb-card">
             <div className="flex flex-wrap items-center gap-2">
@@ -966,24 +806,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
         {/* Dynamic Analytics Workspace Content */}
         {mainContent}
       </div>
-
-      {/* Right Column: Deduplicated Open Published Cases & Recent Submissions */}
-      <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-80">
-        <section
-          className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
-          aria-label={t("g4.stats.openCases")}
-        >
-          <SectionHeading title={t("g4.stats.openCases")} />
-          {openCases}
-        </section>
-        <section
-          className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
-          aria-label={t("g4.stats.recent")}
-        >
-          <SectionHeading title={t("g4.stats.recent")} />
-          <RecentSubmissions caseId={selectedCaseId} courseId={effectiveCourse} />
-        </section>
-      </aside>
     </div>
   );
 }

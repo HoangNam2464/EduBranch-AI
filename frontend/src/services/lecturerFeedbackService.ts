@@ -71,6 +71,8 @@ export interface SubmissionReviewItem {
   courseName: string;
   courseCode?: string | null;
   caseId: string;
+  caseGroupId?: string;
+  caseVersion?: number;
   caseTitle: string;
   submittedAt: string;
   isLate?: boolean;

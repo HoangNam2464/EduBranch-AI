@@ -149,11 +149,14 @@ function AlertTriageStrip({
   const { t } = useTranslation();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [ackError, setAckError] = useState(false);
+  const [showAcknowledged, setShowAcknowledged] = useState(false);
 
   if (alertStates.length === 0) return null;
 
   const unacknowledged = alertStates.filter((a) => !a.acknowledgedAt);
+  const acknowledged = alertStates.filter((a) => Boolean(a.acknowledgedAt));
   const allAcknowledged = unacknowledged.length === 0;
+  const visibleAlerts = showAcknowledged || allAcknowledged ? alertStates : unacknowledged;
   const primaryTarget = resolveAdminAlertDestination((unacknowledged[0] ?? alertStates[0]).type);
 
   async function toggleAck(alertIds?: string[], reset = false) {
@@ -179,24 +182,31 @@ function AlertTriageStrip({
         allAcknowledged ? "border-l-3 border-line-strong" : "border-l-3 border-warning",
       )}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-[13px] leading-5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-[13px] leading-5">
         <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold whitespace-nowrap text-ink">
           <AlertTriangle
             aria-hidden="true"
             size={16}
             className={cx("shrink-0", allAcknowledged ? "text-ink-secondary" : "text-warning")}
           />
-          <span>{t("g6.dashboard.attentionTitle", { count: alertStates.length })}</span>
+          <span>
+            {t("g6.dashboard.attentionTitle", {
+              count: allAcknowledged ? alertStates.length : unacknowledged.length,
+            })}
+          </span>
         </span>
 
-        {alertStates.map((alert) => {
+        {visibleAlerts.map((alert) => {
           const isUnacked = !alert.acknowledgedAt;
           const label = formatAdminAlertLabel(alert, t);
           return (
-            <div key={alert.id} className="inline-flex flex-wrap items-center gap-2 rounded-full bg-canvas px-2.5 py-1">
-              <StatusPill tone={isUnacked ? "warning" : "neutral"} size="xs">
-                {isUnacked ? t("shell.notificationTray.unreadBadge") : t("g3.status.REVIEWED")}
-              </StatusPill>
+            <div
+              key={alert.id}
+              className={cx(
+                "inline-flex flex-wrap items-center gap-1.5 rounded-full px-3 py-1",
+                isUnacked ? "bg-warning-bg/75" : "bg-canvas",
+              )}
+            >
               <Link
                 to={resolveAdminAlertDestination(alert.type)}
                 className={cx(
@@ -211,13 +221,13 @@ function AlertTriageStrip({
                 type="button"
                 disabled={busyId !== null}
                 onClick={() => void toggleAck([alert.id], !isUnacked)}
-                aria-label={isUnacked ? t("g3.status.REVIEWED") : t("shell.notificationTray.unreadBadge")}
-                title={isUnacked ? t("g3.status.REVIEWED") : t("shell.notificationTray.unreadBadge")}
+                aria-label={`${isUnacked ? t("g1.landing.how.demo.done") : t("g2.common.retry")}: ${label}`}
+                title={isUnacked ? t("g1.landing.how.demo.done") : t("g2.common.retry")}
                 className={cx(
-                  "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11.5px] leading-4 font-medium whitespace-nowrap transition-colors",
+                  "inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors",
                   isUnacked
-                    ? "border-line bg-surface text-primary hover:bg-selected"
-                    : "border-transparent text-ink-secondary hover:text-ink",
+                    ? "bg-surface text-primary hover:bg-selected"
+                    : "text-ink-secondary hover:bg-surface hover:text-ink",
                   FOCUS_RING,
                 )}
               >
@@ -226,11 +236,26 @@ function AlertTriageStrip({
                 ) : (
                   <RotateCcw size={12} aria-hidden="true" />
                 )}
-                <span>{isUnacked ? t("g3.status.REVIEWED") : t("shell.notificationTray.unreadBadge")}</span>
               </button>
             </div>
           );
         })}
+
+        {!allAcknowledged && acknowledged.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowAcknowledged((v) => !v)}
+            className={cx(
+              "cursor-pointer rounded-full bg-canvas px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-ink-secondary hover:bg-surface-hover hover:text-ink",
+              FOCUS_RING,
+            )}
+          >
+            {showAcknowledged
+              ? t("g5.common.showLess")
+              : `${t("g1.landing.how.demo.done")} (${acknowledged.length})`}
+          </button>
+        )}
+
         {ackError && (
           <span role="alert" className="text-[12px] font-medium text-error-text">
             {t("g6.noData.serverError")}
@@ -239,7 +264,7 @@ function AlertTriageStrip({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        {!allAcknowledged && (
+        {!allAcknowledged && unacknowledged.length > 1 && (
           <Button
             variant="secondary"
             size="sm"
@@ -247,7 +272,7 @@ function AlertTriageStrip({
             disabled={busyId !== null}
             onClick={() => void toggleAck(undefined, false)}
           >
-            {t("g3.status.REVIEWED")}
+            {t("g1.landing.how.demo.done")}
           </Button>
         )}
         <Button variant="secondary" size="sm" to={primaryTarget}>
@@ -261,7 +286,7 @@ function AlertTriageStrip({
 /** Group 1: 4 Executive KPI Cards — non-truncating titles + balanced value/pill row. */
 function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
   const { t } = useTranslation();
-  const { kpis, roleBreakdown, caseBreakdown, materialBreakdown } = overview;
+  const { kpis, roleBreakdown, caseBreakdown, materialBreakdown, aiBreakdown } = overview;
   const currentMonth = new Date().getMonth() + 1;
 
   return (
@@ -354,8 +379,10 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
             </StatusPill>
           )}
         </div>
-        <span className="text-[12px] leading-4 tabular-nums text-ink-secondary">
-          {t("g6.logs.filterTime.thirtyDays")} · {t("g6.aiService.kpi.readyMaterials")}: {materialBreakdown.completed}
+        <span className="truncate text-[12px] leading-4 tabular-nums text-ink-secondary">
+          {[aiBreakdown.provider, aiBreakdown.model, t("g6.logs.filterTime.thirtyDays")]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       </div>
     </section>
@@ -459,7 +486,11 @@ export function AdminDashboardPage() {
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
         <AdminPanel
           className="xl:col-span-8"
-          title={t("g6.dashboard.activity.title")}
+          title={
+            range === "7d"
+              ? t("g6.dashboard.activity.title")
+              : `${t("g6.dashboard.activity.seriesCompletions")} (${t("g6.dashboard.activity.range30d")})`
+          }
           subtitle={t("g6.dashboard.activity.subtitle")}
           actions={
             <div
@@ -534,7 +565,7 @@ export function AdminDashboardPage() {
             ) : (
               <InteractiveRoleDonutChart
                 total={kpis.totalUsers}
-                unitLabel={t("g6.users.columns.user")}
+                unitLabel={t("g6.dashboard.kpi.users")}
                 segments={[
                   {
                     id: "student",
@@ -724,6 +755,14 @@ export function AdminDashboardPage() {
               </div>
 
               <dl className="flex flex-col divide-y divide-line-soft text-[12.5px] tabular-nums">
+                {(aiBreakdown.provider || aiBreakdown.model) && (
+                  <div className="flex items-center justify-between gap-2 py-1.5">
+                    <dt className="text-ink-secondary">{t("g6.aiService.config.modelLabel")}</dt>
+                    <dd className="truncate font-medium text-ink">
+                      {[aiBreakdown.provider, aiBreakdown.model].filter(Boolean).join(" · ")}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-2 py-1.5">
                   <dt className="flex items-center gap-1.5 text-ink-secondary">
                     <Cpu size={13} aria-hidden="true" className="text-primary" />
@@ -733,19 +772,8 @@ export function AdminDashboardPage() {
                 </div>
                 <div className="flex items-center justify-between gap-2 py-1.5">
                   <dt className="text-ink-secondary">{t("g6.logs.events.CASE_GENERATION_FAILED")}</dt>
-                  <dd className={cx("font-semibold", aiBreakdown.upstreamFailures > 0 ? "text-error-text" : "text-ink")}>
-                    {aiBreakdown.upstreamFailures}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-2 py-1.5">
-                  <dt
-                    className="min-w-0 truncate text-ink-secondary"
-                    title={t("g3.generation.failedTimeout").split(".")[0]}
-                  >
-                    {t("g3.generation.failedTimeout").split(".")[0]}
-                  </dt>
-                  <dd className={cx("shrink-0 font-semibold", aiBreakdown.timeoutFailures > 0 ? "text-warning-text" : "text-ink")}>
-                    {aiBreakdown.timeoutFailures}
+                  <dd className={cx("font-semibold", aiBreakdown.failedTotal > 0 ? "text-error-text" : "text-ink")}>
+                    {aiBreakdown.failedTotal}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-2 py-1.5">

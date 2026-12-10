@@ -4,7 +4,12 @@
  * by " · " (case title, file name, `DRAFT → REVIEWED`, a login failure reason, …). Only known codes are
  * translated; names typed by users and technical details (error codes, setting keys) are shown as sent.
  */
-import { ADMIN_LOG_EVENT_GROUPS, type AdminLogEventGroup } from "@/services/adminService";
+import {
+  ADMIN_LOG_EVENT_GROUPS,
+  ADMIN_LOG_TIME_RANGES,
+  type AdminLogEventGroup,
+  type AdminLogTimeRange,
+} from "@/services/adminService";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -183,7 +188,7 @@ export function eventMetaLabel(t: Translate, eventMeta: string | undefined): str
   return mapped.filter((item, idx) => idx === 0 || item !== mapped[idx - 1]).join(" · ");
 }
 
-export type AdminLogOutcomeFilter = "ALL" | "SUCCESS" | "ERROR";
+export type AdminLogOutcomeFilter = "ALL" | "SUCCESS" | "WARNING" | "ERROR";
 
 const ERROR_AUDIT_TYPES: readonly string[] = ["LOGIN_FAILED", "CASE_GENERATION_FAILED"];
 const NON_SUCCESS_AUDIT_TYPES: readonly string[] = [
@@ -193,7 +198,7 @@ const NON_SUCCESS_AUDIT_TYPES: readonly string[] = [
 ];
 
 /**
- * Intersects the selected event group with the selected outcome filter (`ALL` | `SUCCESS` | `ERROR`)
+ * Intersects the selected event group with the selected outcome filter (`ALL` | `SUCCESS` | `WARNING` | `ERROR`)
  * using only valid backend `AUDIT_EVENT_TYPES` (`AdminLogsQueryDto` forbids unknown query params).
  */
 export function resolveAdminLogEventTypes(
@@ -202,6 +207,12 @@ export function resolveAdminLogEventTypes(
 ): { skipFetch: boolean; eventTypes?: readonly string[] } {
   if (eventFilter === "ALL" && outcomeFilter === "ALL") {
     return { skipFetch: false, eventTypes: undefined };
+  }
+  if (outcomeFilter === "WARNING") {
+    return {
+      skipFetch: false,
+      eventTypes: eventFilter === "ALL" ? undefined : [...ADMIN_LOG_EVENT_GROUPS[eventFilter]],
+    };
   }
   const basePool: readonly string[] =
     eventFilter === "ALL" ? AUDIT_EVENT_TYPES : ADMIN_LOG_EVENT_GROUPS[eventFilter];
@@ -224,5 +235,36 @@ export function matchesAdminLogOutcome(
 ): boolean {
   if (outcomeFilter === "ALL") return true;
   if (outcomeFilter === "SUCCESS") return status === "SUCCESS";
+  if (outcomeFilter === "WARNING") return status === "WARNING";
   return status === "ERROR";
+}
+
+export function parseAdminLogsSearchParams(params: URLSearchParams): {
+  eventFilter: "ALL" | AdminLogEventGroup;
+  outcomeFilter: AdminLogOutcomeFilter;
+  timeFilter: AdminLogTimeRange;
+} {
+  if (params.get("filter") === "case_generation_error") {
+    return { eventFilter: "aiGen", outcomeFilter: "ERROR", timeFilter: "all" };
+  }
+  const rawGroup = (params.get("eventGroup") ?? "").trim();
+  const eventFilter: "ALL" | AdminLogEventGroup =
+    rawGroup && rawGroup in ADMIN_LOG_EVENT_GROUPS
+      ? (rawGroup as AdminLogEventGroup)
+      : "ALL";
+
+  const rawOutcome = (params.get("outcome") ?? params.get("result") ?? "").trim().toUpperCase();
+  const outcomeFilter: AdminLogOutcomeFilter =
+    rawOutcome === "SUCCESS" || rawOutcome === "WARNING" || rawOutcome === "ERROR"
+      ? rawOutcome
+      : "ALL";
+
+  const rawRange = (params.get("timeRange") ?? params.get("range") ?? "").trim();
+  const timeFilter: AdminLogTimeRange = (ADMIN_LOG_TIME_RANGES as readonly string[]).includes(rawRange)
+    ? (rawRange as AdminLogTimeRange)
+    : outcomeFilter === "ERROR" || eventFilter !== "ALL"
+      ? "30d"
+      : "today";
+
+  return { eventFilter, outcomeFilter, timeFilter };
 }

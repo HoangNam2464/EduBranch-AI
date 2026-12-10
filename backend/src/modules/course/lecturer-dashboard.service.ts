@@ -71,12 +71,13 @@ export class LecturerDashboardService {
         params,
       ),
       this.db.query(
-        `SELECT q.submission_id, q.target_type, q.submitted_at,
+        `SELECT q.submission_id, q.target_type, q.attempt_number, q.submitted_at,
                 q.case_id, q.case_title, q.case_version,
                 q.course_id, q.course_name, q.course_code, q.student_name
            FROM (
              SELECT s.id AS submission_id,
                     'REVIEW_STUDY'::text AS target_type,
+                    NULL::int AS attempt_number,
                     s.submitted_at AS submitted_at,
                     ca.id AS case_id,
                     ca.title AS case_title,
@@ -95,6 +96,7 @@ export class LecturerDashboardService {
              UNION ALL
              SELECT ba.id AS submission_id,
                     'BRANCHING_STUDY'::text AS target_type,
+                    ba.attempt_number AS attempt_number,
                     COALESCE(ba.completed_at, ba.updated_at) AS submitted_at,
                     ca.id AS case_id,
                     ca.title AS case_title,
@@ -162,6 +164,9 @@ export class LecturerDashboardService {
           targetType: (r.target_type === "BRANCHING_STUDY" ? "BRANCHING_STUDY" : "REVIEW_STUDY") as
             | "REVIEW_STUDY"
             | "BRANCHING_STUDY",
+          ...(r.attempt_number !== undefined && r.attempt_number !== null
+            ? { attemptNumber: toInt(r.attempt_number) }
+            : {}),
           caseId: r.case_id,
           caseTitle: r.case_title,
           caseVersion: r.case_version !== undefined && r.case_version !== null ? toInt(r.case_version) : 1,

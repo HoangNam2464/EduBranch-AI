@@ -2,12 +2,12 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, Bell, Check, CheckCheck, ExternalLink, RotateCcw, Search } from "lucide-react";
-import { cx, FOCUS_RING, LanguageSwitcher, SPRING_OVERLAY, SPRING_PILL, StatusPill } from "@/components/ds";
+import { AlertTriangle, Bell, Check, CheckCheck, ExternalLink, Search } from "lucide-react";
+import { cx, FOCUS_RING, LanguageSwitcher, SPRING_OVERLAY, SPRING_PILL } from "@/components/ds";
 import { formatDateTime, isValidDate } from "@/components/feedback/stateFormat";
 import { CommandSearchModal, supportsInlineQueryFilter } from "@/layouts/shell/CommandSearchModal";
 import { HEADER_FOCUS, HEADER_ICON_BUTTON } from "@/layouts/shell/headerButtonStyles";
-import { resolveAdminAlertDestination } from "@/pages/admin/adminErrorHelper";
+import { PATHS } from "@/routes/paths";
 import { ADMIN_ALERTS_UPDATED_EVENT, adminService } from "@/services/adminService";
 import type { AdminAlertState } from "@/services/mappers/adminOverview";
 import { notificationService } from "@/services/notificationService";
@@ -178,15 +178,15 @@ export function HeaderActions({
 
   const notifUnreadCount = liveUnreadCount !== null ? liveUnreadCount : unreadCount;
   const unacknowledgedAlertCount = isAdmin ? adminAlerts.filter((a) => !a.acknowledgedAt).length : 0;
-  const effectiveUnreadCount = notifUnreadCount + unacknowledgedAlertCount;
+  const effectiveUnreadCount = notifUnreadCount;
 
   function handleToggleBell() {
     const nextOpen = !bellOpen;
     setBellOpen(nextOpen);
     if (nextOpen) {
       setPaletteOpen(false);
-      setTrayTab(effectiveUnreadCount > 0 ? "UNREAD" : "ALL");
-      void refreshNotifications(notifications.length === 0 && adminAlerts.length === 0);
+      setTrayTab(notifUnreadCount > 0 ? "UNREAD" : "ALL");
+      void refreshNotifications(notifications.length === 0);
     }
   }
 
@@ -208,45 +208,14 @@ export function HeaderActions({
     }
   }
 
-  async function handleAcknowledgeAdminAlert(alertId: string, reset = false) {
-    if (pendingItemIds[alertId]) return;
-    setPendingItemIds((prev) => ({ ...prev, [alertId]: true }));
-    try {
-      const res = await adminService.acknowledgeAlerts({ alertIds: [alertId], reset });
-      setAdminAlerts(res.alertStates);
-    } catch {
-      // Preserve current alert state on transient failure
-    } finally {
-      setPendingItemIds((prev) => {
-        const next = { ...prev };
-        delete next[alertId];
-        return next;
-      });
-    }
-  }
-
   async function handleMarkAllRead() {
-    if (markingAll) return;
+    if (markingAll || notifUnreadCount <= 0) return;
     setMarkingAll(true);
     try {
-      const tasks: Promise<unknown>[] = [];
-      if (notifUnreadCount > 0) {
-        tasks.push(
-          notificationService.markAllRead().then(() => {
-            const nowIso = new Date().toISOString();
-            setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: nowIso })));
-            setLiveUnreadCount(0);
-          }),
-        );
-      }
-      if (isAdmin && unacknowledgedAlertCount > 0) {
-        tasks.push(
-          adminService.acknowledgeAlerts({}).then((res) => {
-            setAdminAlerts(res.alertStates);
-          }),
-        );
-      }
-      await Promise.all(tasks);
+      await notificationService.markAllRead();
+      const nowIso = new Date().toISOString();
+      setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: nowIso })));
+      setLiveUnreadCount(0);
       setTrayTab("ALL");
     } catch {
       // Keep current unread state if server call fails
@@ -267,9 +236,7 @@ export function HeaderActions({
 
   const visibleNotifications =
     trayTab === "UNREAD" ? notifications.filter((n) => !n.readAt) : notifications;
-  const visibleAdminAlerts =
-    trayTab === "UNREAD" ? adminAlerts.filter((a) => !a.acknowledgedAt) : adminAlerts;
-  const totalHistoryCount = notifications.length + adminAlerts.length;
+  const totalHistoryCount = notifications.length;
 
   return (
     <div ref={rootRef} className="relative flex h-10 min-w-0 items-center justify-end gap-1.5 sm:gap-2.5 md:gap-3">
@@ -423,6 +390,23 @@ export function HeaderActions({
                 })}
               </div>
 
+            {isAdmin && unacknowledgedAlertCount > 0 && (
+              <Link
+                to={PATHS.ADMIN.DASHBOARD}
+                onClick={() => setBellOpen(false)}
+                className={cx(
+                  "flex items-center justify-between gap-2 rounded-eb-md border-l-3 border-warning bg-warning-bg/65 px-3 py-2 text-[12px] leading-4 font-medium text-ink transition-colors hover:bg-warning-bg",
+                  FOCUS_RING,
+                )}
+              >
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <AlertTriangle size={14} className="shrink-0 text-warning" aria-hidden="true" />
+                  <span className="truncate">{t("g6.dashboard.attentionTitle", { count: unacknowledgedAlertCount })}</span>
+                </span>
+                <ExternalLink size={12} className="shrink-0 text-link" aria-hidden="true" />
+              </Link>
+            )}
+
             {trayLoading ? (
               <p role="status" className="py-6 text-center text-[13px] leading-5 text-ink-secondary">
                 {t("shell.notificationTray.loading")}
@@ -431,82 +415,12 @@ export function HeaderActions({
               <p role="alert" className="py-6 text-center text-[13px] leading-5 text-error-text">
                 {t("shell.notificationTray.error")}
               </p>
-            ) : visibleAdminAlerts.length === 0 && visibleNotifications.length === 0 ? (
+            ) : visibleNotifications.length === 0 ? (
               <p className="py-6 text-center text-[13px] leading-5 text-ink-secondary">
                 {t("shell.notificationTray.empty")}
               </p>
             ) : (
               <div className="flex max-h-96 flex-col gap-3 overflow-y-auto pr-0.5">
-                {isAdmin && visibleAdminAlerts.length > 0 && (
-                  <div className="flex flex-col gap-1.5">
-                    <span className="px-1 text-[12px] leading-4 font-semibold text-ink-secondary">
-                      {t("g2.courses.details.attention")} ({visibleAdminAlerts.length})
-                    </span>
-                    <ul className="flex flex-col gap-1.5">
-                      {visibleAdminAlerts.map((alert) => {
-                        const isUnacked = !alert.acknowledgedAt;
-                        const dest = resolveAdminAlertDestination(alert.type);
-                        return (
-                          <li
-                            key={alert.id}
-                            className={cx(
-                              "flex flex-col gap-2 rounded-eb-md p-3 transition-colors",
-                              isUnacked
-                                ? "border-l-3 border-warning bg-warning-bg/70"
-                                : "bg-canvas/70",
-                            )}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="flex min-w-0 items-start gap-2 text-[13px] leading-5 font-medium text-ink">
-                                <AlertTriangle
-                                  aria-hidden="true"
-                                  size={15}
-                                  className={cx("mt-0.5 shrink-0", isUnacked ? "text-warning" : "text-ink-secondary")}
-                                />
-                                <span className="wrap-anywhere">{formatAdminAlertLabel(alert, t)}</span>
-                              </span>
-                              <StatusPill tone={isUnacked ? "warning" : "neutral"} size="xs">
-                                {isUnacked ? t("shell.notificationTray.unreadBadge") : t("g3.status.REVIEWED")}
-                              </StatusPill>
-                            </div>
-                            <div className="flex items-center justify-between gap-2 pl-5">
-                              <Link
-                                to={dest}
-                                onClick={() => setBellOpen(false)}
-                                className={cx(
-                                  "inline-flex items-center gap-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link hover:underline",
-                                  FOCUS_RING,
-                                )}
-                              >
-                                <span>{t("g6.dashboard.viewDetails")}</span>
-                                <ExternalLink size={12} aria-hidden="true" />
-                              </Link>
-                              <button
-                                type="button"
-                                disabled={Boolean(pendingItemIds[alert.id])}
-                                onClick={() => void handleAcknowledgeAdminAlert(alert.id, !isUnacked)}
-                                className={cx(
-                                  "inline-flex cursor-pointer items-center gap-1 rounded-eb-sm px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-ink-secondary hover:bg-surface hover:text-ink disabled:opacity-50",
-                                  FOCUS_RING,
-                                )}
-                              >
-                                {isUnacked ? (
-                                  <Check size={12} aria-hidden="true" />
-                                ) : (
-                                  <RotateCcw size={12} aria-hidden="true" />
-                                )}
-                                <span>
-                                  {isUnacked ? t("g3.status.REVIEWED") : t("shell.notificationTray.unreadBadge")}
-                                </span>
-                              </button>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                )}
-
                 {visibleNotifications.length > 0 && (
                   <ul className="flex flex-col gap-1.5">
                     {visibleNotifications.map((item) => {

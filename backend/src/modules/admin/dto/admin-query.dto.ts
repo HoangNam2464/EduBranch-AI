@@ -115,6 +115,10 @@ export class AdminLogsQueryDto extends PageQueryDto {
   eventType?: string[] | string;
 
   @IsOptional()
+  @IsIn(["SUCCESS", "WARNING", "ERROR"])
+  outcome?: "SUCCESS" | "WARNING" | "ERROR";
+
+  @IsOptional()
   @IsIn(LOG_TIME_RANGES)
   timeRange?: (typeof LOG_TIME_RANGES)[number];
 

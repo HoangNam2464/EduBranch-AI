@@ -130,23 +130,84 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
   async listForUser(userId: string): Promise<NotificationListDto> {
     const [itemsRes, unreadRes] = await Promise.all([
       this.db.query(
-        `SELECT id, case_id, type, title, body, link_path, read_at, created_at
-           FROM notifications
-          WHERE user_id = $1
+        `SELECT *
+           FROM (
+             SELECT DISTINCT ON (
+                      CASE
+                        WHEN read_at IS NULL
+                         AND case_id IS NOT NULL
+                         AND type IN ('DEADLINE_REMINDER_24H', 'DEADLINE_REMINDER_2H')
+                          THEN 'UNREAD_REM:' || case_id::text || ':' || type
+                        ELSE id::text
+                      END
+                    )
+                    id, case_id, type, title, body, link_path, read_at, created_at
+               FROM notifications
+              WHERE user_id = $1
+              ORDER BY
+                CASE
+                  WHEN read_at IS NULL
+                   AND case_id IS NOT NULL
+                   AND type IN ('DEADLINE_REMINDER_24H', 'DEADLINE_REMINDER_2H')
+                    THEN 'UNREAD_REM:' || case_id::text || ':' || type
+                  ELSE id::text
+                END,
+                created_at DESC,
+                id DESC
+           ) dedup_items
           ORDER BY created_at DESC, id DESC
           LIMIT 30`,
         [userId],
       ),
       this.db.query(
         `SELECT COUNT(*)::int AS unread_count
-           FROM notifications
-          WHERE user_id = $1 AND read_at IS NULL`,
+           FROM (
+             SELECT DISTINCT ON (
+                      CASE
+                        WHEN case_id IS NOT NULL
+                         AND type IN ('DEADLINE_REMINDER_24H', 'DEADLINE_REMINDER_2H')
+                          THEN case_id::text || ':' || type
+                        ELSE id::text
+                      END
+                    ) id
+               FROM notifications
+              WHERE user_id = $1 AND read_at IS NULL
+              ORDER BY
+                CASE
+                  WHEN case_id IS NOT NULL
+                   AND type IN ('DEADLINE_REMINDER_24H', 'DEADLINE_REMINDER_2H')
+                    THEN case_id::text || ':' || type
+                  ELSE id::text
+                END,
+                created_at DESC,
+                id DESC
+           ) dedup_unread`,
         [userId],
       ),
     ]);
 
+    const seenUnreadReminders = new Set<string>();
+    let collapsedUnreadDuplicates = 0;
+    const dedupedRows: any[] = [];
+    for (const r of itemsRes.rows ?? []) {
+      const isUnreadReminder =
+        !r.read_at &&
+        r.case_id &&
+        (r.type === "DEADLINE_REMINDER_24H" || r.type === "DEADLINE_REMINDER_2H");
+      if (isUnreadReminder) {
+        const key = `${r.case_id}:${r.type}`;
+        if (seenUnreadReminders.has(key)) {
+          collapsedUnreadDuplicates += 1;
+          continue;
+        }
+        seenUnreadReminders.add(key);
+      }
+      dedupedRows.push(r);
+    }
+
+    const rawUnreadCount = Number(unreadRes.rows[0]?.unread_count ?? 0);
     return {
-      items: itemsRes.rows.map((r: any) => ({
+      items: dedupedRows.map((r: any) => ({
         id: r.id,
         caseId: r.case_id ?? null,
         type: r.type,
@@ -156,7 +217,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
         readAt: r.read_at ? new Date(r.read_at).toISOString() : null,
         createdAt: new Date(r.created_at).toISOString(),
       })),
-      unreadCount: Number(unreadRes.rows[0]?.unread_count ?? 0),
+      unreadCount: Math.max(0, rawUnreadCount - collapsedUnreadDuplicates),
     };
   }
 
@@ -357,6 +418,17 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
           );
           const claimedInApp = (claimInApp.rowCount ?? claimInApp.rows.length) > 0;
           if (claimedInApp) {
+            if (reminderWindow === "2H") {
+              await client.query(
+                `UPDATE notifications
+                    SET read_at = NOW()
+                  WHERE user_id = $1
+                    AND case_id = $2
+                    AND type = 'DEADLINE_REMINDER_24H'
+                    AND read_at IS NULL`,
+                [cand.user_id, cand.case_id],
+              );
+            }
             await client.query(
               `INSERT INTO notifications (id, user_id, case_id, type, title, body, link_path)
                VALUES ($1, $2, $3, $4, $5, $6, $7)`,

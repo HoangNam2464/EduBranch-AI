@@ -69,54 +69,71 @@ export function SubmissionReviewList({
     );
   }
 
-  if (compact) {
-    return (
-      <div className="flex flex-col divide-y divide-surface-hover overflow-y-auto" role="list">
-        {items.map((item) => {
-          const isSelected = selectedId === item.targetId;
-          const isReviewStudy = item.targetType === "REVIEW_STUDY";
-          const formattedDate = formatSubmissionDate(item.submittedAt);
-          const queueStatus = getSubmissionQueueStatus(item);
+    const multiVersionGroups = new Set<string>();
+    const versionsByGroup = new Map<string, Set<number>>();
+    for (const row of items) {
+      const grp = row.caseGroupId ?? row.caseTitle;
+      if (!versionsByGroup.has(grp)) versionsByGroup.set(grp, new Set());
+      versionsByGroup.get(grp)!.add(row.caseVersion ?? 1);
+      if (versionsByGroup.get(grp)!.size > 1) multiVersionGroups.add(grp);
+    }
 
-          return (
-            <button
-              type="button"
-              key={`${item.targetType}-${item.targetId}`}
-              onClick={() => onSelectItem(item)}
-              className={cx(
-                "flex flex-col gap-1.5 p-3.5 text-left transition-colors border-l-4",
-                isSelected
-                  ? "bg-selected/70 border-primary font-medium"
-                  : "border-transparent hover:bg-surface-hover/60"
-              )}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-[13px] leading-5 font-medium text-ink">
-                  {item.studentName}
-                </span>
-                <span className="shrink-0 text-[12px] leading-4 text-ink-secondary">
-                  {formattedDate}
-                </span>
-              </div>
+    const formatAttemptAndVersion = (item: SubmissionReviewItem): string => {
+      const grp = item.caseGroupId ?? item.caseTitle;
+      const showVer =
+        Boolean(item.caseVersion && item.caseVersion > 1) || multiVersionGroups.has(grp);
+      const verLabel = showVer ? t("g3.list.versionBadge", { version: item.caseVersion ?? 1 }) : "";
+      const attLabel = item.attemptNumber ? t("g5.common.attemptN", { n: item.attemptNumber }) : "";
+      return [verLabel, attLabel].filter(Boolean).join(" · ");
+    };
 
-              <div className="flex items-center gap-1.5">
-                <span className={cx(
-                  "inline-flex items-center gap-1 rounded-eb-sm px-1.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap shrink-0",
-                  isReviewStudy ? "bg-selected text-link border border-selected" : "bg-primary/10 text-primary border border-primary/20",
-                )}>
-                  {isReviewStudy ? <FileCheck2 size={11} /> : <GitBranch size={11} />}
-                  <span>
-                    {isReviewStudy
-                      ? t("g4.queue.modes.review")
-                      : item.attemptNumber
-                        ? `${t("g4.queue.modes.branching")} · ${t("g5.common.attemptN", { n: item.attemptNumber })}`
-                        : t("g4.queue.modes.branching")}
+    if (compact) {
+      return (
+        <div className="flex flex-col divide-y divide-surface-hover overflow-y-auto" role="list">
+          {items.map((item) => {
+            const isSelected = selectedId === item.targetId;
+            const isReviewStudy = item.targetType === "REVIEW_STUDY";
+            const formattedDate = formatSubmissionDate(item.submittedAt);
+            const queueStatus = getSubmissionQueueStatus(item);
+            const verAttemptText = formatAttemptAndVersion(item);
+
+            return (
+              <button
+                type="button"
+                key={`${item.targetType}-${item.targetId}`}
+                onClick={() => onSelectItem(item)}
+                className={cx(
+                  "flex flex-col gap-1.5 p-3.5 text-left transition-colors border-l-4",
+                  isSelected
+                    ? "bg-selected/70 border-primary font-medium"
+                    : "border-transparent hover:bg-surface-hover/60"
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-[13px] leading-5 font-medium text-ink">
+                    {item.studentName}
                   </span>
-                </span>
-                <span className="truncate text-[12px] leading-4 text-ink-secondary" title={item.caseTitle}>
-                  {item.caseTitle}
-                </span>
-              </div>
+                  <span className="shrink-0 text-[12px] leading-4 text-ink-secondary">
+                    {formattedDate}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <span className={cx(
+                    "inline-flex items-center gap-1 rounded-eb-sm px-1.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap shrink-0",
+                    isReviewStudy ? "bg-selected text-link border border-selected" : "bg-primary/10 text-primary border border-primary/20",
+                  )}>
+                    {isReviewStudy ? <FileCheck2 size={11} /> : <GitBranch size={11} />}
+                    <span>
+                      {isReviewStudy
+                        ? [t("g4.queue.modes.review"), verAttemptText].filter(Boolean).join(" · ")
+                        : [t("g4.queue.modes.branching"), verAttemptText].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  <span className="truncate text-[12px] leading-4 text-ink-secondary" title={item.caseTitle}>
+                    {item.caseTitle}
+                  </span>
+                </div>
 
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 {queueStatus === "PENDING" && (
@@ -164,7 +181,7 @@ export function SubmissionReviewList({
             <th scope="col" className="bg-surface-muted text-left text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.case")}
             </th>
-            <th scope="col" className="hidden w-[112px] bg-surface-muted pr-3 min-[1440px]:table-cell text-right text-[12px] leading-4 font-medium text-ink-secondary">
+            <th scope="col" className="hidden w-[144px] bg-surface-muted pr-3 min-[1440px]:table-cell text-right text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.attempt")}
             </th>
             <th scope="col" className="w-[152px] bg-surface-muted text-left text-[12px] leading-4 font-medium text-ink-secondary">
@@ -182,7 +199,10 @@ export function SubmissionReviewList({
             const formattedDate = formatSubmissionDate(item.submittedAt);
             const queueStatus = getSubmissionQueueStatus(item);
             const modeText = isReviewStudy ? t("g4.queue.modes.review") : t("g4.queue.modes.branching");
-            const subLine = `${modeText} · ${item.courseName}`;
+            const subLine = item.courseCode
+              ? `${modeText} · ${item.courseCode} · ${item.courseName}`
+              : `${modeText} · ${item.courseName}`;
+            const verAttemptText = formatAttemptAndVersion(item);
 
             return (
               <tr
@@ -230,8 +250,8 @@ export function SubmissionReviewList({
                     </p>
                     {/* Columns hidden at this width: attempt (below 1440 px) and submitted time (below 1280 px) on their own line. */}
                     <p className="truncate text-[12px] leading-4 tabular-nums text-ink-secondary min-[1440px]:hidden">
-                      {item.attemptNumber ? <span>{t("g5.common.attemptN", { n: item.attemptNumber })}</span> : null}
-                      {item.attemptNumber ? <span className="xl:hidden"> · </span> : null}
+                      {verAttemptText ? <span>{verAttemptText}</span> : null}
+                      {verAttemptText ? <span className="xl:hidden"> · </span> : null}
                       <span className="xl:hidden">{formattedDate}</span>
                     </p>
                   </div>
@@ -239,8 +259,8 @@ export function SubmissionReviewList({
 
                 {/* 4. Attempt */}
                 <td className="hidden pr-3 text-right min-[1440px]:table-cell">
-                  <span className="text-[13px] leading-4 tabular-nums text-ink-secondary">
-                    {item.attemptNumber ? t("g5.common.attemptN", { n: item.attemptNumber }) : "—"}
+                  <span className="text-[13px] leading-4 whitespace-nowrap tabular-nums text-ink-secondary">
+                    {verAttemptText || "—"}
                   </span>
                 </td>
 

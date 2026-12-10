@@ -429,10 +429,24 @@ describe("Wave 2B Admin UX & Governance Helpers (10.2, 10.3, 10.6, 10.10)", () =
       resolveAdminAlertDestination,
     } = await import("@/pages/admin/adminErrorHelper");
 
-    assert.equal(
-      resolveAdminAlertDestination("pending_lecturer"),
-      "/admin/users?role=LECTURER&verification=PENDING",
-    );
+      assert.equal(
+        resolveAdminAlertDestination("pending_lecturer"),
+        "/admin/users?role=LECTURER&verification=PENDING",
+      );
+      assert.equal(
+        resolveAdminAlertDestination("login_failure"),
+        "/admin/logs?eventGroup=login&outcome=ERROR&timeRange=30d",
+      );
+
+      const { parseAdminLogsSearchParams } = await import("@/pages/admin/adminLogLabels");
+      assert.deepEqual(
+        parseAdminLogsSearchParams(new URLSearchParams("eventGroup=login&outcome=ERROR&timeRange=30d")),
+        { eventFilter: "login", outcomeFilter: "ERROR", timeFilter: "30d" },
+      );
+      assert.deepEqual(
+        parseAdminLogsSearchParams(new URLSearchParams("range=30d&result=ERROR")),
+        { eventFilter: "ALL", outcomeFilter: "ERROR", timeFilter: "30d" },
+      );
     const effective = buildEffectiveAdminAlerts([], 3);
     assert.equal(effective.length, 1);
     assert.equal(effective[0].type, "pending_lecturer");

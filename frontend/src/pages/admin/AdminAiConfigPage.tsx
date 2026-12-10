@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AlertTriangle,
   Clock,
   Cpu,
   FileCheck2,
@@ -97,13 +98,19 @@ export function AdminAiConfigPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      {/* Top 3 Compact Inline Metric Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Top 4 Compact Inline Metric Cards (including Failed / Timeout AI Generations) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           variant="inline"
           icon={Cpu}
           label={t("g6.aiService.kpi.totalGenerated")}
           value={aiData.metrics.totalGenerated}
+        />
+        <MetricCard
+          variant="inline"
+          icon={AlertTriangle}
+          label={t("g6.logs.events.CASE_GENERATION_FAILED")}
+          value={aiData.metrics.failedTotal ?? 0}
         />
         <MetricCard
           variant="inline"
@@ -127,7 +134,16 @@ export function AdminAiConfigPage() {
       <AdminPanel
         title={t("g6.aiService.config.title")}
         actions={
-          <StatusPill tone={aiData.config.status === "DOWN" ? "error" : "success"} size="xs">
+          <StatusPill
+            tone={
+              aiData.config.status === "DOWN"
+                ? "error"
+                : (aiData.metrics.failedTotal ?? 0) > 0
+                  ? "warning"
+                  : "success"
+            }
+            size="xs"
+          >
             {aiData.config.status === "DOWN"
               ? t("g6.dashboard.health.down")
               : t("g6.aiService.status.active")}
@@ -137,11 +153,15 @@ export function AdminAiConfigPage() {
         <div className="grid grid-cols-1 gap-4 text-[13px] lg:grid-cols-3">
           <div className="flex flex-col gap-0.5 rounded-eb-md bg-canvas px-3.5 py-2.5">
             <span className="text-[12px] text-ink-secondary">{t("g6.aiService.config.providerLabel")}</span>
-            <span className="font-semibold text-ink">{t("g6.aiService.config.providerValue")}</span>
+            <span className="font-semibold text-ink">
+              {aiData.config.provider || t("g6.aiService.config.providerValue")}
+            </span>
           </div>
           <div className="flex flex-col gap-0.5 rounded-eb-md bg-canvas px-3.5 py-2.5">
             <span className="text-[12px] text-ink-secondary">{t("g6.aiService.config.modelLabel")}</span>
-            <span className="font-semibold text-ink">{t("g6.aiService.config.modelValue")}</span>
+            <span className="font-semibold tabular-nums text-ink">
+              {aiData.config.model || t("g6.aiService.config.modelValue")}
+            </span>
           </div>
           <div className="flex flex-col gap-0.5 rounded-eb-md bg-canvas px-3.5 py-2.5">
             <span className="text-[12px] text-ink-secondary">{t("g6.aiService.change.title")}</span>
@@ -179,11 +199,16 @@ export function AdminAiConfigPage() {
                   {visibleGenerations.map((gen) => {
                     const rawStatus = (gen as { status?: string }).status;
                     const rawNote = sanitizeLogText(gen.note);
-                    const localizedNote = eventMetaLabel(t, gen.note);
-                    const isFailed =
-                      rawStatus === "FAILED" ||
+                    const isTimeout =
                       rawStatus === "TIMEOUT" ||
-                      Boolean(rawNote && /\b(error|failed|timeout|http_\d{3})\b/i.test(rawNote));
+                      Boolean(rawNote && /\b(timeout|http_504|http_408|aborterror)\b/i.test(rawNote));
+                    const isFailed =
+                      isTimeout ||
+                      rawStatus === "FAILED" ||
+                      Boolean(rawNote && /\b(error|failed|http_\d{3})\b/i.test(rawNote));
+                    const localizedNote =
+                      eventMetaLabel(t, gen.note) ||
+                      (isTimeout ? t("g3.generation.failedTimeout") : isFailed ? t("g3.generation.failedTitle") : "");
                     const durationText = isFailed
                       ? t("g6.aiService.kpi.avgDurationValue", { seconds: gen.durationSeconds })
                       : t("g6.aiService.gen.duration", { seconds: gen.durationSeconds });
@@ -203,7 +228,7 @@ export function AdminAiConfigPage() {
                             </span>
                           </div>
                         </td>
-                        <td className="truncate px-3.5 py-2.5 tabular-nums text-ink-secondary">
+                        <td className="truncate px-3.5 py-2.5 tabular-nums text-ink-secondary" title={localizedNote || undefined}>
                           {durationText}
                           {gen.decisionsCount
                             ? t("g6.aiService.gen.decisions", { count: gen.decisionsCount })
@@ -214,10 +239,12 @@ export function AdminAiConfigPage() {
                           {localizedNote ? ` · ${localizedNote}` : ""}
                         </td>
                         <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
-                          <StatusPill tone={isFailed ? "error" : "success"} size="xs">
-                            {isFailed
-                              ? t("g6.aiService.status.failed")
-                              : t("g6.aiService.status.completed")}
+                          <StatusPill tone={isTimeout ? "warning" : isFailed ? "error" : "success"} size="xs">
+                            {isTimeout
+                              ? t("g6.logs.status.warning")
+                              : isFailed
+                                ? t("g6.aiService.status.failed")
+                                : t("g6.aiService.status.completed")}
                           </StatusPill>
                         </td>
                       </tr>
@@ -297,7 +324,9 @@ export function AdminAiConfigPage() {
                             : isPending
                               ? t("g6.aiService.idx.pending")
                               : isProcessing
-                                ? t("g6.aiService.idx.processing", { percent: idxItem.progressPercent ?? 0 })
+                                ? typeof idxItem.progressPercent === "number" && idxItem.progressPercent > 0
+                                  ? t("g6.aiService.idx.processing", { percent: idxItem.progressPercent })
+                                  : t("g6.aiService.status.processing")
                                 : failureDetail}
                         </td>
                         <td className="px-3.5 py-2.5 text-right whitespace-nowrap">

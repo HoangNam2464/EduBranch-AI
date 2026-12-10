@@ -220,6 +220,9 @@ export function AdminCoursesPage() {
                       <th className="rounded-l-eb-md px-3 py-2.5 whitespace-nowrap">
                         {t("g5.common.course")} &amp; {t("shell.roles.lecturer")}
                       </th>
+                      <th className="hidden w-[84px] px-2.5 py-2.5 text-right whitespace-nowrap sm:table-cell">
+                        {t("g6.users.kpi.students")}
+                      </th>
                       <th className="w-[74px] px-2.5 py-2.5 text-right whitespace-nowrap">{t("g6.courses.detail.materials")}</th>
                       <th className="w-[86px] px-2.5 py-2.5 text-right whitespace-nowrap">{t("g6.courses.detail.cases")}</th>
                       <th className="w-[108px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
@@ -283,6 +286,9 @@ export function AdminCoursesPage() {
                               </span>
                             </button>
                           </td>
+                          <td className="hidden px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums text-ink-secondary sm:table-cell">
+                            {c.studentsCount ?? 0}
+                          </td>
                           <td className="px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums text-ink-secondary">
                             {c.materialsReady}/{c.materialsCount}
                           </td>
@@ -302,7 +308,7 @@ export function AdminCoursesPage() {
                           </td>
                           <td className="px-2.5 py-2.5 whitespace-nowrap">
                             <StatusPill tone={isArchived ? "neutral" : "success"} size="xs">
-                              {isArchived ? t("g6.courses.status.archived") : t("g6.courses.status.teaching")}
+                              {isArchived ? t("g6.courses.status.archived") : t("g6.courses.filterStatus.active")}
                             </StatusPill>
                           </td>
                           <td
@@ -374,7 +380,7 @@ export function AdminCoursesPage() {
                   <StatusPill tone={selectedCourse.status === "ARCHIVED" ? "neutral" : "success"}>
                     {selectedCourse.status === "ARCHIVED"
                       ? t("g6.courses.status.archived")
-                      : t("g6.courses.status.teaching")}
+                      : t("g6.courses.filterStatus.active")}
                   </StatusPill>
                 </div>
                 <h3 className="font-display text-[16px] leading-6 font-semibold text-ink">
@@ -395,14 +401,20 @@ export function AdminCoursesPage() {
               <p className="text-[13px] leading-5 text-ink-secondary">{selectedCourse.description}</p>
             )}
 
-            <div className="grid grid-cols-3 gap-2 rounded-eb-lg bg-canvas p-3 text-center">
+            <div className="grid grid-cols-2 gap-2 rounded-eb-lg bg-canvas p-3 text-center sm:grid-cols-4">
               <div className="flex flex-col gap-0.5">
+                <span className="text-[11.5px] text-ink-secondary">{t("g6.users.kpi.students")}</span>
+                <span className="text-[16px] font-semibold tabular-nums text-ink">
+                  {selectedCourse.studentsCount ?? 0}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:border-l sm:border-line-soft">
                 <span className="text-[11.5px] text-ink-secondary">{t("g6.courses.detail.materials")}</span>
                 <span className="text-[16px] font-semibold tabular-nums text-ink">
                   {selectedCourse.materialsReady}/{selectedCourse.materialsCount}
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5 border-x border-line-soft">
+              <div className="flex flex-col gap-0.5 sm:border-x sm:border-line-soft">
                 <span className="text-[11.5px] text-ink-secondary">{t("g6.courses.detail.cases")}</span>
                 <span className="text-[16px] font-semibold tabular-nums text-ink">{selectedCourse.casesCount}</span>
               </div>
@@ -423,8 +435,8 @@ export function AdminCoursesPage() {
                 <dt className="text-ink-secondary">{t("g6.courses.detail.statusLabel")}</dt>
                 <dd className="font-medium text-ink">
                   {selectedCourse.status === "ARCHIVED"
-                    ? t("g6.courses.detail.statusArchived")
-                    : t("g6.courses.detail.statusOpen")}
+                    ? t("g6.courses.status.archived")
+                    : t("g6.courses.filterStatus.active")}
                 </dd>
               </div>
             </dl>

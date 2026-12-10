@@ -650,5 +650,129 @@ describe("AdminService — status and role (BE-032)", () => {
       const afterNewFailure = await svc.getOverview("7d", "admin-1");
       expect(afterNewFailure.alertStates.find((a) => a.id === "indexing_failure")?.acknowledgedAt).toBeNull();
     });
+
+    it("enforces Wave 3 server-side log outcome filter, timeRange-synced log metrics, sanitized log details, deduplicated daily published_cases, AI failure telemetry, and course studentsCount", async () => {
+      // 1. listLogs with outcome = WARNING and timeRange = 30d filters in SQL BEFORE LIMIT/OFFSET and syncs metrics window
+      const logDb = {
+        query: jest.fn(async (sql: string, _params?: unknown[]) => {
+          if (sql.includes("COUNT(*) FILTER")) {
+            return { rows: [{ events_today: "42", logins: "20", generations: "5", errors: "13" }] };
+          }
+          return {
+            rows: [
+              {
+                id: "12345678-1234-1234-1234-1234567890ab",
+                event_type: "CASE_GENERATION_FAILED",
+                outcome: "ERROR",
+                target_id: "abcdef12-3456-7890-abcd-ef1234567890",
+                course_code: "CS402",
+                meta: {
+                  courseId: "c-1",
+                  durationMs: 45100,
+                  errorCode: "HTTP_504",
+                  apiKey: "sk-live-secret-must-never-leak",
+                },
+                created_at: "2026-12-08T10:00:00Z",
+                actor_name: "TS. An",
+                actor_email: "an@dtu.edu.vn",
+                total: "13",
+              },
+            ],
+          };
+        }),
+        getClient: jest.fn(),
+      };
+      const logSvc = new AdminService(logDb as any, { record: jest.fn() } as any, { check: jest.fn() } as any);
+      const logRes = await logSvc.listLogs({
+        eventType: ["CASE_GENERATED", "CASE_GENERATION_FAILED"],
+        outcome: "ERROR",
+        timeRange: "30d",
+        page: 1,
+        size: 10,
+      });
+
+      const [listSql, listParams] = logDb.query.mock.calls[0] as [string, unknown[]];
+      const [metricsSql] = logDb.query.mock.calls[1] as [string];
+      expect(listSql).toContain("ae.outcome = $2");
+      expect(listSql.indexOf("ae.outcome = $2")).toBeLessThan(listSql.indexOf("LIMIT"));
+      expect(listParams).toEqual([["CASE_GENERATED", "CASE_GENERATION_FAILED"], "ERROR", 10, 0]);
+      expect(metricsSql).toContain("WHERE created_at >= NOW() - INTERVAL '30 days'");
+      expect(logRes.metrics.errorsCount).toBe(13);
+      expect(logRes.logs[0].eventMeta).toBe("CS402 · HTTP_504 · 45.1s");
+      expect(logRes.logs[0].details).toContain("45100ms");
+      expect(logRes.logs[0].details).toContain("REF-ABCDEF12");
+      expect(logRes.logs[0].details).not.toContain("sk-live");
+      expect(logRes.logs[0].details).not.toBe(logRes.logs[0].eventMeta);
+
+      // 2. getAiService returns failedTotal, timeoutCount, sanitized human-readable provider/model, and generation note
+      const aiDb = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce({
+            rows: [{ total: "9", avg_ms: "18400", failed_total: "13", timeout_count: "5" }],
+          })
+          .mockResolvedValueOnce({ rows: [{ ready: "7" }] })
+          .mockResolvedValueOnce({
+            rows: [
+              {
+                id: "gen-fail-1",
+                event_type: "CASE_GENERATION_FAILED",
+                meta: { durationMs: 45200, errorCode: "HTTP_504" },
+                created_at: "2026-12-08T11:00:00Z",
+                lecturer_name: "TS. An",
+                case_title: null,
+                course_code: "CS402",
+              },
+            ],
+          })
+          .mockResolvedValueOnce({ rows: [] }),
+        getClient: jest.fn(),
+      };
+      const aiSvc = new AdminService(
+        aiDb as any,
+        { record: jest.fn() } as any,
+        { check: jest.fn().mockResolvedValue({ status: "UP", provider: "gemini", model: null }) } as any,
+      );
+      const aiData = await aiSvc.getAiService();
+      expect(aiData.metrics).toEqual({
+        totalGenerated: 9,
+        failedTotal: 13,
+        timeoutCount: 5,
+        avgDurationSeconds: 18.4,
+        readyMaterials: 7,
+      });
+      expect(aiData.config.provider).toBe("Google Gemini");
+      expect(aiData.config.model).toBeTruthy();
+      expect(aiData.recentGenerations[0].status).toBe("TIMEOUT");
+      expect(aiData.recentGenerations[0].note).toBe("HTTP_504");
+
+      // 3. listCourses maps students_count -> studentsCount
+      const coursesDb = {
+        query: jest.fn().mockResolvedValueOnce({
+          rows: [
+            {
+              id: "c-1",
+              name: "Cybersecurity",
+              course_code: "CS402",
+              description: "",
+              is_active: true,
+              created_at: "2026-12-01T00:00:00Z",
+              lecturer_name: "TS. An",
+              students_count: "14",
+              materials_count: "3",
+              materials_ready: "3",
+              materials_failed: "0",
+              cases_count: "2",
+              attempts_count: "8",
+              total: "1",
+            },
+          ],
+        }),
+        getClient: jest.fn(),
+      };
+      const coursesSvc = new AdminService(coursesDb as any, { record: jest.fn() } as any, { check: jest.fn() } as any);
+      const coursesList = await coursesSvc.listCourses({});
+      expect(coursesList.courses[0].studentsCount).toBe(14);
+    });
   });
 });

@@ -12,7 +12,9 @@ import { AiHealthService } from "./ai-health.service";
 import { resolveMaxUploadMb } from "../material/material.service";
 import {
   APP_TIME_ZONE,
+  describeEventDetails,
   describeEventMeta,
+  describeGenerationNote,
   eventCode,
   generationStatus,
   likePattern,
@@ -20,6 +22,7 @@ import {
   matchingLoginFailureReasons,
   pageParams,
   percentages,
+  resolveAiProviderAndModel,
   toInt,
   toneOf,
 } from "./admin-format";
@@ -39,9 +42,9 @@ const MONTH = `(date_trunc('month', NOW() AT TIME ZONE '${APP_TIME_ZONE}') AT TI
 
 const SETTINGS_DEFAULTS = {
   platformName: "EduBranch AI",
-  operatorUnit: "",
+  operatorUnit: "Đồ án C1SE.65 · Trường Đại học Duy Tân",
   loginNotice: "",
-  supportEmail: "",
+  supportEmail: "support@edubranch.ai",
   aiPolicyNote: "",
 } as const;
 type SettingKey = keyof typeof SETTINGS_DEFAULTS;
@@ -188,11 +191,15 @@ export class AdminService {
                       FROM review_study_submissions rss
                      WHERE (rss.submitted_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
                        AND (rss.submitted_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day')) AS learning_completions,
-                  (SELECT COUNT(DISTINCT ca.case_group_id)
-                     FROM cases ca
-                    WHERE ca.status = 'PUBLISHED'
-                      AND (ca.updated_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
-                      AND (ca.updated_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day') AS published_cases
+                  (SELECT COUNT(*)
+                     FROM (
+                       SELECT DISTINCT ON (ca.case_group_id) ca.case_group_id, ca.updated_at
+                         FROM cases ca
+                        WHERE ca.status = 'PUBLISHED'
+                        ORDER BY ca.case_group_id, ca.version DESC, ca.updated_at DESC
+                     ) rep_pub
+                    WHERE (rep_pub.updated_at AT TIME ZONE '${APP_TIME_ZONE}') >= d.day_start
+                      AND (rep_pub.updated_at AT TIME ZONE '${APP_TIME_ZONE}') <  d.day_start + INTERVAL '1 day') AS published_cases
              FROM days d
             ORDER BY d.day_start ASC`,
           [daysBack],
@@ -366,8 +373,7 @@ export class AdminService {
         timeoutFailures,
         upstreamFailures,
         avgDurationSeconds: Math.round(avgGenMs / 100) / 10,
-        provider: ai?.provider ?? null,
-        model: ai?.model ?? null,
+        ...resolveAiProviderAndModel(ai),
       },
       casesByCourse: (byCourse?.rows ?? []).map((r) => ({
         courseCode: r.course_code ?? "",
@@ -732,6 +738,7 @@ export class AdminService {
     const res = await this.db.query(
       `SELECT co.id, co.name, co.course_code, co.description, co.is_active, co.created_at,
               u.full_name AS lecturer_name,
+              (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = co.id)                                    AS students_count,
               (SELECT COUNT(*) FROM teaching_materials m WHERE m.course_id = co.id)                                    AS materials_count,
               (SELECT COUNT(*) FROM teaching_materials m WHERE m.course_id = co.id AND m.processing_status = 'COMPLETED') AS materials_ready,
               (SELECT COUNT(*) FROM teaching_materials m WHERE m.course_id = co.id AND m.processing_status = 'FAILED')    AS materials_failed,
@@ -754,6 +761,7 @@ export class AdminService {
         courseCode: r.course_code ?? null,
         lecturerName: r.lecturer_name,
         status: r.is_active ? "ACTIVE" : "ARCHIVED",
+        studentsCount: toInt(r.students_count),
         materialsCount: toInt(r.materials_count),
         materialsReady: toInt(r.materials_ready),
         errorCount: toInt(r.materials_failed),
@@ -1003,10 +1011,22 @@ export class AdminService {
     const [health, metrics, ready, generations, indexing] = await Promise.all([
       this.aiHealth.check(),
       this.db.query(
-        `SELECT COUNT(*) AS total,
-                AVG((meta->>'durationMs')::numeric) AS avg_ms
+        `SELECT COUNT(*) FILTER (WHERE event_type = 'CASE_GENERATED') AS total,
+                AVG((meta->>'durationMs')::numeric) FILTER (WHERE event_type = 'CASE_GENERATED') AS avg_ms,
+                COUNT(*) FILTER (
+                  WHERE event_type = 'CASE_GENERATION_FAILED'
+                    AND created_at >= NOW() - INTERVAL '30 days'
+                ) AS failed_total,
+                COUNT(*) FILTER (
+                  WHERE event_type = 'CASE_GENERATION_FAILED'
+                    AND created_at >= NOW() - INTERVAL '30 days'
+                    AND (
+                      COALESCE(meta->>'errorCode', '') IN ('HTTP_504', 'HTTP_408', 'AbortError')
+                      OR COALESCE(meta->>'reason', '') ILIKE '%timeout%'
+                    )
+                ) AS timeout_count
            FROM audit_events
-          WHERE event_type = 'CASE_GENERATED'`,
+          WHERE event_type IN ('CASE_GENERATED', 'CASE_GENERATION_FAILED')`,
       ),
       this.db.query(`SELECT COUNT(*) AS ready FROM teaching_materials WHERE processing_status = 'COMPLETED'`),
       this.db.query(
@@ -1031,31 +1051,39 @@ export class AdminService {
       ),
     ]);
 
-    const avgMs = metrics.rows[0].avg_ms === null ? 0 : Number(metrics.rows[0].avg_ms);
+    const mRow = metrics.rows[0] ?? {};
+    const avgMs = mRow.avg_ms === null || mRow.avg_ms === undefined ? 0 : Number(mRow.avg_ms);
+    const resolvedConfig = resolveAiProviderAndModel(health);
     return {
       metrics: {
-        totalGenerated: toInt(metrics.rows[0].total),
+        totalGenerated: toInt(mRow.total),
+        failedTotal: toInt(mRow.failed_total),
+        timeoutCount: toInt(mRow.timeout_count),
         avgDurationSeconds: Math.round(avgMs / 100) / 10,
-        readyMaterials: toInt(ready.rows[0].ready),
+        readyMaterials: toInt(ready.rows[0]?.ready),
       },
       config: {
-        provider: health.provider,
-        model: health.model,
+        provider: resolvedConfig.provider,
+        model: resolvedConfig.model,
         lastUpdated: null,
         status: health.status === "UP" ? "ACTIVE" : "DOWN",
       },
-      recentGenerations: generations.rows.map((r) => ({
-        id: r.id,
-        caseTitle: r.case_title ?? "",
-        courseCode: r.course_code ?? "",
-        lecturerName: r.lecturer_name ?? "",
-        createdAt: r.created_at,
-        durationSeconds: typeof r.meta?.durationMs === "number" ? Math.round(r.meta.durationMs / 100) / 10 : 0,
-        decisionsCount: typeof r.meta?.decisionsCount === "number" ? r.meta.decisionsCount : undefined,
-        materialsCitedCount: typeof r.meta?.materialsCount === "number" ? r.meta.materialsCount : undefined,
-        status: generationStatus(r.event_type, r.meta),
-        learningMode: typeof r.meta?.learningMode === "string" ? r.meta.learningMode : undefined,
-      })),
+      recentGenerations: generations.rows.map((r) => {
+        const note = describeGenerationNote(r.event_type, r.meta);
+        return {
+          id: r.id,
+          caseTitle: r.case_title ?? "",
+          courseCode: r.course_code ?? "",
+          lecturerName: r.lecturer_name ?? "",
+          createdAt: r.created_at,
+          durationSeconds: typeof r.meta?.durationMs === "number" ? Math.round(r.meta.durationMs / 100) / 10 : 0,
+          decisionsCount: typeof r.meta?.decisionsCount === "number" ? r.meta.decisionsCount : undefined,
+          materialsCitedCount: typeof r.meta?.materialsCount === "number" ? r.meta.materialsCount : undefined,
+          status: generationStatus(r.event_type, r.meta),
+          learningMode: typeof r.meta?.learningMode === "string" ? r.meta.learningMode : undefined,
+          ...(note ? { note } : {}),
+        };
+      }),
       indexingStatuses: indexing.rows.map((r) => ({
         id: r.id,
         filename: r.original_filename,
@@ -1105,6 +1133,10 @@ export class AdminService {
       params.push(eventTypes);
       where.push(`ae.event_type = ANY($${params.length}::text[])`);
     }
+    if (q.outcome) {
+      params.push(q.outcome);
+      where.push(`ae.outcome = $${params.length}`);
+    }
     // Fixed SQL keywords chosen from the validated value, never the raw input.
     const direction = q.order === "oldest" ? "ASC" : "DESC";
     if (q.timeRange === "today") where.push(`ae.created_at >= ${TODAY}`);
@@ -1112,13 +1144,24 @@ export class AdminService {
     if (q.timeRange === "30d") where.push(`ae.created_at >= NOW() - INTERVAL '30 days'`);
     params.push(size, offset);
 
+    const metricsTimeWhere =
+      q.timeRange === "all"
+        ? ""
+        : q.timeRange === "30d"
+          ? "WHERE created_at >= NOW() - INTERVAL '30 days'"
+          : q.timeRange === "7d"
+            ? "WHERE created_at >= NOW() - INTERVAL '7 days'"
+            : `WHERE created_at >= ${TODAY}`;
+
     const [list, metrics] = await Promise.all([
       this.db.query(
-        `SELECT ae.id, ae.event_type, ae.outcome, ae.meta, ae.created_at,
+        `SELECT ae.id, ae.event_type, ae.outcome, ae.target_id, ae.meta, ae.created_at,
                 u.full_name AS actor_name, u.email AS actor_email,
+                co_m.course_code AS course_code,
                 COUNT(*) OVER () AS total
            FROM audit_events ae
            LEFT JOIN users u ON u.id = ae.actor_id
+           LEFT JOIN courses co_m ON co_m.id::text = ae.meta->>'courseId'
           ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
           ORDER BY ae.created_at ${direction}, ae.id ${direction}
           LIMIT $${params.length - 1} OFFSET $${params.length}`,
@@ -1130,7 +1173,7 @@ export class AdminService {
                 COUNT(*) FILTER (WHERE event_type = 'CASE_GENERATED')  AS generations,
                 COUNT(*) FILTER (WHERE outcome = 'ERROR')              AS errors
            FROM audit_events
-          WHERE created_at >= ${TODAY}`,
+          ${metricsTimeWhere}`,
       ),
     ]);
 
@@ -1155,11 +1198,15 @@ export class AdminService {
 
   private async recentEvents(limit: number) {
     const res = await this.db.query(
-      `SELECT ae.id, ae.event_type, ae.outcome, ae.meta, ae.created_at,
-              u.full_name AS actor_name, u.email AS actor_email
+      `SELECT ae.id, ae.event_type, ae.outcome, ae.target_id, ae.meta, ae.created_at,
+              u.full_name AS actor_name, u.email AS actor_email,
+              co_m.course_code AS course_code
          FROM audit_events ae
          LEFT JOIN users u ON u.id = ae.actor_id
-        ORDER BY ae.created_at DESC, ae.id
+         LEFT JOIN courses co_m ON co_m.id::text = ae.meta->>'courseId'
+        ORDER BY (ae.event_type = 'LOGIN_SUCCEEDED' AND ae.outcome = 'SUCCESS') ASC,
+                 ae.created_at DESC,
+                 ae.id DESC
         LIMIT $1`,
       [limit],
     );
@@ -1167,6 +1214,7 @@ export class AdminService {
   }
 
   private toLogItem(r: any) {
+    const details = describeEventDetails(r.event_type, r.meta, r.target_id, r.course_code);
     return {
       id: r.id,
       code: eventCode(r.id),
@@ -1174,8 +1222,9 @@ export class AdminService {
       actorEmail: r.actor_email ?? "",
       timestamp: r.created_at,
       eventTitle: r.event_type,
-      eventMeta: describeEventMeta(r.meta),
+      eventMeta: describeEventMeta(r.meta, r.course_code),
       status: r.outcome as "SUCCESS" | "WARNING" | "ERROR",
+      ...(details ? { details } : {}),
     };
   }
 
@@ -1186,7 +1235,13 @@ export class AdminService {
     const res = await this.db.query(`SELECT key, value FROM system_settings`);
     const stored = new Map<string, string>(res.rows.map((r) => [r.key, r.value]));
     const values = Object.fromEntries(
-      SETTING_KEYS.map((k) => [k, stored.get(k) ?? SETTINGS_DEFAULTS[k]]),
+      SETTING_KEYS.map((k) => {
+        const val = stored.get(k);
+        if ((k === "platformName" || k === "operatorUnit" || k === "supportEmail") && (!val || !val.trim())) {
+          return [k, SETTINGS_DEFAULTS[k]];
+        }
+        return [k, val ?? SETTINGS_DEFAULTS[k]];
+      }),
     ) as Record<SettingKey, string>;
 
     return {
