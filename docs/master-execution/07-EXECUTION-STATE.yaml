@@ -374,7 +374,7 @@ active_remediation_checkpoint_2026_12_09:
     handoff_source: "Resumed from Codex handoff (candidate_diff_sha256 verified exact match: deb5f561dcafc0db093729897b4e274af76b4d402b0a859af944931d4f5fc85c)"
     candidate_commit_sha: "7a5af29"
     branch: "feature/product-experience-validation"
-    remote_pr125_head: "94b8dbd"
+    remote_pr125_head: "e57683b"
     gh007_noreply_rewrite_2026_12_11:
       backup_ref: "backup/pre-noreply-ac53913"
       repo_user_email: "169748357+HoangNam2464@users.noreply.github.com"
@@ -395,11 +395,11 @@ active_remediation_checkpoint_2026_12_09:
       qg2_independent_review: "BLOCKED (whole-candidate provenance) — Codex reviewer /root/wave123_review has no persisted provenance/model/transcript artifact on disk and ran within the Wave 4 implementer session; Antigravity implemented Wave 1-2 and the final copy batch so cannot self-certify whole-candidate QG2. Fresh read-only subagent (313801d1-689b-4b1f-bff5-c0d0a1b42360) verified the 6-file final copy batch diff as PASS (0 findings)."
       qg3_browser_qa: "PASS WITH CONDITIONS (inherited Codex 4-role Chrome DevTools QA; native browser zoom 200% remains NOT VERIFIED and routed to Manual Testing)."
       qg4_release_l10n: "PASS (l10n-approval-check --release exit 0, 2332/2332 approved); whole-candidate release gate still holds on QG2 provenance and OPD-NEW-1 DEFERRED — NOT PASS."
-      qg5_push_and_ci: "BLOCKED — git push origin feature/product-experience-validation rejected by GitHub GH007 ('Your push would publish a private email address') because unpushed commits 685d8d7..9379bce carry hoangnam01012005@gmail.com. Remote PR #125 remains on 94b8dbd; no CI run yet on 9379bce."
+      qg5_push_and_ci: "FAILED (BLOCKED) — GH007 resolved via GitHub noreply email (169748357+HoangNam2464@users.noreply.github.com); normal push succeeded (94b8dbd..e57683b, no force push). GitHub Actions CI on SHA e57683b: FastAPI Tests (Python 3.12) PASS (runs 48690475578, 48690484914); React Build (Node 20) PASS (runs 48690475541, 48690484868); NestJS Build & Test FAIL (runs 48690475511, 48690484873) in 'HTTP Security & PostgreSQL E2E Tests (Fail-Closed)' (3 suites / 6 tests failed, 455 passed): mvp-completion.integration.e2e-spec.ts, deadlines-notifications-admin.integration.e2e-spec.ts:729 (unreadCount expected 2 received 1), and course-enrollment-access-http.integration.e2e-spec.ts:239,306 (enrolled student /courses/:id returned lecturer_id)."
       human_uat: "NOT VERIFIED"
       pr_merge: "NOT MERGED (self-merge forbidden)"
     remaining_blockers_for_po:
-      - "GitHub GH007 email privacy block preventing push of 685d8d7..HEAD to PR #125 (disable 'Block command line pushes that expose my email' temporarily or authorize rewriting local commit author email to GitHub noreply)."
+      - "QG5 Backend CI failure on SHA e57683b (3 PostgreSQL E2E suites / 6 tests failed in NestJS Build & Test: mvp-completion, deadlines-notifications-admin, course-enrollment-access-http)."
       - "Whole-candidate QG2 independent review provenance on final candidate SHA (external non-implementer reviewer)."
       - "Native browser zoom 200% verification (Manual Testing / NOT VERIFIED)."
       - "Human UAT across all 4 roles (NOT VERIFIED)."
