@@ -32,10 +32,13 @@ jobs:
         env:
           MINIO_ROOT_USER: compose-check
           MINIO_ROOT_PASSWORD: compose-check-only-password
+          RELEASE_DIR: /opt/edubranch-ai-release
         run: |
           set -euo pipefail
           bash -n deploy/deploy-vps.sh deploy/edubranch-deploy-entry.sh
-          docker compose -f docker-compose.yml -f docker-compose.prod.yml config --format json \
+          docker compose --project-name edubranch-ai --project-directory "$GITHUB_WORKSPACE" \
+            -f docker-compose.yml -f docker-compose.prod.yml -f deploy/docker-compose.release.yml \
+            config --format json \
             | python3 -c 'import json,sys; cfg=json.load(sys.stdin); published={name: [int(port["published"]) for port in service.get("ports", [])] for name,service in cfg["services"].items() if service.get("ports")}; assert set(published) == {"caddy"}, f"Unexpected public services: {published}"; assert set(published["caddy"]) == {80,443}, f"Unexpected public ports: {published}"; print("Compose port exposure validated:", published)'
 
   deploy:
