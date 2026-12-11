@@ -372,9 +372,19 @@ active_remediation_checkpoint_2026_12_09:
   final_closure_2026_12_11:
     session_id: "1d73de33-a226-4e95-b3cb-e2725f28c4e7"
     handoff_source: "Resumed from Codex handoff (candidate_diff_sha256 verified exact match: deb5f561dcafc0db093729897b4e274af76b4d402b0a859af944931d4f5fc85c)"
-    candidate_commit_sha: "9379bce"
+    candidate_commit_sha: "7a5af29"
     branch: "feature/product-experience-validation"
     remote_pr125_head: "94b8dbd"
+    gh007_noreply_rewrite_2026_12_11:
+      backup_ref: "backup/pre-noreply-ac53913"
+      repo_user_email: "169748357+HoangNam2464@users.noreply.github.com"
+      tree_parity_verified: "PASS — git diff backup/pre-noreply-ac53913 9f6e80b is empty; all 5 commit trees identical byte-for-byte."
+      sha_mapping_old_to_new:
+        - "Wave 1: 685d8d7 -> e650580 (tree 3f0ba1e)"
+        - "Wave 2: 851a780 -> 2182413 (tree 5119162)"
+        - "Wave 3: 5fdcfdc -> a29271c (tree d9cae53)"
+        - "Wave 4 + Final Remediation + PO Copy Batch: 9379bce -> 7a5af29 (tree ca5d367)"
+        - "Pre-push Checkpoint: ac53913 -> 9f6e80b (tree 8f73bb8)"
     po_batch_decisions_applied:
       copy_1_to_7_and_9: "APPROVED & APPLIED — Updated en.json, vi.json, docs/l10n/shared-copy-review.md (approved_by: Nguyễn Hoàng Nam, approved_on: 2026-12-11), restored CtaSection subtitle, wired HeroSection consequenceA and consequenceC."
       copy_8: "APPROVED & APPLIED (PO override) — g5.review.reasoningNonEmpty set to EN 'Please provide your reasoning (up to {{max}} characters).' / VI 'Vui lòng nhập lập luận của bạn (tối đa {{max}} ký tự).'."
