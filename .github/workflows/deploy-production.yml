@@ -1,0 +1,100 @@
+name: Deploy production
+
+on:
+  pull_request:
+    branches:
+      - develop
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: "Commit SHA from develop to deploy (use an older SHA to roll back application code)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edubranch-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate production deployment config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell scripts and Compose configuration
+        shell: bash
+        env:
+          MINIO_ROOT_USER: compose-check
+          MINIO_ROOT_PASSWORD: compose-check-only-password
+          RELEASE_DIR: /opt/edubranch-ai-release
+        run: |
+          set -euo pipefail
+          bash -n deploy/deploy-vps.sh deploy/edubranch-deploy-entry.sh
+          docker compose --project-name edubranch-ai --project-directory "$GITHUB_WORKSPACE" \
+            -f docker-compose.yml -f docker-compose.prod.yml -f deploy/docker-compose.release.yml \
+            config --format json \
+            | python3 -c 'import json,sys; cfg=json.load(sys.stdin); published={name: [int(port["published"]) for port in service.get("ports", [])] for name,service in cfg["services"].items() if service.get("ports")}; assert set(published) == {"caddy"}, f"Unexpected public services: {published}"; assert set(published["caddy"]) == {80,443}, f"Unexpected public ports: {published}"; print("Compose port exposure validated:", published)'
+
+  deploy:
+    name: Deploy approved develop commit
+    needs:
+      - validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Select deployment commit
+        id: target
+        shell: bash
+        env:
+          INPUT_SHA: ${{ inputs.commit_sha }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          target="${INPUT_SHA:-$EVENT_SHA}"
+          if [[ ! "$target" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Deployment commit must be a full 40-character SHA"
+            exit 1
+          fi
+          echo "sha=$target" >> "$GITHUB_OUTPUT"
+
+      - name: Configure pinned SSH access
+        shell: bash
+        env:
+          DEPLOY_PRIVATE_KEY: ${{ secrets.DEPLOY_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_PRIVATE_KEY" || { echo "::error::Missing Actions secret DEPLOY_PRIVATE_KEY"; exit 1; }
+          test -n "$DEPLOY_KNOWN_HOSTS" || { echo "::error::Missing Actions secret DEPLOY_KNOWN_HOSTS"; exit 1; }
+          test -n "$DEPLOY_HOST" || { echo "::error::Missing Actions variable DEPLOY_HOST"; exit 1; }
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_PRIVATE_KEY" > "$HOME/.ssh/edubranch_deploy"
+          chmod 600 "$HOME/.ssh/edubranch_deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          ssh-keygen -F "$DEPLOY_HOST" -f "$HOME/.ssh/known_hosts" >/dev/null || {
+            echo "::error::DEPLOY_KNOWN_HOSTS does not pin DEPLOY_HOST"
+            exit 1
+          }
+
+      - name: Deploy and verify
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_USER" || { echo "::error::Missing Actions variable DEPLOY_USER"; exit 1; }
+          ssh -i "$HOME/.ssh/edubranch_deploy" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "deploy $TARGET_SHA"
