@@ -3,7 +3,6 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
-import { authService } from "@/services/authService";
 import { ROLE_HOME } from "@/routes/paths";
 import { SessionExpiredDialog } from "@/components/feedback";
 import { Dialog } from "@/components/ds";
@@ -107,7 +106,6 @@ function ShellFrame({ role }: { role: Role }) {
   const initials = initialsOf(userName);
 
   function signOut() {
-    void authService.logout().catch(() => undefined);
     logout();
     navigate(links.signedOut, { replace: true });
   }

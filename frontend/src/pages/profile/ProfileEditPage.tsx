@@ -1,25 +1,22 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { BookOpen, ChevronRight, KeyRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import {
   Button,
   Dialog,
   Field,
   SectionHeading,
   StatusPill,
-  Toast,
-  ToastRegion,
   cx,
   FOCUS_RING,
 } from "@/components/ds";
 import { ErrorState, SkeletonLine, SkeletonRegion } from "@/components/feedback";
-import { PATHS, withQuery } from "@/routes/paths";
+import { PATHS } from "@/routes/paths";
 import { authService } from "@/services/authService";
 import { userService } from "@/services/userService";
-import { courseService } from "@/services/courseService";
 import type { UserProfile } from "@/services/mappers/user";
-import type { EnrolledCourse } from "@/services/mappers/course";
 import {
   FACULTY_CATALOG,
   OTHER_FACULTY_KEY,
@@ -28,24 +25,8 @@ import {
 } from "@/types";
 import { useAuthStore } from "@/stores/authStore";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
-import { groupCaseFamilies } from "@/pages/cases/caseUi";
 import { formatDate } from "@/pages/profile/components/calendar";
-import {
-  describeTodo,
-  httpStatusOf,
-  lecturerTodos,
-  materialReadiness,
-  useLecturerCourseCases,
-  type CourseWithCases,
-  type LoadState,
-} from "@/pages/statistics/useLecturerCourseCases";
-
-/*
- * Account Profile & Settings — Lecturer, Student, and Admin profile.
- * Data: `GET /users/me` and `PATCH /users/me`.
- * For lecturers: `GET /courses` + `GET /courses/:id/cases` + `GET /courses/:id/materials`.
- * For students: `GET /student/courses`.
- */
+import { httpStatusOf, type LoadState } from "@/pages/statistics/useLecturerCourseCases";
 
 function useMyProfile() {
   const [state, setState] = useState<LoadState<UserProfile>>({ status: "loading" });
@@ -69,41 +50,13 @@ function useMyProfile() {
   };
 }
 
-function useStudentCourses() {
-  const [state, setState] = useState<LoadState<EnrolledCourse[]>>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    courseService.getStudentCourses().then(
-      (data) => !cancelled && setState({ status: "ready", data }),
-      (error: unknown) => !cancelled && setState({ status: "error", code: httpStatusOf(error), at: new Date() }),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-
-  return {
-    state,
-    retry: () => {
-      setState({ status: "loading" });
-      setAttempt((n) => n + 1);
-    },
-  };
-}
-
-function Card({ title, className, children }: { title?: string; className?: string; children: ReactNode }) {
+function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={cx("flex min-w-0 flex-col gap-5 rounded-eb-xl bg-surface p-6 shadow-eb-card", className)} aria-label={title}>
-      {title && <SectionHeading title={title} />}
+    <section className="flex min-w-0 flex-col gap-4 rounded-eb-xl bg-surface p-6 shadow-eb-card" aria-label={title}>
+      <SectionHeading title={title} />
       {children}
     </section>
   );
-}
-
-function Note({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cx("rounded-eb-lg bg-canvas p-4 text-[13px] leading-5 text-ink-secondary", className)}>{children}</p>;
 }
 
 function ChangePasswordDialog({
@@ -139,6 +92,10 @@ function ChangePasswordDialog({
     }
     if (newPassword.length < 8) {
       setError(t("g1.errors.passwordMin"));
+      return;
+    }
+    if (new TextEncoder().encode(newPassword).length > 72) {
+      setError(t("g1.errors.invalidData"));
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -243,67 +200,21 @@ function ChangePasswordDialog({
   );
 }
 
-function SecurityAndLanguageCard() {
-  const { t, i18n } = useTranslation();
-  const activeLang: "vi" | "en" = i18n.resolvedLanguage === "en" ? "en" : "vi";
+function SecurityCard() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
-  const [passwordToast, setPasswordToast] = useState(false);
 
-  useEffect(() => {
-    if (!passwordToast) return;
-    const timer = window.setTimeout(() => setPasswordToast(false), 4000);
-    return () => window.clearTimeout(timer);
-  }, [passwordToast]);
+  function signInAgain() {
+    const { user, logout } = useAuthStore.getState();
+    const loginPath = user?.role === "ADMIN" ? PATHS.AUTH.ADMIN_LOGIN : PATHS.AUTH.LOGIN;
+    logout();
+    navigate(loginPath, { replace: true, state: { passwordUpdated: true } });
+  }
 
   return (
     <>
-      {passwordToast && (
-        <ToastRegion>
-          <Toast
-            type="success"
-            title={t("authRecovery.reset.successTitle")}
-            onClose={() => setPasswordToast(false)}
-            closeLabel={t("g2.common.close")}
-          />
-        </ToastRegion>
-      )}
-      <Card title={t("g4.profile.language")}>
-        <div className="flex flex-col gap-3">
-          <p className="text-[13px] leading-5 text-ink-secondary">{t("g4.profile.languageDesc")}</p>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => void i18n.changeLanguage("vi")}
-              aria-pressed={activeLang === "vi"}
-              className={cx(
-                "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
-                FOCUS_RING,
-                activeLang === "vi"
-                  ? "border-primary bg-selected text-primary shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
-                  : "border-line bg-surface text-ink hover:bg-canvas",
-              )}
-            >
-              {t("g4.profile.languageVi")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void i18n.changeLanguage("en")}
-              aria-pressed={activeLang === "en"}
-              className={cx(
-                "flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
-                FOCUS_RING,
-                activeLang === "en"
-                  ? "border-primary bg-selected text-primary shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
-                  : "border-line bg-surface text-ink hover:bg-canvas",
-              )}
-            >
-              {t("g4.profile.languageEn")}
-            </button>
-          </div>
-        </div>
-
-        <span aria-hidden="true" className="h-px bg-line-soft" />
-
+      <Card title={t("authRecovery.forgot.title")}>
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -314,7 +225,7 @@ function SecurityAndLanguageCard() {
             )}
           >
             <KeyRound size={15} aria-hidden="true" />
-            <span>{t("authRecovery.forgot.title")}</span>
+            <span>{t("authRecovery.reset.title")}</span>
           </button>
         </div>
       </Card>
@@ -322,7 +233,7 @@ function SecurityAndLanguageCard() {
       <ChangePasswordDialog
         open={changePasswordOpen}
         onClose={() => setChangePasswordOpen(false)}
-        onSuccess={() => setPasswordToast(true)}
+        onSuccess={signInAgain}
       />
     </>
   );
@@ -380,9 +291,6 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
   const initDept = initialDepartmentSelection(profile.department);
   const [departmentKey, setDepartmentKey] = useState(initDept.selectValue);
   const [customDepartment, setCustomDepartment] = useState(initDept.customValue);
-  const [selectedLang, setSelectedLang] = useState<"vi" | "en">(
-    (i18n.resolvedLanguage === "en" ? "en" : "vi") as "vi" | "en",
-  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -393,15 +301,9 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
       const nextDept = initialDepartmentSelection(profile.department);
       setDepartmentKey(nextDept.selectValue);
       setCustomDepartment(nextDept.customValue);
-      setSelectedLang((i18n.resolvedLanguage === "en" ? "en" : "vi") as "vi" | "en");
       setError(null);
     }
-  }, [open, profile, i18n.resolvedLanguage]);
-
-  const handleLanguageChange = (lang: "vi" | "en") => {
-    setSelectedLang(lang);
-    void i18n.changeLanguage(lang);
-  };
+  }, [open, profile]);
 
   const handleSave = async () => {
     const trimmed = fullName.trim();
@@ -433,7 +335,7 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
       try {
         updatedUser = await userService.updateMyProfile({
           fullName: trimmed,
-          language: selectedLang,
+          language: i18n.resolvedLanguage === "en" ? "en" : "vi",
           ...(profile.role === "STUDENT" && trimmedStudentCode
             ? { studentCode: trimmedStudentCode }
             : {}),
@@ -480,7 +382,6 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
       open={open}
       onClose={onClose}
       title={t("g4.profile.editProfileTitle")}
-      description={t("g4.profile.editProfileDesc")}
       width={520}
       confirmLabel={saving ? t("g4.profile.saving") : t("g4.profile.saveChanges")}
       confirmDisabled={saving || !fullName.trim()}
@@ -578,44 +479,10 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
           />
         </div>
 
-        <div className="flex flex-col gap-2">
-          <label className="text-[13px] font-medium text-ink-secondary">{t("g4.profile.language")}</label>
-          <p className="text-[12px] text-ink-secondary">{t("g4.profile.languageDesc")}</p>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => handleLanguageChange("vi")}
-              className={cx(
-                "flex flex-1 items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
-                FOCUS_RING,
-                selectedLang === "vi"
-                  ? "border-primary bg-selected font-semibold text-primary"
-                  : "border-line bg-surface text-ink hover:bg-canvas",
-              )}
-            >
-              {t("g4.profile.languageVi")}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleLanguageChange("en")}
-              className={cx(
-                "flex flex-1 items-center justify-center gap-2 rounded-eb-md border px-4 py-2 text-[14px] font-medium transition-colors",
-                FOCUS_RING,
-                selectedLang === "en"
-                  ? "border-primary bg-selected font-semibold text-primary"
-                  : "border-line bg-surface text-ink hover:bg-canvas",
-              )}
-            >
-              {t("g4.profile.languageEn")}
-            </button>
-          </div>
-        </div>
       </div>
     </Dialog>
   );
 }
-
-/* ───────────────────────── Unified Account Card (Lecturer / Student / Admin) ───────────────────────── */
 
 function AccountDetailRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -628,18 +495,14 @@ function AccountDetailRow({ label, children }: { label: ReactNode; children: Rea
 
 function AccountCard({
   profile,
-  courses,
   onEdit,
 }: {
   profile: UserProfile;
-  courses: LoadState<CourseWithCases[]> | null;
   onEdit?: () => void;
 }) {
   const { t } = useTranslation();
   const role = t(roleLabelKey(profile.role));
   const joined = formatDate(profile.joinedAt);
-  const active = courses?.status === "ready" ? courses.data.filter(({ course }) => course.active) : [];
-  const codes = active.map(({ course }) => course.courseCode).filter(Boolean).join(" · ");
 
   return (
     <section
@@ -711,29 +574,6 @@ function AccountCard({
           </AccountDetailRow>
         )}
 
-        {courses && (
-          <AccountDetailRow label={t("g4.profile.teaching")}>
-            {courses.status === "ready" ? (
-              <span className="inline-flex flex-wrap items-center gap-2 sm:justify-end">
-                <span>{t("g4.profile.teachingCount", { count: active.length })}</span>
-                {codes && (
-                  <StatusPill tone="info" size="xs">
-                    {codes}
-                  </StatusPill>
-                )}
-              </span>
-            ) : courses.status === "loading" ? (
-              <SkeletonRegion className="inline-flex h-5 items-center">
-                <SkeletonLine width={120} size="sm" />
-              </SkeletonRegion>
-            ) : (
-              <span className="text-[12px] leading-4 font-normal text-error-text">
-                {t("g4.profile.coursesError")}
-              </span>
-            )}
-          </AccountDetailRow>
-        )}
-
         <AccountDetailRow label={t("g4.profile.role")}>{role}</AccountDetailRow>
 
         <AccountDetailRow label={t("g4.profile.joined")}>
@@ -743,251 +583,6 @@ function AccountCard({
     </section>
   );
 }
-
-/* ───────────────────────── 09.1 Lecturer ───────────────────────── */
-
-function MaterialReadiness({ percent }: { percent: number | null }) {
-  const { t } = useTranslation();
-  const value = percent ?? 0;
-  return (
-    <span className="flex min-w-0 items-center gap-2 sm:w-[220px] 2xl:w-[250px] 2xl:shrink-0">
-      <span
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={value}
-        aria-label={t("g4.profile.materialsReady", { percent: value })}
-        className="relative flex h-5 w-[108px] shrink-0 rounded-full bg-selected p-1"
-      >
-        {value > 0 && (
-          <>
-            <span className="h-3 rounded-[10px] bg-accent" style={{ width: `${value}%` }} />
-            <span
-              aria-hidden="true"
-              className="absolute top-[5px] size-2.5 rounded-full border border-accent bg-surface"
-              style={{ left: `calc(4px + ${value}px - 7px)` }}
-            />
-          </>
-        )}
-      </span>
-      <span className="truncate text-[12px] leading-4 tabular-nums text-ink">
-        {percent === null ? t("g4.profile.noMaterials") : t("g4.profile.materialsReady", { percent })}
-      </span>
-    </span>
-  );
-}
-
-function CourseRow({ item }: { item: CourseWithCases }) {
-  const { t } = useTranslation();
-  const { course, cases } = item;
-  const caseFamilyCount = groupCaseFamilies(cases).length;
-
-  return (
-    <li className="flex min-h-20 flex-wrap items-center gap-4 rounded-eb-lg bg-canvas p-4 2xl:flex-nowrap">
-      <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-eb-md bg-selected">
-        <BookOpen size={20} absoluteStrokeWidth strokeWidth={1.7} className="text-link" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 2xl:w-[180px] 2xl:flex-none">
-        {course.courseCode && (
-          <StatusPill tone="info" size="xs">
-            {course.courseCode}
-          </StatusPill>
-        )}
-        <p className="line-clamp-2 text-[15px] leading-5 font-medium text-ink">{course.name}</p>
-      </div>
-      <div className="flex w-full flex-wrap items-center justify-between gap-3 2xl:w-auto 2xl:min-w-0 2xl:flex-1 2xl:flex-nowrap 2xl:justify-end 2xl:gap-5">
-        <MaterialReadiness percent={materialReadiness(item.materials)} />
-        <span className="flex shrink-0 items-center 2xl:w-24">
-          <StatusPill tone={course.active ? "success" : "neutral"} size="xs">
-            {t(course.active ? "g4.profile.courseActive" : "g4.profile.courseInactive")}
-          </StatusPill>
-        </span>
-        <p className="text-right text-[15px] leading-5 font-semibold tabular-nums text-link 2xl:w-[120px]">
-          {caseFamilyCount > 0 ? t("g4.profile.caseCount", { count: caseFamilyCount }) : t("g4.profile.noCases")}
-        </p>
-      </div>
-    </li>
-  );
-}
-
-function LecturerProfile({ profile, onEdit }: { profile: UserProfile; onEdit: () => void }) {
-  const { t } = useTranslation();
-  const { state, retry } = useLecturerCourseCases({ withMaterials: true });
-
-  let courseList: ReactNode;
-  if (state.status === "loading") {
-    courseList = (
-      <SkeletonRegion className="flex h-24 flex-col justify-center gap-2 rounded-eb-lg bg-canvas p-4">
-        <SkeletonLine width="30%" />
-        <SkeletonLine width="50%" size="sm" />
-      </SkeletonRegion>
-    );
-  } else if (state.status === "error") {
-    courseList = (
-      <ErrorState
-        framed={false}
-        title={t("g4.profile.coursesError")}
-        onRetry={retry}
-        errorCode={state.code}
-        occurredAt={state.at}
-        className="self-center"
-      />
-    );
-  } else if (state.data.length === 0) {
-    courseList = <Note>{t("g4.profile.noCourses")}</Note>;
-  } else {
-    courseList = (
-      <ul className="flex flex-col gap-3">
-        {state.data.map((item) => (
-          <CourseRow key={item.course.id} item={item} />
-        ))}
-      </ul>
-    );
-  }
-
-  const todos = state.status === "ready" ? lecturerTodos(state.data) : [];
-
-  return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
-      <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
-        <AccountCard profile={profile} courses={state} onEdit={onEdit} />
-        <Card title={t("g4.profile.teachingTitle")}>{courseList}</Card>
-      </div>
-      <aside className="flex min-w-0 flex-col gap-5 lg:col-span-5">
-        <SecurityAndLanguageCard />
-        <Card title={t("g4.profile.todoTitle")}>
-          {state.status !== "ready" ? (
-            <SkeletonRegion className="flex flex-col gap-2">
-              <SkeletonLine width="60%" />
-            </SkeletonRegion>
-          ) : todos.length === 0 ? (
-            <Note>{t("g4.dashboard.todoEmpty")}</Note>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {todos.map((todo) => {
-                const text = describeTodo(todo, t, "profile");
-                return (
-                  <li key={todo.key} className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-3.5">
-                    <span className="flex items-center gap-2">
-                      <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-eb-sm bg-selected">
-                        <BookOpen size={12} absoluteStrokeWidth strokeWidth={1.2} className="text-link" />
-                      </span>
-                      <span className="truncate text-[12px] leading-4 text-ink-secondary">{todo.courseName}</span>
-                    </span>
-                    <span className="flex flex-col gap-1">
-                      <span className="truncate text-[14px] leading-5 font-medium text-ink">{text.title}</span>
-                      <span className="text-[12px] leading-4 text-ink-secondary">{text.meta}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-      </aside>
-    </div>
-  );
-}
-
-/* ───────────────────────── 09.2 Student ───────────────────────── */
-
-function StudentCourseRow({ item }: { item: EnrolledCourse }) {
-  const { t } = useTranslation();
-  const hasCounts = typeof item.publishedCasesCount === "number";
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-4 rounded-eb-lg bg-canvas p-4">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span aria-hidden="true" className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-md bg-selected">
-          <BookOpen size={20} absoluteStrokeWidth strokeWidth={1.5} className="text-link" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            {item.courseCode && (
-              <StatusPill tone="info" size="xs">
-                {item.courseCode}
-              </StatusPill>
-            )}
-            <p className="truncate text-[15px] leading-5 font-medium text-ink">{item.name}</p>
-          </div>
-          {item.lecturerName ? (
-            <p className="truncate text-[12px] leading-4 text-ink-secondary">
-              {t("g2.courses.details.infoLecturer", { name: item.lecturerName })}
-            </p>
-          ) : (
-            item.description && (
-              <p className="line-clamp-1 text-[12px] leading-4 text-ink-secondary">{item.description}</p>
-            )
-          )}
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-3">
-        {hasCounts && (
-          <StatusPill tone="neutral" size="xs" className="tabular-nums">
-            {`${item.completedCasesCount ?? 0}/${item.publishedCasesCount ?? 0}`}
-          </StatusPill>
-        )}
-        <Button
-          size="sm"
-          variant="secondary"
-          trailingIcon={ChevronRight}
-          to={withQuery(PATHS.STUDENT.ROOT, { courseId: item.id })}
-        >
-          {t("g5.courses.viewCases")}
-        </Button>
-      </div>
-    </li>
-  );
-}
-
-function StudentProfile({ profile, onEdit }: { profile: UserProfile; onEdit: () => void }) {
-  const { t } = useTranslation();
-  const { state: coursesState, retry: retryCourses } = useStudentCourses();
-
-  let coursesContent: ReactNode;
-  if (coursesState.status === "loading") {
-    coursesContent = (
-      <SkeletonRegion className="flex h-20 flex-col justify-center gap-2 rounded-eb-lg bg-canvas p-4">
-        <SkeletonLine width="30%" />
-        <SkeletonLine width="50%" size="sm" />
-      </SkeletonRegion>
-    );
-  } else if (coursesState.status === "error") {
-    coursesContent = (
-      <ErrorState
-        framed={false}
-        title={t("g4.profile.coursesError")}
-        onRetry={retryCourses}
-        errorCode={coursesState.code}
-        occurredAt={coursesState.at}
-        className="self-center"
-      />
-    );
-  } else if (coursesState.data.length === 0) {
-    coursesContent = <Note>{t("g4.profile.noCourses")}</Note>;
-  } else {
-    coursesContent = (
-      <ul className="flex flex-col gap-3">
-        {coursesState.data.map((item) => (
-          <StudentCourseRow key={item.id} item={item} />
-        ))}
-      </ul>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-1 gap-5 pb-5 lg:grid-cols-12 lg:items-start">
-      <div className="min-w-0 lg:col-span-5">
-        <AccountCard profile={profile} courses={null} onEdit={onEdit} />
-      </div>
-      <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
-        <Card title={t("g4.profile.myCoursesTitle")}>{coursesContent}</Card>
-        <SecurityAndLanguageCard />
-      </div>
-    </div>
-  );
-}
-
-/* ───────────────────────── Page ───────────────────────── */
 
 export function ProfileEditPage() {
   const { t } = useTranslation();
@@ -1025,20 +620,14 @@ export function ProfileEditPage() {
 
   return (
     <>
-      {profile.role === "LECTURER" ? (
-        <LecturerProfile profile={profile} onEdit={() => setIsEditOpen(true)} />
-      ) : profile.role === "STUDENT" ? (
-        <StudentProfile profile={profile} onEdit={() => setIsEditOpen(true)} />
-      ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
-          <div className="min-w-0 lg:col-span-7">
-            <AccountCard profile={profile} courses={null} onEdit={() => setIsEditOpen(true)} />
-          </div>
-          <aside className="min-w-0 lg:col-span-5">
-            <SecurityAndLanguageCard />
-          </aside>
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
+          <AccountCard profile={profile} onEdit={() => setIsEditOpen(true)} />
         </div>
-      )}
+        <aside className="min-w-0 lg:col-span-5">
+          <SecurityCard />
+        </aside>
+      </div>
 
       <EditProfileDialog
         open={isEditOpen}

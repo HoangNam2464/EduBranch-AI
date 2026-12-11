@@ -91,7 +91,7 @@ export class AdminOverviewQueryDto {
   range?: OverviewActivityRange;
 }
 
-export const LOG_TIME_RANGES = ["today", "7d", "30d", "all"] as const;
+export const LOG_TIME_RANGES = ["today", "24h", "7d", "30d", "all"] as const;
 export const LOG_ORDERS = ["newest", "oldest"] as const;
 
 /** `eventType=A` or `eventType=A,B` (or the parameter repeated) → ["A", "B"]; empty → undefined. */

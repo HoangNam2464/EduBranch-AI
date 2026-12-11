@@ -287,25 +287,27 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
     setReasoning((cur) => (cur.length > 0 ? cur : saved.reasoning));
   }, [initialSubmission, userId, caseData.id, caseVersion, draftIdentity]);
 
+  const persistDraft = useCallback(() => {
+    if (submittedRef.current || !userId) return;
+    if (useAuthStore.getState().user?.id !== userId) return;
+    writeReviewDraft(userId, caseData.id, caseVersion, latestDraftRef.current);
+  }, [userId, caseData.id, caseVersion]);
+
   useEffect(() => {
     if (submission !== null || !userId) return;
-    const timer = window.setTimeout(() => {
-      if (submittedRef.current) return;
-      if (useAuthStore.getState().user?.id !== userId) return;
-      writeReviewDraft(userId, caseData.id, caseVersion, latestDraftRef.current);
-    }, 250);
+    const timer = window.setTimeout(persistDraft, 250);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [analysis, solution, reasoning, submission, userId, caseData.id, caseVersion]);
+  }, [analysis, solution, reasoning, submission, userId, persistDraft]);
 
   useEffect(() => {
+    window.addEventListener("pagehide", persistDraft);
     return () => {
-      if (submittedRef.current || !userId) return;
-      if (useAuthStore.getState().user?.id !== userId) return;
-      writeReviewDraft(userId, caseData.id, caseVersion, latestDraftRef.current);
+      window.removeEventListener("pagehide", persistDraft);
+      persistDraft();
     };
-  }, [userId, caseData.id, caseVersion]);
+  }, [persistDraft]);
 
   const hasUnsavedDraftText =
     submission === null &&
@@ -314,6 +316,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
   useEffect(() => {
     if (!hasUnsavedDraftText || typeof window === "undefined") return;
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      persistDraft();
       event.preventDefault();
       event.returnValue = "";
     };
@@ -321,7 +324,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, [hasUnsavedDraftText]);
+  }, [hasUnsavedDraftText, persistDraft]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState<{ solution?: string; reasoning?: string }>({});

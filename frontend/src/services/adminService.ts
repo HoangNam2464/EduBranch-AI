@@ -176,7 +176,7 @@ export interface AdminSystemLogItem {
 }
 
 /** `timeRange` values accepted by `GET /admin/logs` (backend `LOG_TIME_RANGES`); any other value is a 400. */
-export const ADMIN_LOG_TIME_RANGES = ["today", "7d", "30d", "all"] as const;
+export const ADMIN_LOG_TIME_RANGES = ["today", "24h", "7d", "30d", "all"] as const;
 export type AdminLogTimeRange = (typeof ADMIN_LOG_TIME_RANGES)[number];
 
 /** Sort order of `GET /admin/logs`, applied in SQL so every page follows it. */

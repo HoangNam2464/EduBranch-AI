@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { isAxiosError } from "axios";
 import {
   ArrowRight,
   Calendar,
@@ -27,7 +26,7 @@ import {
 import { EmptyState, ErrorState, NoResultsState } from "@/components/feedback";
 import { useShellHeader, useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { Card } from "@/pages/branching/components/parts";
-import { formatAttemptTime } from "@/pages/branching/components/useStudentCase";
+import { formatAttemptTime, useLoad } from "@/pages/branching/components/useStudentCase";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import { caseService } from "@/services/caseService";
 import {
@@ -38,46 +37,29 @@ import {
 import type { EnrolledCourse } from "@/services/mappers/course";
 import type { Case } from "@/types";
 
-type LoadOutcome =
-  | { status: "loading" }
-  | { status: "error"; code?: number }
-  | { status: "ready"; course: EnrolledCourse; cases: Case[] };
-
 export function StudentCourseDetailPage() {
-  const { t, i18n } = useTranslation();
   const { courseId = "" } = useParams();
+  return <StudentCourseWorkspace key={courseId} courseId={courseId} />;
+}
+
+function StudentCourseWorkspace({ courseId }: { courseId: string }) {
+  const { t, i18n } = useTranslation();
   const [searchParams] = useSearchParams();
-  const [state, setState] = useState<LoadOutcome>({ status: "loading" });
+  const [state, reload] = useLoad(async () => {
+    const [course, cases] = await Promise.all([
+      courseService.getCourseById(courseId) as Promise<EnrolledCourse>,
+      caseService.getCasesByCourse(courseId),
+    ]);
+    return { course, cases };
+  }, [courseId]);
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
 
   useEffect(() => {
     setQuery(searchParams.get("q") ?? "");
   }, [searchParams]);
 
-  const loadWorkspace = useCallback(async () => {
-    if (!courseId) {
-      setState({ status: "error", code: 404 });
-      return;
-    }
-    setState({ status: "loading" });
-    try {
-      const [course, cases] = await Promise.all([
-        courseService.getCourseById(courseId) as Promise<EnrolledCourse>,
-        caseService.getCasesByCourse(courseId),
-      ]);
-      setState({ status: "ready", course, cases });
-    } catch (err: unknown) {
-      const code = isAxiosError(err) ? err.response?.status : undefined;
-      setState({ status: "error", code });
-    }
-  }, [courseId]);
-
-  useEffect(() => {
-    void loadWorkspace();
-  }, [loadWorkspace]);
-
-  const readyCourse = state.status === "ready" ? state.course : null;
-  const readyCases = useMemo(() => (state.status === "ready" ? state.cases : []), [state]);
+  const readyCourse = state.status === "ready" ? state.data.course : null;
+  const readyCases = useMemo(() => (state.status === "ready" ? state.data.cases : []), [state]);
 
   useShellTitle(readyCourse ? readyCourse.name : null);
   useShellHeader(
@@ -158,7 +140,7 @@ export function StudentCourseDetailPage() {
       <div className="flex flex-col pt-4">
         <ErrorState
           title={t("states.serverError.title")}
-          onRetry={() => void loadWorkspace()}
+          onRetry={reload}
           errorCode={state.code}
           className="self-center"
         />
@@ -166,7 +148,7 @@ export function StudentCourseDetailPage() {
     );
   }
 
-  const { course, cases } = state;
+  const { course, cases } = state.data;
   const publishedCount = course.publishedCasesCount ?? cases.length;
   const completedCount =
     course.completedCasesCount ?? cases.filter((c) => Boolean(c.isCompletedByStudent)).length;
@@ -319,7 +301,7 @@ function CourseCaseRow({ cs }: { cs: Case }) {
       ? t("g4.queue.actions.viewFeedback")
       : isCompleted
         ? t(isReview ? "g4.queue.actions.viewDetail" : "g5.player.viewReview")
-        : t("g5.courses.viewCases");
+        : t("g4.queue.actions.viewDetail");
 
   const LeadingIcon = hasActiveAttempt
     ? Play

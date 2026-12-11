@@ -131,10 +131,10 @@ describe("OptionCard & NoticeBanner visual standardization", () => {
       ),
     );
     assert.match(html, /min-w-slot-action-secondary/);
-    assert.match(html, /max-sm:min-w-slot-action-secondary-sm/);
+    assert.match(html, /min-w-slot-action-secondary-sm/);
     assert.match(html, /min-w-slot-action-primary/);
-    assert.match(html, /max-sm:min-w-slot-action-primary-sm/);
-    assert.match(html, /lg:flex/);
+    assert.match(html, /min-w-slot-action-primary-sm/);
+    assert.match(html, /@min-\[1024px\]:flex/);
   });
 
   it("maps selectedOptionIndex in toAttemptDetail for Journey Review OptionCard key letters", () => {

@@ -309,17 +309,23 @@ export function AdminCasePreviewDrawer({
                       {t("g3.editor.options", { count: selectedNode.options.length })}
                     </span>
                     <div className="flex flex-col gap-3">
-                      {selectedNode.options.map((opt, idx) => {
-                        const letter = optionLetterAt(opt.optionIndex ?? idx) ?? "A";
+                      {selectedNode.options.map((opt) => {
+                        const letter = opt.optionIndex == null ? null : optionLetterAt(opt.optionIndex);
                         const targetNode = opt.nextNodeId ? nodeById.get(opt.nextNodeId) : undefined;
                         return (
                           <div
                             key={opt.id}
                             className="flex flex-col gap-2 rounded-eb-lg border border-line-soft bg-canvas/60 p-3.5"
                           >
-                            <OptionCard optionKey={letter} interactive={false} size="sm">
-                              {cleanOptionContent(opt.text, letter)}
-                            </OptionCard>
+                            {letter ? (
+                              <OptionCard optionKey={letter} interactive={false} size="sm">
+                                {cleanOptionContent(opt.text, letter)}
+                              </OptionCard>
+                            ) : (
+                              <p className="rounded-eb-md bg-surface px-3 py-2 text-[13px] leading-5 whitespace-pre-wrap text-ink">
+                                {opt.text}
+                              </p>
+                            )}
 
                             {opt.consequence && (
                               <div className="rounded-eb-md bg-surface px-3 py-2 text-[13px] leading-5 text-ink">

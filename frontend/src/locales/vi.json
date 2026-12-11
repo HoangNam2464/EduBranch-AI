@@ -600,7 +600,9 @@
           "optionC": "Lựa chọn C",
           "optionCText": "Tạm dừng khuyến mãi để giảm tải hệ thống",
           "consequenceLabel": "Hệ quả",
+          "consequenceA": "Thanh toán dần ổn định khi hệ thống có thêm công suất. Các đơn đang kẹt vẫn cần được kiểm tra trước khi khách thử lại.",
           "consequence": "Không đơn hàng nào bị mất, nhưng cứ 8 khách thì có 1 người rời đi vì phải chờ. Bạn xử lý phần khách rời đi thế nào?",
+          "consequenceC": "Lượng truy cập giảm khi chương trình khuyến mãi tạm dừng. Thanh toán ổn định trở lại, nhưng khách chưa đặt hàng lỡ ưu đãi.",
           "caption": "Điểm quyết định 2 trên lượt làm thứ hai",
           "decisionPoint1": "Điểm quyết định 1",
           "journeyReview": "Journey Review",
@@ -851,7 +853,7 @@
       },
       "cta": {
         "title": "Bắt đầu với tình huống đầu tiên",
-        "subtitle": "Tạo tài khoản bằng email trường. Giảng viên bắt đầu tạo học phần và biên soạn Case Study ngay sau khi được quản trị viên xác minh.",
+        "subtitle": "Giảng viên có thể tạo học phần và soạn Case Study sau khi quản trị viên xác minh tài khoản.",
         "login": "Đăng nhập",
         "register": "Đăng ký tài khoản"
       },
@@ -1045,7 +1047,7 @@
       "statusFailed": "Xử lý chưa thành công",
       "statusFailedReason": "Không đọc được nội dung tệp",
       "retry": "Tải lên lại",
-      "openSources": "Xem nội dung đã đọc của {{name}}",
+      "openSources": "Xem đoạn trích từ {{name}}",
       "delete": "Xóa {{name}}",
       "noMaterials": "Chưa có tài liệu nào. Tải tài liệu lên để AI có nguồn khi sinh case.",
       "loadError": "Không tải được thông tin khóa học",
@@ -1460,7 +1462,7 @@
         },
         "materials": {
           "title": "Kho tài liệu học phần",
-          "desc": "Tải lên đề cương, giáo trình PDF/DOCX và kiểm tra nội dung đã đọc."
+          "desc": "Tải tài liệu PDF hoặc Word lên và theo dõi khi tài liệu sẵn sàng sử dụng."
         },
         "cases": {
           "title": "Phê duyệt tình huống",
@@ -1934,13 +1936,13 @@
       "saveReasoning": "Lưu lập luận",
       "editReasoning": "Chỉnh sửa lập luận",
       "saveFailed": "Không lưu được lập luận (mã lỗi {{code}}). Vui lòng thử lại.",
-      "challengeNote": "Socratic Challenge không bắt buộc. AI đặt câu hỏi gợi mở cho lập luận của bạn và không chấm điểm.",
+      "challengeNote": "Socratic Challenge là tùy chọn. AI đặt câu hỏi về lập luận của bạn và không chấm điểm bài làm.",
       "openChallenge": "Mở Socratic Challenge",
       "challengeNeedsReasoning": "Lưu lập luận trước khi mở Socratic Challenge.",
       "pivotalBadge": "Điểm quyết định then chốt · Bắt buộc lập luận",
       "pivotalShort": "Bắt buộc lập luận",
       "pivotalRequiredBanner": "Vui lòng lưu lập luận cho tất cả {{count}} điểm quyết định then chốt trước khi chuyển sang bước phản tư.",
-      "reasoningNonEmpty": "Vui lòng nhập nội dung lập luận (tối đa {{max}} ký tự).",
+      "reasoningNonEmpty": "Vui lòng nhập lập luận của bạn (tối đa {{max}} ký tự).",
       "lockedAfterReflection": "Lập luận đã được khóa bất biến sau khi nộp bài phản tư tổng kết.",
       "lecturerFeedbackCardTitle": "Nhận xét chuyên môn từ Giảng viên",
       "lecturerFeedbackBy": "Giảng viên phản hồi: {{name}}"
@@ -2084,8 +2086,8 @@
       "emptyAnalysis": "Không có nội dung phân tích",
       "requirementsTitle": "Yêu cầu bài nộp",
       "requirement": {
-        "solution": "1. Đề xuất phương án / kế hoạch giải quyết (tối thiểu 10 ký tự)",
-        "reasoning": "2. Lập luận căn cứ dựa trên số liệu (tối thiểu 10 ký tự)"
+        "solution": "1. Đề xuất giải pháp cho vấn đề (ít nhất 10 ký tự)",
+        "reasoning": "2. Giải thích lập luận dựa trên dữ liệu (ít nhất 10 ký tự)"
       },
       "back": "Quay lại",
       "finalNote": "Bài nộp là bản cuối, không chỉnh sửa được sau khi nộp.",
@@ -2553,6 +2555,7 @@
         "pending": "Đang chờ",
         "processing": "Đang xử lý",
         "failed": "Thất bại",
+        "timeout": "Hết thời gian chờ",
         "active": "Hoạt động"
       },
       "idx": {

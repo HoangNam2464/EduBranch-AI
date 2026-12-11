@@ -34,7 +34,7 @@ export function RolesSection() {
           copy={student}
           className="bg-primary-subtle shadow-eb-card hover:shadow-eb-hover transition-shadow"
           iconClassName="text-accent"
-          variant="secondary"
+          variant="primary"
           to={`${PATHS.AUTH.REGISTER}?role=student`}
         />
       </div>

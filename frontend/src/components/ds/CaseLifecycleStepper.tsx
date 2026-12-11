@@ -31,14 +31,17 @@ export function CaseLifecycleStepper({ status, labels, ariaLabel, className }: C
   const current = status === "published" ? ORDER.length : ORDER.indexOf(status);
   const reduced = useReducedMotion() ?? false;
   return (
-    <ol aria-label={ariaLabel} className={cx("flex max-w-full items-center gap-3 overflow-x-auto rounded-eb-xl bg-surface px-5 py-4", className)}>
+    <ol
+      aria-label={ariaLabel}
+      className={cx("grid max-w-full grid-cols-2 items-center gap-2.5 rounded-eb-xl bg-surface px-2 py-2 min-[840px]:flex min-[840px]:gap-3 min-[840px]:px-5 min-[840px]:py-4", className)}
+    >
       {labels.map((label, index) => {
         const state = index < current ? "done" : index === current ? "current" : "upcoming";
         const filled = index <= current;
         return (
           <Fragment key={index}>
             {index > 0 && (
-              <li aria-hidden="true" className="relative h-0.5 min-w-4 flex-1 overflow-hidden rounded-[1px] bg-line-soft">
+              <li aria-hidden="true" className="relative hidden h-0.5 min-w-2 flex-1 overflow-hidden rounded-[1px] bg-line-soft min-[840px]:block">
                 <motion.span
                   initial={false}
                   animate={{ scaleX: filled ? 1 : 0 }}
@@ -48,11 +51,11 @@ export function CaseLifecycleStepper({ status, labels, ariaLabel, className }: C
                 />
               </li>
             )}
-            <li aria-current={state === "current" ? "step" : undefined} className="flex shrink-0 items-center gap-2">
+            <li aria-current={state === "current" ? "step" : undefined} className="flex min-w-0 items-center gap-2">
               <StepMarker state={state} number={index + 1} reduced={reduced} />
               <span
                 className={cx(
-                  "text-[14px] leading-5 whitespace-nowrap transition-colors duration-200",
+                  "min-w-0 text-[14px] leading-5 whitespace-normal transition-colors duration-200",
                   state === "current" ? "font-medium text-ink" : state === "done" ? "font-normal text-ink" : "font-normal text-ink-secondary",
                 )}
               >

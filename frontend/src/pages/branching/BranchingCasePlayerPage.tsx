@@ -688,7 +688,7 @@ function DecisionStage({
                 {attempt.steps.length > 0 && (
                   <ol className="flex flex-col gap-2.5">
                     {attempt.steps.map((step, idx) => {
-                      const chosenKey = step.selectedOptionIndex !== undefined ? optionKey(step.selectedOptionIndex) : "";
+                      const chosenKey = step.selectedOptionIndex == null ? "" : optionKey(step.selectedOptionIndex);
                       return (
                         <li
                           key={`${step.nodeId}-${idx}`}
@@ -702,7 +702,9 @@ function DecisionStage({
                             {chosenKey && (
                               <span className="shrink-0 font-semibold text-primary">{`${chosenKey}.`}</span>
                             )}
-                            <span className="font-medium">{cleanOptionContent(step.selectedOptionText, chosenKey)}</span>
+                            <span className="font-medium whitespace-pre-wrap">
+                              {chosenKey ? cleanOptionContent(step.selectedOptionText, chosenKey) : step.selectedOptionText}
+                            </span>
                           </div>
                         </li>
                       );

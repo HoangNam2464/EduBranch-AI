@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/authStore";
 import { PATHS, ROLE_HOME } from "@/routes/paths";
@@ -26,6 +26,7 @@ import showcaseImage from "@/pages/auth/assets/showcase-admin.webp";
 export function AdminLoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const login = useAuthStore((s) => s.login);
@@ -83,11 +84,14 @@ export function AdminLoginPage() {
   }
 
   return (
-    <AuthSplitLayout showcaseImage={showcaseImage}>
+    <AuthSplitLayout showcaseImage={showcaseImage} compactShowcase>
       <form onSubmit={handleAdminLogin} noValidate className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5 pb-6 sm:pb-8">
         <AuthFormHeading title={t("g1.admin.title")} subtitle={t("g1.admin.subtitle")} />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}
+        {location.state?.passwordUpdated === true && (
+          <FormMessage tone="info">{t("authRecovery.reset.successDescription")}</FormMessage>
+        )}
 
         <AuthTextField
           id="admin-email"

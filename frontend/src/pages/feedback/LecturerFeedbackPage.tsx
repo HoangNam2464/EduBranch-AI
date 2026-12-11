@@ -204,6 +204,17 @@ function LecturerFeedbackQueue({
   const [suggestErrorMessage, setSuggestErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!queryCaseId || routeCaseId) return;
+    if (!fixedCourseId) setCourse(queryCourseId ?? "ALL");
+    setCaseFilter(queryCaseId);
+    setSelectedItem((item) => item?.caseId === queryCaseId ? item : null);
+    setSearch("");
+    setStatus("ALL");
+    setLearningMode("ALL");
+    setPage(1);
+  }, [queryCaseId, queryCourseId, routeCaseId, fixedCourseId]);
+
+  useEffect(() => {
     if (!isSuggesting) {
       setSuggestElapsedSeconds(0);
       return;

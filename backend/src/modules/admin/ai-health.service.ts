@@ -5,6 +5,7 @@ export interface AiHealth {
   status: "UP" | "DOWN";
   provider: string | null;
   model: string | null;
+  caseGenerationModel?: string | null;
   version: string | null;
 }
 
@@ -31,6 +32,7 @@ export class AiHealthService {
         status: body.status === "UP" ? "UP" : "DOWN",
         provider: str(body.provider),
         model: str(body.model),
+        caseGenerationModel: str(body.caseGenerationModel),
         version: str(body.version),
       };
     } catch (err) {

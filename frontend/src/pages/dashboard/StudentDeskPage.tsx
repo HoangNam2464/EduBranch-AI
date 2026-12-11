@@ -444,7 +444,7 @@ function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
         ? t("g5.player.viewReview")
         : isCompleted
           ? t("g4.queue.actions.viewDetail")
-          : t("g5.courses.viewCases");
+          : t("g4.queue.actions.viewDetail");
 
   const ActionIcon = hasFeedback ? MessageSquareText : isCompleted ? Eye : ArrowRight;
 

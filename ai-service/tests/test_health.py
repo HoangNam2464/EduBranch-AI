@@ -22,9 +22,10 @@ async def test_health():
 
 
 @pytest.mark.asyncio
-async def test_health_reports_provider_and_model_without_secrets():
+async def test_health_reports_provider_and_model_without_secrets(monkeypatch):
     """Spec 007 AC-A8: the Gateway shows provider and model on 10.7; no key is exposed."""
     from app.core.config import settings
+    monkeypatch.setattr(settings, "ai_case_gen_model", "gemini-test-case-gen" if settings.ai_provider == "gemini" else "gpt-test-case-gen")
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -34,5 +35,6 @@ async def test_health_reports_provider_and_model_without_secrets():
     expected = settings.gemini_model if settings.ai_provider == "gemini" else settings.openai_model
     assert data["provider"] == settings.ai_provider
     assert data["model"] == expected
+    assert data["caseGenerationModel"] == settings.ai_case_gen_model
     body = response.text.lower()
     assert "api_key" not in body and "apikey" not in body

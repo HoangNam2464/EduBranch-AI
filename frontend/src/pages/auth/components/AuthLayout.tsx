@@ -1,7 +1,7 @@
 import { useId, useState, useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, Eye, EyeOff, Search } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Eye, EyeOff, Search } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { PATHS } from "@/routes/paths";
 import { cx, FOCUS_RING } from "@/components/ds";
@@ -25,10 +25,12 @@ const SHOWCASE_GRADIENT = "bg-[linear-gradient(108deg,#274876_0%,#1969B5_48%,#13
 export function AuthSplitLayout({
   showcaseImage,
   topAligned = false,
+  compactShowcase = false,
   children,
 }: {
   showcaseImage: string;
   topAligned?: boolean;
+  compactShowcase?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -49,8 +51,10 @@ export function AuthSplitLayout({
       >
         <aside
           className={cx(
-            "relative hidden h-[680px] w-[420px] shrink-0 flex-col items-center justify-between overflow-hidden rounded-[20px] p-6 text-ink-inverse shadow-eb-card lg:flex xl:h-[720px] xl:w-[540px] 2xl:w-[600px]",
-            SHOWCASE_GRADIENT,
+            "relative hidden w-[420px] shrink-0 flex-col items-center overflow-hidden rounded-eb-xl p-6 shadow-eb-card lg:flex xl:w-[540px] 2xl:w-[600px]",
+            compactShowcase
+              ? "justify-center gap-6 bg-gradient-to-br from-landing-band to-surface-soft text-ink"
+              : cx("h-[680px] justify-between text-ink-inverse xl:h-[720px]", SHOWCASE_GRADIENT),
           )}
         >
           {/* Top text block: logo + title + subtitle */}
@@ -66,18 +70,18 @@ export function AuthSplitLayout({
             <h2 className="mt-5 max-w-[460px] text-center text-[22px] leading-8 font-medium sm:text-[24px] sm:leading-9">
               {t("g1.showcase.title")}
             </h2>
-            <p className="mt-2 max-w-[440px] text-center text-[13px] leading-5 font-normal text-white/90 sm:text-[14px] sm:leading-6">
+            <p className={cx("mt-2 max-w-[440px] text-center text-[13px] leading-5 font-normal sm:text-[14px] sm:leading-6", compactShowcase ? "text-ink-secondary" : "text-white/90")}>
               {t("g1.showcase.subtitle")}
             </p>
           </div>
 
           {/* Full device mockups container: scaled to fit completely with all bottom details visible */}
-          <div className="relative mt-4 flex w-full flex-1 items-end justify-center overflow-hidden pb-1">
+          <div className={cx("relative flex w-full justify-center overflow-hidden", compactShowcase ? "rounded-eb-lg bg-surface/75 p-3" : "mt-4 flex-1 items-end pb-1")}>
             <img
               src={showcaseImage}
               alt=""
               aria-hidden="true"
-              className="max-h-[430px] w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md saturate-[0.94] xl:max-h-[460px]"
+              className={cx("w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md saturate-[0.94]", compactShowcase ? "max-h-[240px]" : "max-h-[430px] xl:max-h-[460px]")}
             />
           </div>
         </aside>
@@ -87,7 +91,7 @@ export function AuthSplitLayout({
             topAligned ? "justify-start lg:pt-5 xl:pt-7" : "justify-center",
           )}
         >
-          <div className="mb-3 flex w-full max-w-[480px] items-center justify-start lg:hidden">
+          <div className="mb-3 flex w-full max-w-[480px] items-center justify-center lg:hidden">
             <Link
               to={PATHS.HOME}
               title={`${t("g1.brand")}: ${t("common.backHome")}`}
@@ -101,6 +105,13 @@ export function AuthSplitLayout({
             </Link>
           </div>
           {children}
+          <Link
+            to={PATHS.HOME}
+            className={cx("mt-4 inline-flex items-center gap-2 rounded-eb-sm text-[14px] font-medium text-link hover:underline", FOCUS_RING)}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            {t("common.backHome")}
+          </Link>
         </main>
       </div>
     </div>
@@ -357,7 +368,7 @@ export function AuthSelectField({
               className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
             />
           </div>
-          <div ref={listboxRef} id={listboxId} role="listbox" aria-labelledby={labelId} aria-required={required} className="max-h-[280px] overflow-y-auto py-1.5 scrollbar-thin">
+          <div ref={listboxRef} id={listboxId} role="listbox" aria-labelledby={labelId} aria-required={required} className="max-h-[min(280px,40dvh)] min-w-0 overflow-y-auto overscroll-contain py-1.5 scrollbar-thin">
             {Array.from(grouped).map(([category, items]) => (
               <div key={category} role="group" aria-label={category || undefined}>
                 {category && <p className="bg-canvas px-4 py-2 text-xs font-medium text-ink-secondary">{category}</p>}

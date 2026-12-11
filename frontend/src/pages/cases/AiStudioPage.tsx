@@ -11,7 +11,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { ArrowLeft, BookOpen, Check, CircleCheck, FileText } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, CircleCheck, FileText, GitBranch, SquarePen } from "lucide-react";
 import { AiOriginBadge, Field, FOCUS_RING, NoticeBanner, OptionCard, cx } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { caseService, type GenerateCaseRequest } from "@/services/caseService";
@@ -407,7 +407,7 @@ export function AiStudioPage() {
               <div role="radiogroup" aria-label={t("g3.studio.modeLabel")} className="flex flex-col gap-3">
                 <p className="text-[12px] leading-4 font-medium text-ink">{t("g3.studio.modeLabel")} *</p>
                 <OptionCard
-                  optionKey="A"
+                  optionKey={<GitBranch size={17} />}
                   selected={mode === "BRANCHING"}
                   disabled={creatingManual}
                   onSelect={() => {
@@ -418,7 +418,7 @@ export function AiStudioPage() {
                   {t("g3.studio.modeBranching")}
                 </OptionCard>
                 <OptionCard
-                  optionKey="B"
+                  optionKey={<BookOpen size={17} />}
                   selected={mode === "REVIEW"}
                   disabled={creatingManual}
                   onSelect={() => {
@@ -429,7 +429,7 @@ export function AiStudioPage() {
                   {t("g3.studio.modeReview")}
                 </OptionCard>
                 <OptionCard
-                  optionKey="C"
+                  optionKey={<SquarePen size={17} />}
                   selected={mode === "MANUAL"}
                   disabled={creatingManual}
                   onSelect={() => {

@@ -1,5 +1,5 @@
 import { useId, type MouseEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
@@ -8,7 +8,6 @@ import { SPRING_PILL } from "@/components/ds/motion";
 import { SHELL_ICONS } from "@/layouts/shell/icons";
 import type { ShellNav, ShellNavItem } from "@/layouts/shell/shellRoutes";
 import { authService } from "@/services/authService";
-import { PATHS } from "@/routes/paths";
 
 /*
  * Figma: component `Navigation/Sidebar` (Role × Collapsed) + `Navigation/Nav Item`
@@ -100,11 +99,7 @@ export function Sidebar({
   onNavigate,
 }: SidebarProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-
   const navigationId = useId();
-  const isAdminWorkspace =
-    nav.workspaceKey === "shell.workspace.admin" || homePath.startsWith(PATHS.ADMIN.ROOT);
 
   const handleSignOut = async () => {
     try {
@@ -113,9 +108,6 @@ export function Sidebar({
       // Proceed with local sign-out even if server session already expired
     }
     onSignOut();
-    if (isAdminWorkspace) {
-      navigate(PATHS.AUTH.ADMIN_LOGIN, { replace: true });
-    }
   };
 
   const handleBrandClick = (e: MouseEvent<HTMLAnchorElement>) => {

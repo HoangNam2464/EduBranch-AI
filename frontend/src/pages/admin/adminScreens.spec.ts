@@ -320,9 +320,9 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
     }
   });
 
-  it("getSystemLogs sends only timeRange values the backend accepts (today · 7d · 30d · all)", async () => {
-    // Backend AdminLogsQueryDto: @IsIn(["today", "7d", "30d", "all"]) with forbidNonWhitelisted → anything else is a 400.
-    assert.deepEqual([...ADMIN_LOG_TIME_RANGES], ["today", "7d", "30d", "all"]);
+  it("getSystemLogs sends only timeRange values the backend accepts (today · 24h · 7d · 30d · all)", async () => {
+    // Backend AdminLogsQueryDto: @IsIn(["today", "24h", "7d", "30d", "all"]) with forbidNonWhitelisted → anything else is a 400.
+    assert.deepEqual([...ADMIN_LOG_TIME_RANGES], ["today", "24h", "7d", "30d", "all"]);
     const originalGet = apiClient.get;
     const sent: unknown[] = [];
     try {
@@ -331,7 +331,7 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
         return { data: { status: "SUCCESS", data: { logs: [], metrics: {}, total: 0, page: 1, size: 10 } } };
       }) as any;
       for (const timeRange of ADMIN_LOG_TIME_RANGES) await adminService.getSystemLogs({ timeRange, page: 1, size: 10 });
-      assert.deepEqual(sent, ["today", "7d", "30d", "all"]);
+      assert.deepEqual(sent, ["today", "24h", "7d", "30d", "all"]);
     } finally {
       apiClient.get = originalGet;
     }
@@ -435,13 +435,13 @@ describe("Wave 2B Admin UX & Governance Helpers (10.2, 10.3, 10.6, 10.10)", () =
       );
       assert.equal(
         resolveAdminAlertDestination("login_failure"),
-        "/admin/logs?eventGroup=login&outcome=ERROR&timeRange=30d",
+        "/admin/logs?eventGroup=login&outcome=WARNING&timeRange=24h",
       );
 
       const { parseAdminLogsSearchParams } = await import("@/pages/admin/adminLogLabels");
       assert.deepEqual(
-        parseAdminLogsSearchParams(new URLSearchParams("eventGroup=login&outcome=ERROR&timeRange=30d")),
-        { eventFilter: "login", outcomeFilter: "ERROR", timeFilter: "30d" },
+        parseAdminLogsSearchParams(new URLSearchParams("eventGroup=login&outcome=WARNING&timeRange=24h")),
+        { eventFilter: "login", outcomeFilter: "WARNING", timeFilter: "24h" },
       );
       assert.deepEqual(
         parseAdminLogsSearchParams(new URLSearchParams("range=30d&result=ERROR")),

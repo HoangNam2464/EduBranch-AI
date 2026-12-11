@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { branchingAttemptService } from "@/services/branchingAttemptService";
-import { loadStudentCase, loadAttempt, loadCaseAttempts } from "./useStudentCase";
+import { errorCode, loadStudentCase, loadAttempt, loadCaseAttempts } from "./useStudentCase";
 import type { CaseDetail, Course, AttemptDetail } from "@/types";
 
 const original = {
@@ -58,11 +58,17 @@ describe("approved direct PUBLISHED link: course metadata is optional only for i
     });
   }
   it("retains authorized attempt identity without course metadata", async () => {
-    const attempt = { id: "attempt-id" } as AttemptDetail;
+    const attempt = { id: "attempt-id", caseId: caseData.id } as AttemptDetail;
     caseService.getCaseById = async () => caseData;
     courseService.getCourseById = async () => { throw httpError(403); };
     branchingAttemptService.getAttempt = async id => { assert.equal(id, "attempt-id"); return attempt; };
     assert.deepEqual(await loadAttempt("case-id", "attempt-id"), { caseData, course: undefined, attempt });
+  });
+  it("rejects a link that combines an owned attempt with a different case", async () => {
+    caseService.getCaseById = async () => caseData;
+    courseService.getCourseById = async () => course;
+    branchingAttemptService.getAttempt = async () => ({ id: "attempt-id", caseId: "different-case" }) as AttemptDetail;
+    await assert.rejects(loadAttempt("case-id", "attempt-id"), error => errorCode(error) === 404);
   });
   it("does not suppress attempt authorization failure when course metadata is unavailable", async () => {
     const denied = httpError(403);

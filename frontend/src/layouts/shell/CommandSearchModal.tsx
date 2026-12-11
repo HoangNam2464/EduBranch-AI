@@ -119,11 +119,11 @@ export function CommandSearchModal({
   const openerRef = useRef<HTMLElement | null>(null);
   const didNavigateRef = useRef(false);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const loadedCacheKeyRef = useRef<string | null>(null);
 
   const [query, setQuery] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(0);
   const [loadingRecords, setLoadingRecords] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [records, setRecords] = useState<DynamicRecords>({ courses: [], cases: [], users: [] });
 
   useEffect(() => {
@@ -147,16 +147,12 @@ export function CommandSearchModal({
     };
   }, [open, initialQuery]);
 
-  const cacheKey = `${userId ?? ""}:${role}`;
+  const adminSearch = role === "ADMIN" ? query.trim() : "";
+  const cacheKey = JSON.stringify([userId, role, adminSearch, t("shell.searchLabel")]);
+  const recordsCurrent = loadedKey === cacheKey;
 
   useEffect(() => {
-    if (!open) return;
-    if (
-      loadedCacheKeyRef.current === cacheKey &&
-      (records.courses.length > 0 || records.cases.length > 0 || records.users.length > 0)
-    ) {
-      return;
-    }
+    if (!open || recordsCurrent) return;
 
     let cancelled = false;
     setLoadingRecords(true);
@@ -165,9 +161,9 @@ export function CommandSearchModal({
       try {
         if (role === "ADMIN") {
           const [courseRes, caseRes, userRes] = await Promise.all([
-            adminService.getCourses({ size: 20 }),
-            adminService.getCases({ size: 20 }),
-            adminService.getUsers({ size: 50 }).catch(() => ({ users: [] })),
+            adminService.getCourses({ size: 8, search: adminSearch || undefined }),
+            adminService.getCases({ size: 8, search: adminSearch || undefined }),
+            adminService.getUsers({ size: 8, search: adminSearch || undefined }),
           ]);
           if (cancelled) return;
           setRecords({
@@ -196,7 +192,7 @@ export function CommandSearchModal({
               to: withQuery(PATHS.ADMIN.USERS, { q: u.email || u.name }),
             })),
           });
-          loadedCacheKeyRef.current = cacheKey;
+          setLoadedKey(cacheKey);
           return;
         }
 
@@ -264,7 +260,7 @@ export function CommandSearchModal({
             }),
             users: studentItems,
           });
-          loadedCacheKeyRef.current = cacheKey;
+          setLoadedKey(cacheKey);
           return;
         }
 
@@ -294,7 +290,7 @@ export function CommandSearchModal({
           }),
           users: [],
         });
-        loadedCacheKeyRef.current = cacheKey;
+        setLoadedKey(cacheKey);
       } catch {
         // Non-blocking: navigation destinations remain available even if record prefetch fails
       } finally {
@@ -302,11 +298,12 @@ export function CommandSearchModal({
       }
     };
 
-    void load();
+    const timer = window.setTimeout(() => void load(), adminSearch ? 250 : 0);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [open, role, cacheKey, records.courses.length, records.cases.length, records.users.length, t]);
+  }, [open, role, cacheKey, recordsCurrent, adminSearch, t]);
 
   const navCommands = useMemo(() => buildRoleNavCommands(role, t), [role, t]);
   const canFilterCurrentPage = supportsInlineQueryFilter(location.pathname);
@@ -324,9 +321,10 @@ export function CommandSearchModal({
     };
 
     const navMatches = navCommands.filter(matches);
-    const userMatches = needle ? records.users.filter(matches).slice(0, 8) : records.users.slice(0, 3);
-    const courseMatches = records.courses.filter(matches).slice(0, needle ? 8 : 5);
-    const caseMatches = records.cases.filter(matches).slice(0, needle ? 8 : 5);
+    const matchesRecord = role === "ADMIN" ? () => true : matches;
+    const userMatches = recordsCurrent ? records.users.filter(matchesRecord).slice(0, needle ? 8 : 3) : [];
+    const courseMatches = recordsCurrent ? records.courses.filter(matchesRecord).slice(0, needle ? 8 : 5) : [];
+    const caseMatches = recordsCurrent ? records.cases.filter(matchesRecord).slice(0, needle ? 8 : 5) : [];
 
     const filterCurrent: CommandItem[] =
       trimmed && canFilterCurrentPage
@@ -345,7 +343,7 @@ export function CommandSearchModal({
         : [];
 
     return [...navMatches, ...userMatches, ...courseMatches, ...caseMatches, ...filterCurrent];
-  }, [query, navCommands, records.users, records.courses, records.cases, canFilterCurrentPage, location.pathname, location.search, t]);
+  }, [query, navCommands, records, recordsCurrent, role, canFilterCurrentPage, location.pathname, location.search, t]);
 
   const safeActiveIndex =
     filteredItems.length === 0 ? -1 : Math.min(activeIndex, filteredItems.length - 1);
@@ -472,6 +470,7 @@ export function CommandSearchModal({
                   setQuery(e.target.value);
                   setActiveIndex(0);
                 }}
+                maxLength={100}
                 placeholder={placeholder}
                 className="min-w-0 flex-1 bg-transparent text-[15px] leading-6 text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
               />

@@ -129,7 +129,6 @@ export function LandingPage() {
             links: [
               { label: t("g1.landing.roles.lecturer.action"), to: `${PATHS.AUTH.REGISTER}?role=lecturer` },
               { label: t("g1.landing.roles.student.action"), to: `${PATHS.AUTH.REGISTER}?role=student` },
-              { label: t("g1.landing.faq.contact.action"), to: "mailto:support@edubranch.ai" },
             ],
           },
         ]}

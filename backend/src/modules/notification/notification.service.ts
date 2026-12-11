@@ -14,6 +14,31 @@ import { MailService } from "../../common/mail/mail.service";
 export const DEADLINE_REMINDER_LOCK_KEY = 2026025001;
 export const DEFAULT_REMINDER_INTERVAL_MS = 60_000;
 
+const REMINDER_GROUP = `CASE
+  WHEN n.case_id IS NOT NULL AND n.type IN ('DEADLINE_REMINDER_24H', 'DEADLINE_REMINDER_2H')
+    THEN n.case_id::text || ':' || n.type
+  ELSE n.id::text
+END`;
+
+const VISIBLE_NOTIFICATIONS = `
+  SELECT DISTINCT ON (${REMINDER_GROUP})
+         n.id, n.case_id, n.type, n.title, n.body, n.link_path, n.read_at, n.created_at
+    FROM notifications n
+   WHERE n.user_id = $1
+     AND (
+       n.read_at IS NOT NULL
+       OR n.type <> 'DEADLINE_REMINDER_24H'
+       OR NOT EXISTS (
+         SELECT 1 FROM notifications newer
+          WHERE newer.user_id = n.user_id AND newer.case_id = n.case_id
+            AND newer.type = 'DEADLINE_REMINDER_2H' AND newer.created_at >= n.created_at
+       )
+     )
+   ORDER BY ${REMINDER_GROUP}, n.created_at DESC, n.id DESC`;
+
+const VISIBLE_UNREAD_COUNT = `SELECT COUNT(*)::int AS unread_count
+  FROM (${VISIBLE_NOTIFICATIONS}) visible WHERE read_at IS NULL`;
+
 export type ReminderWindow = "24H" | "2H";
 export type NotificationChannel = "IN_APP" | "EMAIL";
 
@@ -130,84 +155,15 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
   async listForUser(userId: string): Promise<NotificationListDto> {
     const [itemsRes, unreadRes] = await Promise.all([
       this.db.query(
-        `SELECT *
-           FROM (
-             SELECT DISTINCT ON (
-                      CASE
-                        WHEN read_at IS NULL
-                         AND case_id IS NOT NULL
-                         AND type IN ('DEADLINE_REMINDER_24H', 'DEADLINE_REMINDER_2H')
-                          THEN 'UNREAD_REM:' || case_id::text || ':' || type
-                        ELSE id::text
-                      END
-                    )
-                    id, case_id, type, title, body, link_path, read_at, created_at
-               FROM notifications
-              WHERE user_id = $1
-              ORDER BY
-                CASE
-                  WHEN read_at IS NULL
-                   AND case_id IS NOT NULL
-                   AND type IN ('DEADLINE_REMINDER_24H', 'DEADLINE_REMINDER_2H')
-                    THEN 'UNREAD_REM:' || case_id::text || ':' || type
-                  ELSE id::text
-                END,
-                created_at DESC,
-                id DESC
-           ) dedup_items
-          ORDER BY created_at DESC, id DESC
-          LIMIT 30`,
+        `SELECT * FROM (${VISIBLE_NOTIFICATIONS}) visible
+          ORDER BY created_at DESC, id DESC LIMIT 30`,
         [userId],
       ),
-      this.db.query(
-        `SELECT COUNT(*)::int AS unread_count
-           FROM (
-             SELECT DISTINCT ON (
-                      CASE
-                        WHEN case_id IS NOT NULL
-                         AND type IN ('DEADLINE_REMINDER_24H', 'DEADLINE_REMINDER_2H')
-                          THEN case_id::text || ':' || type
-                        ELSE id::text
-                      END
-                    ) id
-               FROM notifications
-              WHERE user_id = $1 AND read_at IS NULL
-              ORDER BY
-                CASE
-                  WHEN case_id IS NOT NULL
-                   AND type IN ('DEADLINE_REMINDER_24H', 'DEADLINE_REMINDER_2H')
-                    THEN case_id::text || ':' || type
-                  ELSE id::text
-                END,
-                created_at DESC,
-                id DESC
-           ) dedup_unread`,
-        [userId],
-      ),
+      this.db.query(VISIBLE_UNREAD_COUNT, [userId]),
     ]);
 
-    const seenUnreadReminders = new Set<string>();
-    let collapsedUnreadDuplicates = 0;
-    const dedupedRows: any[] = [];
-    for (const r of itemsRes.rows ?? []) {
-      const isUnreadReminder =
-        !r.read_at &&
-        r.case_id &&
-        (r.type === "DEADLINE_REMINDER_24H" || r.type === "DEADLINE_REMINDER_2H");
-      if (isUnreadReminder) {
-        const key = `${r.case_id}:${r.type}`;
-        if (seenUnreadReminders.has(key)) {
-          collapsedUnreadDuplicates += 1;
-          continue;
-        }
-        seenUnreadReminders.add(key);
-      }
-      dedupedRows.push(r);
-    }
-
-    const rawUnreadCount = Number(unreadRes.rows[0]?.unread_count ?? 0);
     return {
-      items: dedupedRows.map((r: any) => ({
+      items: itemsRes.rows.map((r: any) => ({
         id: r.id,
         caseId: r.case_id ?? null,
         type: r.type,
@@ -217,7 +173,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
         readAt: r.read_at ? new Date(r.read_at).toISOString() : null,
         createdAt: new Date(r.created_at).toISOString(),
       })),
-      unreadCount: Math.max(0, rawUnreadCount - collapsedUnreadDuplicates),
+      unreadCount: Number(unreadRes.rows[0]?.unread_count ?? 0),
     };
   }
 
@@ -236,12 +192,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
       throw new NotFoundException("Notification not found");
     }
 
-    const unreadRes = await this.db.query(
-      `SELECT COUNT(*)::int AS unread_count
-         FROM notifications
-        WHERE user_id = $1 AND read_at IS NULL`,
-      [userId],
-    );
+    const unreadRes = await this.db.query(VISIBLE_UNREAD_COUNT, [userId]);
 
     return {
       id: updated.rows[0].id,
@@ -418,17 +369,6 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
           );
           const claimedInApp = (claimInApp.rowCount ?? claimInApp.rows.length) > 0;
           if (claimedInApp) {
-            if (reminderWindow === "2H") {
-              await client.query(
-                `UPDATE notifications
-                    SET read_at = NOW()
-                  WHERE user_id = $1
-                    AND case_id = $2
-                    AND type = 'DEADLINE_REMINDER_24H'
-                    AND read_at IS NULL`,
-                [cand.user_id, cand.case_id],
-              );
-            }
             await client.query(
               `INSERT INTO notifications (id, user_id, case_id, type, title, body, link_path)
                VALUES ($1, $2, $3, $4, $5, $6, $7)`,

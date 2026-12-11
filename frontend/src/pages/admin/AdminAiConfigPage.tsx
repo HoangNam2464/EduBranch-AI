@@ -103,19 +103,19 @@ export function AdminAiConfigPage() {
         <MetricCard
           variant="inline"
           icon={Cpu}
-          label={t("g6.aiService.kpi.totalGenerated")}
+          label={`${t("g6.aiService.kpi.totalGenerated")} (${t("g6.logs.filterTime.thirtyDays")})`}
           value={aiData.metrics.totalGenerated}
         />
         <MetricCard
           variant="inline"
           icon={AlertTriangle}
-          label={t("g6.logs.events.CASE_GENERATION_FAILED")}
+          label={`${t("g6.logs.events.CASE_GENERATION_FAILED")} (${t("g6.logs.filterTime.thirtyDays")})`}
           value={aiData.metrics.failedTotal ?? 0}
         />
         <MetricCard
           variant="inline"
           icon={Clock}
-          label={t("g6.aiService.kpi.avgDuration")}
+          label={`${t("g6.aiService.kpi.avgDuration")} (${t("g6.logs.filterTime.thirtyDays")})`}
           value={
             aiData.metrics.totalGenerated > 0
               ? t("g6.aiService.kpi.avgDurationValue", { seconds: aiData.metrics.avgDurationSeconds })
@@ -241,7 +241,7 @@ export function AdminAiConfigPage() {
                         <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
                           <StatusPill tone={isTimeout ? "warning" : isFailed ? "error" : "success"} size="xs">
                             {isTimeout
-                              ? t("g6.logs.status.warning")
+                              ? t("g6.aiService.status.timeout")
                               : isFailed
                                 ? t("g6.aiService.status.failed")
                                 : t("g6.aiService.status.completed")}

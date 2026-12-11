@@ -77,7 +77,7 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthSplitLayout showcaseImage={showcaseImage}>
+    <AuthSplitLayout showcaseImage={showcaseImage} compactShowcase>
       {submittedEmail ? (
         <div className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
           <div className="flex items-center gap-3">

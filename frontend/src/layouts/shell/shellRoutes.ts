@@ -224,8 +224,8 @@ export const ROLE_SHELL_LINKS: Record<Role, { profile: string; settings: string;
 
 /** Search placeholder per role (header search, Figma EB/Header Actions). */
 export const ROLE_SEARCH_PLACEHOLDER: Record<Role, string> = {
-  LECTURER: "shell.search.lecturer",
-  STUDENT: "shell.search.student",
+  LECTURER: "shell.searchLabel",
+  STUDENT: "shell.searchLabel",
   ADMIN: "shell.search.admin",
 };
 

@@ -656,7 +656,7 @@ describe("AdminService — status and role (BE-032)", () => {
       const logDb = {
         query: jest.fn(async (sql: string, _params?: unknown[]) => {
           if (sql.includes("COUNT(*) FILTER")) {
-            return { rows: [{ events_today: "42", logins: "20", generations: "5", errors: "13" }] };
+            return { rows: [{ events_today: "13", logins: "0", generations: "0", errors: "13" }] };
           }
           return {
             rows: [
@@ -692,11 +692,14 @@ describe("AdminService — status and role (BE-032)", () => {
       });
 
       const [listSql, listParams] = logDb.query.mock.calls[0] as [string, unknown[]];
-      const [metricsSql] = logDb.query.mock.calls[1] as [string];
+      const [metricsSql, metricsParams] = logDb.query.mock.calls[1] as [string, unknown[]];
       expect(listSql).toContain("ae.outcome = $2");
       expect(listSql.indexOf("ae.outcome = $2")).toBeLessThan(listSql.indexOf("LIMIT"));
       expect(listParams).toEqual([["CASE_GENERATED", "CASE_GENERATION_FAILED"], "ERROR", 10, 0]);
-      expect(metricsSql).toContain("WHERE created_at >= NOW() - INTERVAL '30 days'");
+      expect(metricsSql).toContain("ae.created_at >= NOW() - INTERVAL '30 days'");
+      expect(metricsSql).toContain("ae.event_type = ANY($1::text[]) AND ae.outcome = $2");
+      expect(metricsParams).toEqual(listParams.slice(0, -2));
+      expect(logRes.total).toBe(logRes.metrics.eventsToday);
       expect(logRes.metrics.errorsCount).toBe(13);
       expect(logRes.logs[0].eventMeta).toBe("CS402 · HTTP_504 · 45.1s");
       expect(logRes.logs[0].details).toContain("45100ms");

@@ -28,6 +28,7 @@ import {
 import { EmptyState, ErrorState, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import {
   ADMIN_LOG_EVENT_GROUPS,
+  ADMIN_LOG_TIME_RANGES,
   adminService,
   type AdminLogEventGroup,
   type AdminLogOrder,
@@ -50,7 +51,7 @@ function shownTime(iso: string): string {
 }
 
 export function AdminLogsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [searchParams] = useSearchParams();
   const initialQueryFilters = parseAdminLogsSearchParams(searchParams);
 
@@ -146,16 +147,17 @@ export function AdminLogsPage() {
   }, [search, eventFilter, outcomeFilter, timeFilter, sortOrder, currentPage, reloadToken]);
 
   const displayedLogs = logs;
+  const timeLabels: Record<AdminLogTimeRange, string> = {
+    today: t("g6.logs.filterTime.today"),
+    "24h": new Intl.NumberFormat(i18n.resolvedLanguage, { style: "unit", unit: "hour", unitDisplay: "long" }).format(24),
+    "7d": t("g6.logs.filterTime.sevenDays"),
+    "30d": t("g6.logs.filterTime.thirtyDays"),
+    all: t("g6.logs.filterTime.all"),
+  };
   const eventsWindowLabel =
     timeFilter === "today"
       ? t("g6.logs.kpi.eventsToday")
-      : `${t("g6.logs.columns.event")} (${t(
-          timeFilter === "7d"
-            ? "g6.logs.filterTime.sevenDays"
-            : timeFilter === "30d"
-              ? "g6.logs.filterTime.thirtyDays"
-              : "g6.logs.filterTime.all",
-        )})`;
+      : `${t("g6.logs.columns.event")} (${timeLabels[timeFilter]})`;
 
 
   return (
@@ -245,12 +247,7 @@ export function AdminLogsPage() {
                   setTimeFilter(e.target.value as AdminLogTimeRange);
                   setCurrentPage(1);
                 }}
-                options={[
-                  { value: "today", label: t("g6.logs.filterTime.today") },
-                  { value: "7d", label: t("g6.logs.filterTime.sevenDays") },
-                  { value: "30d", label: t("g6.logs.filterTime.thirtyDays") },
-                  { value: "all", label: t("g6.logs.filterTime.all") },
-                ]}
+                options={ADMIN_LOG_TIME_RANGES.map((value) => ({ value, label: timeLabels[value] }))}
               />
               <FilterControl
                 label={t("g6.logs.sortAria")}

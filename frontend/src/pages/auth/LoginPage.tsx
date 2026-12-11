@@ -165,6 +165,9 @@ export function LoginPage() {
         <AuthFormHeading title={t("g1.login.title")} subtitle={t("g1.login.subtitle")} />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}
+        {location.state?.passwordUpdated === true && (
+          <FormMessage tone="info">{t("authRecovery.reset.successDescription")}</FormMessage>
+        )}
         {infoMsg && <FormMessage tone="info">{infoMsg}</FormMessage>}
 
         <AuthTextField

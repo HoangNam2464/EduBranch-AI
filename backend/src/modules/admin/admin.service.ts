@@ -1015,18 +1015,17 @@ export class AdminService {
                 AVG((meta->>'durationMs')::numeric) FILTER (WHERE event_type = 'CASE_GENERATED') AS avg_ms,
                 COUNT(*) FILTER (
                   WHERE event_type = 'CASE_GENERATION_FAILED'
-                    AND created_at >= NOW() - INTERVAL '30 days'
                 ) AS failed_total,
                 COUNT(*) FILTER (
                   WHERE event_type = 'CASE_GENERATION_FAILED'
-                    AND created_at >= NOW() - INTERVAL '30 days'
                     AND (
                       COALESCE(meta->>'errorCode', '') IN ('HTTP_504', 'HTTP_408', 'AbortError')
                       OR COALESCE(meta->>'reason', '') ILIKE '%timeout%'
                     )
                 ) AS timeout_count
            FROM audit_events
-          WHERE event_type IN ('CASE_GENERATED', 'CASE_GENERATION_FAILED')`,
+          WHERE event_type IN ('CASE_GENERATED', 'CASE_GENERATION_FAILED')
+            AND created_at >= NOW() - INTERVAL '30 days'`,
       ),
       this.db.query(`SELECT COUNT(*) AS ready FROM teaching_materials WHERE processing_status = 'COMPLETED'`),
       this.db.query(
@@ -1053,7 +1052,10 @@ export class AdminService {
 
     const mRow = metrics.rows[0] ?? {};
     const avgMs = mRow.avg_ms === null || mRow.avg_ms === undefined ? 0 : Number(mRow.avg_ms);
-    const resolvedConfig = resolveAiProviderAndModel(health);
+    const resolvedConfig = resolveAiProviderAndModel({
+      provider: health.provider,
+      model: health.caseGenerationModel ?? health.model,
+    });
     return {
       metrics: {
         totalGenerated: toInt(mRow.total),
@@ -1140,18 +1142,11 @@ export class AdminService {
     // Fixed SQL keywords chosen from the validated value, never the raw input.
     const direction = q.order === "oldest" ? "ASC" : "DESC";
     if (q.timeRange === "today") where.push(`ae.created_at >= ${TODAY}`);
+    if (q.timeRange === "24h") where.push(`ae.created_at >= NOW() - INTERVAL '24 hours'`);
     if (q.timeRange === "7d") where.push(`ae.created_at >= NOW() - INTERVAL '7 days'`);
     if (q.timeRange === "30d") where.push(`ae.created_at >= NOW() - INTERVAL '30 days'`);
-    params.push(size, offset);
-
-    const metricsTimeWhere =
-      q.timeRange === "all"
-        ? ""
-        : q.timeRange === "30d"
-          ? "WHERE created_at >= NOW() - INTERVAL '30 days'"
-          : q.timeRange === "7d"
-            ? "WHERE created_at >= NOW() - INTERVAL '7 days'"
-            : `WHERE created_at >= ${TODAY}`;
+    const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const eventsFrom = "FROM audit_events ae LEFT JOIN users u ON u.id = ae.actor_id";
 
     const [list, metrics] = await Promise.all([
       this.db.query(
@@ -1159,21 +1154,21 @@ export class AdminService {
                 u.full_name AS actor_name, u.email AS actor_email,
                 co_m.course_code AS course_code,
                 COUNT(*) OVER () AS total
-           FROM audit_events ae
-           LEFT JOIN users u ON u.id = ae.actor_id
+           ${eventsFrom}
            LEFT JOIN courses co_m ON co_m.id::text = ae.meta->>'courseId'
-          ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+          ${whereClause}
           ORDER BY ae.created_at ${direction}, ae.id ${direction}
-          LIMIT $${params.length - 1} OFFSET $${params.length}`,
-        params,
+          LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, size, offset],
       ),
       this.db.query(
         `SELECT COUNT(*)                                               AS events_today,
-                COUNT(*) FILTER (WHERE event_type = 'LOGIN_SUCCEEDED') AS logins,
-                COUNT(*) FILTER (WHERE event_type = 'CASE_GENERATED')  AS generations,
-                COUNT(*) FILTER (WHERE outcome = 'ERROR')              AS errors
-           FROM audit_events
-          ${metricsTimeWhere}`,
+                COUNT(*) FILTER (WHERE ae.event_type = 'LOGIN_SUCCEEDED') AS logins,
+                COUNT(*) FILTER (WHERE ae.event_type = 'CASE_GENERATED')  AS generations,
+                COUNT(*) FILTER (WHERE ae.outcome = 'ERROR')              AS errors
+           ${eventsFrom}
+          ${whereClause}`,
+        params,
       ),
     ]);
 
@@ -1186,11 +1181,7 @@ export class AdminService {
         aiGenerationsCount: toInt(m.generations),
         errorsCount: toInt(m.errors),
       },
-      total: await this.pageTotal(
-        list.rows,
-        `FROM audit_events ae LEFT JOIN users u ON u.id = ae.actor_id ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`,
-        params.slice(0, -2),
-      ),
+      total: toInt(m.events_today),
       page,
       size,
     };

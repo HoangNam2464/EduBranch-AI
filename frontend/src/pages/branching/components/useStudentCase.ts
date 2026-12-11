@@ -11,7 +11,10 @@ export type LoadState<T> =
   | { status: "error"; code?: number | string; at: Date }
   | { status: "ready"; data: T };
 
+class AttemptCaseMismatch extends Error {}
+
 export function errorCode(error: unknown): number | string | undefined {
+  if (error instanceof AttemptCaseMismatch) return 404;
   if (isAxiosError(error)) return error.response?.status ?? error.code;
   return undefined;
 }
@@ -59,6 +62,10 @@ export async function loadStudentCase(caseId: string): Promise<StudentCaseContex
   // When GET /cases/:id already includes courseName on PUBLISHED cases,
   // build the Course display metadata directly without firing an extra GET /courses/:id (which 403s for non-enrolled direct links).
   if (caseData.courseName) {
+    if (caseData.learningMode === "REVIEW_STUDY") {
+      const enrolledCourse = await courseService.getCourseById(caseData.courseId).catch(() => undefined);
+      if (enrolledCourse) return { caseData, course: enrolledCourse };
+    }
     return {
       caseData,
       course: {
@@ -101,6 +108,9 @@ export interface AttemptContext extends StudentCaseContext {
 
 export async function loadAttempt(caseId: string, attemptId: string): Promise<AttemptContext> {
   const [ctx, attempt] = await Promise.all([loadStudentCase(caseId), branchingAttemptService.getAttempt(attemptId)]);
+  if (attempt.caseId !== ctx.caseData.id) {
+    throw new AttemptCaseMismatch("Attempt does not belong to the case in this link");
+  }
   return { ...ctx, attempt };
 }
 

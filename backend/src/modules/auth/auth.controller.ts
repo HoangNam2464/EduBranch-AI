@@ -152,14 +152,10 @@ export class AuthController {
   @Post("change-password")
   @HttpCode(HttpStatus.OK)
   async changePassword(
-    @CurrentUser() user: { id: string; sessionId?: string },
+    @CurrentUser() user: { id: string },
     @Body() dto: ChangePasswordDto,
   ) {
-    const result = await this.authService.changePassword(
-      user.id,
-      dto,
-      user.sessionId,
-    );
+    const result = await this.authService.changePassword(user.id, dto);
     return {
       status: "SUCCESS",
       data: result,

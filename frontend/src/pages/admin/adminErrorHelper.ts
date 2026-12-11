@@ -48,10 +48,11 @@ export function resolveAdminAlertDestination(type: AttentionAlertType): string {
     case "locked_account":
       return withQuery(PATHS.ADMIN.USERS, { status: "LOCKED" });
     case "indexing_failure":
-    case "ai_generation_failure":
       return PATHS.ADMIN.AI_SERVICE;
+    case "ai_generation_failure":
+      return withQuery(PATHS.ADMIN.LOGS, { eventGroup: "aiGen", outcome: "ERROR", timeRange: "30d" });
     case "login_failure":
-      return withQuery(PATHS.ADMIN.LOGS, { eventGroup: "login", outcome: "ERROR", timeRange: "30d" });
+      return withQuery(PATHS.ADMIN.LOGS, { eventGroup: "login", outcome: "WARNING", timeRange: "24h" });
     case "general":
     default:
       return withQuery(PATHS.ADMIN.LOGS, { outcome: "ERROR", timeRange: "30d" });
