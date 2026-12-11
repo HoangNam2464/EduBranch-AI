@@ -180,7 +180,7 @@ test.describe("5. Admin Portal Flow", () => {
 
     // 2. Lands on Admin Dashboard (/admin/dashboard)
     await expect(page).toHaveURL(/\/admin\/dashboard$/);
-    await expect(page.getByText(/Bảng điều khiển|Tổng quan hệ thống/i).first()).toBeVisible();
+    await expect(page.getByText(/Dashboard|Bảng điều khiển|Tổng quan hệ thống/i).first()).toBeVisible();
 
     // 3. Inspect Admin Users (/admin/users)
     await page.goto("/admin/users");

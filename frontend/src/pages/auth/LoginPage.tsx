@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useRef, useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { useAuthStore } from "@/stores/authStore";
 import { authService } from "@/services/authService";
-import { LanguageSwitcher, SocialSignIn } from "@/components/ds";
+import { SocialSignIn } from "@/components/ds";
 import { resolveSafeReturnUrl } from "@/utils/navigation";
 import { PATHS } from "@/routes/paths";
 import type { OAuthProvider } from "@/types";
@@ -22,15 +22,17 @@ import {
 import showcaseImage from "@/pages/auth/assets/showcase-login.webp";
 
 /**
- * 00.3 · Đăng nhập · Mặc định (Figma page EduBranch AI – Screens, node 483:17474).
- * Spec 021: wires stateful Remember Me (8h sessionStorage vs 30d localStorage),
+ * Sign-in page (`00.3`) with Remember Me session persistence,
  * Google & Microsoft OIDC sign-in, and unverified Lecturer pending redirect.
  */
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
   const login = useAuthStore((s) => s.login);
+  const submittingRef = useRef(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -58,6 +60,7 @@ export function LoginPage() {
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     setError(null);
     setInfoMsg(null);
@@ -82,6 +85,7 @@ export function LoginPage() {
       const destination = resolveSafeReturnUrl(returnUrl, result.user.role);
       navigate(destination, { replace: true });
     } catch (err) {
+      submittingRef.current = false;
       setError(authErrorMessage(err, t, "login"));
     } finally {
       setLoading(false);
@@ -140,17 +144,30 @@ export function LoginPage() {
 
   const isBusy = loading || oauthLoading !== null;
 
+  if (isAuthenticated && user && !isBusy && !submittingRef.current) {
+    const isUnverifiedLecturer =
+      user.role === "LECTURER" &&
+      (user.lecturerVerificationStatus === "PENDING" ||
+        user.lecturerVerificationStatus === "REJECTED");
+    const destination = isUnverifiedLecturer
+      ? PATHS.LECTURER.PENDING_VERIFICATION
+      : resolveSafeReturnUrl(returnUrl, user.role);
+    return <Navigate to={destination} replace />;
+  }
+
   return (
     <AuthSplitLayout showcaseImage={showcaseImage}>
       <form
         onSubmit={handleLogin}
         noValidate
-        className="relative flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5"
+        className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5"
       >
-        <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
         <AuthFormHeading title={t("g1.login.title")} subtitle={t("g1.login.subtitle")} />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}
+        {location.state?.passwordUpdated === true && (
+          <FormMessage tone="info">{t("authRecovery.reset.successDescription")}</FormMessage>
+        )}
         {infoMsg && <FormMessage tone="info">{infoMsg}</FormMessage>}
 
         <AuthTextField

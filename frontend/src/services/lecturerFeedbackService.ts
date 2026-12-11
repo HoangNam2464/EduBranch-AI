@@ -9,15 +9,20 @@
  */
 
 import apiClient from "@/services/apiClient";
+import {
+  toReviewStudySubmission,
+  type ReviewStudySubmissionRow,
+} from "@/services/mappers/reviewStudy";
 import type {
   ReflectionStatus,
+  ReviewStudySubmission,
   SubmissionStatus,
 } from "@/types";
 
 export const FEEDBACK_MIN_LENGTH = 10;
 export const FEEDBACK_MAX_LENGTH = 3000;
-/** Spec 024 C8 / ADR-003 §2.1 Timeout Ladder: FE 40s > BE 30s > AI 22s. */
-export const AI_FEEDBACK_SUGGEST_TIMEOUT_MS = 40_000;
+/** ADR-003 §2.1 T4 Timeout Ladder: FE 90s > BE 65s > AI 42s. */
+export const AI_FEEDBACK_SUGGEST_TIMEOUT_MS = 90_000;
 
 export interface CreateFeedbackDto {
   branchingAttemptId?: string;
@@ -52,6 +57,7 @@ export interface BranchingStepItem {
   nodeId: string;
   situation: string;
   selectedOptionText: string;
+  selectedOptionIndex?: number | null;
   reasoningText: string | null;
 }
 
@@ -65,6 +71,8 @@ export interface SubmissionReviewItem {
   courseName: string;
   courseCode?: string | null;
   caseId: string;
+  caseGroupId?: string;
+  caseVersion?: number;
   caseTitle: string;
   submittedAt: string;
   isLate?: boolean;
@@ -131,7 +139,7 @@ export const lecturerFeedbackService = {
   },
 
   /**
-   * Generate a qualitative AI draft suggestion for Lecturer review & editing (Spec 024 / C8).
+   * Generate a qualitative AI draft suggestion for Lecturer review & editing.
    * Zero AI Grading; never auto-saves to lecturer_feedback until submitFeedback is explicitly called.
    */
   async suggestFeedback(dto: SuggestFeedbackDto): Promise<SuggestFeedbackResponse> {
@@ -148,5 +156,16 @@ export const lecturerFeedbackService = {
       suggestedText: data.suggestedText.trim(),
       model: data.model ?? "default",
     };
+  },
+
+  /**
+   * Retrieve full Review Study submission detail by ID (`GET /review-study/submissions/:id`)
+   * for inline inspection inside the unified Master-Detail feedback workspace.
+   */
+  async getSubmissionDetail(submissionId: string): Promise<ReviewStudySubmission> {
+    const res = await apiClient.get<Envelope<ReviewStudySubmissionRow> | ReviewStudySubmissionRow>(
+      `/review-study/submissions/${encodeURIComponent(submissionId)}`,
+    );
+    return toReviewStudySubmission(unwrap(res.data));
   },
 };

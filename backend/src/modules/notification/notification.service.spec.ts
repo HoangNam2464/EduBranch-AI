@@ -111,7 +111,7 @@ describe("NotificationService (Spec 025 / E5 & CHK002)", () => {
       preferred_language: "en",
     };
 
-    // Run 1: IN_APP claimed (rowCount 1), EMAIL claimed (rowCount 1), SMTP fails -> IN_APP committed, EMAIL rolled back
+    // Run 1: IN_APP commits. The failed SMTP send rolls back only the EMAIL delivery.
     mail.sendMail.mockRejectedValueOnce(new Error("SMTP connection refused"));
     client.query
       .mockResolvedValueOnce({ rows: [{ locked: true }] }) // advisory lock
@@ -127,6 +127,8 @@ describe("NotificationService (Spec 025 / E5 & CHK002)", () => {
 
     const run1 = await service.processDeadlineReminders(new Date("2026-12-06T10:00:00Z"));
     expect(run1).toEqual({ skipped: false, dispatchedInApp: 1, dispatchedEmail: 0 });
+    expect(client.query.mock.calls.every(([sql]) => !/UPDATE notifications/i.test(sql))).toBe(true);
+    expect(mail.sendMail).toHaveBeenCalledTimes(1);
     expect(client.query).toHaveBeenCalledWith("ROLLBACK");
 
     // Run 2: IN_APP conflict (rowCount 0 -> no second notification), EMAIL claimed & sent (rowCount 1)
@@ -151,5 +153,44 @@ describe("NotificationService (Spec 025 / E5 & CHK002)", () => {
         subject: expect.stringContaining("Upcoming deadline in 2 hours"),
       }),
     );
+  });
+
+  it("deduplicates legacy duplicate unread deadline reminder rows for the same (case_id, type) in listForUser", async () => {
+    const { service, db } = makeHarness();
+    db.query
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: "n-dup-new",
+            case_id: "case-1",
+            type: "DEADLINE_REMINDER_24H",
+            title: "Nhắc hạn nộp bài (24 giờ): Tình huống A",
+            body: "Nội dung nhắc hạn",
+            link_path: "/student/cases/case-1/branching-play",
+            read_at: null,
+            created_at: new Date("2026-12-08T10:00:00Z"),
+          },
+          {
+            id: "n-sub-1",
+            case_id: "case-2",
+            type: "STUDENT_SUBMISSION",
+            title: "Bài nộp mới",
+            body: "Sinh viên vừa nộp bài",
+            link_path: "/lecturer/feedback?caseId=case-2",
+            read_at: null,
+            created_at: new Date("2026-12-08T09:00:00Z"),
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [{ unread_count: 2 }] });
+
+    const list = await service.listForUser("stu-1");
+    expect(list.items.map((i) => i.id)).toEqual(["n-dup-new", "n-sub-1"]);
+    expect(list.unreadCount).toBe(2);
+    const [[itemsSql], [countSql]] = db.query.mock.calls as [string, string[]][];
+    expect(itemsSql).toContain("SELECT DISTINCT ON");
+    expect(itemsSql).toContain("newer.created_at >= n.created_at");
+    expect(countSql).toContain(itemsSql.slice(itemsSql.indexOf("SELECT DISTINCT ON"), itemsSql.indexOf(") visible")));
+    expect(countSql).toContain("WHERE read_at IS NULL");
   });
 });

@@ -13,11 +13,12 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { AlertCircle, ClipboardList, FileCheck2, GitBranch, Pencil, Save, Trash2, X } from "lucide-react";
+import { AlertCircle, ClipboardList, Download, Eye, FileCheck2, GitBranch, Pencil, Save, Trash2, X } from "lucide-react";
 import {
   Button,
   Dialog,
   Field,
+  FilterControl,
   LearningModeBadge,
   SectionHeading,
   Toast,
@@ -27,20 +28,31 @@ import {
   type ToastType,
 } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion, StateCard } from "@/components/feedback";
+import { adminService } from "@/services/adminService";
 import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import {
   RUBRIC_CRITERIA,
   calculateAverageScore,
   canModifyRubricEvaluation,
+  evaluationService,
   isRubricFormComplete,
   rubricService,
   toRubricScores,
+  type EvaluationExportDataset,
 } from "@/services/rubricService";
 import type { RubricCriterionId, RubricDraftScores } from "@/services/mappers/rubric";
 import { useAuthStore } from "@/stores/authStore";
 import { useShellHeader } from "@/layouts/shell/ShellTitleContext";
-import { rubricBackPath, rubricCasePath, rubricCasesPath } from "@/pages/rubric/rubricNavigation";
+import {
+  buildRubricExportParams,
+  formatRubricPickerOptionLabel,
+  rubricBackPath,
+  rubricCasePath,
+  rubricCasesPath,
+  sortRubricPickerOptions,
+  type RubricPickerOption,
+} from "@/pages/rubric/rubricNavigation";
 import type { CaseDetail, Course, RubricEvaluation } from "@/types";
 
 const SCALE = [1, 2, 3, 4, 5] as const;
@@ -49,6 +61,8 @@ const NOTE_MAX = 1000;
 export interface RubricWorkspaceProps {
   role: "LECTURER" | "ADMIN";
   caseId?: string;
+  embeddedInDrawer?: boolean;
+  onPreviewCase?: () => void;
 }
 
 function errorCodeOf(error: unknown): number | undefined {
@@ -71,11 +85,50 @@ function scoresFromEvaluation(ev: RubricEvaluation): RubricDraftScores {
   return next;
 }
 
-export function RubricWorkspace({ role, caseId }: RubricWorkspaceProps) {
-  return <RubricWorkspaceContent key={`${role}:${caseId ?? ""}`} role={role} caseId={caseId} />;
+function RubricShellHeaderSync({
+  role,
+  caseId,
+  casesPath,
+  errorCode,
+}: {
+  role: "LECTURER" | "ADMIN";
+  caseId?: string;
+  casesPath: string;
+  errorCode?: number;
+}) {
+  const { t } = useTranslation();
+  useShellHeader(
+    caseId
+      ? {
+          back: { to: rubricBackPath(role, caseId, errorCode), label: t("shell.back") },
+          crumbs: [
+            { label: t(role === "ADMIN" ? "nav.admin.cases" : "nav.lecturer.cases"), to: casesPath },
+            { label: t("rubric.breadcrumb.current") },
+          ],
+        }
+      : null,
+  );
+  return null;
 }
 
-function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
+export function RubricWorkspace({ role, caseId, embeddedInDrawer = false, onPreviewCase }: RubricWorkspaceProps) {
+  return (
+    <RubricWorkspaceContent
+      key={`${role}:${caseId ?? ""}:${embeddedInDrawer ? "drawer" : "page"}`}
+      role={role}
+      caseId={caseId}
+      embeddedInDrawer={embeddedInDrawer}
+      onPreviewCase={onPreviewCase}
+    />
+  );
+}
+
+function RubricWorkspaceContent({
+  role,
+  caseId,
+  embeddedInDrawer = false,
+  onPreviewCase,
+}: RubricWorkspaceProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const currentUserId = useAuthStore((state) => state.user?.id);
@@ -87,20 +140,6 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
   const [loadingCase, setLoadingCase] = useState(Boolean(caseId));
   const [caseError, setCaseError] = useState<{ code?: number; at: Date } | null>(null);
   const [caseReloadTick, setCaseReloadTick] = useState(0);
-
-  // Figma 10.8 header: back button + "Case Study › Rubric nghiên cứu" when a case is open.
-  // Without a case (sidebar entry, D3a) the screen is a top-level page: no back, no breadcrumb.
-  useShellHeader(
-    caseId
-      ? {
-          back: { to: rubricBackPath(role, caseId, caseError?.code), label: t("shell.back") },
-          crumbs: [
-            { label: t(role === "ADMIN" ? "nav.admin.cases" : "nav.lecturer.cases"), to: casesPath },
-            { label: t("rubric.breadcrumb.current") },
-          ],
-        }
-      : null,
-  );
 
   // Saved evaluations list state (always all visible evaluations via GET /evaluation/rubrics)
   const [savedEvaluations, setSavedEvaluations] = useState<RubricEvaluation[]>([]);
@@ -123,8 +162,89 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
   // Toast feedback
   const [toast, setToast] = useState<{ type: ToastType; title: string } | null>(null);
 
+  // Inline case picker when `!caseId` (`07.8` Lecturer & `10.8` Admin)
+  const [pickerOptions, setPickerOptions] = useState<RubricPickerOption[]>([]);
+  const [loadingPicker, setLoadingPicker] = useState(!caseId);
+  const [pickedCaseId, setPickedCaseId] = useState("");
+
+  // Anonymized research CSV export loading state (`dataset: "rubrics" | "activity"`)
+  const [exportingDataset, setExportingDataset] = useState<EvaluationExportDataset | null>(null);
+
   // Prevents overwriting user edits or re-entering edit mode after explicit cancel
   const userInteractedRef = useRef(false);
+
+  useEffect(() => {
+    if (caseId) return;
+    let cancelled = false;
+    setLoadingPicker(true);
+    const loadPicker = async () => {
+      if (role === "ADMIN") {
+        const res = await adminService.getCases({ size: 50 });
+        return sortRubricPickerOptions(
+          res.cases.map((c) => ({
+            id: c.id,
+            caseGroupId: c.caseGroupId ?? c.id,
+            hasSiblings: (c.versionsCount ?? 1) > 1,
+            title: c.title,
+            courseCode: c.courseCode,
+            version: c.version ?? 1,
+            status: c.status,
+            updatedAt: c.updatedAt,
+          })),
+        );
+      }
+      const courses = await courseService.getMyCourses();
+      const courseMap = new Map(courses.map((co) => [co.id, co.courseCode]));
+      const byCourse = await caseService.getCasesByCourses(courses.map((co) => co.id));
+      return sortRubricPickerOptions(
+        byCourse.map((c) => ({
+          id: c.id,
+          caseGroupId: c.caseGroupId ?? c.id,
+          title: c.title,
+          courseCode: courseMap.get(c.courseId),
+          version: c.version ?? 1,
+          status: c.status,
+          updatedAt: c.updatedAt,
+        })),
+      );
+    };
+    loadPicker()
+      .then((opts) => {
+        if (!cancelled) {
+          setPickerOptions(opts);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPickerOptions([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingPicker(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [caseId, role]);
+
+  const handleExportCsv = async (dataset: EvaluationExportDataset) => {
+    if (exportingDataset) return;
+    setExportingDataset(dataset);
+    try {
+      await evaluationService.downloadExportCsv(buildRubricExportParams(dataset, caseId));
+    } catch (error: unknown) {
+      const status = errorCodeOf(error);
+      const message =
+        status === 403
+          ? t("rubric.scoring.forbiddenError")
+          : isNetworkError(error)
+            ? t("rubric.scoring.networkError")
+            : t("states.error.title");
+      setToast({ type: "error", title: message });
+    } finally {
+      setExportingDataset(null);
+    }
+  };
 
   useEffect(() => {
     if (!toast) return;
@@ -354,9 +474,21 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
 
   const courseLabel = course ? [course.courseCode, course.name].filter(Boolean).join(" · ") : "";
   const canShowScoringForm = Boolean(caseId && !loadingCase && !caseError && caseData);
+  const exportableRubricsCount = useMemo(
+    () => (caseId ? savedEvaluations.filter((ev) => ev.caseId === caseId).length : savedEvaluations.length),
+    [caseId, savedEvaluations],
+  );
 
   return (
-    <div className="flex flex-col gap-5 pb-4">
+    <div className={cx("flex flex-col pb-4", embeddedInDrawer ? "gap-4" : "gap-5")}>
+      {!embeddedInDrawer && (
+        <RubricShellHeaderSync
+          role={role}
+          caseId={caseId}
+          casesPath={casesPath}
+          errorCode={caseError?.code}
+        />
+      )}
       {toast && (
         <ToastRegion>
           <Toast
@@ -372,7 +504,7 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
       {!caseId ? (
         <section
           aria-label={t("rubric.case.regionLabel")}
-          className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+          className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card lg:flex-row lg:items-center lg:justify-between"
         >
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <div className="flex size-12 shrink-0 items-center justify-center rounded-eb-lg bg-primary-subtle text-primary">
@@ -387,9 +519,35 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
               </p>
             </div>
           </div>
-          <Button variant="secondary" size="sm" to={casesPath} className="shrink-0 whitespace-nowrap">
-            {t("rubric.case.goToCases")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+            {!loadingPicker && pickerOptions.length > 0 && (
+              <FilterControl
+                className="max-w-[340px] min-w-[220px]"
+                label={t("g3.rubric.pickTitle")}
+                value={pickedCaseId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setPickedCaseId(nextId);
+                  if (nextId) {
+                    navigate(rubricCasePath(role, nextId));
+                  }
+                }}
+                options={[
+                  { value: "", label: t("g4.stats.filters.selectCase") },
+                  ...pickerOptions.map((opt) => ({
+                    value: opt.id,
+                    label: formatRubricPickerOptionLabel(
+                      opt,
+                      t("g3.list.versionBadge", { version: opt.version ?? 1 }),
+                    ),
+                  })),
+                ]}
+              />
+            )}
+            <Button variant="secondary" size="sm" to={casesPath} className="shrink-0 whitespace-nowrap">
+              {t("rubric.case.goToCases")}
+            </Button>
+          </div>
         </section>
       ) : loadingCase ? (
         <section
@@ -465,6 +623,18 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
                   <span className="text-[12px] leading-4 text-ink-secondary">{courseLabel}</span>
                 )}
               </div>
+              {onPreviewCase && (
+                <div className="pt-1">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leadingIcon={Eye}
+                    onClick={onPreviewCase}
+                  >
+                    {t("g6.cases.card.viewAction")}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -475,10 +645,10 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
               {t("rubric.average.label")}
             </span>
             <div className="flex items-baseline gap-1 whitespace-nowrap">
-              <span className="text-[22px] leading-7 font-medium tabular-nums text-ink">
+              <span className="text-[22px] leading-7 font-semibold tabular-nums text-ink">
                 {draftAverage !== null ? draftAverage.toFixed(1) : "—"}
               </span>
-              <span className="text-[14px] leading-5 text-ink-muted">/ 5</span>
+              <span className="text-[14px] leading-5 text-ink-secondary">/ 5</span>
             </div>
             <span className="whitespace-nowrap text-[12px] leading-4 text-ink-secondary">
               {draftAverage !== null
@@ -489,8 +659,8 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
         </section>
       )}
 
-      {/* Main Content Area: Scoring Form (left) + Saved Evaluations (right or full-width when no case is open) */}
-      <div className={cx("flex flex-col gap-5", caseId && "xl:flex-row xl:items-start")}>
+      {/* Main Content Area: Scoring Form (left) + Saved Evaluations (right or stacked in drawer / full-width when no case is open) */}
+      <div className={cx("flex flex-col gap-5", caseId && !embeddedInDrawer && "xl:flex-row xl:items-start")}>
         {caseId && loadingCase && (
           <section
             aria-label={t("rubric.scoring.title")}
@@ -596,22 +766,53 @@ function RubricWorkspaceContent({ role, caseId }: RubricWorkspaceProps) {
           </section>
         )}
 
-        {/* Saved Evaluations Card: right column (379px) when a case is open, full width when no case is open */}
+        {/* Saved Evaluations Card: right column (379px) when a case is open on full page, full width in drawer or when no case is open */}
         <section
           aria-labelledby="rubric-saved-title"
           className={cx(
             "flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card",
-            caseId ? "w-full shrink-0 xl:w-[379px]" : "w-full",
+            caseId && !embeddedInDrawer ? "w-full shrink-0 xl:w-[379px]" : "w-full",
           )}
         >
-          <SectionHeading
-            id="rubric-saved-title"
-            title={
-              savedEvaluations.length > 0
-                ? t("rubric.saved.titleWithCount", { count: savedEvaluations.length })
-                : t("rubric.saved.title")
-            }
-          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SectionHeading
+              id="rubric-saved-title"
+              title={
+                savedEvaluations.length > 0
+                  ? t("rubric.saved.titleWithCount", { count: savedEvaluations.length })
+                  : t("rubric.saved.title")
+              }
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                leadingIcon={Download}
+                iconStrokeWidth={1.6}
+                disabled={
+                  exportingDataset !== null ||
+                  loadingRubrics ||
+                  savedEvaluations.length === 0 ||
+                  exportableRubricsCount === 0
+                }
+                onClick={() => void handleExportCsv("rubrics")}
+                className="whitespace-nowrap"
+              >
+                {`${t("rubric.breadcrumb.current")} · CSV`}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                leadingIcon={Download}
+                iconStrokeWidth={1.6}
+                disabled={exportingDataset !== null}
+                onClick={() => void handleExportCsv("activity")}
+                className="whitespace-nowrap"
+              >
+                {`${t("g4.profile.activityTitle")} · CSV`}
+              </Button>
+            </div>
+          </div>
 
           {loadingRubrics ? (
             <SkeletonRegion label={t("rubric.saved.loading")} className="flex flex-col gap-3">

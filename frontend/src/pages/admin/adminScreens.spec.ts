@@ -320,9 +320,9 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
     }
   });
 
-  it("getSystemLogs sends only timeRange values the backend accepts (today · 7d · 30d · all)", async () => {
-    // Backend AdminLogsQueryDto: @IsIn(["today", "7d", "30d", "all"]) with forbidNonWhitelisted → anything else is a 400.
-    assert.deepEqual([...ADMIN_LOG_TIME_RANGES], ["today", "7d", "30d", "all"]);
+  it("getSystemLogs sends only timeRange values the backend accepts (today · 24h · 7d · 30d · all)", async () => {
+    // Backend AdminLogsQueryDto: @IsIn(["today", "24h", "7d", "30d", "all"]) with forbidNonWhitelisted → anything else is a 400.
+    assert.deepEqual([...ADMIN_LOG_TIME_RANGES], ["today", "24h", "7d", "30d", "all"]);
     const originalGet = apiClient.get;
     const sent: unknown[] = [];
     try {
@@ -331,7 +331,7 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
         return { data: { status: "SUCCESS", data: { logs: [], metrics: {}, total: 0, page: 1, size: 10 } } };
       }) as any;
       for (const timeRange of ADMIN_LOG_TIME_RANGES) await adminService.getSystemLogs({ timeRange, page: 1, size: 10 });
-      assert.deepEqual(sent, ["today", "7d", "30d", "all"]);
+      assert.deepEqual(sent, ["today", "24h", "7d", "30d", "all"]);
     } finally {
       apiClient.get = originalGet;
     }
@@ -415,5 +415,90 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
       apiClient.get = originalGet;
       apiClient.put = originalPut;
     }
+  });
+});
+
+describe("Wave 2B Admin UX & Governance Helpers (10.2, 10.3, 10.6, 10.10)", () => {
+  it("routes pending_lecturer alerts to /admin/users?role=LECTURER&verification=PENDING and guards self-lock", async () => {
+    const {
+      buildEffectiveAdminAlerts,
+      computeBoundedModeBarHeights,
+      isAdminSelfAccount,
+      isAdminSettingsDirty,
+      parseAdminUsersSearchParams,
+      resolveAdminAlertDestination,
+    } = await import("@/pages/admin/adminErrorHelper");
+
+      assert.equal(
+        resolveAdminAlertDestination("pending_lecturer"),
+        "/admin/users?role=LECTURER&verification=PENDING",
+      );
+      assert.equal(
+        resolveAdminAlertDestination("login_failure"),
+        "/admin/logs?eventGroup=login&outcome=WARNING&timeRange=24h",
+      );
+
+      const { parseAdminLogsSearchParams } = await import("@/pages/admin/adminLogLabels");
+      assert.deepEqual(
+        parseAdminLogsSearchParams(new URLSearchParams("eventGroup=login&outcome=WARNING&timeRange=24h")),
+        { eventFilter: "login", outcomeFilter: "WARNING", timeFilter: "24h" },
+      );
+      assert.deepEqual(
+        parseAdminLogsSearchParams(new URLSearchParams("range=30d&result=ERROR")),
+        { eventFilter: "ALL", outcomeFilter: "ERROR", timeFilter: "30d" },
+      );
+    const effective = buildEffectiveAdminAlerts([], 3);
+    assert.equal(effective.length, 1);
+    assert.equal(effective[0].type, "pending_lecturer");
+    assert.equal(effective[0].count, 3);
+
+    const parsed = parseAdminUsersSearchParams(
+      new URLSearchParams("role=LECTURER&verification=PENDING"),
+    );
+    assert.deepEqual(parsed, {
+      roleFilter: "LECTURER",
+      verificationFilter: "PENDING",
+      statusFilter: "ALL",
+    });
+
+    assert.equal(isAdminSelfAccount("admin-1", "admin-1"), true);
+    assert.equal(isAdminSelfAccount("user-2", "admin-1"), false);
+    assert.equal(isAdminSelfAccount("admin-1", undefined), false);
+
+    // Proportional mode bar heights never exceed 88px even for 500 cases
+    const bigBars = computeBoundedModeBarHeights(500, 125, 88);
+    assert.equal(bigBars.branchingHeightPx, 88);
+    assert.equal(bigBars.reviewHeightPx, 22);
+    const zeroBars = computeBoundedModeBarHeights(0, 0, 88);
+    assert.equal(zeroBars.branchingHeightPx, 4);
+    assert.equal(zeroBars.reviewHeightPx, 4);
+
+    // Dirty state tracking on AdminSettingsPage
+    const baseSettings = {
+      platformName: "EduBranch AI",
+      operatorUnit: "DTU",
+      loginNotice: "",
+      supportEmail: "support@edubranch.ai",
+      limits: { fileFormats: "PDF", maxFileSize: "50 MB", registration: "OPEN", version: "1.0", timezone: "UTC+7" },
+      aiPolicyNote: "",
+    };
+    assert.equal(
+      isAdminSettingsDirty(baseSettings, {
+        platformName: "EduBranch AI",
+        operatorUnit: "DTU",
+        loginNotice: "",
+        supportEmail: "support@edubranch.ai",
+      }),
+      false,
+    );
+    assert.equal(
+      isAdminSettingsDirty(baseSettings, {
+        platformName: "EduBranch AI",
+        operatorUnit: "DTU",
+        loginNotice: "",
+        supportEmail: "help@edubranch.ai",
+      }),
+      true,
+    );
   });
 });

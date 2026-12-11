@@ -109,7 +109,9 @@ data/
 # ------------------------------------------------------------------------------
 # 8. Local AI Agent Skills & Assistant Tooling
 # ------------------------------------------------------------------------------
-.agents/skills/
+.agents/skills/*
+!.agents/skills/edubranch-feature-workflow/
+!.agents/skills/edubranch-product-design/
 # Claude Code: keep personal settings and synced skill mirrors local; share project rules and subagents.
 .claude/*
 !.claude/rules/

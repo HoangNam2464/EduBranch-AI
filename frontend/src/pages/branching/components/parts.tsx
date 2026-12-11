@@ -8,13 +8,20 @@ import { cx, FOCUS_RING } from "@/components/ds";
  * (they only occur on G5 screens).
  */
 
-/** White card: radius 18, padding 20. `gap` differs per frame (16 / 18 / 20 / 23 / 24). */
+/** White card: radius 18, padding 20. */
 export function Card({
   children,
   className,
   as: Tag = "section",
   ...rest
-}: { children: ReactNode; className?: string; as?: "section" | "div" | "aside"; "aria-labelledby"?: string }) {
+}: {
+  children: ReactNode;
+  className?: string;
+  as?: "section" | "div" | "aside";
+  "aria-labelledby"?: string;
+  "aria-label"?: string;
+  "data-testid"?: string;
+}) {
   return (
     <Tag {...rest} className={cx("flex min-w-0 flex-col rounded-eb-xl bg-surface p-5 shadow-eb-card", className)}>
       {children}
@@ -22,24 +29,25 @@ export function Card({
   );
 }
 
-/** Card title: Roboto Regular 16/24 #202124. */
+/** Card / section title: SemiBold 16/24 -1% #202124. */
 export function CardTitle({ children, id, className }: { children: ReactNode; id?: string; className?: string }) {
   return (
-    <h2 id={id} className={cx("text-[16px] leading-6 font-normal tracking-normal text-ink", className)}>
+    <h2 id={id} className={cx("text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink", className)}>
       {children}
     </h2>
   );
 }
 
-/**
- * "Course cover" (05.1/05.2/05.4): 339x204, radius 13, #2A4E7F, badge 6/6 from the corner
- * (#DFEDF9, radius 16, padding 3/8, 12/16 #2A4E7F) and a 72px white icon centred.
- */
+/** Compact academic case mode header (replaces oversized 204px decorative placeholder block). */
 export function CaseCover({ badge, icon: Icon, strokeWidth }: { badge: string; icon: LucideIcon; strokeWidth: number }) {
   return (
-    <div className="relative flex h-[204px] shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-primary">
-      <span className="absolute top-1.5 left-1.5 rounded-2xl bg-selected px-2 py-[3px] text-[12px] leading-4 text-link">{badge}</span>
-      <Icon aria-hidden="true" size={72} absoluteStrokeWidth strokeWidth={strokeWidth} className="text-ink-inverse" />
+    <div className="flex items-center gap-3 rounded-eb-lg bg-primary-subtle px-3.5 py-2.5">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-primary text-ink-inverse">
+        <Icon aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={strokeWidth} />
+      </span>
+      <span className="rounded-full bg-surface px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-primary shadow-xs">
+        {badge}
+      </span>
     </div>
   );
 }
@@ -69,9 +77,9 @@ export function InfoPanel({
   tone?: "selected" | "canvas";
   className?: string;
 }) {
-  const divider = tone === "selected" ? "bg-canvas" : "bg-surface-hover";
+  const divider = tone === "selected" ? "bg-canvas" : "bg-line-soft";
   return (
-    <dl className={cx("flex flex-col gap-4 rounded-[13px] p-4", tone === "selected" ? "bg-selected" : "bg-canvas", className)}>
+    <dl className={cx("flex flex-col gap-3.5 rounded-eb-lg p-4", tone === "selected" ? "bg-selected" : "bg-canvas", className)}>
       {rows.map((row, index) => (
         <Fragment key={index}>
           {index > 0 && <div aria-hidden="true" className={cx("h-px shrink-0", divider)} />}
@@ -99,12 +107,12 @@ function InfoCell({ item, className }: { item: InfoItem; className?: string }) {
   );
 }
 
-/** Text panel (05.1 "About the course"): #F3F6FC, radius 13, padding 16, gap 16; title 14/20, body 14/20 #696A70. */
+/** Text panel: flat `bg-canvas` inset, radius 12, padding 16, comfortable reading measure. */
 export function TextPanel({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 rounded-[13px] bg-canvas p-4 text-[14px] leading-5">
-      <h3 className="text-[14px] leading-5 font-normal text-ink">{title}</h3>
-      <div className="whitespace-pre-line text-ink-secondary">{children}</div>
+    <div className="flex flex-col gap-2.5 rounded-eb-lg bg-canvas p-4 text-[14px] leading-6">
+      <h3 className="text-[13px] leading-5 font-medium text-ink">{title}</h3>
+      <div className="max-w-[72ch] whitespace-pre-line text-ink-secondary">{children}</div>
     </div>
   );
 }
@@ -200,12 +208,12 @@ export function AccordionSection({
   );
 }
 
-/** White sub panel of an expanded section: radius 9, padding 8, heading 12/16 #696A70 (pl 12, h35) + divider. */
+/** White sub panel of an expanded section: radius 8, padding 8, heading 12/16 #696A70 + divider. */
 export function SubPanel({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className={cx("flex min-w-0 flex-col rounded-[9px] bg-surface p-2", className)}>
-      <div className="flex h-[35px] shrink-0 items-start pl-3 text-[12px] leading-4 text-ink-secondary">{title}</div>
-      <div aria-hidden="true" className="h-px shrink-0 bg-canvas" />
+    <div className={cx("flex min-w-0 flex-col rounded-eb-md bg-surface p-2", className)}>
+      <div className="flex h-[35px] shrink-0 items-center pl-3 text-[12px] leading-4 font-medium text-ink-secondary">{title}</div>
+      <div aria-hidden="true" className="h-px shrink-0 bg-line-soft" />
       {children}
     </div>
   );
@@ -242,7 +250,7 @@ export function LessonRow({
     >
       <Icon aria-hidden="true" size={12} absoluteStrokeWidth strokeWidth={strokeWidth} className="shrink-0 text-link" />
       <span className="min-w-0 flex-1 text-[12px] leading-4 text-ink">{title}</span>
-      {meta && <span className="shrink-0 text-[12px] leading-[14px] text-ink-muted">{meta}</span>}
+      {meta && <span className="shrink-0 text-[12px] leading-[14px] text-ink-secondary">{meta}</span>}
     </span>
   );
 }
@@ -301,20 +309,20 @@ export function JourneyPath({
   label: string;
 }) {
   return (
-    <div aria-label={label} role="group" className="flex flex-wrap items-center gap-2 rounded-[10px] bg-canvas p-3">
+    <div aria-label={label} role="group" className="flex flex-wrap items-center gap-2 rounded-eb-lg bg-canvas p-3">
       <span
         className={cx(
-          "flex size-8 shrink-0 items-center justify-center rounded-eb-md text-[12px] leading-4 font-medium",
+          "flex size-8 shrink-0 items-center justify-center rounded-eb-md text-[12px] leading-4 font-medium tabular-nums",
           inProgress ? "bg-selected text-link" : "bg-primary text-ink-inverse",
         )}
       >
-        #{number}
+        {number}
       </span>
       {steps.map((text, index) => (
         <Fragment key={index}>
           {index > 0 && <ChevronRight aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-ink-secondary" />}
           <span className="flex min-w-0 items-center gap-1.5 rounded-eb-sm bg-surface py-[5px] pr-2.5 pl-1.5">
-            <span className="flex size-5 shrink-0 items-center justify-center rounded bg-selected text-[12px] leading-4 font-medium text-link">
+            <span className="flex size-5 shrink-0 items-center justify-center rounded bg-selected text-[12px] leading-4 font-medium tabular-nums text-link">
               {index + 1}
             </span>
             <span className="min-w-0 truncate text-[14px] leading-5 text-ink">{text}</span>
@@ -326,9 +334,9 @@ export function JourneyPath({
           {steps.length > 0 && (
             <ChevronRight aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-ink-secondary" />
           )}
-          <span className="flex min-w-0 items-center gap-1.5 rounded-eb-sm border border-line-strong bg-surface py-[5px] pr-2.5 pl-2">
-            <Flag aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.943} className="shrink-0 text-ink" />
-            <span className="min-w-0 truncate text-[14px] leading-5 font-medium text-ink">{outcome}</span>
+          <span className="flex min-w-0 items-center gap-1.5 rounded-eb-sm bg-selected py-[5px] pr-2.5 pl-2">
+            <Flag aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.943} className="shrink-0 text-link" />
+            <span className="min-w-0 truncate text-[14px] leading-5 font-medium text-link">{outcome}</span>
           </span>
         </>
       )}
@@ -341,10 +349,10 @@ export function JourneyPath({
   );
 }
 
-/** "Page actions" bar (05.7 / 06.1): white, radius 18, padding 20, space-between, centred note 12/16 #696A70. */
+/** Page actions bar: white surface card, radius 18, padding 20, space-between, centred note 12/16 #696A70. */
 export function ActionBar({ start, note, end }: { start: ReactNode; note?: ReactNode; end?: ReactNode }) {
   return (
-    <div className="mt-5 flex items-center justify-between gap-4 rounded-eb-xl bg-surface p-5">
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
       <div className="flex shrink-0 items-center gap-2">{start}</div>
       {note && <p className="min-w-0 text-center text-[12px] leading-4 text-ink-secondary">{note}</p>}
       <div className="flex shrink-0 items-center gap-2">{end}</div>
@@ -352,12 +360,12 @@ export function ActionBar({ start, note, end }: { start: ReactNode; note?: React
   );
 }
 
-/** "Course content row" list (05.7 / 06.1): rows h36, padding 8/0, 1px bottom stroke #E8EDF6, gap 8; 14/20. */
+/** Key-value summary rows separated by hairline dividers. */
 export function KeyValueList({ rows }: { rows: Array<{ label: ReactNode; value: ReactNode }> }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col divide-y divide-line-soft">
       {rows.map((row, index) => (
-        <li key={index} className="border-b border-surface-hover py-2 text-[14px] leading-5">
+        <li key={index} className="py-2.5 first:pt-0 last:pb-0 text-[14px] leading-5">
           <span className="text-ink-secondary">{row.label}: </span>
           <span className="text-ink">{row.value}</span>
         </li>

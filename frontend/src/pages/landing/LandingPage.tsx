@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
 import { PublicFooter, PublicNav } from "@/components/ds";
-import { PATHS } from "@/routes/paths";
+import { PATHS, ROLE_HOME } from "@/routes/paths";
+import { useAuthStore } from "@/stores/authStore";
 import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
-import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion";
 import { HeroSection } from "@/pages/landing/sections/HeroSection";
 import { HowItWorksSection } from "@/pages/landing/sections/HowItWorksSection";
 import { LearningModesSection } from "@/pages/landing/sections/LearningModesSection";
@@ -63,16 +62,20 @@ function useSmoothAnchorScroll() {
 export function LandingPage() {
   const { t } = useTranslation();
   const active = useActiveSection();
-  const reducedMotion = usePrefersReducedMotion();
   useSmoothAnchorScroll();
+  const { isAuthenticated, user } = useAuthStore();
   const anchor = (key: AnchorKey) => `#${LANDING_ANCHORS[key]}`;
-  const sectionInitial = reducedMotion ? false : { opacity: 0, y: 36 };
-  const sectionTransition = reducedMotion
-    ? { duration: 0 }
-    : { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const };
+  const authenticatedHome =
+    isAuthenticated && user
+      ? user.role === "LECTURER" &&
+        (user.lecturerVerificationStatus === "PENDING" ||
+          user.lecturerVerificationStatus === "REJECTED")
+        ? PATHS.LECTURER.PENDING_VERIFICATION
+        : ROLE_HOME[user.role]
+      : null;
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-canvas">
+    <div className="min-h-screen w-full overflow-x-clip bg-[linear-gradient(180deg,var(--color-landing-bg)_0%,var(--color-landing-band)_38%,var(--color-surface-soft)_72%,var(--color-landing-bg)_100%)]">
       <PublicNav
         className="sticky top-0 z-40"
         ariaLabel={t("g1.landing.nav.ariaLabel")}
@@ -83,65 +86,23 @@ export function LandingPage() {
           { label: t("g1.landing.nav.modes"), to: anchor("modes"), active: active === "modes" },
           { label: t("g1.landing.nav.faq"), to: anchor("faq"), active: active === "faq" },
         ]}
-        secondaryAction={{ label: t("g1.landing.nav.login"), to: PATHS.AUTH.LOGIN }}
-        primaryAction={{ label: t("g1.landing.nav.register"), to: PATHS.AUTH.REGISTER }}
+        secondaryAction={
+          authenticatedHome ? undefined : { label: t("g1.landing.nav.login"), to: PATHS.AUTH.LOGIN }
+        }
+        primaryAction={
+          authenticatedHome
+            ? { label: t("states.forbidden.home"), to: authenticatedHome }
+            : { label: t("g1.landing.nav.register"), to: PATHS.AUTH.REGISTER }
+        }
       />
       <main className="flex flex-col">
         <HeroSection />
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <HowItWorksSection />
-        </motion.div>
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <LearningModesSection />
-        </motion.div>
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <LifecycleSection />
-        </motion.div>
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <RolesSection />
-        </motion.div>
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <FaqSection />
-        </motion.div>
-
-        <motion.div
-          initial={sectionInitial}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={sectionTransition}
-        >
-          <CtaSection />
-        </motion.div>
+        <HowItWorksSection />
+        <LearningModesSection />
+        <LifecycleSection />
+        <RolesSection />
+        <FaqSection />
+        <CtaSection />
       </main>
       <PublicFooter
         brandName={t("g1.brand")}
@@ -164,11 +125,10 @@ export function LandingPage() {
             ],
           },
           {
-            // No legal pages exist yet (reported as a gap); the links stay on this page.
-            title: t("g1.landing.footer.legal"),
+            title: t("common.appName"),
             links: [
-              { label: t("g1.landing.footer.privacy"), to: "#" },
-              { label: t("g1.landing.footer.terms"), to: "#" },
+              { label: t("g1.landing.roles.lecturer.action"), to: `${PATHS.AUTH.REGISTER}?role=lecturer` },
+              { label: t("g1.landing.roles.student.action"), to: `${PATHS.AUTH.REGISTER}?role=student` },
             ],
           },
         ]}

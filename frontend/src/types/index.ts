@@ -95,7 +95,7 @@ export interface OAuthCompleteOnboardingRequest {
 }
 
 /**
- * Canonical 29-item University Faculty/Department catalog (Spec 021 A5 / FE-A02).
+ * Canonical 29-item University Faculty/Department catalog.
  * Values are language-neutral keys (`computerScience`, `law`, `other`, etc.);
  * UI screens always render `t("g1.register.faculties." + key)` so switching VI/EN
  * translates stored department codes cleanly without hardcoded Vietnamese strings.
@@ -165,9 +165,31 @@ export interface Course {
   description?: string;
   courseCode?: string;
   lecturerId: string;
+  lecturerName?: string;
   active: boolean;
+  enrolledCount?: number;
+  materialsCount?: number;
+  materialsReady?: number;
+  totalChunks?: number;
+  casesCount?: number;
+  publishedCasesCount?: number;
+  draftCasesCount?: number;
+  unpublishedVersionsCount?: number;
+  completedCasesCount?: number;
+  attemptsCount?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CourseStudentItem {
+  studentId: string;
+  fullName: string;
+  email: string;
+  studentCode: string | null;
+  department: string | null;
+  enrolledAt: string;
+  completedCasesCount: number;
+  totalAttemptsCount: number;
 }
 
 // ============================================================================
@@ -183,6 +205,8 @@ export interface TeachingMaterial {
   courseId: string;
   processingStatus: ProcessingStatus;
   chunkCount?: number;
+  extractedPages?: number;
+  extractedChars?: number;
   /** Reason stored by the backend when AI ingestion failed (`processing_error`). */
   processingError?: string;
   uploadedAt: string;
@@ -222,41 +246,72 @@ export type CaseStatus = "DRAFT" | "REVIEWED" | "APPROVED" | "PUBLISHED";
 
 export type LatePolicy = "ALLOW_LATE_WITH_TAG" | "CLOSE_AFTER_DEADLINE";
 
+export interface CaseGroundingChunk {
+  chunkId: string;
+  materialId: string;
+  fileName: string;
+  chunkIndex: number;
+  pageNumber: number | null;
+  chunkText: string;
+}
+
+export interface CaseGrounding {
+  tracked: boolean;
+  materialIds: string[];
+  sourceChunks: CaseGroundingChunk[];
+  provider?: string | null;
+  model: string | null;
+  topicHint?: string | null;
+  generatedAt: string | null;
+}
+
 /**
  * A case as the lecturer/student case endpoints return it (backend/src/modules/case).
  * Mapped from the snake_case SQL row in services/mappers/case.ts.
  */
 export interface Case {
   id: string;
-  /** Lineage root identifier shared across v1, v2... (Spec 023 V13). */
+  /** Lineage root identifier shared across versions of the same case. */
   caseGroupId?: string;
   /** Source case ID from which this version was cloned, if version > 1. */
   parentCaseId?: string;
   title: string;
   description?: string;
   courseId: string;
-  /** Course display metadata included on PUBLISHED case detail (Spec 024 / UI-DC-01). */
+  /** Course display metadata included on PUBLISHED case detail. */
   courseName?: string;
   courseCode?: string;
+  /** Owning lecturer full name included on ADMIN case detail. */
+  lecturerName?: string;
   /** Lecturer who created the case (absent in the student projection). */
   createdBy?: string;
   learningMode: LearningMode;
-  /** Optional retry ceiling per student on BRANCHING_STUDY cases (NULL/undefined = unlimited, Spec 024 / C4). */
+  /** Optional retry ceiling per student on BRANCHING_STUDY cases (NULL/undefined = unlimited). */
   maxAttempts?: number | null;
-  /** Optional ISO-8601 deadline timestamp (`Spec 025` / E4). */
+  /** Optional ISO-8601 deadline timestamp. */
   dueAt?: string | null;
-  /** Late submission policy (`ALLOW_LATE_WITH_TAG` | `CLOSE_AFTER_DEADLINE`, `Spec 025` / E6). */
+  /** Late submission policy (`ALLOW_LATE_WITH_TAG` | `CLOSE_AFTER_DEADLINE`). */
   latePolicy?: LatePolicy;
   contextText?: string;    // REVIEW_STUDY only
   problemText?: string;    // REVIEW_STUDY only
   status: CaseStatus;
   version?: number;
-  /** True when >= 1 branching attempt or review submission exists on this version (Spec 023 D1). */
+  versionsCount?: number;
+  /** True when >= 1 branching attempt or review submission exists on this version. */
   hasStudentActivity?: boolean;
   /** Highest PUBLISHED version number in this caseGroupId (lecturer/admin detail view). */
   latestPublishedVersion?: number;
   /** Sibling unpublished draft case ID in this caseGroupId, if one already exists. */
   unpublishedDraftCaseId?: string;
+  /** RAG grounding provenance attached on lecturer/admin case detail. */
+  grounding?: CaseGrounding;
+  /** Student-scoped progress/feedback metadata returned on GET /courses/:courseId/cases (STUDENT). */
+  isCompletedByStudent?: boolean;
+  hasLecturerFeedback?: boolean;
+  latestCompletedAttemptId?: string;
+  latestFeedbackAttemptId?: string;
+  activeAttemptId?: string;
+  reviewSubmissionId?: string;
   rootNodeId?: string;     // BRANCHING_STUDY only
   createdAt: string;
   updatedAt: string;
@@ -284,7 +339,7 @@ export interface CaseNode {
   caseId: string;
   situation: string;
   isTerminal: boolean;
-  /** Marks a pivotal decision node requiring non-empty trimmed reasoning before reflection (Spec 024 / C3). */
+  /** Marks a pivotal decision node requiring non-empty trimmed reasoning before reflection. */
   isPivotal?: boolean;
   nodeIndex?: number;
   options: CaseOption[];
@@ -295,6 +350,7 @@ export interface CaseOption {
   nodeId: string;
   text: string;
   consequence: string;
+  optionIndex?: number;
   /** Null/absent = the option ends the journey. */
   nextNodeId?: string;
 }
@@ -379,9 +435,11 @@ export interface AttemptStep {
   isPivotal?: boolean;
   selectedOptionId: string;
   selectedOptionText: string;
+  selectedOptionIndex?: number;
   consequence?: string;
   reasoningId: string;
   reasoningText?: string;
+  challengeSessionId?: string;
   submittedAt: string;
   otherOptions: AttemptOption[];
 }
@@ -533,7 +591,7 @@ export interface PagedResponse<T> {
 }
 
 // ============================================================================
-// In-App Notifications (Spec 025 / E5)
+// In-App Notifications
 // ============================================================================
 export interface NotificationItem {
   id: string;

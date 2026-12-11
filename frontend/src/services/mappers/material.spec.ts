@@ -39,6 +39,10 @@ describe("toMaterial (backend snake_case row → TeachingMaterial)", () => {
     assert.equal(material.chunkCount, undefined);
     assert.equal(material.processingError, "AI ingestion failed");
     assert.equal(material.sizeBytes, 1024);
+
+    const extracted = toMaterial({ ...row, extracted_pages: 12, extracted_chars: 28450 });
+    assert.equal(extracted.extractedPages, 12);
+    assert.equal(extracted.extractedChars, 28450);
   });
 
   it("maps GET /materials/:id/chunks response DTO to MaterialChunksSummary for PDF and DOCX", () => {

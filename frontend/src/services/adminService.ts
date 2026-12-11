@@ -12,9 +12,13 @@ import apiClient from "@/services/apiClient";
 import {
   toAdminOverview,
   type AdminActivityRange,
+  type AdminAlertState,
+  type AdminAlertStateRow,
   type AdminOverview,
   type AdminOverviewRow,
 } from "@/services/mappers/adminOverview";
+
+export const ADMIN_ALERTS_UPDATED_EVENT = "edubranch:admin-alerts-updated";
 
 type Envelope<T> = { status?: string; success?: boolean; data: T };
 
@@ -51,6 +55,7 @@ export interface AdminUsersResponse {
     lecturers: number;
     students: number;
     lockedUsers: number;
+    pendingLecturers?: number;
   };
   pendingLecturers?: number;
   total: number;
@@ -67,6 +72,7 @@ export interface AdminCourseItem {
   materialsCount: number;
   materialsReady: number;
   casesCount: number;
+  studentsCount?: number;
   errorCount?: number;
   description?: string;
   attemptsCount?: number;
@@ -75,10 +81,15 @@ export interface AdminCourseItem {
 
 export interface AdminCaseItem {
   id: string;
+  caseGroupId?: string;
+  version?: number;
+  versionsCount?: number;
+  hasDraftVersion?: boolean;
   title: string;
   courseId: string;
   courseName: string;
   courseCode?: string;
+  lecturerName?: string;
   learningMode: "BRANCHING_STUDY" | "REVIEW_STUDY";
   status: "DRAFT" | "REVIEWED" | "APPROVED" | "PUBLISHED";
   isAiDraft?: boolean;
@@ -100,6 +111,10 @@ export interface AdminCaseAnalytics {
   };
   recentUpdates: Array<{
     id: string;
+    caseGroupId?: string;
+    version?: number;
+    versionsCount?: number;
+    hasDraftVersion?: boolean;
     title: string;
     updatedAt: string;
     learningMode: "BRANCHING_STUDY" | "REVIEW_STUDY";
@@ -133,6 +148,8 @@ export interface AdminAiIndexingLog {
 export interface AdminAiServiceData {
   metrics: {
     totalGenerated: number;
+    failedTotal?: number;
+    timeoutCount?: number;
     avgDurationSeconds: number;
     readyMaterials: number;
   };
@@ -159,7 +176,7 @@ export interface AdminSystemLogItem {
 }
 
 /** `timeRange` values accepted by `GET /admin/logs` (backend `LOG_TIME_RANGES`); any other value is a 400. */
-export const ADMIN_LOG_TIME_RANGES = ["today", "7d", "30d", "all"] as const;
+export const ADMIN_LOG_TIME_RANGES = ["today", "24h", "7d", "30d", "all"] as const;
 export type AdminLogTimeRange = (typeof ADMIN_LOG_TIME_RANGES)[number];
 
 /** Sort order of `GET /admin/logs`, applied in SQL so every page follows it. */
@@ -212,7 +229,7 @@ export interface AdminSystemSettings {
 
 export const adminService = {
   /**
-   * System overview and dashboard metrics for Admin (`GET /admin/overview?range=7d|30d`, BE-032 / FE-031 / Spec 025 E3).
+   * System overview and dashboard metrics for Admin (`GET /admin/overview?range=7d|30d`, BE-032 / FE-031).
    */
   async getOverview(range?: AdminActivityRange): Promise<AdminOverview> {
     const res = range
@@ -238,7 +255,7 @@ export const adminService = {
   },
 
   /**
-   * Verify or reject a self-registered Lecturer account (`PATCH /admin/users/:id/lecturer-verification`, Spec 021 A1 / 10.3).
+   * Verify or reject a self-registered Lecturer account (`PATCH /admin/users/:id/lecturer-verification`, Figma 10.3).
    */
   async verifyLecturer(
     userId: string,
@@ -287,7 +304,7 @@ export const adminService = {
   },
 
   /**
-   * Soft-archive a course on 10.5 (`PATCH /admin/courses/:courseId/archive`, Spec 022 B5).
+   * Soft-archive a course on 10.5 (`PATCH /admin/courses/:courseId/archive`).
    */
   async archiveCourse(courseId: string): Promise<{
     id: string;
@@ -311,7 +328,7 @@ export const adminService = {
   },
 
   /**
-   * Restore an archived course on 10.5 (`PATCH /admin/courses/:courseId/restore`, Spec 022 B6).
+   * Restore an archived course on 10.5 (`PATCH /admin/courses/:courseId/restore`).
    */
   async restoreCourse(courseId: string): Promise<{
     id: string;
@@ -363,13 +380,15 @@ export const adminService = {
     search?: string;
     /** Audit event types; several are sent as one comma-separated `eventType` (e.g. a filter group). */
     eventTypes?: readonly string[];
+    outcome?: "SUCCESS" | "WARNING" | "ERROR";
     timeRange?: AdminLogTimeRange;
     order?: AdminLogOrder;
     page?: number;
     size?: number;
   }): Promise<AdminLogsResponse> {
-    const { eventTypes, ...rest } = params ?? {};
-    const query = eventTypes?.length ? { ...rest, eventType: eventTypes.join(",") } : rest;
+    const { eventTypes, outcome, ...rest } = params ?? {};
+    const withOutcome = outcome ? { ...rest, outcome } : rest;
+    const query = eventTypes?.length ? { ...withOutcome, eventType: eventTypes.join(",") } : withOutcome;
     const res = await apiClient.get<Envelope<AdminLogsResponse>>("/admin/logs", { params: query });
     return extractData<AdminLogsResponse>(res);
   },
@@ -388,5 +407,21 @@ export const adminService = {
   async updateSystemSettings(settings: Partial<AdminSystemSettings>): Promise<AdminSystemSettings> {
     const res = await apiClient.put<Envelope<AdminSystemSettings>>("/admin/settings", settings);
     return extractData<AdminSystemSettings>(res);
+  },
+
+  async acknowledgeAlerts(payload: {
+    alertIds?: string[];
+    reset?: boolean;
+  }): Promise<{ alertStates: AdminAlertState[] }> {
+    const res = await apiClient.post<Envelope<{ alertStates?: AdminAlertStateRow[] }>>(
+      "/admin/alerts/acknowledge",
+      payload,
+    );
+    const raw = extractData<{ alertStates?: AdminAlertStateRow[] }>(res);
+    const mapped = toAdminOverview({ alertStates: raw.alertStates ?? [] });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(ADMIN_ALERTS_UPDATED_EVENT, { detail: mapped.alertStates }));
+    }
+    return { alertStates: mapped.alertStates };
   },
 };

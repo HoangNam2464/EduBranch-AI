@@ -270,4 +270,38 @@ describe("courseService (BE-029 / FE-028 API Client)", () => {
       apiClient.patch = originalPatch;
     }
   });
+
+  it("getCourseStudents calls GET /courses/:courseId/students and maps roster rows", async () => {
+    const originalGet = apiClient.get;
+    try {
+      apiClient.get = (async (url: string) => {
+        assert.equal(url, "/courses/course-42/students");
+        return {
+          data: {
+            status: "SUCCESS",
+            data: [
+              {
+                studentId: "stu-1",
+                fullName: "Lê Minh Khôi",
+                email: "khoi.le@duytan.edu.vn",
+                studentCode: "2721120001",
+                department: "computerScience",
+                enrolledAt: "2026-12-01T00:00:00.000Z",
+                completedCasesCount: 2,
+                totalAttemptsCount: 4,
+              },
+            ],
+          },
+        };
+      }) as any;
+
+      const roster = await courseService.getCourseStudents("course-42");
+      assert.equal(roster.length, 1);
+      assert.equal(roster[0].studentId, "stu-1");
+      assert.equal(roster[0].completedCasesCount, 2);
+      assert.equal(roster[0].totalAttemptsCount, 4);
+    } finally {
+      apiClient.get = originalGet;
+    }
+  });
 });

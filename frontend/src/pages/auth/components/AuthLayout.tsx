@@ -1,7 +1,7 @@
 import { useId, useState, useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, Eye, EyeOff, Search } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Eye, EyeOff, Search } from "lucide-react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { PATHS } from "@/routes/paths";
 import { cx, FOCUS_RING } from "@/components/ds";
@@ -20,24 +20,48 @@ import { cx, FOCUS_RING } from "@/components/ds";
  * The auth inputs/buttons are detached frames in Figma (h44, Roboto 15/22) — not
  * `Forms/Field` (h40, 14/20) or `Actions/Button` (h40, Medium 14/20) — hence local pieces.
  */
-const SHOWCASE_GRADIENT = "bg-[linear-gradient(101deg,#2b4f80_0%,#1474c6_43.5%,#00a6f6_87%)]";
+const SHOWCASE_GRADIENT = "bg-[linear-gradient(108deg,#274876_0%,#1969B5_48%,#138FD8_95%)]";
 
-export function AuthSplitLayout({ showcaseImage, children }: { showcaseImage: string; children: ReactNode }) {
+export function AuthSplitLayout({
+  showcaseImage,
+  topAligned = false,
+  compactShowcase = false,
+  children,
+}: {
+  showcaseImage: string;
+  topAligned?: boolean;
+  compactShowcase?: boolean;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-surface p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-center gap-8 lg:gap-12 xl:gap-16">
+    <div
+      className={cx(
+        "flex min-h-screen w-full justify-center bg-surface px-4 sm:px-6 lg:px-8",
+        topAligned
+          ? "items-start pt-6 pb-8 lg:pt-[max(20px,calc(50vh-360px))] lg:pb-8"
+          : "items-center py-4 lg:py-4",
+      )}
+    >
+      <div
+        className={cx(
+          "mx-auto flex w-full max-w-7xl justify-center gap-8 lg:gap-10 xl:gap-16",
+          topAligned ? "items-start" : "items-center",
+        )}
+      >
         <aside
           className={cx(
-            "relative hidden h-[720px] w-[480px] shrink-0 flex-col items-center justify-between overflow-hidden rounded-[20px] p-6 text-ink-inverse shadow-eb-card xl:flex xl:w-[540px] 2xl:w-[600px]",
-            SHOWCASE_GRADIENT,
+            "relative hidden w-[420px] shrink-0 flex-col items-center overflow-hidden rounded-eb-xl p-6 shadow-eb-card lg:flex xl:w-[540px] 2xl:w-[600px]",
+            compactShowcase
+              ? "justify-center gap-6 bg-gradient-to-br from-landing-band to-surface-soft text-ink"
+              : cx("h-[680px] justify-between text-ink-inverse xl:h-[720px]", SHOWCASE_GRADIENT),
           )}
         >
           {/* Top text block: logo + title + subtitle */}
           <div className="flex flex-col items-center pt-3 text-center">
             <Link
               to={PATHS.HOME}
-              title={`${t("g1.brand")} — ${t("common.backHome")}`}
+              title={`${t("g1.brand")}: ${t("common.backHome")}`}
               className={cx("flex items-center gap-2 transition-transform hover:scale-[1.02] focus:outline-none", FOCUS_RING)}
             >
               <LogoMark size={26} />
@@ -46,42 +70,75 @@ export function AuthSplitLayout({ showcaseImage, children }: { showcaseImage: st
             <h2 className="mt-5 max-w-[460px] text-center text-[22px] leading-8 font-medium sm:text-[24px] sm:leading-9">
               {t("g1.showcase.title")}
             </h2>
-            <p className="mt-2 max-w-[440px] text-center text-[13px] leading-5 font-normal text-white/90 sm:text-[14px] sm:leading-6">
+            <p className={cx("mt-2 max-w-[440px] text-center text-[13px] leading-5 font-normal sm:text-[14px] sm:leading-6", compactShowcase ? "text-ink-secondary" : "text-white/90")}>
               {t("g1.showcase.subtitle")}
             </p>
           </div>
 
           {/* Full device mockups container: scaled to fit completely with all bottom details visible */}
-          <div className="relative mt-4 flex w-full flex-1 items-end justify-center overflow-hidden pb-1">
+          <div className={cx("relative flex w-full justify-center overflow-hidden", compactShowcase ? "rounded-eb-lg bg-surface/75 p-3" : "mt-4 flex-1 items-end pb-1")}>
             <img
               src={showcaseImage}
               alt=""
               aria-hidden="true"
-              className="max-h-[460px] w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md"
+              className={cx("w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md saturate-[0.94]", compactShowcase ? "max-h-[240px]" : "max-h-[430px] xl:max-h-[460px]")}
             />
           </div>
         </aside>
-        <main className="flex min-w-0 flex-1 flex-col items-center justify-center py-6">{children}</main>
+        <main
+          className={cx(
+            "flex min-w-0 flex-1 flex-col items-center py-1",
+            topAligned ? "justify-start lg:pt-5 xl:pt-7" : "justify-center",
+          )}
+        >
+          <div className="mb-3 flex w-full max-w-[480px] items-center justify-center lg:hidden">
+            <Link
+              to={PATHS.HOME}
+              title={`${t("g1.brand")}: ${t("common.backHome")}`}
+              className={cx(
+                "flex items-center gap-2 transition-transform hover:scale-[1.02] focus:outline-none",
+                FOCUS_RING,
+              )}
+            >
+              <LogoMark size={26} />
+              <span className="text-[20px] leading-7 font-medium text-ink">{t("g1.brand")}</span>
+            </Link>
+          </div>
+          {children}
+          <Link
+            to={PATHS.HOME}
+            className={cx("mt-4 inline-flex items-center gap-2 rounded-eb-sm text-[14px] font-medium text-link hover:underline", FOCUS_RING)}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            {t("common.backHome")}
+          </Link>
+        </main>
       </div>
     </div>
   );
 }
 
-/** "Form heading": column gap 16, centred. */
-export function AuthFormHeading({ title, subtitle }: { title: ReactNode; subtitle: ReactNode }) {
-  const { t } = useTranslation();
+/** "Form heading": centred title + subtitle (mobile brand mark lives in AuthSplitLayout header; desktop brand mark lives in left showcase). */
+export function AuthFormHeading({
+  title,
+  subtitle,
+  subtitleClassName,
+}: {
+  title: ReactNode;
+  subtitle: ReactNode;
+  subtitleClassName?: string;
+}) {
   return (
-    <div className="flex w-full flex-col items-center gap-3 pb-6 text-center sm:gap-4 sm:pb-8">
-      <Link
-        to={PATHS.HOME}
-        title={`${t("g1.brand")} — ${t("common.backHome")}`}
-        className={cx("flex items-center gap-2 pb-2 sm:pb-3 transition-transform hover:scale-[1.02] focus:outline-none", FOCUS_RING)}
+    <div className="flex w-full flex-col items-center gap-2 pb-3 text-center sm:pb-4">
+      <h1 className="font-display text-[24px] leading-8 font-semibold tracking-[-0.015em] text-ink sm:text-[28px] sm:leading-9">{title}</h1>
+      <p
+        className={cx(
+          "w-full text-[14px] leading-5 font-normal text-ink-secondary sm:text-[15px] sm:leading-6",
+          subtitleClassName,
+        )}
       >
-        <LogoMark size={26} />
-        <span className="text-[22px] leading-7 font-normal text-ink">{t("g1.brand")}</span>
-      </Link>
-      <h1 className="text-[26px] leading-8 font-medium tracking-normal text-ink sm:text-[28px] sm:leading-9">{title}</h1>
-      <p className="w-full text-[15px] leading-6 font-normal text-ink-secondary sm:text-[16px]">{subtitle}</p>
+        {subtitle}
+      </p>
     </div>
   );
 }
@@ -98,19 +155,28 @@ const CONTROL =
 const VALUE =
   "h-[22px] min-w-0 flex-1 appearance-none bg-transparent p-0 text-[15px] leading-[22px] font-normal text-ink outline-none placeholder:text-ink-muted";
 
-/** Label Regular 14/20 · gap 8 · input h44, 1px #D1D9E8, radius 8, padding 0 14, value 15/22. */
+/** Label Regular 14/20 · gap 6 · input h44, 1px #D1D9E8, radius 8, padding 0 14, value 15/22 + fixed-height error slot. */
 export function AuthTextField({ label, className, id, error, ...rest }: AuthInputProps) {
   const autoId = useId();
   const inputId = id ?? `auth-${autoId}`;
+  const errorId = `${inputId}-error`;
   return (
-    <div className={cx("flex w-full min-w-0 flex-col gap-2", className)}>
+    <div className={cx("flex w-full min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={inputId} className="self-start text-[14px] leading-5 font-normal text-ink">
         {label}
       </label>
       <div className={cx(CONTROL, error && "border-error")}>
-        <input {...rest} id={inputId} aria-invalid={error ? true : rest["aria-invalid"]} aria-describedby={error ? inputId + "-error" : rest["aria-describedby"]} className={VALUE} />
+        <input
+          {...rest}
+          id={inputId}
+          aria-invalid={error ? true : rest["aria-invalid"]}
+          aria-describedby={error ? errorId : rest["aria-describedby"]}
+          className={VALUE}
+        />
       </div>
-      {error && <p id={inputId + "-error"} className="text-sm text-error-text">{error}</p>}
+      <p id={error ? errorId : undefined} className="min-h-4 text-[12px] leading-4 text-error-text">
+        {error ?? ""}
+      </p>
     </div>
   );
 }
@@ -220,7 +286,7 @@ export function AuthSelectField({
   return (
     <div
       ref={containerRef}
-      className={cx("relative flex w-full min-w-0 flex-col gap-2", className)}
+      className={cx("relative flex w-full min-w-0 flex-col gap-1.5", className)}
       onBlur={(event) => {
         if (open && !event.currentTarget.contains(event.relatedTarget)) close(false);
       }}
@@ -248,7 +314,7 @@ export function AuthSelectField({
         options[next].focus();
       }}
     >
-      <label id={labelId} htmlFor={inputId} className="self-start text-sm text-ink">
+      <label id={labelId} htmlFor={inputId} className="self-start text-[14px] leading-5 font-normal text-ink">
         {label}
       </label>
       <input type="hidden" name={name || inputId} value={value || ""} />
@@ -284,10 +350,12 @@ export function AuthSelectField({
         <ChevronDown size={16} className={cx("shrink-0 text-ink-secondary", open && "rotate-180")} aria-hidden="true" />
       </button>
       {required && <span className="sr-only">{t("g1.select.required")}</span>}
-      {error && <p id={inputId + "-error"} className="text-sm text-error-text">{error}</p>}
+      <p id={error ? inputId + "-error" : undefined} className="min-h-4 text-[12px] leading-4 text-error-text">
+        {error ?? ""}
+      </p>
 
       {open && (
-        <div className="absolute left-0 top-[calc(100%+6px)] z-50 flex w-full flex-col overflow-hidden rounded-eb-lg border border-line bg-surface shadow-eb-card">
+        <div className="absolute left-0 top-[calc(100%-10px)] z-50 flex w-full flex-col overflow-hidden rounded-eb-lg bg-surface shadow-eb-card">
           <div className="flex items-center gap-2.5 border-b border-line bg-canvas px-3.5 py-2 focus-within:shadow-eb-focus">
             <Search size={14} className="shrink-0 text-ink-muted" aria-hidden="true" />
             <input
@@ -300,7 +368,7 @@ export function AuthSelectField({
               className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
             />
           </div>
-          <div ref={listboxRef} id={listboxId} role="listbox" aria-labelledby={labelId} aria-required={required} className="max-h-[280px] overflow-y-auto py-1.5 scrollbar-thin">
+          <div ref={listboxRef} id={listboxId} role="listbox" aria-labelledby={labelId} aria-required={required} className="max-h-[min(280px,40dvh)] min-w-0 overflow-y-auto overscroll-contain py-1.5 scrollbar-thin">
             {Array.from(grouped).map(([category, items]) => (
               <div key={category} role="group" aria-label={category || undefined}>
                 {category && <p className="bg-canvas px-4 py-2 text-xs font-medium text-ink-secondary">{category}</p>}
@@ -342,15 +410,23 @@ export function AuthPasswordField({ label, className, id, error, ...rest }: Omit
   const { t } = useTranslation();
   const autoId = useId();
   const inputId = id ?? `auth-${autoId}`;
+  const errorId = `${inputId}-error`;
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return (
-    <div className={cx("flex w-full min-w-0 flex-col gap-2", className)}>
+    <div className={cx("flex w-full min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={inputId} className="self-start text-[14px] leading-5 font-normal text-ink">
         {label}
       </label>
       <div className={cx(CONTROL, error && "border-error")}>
-        <input {...rest} id={inputId} type={visible ? "text" : "password"} aria-invalid={error ? true : rest["aria-invalid"]} aria-describedby={error ? inputId + "-error" : rest["aria-describedby"]} className={VALUE} />
+        <input
+          {...rest}
+          id={inputId}
+          type={visible ? "text" : "password"}
+          aria-invalid={error ? true : rest["aria-invalid"]}
+          aria-describedby={error ? errorId : rest["aria-describedby"]}
+          className={VALUE}
+        />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
@@ -361,7 +437,9 @@ export function AuthPasswordField({ label, className, id, error, ...rest }: Omit
           <Icon aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} />
         </button>
       </div>
-      {error && <p id={inputId + "-error"} className="text-sm text-error-text">{error}</p>}
+      <p id={error ? errorId : undefined} className="min-h-4 text-[12px] leading-4 text-error-text">
+        {error ?? ""}
+      </p>
     </div>
   );
 }
@@ -396,12 +474,12 @@ export function AuthCheckbox({ label, checked, onChange }: { label: ReactNode; c
 /** "Primary action": padding-top 16; button h44 #2A4E7F radius 8, label Regular 15/22 white. */
 export function AuthSubmitButton({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
   return (
-    <div className="flex w-full flex-col pt-4">
+    <div className="flex w-full flex-col pt-2">
       <button
         type="submit"
         disabled={disabled}
         className={cx(
-          "flex h-11 w-full cursor-pointer items-center justify-center rounded-eb-md bg-primary text-[15px] leading-[22px] font-normal text-ink-inverse transition-colors",
+          "flex h-11 w-full cursor-pointer items-center justify-center rounded-eb-md bg-primary text-[15px] leading-[22px] font-medium text-ink-inverse transition-colors",
           "hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:bg-primary-disabled",
           FOCUS_RING,
         )}

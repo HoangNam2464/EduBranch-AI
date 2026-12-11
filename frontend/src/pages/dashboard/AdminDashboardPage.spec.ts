@@ -97,7 +97,7 @@ describe("AdminDashboardPage (FE-031 / Figma 10.1–10.2)", () => {
     assert.equal(o.attentionAlerts[0].count, 3);
   });
 
-  it("Spec 025 E3: adminService.getOverview supports 7d and 30d range query and all activity chart L10N keys exist in VI and EN", async () => {
+  it("adminService.getOverview supports 7d and 30d range query and all activity chart L10N keys exist in VI and EN", async () => {
     const { default: apiClient } = await import("@/services/apiClient");
     const { adminService } = await import("@/services/adminService");
     const { default: i18n } = await import("@/lib/i18n");
@@ -142,6 +142,70 @@ describe("AdminDashboardPage (FE-031 / Figma 10.1–10.2)", () => {
         const val = i18n.t(key);
         assert.ok(val && val !== key, `Missing ${lang} translation for ${key}`);
       }
+    }
+  });
+
+  it("maps executive operational breakdowns and persisted alert acknowledgement states cleanly", async () => {
+    const { toAdminOverview } = await import("@/services/mappers/adminOverview");
+    const { default: apiClient } = await import("@/services/apiClient");
+    const { adminService } = await import("@/services/adminService");
+
+    const mapped = toAdminOverview({
+      lockedUsersCount: 1,
+      caseBreakdown: { total: 6, branching: 3, review: 3, draft: 0, reviewed: 0, approved: 0, published: 6 },
+      materialBreakdown: { total: 12, completed: 7, processing: 0, pending: 0, failed: 5, failedCourseCodes: ["CS402"] },
+      aiBreakdown: { succeeded: 0, failedTotal: 13, timeoutFailures: 5, upstreamFailures: 8, avgDurationSeconds: 0 },
+      alertStates: [
+        {
+          id: "indexing_failure",
+          type: "indexing_failure",
+          count: 5,
+          fingerprint: "indexing_failure:5:2026-12-08T00:00:00Z",
+          latestAt: "2026-12-08T00:00:00Z",
+          acknowledgedAt: "2026-12-08T01:00:00Z",
+          courseCodes: ["CS402"],
+        },
+      ],
+    });
+
+    assert.equal(mapped.lockedUsersCount, 1);
+    assert.equal(mapped.caseBreakdown.branching, 3);
+    assert.equal(mapped.materialBreakdown.failed, 5);
+    assert.deepEqual(mapped.materialBreakdown.failedCourseCodes, ["CS402"]);
+    assert.equal(mapped.aiBreakdown.timeoutFailures, 5);
+    assert.equal(mapped.aiBreakdown.upstreamFailures, 8);
+    assert.equal(mapped.alertStates[0].acknowledgedAt, "2026-12-08T01:00:00Z");
+
+    const originalPost = apiClient.post;
+    try {
+      let postedBody: unknown;
+      apiClient.post = (async (url: string, body?: unknown) => {
+        assert.equal(url, "/admin/alerts/acknowledge");
+        postedBody = body;
+        return {
+          data: {
+            status: "SUCCESS",
+            data: {
+              alertStates: [
+                {
+                  id: "indexing_failure",
+                  type: "indexing_failure",
+                  count: 5,
+                  fingerprint: "indexing_failure:5:2026-12-08T00:00:00Z",
+                  acknowledgedAt: "2026-12-08T01:00:00Z",
+                },
+              ],
+            },
+          },
+        };
+      }) as any;
+
+      const updated = await adminService.acknowledgeAlerts({ alertIds: ["indexing_failure"], reset: false });
+      assert.deepEqual(postedBody, { alertIds: ["indexing_failure"], reset: false });
+      assert.equal(updated.alertStates.length, 1);
+      assert.equal(updated.alertStates[0].acknowledgedAt, "2026-12-08T01:00:00Z");
+    } finally {
+      apiClient.post = originalPost;
     }
   });
 });

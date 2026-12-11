@@ -7,8 +7,14 @@
 
 import apiClient from "@/services/apiClient";
 import { PATHS, buildPath } from "@/routes/paths";
-import { Course } from "@/types";
-import { toCourse, type CourseRow, type EnrolledCourse } from "@/services/mappers/course";
+import type { Course, CourseStudentItem, LatePolicy } from "@/types";
+import {
+  toCourse,
+  toCourseStudent,
+  type CourseRow,
+  type CourseStudentRow,
+  type EnrolledCourse,
+} from "@/services/mappers/course";
 import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
 
 export interface CreateCourseRequest {
@@ -39,7 +45,7 @@ export interface ValidatedCourseFormResult {
 }
 
 /**
- * Shared client-side validation & normalization for Create / Edit Course modals (Spec 022 B1).
+ * Shared client-side validation & normalization for Create / Edit Course modals.
  * Enforces trimmed `name` (>= 2 chars) and mandatory trimmed `courseCode` (1..32 chars).
  */
 export function validateCourseModalInput(raw: {
@@ -79,15 +85,35 @@ export interface StudentDashboardCase {
   learning_mode: string;
   learningMode?: string;
   course_id: string;
+  courseId?: string;
   status: string;
   course_name: string;
+  courseName?: string;
   course_code: string | null;
+  courseCode?: string | null;
+  due_at?: string | null;
+  dueAt?: string | null;
+  late_policy?: LatePolicy | string | null;
+  latePolicy?: LatePolicy | string | null;
+  version?: number;
+  case_group_id?: string | null;
+  caseGroupId?: string | null;
+  is_completed_by_student?: boolean;
+  isCompletedByStudent?: boolean;
+  has_lecturer_feedback?: boolean;
+  hasLecturerFeedback?: boolean;
+  latest_completed_attempt_id?: string | null;
+  latestCompletedAttemptId?: string | null;
+  latest_feedback_attempt_id?: string | null;
+  latestFeedbackAttemptId?: string | null;
+  review_submission_id?: string | null;
+  reviewSubmissionId?: string | null;
   created_at: string;
   updated_at: string;
 }
 
 /**
- * Resolves the direct Student Desk destination for a published case (`UI-SD-02` / `RUN-03`):
+ * Resolves the direct Student Desk destination for a published case:
  * `REVIEW_STUDY` cases open `/student/cases/:caseId/review-study` directly instead of routing
  * through `/branching-play`.
  */
@@ -95,16 +121,79 @@ export function resolveStudentDeskCasePath(caseItem: {
   id: string;
   learning_mode?: string | null;
   learningMode?: string | null;
+  has_lecturer_feedback?: boolean;
+  hasLecturerFeedback?: boolean;
+  latest_feedback_attempt_id?: string | null;
+  latestFeedbackAttemptId?: string | null;
+  latest_completed_attempt_id?: string | null;
+  latestCompletedAttemptId?: string | null;
 }): string {
   const mode = (caseItem.learning_mode ?? caseItem.learningMode ?? "BRANCHING_STUDY").toUpperCase();
-  return mode === "REVIEW_STUDY"
-    ? buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: caseItem.id })
-    : buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseItem.id });
+  if (mode === "REVIEW_STUDY") {
+    return buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: caseItem.id });
+  }
+  const hasFeedback = Boolean(caseItem.has_lecturer_feedback ?? caseItem.hasLecturerFeedback);
+  const feedbackAttemptId =
+    caseItem.latest_feedback_attempt_id ??
+    caseItem.latestFeedbackAttemptId ??
+    caseItem.latest_completed_attempt_id ??
+    caseItem.latestCompletedAttemptId ??
+    null;
+  if (hasFeedback && feedbackAttemptId) {
+    return buildPath(PATHS.STUDENT.BRANCHING_REVIEW, {
+      caseId: caseItem.id,
+      attemptId: feedbackAttemptId,
+    });
+  }
+  return buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseItem.id });
+}
+
+/**
+ * Resolves the best 1-click destination on Student Desk:
+ * - Branching Study with lecturer feedback -> Journey Review of `latest_feedback_attempt_id ?? latest_completed_attempt_id`
+ * - Completed Branching Study with attemptId -> Journey Review (`/attempt/:attemptId/review`)
+ * - Completed Review Study with lecturer feedback & submissionId -> Review Feedback (`/review-study/:submissionId/feedback`)
+ * - Otherwise -> `resolveStudentDeskCasePath(caseItem)`
+ */
+export function resolveStudentDeskAssignmentPath(caseItem: {
+  id: string;
+  learning_mode?: string | null;
+  learningMode?: string | null;
+  is_completed_by_student?: boolean;
+  isCompletedByStudent?: boolean;
+  has_lecturer_feedback?: boolean;
+  hasLecturerFeedback?: boolean;
+  latest_completed_attempt_id?: string | null;
+  latestCompletedAttemptId?: string | null;
+  latest_feedback_attempt_id?: string | null;
+  latestFeedbackAttemptId?: string | null;
+  review_submission_id?: string | null;
+  reviewSubmissionId?: string | null;
+}): string {
+  const mode = (caseItem.learning_mode ?? caseItem.learningMode ?? "BRANCHING_STUDY").toUpperCase();
+  const isCompleted = Boolean(caseItem.is_completed_by_student ?? caseItem.isCompletedByStudent);
+  const hasFeedback = Boolean(caseItem.has_lecturer_feedback ?? caseItem.hasLecturerFeedback);
+  const completedAttemptId = caseItem.latest_completed_attempt_id ?? caseItem.latestCompletedAttemptId ?? null;
+  const feedbackAttemptId = caseItem.latest_feedback_attempt_id ?? caseItem.latestFeedbackAttemptId ?? null;
+  const attemptId = hasFeedback ? (feedbackAttemptId ?? completedAttemptId) : completedAttemptId;
+  const submissionId = caseItem.review_submission_id ?? caseItem.reviewSubmissionId ?? null;
+
+  if (mode === "REVIEW_STUDY") {
+    if (isCompleted && hasFeedback && submissionId) {
+      return buildPath(PATHS.STUDENT.REVIEW_FEEDBACK, { caseId: caseItem.id, submissionId });
+    }
+    return buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: caseItem.id });
+  }
+  if ((isCompleted || hasFeedback) && attemptId) {
+    return buildPath(PATHS.STUDENT.BRANCHING_REVIEW, { caseId: caseItem.id, attemptId });
+  }
+  return buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseItem.id });
 }
 
 export interface StudentDashboardAttempt {
   id: string;
   case_id: string;
+  caseId?: string;
   attempt_number: number;
   current_node_id: string;
   is_completed: boolean;
@@ -112,6 +201,15 @@ export interface StudentDashboardAttempt {
   completed_at: string | null;
   case_title: string;
   course_name: string;
+  course_id?: string;
+  courseId?: string;
+  course_code?: string | null;
+  courseCode?: string | null;
+  version?: number;
+  due_at?: string | null;
+  dueAt?: string | null;
+  case_group_id?: string | null;
+  caseGroupId?: string | null;
 }
 
 export interface StudentDashboardData {
@@ -186,7 +284,7 @@ export const courseService = {
   },
 
   /**
-   * Restores an archived course (`PATCH /courses/:courseId/restore`, owner lecturer, Spec 022 B6).
+   * Restores an archived course (`PATCH /courses/:courseId/restore`, owner lecturer).
    */
   async restoreCourse(courseId: string): Promise<Course> {
     const res = await apiClient.patch<Envelope<CourseRow>>(`/courses/${courseId}/restore`);
@@ -215,18 +313,75 @@ export const courseService = {
     const res = await apiClient.get<Envelope<StudentDashboardRow>>("/student/dashboard");
     const recentCases = (res.data.data.recentCases ?? []).map((cs) => {
       const normalizedMode = cs.learning_mode ?? cs.learningMode ?? "BRANCHING_STUDY";
+      const dueAt = cs.due_at ?? cs.dueAt ?? null;
+      const latePolicy = cs.late_policy ?? cs.latePolicy ?? null;
+      const version = typeof cs.version === "number" ? cs.version : Number(cs.version ?? 1) || 1;
+      const caseGroupId = cs.case_group_id ?? cs.caseGroupId ?? cs.id;
+      const isCompleted = Boolean(cs.is_completed_by_student ?? cs.isCompletedByStudent);
+      const hasFeedback = Boolean(cs.has_lecturer_feedback ?? cs.hasLecturerFeedback);
+      const latestCompletedAttemptId =
+        cs.latest_completed_attempt_id ?? cs.latestCompletedAttemptId ?? null;
+      const latestFeedbackAttemptId =
+        cs.latest_feedback_attempt_id ?? cs.latestFeedbackAttemptId ?? null;
+      const reviewSubmissionId = cs.review_submission_id ?? cs.reviewSubmissionId ?? null;
+
       return {
         ...cs,
         learning_mode: normalizedMode,
         learningMode: normalizedMode,
+        courseId: cs.course_id ?? cs.courseId,
+        courseName: cs.course_name ?? cs.courseName,
+        courseCode: cs.course_code ?? cs.courseCode ?? null,
+        due_at: dueAt,
+        dueAt,
+        late_policy: latePolicy,
+        latePolicy,
+        version,
+        case_group_id: caseGroupId,
+        caseGroupId,
+        is_completed_by_student: isCompleted,
+        isCompletedByStudent: isCompleted,
+        has_lecturer_feedback: hasFeedback,
+        hasLecturerFeedback: hasFeedback,
+        latest_completed_attempt_id: latestCompletedAttemptId,
+        latestCompletedAttemptId,
+        latest_feedback_attempt_id: latestFeedbackAttemptId,
+        latestFeedbackAttemptId,
+        review_submission_id: reviewSubmissionId,
+        reviewSubmissionId,
+      };
+    });
+    const activeCases = (res.data.data.activeCases ?? []).map((att) => {
+      const courseId = att.course_id ?? att.courseId;
+      const courseCode = att.course_code ?? att.courseCode ?? null;
+      const dueAt = att.due_at ?? att.dueAt ?? null;
+      const version = typeof att.version === "number" ? att.version : Number(att.version ?? 1) || 1;
+      const caseGroupId = att.case_group_id ?? att.caseGroupId ?? att.case_id;
+      return {
+        ...att,
+        caseId: att.case_id ?? att.caseId,
+        ...(courseId ? { course_id: courseId, courseId } : {}),
+        course_code: courseCode,
+        courseCode,
+        version,
+        due_at: dueAt,
+        dueAt,
+        case_group_id: caseGroupId,
+        caseGroupId,
       };
     });
     return {
       enrolledCourses: res.data.data.enrolledCourses.map(toCourse),
       recentCases,
-      activeCases: res.data.data.activeCases,
+      activeCases,
       stats: res.data.data.stats,
     };
+  },
+
+  /** List enrolled students for a course (`GET /courses/:courseId/students`, Lecturer owner / Admin). */
+  async getCourseStudents(courseId: string): Promise<CourseStudentItem[]> {
+    const res = await apiClient.get<Envelope<CourseStudentRow[]>>(`/courses/${courseId}/students`);
+    return (res.data.data ?? []).map(toCourseStudent);
   },
 
   // ============================================================================

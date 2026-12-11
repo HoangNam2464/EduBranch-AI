@@ -1,7 +1,7 @@
 /**
  * EduBranch AI — User Service
  * Account profile of the signed-in user (backend `UserController`, prefix /users).
- * Implements GET /users/me and PATCH /users/me (BE-031 / FE-030 + Spec 021 A5).
+ * Implements GET /users/me and PATCH /users/me (BE-031 / FE-030).
  */
 
 import apiClient from "@/services/apiClient";
@@ -23,7 +23,7 @@ export const userService = {
     return toUserProfile(res.data.data);
   },
 
-  /** Update profile of the signed-in user (`PATCH /users/me`, BE-031 / FE-030 / Spec 021 A5). */
+  /** Update profile of the signed-in user (`PATCH /users/me`, BE-031 / FE-030). */
   async updateMyProfile(payload: UpdateProfilePayload): Promise<UserProfile> {
     const res = await apiClient.patch<Envelope<UserProfileRow>>("/users/me", payload);
     return toUserProfile(res.data.data);

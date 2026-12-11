@@ -78,4 +78,31 @@ describe("adminService (BE-032 / FE-031 Overview API)", () => {
       apiClient.patch = originalPatch;
     }
   });
+
+  it("evaluationService.downloadExportCsv calls GET /evaluation/export with responseType blob and extracts filename", async () => {
+    const { evaluationService } = await import("@/services/evaluationService");
+    const originalGet = apiClient.get;
+    try {
+      apiClient.get = (async (url: string, config?: any) => {
+        assert.equal(url, "/evaluation/export");
+        assert.equal(config?.responseType, "blob");
+        assert.deepEqual(config?.params, { dataset: "activity", courseId: "course-1" });
+        return {
+          data: new Blob(["pseudonym,mode\nuser_1,BRANCHING_STUDY\n"], { type: "text/csv" }),
+          headers: {
+            "content-disposition": 'attachment; filename="edubranch-activity-20261207.csv"',
+          },
+        };
+      }) as any;
+
+      const exported = await evaluationService.downloadExportCsv({
+        dataset: "activity",
+        courseId: "course-1",
+      });
+      assert.equal(exported.filename, "edubranch-activity-20261207.csv");
+      assert.ok(exported.blob instanceof Blob);
+    } finally {
+      apiClient.get = originalGet;
+    }
+  });
 });

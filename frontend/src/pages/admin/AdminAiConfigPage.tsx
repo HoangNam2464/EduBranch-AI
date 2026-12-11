@@ -1,26 +1,25 @@
-/**
- * Admin · Dịch vụ AI (chỉ xem) — Figma page EduBranch AI – Screens, frame 10.7 (536:7648).
- *
- * Read-only by decision OPD-013: provider and model are fixed in server environment.
- * Real data integration with BE-032 (`adminService.getAiServiceData`).
- * Displays top 3 metric cards, recent generation logs, document indexing status,
- * and current system configuration panel.
- */
-
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AlertTriangle,
   Clock,
   Cpu,
   FileCheck2,
-  FileText,
-  Sparkles,
 } from "lucide-react";
-import { MetricCard } from "@/components/ds";
+import { Button, MetricCard, StatusPill } from "@/components/ds";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
-import { ErrorState, SkeletonRegion } from "@/components/feedback";
+import { ErrorState, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
 import { adminService, type AdminAiServiceData } from "@/services/adminService";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
+import { eventMetaLabel, sanitizeLogText } from "@/pages/admin/adminLogLabels";
+
+const INITIAL_VISIBLE_LIMIT = 5;
+
+function shownDateTime(iso?: string): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  return isValidDate(date) ? formatDateTime(date) : "—";
+}
 
 export function AdminAiConfigPage() {
   const { t } = useTranslation();
@@ -29,6 +28,8 @@ export function AdminAiConfigPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [showAllGenerations, setShowAllGenerations] = useState(false);
+  const [showAllIndexing, setShowAllIndexing] = useState(false);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -82,205 +83,297 @@ export function AdminAiConfigPage() {
     );
   }
 
+  const statusPriority = (status: string) =>
+    status === "FAILED" ? 0 : status === "PROCESSING" ? 1 : status === "PENDING" ? 2 : 3;
+  const sortedIndexing = [...aiData.indexingStatuses].sort(
+    (a, b) => statusPriority(a.status) - statusPriority(b.status),
+  );
+
+  const visibleGenerations = showAllGenerations
+    ? aiData.recentGenerations
+    : aiData.recentGenerations.slice(0, INITIAL_VISIBLE_LIMIT);
+  const visibleIndexing = showAllIndexing
+    ? sortedIndexing
+    : sortedIndexing.slice(0, INITIAL_VISIBLE_LIMIT);
+
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      {/* Top 3 Metric Cards (Figma 10.7) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Top 4 Compact Inline Metric Cards (including Failed / Timeout AI Generations) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
+          variant="inline"
           icon={Cpu}
-          label={t("g6.aiService.kpi.totalGenerated")}
-          value={
-            <span className="flex flex-col">
-              <span>{aiData.metrics.totalGenerated}</span>
-              <span className="mt-1 text-[12px] font-normal leading-4 text-ink-muted">
-                {t("g6.aiService.kpi.totalGeneratedDesc")}
-              </span>
-            </span>
-          }
+          label={`${t("g6.aiService.kpi.totalGenerated")} (${t("g6.logs.filterTime.thirtyDays")})`}
+          value={aiData.metrics.totalGenerated}
         />
         <MetricCard
+          variant="inline"
+          icon={AlertTriangle}
+          label={`${t("g6.logs.events.CASE_GENERATION_FAILED")} (${t("g6.logs.filterTime.thirtyDays")})`}
+          value={aiData.metrics.failedTotal ?? 0}
+        />
+        <MetricCard
+          variant="inline"
           icon={Clock}
-          label={t("g6.aiService.kpi.avgDuration")}
+          label={`${t("g6.aiService.kpi.avgDuration")} (${t("g6.logs.filterTime.thirtyDays")})`}
           value={
-            <span className="flex flex-col">
-              <span>
-                {aiData.metrics.totalGenerated > 0
-                  ? t("g6.aiService.kpi.avgDurationValue", { seconds: aiData.metrics.avgDurationSeconds })
-                  : "—"}
-              </span>
-              <span className="mt-1 text-[12px] font-normal leading-4 text-ink-muted">
-                {t("g6.aiService.kpi.avgDurationDesc")}
-              </span>
-            </span>
+            aiData.metrics.totalGenerated > 0
+              ? t("g6.aiService.kpi.avgDurationValue", { seconds: aiData.metrics.avgDurationSeconds })
+              : "—"
           }
         />
         <MetricCard
+          variant="inline"
           icon={FileCheck2}
           label={t("g6.aiService.kpi.readyMaterials")}
-          value={
-            <span className="flex flex-col">
-              <span>{aiData.metrics.readyMaterials}</span>
-              <span className="mt-1 text-[12px] font-normal leading-4 text-ink-muted">
-                {t("g6.aiService.kpi.readyMaterialsDesc")}
-              </span>
-            </span>
-          }
+          value={aiData.metrics.readyMaterials}
         />
       </div>
 
-      {/* Main Layout: 777px Left Column + 379px Right Column */}
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        {/* Left Column: Recent Generations + Indexing Status */}
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-5 lg:w-[777px]">
-          {/* Panel 1: Lần sinh case gần đây */}
-          <AdminPanel
-            title={t("g6.aiService.recent.title")}
-            subtitle={t("g6.aiService.recent.subtitle")}
+      {/* Compact Read-Only AI Configuration Strip */}
+      <AdminPanel
+        title={t("g6.aiService.config.title")}
+        actions={
+          <StatusPill
+            tone={
+              aiData.config.status === "DOWN"
+                ? "error"
+                : (aiData.metrics.failedTotal ?? 0) > 0
+                  ? "warning"
+                  : "success"
+            }
+            size="xs"
           >
-            <div className="flex flex-col gap-3">
-              {aiData.recentGenerations.length === 0 && <p className="rounded-eb-lg bg-canvas p-3.5 text-[12px] leading-4 text-ink-secondary">{t("g6.aiService.recent.empty")}</p>}
-              {aiData.recentGenerations.map((gen) => (
-                <div
-                  key={gen.id}
-                  className="flex items-center justify-between gap-3 rounded-eb-lg bg-canvas p-3.5 hover:bg-surface-hover transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-primary">
-                      <Sparkles size={18} />
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate text-[14px] font-semibold text-ink" title={gen.caseTitle}>
-                        {gen.caseTitle}
-                      </span>
-                      <p className="text-[12px] text-ink-secondary truncate">
-                        {gen.courseCode} · {gen.lecturerName} · {gen.createdAt}
-                      </p>
-                      <p className="text-[12px] text-ink-muted">
-                        {t("g6.aiService.gen.duration", { seconds: gen.durationSeconds })}
-                        {gen.decisionsCount ? t("g6.aiService.gen.decisions", { count: gen.decisionsCount }) : ""}
-                        {gen.materialsCitedCount ? t("g6.aiService.gen.materialsCited", { count: gen.materialsCitedCount }) : ""}
-                        {gen.note ? ` · ${gen.note}` : ""}
-                      </p>
-                    </div>
-                  </div>
-
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-[12px] font-medium text-success-text">
-                    <span className="size-1.5 rounded-full bg-success" />
-                    {t("g6.aiService.status.completed")}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </AdminPanel>
-
-          {/* Panel 2: Trạng thái lập chỉ mục tài liệu */}
-          <AdminPanel
-            title={t("g6.aiService.indexing.title")}
-            subtitle={t("g6.aiService.indexing.subtitle")}
-          >
-            <div className="flex flex-col gap-3">
-              {aiData.indexingStatuses.length === 0 && <p className="rounded-eb-lg bg-canvas p-3.5 text-[12px] leading-4 text-ink-secondary">{t("g6.aiService.indexing.empty")}</p>}
-              {aiData.indexingStatuses.map((idxItem) => {
-                const isCompleted = idxItem.status === "COMPLETED";
-                const isPending = idxItem.status === "PENDING";
-                const isProcessing = idxItem.status === "PROCESSING";
-
-                return (
-                  <div
-                    key={idxItem.id}
-                    className="flex items-center justify-between gap-3 rounded-eb-lg bg-canvas p-3.5 hover:bg-surface-hover transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-surface text-ink-secondary border border-line">
-                        <FileText size={18} />
-                      </div>
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="truncate text-[14px] font-semibold text-ink" title={idxItem.filename}>
-                          {idxItem.filename}
-                        </span>
-                        <p className="text-[12px] text-ink-secondary">
-                          {idxItem.courseCode} · {isCompleted
-                            ? t("g6.aiService.idx.completed", { count: idxItem.chunksCount ?? 112 })
-                            : isPending
-                            ? t("g6.aiService.idx.pending")
-                            : isProcessing
-                            ? t("g6.aiService.idx.processing", { percent: idxItem.progressPercent ?? 50 })
-                            : idxItem.errorMessage || t("g6.aiService.idx.failedFallback")}
-                        </p>
-                      </div>
-                    </div>
-
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${
-                        isCompleted
-                          ? "bg-success-bg text-success-text"
-                          : isPending
-                          ? "bg-warning-bg text-warning-text"
-                          : isProcessing
-                          ? "bg-primary-subtle text-primary"
-                          : "bg-error-bg text-error-text"
-                      }`}
-                    >
-                      <span
-                        className={`size-1.5 rounded-full ${
-                          isCompleted
-                            ? "bg-success"
-                            : isPending
-                            ? "bg-warning"
-                            : isProcessing
-                            ? "bg-primary"
-                            : "bg-error"
-                        }`}
-                      />
-                      {isCompleted
-                        ? t("g6.aiService.status.completed")
-                        : isPending
-                        ? t("g6.aiService.status.pending")
-                        : isProcessing
-                        ? t("g6.aiService.status.processing")
-                        : t("g6.aiService.status.failed")}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </AdminPanel>
-        </div>
-
-        {/* Right Column: Configuration Info & Notice */}
-        <div className="flex w-full shrink-0 flex-col gap-5 lg:w-[379px]">
-          {/* Card 1: Cấu hình hiện tại */}
-          <AdminPanel title={t("g6.aiService.config.title")}>
-            <div className="flex flex-col gap-4 text-[13px]">
-              <div className="flex flex-col gap-1">
-                <span className="text-ink-secondary">{t("g6.aiService.config.providerLabel")}</span>
-                <span className="font-semibold text-ink">{t("g6.aiService.config.providerValue")}</span>
-              </div>
-              <div className="flex flex-col gap-1 border-t border-line/60 pt-3">
-                <span className="text-ink-secondary">{t("g6.aiService.config.modelLabel")}</span>
-                <span className="font-semibold text-ink">{t("g6.aiService.config.modelValue")}</span>
-              </div>
-              <div className="flex flex-col gap-1 border-t border-line/60 pt-3">
-                <span className="text-ink-secondary">{t("g6.aiService.config.lastUpdatedLabel")}</span>
-                <span className="font-medium text-ink">{aiData.config.lastUpdated || "—"}</span>
-              </div>
-              <div className="border-t border-line/60 pt-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-[12px] font-medium text-success-text">
-                  <span className="size-1.5 rounded-full bg-success" />
-                  {t("g6.aiService.status.active")}
-                </span>
-              </div>
-            </div>
-          </AdminPanel>
-
-          {/* Card 2: Thay đổi cấu hình (OPD-013) */}
-          <AdminPanel title={t("g6.aiService.change.title")}>
-            <p className="text-[13px] leading-5 text-ink-secondary">
+            {aiData.config.status === "DOWN"
+              ? t("g6.dashboard.health.down")
+              : t("g6.aiService.status.active")}
+          </StatusPill>
+        }
+      >
+        <div className="grid grid-cols-1 gap-4 text-[13px] lg:grid-cols-3">
+          <div className="flex flex-col gap-0.5 rounded-eb-md bg-canvas px-3.5 py-2.5">
+            <span className="text-[12px] text-ink-secondary">{t("g6.aiService.config.providerLabel")}</span>
+            <span className="font-semibold text-ink">
+              {aiData.config.provider || t("g6.aiService.config.providerValue")}
+            </span>
+          </div>
+          <div className="flex flex-col gap-0.5 rounded-eb-md bg-canvas px-3.5 py-2.5">
+            <span className="text-[12px] text-ink-secondary">{t("g6.aiService.config.modelLabel")}</span>
+            <span className="font-semibold tabular-nums text-ink">
+              {aiData.config.model || t("g6.aiService.config.modelValue")}
+            </span>
+          </div>
+          <div className="flex flex-col gap-0.5 rounded-eb-md bg-canvas px-3.5 py-2.5">
+            <span className="text-[12px] text-ink-secondary">{t("g6.aiService.change.title")}</span>
+            <span className="text-[12px] leading-4 text-ink-secondary">
               {t("g6.aiService.change.body")}
-            </p>
-          </AdminPanel>
+            </span>
+          </div>
         </div>
-      </div>
+      </AdminPanel>
+
+      {/* Full-Width Table 1: Recent Case Generations */}
+      <AdminPanel
+        title={t("g6.aiService.recent.title")}
+        subtitle={t("g6.aiService.recent.subtitle")}
+      >
+        {aiData.recentGenerations.length === 0 ? (
+          <p className="py-4 text-center text-[13px] text-ink-secondary">
+            {t("g6.aiService.recent.empty")}
+          </p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className="overflow-x-auto rounded-eb-md">
+              <table className="w-full table-fixed text-left text-[13px]">
+                <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+                  <tr>
+                    <th className="w-[148px] rounded-l-eb-md px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
+                    <th className="w-[34%] px-3.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.case")}</th>
+                    <th className="px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.detail")}</th>
+                    <th className="w-[116px] rounded-r-eb-md px-3.5 py-2.5 text-right whitespace-nowrap">
+                      {t("g6.users.columns.status")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line-soft">
+                  {visibleGenerations.map((gen) => {
+                    const rawStatus = (gen as { status?: string }).status;
+                    const rawNote = sanitizeLogText(gen.note);
+                    const isTimeout =
+                      rawStatus === "TIMEOUT" ||
+                      Boolean(rawNote && /\b(timeout|http_504|http_408|aborterror)\b/i.test(rawNote));
+                    const isFailed =
+                      isTimeout ||
+                      rawStatus === "FAILED" ||
+                      Boolean(rawNote && /\b(error|failed|http_\d{3})\b/i.test(rawNote));
+                    const localizedNote =
+                      eventMetaLabel(t, gen.note) ||
+                      (isTimeout ? t("g3.generation.failedTimeout") : isFailed ? t("g3.generation.failedTitle") : "");
+                    const durationText = isFailed
+                      ? t("g6.aiService.kpi.avgDurationValue", { seconds: gen.durationSeconds })
+                      : t("g6.aiService.gen.duration", { seconds: gen.durationSeconds });
+
+                    return (
+                      <tr key={gen.id} className="transition-colors hover:bg-surface-hover">
+                        <td className="px-3.5 py-2.5 whitespace-nowrap tabular-nums text-ink-secondary">
+                          {shownDateTime(gen.createdAt)}
+                        </td>
+                        <td className="px-3.5 py-2.5">
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="truncate font-medium text-ink" title={gen.caseTitle}>
+                              {gen.caseTitle || t("g6.logs.events.CASE_GENERATION_FAILED")}
+                            </span>
+                            <span className="truncate text-[12px] text-ink-secondary">
+                              {[gen.courseCode, gen.lecturerName].filter(Boolean).join(" · ") || "—"}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="truncate px-3.5 py-2.5 tabular-nums text-ink-secondary" title={localizedNote || undefined}>
+                          {durationText}
+                          {gen.decisionsCount
+                            ? t("g6.aiService.gen.decisions", { count: gen.decisionsCount })
+                            : ""}
+                          {gen.materialsCitedCount
+                            ? t("g6.aiService.gen.materialsCited", { count: gen.materialsCitedCount })
+                            : ""}
+                          {localizedNote ? ` · ${localizedNote}` : ""}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                          <StatusPill tone={isTimeout ? "warning" : isFailed ? "error" : "success"} size="xs">
+                            {isTimeout
+                              ? t("g6.aiService.status.timeout")
+                              : isFailed
+                                ? t("g6.aiService.status.failed")
+                                : t("g6.aiService.status.completed")}
+                          </StatusPill>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {aiData.recentGenerations.length > INITIAL_VISIBLE_LIMIT && (
+              <div className="flex justify-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAllGenerations((open) => !open)}
+                >
+                  {showAllGenerations
+                    ? t("g5.common.showLess")
+                    : `${t("g6.dashboard.viewDetails")} (${aiData.recentGenerations.length})`}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </AdminPanel>
+
+      {/* Full-Width Table 2: Document Preparation & Reading Status (Failed & Processing Prioritized) */}
+      <AdminPanel
+        title={t("g6.aiService.indexing.title")}
+        subtitle={t("g6.aiService.indexing.subtitle")}
+      >
+        {sortedIndexing.length === 0 ? (
+          <p className="py-4 text-center text-[13px] text-ink-secondary">
+            {t("g6.aiService.indexing.empty")}
+          </p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className="overflow-x-auto rounded-eb-md">
+              <table className="w-full table-fixed text-left text-[13px]">
+                <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+                  <tr>
+                    <th className="w-[36%] rounded-l-eb-md px-3.5 py-2.5 whitespace-nowrap">
+                      {t("g6.courses.detail.materials")}
+                    </th>
+                    <th className="w-[108px] px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.code")}</th>
+                    <th className="px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.detail")}</th>
+                    <th className="w-[120px] rounded-r-eb-md px-3.5 py-2.5 text-right whitespace-nowrap">
+                      {t("g6.users.columns.status")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line-soft">
+                  {visibleIndexing.map((idxItem) => {
+                    const isCompleted = idxItem.status === "COMPLETED";
+                    const isPending = idxItem.status === "PENDING";
+                    const isProcessing = idxItem.status === "PROCESSING";
+                    const failureDetail =
+                      eventMetaLabel(t, idxItem.errorMessage) || t("g6.aiService.idx.failedFallback");
+
+                    return (
+                      <tr key={idxItem.id} className="transition-colors hover:bg-surface-hover">
+                        <td className="truncate px-3.5 py-2.5 font-medium text-ink" title={idxItem.filename}>
+                          {idxItem.filename}
+                        </td>
+                        <td className="px-3.5 py-2.5 whitespace-nowrap">
+                          {idxItem.courseCode ? (
+                            <StatusPill tone="info" size="xs">
+                              {idxItem.courseCode}
+                            </StatusPill>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td className="truncate px-3.5 py-2.5 text-ink-secondary">
+                          {isCompleted
+                            ? t("g6.aiService.idx.completed", { count: idxItem.chunksCount ?? 0 })
+                            : isPending
+                              ? t("g6.aiService.idx.pending")
+                              : isProcessing
+                                ? typeof idxItem.progressPercent === "number" && idxItem.progressPercent > 0
+                                  ? t("g6.aiService.idx.processing", { percent: idxItem.progressPercent })
+                                  : t("g6.aiService.status.processing")
+                                : failureDetail}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                          <StatusPill
+                            tone={
+                              isCompleted
+                                ? "success"
+                                : isPending
+                                  ? "warning"
+                                  : isProcessing
+                                    ? "info"
+                                    : "error"
+                            }
+                            size="xs"
+                          >
+                            {isCompleted
+                              ? t("g6.aiService.status.completed")
+                              : isPending
+                                ? t("g6.aiService.status.pending")
+                                : isProcessing
+                                  ? t("g6.aiService.status.processing")
+                                  : t("g6.aiService.status.failed")}
+                          </StatusPill>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {sortedIndexing.length > INITIAL_VISIBLE_LIMIT && (
+              <div className="flex justify-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAllIndexing((open) => !open)}
+                >
+                  {showAllIndexing
+                    ? t("g5.common.showLess")
+                    : `${t("g6.dashboard.viewDetails")} (${sortedIndexing.length})`}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </AdminPanel>
     </div>
   );
 }

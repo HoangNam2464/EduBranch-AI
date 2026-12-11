@@ -14,7 +14,11 @@ import { AuditService } from "../../common/audit/audit.service";
 import { MailService } from "../../common/mail/mail.service";
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
-import { ForgotPasswordDto, ResetPasswordDto } from "./dto/password-recovery.dto";
+import {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from "./dto/password-recovery.dto";
 import {
   AuthResponse,
   AuthUserSummary,
@@ -207,17 +211,18 @@ export class AuthService {
       throw new UnauthorizedException("Invalid email or password");
     }
 
+    const response = await this.issueSessionForUser(user, {
+      rememberMe: Boolean(dto.rememberMe),
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    }, this.db, user.password_hash);
     await this.audit?.record({
       type: "LOGIN_SUCCEEDED",
       outcome: "SUCCESS",
       actorId: user.id,
     });
     this.logger.log(`User logged in: ${user.email} (rememberMe=${Boolean(dto.rememberMe)})`);
-    return this.issueSessionForUser(user, {
-      rememberMe: Boolean(dto.rememberMe),
-      ipAddress: meta?.ipAddress,
-      userAgent: meta?.userAgent,
-    });
+    return response;
   }
 
   async validateToken(
@@ -419,10 +424,99 @@ export class AuthService {
     return executeReset(this.db);
   }
 
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+  ): Promise<{ passwordUpdated: boolean }> {
+    const userRes = await this.db.query<{
+      id: string;
+      is_active?: boolean;
+      password_hash?: string | null;
+    }>(
+      `SELECT id, is_active, password_hash
+         FROM users
+        WHERE id = $1`,
+      [userId],
+    );
+
+    if (userRes.rows.length === 0 || userRes.rows[0].is_active === false) {
+      throw new UnauthorizedException("Account is unavailable");
+    }
+
+    const user = userRes.rows[0];
+    if (!user.password_hash) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: "Bad Request",
+        code: "PASSWORD_NOT_SET",
+        message: "This account uses external sign-in and has no password set",
+      });
+    }
+
+    const matches = await bcrypt.compare(dto.currentPassword, user.password_hash);
+    if (!matches) {
+      await this.audit?.record({
+        type: "SETTINGS_UPDATED",
+        outcome: "WARNING",
+        actorId: userId,
+        targetId: userId,
+        meta: { scope: "PASSWORD_CHANGE", reason: "BAD_PASSWORD" },
+      });
+      throw new BadRequestException({
+        statusCode: 400,
+        error: "Bad Request",
+        code: "INVALID_CURRENT_PASSWORD",
+        message: "Current password is incorrect",
+      });
+    }
+
+    const nextHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    const executeUpdate = async (queryable: { query: DatabaseService["query"] }) => {
+      const updated = await queryable.query(
+        `UPDATE users
+            SET password_hash = $2, updated_at = NOW()
+          WHERE id = $1 AND password_hash = $3 AND is_active = TRUE
+          RETURNING id`,
+        [userId, nextHash, user.password_hash],
+      );
+      if (updated.rows.length === 0) {
+        throw new BadRequestException({ code: "INVALID_CURRENT_PASSWORD", message: "Current password is incorrect" });
+      }
+      await this.revokeAllUserSessions(userId, queryable);
+    };
+
+    if (typeof (this.db as any).getClient === "function") {
+      const client = await this.db.getClient();
+      try {
+        await client.query("BEGIN");
+        await executeUpdate(client as any);
+        await client.query("COMMIT");
+      } catch (err) {
+        await Promise.resolve(client.query("ROLLBACK")).catch(() => undefined);
+        throw err;
+      } finally {
+        client.release();
+      }
+    } else {
+      await executeUpdate(this.db);
+    }
+
+    await this.audit?.record({
+      type: "SETTINGS_UPDATED",
+      outcome: "SUCCESS",
+      actorId: userId,
+      targetId: userId,
+      meta: { scope: "PASSWORD_CHANGE" },
+    });
+
+    return { passwordUpdated: true };
+  }
+
   async issueSessionForUser(
     user: UserAuthRow,
     options?: SessionClientMeta,
     queryable: { query: DatabaseService["query"] } = this.db,
+    verifiedPasswordHash?: string,
   ): Promise<AuthResponse> {
     const rememberMe = Boolean(options?.rememberMe);
     const expiresIn = rememberMe ? JWT_REMEMBER_ME_TTL_SECONDS : JWT_SHORT_TTL_SECONDS;
@@ -430,11 +524,22 @@ export class AuthService {
     const ipAddress = options?.ipAddress ? String(options.ipAddress).slice(0, 64) : null;
     const userAgent = options?.userAgent ? String(options.userAgent).slice(0, 512) : null;
 
-    await queryable.query(
+    const values = "$1, $2, $3, $4, $5, NOW() + ($6::int * INTERVAL '1 second')";
+    // Serialize password-based sign-in with password updates before creating a session.
+    const sessionSource = verifiedPasswordHash === undefined
+      ? `VALUES (${values})`
+      : `SELECT ${values} FROM users
+          WHERE id = $2 AND password_hash = $7 AND is_active = TRUE
+          FOR UPDATE`;
+    const params = [sessionId, user.id, rememberMe, ipAddress, userAgent, expiresIn];
+    const inserted = await queryable.query(
       `INSERT INTO auth_sessions (id, user_id, remember_me, ip_address, user_agent, expires_at)
-       VALUES ($1, $2, $3, $4, $5, NOW() + ($6::int * INTERVAL '1 second'))`,
-      [sessionId, user.id, rememberMe, ipAddress, userAgent, expiresIn],
+       ${sessionSource}`,
+      verifiedPasswordHash === undefined ? params : [...params, verifiedPasswordHash],
     );
+    if (inserted.rowCount === 0) {
+      throw new UnauthorizedException("Invalid email or password");
+    }
 
     const payload: JwtPayload = {
       sub: user.id,

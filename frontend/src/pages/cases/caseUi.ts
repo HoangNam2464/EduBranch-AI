@@ -1,5 +1,5 @@
 import { FileText, GitBranch, type LucideIcon } from "lucide-react";
-import type { CaseStatus, LearningMode } from "@/types";
+import type { Case, CaseStatus, LearningMode } from "@/types";
 import type { StatusPillTone, StatusTabTone } from "@/components/ds";
 import type { CaseLifecycleStatus } from "@/components/ds";
 
@@ -52,4 +52,56 @@ export function formatDay(iso: string): string {
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   return `${dd}/${mm}/${d.getFullYear()}`;
+}
+
+export interface CaseFamily {
+  groupId: string;
+  /** Highest-version PUBLISHED case in the group; if none is PUBLISHED, highest-version case in the group. */
+  primary: Case;
+  /** Highest-version non-PUBLISHED case (DRAFT / REVIEWED / APPROVED) in the group if one exists alongside a PUBLISHED primary. */
+  latestDraft?: Case;
+  versionsCount: number;
+  /** All versions sorted descending by version (tie-broken by updatedAt descending). */
+  allVersions: Case[];
+}
+
+/**
+ * Groups multi-version cases by `c.caseGroupId ?? c.id`
+ * so case libraries, analytics, portfolios, and calendars never show duplicate version rows.
+ */
+export function groupCaseFamilies(cases: Case[]): CaseFamily[] {
+  const map = new Map<string, Case[]>();
+  for (const c of cases) {
+    const groupId = c.caseGroupId ?? c.id;
+    const list = map.get(groupId);
+    if (list) {
+      list.push(c);
+    } else {
+      map.set(groupId, [c]);
+    }
+  }
+
+  const families: CaseFamily[] = [];
+  for (const [groupId, items] of map.entries()) {
+    const allVersions = [...items].sort((a, b) => {
+      const diff = (b.version ?? 1) - (a.version ?? 1);
+      if (diff !== 0) return diff;
+      return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+    });
+    const published = allVersions.filter((v) => v.status === "PUBLISHED");
+    const nonPublished = allVersions.filter((v) => v.status !== "PUBLISHED");
+    const primary = published[0] ?? allVersions[0];
+    const latestDraft = primary.status === "PUBLISHED" ? nonPublished[0] : undefined;
+    const versionsCount = Math.max(allVersions.length, primary.versionsCount ?? 0);
+
+    families.push({
+      groupId,
+      primary,
+      ...(latestDraft ? { latestDraft } : {}),
+      versionsCount,
+      allVersions,
+    });
+  }
+
+  return families;
 }

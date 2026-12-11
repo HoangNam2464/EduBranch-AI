@@ -21,6 +21,38 @@ export function generateInviteCode(length = 8): string {
   return code;
 }
 
+const LECTURER_COURSE_ENRICHED_SELECT = `
+  courses.id, courses.name, courses.description, courses.course_code, courses.lecturer_id,
+  courses.is_active AS active, courses.is_active, courses.created_at, courses.updated_at,
+  (SELECT COUNT(*)::int FROM course_enrollments ce WHERE ce.course_id = courses.id) AS enrolled_count,
+  (SELECT COUNT(*)::int FROM teaching_materials tm WHERE tm.course_id = courses.id) AS materials_count,
+  (SELECT COUNT(*)::int FROM teaching_materials tm WHERE tm.course_id = courses.id AND tm.processing_status = 'COMPLETED') AS materials_ready,
+  (SELECT COUNT(*)::int FROM document_chunks dc WHERE dc.course_id = courses.id) AS total_chunks,
+  (SELECT COUNT(DISTINCT cs.case_group_id)::int FROM cases cs WHERE cs.course_id = courses.id) AS cases_count,
+  (SELECT COUNT(DISTINCT cs.case_group_id)::int FROM cases cs WHERE cs.course_id = courses.id AND cs.status = 'PUBLISHED') AS published_cases_count,
+  (SELECT COUNT(DISTINCT cs.case_group_id)::int
+     FROM cases cs
+    WHERE cs.course_id = courses.id
+      AND NOT EXISTS (
+        SELECT 1 FROM cases p
+         WHERE p.course_id = courses.id
+           AND p.case_group_id = cs.case_group_id
+           AND p.status = 'PUBLISHED'
+      )) AS draft_cases_count,
+  (SELECT COUNT(DISTINCT cs.case_group_id)::int
+     FROM cases cs
+    WHERE cs.course_id = courses.id
+      AND cs.status <> 'PUBLISHED'
+      AND EXISTS (
+        SELECT 1 FROM cases p
+         WHERE p.course_id = courses.id
+           AND p.case_group_id = cs.case_group_id
+           AND p.status = 'PUBLISHED'
+      )) AS unpublished_versions_count,
+  ((SELECT COUNT(*)::int FROM branching_attempts ba JOIN cases cs ON cs.id = ba.case_id WHERE cs.course_id = courses.id)
+   + (SELECT COUNT(*)::int FROM review_study_submissions rss JOIN cases cs ON cs.id = rss.case_id WHERE cs.course_id = courses.id)) AS attempts_count
+`;
+
 @Injectable()
 export class CourseService {
   private readonly logger = new Logger(CourseService.name);
@@ -45,11 +77,11 @@ export class CourseService {
 
   async getCoursesByLecturer(lecturerId: string, includeArchived = false) {
     const sql = includeArchived
-      ? `SELECT id, name, description, course_code, lecturer_id, is_active AS active, is_active, created_at, updated_at
+      ? `SELECT ${LECTURER_COURSE_ENRICHED_SELECT}
          FROM courses
          WHERE lecturer_id = $1
          ORDER BY created_at DESC`
-      : `SELECT id, name, description, course_code, lecturer_id, is_active AS active, is_active, created_at, updated_at
+      : `SELECT ${LECTURER_COURSE_ENRICHED_SELECT}
          FROM courses
          WHERE lecturer_id = $1 AND is_active = TRUE
          ORDER BY created_at DESC`;
@@ -82,7 +114,7 @@ export class CourseService {
 
     if (role === "ADMIN") {
       const result = await this.db.query(
-        `SELECT id, name, description, course_code, lecturer_id, is_active AS active, is_active, created_at, updated_at
+        `SELECT ${LECTURER_COURSE_ENRICHED_SELECT}
          FROM courses
          WHERE id = $1`,
         [courseId],
@@ -95,7 +127,7 @@ export class CourseService {
 
     if (role === "LECTURER") {
       const result = await this.db.query(
-        `SELECT id, name, description, course_code, lecturer_id, is_active AS active, is_active, created_at, updated_at
+        `SELECT ${LECTURER_COURSE_ENRICHED_SELECT}
          FROM courses
          WHERE id = $1 AND lecturer_id = $2`,
         [courseId, userId],
@@ -111,14 +143,37 @@ export class CourseService {
     }
 
     const result = await this.db.query(
-      `SELECT c.id, c.name, c.description, c.course_code, c.is_active AS active, c.is_active, c.created_at, c.updated_at
+      `SELECT c.id, c.name, c.description, c.course_code, c.lecturer_id,
+              c.is_active AS active, c.is_active, c.created_at, c.updated_at,
+              ce.enrolled_at,
+              (SELECT u.full_name FROM users u WHERE u.id = c.lecturer_id) AS lecturer_name,
+              (SELECT COUNT(*)::int
+                 FROM (
+                   SELECT DISTINCT ON (cs.case_group_id) cs.id
+                     FROM cases cs
+                    WHERE cs.course_id = c.id AND cs.status = 'PUBLISHED'
+                    ORDER BY cs.case_group_id,
+                             (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $2)
+                              OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $2)) DESC,
+                             cs.version DESC
+                 ) rep_pub) AS published_cases_count,
+              (SELECT COUNT(*)::int
+                 FROM (
+                   SELECT DISTINCT ON (cs.case_group_id)
+                          cs.id,
+                          (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $2 AND ba.is_completed = TRUE)
+                           OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $2)) AS is_completed
+                     FROM cases cs
+                    WHERE cs.course_id = c.id AND cs.status = 'PUBLISHED'
+                    ORDER BY cs.case_group_id,
+                             (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $2)
+                              OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $2)) DESC,
+                             cs.version DESC
+                 ) rep_done
+                WHERE rep_done.is_completed = TRUE) AS completed_cases_count
        FROM courses c
-       WHERE c.id = $1
-         AND EXISTS (
-           SELECT 1
-           FROM course_enrollments ce
-           WHERE ce.course_id = c.id AND ce.student_id = $2
-         )`,
+       JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = $2
+       WHERE c.id = $1`,
       [courseId, userId],
     );
     if (result.rows.length === 0) {
@@ -368,9 +423,110 @@ export class CourseService {
     };
   }
 
+  async getCourseStudents(courseId: string, user?: { id?: string; role?: string }) {
+    const role = user?.role;
+    const userId = user?.id;
+    if (role !== "LECTURER" && role !== "ADMIN") {
+      throw new ForbiddenException("Access denied");
+    }
+    if (role === "LECTURER" && !userId) {
+      throw new ForbiddenException("Access denied");
+    }
+
+    const courseRes = await this.db.query(
+      "SELECT id, lecturer_id FROM courses WHERE id = $1",
+      [courseId],
+    );
+    if (courseRes.rows.length === 0) {
+      throw new NotFoundException(`Course ${courseId} not found`);
+    }
+    if (role === "LECTURER" && courseRes.rows[0].lecturer_id !== userId) {
+      throw new ForbiddenException("You can only view enrolled students for your own courses");
+    }
+
+    const res = await this.db.query(
+      `SELECT u.id AS student_id,
+              u.full_name,
+              u.email,
+              u.student_code,
+              u.department,
+              ce.enrolled_at,
+              (SELECT COUNT(*)::int
+                 FROM (
+                   SELECT DISTINCT ON (cs.case_group_id)
+                          cs.id,
+                          (EXISTS (
+                             SELECT 1 FROM branching_attempts ba
+                              WHERE ba.case_id = cs.id AND ba.student_id = u.id AND ba.is_completed = TRUE
+                           )
+                           OR EXISTS (
+                             SELECT 1 FROM review_study_submissions rss
+                              WHERE rss.case_id = cs.id AND rss.student_id = u.id
+                           )) AS is_completed
+                     FROM cases cs
+                    WHERE cs.course_id = ce.course_id AND cs.status = 'PUBLISHED'
+                    ORDER BY cs.case_group_id,
+                             (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = u.id)
+                              OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = u.id)) DESC,
+                             cs.version DESC
+                 ) rep
+                WHERE rep.is_completed = TRUE) AS completed_cases_count,
+              ((SELECT COUNT(*)::int
+                  FROM branching_attempts ba
+                  JOIN cases cs ON cs.id = ba.case_id
+                 WHERE cs.course_id = ce.course_id AND ba.student_id = u.id)
+               +
+               (SELECT COUNT(*)::int
+                  FROM review_study_submissions rss
+                  JOIN cases cs ON cs.id = rss.case_id
+                 WHERE cs.course_id = ce.course_id AND rss.student_id = u.id)) AS total_attempts_count
+         FROM course_enrollments ce
+         JOIN users u ON u.id = ce.student_id
+        WHERE ce.course_id = $1
+        ORDER BY ce.enrolled_at DESC`,
+      [courseId],
+    );
+
+    return res.rows.map((r: any) => ({
+      studentId: r.student_id,
+      fullName: r.full_name,
+      email: r.email,
+      studentCode: r.student_code ?? null,
+      department: r.department ?? null,
+      enrolledAt: r.enrolled_at,
+      completedCasesCount: Number(r.completed_cases_count ?? 0),
+      totalAttemptsCount: Number(r.total_attempts_count ?? 0),
+    }));
+  }
+
   async getStudentEnrolledCourses(studentId: string) {
     const result = await this.db.query(
-      `SELECT c.id, c.name, c.description, c.course_code, c.lecturer_id, c.is_active AS active, c.is_active, c.created_at, c.updated_at, ce.enrolled_at
+      `SELECT c.id, c.name, c.description, c.course_code, c.lecturer_id, c.is_active AS active, c.is_active, c.created_at, c.updated_at, ce.enrolled_at,
+              (SELECT u.full_name FROM users u WHERE u.id = c.lecturer_id) AS lecturer_name,
+              (SELECT COUNT(*)::int
+                 FROM (
+                   SELECT DISTINCT ON (cs.case_group_id) cs.id
+                     FROM cases cs
+                    WHERE cs.course_id = c.id AND cs.status = 'PUBLISHED'
+                    ORDER BY cs.case_group_id,
+                             (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $1)
+                              OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $1)) DESC,
+                             cs.version DESC
+                 ) rep_pub) AS published_cases_count,
+              (SELECT COUNT(*)::int
+                 FROM (
+                   SELECT DISTINCT ON (cs.case_group_id)
+                          cs.id,
+                          (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $1 AND ba.is_completed = TRUE)
+                           OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $1)) AS is_completed
+                     FROM cases cs
+                    WHERE cs.course_id = c.id AND cs.status = 'PUBLISHED'
+                    ORDER BY cs.case_group_id,
+                             (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = cs.id AND ba.student_id = $1)
+                              OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = cs.id AND rss.student_id = $1)) DESC,
+                             cs.version DESC
+                 ) rep_done
+                WHERE rep_done.is_completed = TRUE) AS completed_cases_count
        FROM course_enrollments ce
        JOIN courses c ON c.id = ce.course_id
        WHERE ce.student_id = $1 AND c.is_active = TRUE
@@ -383,16 +539,51 @@ export class CourseService {
   async getStudentDashboard(studentId: string) {
     const enrolledCourses = await this.getStudentEnrolledCourses(studentId);
 
-    // Spec 023 (D2, D4): return at most 1 PUBLISHED version per case_group_id on Student Desk —
-    // preferring the PUBLISHED version where the student already has an attempt/submission,
-    // otherwise the highest PUBLISHED version.
     const casesRes = await this.db.query(
       `SELECT sub.id, sub.title, sub.description, sub.learning_mode, sub.course_id, sub.status,
-              sub.created_at, sub.updated_at, sub.course_name, sub.course_code
+              sub.created_at, sub.updated_at, sub.course_name, sub.course_code,
+              sub.due_at, sub.late_policy, sub.version, sub.case_group_id,
+              sub.is_completed_by_student, sub.has_lecturer_feedback,
+              sub.latest_completed_attempt_id, sub.latest_feedback_attempt_id, sub.review_submission_id
        FROM (
          SELECT DISTINCT ON (cs.case_group_id)
                 cs.id, cs.title, cs.description, cs.learning_mode, cs.course_id, cs.status,
-                cs.created_at, cs.updated_at, c.name AS course_name, c.course_code
+                cs.created_at, cs.updated_at, c.name AS course_name, c.course_code,
+                cs.due_at, cs.late_policy, cs.version, cs.case_group_id,
+                (EXISTS (
+                   SELECT 1 FROM branching_attempts ba
+                    WHERE ba.case_id = cs.id AND ba.student_id = $1 AND ba.is_completed = TRUE
+                 )
+                 OR EXISTS (
+                   SELECT 1 FROM review_study_submissions rss
+                    WHERE rss.case_id = cs.id AND rss.student_id = $1
+                 )) AS is_completed_by_student,
+                (EXISTS (
+                   SELECT 1 FROM lecturer_feedback lf
+                   JOIN branching_attempts ba ON ba.id = lf.branching_attempt_id
+                    WHERE ba.case_id = cs.id AND ba.student_id = $1
+                 )
+                 OR EXISTS (
+                   SELECT 1 FROM lecturer_feedback lf
+                   JOIN review_study_submissions rss ON rss.id = lf.review_submission_id
+                    WHERE rss.case_id = cs.id AND rss.student_id = $1
+                 )) AS has_lecturer_feedback,
+                (SELECT ba.id
+                   FROM branching_attempts ba
+                  WHERE ba.case_id = cs.id AND ba.student_id = $1 AND ba.is_completed = TRUE
+                  ORDER BY ba.attempt_number DESC, ba.completed_at DESC NULLS LAST
+                  LIMIT 1) AS latest_completed_attempt_id,
+                (SELECT ba.id
+                   FROM lecturer_feedback lf
+                   JOIN branching_attempts ba ON ba.id = lf.branching_attempt_id
+                  WHERE ba.case_id = cs.id AND ba.student_id = $1 AND ba.is_completed = TRUE
+                  ORDER BY lf.created_at DESC, ba.attempt_number DESC
+                  LIMIT 1) AS latest_feedback_attempt_id,
+                (SELECT rss.id
+                   FROM review_study_submissions rss
+                  WHERE rss.case_id = cs.id AND rss.student_id = $1
+                  ORDER BY rss.submitted_at DESC
+                  LIMIT 1) AS review_submission_id
            FROM cases cs
            JOIN course_enrollments ce ON ce.course_id = cs.course_id
            JOIN courses c ON c.id = cs.course_id
@@ -406,17 +597,28 @@ export class CourseService {
       [studentId],
     );
 
-    // BE-A01 & Q19-1 -> B (PO confirmed 2026-12-06):
+    // BE-A01 & Q19-1 -> B (PO confirmed 2026-12-06) + PX-A activeCases lineage deduplication:
     // Query student's own in-progress branching attempts directly across active courses and PUBLISHED cases
-    // (including direct-link PUBLISHED cases per OPD-001 -> A) without joining course_enrollments, eliminating
-    // N-classmate Cartesian row multiplication while avoiding any implicit enrollment or course-level access widening.
+    // (including direct-link PUBLISHED cases per OPD-001 -> A) without joining course_enrollments,
+    // deduplicating so at most 1 in-progress attempt per cs.case_group_id is returned.
     const attemptsRes = await this.db.query(
-      `SELECT ba.id, ba.case_id, ba.attempt_number, ba.current_node_id, ba.is_completed, ba.started_at, ba.completed_at, cs.title AS case_title, c.name AS course_name
-       FROM branching_attempts ba
-       JOIN cases cs ON cs.id = ba.case_id
-       JOIN courses c ON c.id = cs.course_id
-       WHERE ba.student_id = $1 AND ba.is_completed = FALSE AND cs.status = 'PUBLISHED' AND c.is_active = TRUE
-       ORDER BY ba.started_at DESC`,
+      `SELECT active.id, active.case_id, active.attempt_number, active.current_node_id,
+              active.is_completed, active.started_at, active.completed_at,
+              active.case_title, active.course_name,
+              active.course_id, active.course_code, active.version, active.due_at, active.case_group_id
+         FROM (
+           SELECT DISTINCT ON (cs.case_group_id)
+                  ba.id, ba.case_id, ba.attempt_number, ba.current_node_id,
+                  ba.is_completed, ba.started_at, ba.completed_at,
+                  cs.title AS case_title, c.name AS course_name,
+                  cs.course_id, c.course_code, cs.version, cs.due_at, cs.case_group_id
+             FROM branching_attempts ba
+             JOIN cases cs ON cs.id = ba.case_id
+             JOIN courses c ON c.id = cs.course_id
+            WHERE ba.student_id = $1 AND ba.is_completed = FALSE AND cs.status = 'PUBLISHED' AND c.is_active = TRUE
+            ORDER BY cs.case_group_id, cs.version DESC, ba.started_at DESC
+         ) active
+        ORDER BY active.started_at DESC`,
       [studentId],
     );
 

@@ -25,8 +25,34 @@ describe("lecturer dashboard (FE-027 on BE-030)", () => {
     // The count is the backend total, not the length of the 5-item preview list.
     assert.equal(d.pendingItems.length, 1);
     assert.equal(d.pendingItems[0].submissionId, "s-1");
+    assert.equal(d.pendingItems[0].targetType, "REVIEW_STUDY");
+    assert.equal(d.pendingItems[0].caseVersion, 1);
     // The case id is kept so the item can open that case's feedback queue.
     assert.equal(d.pendingItems[0].caseId, "k-1");
+
+    const dWave1 = toLecturerDashboard({
+      cases: { draftsInProgress: 2, byStatus: { DRAFT: 4, REVIEWED: 1 } },
+      pendingReviews: {
+        count: 1,
+        items: [
+          {
+            submissionId: "att-9",
+            targetType: "BRANCHING_STUDY",
+            caseId: "k-2",
+            caseTitle: "Phân nhánh",
+            caseVersion: 3,
+            courseId: "c-9",
+            courseName: "LAW301",
+            studentName: "Trần B",
+            submittedAt: "2026-12-07T09:00:00Z",
+          },
+        ],
+      },
+    });
+    assert.equal(dWave1.draftsInProgress, 2);
+    assert.equal(dWave1.pendingItems[0].targetType, "BRANCHING_STUDY");
+    assert.equal(dWave1.pendingItems[0].caseVersion, 3);
+    assert.equal(dWave1.pendingItems[0].courseId, "c-9");
   });
 
   it("never invents data: missing or malformed numbers become 0, missing lists become empty", () => {

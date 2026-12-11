@@ -1,34 +1,55 @@
-/**
- * Admin · Case Study toàn hệ thống — Figma page EduBranch AI – Screens, frame 10.6 (535:7980).
- *
- * Real data integration with BE-032 (`adminService.getCases`).
- * Top analytics: Case status distribution + Mode comparison & recent updates.
- * Bottom section: Case Study library grid with search, status tabs, course filters, and pagination.
- */
-
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
+  ClipboardList,
+  Eye,
   FileText,
   GitBranch,
-  Search,
-  Sparkles,
+  X,
 } from "lucide-react";
+import {
+  AiOriginBadge,
+  Button,
+  CaseStatusBadge,
+  FilterControl,
+  FOCUS_RING,
+  LearningModeBadge,
+  Pagination,
+  SearchField,
+  SectionHeading,
+  StatusPill,
+  StatusTabs,
+  cx,
+  type CaseStatus as CaseBadgeStatus,
+} from "@/components/ds";
+import { AdminCasePreviewDrawer } from "@/pages/admin/components/AdminCasePreviewDrawer";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
 import { EmptyState, ErrorState, SkeletonRegion } from "@/components/feedback";
-import { adminService, type AdminCaseAnalytics, type AdminCaseItem } from "@/services/adminService";
+import {
+  adminService,
+  type AdminCaseAnalytics,
+  type AdminCaseItem,
+  type AdminCourseItem,
+} from "@/services/adminService";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
 import { PATHS, buildPath } from "@/routes/paths";
 import { formatDay } from "@/pages/cases/caseUi";
 
-/** dd/mm/yyyy like the lecturer case cards (03.1); "—" when the API sent no valid date. */
 const shownDay = (iso: string) => formatDay(iso) || "—";
+
+function pct(part: number, total: number): number {
+  return total > 0 ? Math.round((part / total) * 100) : 0;
+}
 
 export function AdminCasesPage() {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCourseId = searchParams.get("courseId")?.trim() || "ALL";
 
   const [cases, setCases] = useState<AdminCaseItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [coursesList, setCoursesList] = useState<AdminCourseItem[]>([]);
   const [analytics, setAnalytics] = useState<AdminCaseAnalytics>({
     totalCases: 0,
     byStatus: { draft: 0, reviewed: 0, approved: 0, published: 0 },
@@ -37,17 +58,53 @@ export function AdminCasesPage() {
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // Rule F2: the analytics show "—" until real numbers arrive, and again after a failed load.
   const [analyticsReady, setAnalyticsReady] = useState(false);
   const ready = analyticsReady && !loadError;
   const [reloadToken, setReloadToken] = useState(0);
 
-  // Filters
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [statusTab, setStatusTab] = useState<string>("ALL");
-  const [courseFilter] = useState<string>("ALL");
+  const [courseFilter, setCourseFilter] = useState<string>(initialCourseId);
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 8;
+  const [previewCase, setPreviewCase] = useState<{ id: string; lecturerName?: string } | null>(null);
+  const pageSize = 10;
+
+  useEffect(() => {
+    const paramCourse = searchParams.get("courseId")?.trim() || "ALL";
+    const paramQuery = searchParams.get("q") ?? "";
+    setCourseFilter(paramCourse);
+    setSearch(paramQuery);
+    setCurrentPage(1);
+  }, [searchParams]);
+
+  useEffect(() => {
+    let cancelled = false;
+    adminService
+      .getCourses({ size: 100 })
+      .then((res) => {
+        if (!cancelled) setCoursesList(res.courses ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setCoursesList([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleCourseFilterChange = (nextCourseId: string) => {
+    setCourseFilter(nextCourseId);
+    setCurrentPage(1);
+    const nextParams: Record<string, string> = {};
+    if (nextCourseId !== "ALL") {
+      nextParams.courseId = nextCourseId;
+    }
+    const currentQ = searchParams.get("q");
+    if (currentQ) {
+      nextParams.q = currentQ;
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -68,6 +125,7 @@ export function AdminCasesPage() {
       .then((res) => {
         if (cancelled) return;
         setCases(res.cases ?? []);
+        setTotal(Number.isFinite(res.total) ? res.total : (res.cases?.length ?? 0));
         if (res.analytics) {
           setAnalytics(res.analytics);
           setAnalyticsReady(true);
@@ -84,16 +142,16 @@ export function AdminCasesPage() {
     };
   }, [search, statusTab, courseFilter, currentPage, reloadToken]);
 
-  // Client-side filtering fallback
   const filteredCases = useMemo(() => {
     let result = [...cases];
     if (search.trim()) {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
       result = result.filter(
         (c) =>
           c.title.toLowerCase().includes(q) ||
           c.courseName.toLowerCase().includes(q) ||
-          (c.courseCode && c.courseCode.toLowerCase().includes(q)),
+          (c.courseCode && c.courseCode.toLowerCase().includes(q)) ||
+          (c.lecturerName && c.lecturerName.toLowerCase().includes(q)),
       );
     }
     if (statusTab !== "ALL") {
@@ -105,294 +163,373 @@ export function AdminCasesPage() {
     return result;
   }, [cases, search, statusTab, courseFilter]);
 
-  const totalCasesSafe = analytics.totalCases || 1;
+  const totalCasesSafe = Math.max(1, analytics.totalCases);
+  const modeTotalSafe = Math.max(1, analytics.byMode.branching + analytics.byMode.review);
+
+  const activeCourseObj =
+    courseFilter !== "ALL" ? coursesList.find((c) => c.id === courseFilter) : undefined;
+  const activeCourseLabel = activeCourseObj
+    ? activeCourseObj.courseCode
+      ? `${activeCourseObj.courseCode} · ${activeCourseObj.name}`
+      : activeCourseObj.name
+    : courseFilter !== "ALL"
+      ? cases.find((c) => c.courseId === courseFilter)?.courseName ?? courseFilter
+      : "";
+
+  const courseFilterOptions = useMemo(() => {
+    const opts = [
+      { value: "ALL", label: t("g3.list.allCourses") },
+      ...coursesList.map((co) => ({
+        value: co.id,
+        label: co.courseCode ? `${co.courseCode} · ${co.name}` : co.name,
+      })),
+    ];
+    if (courseFilter !== "ALL" && !coursesList.some((co) => co.id === courseFilter)) {
+      opts.push({ value: courseFilter, label: activeCourseLabel });
+    }
+    return opts;
+  }, [coursesList, courseFilter, activeCourseLabel, t]);
+
+  const statusTabItems = useMemo(
+    () => [
+      { value: "ALL", label: t("g6.cases.tabs.all", { total: analytics.totalCases }), tone: "default" as const },
+      { value: "DRAFT", label: t("g6.cases.tabs.draft", { count: analytics.byStatus.draft }), tone: "neutral" as const },
+      { value: "REVIEWED", label: t("g6.cases.tabs.reviewed", { count: analytics.byStatus.reviewed }), tone: "info" as const },
+      { value: "APPROVED", label: `${t("g6.cases.status.approved")} ${analytics.byStatus.approved}`, tone: "warning" as const },
+      { value: "PUBLISHED", label: t("g6.cases.tabs.published", { count: analytics.byStatus.published }), tone: "success" as const },
+    ],
+    [analytics, t],
+  );
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      {/* Top Header */}
-      <div className="flex items-center justify-between rounded-eb-xl bg-surface p-4 shadow-eb-card">
-        <h2 className="text-[16px] leading-6 font-semibold text-ink">
-          {t("g6.cases.header")}
-        </h2>
-      </div>
-
-      {/* Analytics Row (Figma 10.6): side by side from 1280; stacked below so the mode card is never squeezed. */}
-      <div className="flex flex-col gap-5 xl:flex-row xl:items-stretch">
-        {/* Left Analytics Card: Case Study theo trạng thái */}
-        <AdminPanel className="w-full shrink-0 xl:w-[478px]" title={t("g6.cases.byStatus")}>
-          <div className="flex flex-col gap-4">
-            <div className="flex items-baseline gap-2">
-              <span className="text-[32px] font-bold text-ink">{ready ? analytics.totalCases : "—"}</span>
-              <span className="text-[14px] text-ink-secondary">{t("g6.cases.totalSuffix")}</span>
-            </div>
-
-            {/* Segmented bar */}
-            <div className="flex h-5 w-full overflow-hidden rounded-md bg-canvas">
-              <div
-                style={{ width: `${(analytics.byStatus.draft / totalCasesSafe) * 100}%` }}
-                className="bg-line-strong hover:opacity-90 transition-opacity"
-                title={`${t("g6.cases.status.draft")}: ${analytics.byStatus.draft}`}
-              />
+      {/* Balanced 2-Column Compact Analytics Strip (Lifecycle Status + Learning Mode Split) */}
+      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
+        {/* 1. Lifecycle Status */}
+        <AdminPanel
+          title={t("g6.cases.byStatus")}
+          actions={
+            <span className="text-[14px] font-semibold whitespace-nowrap tabular-nums text-ink">
+              {ready ? `${analytics.totalCases} ${t("g6.cases.totalSuffix")}` : "—"}
+            </span>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-canvas">
               <div
                 style={{ width: `${(analytics.byStatus.published / totalCasesSafe) * 100}%` }}
-                className="bg-primary hover:opacity-90 transition-opacity"
+                className="bg-primary transition-all"
                 title={`${t("g6.cases.status.published")}: ${analytics.byStatus.published}`}
+              />
+              <div
+                style={{ width: `${(analytics.byStatus.approved / totalCasesSafe) * 100}%` }}
+                className="bg-warning transition-all"
+                title={`${t("g6.cases.status.approved")}: ${analytics.byStatus.approved}`}
+              />
+              <div
+                style={{ width: `${(analytics.byStatus.reviewed / totalCasesSafe) * 100}%` }}
+                className="bg-accent transition-all"
+                title={`${t("g6.cases.status.reviewed")}: ${analytics.byStatus.reviewed}`}
+              />
+              <div
+                style={{ width: `${(analytics.byStatus.draft / totalCasesSafe) * 100}%` }}
+                className="bg-line-strong transition-all"
+                title={`${t("g6.cases.status.draft")}: ${analytics.byStatus.draft}`}
               />
             </div>
 
-            {/* Legend grid */}
-            <div className="grid grid-cols-2 gap-2.5 pt-2 text-[13px]">
-              <div className="flex items-center gap-2">
-                <span className="size-2.5 rounded-full bg-line-strong" />
-                <span className="text-ink-secondary">{t("g6.cases.status.draft")}</span>
-                <span className="ml-auto font-medium text-ink">
-                  {ready ? `${analytics.totalCases > 0 ? Math.round((analytics.byStatus.draft / analytics.totalCases) * 100) : 0}% (${analytics.byStatus.draft})` : "—"}
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12.5px] tabular-nums">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-ink-secondary">
+                  <span className="size-2 shrink-0 rounded-full bg-primary" />
+                  <span className="truncate">{t("g6.cases.status.published")}</span>
+                </span>
+                <span className="shrink-0 font-semibold whitespace-nowrap text-ink">
+                  {ready ? `${analytics.byStatus.published} (${pct(analytics.byStatus.published, analytics.totalCases)}%)` : "—"}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="size-2.5 rounded-full bg-primary" />
-                <span className="text-ink-secondary">{t("g6.cases.status.published")}</span>
-                <span className="ml-auto font-medium text-ink">
-                  {ready ? `${analytics.totalCases > 0 ? Math.round((analytics.byStatus.published / analytics.totalCases) * 100) : 0}% (${analytics.byStatus.published})` : "—"}
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-ink-secondary">
+                  <span className="size-2 shrink-0 rounded-full bg-line-strong" />
+                  <span className="truncate">{t("g6.cases.status.draft")}</span>
                 </span>
+                <span className="shrink-0 font-medium whitespace-nowrap text-ink">{ready ? analytics.byStatus.draft : "—"}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="size-2.5 rounded-full bg-accent" />
-                <span className="text-ink-secondary">{t("g6.cases.status.reviewed")}</span>
-                <span className="ml-auto font-medium text-ink">
-                  {ready ? `${analytics.totalCases > 0 ? Math.round((analytics.byStatus.reviewed / analytics.totalCases) * 100) : 0}% (${analytics.byStatus.reviewed})` : "—"}
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-ink-secondary">
+                  <span className="size-2 shrink-0 rounded-full bg-accent" />
+                  <span className="truncate">{t("g6.cases.status.reviewed")}</span>
                 </span>
+                <span className="shrink-0 font-medium whitespace-nowrap text-ink">{ready ? analytics.byStatus.reviewed : "—"}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="size-2.5 rounded-full bg-warning" />
-                <span className="text-ink-secondary">{t("g6.cases.status.approved")}</span>
-                <span className="ml-auto font-medium text-ink">
-                  {ready ? `${analytics.totalCases > 0 ? Math.round((analytics.byStatus.approved / analytics.totalCases) * 100) : 0}% (${analytics.byStatus.approved})` : "—"}
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-ink-secondary">
+                  <span className="size-2 shrink-0 rounded-full bg-warning" />
+                  <span className="truncate">{t("g6.cases.status.approved")}</span>
                 </span>
+                <span className="shrink-0 font-medium whitespace-nowrap text-ink">{ready ? analytics.byStatus.approved : "—"}</span>
               </div>
             </div>
           </div>
         </AdminPanel>
 
-        {/* Right Analytics Card: Chế độ học theo case & Cập nhật gần đây */}
-        <AdminPanel className="min-w-0 flex-1" title={t("g6.cases.byMode")}>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-            {/* Visual Mode Comparison */}
-            <div className="flex shrink-0 flex-col gap-3">
-              <div className="flex items-end gap-5 h-36 pt-4">
-                {/* Branching Column */}
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="flex flex-col gap-1">
-                    {Array.from({ length: analytics.byMode.branching }).map((_, i) => (
-                      <div key={i} className="h-5 w-16 rounded bg-primary" />
-                    ))}
-                  </div>
-                  <span className="text-[12px] font-medium text-ink-secondary">{t("g6.cases.analytics.modeBranching")}</span>
-                </div>
-
-                {/* Review Column */}
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="flex flex-col gap-1">
-                    {Array.from({ length: analytics.byMode.review }).map((_, i) => (
-                      <div key={i} className="h-5 w-16 rounded bg-accent" />
-                    ))}
-                  </div>
-                  <span className="text-[12px] font-medium text-ink-secondary">{t("g6.cases.analytics.modeReview")}</span>
-                </div>
+        {/* 2. Learning Mode Split (Proportional Horizontal Bars) */}
+        <AdminPanel title={t("g6.cases.byMode")}>
+          <div className="flex flex-col gap-3 text-[12.5px] tabular-nums">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-ink">{t("g6.cases.card.branchingMode")}</span>
+                <span className="font-semibold text-ink">
+                  {ready ? `${analytics.byMode.branching} (${pct(analytics.byMode.branching, analytics.byMode.branching + analytics.byMode.review)}%)` : "—"}
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-canvas">
+                <div
+                  style={{ width: `${ready ? (analytics.byMode.branching / modeTotalSafe) * 100 : 0}%` }}
+                  className="h-full rounded-full bg-primary transition-all"
+                />
               </div>
             </div>
 
-            {/* Vertical Divider */}
-            <div className="hidden h-36 w-px bg-line sm:block" />
-
-            {/* Recent Updates List */}
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <span className="text-[12px] font-semibold text-ink-secondary">{t("g6.cases.analytics.recentTitle")}</span>
-              <div className="flex flex-col gap-2">
-                {analytics.recentUpdates.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between rounded-eb-lg bg-canvas p-2.5 hover:bg-surface-hover transition-colors"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate text-[13px] font-medium text-ink">{item.title}</span>
-                      <span className="text-[12px] text-ink-secondary">
-                        {shownDay(item.updatedAt)} · {item.learningMode === "BRANCHING_STUDY" ? t("g6.cases.card.branchingMode") : t("g6.cases.card.reviewMode")}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-ink">{t("g6.cases.card.reviewMode")}</span>
+                <span className="font-semibold text-ink">
+                  {ready ? `${analytics.byMode.review} (${pct(analytics.byMode.review, analytics.byMode.branching + analytics.byMode.review)}%)` : "—"}
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-canvas">
+                <div
+                  style={{ width: `${ready ? (analytics.byMode.review / modeTotalSafe) * 100 : 0}%` }}
+                  className="h-full rounded-full bg-accent transition-all"
+                />
               </div>
             </div>
           </div>
         </AdminPanel>
       </div>
 
-      {/* Bottom Section: Kho Case Study Grid (Figma 10.6) */}
-      <div className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-        {/* Search & Tabs Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
-          <div className="flex items-center gap-3">
-            <h3 className="text-[16px] font-semibold text-ink">{t("g6.cases.library")}</h3>
-            <div className="relative flex min-w-[220px] items-center">
-              <Search aria-hidden="true" size={15} className="absolute left-3 text-ink-muted" />
-              <input
-                type="search"
-                aria-label={t("g6.cases.searchPlaceholder")}
-                placeholder={t("g6.cases.searchPlaceholder")}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-eb-md border border-line bg-canvas py-1.5 pr-3 pl-8 text-[13px] text-ink placeholder:text-ink-muted focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              />
-            </div>
-          </div>
+      {/* Bottom Section: Compact Case Study Management Data Table */}
+      <section
+        aria-labelledby="admin-cases-library"
+        className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+      >
+        <SectionHeading
+          id="admin-cases-library"
+          title={t("g6.cases.library")}
+          count={!loading && !loadError ? total : undefined}
+        />
 
-          {/* Status Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {[
-              { key: "ALL", label: t("g6.cases.tabs.all", { total: analytics.totalCases }) },
-              { key: "DRAFT", label: t("g6.cases.tabs.draft", { count: analytics.byStatus.draft }) },
-              { key: "REVIEWED", label: t("g6.cases.tabs.reviewed", { count: analytics.byStatus.reviewed }) },
-              { key: "PUBLISHED", label: t("g6.cases.tabs.published", { count: analytics.byStatus.published }) },
-            ].map((tab) => (
+        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
+          <SearchField
+            className="w-full sm:w-[240px]"
+            label={t("g6.cases.searchPlaceholder")}
+            placeholder={t("g6.cases.searchPlaceholder")}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
+          />
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
+            <StatusTabs
+              label={t("g6.cases.library")}
+              items={statusTabItems}
+              value={statusTab}
+              className="max-w-full overflow-x-auto"
+              onChange={(val) => {
+                setStatusTab(val);
+                setCurrentPage(1);
+              }}
+            />
+            <FilterControl
+              variant="dense"
+              label={t("g3.list.courseFilter")}
+              value={courseFilter}
+              options={courseFilterOptions}
+              className="max-w-[240px]"
+              onChange={(e) => handleCourseFilterChange(e.target.value)}
+            />
+            {courseFilter !== "ALL" && (
               <button
-                key={tab.key}
                 type="button"
-                onClick={() => setStatusTab(tab.key)}
-                className={`rounded-eb-md px-3 py-1 text-[13px] font-medium transition-colors ${
-                  statusTab === tab.key
-                    ? "bg-selected text-primary font-semibold"
-                    : "text-ink-secondary hover:bg-canvas"
-                }`}
+                onClick={() => handleCourseFilterChange("ALL")}
+                aria-label={t("g3.list.allCourses")}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-selected px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-primary hover:opacity-90"
               >
-                {tab.label}
+                <span className="max-w-[180px] truncate">{activeCourseLabel}</span>
+                <X size={13} />
               </button>
-            ))}
+            )}
           </div>
         </div>
 
-        {/* Case Cards Grid */}
         {loading ? (
-          <SkeletonRegion label={t("g6.cases.loading")} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-48 rounded-eb-xl bg-canvas" />
+          <SkeletonRegion label={t("g6.cases.loading")} className="flex flex-col gap-2.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-12 w-full rounded-eb-md bg-canvas" />
             ))}
           </SkeletonRegion>
         ) : loadError ? (
-          <ErrorState title={t("g6.cases.loadErrorTitle")} description={t(loadError)} onRetry={reload} />
+          <ErrorState framed={false} title={t("g6.cases.loadErrorTitle")} description={t(loadError)} onRetry={reload} />
         ) : filteredCases.length === 0 ? (
           <EmptyState
+            framed={false}
             icon={GitBranch}
             title={t("g6.cases.emptyFilteredTitle")}
             description={t("g6.cases.emptyFilteredDescription")}
           />
         ) : (
-          // Two cards per row below 1280: four at 1024 wrap the mode tag, node count and date labels.
-          <div className="grid grid-cols-2 gap-4 min-[1280px]:grid-cols-4">
-            {filteredCases.map((c) => {
-              const isBranching = c.learningMode === "BRANCHING_STUDY";
-              const isPublished = c.status === "PUBLISHED";
+          <div className="overflow-x-auto rounded-eb-md">
+            <table className="w-full min-w-[920px] table-fixed text-left text-[13.5px]">
+              <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+                <tr>
+                  <th className="rounded-l-eb-md px-3 py-2.5 whitespace-nowrap">{t("g4.queue.columns.case")}</th>
+                  <th className="w-[156px] px-2.5 py-2.5 whitespace-nowrap">{t("shell.roles.lecturer")}</th>
+                  <th className="w-[136px] px-2.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.mode")}</th>
+                  <th className="w-[104px] px-2.5 py-2.5 whitespace-nowrap">
+                    {t("caseReview.review.structureLabel").replace(/:$/, "")}
+                  </th>
+                  <th className="w-[172px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
+                  <th className="w-[96px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
+                  <th className="w-[216px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
+                    {t("g6.users.columns.action")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-soft">
+                {filteredCases.map((c) => {
+                  const isBranching = c.learningMode === "BRANCHING_STUDY";
+                  const statusLabel =
+                    c.status === "PUBLISHED"
+                      ? t("g6.cases.status.published")
+                      : c.status === "APPROVED"
+                        ? t("g6.cases.status.approved")
+                        : c.status === "REVIEWED"
+                          ? t("g6.cases.status.reviewed")
+                          : t("g6.cases.status.draft");
 
-              return (
-                <div
-                  key={c.id}
-                  className="flex flex-col justify-between rounded-eb-xl border border-line bg-canvas p-4 hover:shadow-eb-hover transition-all"
-                >
-                  <div className="flex flex-col gap-2.5">
-                    {/* Top status badges */}
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium ${
-                          isPublished
-                            ? "bg-success-bg text-success-text"
-                            : "bg-surface text-ink-secondary border border-line"
-                        }`}
-                      >
-                        {isPublished ? t("g6.cases.status.published") : t("g6.cases.status.draft")}
-                      </span>
-                      {c.isAiDraft && (
-                        <span className="flex items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[12px] text-ink-muted border border-line">
-                          <Sparkles size={11} />
-                          {t("g6.cases.card.aiDraft")}
+                  return (
+                    <tr key={c.id} className="transition-colors hover:bg-surface-hover">
+                      <td className="px-3 py-2.5">
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <span
+                            className={cx(
+                              "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-eb-md",
+                              isBranching ? "bg-selected text-link" : "bg-mode-review-bg text-mode-review-text",
+                            )}
+                          >
+                            {isBranching ? (
+                              <GitBranch size={15} strokeWidth={1.7} aria-hidden="true" />
+                            ) : (
+                              <FileText size={15} strokeWidth={1.7} aria-hidden="true" />
+                            )}
+                          </span>
+                          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
+                              className={cx("cursor-pointer truncate text-left font-medium text-ink hover:text-primary", FOCUS_RING)}
+                              title={c.title}
+                            >
+                              {c.title}
+                            </button>
+                            <span className="truncate text-[12px] text-ink-secondary">
+                              {c.courseCode ? `${c.courseCode} · ${c.courseName}` : c.courseName}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-2.5 py-2.5 text-[13px] text-ink">
+                        <span className="block truncate" title={c.lecturerName || undefined}>
+                          {c.lecturerName || "—"}
                         </span>
-                      )}
-                    </div>
-
-                    {/* Illustration Icon */}
-                    <div className="flex size-14 items-center justify-center self-center text-primary/70">
-                      {isBranching ? <GitBranch size={32} /> : <FileText size={32} />}
-                    </div>
-
-                    {/* Mode tag */}
-                    <div className="flex items-center justify-between text-[12px] text-ink-secondary">
-                      <span className="rounded bg-surface px-1.5 py-0.5 font-medium text-primary">
-                        {isBranching ? t("g6.cases.card.branchingMode") : t("g6.cases.card.reviewMode")}
-                      </span>
-                      <span>
+                      </td>
+                      <td className="px-2.5 py-2.5 whitespace-nowrap">
+                        <LearningModeBadge mode={isBranching ? "branching" : "review"}>
+                          {isBranching ? t("g6.cases.card.branchingMode") : t("g6.cases.card.reviewMode")}
+                        </LearningModeBadge>
+                      </td>
+                      <td className="px-2.5 py-2.5 text-[12.5px] whitespace-nowrap tabular-nums text-ink-secondary">
                         {isBranching
                           ? t("g6.cases.card.nodesCount", { count: c.nodesCount ?? 0 })
-                          : t("g6.cases.card.noTree")}
-                      </span>
-                    </div>
-
-                    {/* Title & Course */}
-                    <h4 className="line-clamp-2 text-[14px] font-semibold text-ink" title={c.title}>
-                      {c.title}
-                    </h4>
-                    <p className="text-[12px] text-ink-secondary truncate">
-                      {c.courseName}
-                    </p>
-                  </div>
-
-                  {/* Card Footer: Updated Date & View Button */}
-                  <div className="flex items-center justify-between border-t border-line/60 pt-3 mt-3 text-[12px]">
-                    <span className="text-ink-muted">{t("g6.cases.card.updatedAt", { date: shownDay(c.updatedAt) })}</span>
-                    <Link
-                      to={buildPath(PATHS.ADMIN.CASE_RUBRIC, { caseId: c.id })}
-                      className="rounded-eb-md border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-ink hover:bg-canvas transition-colors"
-                    >
-                      {t("g6.cases.card.viewAction")}
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
+                          : t("g3.list.noTree")}
+                      </td>
+                      <td className="px-2.5 py-2.5 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <CaseStatusBadge status={c.status.toLowerCase() as CaseBadgeStatus}>
+                            {statusLabel}
+                          </CaseStatusBadge>
+                          {c.hasDraftVersion && c.status === "PUBLISHED" && (
+                            <StatusPill tone="neutral" size="xs">
+                              +{t("g6.cases.status.draft")}
+                            </StatusPill>
+                          )}
+                          {c.isAiDraft && (
+                            <AiOriginBadge type="draft">{t("g6.cases.card.aiDraft")}</AiOriginBadge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-2.5 py-2.5 text-[12.5px] whitespace-nowrap tabular-nums text-ink-secondary">
+                        {shownDay(c.updatedAt)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            leadingIcon={Eye}
+                            onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
+                          >
+                            {t("g6.cases.card.viewAction")}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            leadingIcon={ClipboardList}
+                            to={buildPath(PATHS.ADMIN.CASE_RUBRIC, { caseId: c.id })}
+                          >
+                            {t("caseReview.openRubric")}
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
 
-        {/* Pagination Footer */}
-        <div className="flex items-center justify-between border-t border-line pt-3 text-[13px] text-ink-secondary">
-          <span>
-            {t("g6.cases.pagination.showing", {
-              shown: filteredCases.length,
-              total: analytics.totalCases,
-            })}
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-              aria-label={t("g6.cases.pagination.prev")}
-            >
-              &lt;
-            </button>
-            <span className="flex size-7 items-center justify-center rounded bg-primary text-[12px] font-semibold text-white">
-              {currentPage}
+        {total > pageSize && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-[13px] tabular-nums text-ink-secondary">
+            <span>
+              {t("g6.cases.pagination.showing", {
+                shown: filteredCases.length,
+                total,
+              })}
             </span>
-            <button
-              type="button"
-              disabled={filteredCases.length < pageSize}
-              onClick={() => setCurrentPage((p) => p + 1)}
-              className="flex size-7 items-center justify-center rounded border border-line text-ink disabled:opacity-40"
-              aria-label={t("g6.cases.pagination.next")}
-            >
-              &gt;
-            </button>
+            <Pagination
+              page={currentPage}
+              pageCount={Math.max(1, Math.ceil(total / pageSize))}
+              onPageChange={setCurrentPage}
+              labels={{
+                nav: t("g3.list.pagination"),
+                previous: t("g6.cases.pagination.prev"),
+                next: t("g6.cases.pagination.next"),
+                page: (n) => t("g3.list.page", { page: n }),
+              }}
+            />
           </div>
-        </div>
-      </div>
+        )}
+      </section>
+
+      <AdminCasePreviewDrawer
+        open={previewCase !== null}
+        onClose={() => setPreviewCase(null)}
+        caseId={previewCase?.id ?? null}
+        fallbackLecturerName={previewCase?.lecturerName}
+      />
     </div>
   );
 }

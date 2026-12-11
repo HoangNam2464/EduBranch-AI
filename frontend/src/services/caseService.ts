@@ -21,7 +21,7 @@ export type { GenerateCaseRequest };
 type Envelope<T> = { status: string; data: T };
 
 /**
- * Spec 020 T4 Timeout Hierarchy:
+ * Case Generation Timeout Hierarchy:
  * AI Service (45s total budget) < Backend Gateway (65s) < Frontend SPA (90s),
  * ensuring upstream 422/504 responses reach the UI before Axios aborts locally.
  */

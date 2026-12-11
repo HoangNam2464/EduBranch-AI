@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { Menu, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LogoMark } from "@/components/brand/LogoMark";
@@ -53,11 +54,13 @@ export function PublicBrand({ brandName, homeTo = "/" }: { brandName: ReactNode;
     <Link
       to={homeTo}
       onClick={handleClick}
-      title={`${t("common.appName")} — ${t("common.backHome")}`}
-      className={cx("flex shrink-0 items-center gap-2.5 rounded-eb-sm transition-opacity hover:opacity-90", FOCUS_RING)}
+      title={`${t("common.appName")}: ${t("common.backHome")}`}
+      className={cx("flex shrink-0 items-center gap-2 rounded-eb-sm transition-opacity hover:opacity-90 sm:gap-2.5", FOCUS_RING)}
     >
-      <LogoMark size={32} />
-      <span className="text-[16px] leading-6 font-medium text-ink">{brandName}</span>
+      <LogoMark size={28} />
+      <span className="max-[430px]:hidden text-[14px] leading-6 font-medium whitespace-nowrap text-ink sm:text-[16px]">
+        {brandName}
+      </span>
     </Link>
   );
 }
@@ -78,16 +81,19 @@ function NavAnchor({ to, active, children, className }: { to: string; active?: b
 }
 
 export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAction, ariaLabel, className }: PublicNavProps) {
+  const { t } = useTranslation();
+  const menuId = useId();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
-    <header className={cx("w-full border-b border-line bg-page", className)}>
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-8 lg:h-[72px] lg:flex-nowrap lg:gap-3 lg:py-0 xl:px-12">
-        <div className="order-1">
-          <PublicBrand brandName={brandName} homeTo={homeTo} />
-        </div>
+    <header className={cx("@container sticky top-0 z-30 w-full border-b border-line/85 bg-surface/90 shadow-[0_1px_3px_rgb(42_78_127/0.04)] backdrop-blur-xl", className)}>
+      <div className="relative mx-auto flex min-h-[60px] max-w-7xl flex-wrap items-center gap-1.5 px-3 py-1.5 @min-[640px]:min-h-[68px] @min-[640px]:gap-3 @min-[640px]:px-8 @min-[1024px]:min-h-[72px] @min-[1024px]:flex-nowrap @min-[1280px]:px-12">
+        <PublicBrand brandName={brandName} homeTo={homeTo} />
         {links.length > 0 && (
           <nav
             aria-label={ariaLabel}
-            className="order-3 flex basis-full flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-line/70 pt-2 sm:order-4 lg:order-2 lg:ml-3 lg:basis-auto lg:flex-nowrap lg:gap-6 lg:border-t-0 lg:pt-0 xl:ml-7 xl:gap-8"
+            className="hidden items-center gap-1.5 @min-[1024px]:ml-4 @min-[1024px]:flex @min-[1024px]:flex-nowrap @min-[1024px]:gap-2 @min-[1280px]:ml-6"
           >
             {links.map((link, index) => (
               <NavAnchor
@@ -95,8 +101,10 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
                 to={link.to}
                 active={link.active}
                 className={cx(
-                  "rounded-eb-sm text-[13px] leading-5 whitespace-nowrap transition-colors sm:text-[14px]",
-                  link.active ? "font-medium text-primary" : "font-normal text-ink-secondary hover:text-ink",
+                  "rounded-eb-md px-3 py-1.5 text-[13px] leading-5 whitespace-nowrap transition-colors duration-150 @min-[640px]:text-[14px]",
+                  link.active
+                    ? "bg-selected/70 font-medium text-primary"
+                    : "font-medium text-ink-secondary hover:bg-canvas hover:text-ink",
                   FOCUS_RING,
                 )}
               >
@@ -105,33 +113,83 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
             ))}
           </nav>
         )}
-        <div aria-hidden="true" className="hidden flex-1 lg:order-3 lg:block" />
-        <LanguageSwitcher className="order-2 ml-auto lg:order-4 lg:ml-0" />
-        {(secondaryAction || primaryAction) && (
-          <div className="order-4 flex basis-full items-center gap-2 sm:order-3 sm:basis-auto sm:gap-2.5 sm:border-l sm:border-line sm:pl-3 lg:order-5">
-            {secondaryAction && (
-              <PublicButton
-                variant="secondary"
-                size="md"
-                to={secondaryAction.to}
-                onClick={secondaryAction.onClick}
-                className="flex-1 max-sm:h-9 max-sm:px-3 sm:flex-initial"
-              >
-                {secondaryAction.label}
-              </PublicButton>
-            )}
-            {primaryAction && (
-              <PublicButton
-                variant="primary"
-                size="md"
-                to={primaryAction.to}
-                onClick={primaryAction.onClick}
-                className="flex-1 max-sm:h-9 max-sm:px-3 sm:flex-initial"
-              >
-                {primaryAction.label}
-              </PublicButton>
-            )}
+        <div aria-hidden="true" className="flex-1" />
+        <LanguageSwitcher className="shrink-0" />
+        {links.length > 0 && (
+          <div
+            className="order-last @min-[1024px]:hidden"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !menuOpen) return;
+              event.preventDefault();
+              setMenuOpen(false);
+              menuButton.current?.focus();
+            }}
+          >
+            <button
+              ref={menuButton}
+              type="button"
+              aria-label={menuOpen ? t("shell.closeNav") : ariaLabel ?? t("shell.mainNav")}
+              aria-expanded={menuOpen}
+              aria-controls={menuId}
+              onClick={() => setMenuOpen((open) => !open)}
+              className={cx("inline-flex size-9 cursor-pointer items-center justify-center rounded-eb-md border border-line bg-surface text-primary hover:bg-canvas", FOCUS_RING)}
+            >
+              {menuOpen ? <X aria-hidden="true" size={18} /> : <Menu aria-hidden="true" size={18} />}
+            </button>
+            <nav
+              id={menuId}
+              aria-label={ariaLabel}
+              hidden={!menuOpen}
+              className="absolute inset-x-3 top-full mt-2 max-h-[65dvh] overflow-y-auto rounded-eb-lg border border-line bg-surface p-1.5 shadow-eb-card @min-[640px]:left-auto @min-[640px]:right-8 @min-[640px]:w-72"
+              onClick={() => {
+                setMenuOpen(false);
+                menuButton.current?.focus();
+              }}
+            >
+              {links.map((link) => (
+                <NavAnchor
+                  key={link.to}
+                  to={link.to}
+                  active={link.active}
+                  className={cx("block rounded-eb-md px-3 py-2.5 text-[14px] text-ink-secondary hover:bg-canvas", link.active && "bg-selected font-medium text-primary", FOCUS_RING)}
+                >
+                  {link.label}
+                </NavAnchor>
+              ))}
+            </nav>
           </div>
+        )}
+        {(secondaryAction || primaryAction) && (
+          <>
+            <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line @min-[640px]:block" />
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 @min-[640px]:gap-2.5">
+              {secondaryAction && (
+                <PublicButton
+                  variant="secondary"
+                  size="md"
+                  to={secondaryAction.to}
+                  onClick={secondaryAction.onClick}
+                  className="min-w-slot-action-secondary justify-center whitespace-nowrap @max-[640px]:h-9 @max-[640px]:min-w-slot-action-secondary-sm @max-[640px]:px-2.5 @max-[640px]:text-[12px]"
+                >
+                  {secondaryAction.label}
+                </PublicButton>
+              )}
+              {primaryAction && (
+                <PublicButton
+                  variant="primary"
+                  size="md"
+                  to={primaryAction.to}
+                  onClick={primaryAction.onClick}
+                  className="min-w-slot-action-primary justify-center whitespace-nowrap @max-[640px]:h-9 @max-[640px]:min-w-slot-action-primary-sm @max-[640px]:px-2.5 @max-[640px]:text-[12px]"
+                >
+                  {primaryAction.label}
+                </PublicButton>
+              )}
+            </div>
+          </>
         )}
       </div>
     </header>

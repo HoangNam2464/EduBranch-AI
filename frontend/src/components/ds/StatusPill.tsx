@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleAlert, Info, ShieldAlert, type LucideIcon } from "lucide-react";
 import { BadgeBase } from "@/components/ds/BadgeBase";
 import { cx } from "@/components/ds/shared";
 
@@ -90,5 +90,111 @@ export function StatusPill({
     >
       {children}
     </BadgeBase>
+  );
+}
+
+export type NoticeTone = "important" | "warning" | "error" | "info" | "success";
+
+const NOTICE_STYLES: Record<
+  NoticeTone,
+  { container: string; iconColor: string; titleColor: string; bodyColor: string; defaultIcon: LucideIcon }
+> = {
+  important: {
+    container: "border-error-border bg-error-bg/75",
+    iconColor: "text-error-text",
+    titleColor: "text-error-text",
+    bodyColor: "text-ink",
+    defaultIcon: ShieldAlert,
+  },
+  warning: {
+    container: "border-warning-border bg-warning-bg/85",
+    iconColor: "text-warning",
+    titleColor: "text-warning-text",
+    bodyColor: "text-warning-text",
+    defaultIcon: AlertTriangle,
+  },
+  error: {
+    container: "border-error-border bg-error-bg",
+    iconColor: "text-error-text",
+    titleColor: "text-error-text",
+    bodyColor: "text-error-text",
+    defaultIcon: CircleAlert,
+  },
+  info: {
+    container: "border-line bg-surface-soft",
+    iconColor: "text-primary",
+    titleColor: "text-primary",
+    bodyColor: "text-ink-secondary",
+    defaultIcon: Info,
+  },
+  success: {
+    container: "border-success-border bg-success-bg/85",
+    iconColor: "text-success",
+    titleColor: "text-success-text",
+    bodyColor: "text-success-text",
+    defaultIcon: CheckCircle2,
+  },
+};
+
+export interface NoticeBannerProps {
+  tone: NoticeTone;
+  title?: ReactNode;
+  children?: ReactNode;
+  icon?: LucideIcon;
+  actions?: ReactNode;
+  compact?: boolean;
+  role?: "alert" | "status" | "note";
+  className?: string;
+  "data-testid"?: string;
+}
+
+export function NoticeBanner({
+  tone,
+  title,
+  children,
+  icon,
+  actions,
+  compact = false,
+  role,
+  className,
+  "data-testid": testId,
+}: NoticeBannerProps) {
+  const cfg = NOTICE_STYLES[tone];
+  const Icon = icon ?? cfg.defaultIcon;
+  const resolvedRole = role ?? (tone === "error" ? "alert" : tone === "important" ? "note" : "status");
+
+  let resolvedTitle = title;
+  let resolvedBody = children;
+  if (resolvedTitle === undefined && typeof children === "string") {
+    const match = children.match(/^(Lưu ý quan trọng|Lưu ý|Cảnh báo|Hướng dẫn|Gợi ý|Important notice|Important|Warning|Note)\s*:\s*(.+)$/is);
+    if (match) {
+      resolvedTitle = match[1];
+      resolvedBody = match[2];
+    }
+  }
+
+  return (
+    <div
+      role={resolvedRole}
+      data-testid={testId}
+      className={cx(
+        "flex rounded-eb-lg border",
+        actions
+          ? "flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between"
+          : "items-start justify-between gap-3",
+        compact ? "px-3 py-2.5 text-[12.5px] leading-[18px]" : "px-4 py-3 text-[13.5px] leading-5",
+        cfg.container,
+        className,
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+        <Icon aria-hidden="true" size={compact ? 16 : 18} strokeWidth={1.85} className={cx("mt-0.5 shrink-0", cfg.iconColor)} />
+        <div className="min-w-0 flex-1">
+          {resolvedTitle && <p className={cx("font-semibold", cfg.titleColor)}>{resolvedTitle}</p>}
+          {resolvedBody && <div className={cx(resolvedTitle ? "mt-0.5" : "", cfg.bodyColor)}>{resolvedBody}</div>}
+        </div>
+      </div>
+      {actions && <div className="shrink-0 max-sm:pl-7 sm:self-center">{actions}</div>}
+    </div>
   );
 }

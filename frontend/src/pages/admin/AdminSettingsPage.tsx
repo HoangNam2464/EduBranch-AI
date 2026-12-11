@@ -7,13 +7,15 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check } from "lucide-react";
-import { Button, Dialog, Field, Toast, ToastRegion } from "@/components/ds";
+import { ArrowRight, Check } from "lucide-react";
+import { Button, Dialog, Field, FOCUS_RING, Toast, ToastRegion, cx } from "@/components/ds";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
 import { ErrorState, SkeletonRegion } from "@/components/feedback";
+import { PATHS } from "@/routes/paths";
 import { adminService, type AdminSystemSettings } from "@/services/adminService";
-import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
+import { isAdminSettingsDirty, mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
 
 export function AdminSettingsPage() {
   const { t } = useTranslation();
@@ -23,7 +25,7 @@ export function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   // Form State
@@ -84,14 +86,21 @@ export function AdminSettingsPage() {
       });
       setSettings(updated);
       setInitialSettings(updated);
-      setToastMessage(t("g6.settings.toast.saveSuccess"));
+      setToast({ type: "success", title: t("g6.settings.toast.saveSuccess") });
     } catch {
-      setToastMessage(t("g6.settings.toast.saveError"));
+      setToast({ type: "error", title: t("g6.settings.toast.saveError") });
     } finally {
       setSaving(false);
       setIsConfirmDialogOpen(false);
     }
   };
+
+  const isDirty = isAdminSettingsDirty(initialSettings, {
+    platformName,
+    operatorUnit,
+    loginNotice,
+    supportEmail,
+  });
 
   if (loading && !settings) {
     return (
@@ -118,29 +127,21 @@ export function AdminSettingsPage() {
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
       {/* Toast Region */}
-      {toastMessage && (
+      {toast && (
         <ToastRegion>
           <Toast
-            type="success"
-            title={toastMessage}
-            onClose={() => setToastMessage(null)}
+            type={toast.type}
+            title={toast.title}
+            onClose={() => setToast(null)}
           />
         </ToastRegion>
       )}
 
-      {/* Breadcrumb / Title */}
-      <div className="flex items-center justify-between rounded-eb-xl bg-surface p-4 shadow-eb-card">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-[16px] leading-6 font-semibold text-ink">{t("g6.settings.header")}</h2>
-          <span className="text-[12px] text-ink-secondary">{t("g6.settings.breadcrumb")}</span>
-        </div>
-      </div>
-
-      {/* Main Layout: 678px Left Column + 478px Right Column */}
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        {/* Left Column: Form Fields */}
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-5 lg:w-[678px]">
-          {/* Card 1: Thông tin nền tảng */}
+      {/* Main Layout: 12-column responsive Settings split (Layout 8: 7 + 5) */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Left Column: Form Fields (2 cohesive panels) */}
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
+          {/* Card 1: Thông tin nền tảng + Email hỗ trợ */}
           <AdminPanel title={t("g6.settings.platform")}>
             <div className="flex flex-col gap-4">
               <Field
@@ -151,7 +152,15 @@ export function AdminSettingsPage() {
               <Field
                 label={t("g6.settings.form.operatorUnit")}
                 value={operatorUnit}
+                placeholder={t("shell.footer.project")}
                 onChange={(e) => setOperatorUnit(e.target.value)}
+              />
+              <Field
+                label={t("g6.settings.form.supportEmailLabel")}
+                type="email"
+                value={supportEmail}
+                placeholder={t("shell.footer.supportEmail")}
+                onChange={(e) => setSupportEmail(e.target.value)}
               />
             </div>
           </AdminPanel>
@@ -166,46 +175,36 @@ export function AdminSettingsPage() {
               helper={t("g6.settings.form.loginNoticeHelper")}
             />
           </AdminPanel>
-
-          {/* Card 3: Email hỗ trợ */}
-          <AdminPanel title={t("g6.settings.form.supportEmailTitle")}>
-            <Field
-              label={t("g6.settings.form.supportEmailLabel")}
-              type="email"
-              value={supportEmail}
-              onChange={(e) => setSupportEmail(e.target.value)}
-            />
-          </AdminPanel>
         </div>
 
-        {/* Right Column: Limits & AI Policy */}
-        <div className="flex w-full shrink-0 flex-col gap-5 lg:w-[478px]">
+        {/* Right Column: Limits & AI Policy (2 cohesive panels) */}
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
           {/* Card 1: Giới hạn & đăng ký */}
           <AdminPanel title={t("g6.settings.limits")}>
-            <ul className="flex flex-col divide-y divide-line text-[13px]">
-              <li className="flex items-center justify-between py-2.5">
-                <span className="text-ink-secondary">{t("g6.settings.limitLabels.fileFormats")}</span>
-                <span className="font-semibold text-ink">{settings.limits.fileFormats}</span>
-              </li>
-              <li className="flex items-center justify-between py-2.5">
-                <span className="text-ink-secondary">{t("g6.settings.limitLabels.maxFileSize")}</span>
-                <span className="font-semibold text-ink">{settings.limits.maxFileSize}</span>
-              </li>
-              <li className="flex items-center justify-between py-2.5">
-                <span className="text-ink-secondary">{t("g6.settings.limitLabels.registration")}</span>
-                <span className="font-semibold text-success-text">
+            <dl className="flex flex-col divide-y divide-line-soft text-[13px]">
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-ink-secondary">{t("g6.settings.limitLabels.fileFormats")}</dt>
+                <dd className="font-semibold text-ink">{settings.limits.fileFormats}</dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-ink-secondary">{t("g6.settings.limitLabels.maxFileSize")}</dt>
+                <dd className="font-semibold text-ink">{settings.limits.maxFileSize}</dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-ink-secondary">{t("g6.settings.limitLabels.registration")}</dt>
+                <dd className="font-semibold text-success-text">
                   {t(`g6.settings.registrationModes.${settings.limits.registration}`, { defaultValue: "—" })}
-                </span>
-              </li>
-              <li className="flex items-center justify-between py-2.5">
-                <span className="text-ink-secondary">{t("g6.settings.limitLabels.version")}</span>
-                <span className="font-semibold text-ink">{settings.limits.version}</span>
-              </li>
-              <li className="flex items-center justify-between py-2.5">
-                <span className="text-ink-secondary">{t("g6.settings.limitLabels.timezone")}</span>
-                <span className="font-semibold text-ink">{settings.limits.timezone}</span>
-              </li>
-            </ul>
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-ink-secondary">{t("g6.settings.limitLabels.version")}</dt>
+                <dd className="font-semibold text-ink">{settings.limits.version}</dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-ink-secondary">{t("g6.settings.limitLabels.timezone")}</dt>
+                <dd className="font-semibold text-ink">{settings.limits.timezone}</dd>
+              </div>
+            </dl>
           </AdminPanel>
 
           {/* Card 2: Dịch vụ AI */}
@@ -214,10 +213,19 @@ export function AdminSettingsPage() {
               <div className="flex flex-col gap-1">
                 <span className="text-ink-secondary">{t("g6.settings.ai.provider")}</span>
               </div>
-              <div className="flex flex-col gap-1 border-t border-line/60 pt-2.5">
-                <span className="font-medium text-primary">{t("g6.settings.ai.monitor")}</span>
+              <div className="flex flex-col gap-1 border-t border-line-soft pt-2.5">
+                <Link
+                  to={PATHS.ADMIN.AI_SERVICE}
+                  className={cx(
+                    "inline-flex w-fit items-center gap-1.5 font-medium text-link hover:underline",
+                    FOCUS_RING,
+                  )}
+                >
+                  <span>{t("g6.settings.ai.monitor")}</span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
               </div>
-              <p className="border-t border-line/60 pt-2.5 text-[12px] leading-4 text-ink-muted">
+              <p className="border-t border-line-soft pt-2.5 text-[12px] leading-4 text-ink-secondary">
                 {settings.aiPolicyNote || t("g6.settings.ai.note")}
               </p>
             </div>
@@ -225,9 +233,9 @@ export function AdminSettingsPage() {
         </div>
       </div>
 
-      {/* Bottom Sticky Action Bar (Figma 10.10) */}
-      <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-toast border border-line">
-        <Button variant="secondary" onClick={handleReset} disabled={saving}>
+      {/* Action Footer Card */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-card">
+        <Button variant="secondary" onClick={handleReset} disabled={saving || !isDirty}>
           {t("g6.settings.actions.cancel")}
         </Button>
 
@@ -235,23 +243,14 @@ export function AdminSettingsPage() {
           {t("g6.settings.actions.note")}
         </span>
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="secondary"
-            onClick={() => setIsConfirmDialogOpen(true)}
-            disabled={saving}
-          >
-            {t("g6.settings.actions.save")}
-          </Button>
-          <Button
-            variant="primary"
-            leadingIcon={Check}
-            onClick={() => setIsConfirmDialogOpen(true)}
-            disabled={saving}
-          >
-            {t("g6.settings.actions.publish")}
-          </Button>
-        </div>
+        <Button
+          variant="primary"
+          leadingIcon={Check}
+          onClick={() => setIsConfirmDialogOpen(true)}
+          disabled={saving || !isDirty}
+        >
+          {t("g6.settings.actions.save")}
+        </Button>
       </div>
 
       {/* Confirmation Dialog */}

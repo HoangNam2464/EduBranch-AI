@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRef, useState, type FormEvent } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/authStore";
-import { PATHS } from "@/routes/paths";
+import { PATHS, ROLE_HOME } from "@/routes/paths";
 import { authService } from "@/services/authService";
 import { authErrorMessage } from "@/pages/auth/components/authErrors";
 import { FormMessage } from "@/pages/auth/components/FormMessage";
@@ -26,7 +26,11 @@ import showcaseImage from "@/pages/auth/assets/showcase-admin.webp";
 export function AdminLoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
   const login = useAuthStore((s) => s.login);
+  const submittingRef = useRef(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,31 +48,50 @@ export function AdminLoginPage() {
       setError(t("g1.errors.passwordRequired"));
       return;
     }
+    submittingRef.current = true;
     setLoading(true);
     setError(null);
 
     try {
-      const result = await authService.login({ email: email.trim(), password });
+      const result = await authService.login({ email: email.trim(), password, rememberMe });
       // This entry point is for administrators only: never keep a session for another role.
       if (result.user.role !== "ADMIN") {
+        submittingRef.current = false;
         setError(t("g1.errors.notAdmin"));
         return;
       }
-      login(result.user, result.accessToken);
+      login(result.user, result.accessToken, { rememberMe });
       navigate(PATHS.ADMIN.DASHBOARD, { replace: true });
     } catch (err) {
+      submittingRef.current = false;
       setError(authErrorMessage(err, t, "login"));
     } finally {
       setLoading(false);
     }
   };
 
+  if (isAuthenticated && user && !loading && !submittingRef.current) {
+    const isUnverifiedLecturer =
+      user.role === "LECTURER" &&
+      (user.lecturerVerificationStatus === "PENDING" ||
+        user.lecturerVerificationStatus === "REJECTED");
+    return (
+      <Navigate
+        to={isUnverifiedLecturer ? PATHS.LECTURER.PENDING_VERIFICATION : ROLE_HOME[user.role]}
+        replace
+      />
+    );
+  }
+
   return (
-    <AuthSplitLayout showcaseImage={showcaseImage}>
-      <form onSubmit={handleAdminLogin} noValidate className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5 pb-6 sm:pb-8">
+    <AuthSplitLayout showcaseImage={showcaseImage} compactShowcase>
+      <form onSubmit={handleAdminLogin} noValidate className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5 pb-6 sm:pb-8">
         <AuthFormHeading title={t("g1.admin.title")} subtitle={t("g1.admin.subtitle")} />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}
+        {location.state?.passwordUpdated === true && (
+          <FormMessage tone="info">{t("authRecovery.reset.successDescription")}</FormMessage>
+        )}
 
         <AuthTextField
           id="admin-email"

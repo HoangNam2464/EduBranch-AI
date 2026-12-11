@@ -22,8 +22,8 @@ trigger: always_on
 | Dark mode | None. The theme toggle and `.dark` styles are removed; never add `dark:` classes | PO 2026-11-20, 2026-11-21, 2026-11-25 |
 | Font | `Plus Jakarta Sans` (headings / brand accents, `--font-display`) and `Inter` (UI / body / tables / forms, `--font-sans`, full Vietnamese diacritics), bundled locally via `@fontsource/plus-jakarta-sans` & `@fontsource/inter` (`400, 500, 600, 700`, zero external CDN links), fallback `system-ui, "Segoe UI", sans-serif` (live Figma Cloud write sync remains read-only / blocked on quota until PO unlocks it) | PO 2026-11-25 & 2026-12-06 (`OPT-D T7` / `Spec 026`) |
 | Platform | Web app in the browser. App screens are fluid with the window; landing and auth pages are centred at `max-w-7xl` | PO 2026-11-21, 2026-11-22 |
-| Language | Vietnamese default, English through the VI/EN switch, both in the MVP; one language per screen | PO 2026-11-16, 2026-11-22 |
-| Style goal | Keep existing approved Figma/Light Navy-Sky identity and fix broken UI/UX execution; no new design phase now — consider visual UI redesign **only after project completion, if time permits** | PO 2026-11-22 & 2026-11-25 |
+| Language | Vietnamese default, English through the VI/EN switch (`HeaderActions`, `ProfileEditPage`, `PublicNav`; omitted from Auth screens per PO 2026-12-08 while preserving saved language preference), both in the MVP; one language per screen | PO 2026-11-16, 2026-11-22, 2026-12-08 |
+| Style goal | Premium Educational SaaS craft grounded in official modern SaaS & motion references (`motionsites.ai`, `cta.gallery`, `fontshare.com`, `footer.design`, `studio.motionsites.ai`, `60fps.design`, `lucianlabs.dev/en/uxui-prompt/`) inside the approved Light Navy/Sky identity (`.agents/skills/edubranch-product-design/SKILL.md`); never regress to outdated admin templates or AI-generated visual clutter | PO 2026-11-22, 2026-11-25 & 2026-12-08 |
 | Design Authority | **PO-approved Figma** governs per-screen design; **`R01`** governs general UI quality rules without overriding approved Figma; **code implements Figma** (never edit Figma to justify legacy code; escalate R01-vs-Figma conflicts as `UNRESOLVED`) | PO 2026-11-25 |
 
 ## 1. Character
@@ -86,12 +86,12 @@ Shared UI lives in `frontend/src/components/ds` (primitives and page patterns) a
 - **Dialog**: full-viewport scrim, focus trap, `Esc` closes when safe; destructive confirm names the object and uses `danger`; closes only after success, errors shown inside (`role="alert"`).
 - **Toast**: one region per page, bottom-right, auto-dismiss ~4s, success/error/info tokens.
 - **Icons**: `lucide-react`, stroke 1.75, `currentColor`; sizes 14 (badges), 16 (buttons, rows), 20 (nav, dialog close), 24 (empty/error tiles). Decorative icons `aria-hidden`; icon-only buttons have `aria-label` and a 32px target.
-- **Domain widgets**: lifecycle stepper on Case Review; ReactFlow tree on `canvas` with dot grid, neutral edges that turn `primary` when selected, never green/red nodes; Branching player = situation card + full-width option buttons, no consequence or reasoning mid-flow; Journey Review = timeline with chosen option, alternatives (never struck through) and the consequence inset; Challenge Support = stacked neutral cards with round badge `Vòng N/2`, hard stop after round 2.
+- **Domain widgets**: lifecycle stepper on Case Review; ReactFlow tree on `canvas` with dot grid, neutral edges that turn `primary` when selected, never green/red nodes; `OptionCard` = uniform centered `A/B/C/D` key box at start + natural multi-line option text on right + `primary` selected/confirmed state (zero `"A."` prefix duplication, zero green/red right-wrong grading across Branching Study, Landing Decision Studio, Case Editor, AI Studio, and BranchStatsChart); `NoticeBanner` = 5 distinct semantic tones (`important` red for irrevocable constraints only, `warning` amber for operational cautions, `error` for failures, `info` for routine guidance, `success` for confirmations); Branching player = situation card + full-width `OptionCard` buttons, no consequence or reasoning mid-flow; Journey Review = timeline with chosen option, alternatives (never struck through) and the consequence inset; Socratic Challenge = stacked neutral cards with round badge `Vòng N/2`, hard stop after round 2.
 
 ## 5. States and interaction (every screen)
 
 1. Every data view handles: loading (`Skeleton` shaped like the content), empty (`EmptyState` with one next action), error (`ErrorState` with retry, inside the same region), 403, and success. When every widget on a page is empty, show one page-level empty state, not one per card.
-2. Every interactive element has hover, `focus-visible` ring, pressed and disabled states, with a 150–200ms transition. Panels and dialogs animate 200–250ms with framer-motion (ADR-002) and respect `prefers-reduced-motion`. No decorative loops.
+2. Every interactive element has hover, `focus-visible` ring, pressed (`active` / `whileTap` tactile press) and disabled states, with crisp 60fps transitions (`components/ds/motion.ts`: `SPRING_PILL` for sliding nav/tab indicators, `SPRING_OVERLAY` for dialogs/command palette/drawers, `SPRING_TOAST` for toasts, `TWEEN_DATA` for `tabular-nums` metric & chart sweeps, `TWEEN_REVEAL` for content disclosures) and strict `prefers-reduced-motion` fallbacks. No decorative loops or fake progress percentages.
 3. Mutations: disable the trigger and show a pending label; on success a toast and UI from the server response; on failure keep the previous state and show an i18n message mapped from the HTTP status. Never report success from a `catch`, never simulate with `setTimeout`.
 4. Text never breaks where space exists: labels, counts, status values and buttons use `whitespace-nowrap`; only titles and descriptions wrap or truncate, and a truncated identifier gets a tooltip. A page title never truncates at 1440px.
 5. A value the API lacks keeps its slot and shows "—" or a short reason; report the gap; never invent it.
@@ -102,7 +102,7 @@ Shared UI lives in `frontend/src/components/ds` (primitives and page patterns) a
 
 - All UI text goes through i18next: `frontend/src/locales/vi.json` and `en.json`, same keys in both. No hard-coded strings.
 - Vietnamese is the source copy; English translates it with the established domain terms. Each screen renders fully in the selected language.
-- Product names stay as they are in both languages: `EduBranch AI`, `Case Study`, `Branching Study`, `Review Study`, `Journey Review`, `AI Draft`, `AI-assisted`.
+- Product and core academic feature names stay consistent in both languages: `EduBranch AI`, `Case Study`, `Branching Study`, `Review Study`, `AI Studio`, `Rubric`, `Dashboard`, `Socratic Challenge`, `Journey Review`, `AI Draft`, `AI-assisted`. Avoid mechanical translations, decorative ellipses (`...`), or overused dash wrappers (`-- Chọn ... --`, `—`).
 - Buttons: 1–3 words, sentence case (`Tạo khóa học`, `Xuất bản`, `Thử hướng khác`). No exclamation marks, no filler, no grading terms.
 - English keys stay `PROPOSED` in the l10n registry until the PO approves them; unapproved English is not released (`node scripts/l10n-approval-check.mjs --release`).
 
@@ -121,7 +121,7 @@ A screen is ready only when, in the running app with real data:
 3. All states of §5 are reachable and correct, in Vietnamese and English.
 4. Spacing, type and colours use the tokens and scale above; nothing on the screen violates §1.
 5. Keyboard and focus work; no console errors.
-6. Before/after screenshots exist for the change and a reviewer who did not build it has checked them.
+6. Before/after and reference-comparison screenshots exist for the change (verified in real Chrome against official reference exemplars per `.agents/skills/edubranch-product-design/SKILL.md`) and an independent reviewer who did not build it has checked them.
 
 ## 9. Frontend code organisation and VI/EN setup (`src/`)
 
@@ -159,6 +159,6 @@ Tests: `*.spec.ts` beside the code, run by the Node test runner (`npm test`, fil
 - Resources: `locales/vi.json` and `locales/en.json`, one `translation` namespace, the same key set in both files. Keys are grouped by top-level key: `g1` public/auth, `g2` courses/materials, `g3` cases, `g4` lecturer dashboard/feedback/statistics/profile, `g5` student flows, `g6` admin, plus `common`, `nav`, `errors`, `shell`, `states`, `authRecovery`, `caseReview`, `ragInspector`, `rubric`. A new screen adds its keys under its group; never a new locale file.
 - Default and fallback language `vi`; supported `vi`, `en` (`SUPPORTED_LANGUAGES`, `LANGUAGE_NAMES`).
 - The choice is stored in `localStorage["edubranch-lang"]`; the browser language is ignored on purpose, so a first visit always opens in Vietnamese.
-- The switch is `ds/LanguageSwitcher`, in the app header (`HeaderActions`) and the public nav (`PublicNav`). Changing language re-renders in place; no reload, no route change.
+- The switch is `ds/LanguageSwitcher`, placed in the app header (`HeaderActions`), account profile (`ProfileEditPage`), and public landing nav (`PublicNav`) — omitted from Authentication pages (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/auth/pending-verification`, `/admin/login`) per PO 2026-12-08 while preserving any saved language preference. Changing language re-renders in place; no reload, no route change.
 - In components: `const { t } = useTranslation()`; interpolation `{{name}}`; plurals with i18next `_one`/`_other`; never concatenate translated fragments; dates and numbers formatted for the active language.
 - English copy is registered in `docs/l10n/shared-copy-review.md` (or `specs/*/l10n-copy-review.md`) as `PROPOSED` until the PO approves it (§6).

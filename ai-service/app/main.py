@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import re
 
 from app.core.config import settings
 from app.core.db import close_db_pool, init_db_pool
@@ -72,6 +73,9 @@ async def health():
     GET /health → 200 OK
     No authentication required.
     """
+    case_generation_model = settings.resolve_task_model("case_gen").removeprefix("models/")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{2,64}", case_generation_model) or case_generation_model.startswith(("sk-", "AIza")):
+        case_generation_model = None
     return {
         "status": "UP",
         "service": settings.app_name,
@@ -79,6 +83,7 @@ async def health():
         "provider": settings.ai_provider,
         # Model name only (no key), read by the Gateway admin screen 10.7 (spec 007 AC-A8).
         "model": settings.gemini_model if settings.ai_provider == "gemini" else settings.openai_model,
+        "caseGenerationModel": case_generation_model,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 

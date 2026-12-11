@@ -7,9 +7,11 @@ import {
   datetimeLocalValueToIso,
   isNewOption,
   isoToDatetimeLocalValue,
+  stripDuplicateOutcomePrefix,
   toNodeRequest,
   withDerivedTerminal,
 } from "./caseEdits";
+import { computeTreeFitScale } from "./CaseReviewParts";
 import type { CaseDetail, CaseNode } from "@/types";
 
 const node = (id: string, options: Array<{ id: string; next?: string; text?: string }> = []): CaseNode => ({
@@ -133,5 +135,113 @@ it("tracks & serializes Spec 025 dueAt and latePolicy changes and converts datet
   };
   assert.deepEqual(buildCaseScalarUpdate(withDeadline, clearedDeadline), {
     dueAt: null,
+  });
+});
+
+import { computeGovernanceActionVisibility } from "@/components/cases/CaseGovernanceBar";
+import { resolveSourcesCardMode } from "./CaseReviewPage";
+
+describe("CaseGovernanceBar & SourcesCard honest RAG grounding (Wave 2B / PX-C)", () => {
+  it("renders both Save Draft and Save & Mark Reviewed in DRAFT, and only attaches approveNeedsSave on REVIEWED && dirty", () => {
+    const cleanDraft = computeGovernanceActionVisibility({
+      status: "DRAFT",
+      dirty: false,
+      saving: false,
+    });
+    assert.equal(cleanDraft.showSaveDraft, true);
+    assert.equal(cleanDraft.saveDraftDisabled, true);
+    assert.equal(cleanDraft.showSaveAndReview, true);
+    assert.equal(cleanDraft.showApproveNeedsSaveHint, false);
+
+    const dirtyDraft = computeGovernanceActionVisibility({
+      status: "DRAFT",
+      dirty: true,
+      saving: false,
+    });
+    assert.equal(dirtyDraft.saveDraftDisabled, false);
+    assert.equal(dirtyDraft.showApproveNeedsSaveHint, false);
+
+    const dirtyReviewed = computeGovernanceActionVisibility({
+      status: "REVIEWED",
+      dirty: true,
+      saving: false,
+    });
+    assert.equal(dirtyReviewed.showApproveNeedsSaveHint, true);
+
+    const cleanReviewed = computeGovernanceActionVisibility({
+      status: "REVIEWED",
+      dirty: false,
+      saving: false,
+    });
+    assert.equal(cleanReviewed.showApproveNeedsSaveHint, false);
+  });
+
+  it("renders tracked sourceChunks when grounding.tracked is true and NEVER fabricates chunks when untracked", () => {
+    const tracked = resolveSourcesCardMode({
+      tracked: true,
+      materialIds: ["mat-1"],
+      sourceChunks: [
+        {
+          chunkId: "chk-9",
+          materialId: "mat-1",
+          fileName: "Risk_Framework.pdf",
+          chunkIndex: 8,
+          pageNumber: 14,
+          chunkText: "Exact retrieved chunk text.",
+        },
+      ],
+      model: "gemini-3.5-flash",
+      generatedAt: "2026-12-07T10:00:00Z",
+    });
+    assert.equal(tracked.mode, "tracked");
+    if (tracked.mode === "tracked") {
+      assert.equal(tracked.sourceChunks.length, 1);
+      assert.equal(tracked.sourceChunks[0].chunkIndex, 8);
+    }
+
+    const untrackedFalse = resolveSourcesCardMode({
+      tracked: false,
+      materialIds: [],
+      sourceChunks: [],
+      model: null,
+      generatedAt: null,
+    });
+    assert.equal(untrackedFalse.mode, "untracked");
+
+    const untrackedUndefined = resolveSourcesCardMode(undefined);
+    assert.equal(untrackedUndefined.mode, "untracked");
+  });
+
+  it("saves trimmed title and description on BRANCHING_STUDY, strips duplicate KẾT CỤC:/OUTCOME: prefix, and computes DecisionTreeCanvas fitScale", () => {
+    const baseBranching: CaseDetail = {
+      ...saved,
+      title: "Original Branching Title",
+      description: "Initial short summary",
+    };
+    const editedBranching: CaseDetail = {
+      ...baseBranching,
+      title: "  Updated Branching Title  ",
+      description: "Updated short summary",
+    };
+    assert.deepEqual(buildCaseScalarUpdate(baseBranching, editedBranching), {
+      title: "Updated Branching Title",
+      description: "Updated short summary",
+    });
+
+    assert.equal(
+      stripDuplicateOutcomePrefix("KẾT CỤC: Doanh nghiệp giữ vững uy tín."),
+      "Doanh nghiệp giữ vững uy tín.",
+    );
+    assert.equal(
+      stripDuplicateOutcomePrefix("OUTCOME: Market share recovers within 2 quarters."),
+      "Market share recovers within 2 quarters.",
+    );
+    assert.equal(
+      stripDuplicateOutcomePrefix("Doanh nghiệp giữ vững uy tín."),
+      "Doanh nghiệp giữ vững uy tín.",
+    );
+
+    assert.equal(computeTreeFitScale(380, 760), 0.5);
+    assert.equal(computeTreeFitScale(540, 444), 1);
   });
 });

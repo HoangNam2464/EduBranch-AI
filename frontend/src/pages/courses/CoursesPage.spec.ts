@@ -2,8 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { validateCourseModalInput } from "@/services/courseService";
 
-describe("CoursesPage (Course List, Mandatory courseCode Validation & Archive/Restore — Spec 022)", () => {
-  it("enforces both mandatory course name (>= 2 chars) and mandatory trimmed courseCode (1..32 chars) on create & edit (Spec 022 B1)", () => {
+describe("CoursesPage (Course List, Mandatory courseCode Validation & Archive/Restore)", () => {
+  it("enforces both mandatory course name (>= 2 chars) and mandatory trimmed courseCode (1..32 chars) on create & edit", () => {
     assert.equal(validateCourseModalInput({ name: "", courseCode: "BUS101" }).valid, false);
     assert.equal(validateCourseModalInput({ name: "   ", courseCode: "BUS101" }).errors.name, "nameRequired");
 
@@ -30,7 +30,7 @@ describe("CoursesPage (Course List, Mandatory courseCode Validation & Archive/Re
     });
   });
 
-  it("keeps archived courses in local state so they remain visible in the archived filter and can be restored (Spec 022 B2/B6)", () => {
+  it("keeps archived courses in local state so they remain visible in the archived filter and can be restored", () => {
     const initial = [
       { id: "c-1", name: "Luật thương mại", courseCode: "LAW204", active: true },
       { id: "c-legacy", name: "Khóa học lịch sử", courseCode: undefined, active: true },
@@ -67,5 +67,70 @@ describe("CoursesPage (Course List, Mandatory courseCode Validation & Archive/Re
       }),
       "LIST",
     );
+  });
+
+  it("summarize deduplicates multi-version caseGroupId families while flagging active drafts alongside a published case", async () => {
+    const { summarize } = await import("./courseInsights");
+    const summary = summarize({
+      materials: [
+        {
+          id: "m-1",
+          courseId: "c-1",
+          originalFilename: "Syllabus.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 1024,
+          processingStatus: "COMPLETED",
+          uploadedAt: "2026-11-01T00:00:00Z",
+          updatedAt: "2026-11-01T00:00:00Z",
+        },
+      ],
+      cases: [
+        {
+          id: "case-v1",
+          caseGroupId: "grp-1",
+          version: 1,
+          courseId: "c-1",
+          title: "Case A",
+          status: "PUBLISHED",
+          learningMode: "BRANCHING_STUDY",
+          createdAt: "2026-11-01T00:00:00Z",
+          updatedAt: "2026-11-01T00:00:00Z",
+        },
+        {
+          id: "case-v2",
+          caseGroupId: "grp-1",
+          version: 2,
+          courseId: "c-1",
+          title: "Case A",
+          status: "PUBLISHED",
+          learningMode: "BRANCHING_STUDY",
+          createdAt: "2026-11-02T00:00:00Z",
+          updatedAt: "2026-11-02T00:00:00Z",
+        },
+        {
+          id: "case-v3",
+          caseGroupId: "grp-1",
+          version: 3,
+          courseId: "c-1",
+          title: "Case A",
+          status: "DRAFT",
+          learningMode: "BRANCHING_STUDY",
+          createdAt: "2026-11-03T00:00:00Z",
+          updatedAt: "2026-11-03T00:00:00Z",
+        },
+      ],
+    });
+    assert.equal(summary.cases, 1);
+    assert.equal(summary.published, 1);
+    assert.equal(summary.drafts, 1);
+  });
+
+  it("resolveCourseTabTarget preserves the active 5-tab workspace context when switching courses", async () => {
+    const { resolveCourseTabTarget } = await import("./components/CourseQuickSwitcher");
+    assert.equal(resolveCourseTabTarget("cs402", "overview"), "/lecturer/courses/cs402");
+    assert.equal(resolveCourseTabTarget("cs402", "materials"), "/lecturer/courses/cs402?tab=materials");
+    assert.equal(resolveCourseTabTarget("cs402", "cases"), "/lecturer/courses/cs402?tab=cases");
+    assert.equal(resolveCourseTabTarget("cs402", "feedback"), "/lecturer/courses/cs402?tab=feedback");
+    assert.equal(resolveCourseTabTarget("cs402", "statistics"), "/lecturer/courses/cs402?tab=statistics");
   });
 });

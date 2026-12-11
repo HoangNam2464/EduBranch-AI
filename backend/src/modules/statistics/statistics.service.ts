@@ -9,6 +9,7 @@ import { DatabaseService } from "../../common/database/database.service";
 export interface DecisionPointOptionStatDto {
   optionId: string;
   optionText: string;
+  optionIndex?: number;
   count: number;
   percentage: number;
 }
@@ -174,6 +175,7 @@ export class StatisticsService {
            cn.situation,
            co.id AS "optionId",
            co.option_text AS "optionText",
+           co.option_index AS "optionIndex",
            COALESCE(counts.sel_count, 0)::int AS "count"
          FROM case_nodes cn
          JOIN case_options co ON co.node_id = cn.id
@@ -185,7 +187,7 @@ export class StatisticsService {
            GROUP BY sr.selected_option_id
          ) counts ON counts.selected_option_id = co.id
          WHERE cn.case_id = $1 AND cn.is_terminal = FALSE
-         ORDER BY cn.node_index ASC NULLS LAST, cn.id ASC, co.id ASC`,
+         ORDER BY cn.node_index ASC NULLS LAST, cn.id ASC, co.option_index ASC NULLS LAST, co.id ASC`,
         [caseId],
       );
 
@@ -195,7 +197,7 @@ export class StatisticsService {
           nodeId: string;
           nodeIndex: number | null;
           situation: string;
-          options: { optionId: string; optionText: string; count: number }[];
+          options: { optionId: string; optionText: string; optionIndex?: number; count: number }[];
         }
       >();
 
@@ -211,6 +213,7 @@ export class StatisticsService {
         dpMap.get(row.nodeId)!.options.push({
           optionId: row.optionId,
           optionText: row.optionText,
+          ...(typeof row.optionIndex === "number" ? { optionIndex: row.optionIndex } : {}),
           count: row.count,
         });
       }
@@ -225,6 +228,7 @@ export class StatisticsService {
           options: dp.options.map((opt) => ({
             optionId: opt.optionId,
             optionText: opt.optionText,
+            ...(typeof opt.optionIndex === "number" ? { optionIndex: opt.optionIndex } : {}),
             count: opt.count,
             percentage:
               totalSelections === 0 ? 0 : Math.round((opt.count / totalSelections) * 1000) / 10,

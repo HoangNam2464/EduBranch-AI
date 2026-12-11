@@ -1,19 +1,18 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Bell, CheckCheck, Search, SlidersHorizontal } from "lucide-react";
-import { cx, FOCUS_RING, LanguageSwitcher } from "@/components/ds";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AlertTriangle, Bell, Check, CheckCheck, ExternalLink, Search } from "lucide-react";
+import { cx, FOCUS_RING, LanguageSwitcher, SPRING_OVERLAY, SPRING_PILL } from "@/components/ds";
 import { formatDateTime, isValidDate } from "@/components/feedback/stateFormat";
+import { CommandSearchModal, supportsInlineQueryFilter } from "@/layouts/shell/CommandSearchModal";
 import { HEADER_FOCUS, HEADER_ICON_BUTTON } from "@/layouts/shell/headerButtonStyles";
+import { PATHS } from "@/routes/paths";
+import { ADMIN_ALERTS_UPDATED_EVENT, adminService } from "@/services/adminService";
+import type { AdminAlertState } from "@/services/mappers/adminOverview";
 import { notificationService } from "@/services/notificationService";
 import { useAuthStore } from "@/stores/authStore";
 import type { NotificationItem } from "@/types";
-
-/*
- * Figma: `EB/Header Actions` (762×40, gap 12) — shared by the three roles.
- * Search 320×40 · Language VI|EN 78×40 · Notifications · Settings (40×40)
- * · divider · account (avatar 40 + name/role).
- */
 
 const FOCUS = HEADER_FOCUS;
 const ICON_BUTTON = HEADER_ICON_BUTTON;
@@ -25,18 +24,30 @@ interface HeaderActionsProps {
   initials: string;
   profilePath: string;
   settingsPath: string;
-  /** Unread notifications fallback prop when not yet fetched; red dot only shows when > 0. */
   unreadCount?: number;
 }
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** Below this width the search is a 40×40 button that opens the field, so the page title keeps its room. */
-const INLINE_SEARCH_QUERY = "(min-width: 1280px)";
-
 function formatNotificationTimestamp(iso: string): string {
   const parsed = new Date(iso);
   return isValidDate(parsed) ? formatDateTime(parsed) : iso;
+}
+
+export function formatAdminAlertLabel(
+  alert: Pick<AdminAlertState, "type" | "count" | "courseCodes">,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+): string {
+  const base =
+    alert.type === "pending_lecturer"
+      ? `${t("g6.users.filterVerification.pending")} (${alert.count})`
+      : alert.type === "ai_generation_failure"
+        ? t("g6.dashboard.kpi.aiErrors", { count: alert.count })
+        : t(`g6.dashboard.alerts.${alert.type}`, { count: alert.count });
+  if (alert.courseCodes && alert.courseCodes.length > 0) {
+    return `${base} (${alert.courseCodes.join(", ")})`;
+  }
+  return base;
 }
 
 export function HeaderActions({
@@ -45,7 +56,6 @@ export function HeaderActions({
   roleLabel,
   initials,
   profilePath,
-  settingsPath,
   unreadCount = 0,
 }: HeaderActionsProps) {
   const { t } = useTranslation();
@@ -53,6 +63,7 @@ export function HeaderActions({
   const location = useLocation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const authUser = useAuthStore((s) => s.user);
+  const isAdmin = authUser?.role === "ADMIN";
   const canPollNotifications =
     isAuthenticated &&
     Boolean(authUser?.id) &&
@@ -62,87 +73,86 @@ export function HeaderActions({
         authUser.lecturerVerificationStatus === "REJECTED")
     );
 
-  const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
   const bellButtonRef = useRef<HTMLButtonElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
-  const searchId = useId();
   const trayId = useId();
+  const reduced = useReducedMotion() ?? false;
 
-  // Only used below 1280 px, where the search field opens as a panel under its button.
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
+  const [trayTab, setTrayTab] = useState<"UNREAD" | "ALL">("ALL");
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [adminAlerts, setAdminAlerts] = useState<AdminAlertState[]>([]);
   const [liveUnreadCount, setLiveUnreadCount] = useState<number | null>(null);
   const [trayLoading, setTrayLoading] = useState(false);
   const [trayError, setTrayError] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
+  const [pendingItemIds, setPendingItemIds] = useState<Record<string, boolean>>({});
 
-  const urlQuery = new URLSearchParams(location.search).get("q") ?? "";
-  const [query, setQuery] = useState(urlQuery);
-  const [syncedQuery, setSyncedQuery] = useState(urlQuery);
+  const rawUrlQuery = new URLSearchParams(location.search).get("q") ?? "";
+  const urlQuery = supportsInlineQueryFilter(location.pathname) ? rawUrlQuery : "";
 
-  // Keep the box in sync when the URL query changes (e.g. "Xóa tìm kiếm" on a page).
-  if (urlQuery !== syncedQuery) {
-    setSyncedQuery(urlQuery);
-    setQuery(urlQuery);
-  }
-
-  const refreshNotifications = useCallback(async (showSpinner = false) => {
-    if (!canPollNotifications) return;
-    if (showSpinner) setTrayLoading(true);
-    setTrayError(false);
-    try {
-      const data = await notificationService.getNotifications();
-      setNotifications(data.items);
-      setLiveUnreadCount(data.unreadCount);
-    } catch {
-      if (showSpinner) setTrayError(true);
-    } finally {
-      if (showSpinner) setTrayLoading(false);
-    }
-  }, [canPollNotifications]);
+  const refreshNotifications = useCallback(
+    async (showSpinner = false) => {
+      if (!canPollNotifications) return;
+      if (showSpinner) setTrayLoading(true);
+      setTrayError(false);
+      try {
+        const [notifData, adminOverview] = await Promise.all([
+          notificationService.getNotifications(),
+          isAdmin ? adminService.getOverview("7d").catch(() => null) : Promise.resolve(null),
+        ]);
+        setNotifications(notifData.items);
+        setLiveUnreadCount(notifData.unreadCount);
+        if (adminOverview) {
+          setAdminAlerts(adminOverview.alertStates);
+        } else if (!isAdmin) {
+          setAdminAlerts([]);
+        }
+      } catch {
+        if (showSpinner) setTrayError(true);
+      } finally {
+        if (showSpinner) setTrayLoading(false);
+      }
+    },
+    [canPollNotifications, isAdmin],
+  );
 
   useEffect(() => {
     if (!canPollNotifications) {
       setNotifications([]);
+      setAdminAlerts([]);
       setLiveUnreadCount(null);
       return;
     }
     void refreshNotifications(false);
   }, [canPollNotifications, location.pathname, refreshNotifications]);
 
-  // Ctrl K / ⌘K focuses the search box.
+  useEffect(() => {
+    if (!isAdmin) return;
+    function onAdminAlertsUpdated(event: Event) {
+      const detail = (event as CustomEvent<AdminAlertState[]>).detail;
+      if (Array.isArray(detail)) {
+        setAdminAlerts(detail);
+      }
+    }
+    window.addEventListener(ADMIN_ALERTS_UPDATED_EVENT, onAdminAlertsUpdated);
+    return () => window.removeEventListener(ADMIN_ALERTS_UPDATED_EVENT, onAdminAlertsUpdated);
+  }, [isAdmin]);
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (window.matchMedia(INLINE_SEARCH_QUERY).matches) {
-          inputRef.current?.focus();
-          inputRef.current?.select();
-        } else {
-          setSearchOpen(true);
-        }
+        setBellOpen(false);
+        setPaletteOpen((prev) => !prev);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Opened search panel: focus the field; a click outside the header actions closes it.
-  useEffect(() => {
-    if (!searchOpen) return;
-    inputRef.current?.focus();
-    inputRef.current?.select();
-    function onPointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setSearchOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [searchOpen]);
-
-  // Opened notification popover: close on outside pointerdown or Escape.
   useEffect(() => {
     if (!bellOpen) return;
     function onPointerDown(event: PointerEvent) {
@@ -166,28 +176,47 @@ export function HeaderActions({
     };
   }, [bellOpen]);
 
-  function closeSearch() {
-    setSearchOpen(false);
-    toggleRef.current?.focus();
-  }
+  const notifUnreadCount = liveUnreadCount !== null ? liveUnreadCount : unreadCount;
+  const unacknowledgedAlertCount = isAdmin ? adminAlerts.filter((a) => !a.acknowledgedAt).length : 0;
+  const effectiveUnreadCount = notifUnreadCount;
 
   function handleToggleBell() {
     const nextOpen = !bellOpen;
     setBellOpen(nextOpen);
     if (nextOpen) {
-      setSearchOpen(false);
+      setPaletteOpen(false);
+      setTrayTab(notifUnreadCount > 0 ? "UNREAD" : "ALL");
       void refreshNotifications(notifications.length === 0);
     }
   }
 
+  async function handleMarkSingleRead(item: NotificationItem) {
+    if (item.readAt || pendingItemIds[item.id]) return;
+    setPendingItemIds((prev) => ({ ...prev, [item.id]: true }));
+    try {
+      const res = await notificationService.markRead(item.id);
+      setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, readAt: res.readAt } : n)));
+      setLiveUnreadCount(res.unreadCount);
+    } catch {
+      // Preserve current state if server request fails
+    } finally {
+      setPendingItemIds((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+    }
+  }
+
   async function handleMarkAllRead() {
-    if (markingAll) return;
+    if (markingAll || notifUnreadCount <= 0) return;
     setMarkingAll(true);
     try {
       await notificationService.markAllRead();
       const nowIso = new Date().toISOString();
       setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: nowIso })));
       setLiveUnreadCount(0);
+      setTrayTab("ALL");
     } catch {
       // Keep current unread state if server call fails
     } finally {
@@ -197,15 +226,7 @@ export function HeaderActions({
 
   async function handleSelectNotification(item: NotificationItem) {
     if (!item.readAt) {
-      try {
-        const res = await notificationService.markRead(item.id);
-        setNotifications((prev) =>
-          prev.map((n) => (n.id === item.id ? { ...n, readAt: res.readAt } : n)),
-        );
-        setLiveUnreadCount(res.unreadCount);
-      } catch {
-        // Proceed with navigation even if markRead fails transiently
-      }
+      await handleMarkSingleRead(item);
     }
     setBellOpen(false);
     if (item.linkPath) {
@@ -213,69 +234,63 @@ export function HeaderActions({
     }
   }
 
-  // Search runs on the current screen: the keyword is written to ?q= and screens filter by it.
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    const params = new URLSearchParams(location.search);
-    const keyword = query.trim();
-    if (keyword) params.set("q", keyword);
-    else params.delete("q");
-    const qs = params.toString();
-    navigate({ pathname: location.pathname, search: qs ? `?${qs}` : "" });
-    setSearchOpen(false);
-  }
-
-  const effectiveUnreadCount = liveUnreadCount !== null ? liveUnreadCount : unreadCount;
+  const visibleNotifications =
+    trayTab === "UNREAD" ? notifications.filter((n) => !n.readAt) : notifications;
+  const totalHistoryCount = notifications.length;
 
   return (
-    <div ref={rootRef} className="relative flex h-10 min-w-0 items-center justify-end gap-3">
+    <div ref={rootRef} className="relative flex h-10 min-w-0 items-center justify-end gap-1.5 sm:gap-2.5 md:gap-3">
       <button
-        ref={toggleRef}
         type="button"
         className={`${ICON_BUTTON} xl:hidden`}
         aria-label={t("shell.searchLabel")}
-        title={t("shell.searchLabel")}
-        aria-expanded={searchOpen}
-        aria-controls={searchId}
+        title={`${t("shell.searchLabel")} (${isMac ? "⌘K" : "Ctrl+K"})`}
+        aria-haspopup="dialog"
+        aria-expanded={paletteOpen}
         onClick={() => {
           setBellOpen(false);
-          setSearchOpen((open) => !open);
+          setPaletteOpen(true);
         }}
       >
         <Search size={18} strokeWidth={2.13} aria-hidden="true" />
       </button>
-      <form
-        id={searchId}
-        role="search"
-        onSubmit={onSubmit}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && searchOpen) {
-            event.preventDefault();
-            closeSearch();
-          }
+
+      <button
+        type="button"
+        aria-label={t("shell.searchLabel")}
+        aria-haspopup="dialog"
+        aria-expanded={paletteOpen}
+        onClick={() => {
+          setBellOpen(false);
+          setPaletteOpen(true);
         }}
-        className={`h-10 max-w-56 min-[1440px]:max-w-80 xl:static xl:mt-0 xl:block xl:w-40 xl:grow xl:shadow-none ${
-          searchOpen ? "absolute top-full right-0 z-30 mt-3 w-80 max-xl:max-w-none rounded-[10px] shadow-eb-dialog" : "hidden"
-        }`}
+        className={cx(
+          "hidden h-10 cursor-pointer items-center gap-2.5 rounded-[10px] border border-line bg-surface-muted/90 pr-2 pl-3.5 text-left transition-colors duration-150 hover:border-line-strong hover:bg-surface-hover xl:flex xl:w-76 min-[1440px]:w-[348px]",
+          FOCUS_RING,
+        )}
       >
-        <label
-          className={`flex h-10 w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface-muted pr-2 pl-3.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus`}
+        <Search size={17} strokeWidth={2.05} className="shrink-0 text-ink-secondary" aria-hidden="true" />
+        <span
+          className={cx(
+            "min-w-0 flex-1 truncate text-[13.5px] leading-5",
+            urlQuery ? "font-medium text-ink" : "text-ink-muted",
+          )}
         >
-          <Search size={18} strokeWidth={2.13} className="shrink-0 text-ink-muted" aria-hidden="true" />
-          <span className="sr-only">{t("shell.searchLabel")}</span>
-          <input
-            ref={inputRef}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={searchPlaceholder}
-            className="min-w-0 flex-1 bg-transparent text-sm leading-5 text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-          />
-          <kbd className="flex h-6 shrink-0 items-center rounded-eb-sm border border-line bg-surface px-2 font-sans text-xs leading-4 font-medium text-ink-secondary">
-            {isMac ? "⌘ K" : "Ctrl K"}
-          </kbd>
-        </label>
-      </form>
+          {urlQuery || searchPlaceholder}
+        </span>
+        <kbd className="flex h-6 shrink-0 items-center rounded-eb-sm border border-line bg-surface px-2 font-sans text-[11px] leading-4 font-semibold text-ink-secondary shadow-[0_1px_1px_rgb(32_33_36/0.04)]">
+          {isMac ? "⌘ K" : "Ctrl K"}
+        </kbd>
+      </button>
+
+      <CommandSearchModal
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        role={authUser?.role ?? "STUDENT"}
+        userId={authUser?.id}
+        placeholder={searchPlaceholder}
+        initialQuery={urlQuery}
+      />
 
       <LanguageSwitcher className="shrink-0" />
 
@@ -306,33 +321,91 @@ export function HeaderActions({
           )}
         </button>
 
-        {bellOpen && (
-          <div
-            ref={trayRef}
-            id={trayId}
-            role="dialog"
-            aria-label={t("shell.notificationTray.title")}
-            className="absolute top-full right-0 z-40 mt-3 flex w-[min(360px,calc(100vw-24px))] flex-col gap-3 rounded-eb-lg border border-line bg-surface p-4 shadow-eb-dialog"
-          >
-            <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
-              <span className="text-[14px] leading-5 font-medium text-ink">
-                {t("shell.notificationTray.title")}
-              </span>
-              {effectiveUnreadCount > 0 && (
-                <button
-                  type="button"
-                  disabled={markingAll}
-                  onClick={() => void handleMarkAllRead()}
-                  className={cx(
-                    "inline-flex cursor-pointer items-center gap-1 rounded-eb-sm px-2 py-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link hover:bg-selected disabled:opacity-60",
-                    FOCUS_RING,
-                  )}
-                >
-                  <CheckCheck size={14} aria-hidden="true" />
-                  <span>{t("shell.notificationTray.markAllRead")}</span>
-                </button>
-              )}
-            </div>
+        <AnimatePresence>
+          {bellOpen && (
+            <motion.div
+              ref={trayRef}
+              id={trayId}
+              role="dialog"
+              aria-label={t("shell.notificationTray.title")}
+              initial={reduced ? false : { opacity: 0, scale: 0.97, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, scale: 0.98, y: 4 }}
+              transition={SPRING_OVERLAY}
+              className="absolute top-full right-0 z-40 mt-3 flex w-[min(410px,calc(100vw-24px))] origin-top-right flex-col gap-3 rounded-eb-lg border border-line bg-surface p-4 shadow-eb-dialog"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-line-soft pb-2.5">
+                <span className="text-[15px] leading-5 font-semibold text-ink">
+                  {t("shell.notificationTray.title")}
+                </span>
+                {effectiveUnreadCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={markingAll}
+                    onClick={() => void handleMarkAllRead()}
+                    className={cx(
+                      "inline-flex cursor-pointer items-center gap-1 rounded-eb-sm px-2 py-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link hover:bg-selected disabled:opacity-60",
+                      FOCUS_RING,
+                    )}
+                  >
+                    <CheckCheck size={14} aria-hidden="true" />
+                    <span>{t("shell.notificationTray.markAllRead")}</span>
+                  </button>
+                )}
+              </div>
+
+              <div role="tablist" className="inline-flex w-fit items-center gap-1 rounded-full bg-canvas p-1">
+                {(["UNREAD", "ALL"] as const).map((tabKey) => {
+                  const selected = trayTab === tabKey;
+                  const count = tabKey === "UNREAD" ? effectiveUnreadCount : totalHistoryCount;
+                  const tabLabel =
+                    tabKey === "UNREAD"
+                      ? t("shell.notificationTray.unreadBadge")
+                      : t("g4.common.all");
+                  return (
+                    <button
+                      key={tabKey}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setTrayTab(tabKey)}
+                      className={cx(
+                        "relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
+                        selected ? "text-ink-inverse" : "text-ink-secondary hover:text-ink",
+                        FOCUS_RING,
+                      )}
+                    >
+                      {selected && (
+                        <motion.span
+                          aria-hidden="true"
+                          layoutId={reduced ? undefined : `bell-tab-${trayId}`}
+                          transition={SPRING_PILL}
+                          className="pointer-events-none absolute inset-0 rounded-full bg-primary"
+                        />
+                      )}
+                      <span className="relative z-10">{tabLabel}</span>
+                      <span className="relative z-10 tabular-nums">({count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+            {isAdmin && unacknowledgedAlertCount > 0 && (
+              <Link
+                to={PATHS.ADMIN.DASHBOARD}
+                onClick={() => setBellOpen(false)}
+                className={cx(
+                  "flex items-center justify-between gap-2 rounded-eb-md border-l-3 border-warning bg-warning-bg/65 px-3 py-2 text-[12px] leading-4 font-medium text-ink transition-colors hover:bg-warning-bg",
+                  FOCUS_RING,
+                )}
+              >
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <AlertTriangle size={14} className="shrink-0 text-warning" aria-hidden="true" />
+                  <span className="truncate">{t("g6.dashboard.attentionTitle", { count: unacknowledgedAlertCount })}</span>
+                </span>
+                <ExternalLink size={12} className="shrink-0 text-link" aria-hidden="true" />
+              </Link>
+            )}
 
             {trayLoading ? (
               <p role="status" className="py-6 text-center text-[13px] leading-5 text-ink-secondary">
@@ -342,66 +415,94 @@ export function HeaderActions({
               <p role="alert" className="py-6 text-center text-[13px] leading-5 text-error-text">
                 {t("shell.notificationTray.error")}
               </p>
-            ) : notifications.length === 0 ? (
+            ) : visibleNotifications.length === 0 ? (
               <p className="py-6 text-center text-[13px] leading-5 text-ink-secondary">
                 {t("shell.notificationTray.empty")}
               </p>
             ) : (
-              <ul className="flex max-h-80 flex-col gap-1.5 overflow-y-auto pr-0.5">
-                {notifications.map((item) => {
-                  const isUnread = !item.readAt;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => void handleSelectNotification(item)}
-                        className={cx(
-                          "flex w-full cursor-pointer flex-col gap-1 rounded-eb-md p-3 text-left transition-colors",
-                          isUnread ? "bg-selected/70 hover:bg-selected" : "bg-canvas/50 hover:bg-surface-hover",
-                          FOCUS_RING,
-                        )}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="text-[13px] leading-5 font-medium wrap-anywhere text-ink">
-                            {item.title}
-                          </span>
-                          {isUnread && (
-                            <span
-                              title={t("shell.notificationTray.unreadBadge")}
-                              aria-label={t("shell.notificationTray.unreadBadge")}
-                              className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
-                            />
+              <div className="flex max-h-96 flex-col gap-3 overflow-y-auto pr-0.5">
+                {visibleNotifications.length > 0 && (
+                  <ul className="flex flex-col gap-1.5">
+                    {visibleNotifications.map((item) => {
+                      const isUnread = !item.readAt;
+                      return (
+                        <li
+                          key={item.id}
+                          className={cx(
+                            "flex items-start justify-between gap-2 rounded-eb-md p-3 transition-colors",
+                            isUnread
+                              ? "border-l-3 border-primary bg-selected/70 hover:bg-selected"
+                              : "bg-canvas/50 hover:bg-surface-hover",
                           )}
-                        </div>
-                        <p className="text-[12px] leading-4 wrap-anywhere text-ink-secondary">
-                          {item.body}
-                        </p>
-                        <span className="text-[11px] leading-4 text-ink-muted">
-                          {formatNotificationTimestamp(item.createdAt)}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+                        >
+                          <button
+                            type="button"
+                            onClick={() => void handleSelectNotification(item)}
+                            className={cx(
+                              "flex min-w-0 flex-1 cursor-pointer flex-col gap-1 text-left",
+                              FOCUS_RING,
+                            )}
+                          >
+                            <span
+                              className={cx(
+                                "text-[13px] leading-5 wrap-anywhere",
+                                isUnread ? "font-semibold text-ink" : "font-normal text-ink-secondary",
+                              )}
+                            >
+                              {item.title}
+                            </span>
+                            <p className="text-[12px] leading-4 wrap-anywhere text-ink-secondary">
+                              {item.body}
+                            </p>
+                            <span className="flex items-center gap-1.5 text-[12px] leading-4 tabular-nums text-ink-secondary">
+                              {isUnread ? (
+                                <span className="font-medium text-link">{t("shell.notificationTray.unreadBadge")}</span>
+                              ) : (
+                                <span>{t("g1.landing.how.demo.done")}</span>
+                              )}
+                              <span aria-hidden="true">·</span>
+                              <span>{formatNotificationTimestamp(item.readAt ?? item.createdAt)}</span>
+                            </span>
+                          </button>
+                          {isUnread && (
+                            <button
+                              type="button"
+                              disabled={Boolean(pendingItemIds[item.id])}
+                              title={t("g1.landing.how.demo.done")}
+                              aria-label={t("g1.landing.how.demo.done")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleMarkSingleRead(item);
+                              }}
+                              className={cx(
+                                "mt-0.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-eb-sm bg-surface/80 text-link hover:bg-surface disabled:opacity-50",
+                                FOCUS_RING,
+                              )}
+                            >
+                              <Check size={14} aria-hidden="true" />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             )}
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      <Link to={settingsPath} className={ICON_BUTTON} aria-label={t("shell.settings")} title={t("shell.settings")}>
-        <SlidersHorizontal size={18} strokeWidth={1.07} aria-hidden="true" />
-      </Link>
-
-      <span data-shell="divider" className="h-7 w-px shrink-0 bg-line" aria-hidden="true" />
+      <span data-shell="divider" className="hidden h-7 w-px shrink-0 bg-line sm:block" aria-hidden="true" />
 
       <Link to={profilePath} className={`flex h-10 shrink-0 items-center gap-2.5 rounded-[10px] ${FOCUS}`} aria-label={t("shell.account")}>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm leading-5 font-medium text-ink-inverse">
           {initials}
         </span>
-        <span className="hidden max-w-[160px] flex-col gap-0.5 xl:flex">
+        <span className="hidden min-w-slot-identity max-w-[160px] flex-col gap-0.5 xl:flex">
           <span className="truncate text-sm leading-5 font-medium text-ink">{userName}</span>
-          <span className="truncate text-xs leading-4 font-normal text-ink-muted">{roleLabel}</span>
+          <span className="truncate text-xs leading-4 font-normal text-ink-secondary">{roleLabel}</span>
         </span>
       </Link>
     </div>

@@ -114,4 +114,23 @@ describe("authStore (Session State & Remember Me Dual Storage — Spec 021 A7)",
     assert.equal(parsed.state.isAuthenticated, true);
     assert.deepEqual(parsed.state.user, dummyLecturer);
   });
+
+  it("tracks explicitLogout vs preserveReturnLocation and purges edubranch:review-draft:* keys on logout", () => {
+    useAuthStore.getState().login(dummyStudent, "student-token");
+    assert.equal(useAuthStore.getState().explicitLogout, false);
+
+    mockLocalMap.set("edubranch:review-draft:stu-1:case-1:v1", JSON.stringify({ analysis: "draft" }));
+    mockSessionMap.set("edubranch:review-draft:stu-1:case-2:v1", JSON.stringify({ analysis: "draft2" }));
+
+    useAuthStore.getState().logout();
+    assert.equal(useAuthStore.getState().explicitLogout, true);
+    assert.equal(mockLocalMap.has("edubranch:review-draft:stu-1:case-1:v1"), false);
+    assert.equal(mockSessionMap.has("edubranch:review-draft:stu-1:case-2:v1"), false);
+
+    useAuthStore.getState().login(dummyStudent, "student-token-2");
+    assert.equal(useAuthStore.getState().explicitLogout, false);
+
+    useAuthStore.getState().logout({ preserveReturnLocation: true });
+    assert.equal(useAuthStore.getState().explicitLogout, false);
+  });
 });

@@ -631,5 +631,47 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         },
       );
     });
+
+    it("omits LanguageSwitcher from Auth screens per PO 2026-12-08 while preserving SocialSignIn OAuth buttons and clean Landing footer links", async () => {
+      const { readFileSync } = await import("node:fs");
+      const { fileURLToPath } = await import("node:url");
+
+      const authLayoutSrc = readFileSync(
+        fileURLToPath(new URL("./components/AuthLayout.tsx", import.meta.url)),
+        "utf8",
+      );
+      assert.doesNotMatch(authLayoutSrc, /<LanguageSwitcher/);
+      assert.match(authLayoutSrc, /lg:hidden/);
+
+      for (const rel of [
+        "./LoginPage.tsx",
+        "./RegisterPage.tsx",
+        "./ForgotPasswordPage.tsx",
+        "./ResetPasswordPage.tsx",
+        "./OAuthCallbackPage.tsx",
+        "./LecturerPendingVerificationPage.tsx",
+        "./AdminLoginPage.tsx",
+      ]) {
+        const pageSrc = readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+        assert.doesNotMatch(pageSrc, /<LanguageSwitcher/, `${rel} must not render LanguageSwitcher on Auth pages`);
+      }
+
+      for (const oauthPage of ["./LoginPage.tsx", "./RegisterPage.tsx"]) {
+        const src = readFileSync(fileURLToPath(new URL(oauthPage, import.meta.url)), "utf8");
+        assert.match(src, /<SocialSignIn/, `${oauthPage} must preserve Google/Microsoft SocialSignIn`);
+      }
+
+      const socialSrc = readFileSync(
+        fileURLToPath(new URL("../../components/ds/SocialSignIn.tsx", import.meta.url)),
+        "utf8",
+      );
+      assert.match(socialSrc, /grid-cols-1.*min-\[420px\]:grid-cols-2/);
+
+      const landingSrc = readFileSync(
+        fileURLToPath(new URL("../landing/LandingPage.tsx", import.meta.url)),
+        "utf8",
+      );
+      assert.doesNotMatch(landingSrc, /to:\s*"#"/);
+    });
   });
 });

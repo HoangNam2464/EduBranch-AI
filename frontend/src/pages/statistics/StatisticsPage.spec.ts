@@ -311,5 +311,60 @@ describe("StatisticsPage & statisticsService (FE-022, contract-002 §C E8)", () 
       const serviceMethods = Object.keys(statisticsService);
       assert.deepEqual(serviceMethods, ["getCaseStatistics"]);
     });
+
+    it("sorts cases with PUBLISHED & highest version first, auto-selects initial case, and deduplicates open published cases", async () => {
+      const {
+        deduplicateOpenPublishedCases,
+        pickInitialStatisticsCaseId,
+        sortCasesForStatisticsSelector,
+      } = await import("./statisticsHelpers");
+
+      const cases = [
+        {
+          id: "c-draft",
+          caseGroupId: "grp-1",
+          version: 3,
+          courseId: "k1",
+          title: "Crisis v3 Draft",
+          status: "DRAFT" as const,
+          learningMode: "BRANCHING_STUDY" as const,
+          createdAt: "2026-11-12T00:00:00Z",
+          updatedAt: "2026-11-12T00:00:00Z",
+        },
+        {
+          id: "c-pub-1",
+          caseGroupId: "grp-1",
+          version: 1,
+          courseId: "k1",
+          title: "Crisis v1",
+          status: "PUBLISHED" as const,
+          learningMode: "BRANCHING_STUDY" as const,
+          createdAt: "2026-11-10T00:00:00Z",
+          updatedAt: "2026-11-10T00:00:00Z",
+        },
+        {
+          id: "c-pub-2",
+          caseGroupId: "grp-1",
+          version: 2,
+          courseId: "k1",
+          title: "Crisis v2",
+          status: "PUBLISHED" as const,
+          learningMode: "BRANCHING_STUDY" as const,
+          createdAt: "2026-11-11T00:00:00Z",
+          updatedAt: "2026-11-11T00:00:00Z",
+        },
+      ];
+
+      assert.deepEqual(
+        sortCasesForStatisticsSelector(cases).map((c) => c.id),
+        ["c-pub-2", "c-pub-1", "c-draft"],
+      );
+      assert.equal(pickInitialStatisticsCaseId(cases, null), "c-pub-2");
+      assert.equal(pickInitialStatisticsCaseId(cases, "c-draft"), "c-draft");
+      assert.deepEqual(
+        deduplicateOpenPublishedCases(cases).map((c) => c.id),
+        ["c-pub-2"],
+      );
+    });
   });
 });

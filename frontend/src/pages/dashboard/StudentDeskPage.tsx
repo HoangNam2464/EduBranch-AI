@@ -1,28 +1,60 @@
 /**
- * Student desk — Figma 07.2 "Bàn học".
+ * Student desk ("Bàn học" — Figma 07.2).
  *
  * Real data: GET /student/dashboard returns enrolled courses, ongoing attempts,
  * published cases and statistics for the signed-in student.
  */
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ChevronDown, ChevronRight, ChevronUp, Clock, GitBranch, Play, School } from "lucide-react";
-import { Button, cx, FOCUS_RING } from "@/components/ds";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowRight,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  Clock,
+  Eye,
+  GitBranch,
+  KeyRound,
+  MessageSquareText,
+  Play,
+  School,
+} from "lucide-react";
+import {
+  Button,
+  LearningModeBadge,
+  MetricCard,
+  SectionHeading,
+  SPRING_PILL,
+  StatusPill,
+  cx,
+  FOCUS_RING,
+} from "@/components/ds";
 import { EmptyState, ErrorState } from "@/components/feedback";
-import { PATHS, buildPath } from "@/routes/paths";
-import { Card, CardTitle } from "@/pages/branching/components/parts";
+import { PATHS, buildPath, withQuery } from "@/routes/paths";
+import { Card } from "@/pages/branching/components/parts";
+import { formatAttemptTime } from "@/pages/branching/components/useStudentCase";
 import {
   courseService,
+  resolveStudentDeskAssignmentPath,
   resolveStudentDeskCasePath,
+  type StudentDashboardAttempt,
+  type StudentDashboardCase,
   type StudentDashboardData,
 } from "@/services/courseService";
 
 export function StudentDeskPage() {
   const { t } = useTranslation();
+  const reduced = useReducedMotion() ?? false;
+  const [searchParams] = useSearchParams();
   const [data, setData] = useState<StudentDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const selectedCourseId = searchParams.get("courseId")?.trim() || null;
+  const searchKeyword = (searchParams.get("q") ?? "").trim().toLowerCase();
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -38,8 +70,50 @@ export function StudentDeskPage() {
   };
 
   useEffect(() => {
-    loadDashboard();
+    void loadDashboard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const filteredActiveCases = useMemo(() => {
+    if (!data) return [];
+    return data.activeCases.filter((att) => {
+      if (selectedCourseId && (att.course_id ?? att.courseId) !== selectedCourseId) {
+        return false;
+      }
+      if (searchKeyword) {
+        const hay = `${att.case_title} ${att.course_name} ${att.course_code ?? ""}`.toLowerCase();
+        if (!hay.includes(searchKeyword)) return false;
+      }
+      return true;
+    });
+  }, [data, selectedCourseId, searchKeyword]);
+
+  const filteredRecentCases = useMemo(() => {
+    if (!data) return [];
+    const activeCaseIds = new Set(
+      filteredActiveCases.map((att) => att.case_id ?? att.caseId).filter(Boolean),
+    );
+    const activeGroupIds = new Set(
+      filteredActiveCases
+        .map((att) => att.case_group_id ?? att.caseGroupId ?? att.case_id ?? att.caseId)
+        .filter(Boolean),
+    );
+    return data.recentCases.filter((cs) => {
+      if (selectedCourseId && (cs.course_id ?? cs.courseId) !== selectedCourseId) {
+        return false;
+      }
+      if (searchKeyword) {
+        const hay = `${cs.title} ${cs.course_name} ${cs.course_code ?? ""}`.toLowerCase();
+        if (!hay.includes(searchKeyword)) return false;
+      }
+      const hasFeedback = Boolean(cs.has_lecturer_feedback ?? cs.hasLecturerFeedback);
+      const groupId = cs.case_group_id ?? cs.caseGroupId ?? cs.id;
+      if (!hasFeedback && (activeCaseIds.has(cs.id) || activeGroupIds.has(groupId))) {
+        return false;
+      }
+      return true;
+    });
+  }, [data, filteredActiveCases, selectedCourseId, searchKeyword]);
 
   const hasContent =
     data &&
@@ -47,217 +121,552 @@ export function StudentDeskPage() {
       data.stats.totalActiveCases > 0 ||
       data.stats.totalPublishedCases > 0);
 
-  return (
-    <div className="flex flex-col gap-5 pt-2 xl:flex-row xl:items-start">
-      <div className="flex min-w-0 flex-1 flex-col gap-5 self-stretch">
-        {loading ? (
-          <div className="flex flex-col gap-5">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {[1, 2, 3].map((n) => (
-                <div key={n} className="h-20 animate-pulse rounded-eb-lg bg-surface-muted" />
-              ))}
-            </div>
-            <div className="h-64 animate-pulse rounded-eb-xl bg-surface-muted" />
-          </div>
-        ) : error ? (
-          <ErrorState
-            title={t("states.serverError.title")}
-            description={error}
-            onRetry={loadDashboard}
-            className="self-center"
-          />
-        ) : !hasContent ? (
-          <EmptyState
-            icon={BookOpen}
-            title={t("g5.desk.emptyTitle")}
-            description={t("g5.desk.emptyBody")}
-            action={{ label: t("g5.desk.toCourses"), to: PATHS.STUDENT.COURSES }}
-          />
-        ) : (
-          <>
-            {/* Metric Cards Row */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <MetricTile
-                icon={School}
-                label={t("g5.desk.stats.enrolledCourses")}
-                value={data.stats.totalEnrolled}
-              />
-              <MetricTile
-                icon={Clock}
-                label={t("g5.desk.stats.activeCases")}
-                value={data.stats.totalActiveCases}
-              />
-              <MetricTile
-                icon={GitBranch}
-                label={t("g5.desk.stats.publishedCases")}
-                value={data.stats.totalPublishedCases}
-              />
-            </div>
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-5 pt-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="h-[76px] animate-pulse rounded-eb-xl bg-surface-muted" />
+          ))}
+        </div>
+        <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
+          <div className="h-80 min-w-0 flex-1 animate-pulse rounded-eb-xl bg-surface-muted" />
+          <div className="h-80 w-full shrink-0 animate-pulse rounded-eb-xl bg-surface-muted xl:w-[340px]" />
+        </div>
+      </div>
+    );
+  }
 
-            {/* In-Progress Cases Section */}
-            {data.activeCases.length > 0 && (
-              <Card className="gap-4">
-                <CardTitle>{t("g5.desk.activeCasesTitle")}</CardTitle>
-                <div className="flex flex-col gap-3">
-                  {data.activeCases.map((attempt) => (
+  if (error) {
+    return (
+      <div className="flex flex-col pt-2">
+        <ErrorState
+          title={t("states.serverError.title")}
+          description={error}
+          onRetry={loadDashboard}
+          className="self-center"
+        />
+      </div>
+    );
+  }
+
+  if (!hasContent || !data) {
+    return (
+      <div className="flex flex-col pt-2">
+        <EmptyState
+          icon={KeyRound}
+          title={t("g5.desk.emptyTitle")}
+          description={t("g5.desk.emptyBody")}
+          action={{
+            label: t("nav.student.joinClass"),
+            to: withQuery(PATHS.STUDENT.COURSES, { join: true }),
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5 pt-2">
+      {/* Top 3-column KPI Summary Row */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <MetricCard
+          variant="inline"
+          icon={School}
+          label={t("g5.desk.stats.enrolledCourses")}
+          value={data.stats.totalEnrolled}
+        />
+        <MetricCard
+          variant="inline"
+          icon={Clock}
+          label={t("g5.desk.stats.activeCases")}
+          value={data.stats.totalActiveCases}
+        />
+        <MetricCard
+          variant="inline"
+          icon={GitBranch}
+          label={t("g5.desk.stats.publishedCases")}
+          value={data.stats.totalPublishedCases}
+        />
+      </div>
+
+      {/* Horizontal Course Filter Pill Strip */}
+      {data.enrolledCourses.length > 0 && (
+        <nav
+          aria-label={t("g5.desk.myCoursesTitle")}
+          data-testid={selectedCourseId ? "student-desk-course-filter" : undefined}
+          className="inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-eb-xl bg-surface p-1.5 shadow-eb-card"
+        >
+          {[
+            { id: null as string | null, label: t("g3.list.allCourses"), title: t("g3.list.allCourses"), to: PATHS.STUDENT.ROOT },
+            ...data.enrolledCourses.map((c) => ({
+              id: c.id,
+              label: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
+              title: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
+              to: withQuery(PATHS.STUDENT.ROOT, { courseId: c.id }),
+            })),
+          ].map((pill) => {
+            const active = selectedCourseId === pill.id;
+            return (
+              <Link
+                key={pill.id ?? "__all__"}
+                to={pill.to}
+                title={pill.title}
+                aria-current={active ? "true" : undefined}
+                className={cx(
+                  "relative inline-flex h-8 shrink-0 items-center rounded-eb-md px-3 text-[12.5px] leading-4 font-medium whitespace-nowrap transition-colors select-none",
+                  active ? "text-ink-inverse" : "text-ink-secondary hover:bg-canvas hover:text-ink",
+                  FOCUS_RING,
+                )}
+              >
+                {active && (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId={reduced ? undefined : "student-desk-course-pill"}
+                    transition={SPRING_PILL}
+                    className="pointer-events-none absolute inset-0 rounded-eb-md bg-primary shadow-xs"
+                  />
+                )}
+                <span className="relative z-10 max-w-[240px] truncate">{pill.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* Primary Operational Row: 2/3 Assignments + 1/3 Schedule & Enrolled Courses Rail */}
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          {filteredActiveCases.length > 0 && (
+            <Card className="gap-4">
+              <SectionHeading
+                title={t("g5.desk.activeCasesTitle")}
+                count={filteredActiveCases.length}
+              />
+              <div className="flex flex-col divide-y divide-line-soft">
+                {filteredActiveCases.map((attempt) => {
+                  const dueAt = attempt.due_at ?? attempt.dueAt ?? null;
+                  const isOverdue = Boolean(dueAt && new Date(dueAt).getTime() < Date.now());
+                  const resumePath = withQuery(
+                    buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: attempt.case_id }),
+                    { resume: 1 },
+                  );
+                  return (
                     <div
                       key={attempt.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-eb-md border border-line bg-surface p-4 transition-shadow hover:shadow-eb-card sm:flex-nowrap"
+                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-nowrap"
                     >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="truncate text-[15px] font-medium text-ink">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <Link
+                          to={resumePath}
+                          className={cx(
+                            "truncate text-[15px] leading-5 font-medium text-ink hover:text-link",
+                            FOCUS_RING,
+                          )}
+                        >
                           {attempt.case_title}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-secondary">
-                          <span className="rounded bg-surface-muted px-1.5 py-0.5 font-medium text-ink">
-                            {attempt.course_name}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{t("g5.common.attemptRun", { n: attempt.attempt_number })}</span>
+                        </Link>
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] leading-4 text-ink-secondary">
+                          {attempt.course_code && (
+                            <StatusPill tone="info" size="xs">
+                              {attempt.course_code}
+                            </StatusPill>
+                          )}
+                          <span className="truncate">{attempt.course_name}</span>
+                          <StatusPill tone="neutral" size="xs">
+                            {t("g5.common.attemptRun", { n: attempt.attempt_number })}
+                          </StatusPill>
+                          {dueAt && (
+                            <StatusPill tone={isOverdue ? "error" : "neutral"} size="xs" icon={Calendar}>
+                              {`${t("g5.deadline.label")}: ${formatAttemptTime(dueAt)}`}
+                            </StatusPill>
+                          )}
                         </div>
                       </div>
                       <Button
+                        variant="secondary"
                         size="sm"
                         leadingIcon={Play}
-                        to={buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: attempt.case_id })}
+                        to={resumePath}
                       >
                         {t("g5.desk.continueCase")}
                       </Button>
                     </div>
-                  ))}
-                </div>
-              </Card>
-            )}
+                  );
+                })}
+              </div>
+            </Card>
+          )}
 
-            {/* Enrolled Courses Section */}
-            <Card className="gap-4">
-              <div className="flex items-center justify-between">
-                <CardTitle>{t("g5.desk.myCoursesTitle")}</CardTitle>
-                <Button variant="ghost" size="sm" trailingIcon={ChevronRight} to={PATHS.STUDENT.COURSES}>
-                  {t("g5.desk.toCourses")}
+          <Card className="gap-4" data-testid="student-desk-assignments">
+            <SectionHeading
+              title={t("g5.desk.stats.publishedCases")}
+              count={filteredRecentCases.length}
+            />
+
+            {filteredRecentCases.length === 0 ? (
+              <p className="text-[14px] leading-5 text-ink-secondary">
+                {t("g5.desk.newCasesEmpty")}
+              </p>
+            ) : (
+              <div className="flex flex-col divide-y divide-line-soft">
+                {filteredRecentCases.map((cs) => (
+                  <AssignmentRow key={cs.id} cs={cs} />
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+
+        <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-[340px]">
+          <MonthCalendar
+            cases={data.recentCases}
+            activeAttempts={data.activeCases}
+          />
+
+          <Card className="gap-4">
+            <SectionHeading
+              title={t("g5.desk.myCoursesTitle")}
+              count={data.enrolledCourses.length}
+            />
+
+            {data.enrolledCourses.length === 0 ? (
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-[14px] leading-5 text-ink-secondary">
+                  {t("g5.desk.noEnrolledCourses")}
+                </p>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  leadingIcon={KeyRound}
+                  to={withQuery(PATHS.STUDENT.COURSES, { join: true })}
+                >
+                  {t("g5.courses.join")}
                 </Button>
               </div>
-
-              {data.enrolledCourses.length === 0 ? (
-                <p className="text-[14px] text-ink-secondary">{t("g5.desk.noEnrolledCourses")}</p>
-              ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {data.enrolledCourses.map((c) => (
-                    <Link
-                      key={c.id}
-                      to={PATHS.STUDENT.COURSES}
-                      className={cx(
-                        "flex items-center justify-between rounded-eb-md border border-line p-3 transition-colors hover:bg-surface-hover",
-                        FOCUS_RING,
-                      )}
-                    >
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="truncate text-[14px] font-medium text-ink">{c.name}</span>
-                        {c.courseCode && (
-                          <span className="font-mono text-[12px] text-ink-secondary">
-                            {c.courseCode}
-                          </span>
+            ) : (
+              <div className="flex flex-col divide-y divide-line-soft">
+                {data.enrolledCourses.map((c) => {
+                  const hasCounts = typeof c.publishedCasesCount === "number";
+                  return (
+                    <div key={c.id} className="py-3 first:pt-0 last:pb-0">
+                      <Link
+                        to={buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: c.id })}
+                        className={cx(
+                          "flex items-center justify-between gap-3 rounded-eb-md px-2.5 py-2 -mx-2.5 transition-colors hover:bg-surface-hover",
+                          FOCUS_RING,
                         )}
-                      </div>
-                      <ChevronRight size={16} className="shrink-0 text-ink-secondary" />
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </Card>
-          </>
-        )}
-      </div>
+                      >
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            {c.courseCode ? (
+                              <StatusPill tone="info" size="xs">
+                                {c.courseCode}
+                              </StatusPill>
+                            ) : (
+                              <span />
+                            )}
+                            {hasCounts && (
+                              <span className="text-[12px] leading-4 font-medium tabular-nums text-ink-secondary">
+                                {`${c.completedCasesCount ?? 0}/${c.publishedCasesCount ?? 0}`}
+                              </span>
+                            )}
+                          </div>
+                          <span className="truncate text-[14px] leading-5 font-medium text-ink">
+                            {c.name}
+                          </span>
+                          {c.lecturerName && (
+                            <span className="truncate text-[12px] leading-4 text-ink-secondary">
+                              {c.lecturerName}
+                            </span>
+                          )}
+                        </div>
+                        <ChevronRight size={16} className="shrink-0 text-ink-secondary" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
-      <aside className="flex w-full shrink-0 flex-col gap-5 rounded-eb-xl bg-surface p-2 shadow-eb-card xl:w-80">
-        <MonthCalendar />
-        <div className="px-3 pt-2.5">
-          <h2 className="text-[16px] leading-6 font-normal text-ink">{t("g5.desk.newCases")}</h2>
-        </div>
-        {data && data.recentCases.length > 0 ? (
-          <div className="flex flex-col gap-2 px-3 pb-3">
-            {data.recentCases.slice(0, 5).map((cs) => (
+            <div className="flex items-center justify-between gap-2 border-t border-line-soft pt-3">
               <Link
-                key={cs.id}
-                to={resolveStudentDeskCasePath(cs)}
+                to={PATHS.STUDENT.COURSES}
                 className={cx(
-                  "flex flex-col rounded-eb-sm p-2 transition-colors hover:bg-surface-hover",
+                  "inline-flex items-center gap-1 rounded-eb-sm text-[13px] leading-5 font-medium text-link hover:underline",
                   FOCUS_RING,
                 )}
               >
-                <span className="line-clamp-1 text-[13px] font-medium text-ink">{cs.title}</span>
-                <span className="text-[12px] text-ink-secondary">{cs.course_name}</span>
+                <span>{t("g5.desk.toCourses")}</span>
+                <ChevronRight size={14} aria-hidden="true" />
               </Link>
-            ))}
-          </div>
-        ) : (
-          <p className="px-3 pb-3 text-[14px] leading-5 text-ink-secondary">{t("g5.desk.newCasesEmpty")}</p>
-        )}
-      </aside>
-    </div>
-  );
-}
-
-function MetricTile({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: typeof School;
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="flex min-w-0 items-center gap-3 rounded-eb-lg border border-line bg-surface p-4 shadow-eb-card">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-eb-md bg-selected text-link">
-        <Icon size={22} />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[12px] leading-4 break-words text-ink-secondary">{label}</span>
-        <span className="text-[22px] leading-7 font-semibold tabular-nums text-ink">{value}</span>
+              {data.enrolledCourses.length > 0 && (
+                <Link
+                  to={withQuery(PATHS.STUDENT.COURSES, { join: true })}
+                  className={cx(
+                    "inline-flex items-center gap-1 rounded-eb-sm text-[12.5px] leading-4 font-medium text-ink-secondary hover:text-ink",
+                    FOCUS_RING,
+                  )}
+                >
+                  <KeyRound size={13} aria-hidden="true" />
+                  <span>{t("g5.courses.join")}</span>
+                </Link>
+              )}
+            </div>
+          </Card>
+        </aside>
       </div>
     </div>
   );
 }
 
-/**
- * "Calendar" (07.2): #DFEDF9, radius 14, padding 12, gap 20. Month 16/24 + two carets (gap 16);
- * weekday row 12/16 #696A70 (padding-top 10); 6 weeks of 40x36 cells, gap 6; today = 32px #2A4E7F circle.
- */
-function MonthCalendar() {
+function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
+  const { t } = useTranslation();
+  const mode = (cs.learning_mode ?? cs.learningMode ?? "BRANCHING_STUDY").toUpperCase();
+  const isReview = mode === "REVIEW_STUDY";
+  const dueAt = cs.due_at ?? cs.dueAt ?? null;
+  const isCompleted = Boolean(cs.is_completed_by_student ?? cs.isCompletedByStudent);
+  const hasFeedback = Boolean(cs.has_lecturer_feedback ?? cs.hasLecturerFeedback);
+  const completedAttemptId = cs.latest_completed_attempt_id ?? cs.latestCompletedAttemptId ?? null;
+  const feedbackAttemptId = cs.latest_feedback_attempt_id ?? cs.latestFeedbackAttemptId ?? null;
+  const attemptId = hasFeedback ? (feedbackAttemptId ?? completedAttemptId) : completedAttemptId;
+  const submissionId = cs.review_submission_id ?? cs.reviewSubmissionId ?? null;
+  const isOverdue = Boolean(dueAt && !isCompleted && new Date(dueAt).getTime() < Date.now());
+
+  const destination = isCompleted || hasFeedback
+    ? resolveStudentDeskAssignmentPath(cs)
+    : resolveStudentDeskCasePath(cs);
+
+  const actionLabel =
+    hasFeedback && (submissionId || attemptId)
+      ? t("g4.queue.actions.viewFeedback")
+      : isCompleted && attemptId
+        ? t("g5.player.viewReview")
+        : isCompleted
+          ? t("g4.queue.actions.viewDetail")
+          : t("g4.queue.actions.viewDetail");
+
+  const ActionIcon = hasFeedback ? MessageSquareText : isCompleted ? Eye : ArrowRight;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-nowrap">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={destination}
+            className={cx(
+              "min-w-0 truncate text-[15px] leading-5 font-medium text-ink hover:text-link",
+              FOCUS_RING,
+            )}
+          >
+            {cs.title}
+          </Link>
+          <LearningModeBadge mode={isReview ? "review" : "branching"}>
+            {t(isReview ? "g5.common.modeReview" : "g5.common.modeBranching")}
+          </LearningModeBadge>
+          {hasFeedback ? (
+            <StatusPill tone="success" size="xs" icon={MessageSquareText}>
+              {t("g5.history.feedbackBadge")}
+            </StatusPill>
+          ) : isCompleted ? (
+            <StatusPill tone="info" size="xs" icon={CircleCheck}>
+              {t("g5.common.completed")}
+            </StatusPill>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] leading-4 text-ink-secondary">
+          {cs.course_code && (
+            <StatusPill tone="info" size="xs">
+              {cs.course_code}
+            </StatusPill>
+          )}
+          <span className="truncate">{cs.course_name}</span>
+          {dueAt && (
+            <StatusPill tone={isOverdue ? "error" : "neutral"} size="xs" icon={Calendar}>
+              {`${t("g5.deadline.label")}: ${formatAttemptTime(dueAt)}`}
+            </StatusPill>
+          )}
+        </div>
+      </div>
+
+      <Button
+        size="sm"
+        variant="secondary"
+        leadingIcon={isCompleted ? ActionIcon : undefined}
+        trailingIcon={!isCompleted ? ActionIcon : undefined}
+        to={destination}
+      >
+        {actionLabel}
+      </Button>
+    </div>
+  );
+}
+
+interface CalendarDeadlineItem {
+  id: string;
+  title: string;
+  courseCode: string | null;
+  dueAt: string;
+  dueDate: Date;
+  dateKey: string;
+  isCompleted: boolean;
+  hasFeedback: boolean;
+  isOverdue: boolean;
+  to: string;
+}
+
+function toLocalDateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function MonthCalendar({
+  cases,
+  activeAttempts,
+}: {
+  cases: StudentDashboardCase[];
+  activeAttempts: StudentDashboardAttempt[];
+}) {
   const { t, i18n } = useTranslation();
   const today = new Date();
   const [view, setView] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const year = view.getFullYear();
   const month = view.getMonth();
-  const first = new Date(year, month, 1).getDay(); // 0 = Sunday ("CN") — Figma weeks start on Sunday
+  const first = new Date(year, month, 1).getDay(); // 0 = Sunday ("CN")
   const cells = Array.from({ length: 42 }, (_, i) => new Date(year, month, 1 - first + i));
   const weeks = Array.from({ length: 6 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
   const weekdays = t("g5.desk.weekdays", { returnObjects: true }) as string[];
-  const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  const monthLabel = t("g5.desk.month", { month: month + 1, year });
-  const caret = "inline-flex h-[7px] w-3 cursor-pointer items-center justify-center rounded-sm text-ink";
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  const locale = (i18n.resolvedLanguage ?? i18n.language) === "en" ? "en-US" : "vi-VN";
+  const rawMonthLabel = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(view);
+  const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1);
+
+  const deadlineItems = useMemo<CalendarDeadlineItem[]>(() => {
+    const now = Date.now();
+    const seenCaseIds = new Set<string>();
+    const items: CalendarDeadlineItem[] = [];
+
+    for (const cs of cases) {
+      const rawDue = cs.due_at ?? cs.dueAt ?? null;
+      if (!rawDue) continue;
+      const dueDate = new Date(rawDue);
+      if (Number.isNaN(dueDate.getTime())) continue;
+      seenCaseIds.add(cs.id);
+      const isCompleted = Boolean(cs.is_completed_by_student ?? cs.isCompletedByStudent);
+      const hasFeedback = Boolean(cs.has_lecturer_feedback ?? cs.hasLecturerFeedback);
+      items.push({
+        id: cs.id,
+        title: cs.title,
+        courseCode: cs.course_code ?? cs.courseCode ?? null,
+        dueAt: rawDue,
+        dueDate,
+        dateKey: toLocalDateKey(dueDate),
+        isCompleted,
+        hasFeedback,
+        isOverdue: !isCompleted && dueDate.getTime() < now,
+        to: isCompleted || hasFeedback ? resolveStudentDeskAssignmentPath(cs) : resolveStudentDeskCasePath(cs),
+      });
+    }
+
+    for (const att of activeAttempts) {
+      const caseId = att.case_id ?? att.caseId ?? "";
+      if (!caseId || seenCaseIds.has(caseId)) continue;
+      const rawDue = att.due_at ?? att.dueAt ?? null;
+      if (!rawDue) continue;
+      const dueDate = new Date(rawDue);
+      if (Number.isNaN(dueDate.getTime())) continue;
+      seenCaseIds.add(caseId);
+      items.push({
+        id: caseId,
+        title: att.case_title,
+        courseCode: att.course_code ?? att.courseCode ?? null,
+        dueAt: rawDue,
+        dueDate,
+        dateKey: toLocalDateKey(dueDate),
+        isCompleted: false,
+        hasFeedback: false,
+        isOverdue: dueDate.getTime() < now,
+        to: withQuery(buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId }), { resume: 1 }),
+      });
+    }
+
+    return items.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
+  }, [cases, activeAttempts]);
+
+  const byDateKey = useMemo(() => {
+    const map = new Map<string, CalendarDeadlineItem[]>();
+    for (const item of deadlineItems) {
+      const existing = map.get(item.dateKey);
+      if (existing) {
+        existing.push(item);
+      } else {
+        map.set(item.dateKey, [item]);
+      }
+    }
+    return map;
+  }, [deadlineItems]);
+
+  const displayedDeadlines = useMemo(() => {
+    if (selectedDateKey) {
+      return byDateKey.get(selectedDateKey) ?? [];
+    }
+    const pending = deadlineItems.filter((item) => !item.isCompleted);
+    return (pending.length > 0 ? pending : deadlineItems).slice(0, 4);
+  }, [byDateKey, deadlineItems, selectedDateKey]);
+
+  const navBtn =
+    "inline-flex size-8 cursor-pointer items-center justify-center rounded-eb-md bg-canvas text-ink transition-colors hover:bg-surface-hover";
 
   return (
-    <section aria-label={t("g5.desk.calendar")} className="flex flex-col gap-5 rounded-[14px] bg-selected p-3">
-      <div className="flex items-center justify-between">
-        <h2 aria-live="polite" className="text-[16px] leading-6 font-normal text-ink">
+    <section
+      aria-label={t("g5.desk.calendar")}
+      className="flex flex-col gap-3 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2
+          aria-live="polite"
+          className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink"
+        >
           {monthLabel}
         </h2>
-        <div className="flex items-center gap-4">
-          <button type="button" aria-label={t("g5.desk.nextMonth")} onClick={() => setView(new Date(year, month + 1, 1))} className={cx(caret, FOCUS_RING)}>
-            <ChevronDown aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={3} />
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={t("g5.desk.previousMonth")}
+            title={t("g5.desk.previousMonth")}
+            onClick={() => setView(new Date(year, month - 1, 1))}
+            className={cx(navBtn, FOCUS_RING)}
+          >
+            <ChevronLeft aria-hidden="true" size={16} strokeWidth={1.75} />
           </button>
-          <button type="button" aria-label={t("g5.desk.previousMonth")} onClick={() => setView(new Date(year, month - 1, 1))} className={cx(caret, FOCUS_RING)}>
-            <ChevronUp aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={3} />
+          <button
+            type="button"
+            aria-label={t("g5.desk.nextMonth")}
+            title={t("g5.desk.nextMonth")}
+            onClick={() => setView(new Date(year, month + 1, 1))}
+            className={cx(navBtn, FOCUS_RING)}
+          >
+            <ChevronRight aria-hidden="true" size={16} strokeWidth={1.75} />
           </button>
         </div>
       </div>
-      <table className="w-full table-fixed border-separate border-spacing-y-1.5" lang={i18n.language}>
+      <table
+        className="w-full table-fixed border-separate border-spacing-y-1"
+        lang={i18n.resolvedLanguage ?? i18n.language}
+      >
         <thead>
           <tr>
             {weekdays.map((d) => (
-              <th key={d} scope="col" className="h-[26px] pt-2.5 text-center text-[12px] leading-4 font-normal text-ink-secondary">
+              <th
+                key={d}
+                scope="col"
+                className="h-7 text-center text-[12px] leading-4 font-medium text-ink-secondary"
+              >
                 {d}
               </th>
             ))}
@@ -269,13 +678,64 @@ function MonthCalendar() {
               {week.map((day) => {
                 const isToday = sameDay(day, today);
                 const outside = day.getMonth() !== month;
+                const key = toLocalDateKey(day);
+                const dayDeadlines = byDateKey.get(key) ?? [];
+                const hasDeadlines = dayDeadlines.length > 0;
+                const hasOverdue = dayDeadlines.some((d) => d.isOverdue);
+                const isSelected = selectedDateKey === key;
+
+                if (hasDeadlines) {
+                  return (
+                    <td key={day.toISOString()} className="h-8 p-0 text-center">
+                      <button
+                        type="button"
+                        aria-current={isToday ? "date" : undefined}
+                        aria-pressed={isSelected}
+                        title={dayDeadlines.map((d) => d.title).join(" · ")}
+                        onClick={() => {
+                          if (outside) {
+                            setView(new Date(day.getFullYear(), day.getMonth(), 1));
+                          }
+                          setSelectedDateKey((prev) => (prev === key ? null : key));
+                        }}
+                        className={cx(
+                          "relative inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-[12px] leading-4 font-semibold tabular-nums transition-colors",
+                          isToday
+                            ? "bg-primary text-ink-inverse"
+                            : isSelected
+                              ? "bg-selected text-primary ring-2 ring-primary"
+                              : "bg-canvas text-ink hover:bg-selected",
+                          FOCUS_RING,
+                        )}
+                      >
+                        <span>{day.getDate()}</span>
+                        <span
+                          aria-hidden="true"
+                          className={cx(
+                            "absolute bottom-1 size-1.5 rounded-full",
+                            isToday
+                              ? "bg-ink-inverse"
+                              : hasOverdue
+                                ? "bg-error-text"
+                                : "bg-accent",
+                          )}
+                        />
+                      </button>
+                    </td>
+                  );
+                }
+
                 return (
-                  <td key={day.toISOString()} className="h-9 p-0 text-center">
+                  <td key={day.toISOString()} className="h-8 p-0 text-center">
                     <span
                       aria-current={isToday ? "date" : undefined}
                       className={cx(
-                        "inline-flex size-8 items-center justify-center rounded-full text-[12px] leading-4",
-                        isToday ? "bg-primary text-ink-inverse" : outside ? "text-ink-muted" : "text-ink",
+                        "inline-flex size-8 items-center justify-center rounded-full text-[12px] leading-4 tabular-nums",
+                        isToday
+                          ? "bg-primary font-medium text-ink-inverse"
+                          : outside
+                            ? "text-ink-muted"
+                            : "text-ink",
                       )}
                     >
                       {day.getDate()}
@@ -287,6 +747,74 @@ function MonthCalendar() {
           ))}
         </tbody>
       </table>
+
+      <div className="flex flex-col gap-2 border-t border-line-soft pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] leading-4 font-semibold text-ink-secondary">
+            {t("g5.deadline.label")}
+          </span>
+          {selectedDateKey && (
+            <button
+              type="button"
+              onClick={() => setSelectedDateKey(null)}
+              className={cx(
+                "cursor-pointer rounded-sm text-[11.5px] leading-4 font-medium text-link hover:underline",
+                FOCUS_RING,
+              )}
+            >
+              {t("states.noResults.clear")}
+            </button>
+          )}
+        </div>
+
+        {displayedDeadlines.length === 0 ? (
+          <p className="text-[12.5px] leading-4 text-ink-secondary">
+            {t("g5.deadline.none")}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {displayedDeadlines.map((item) => (
+              <li key={item.id}>
+                <Link
+                  to={item.to}
+                  className={cx(
+                    "flex items-center justify-between gap-2 rounded-eb-md bg-canvas px-3 py-2 transition-colors hover:bg-surface-hover",
+                    FOCUS_RING,
+                  )}
+                >
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex items-center gap-1.5">
+                      {item.courseCode && (
+                        <StatusPill tone="info" size="xs">
+                          {item.courseCode}
+                        </StatusPill>
+                      )}
+                      <span className="truncate text-[13px] leading-4 font-medium text-ink">
+                        {item.title}
+                      </span>
+                    </div>
+                    <span
+                      className={cx(
+                        "text-[11.5px] leading-4 tabular-nums",
+                        item.isOverdue ? "font-medium text-error-text" : "text-ink-secondary",
+                      )}
+                    >
+                      {formatAttemptTime(item.dueAt)}
+                    </span>
+                  </div>
+                  {item.hasFeedback ? (
+                    <MessageSquareText size={14} className="shrink-0 text-link" aria-hidden="true" />
+                  ) : item.isCompleted ? (
+                    <CircleCheck size={14} className="shrink-0 text-success" aria-hidden="true" />
+                  ) : (
+                    <ChevronRight size={14} className="shrink-0 text-ink-secondary" aria-hidden="true" />
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

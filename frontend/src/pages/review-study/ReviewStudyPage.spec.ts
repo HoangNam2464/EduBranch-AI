@@ -50,4 +50,27 @@ describe("ReviewStudyPage (06.1 / 06.2 — RCV-04)", () => {
       "/student/cases/case-1/review-study/sub-1/feedback",
     );
   });
+
+  it("builds valid /student/courses/:courseId route and embeds unified #feedback & instant ChallengeDialog in ReviewStudyPage", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+
+    assert.equal(
+      buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: "course-42" }),
+      "/student/courses/course-42",
+    );
+
+    const reviewSrc = readFileSync(fileURLToPath(new URL("./ReviewStudyPage.tsx", import.meta.url)), "utf8");
+    assert.match(reviewSrc, /lg:grid-cols-12/);
+    assert.match(reviewSrc, /lg:sticky/);
+    assert.match(reviewSrc, /ChallengeDialog/);
+    assert.match(reviewSrc, /id="feedback"/);
+    assert.doesNotMatch(reviewSrc, /tone="important"/);
+
+    const courseDetailSrc = readFileSync(
+      fileURLToPath(new URL("../courses/StudentCourseDetailPage.tsx", import.meta.url)),
+      "utf8",
+    );
+    assert.doesNotMatch(courseDetailSrc, /materialService|teaching_materials|MATERIAL_SOURCES/);
+  });
 });

@@ -34,11 +34,10 @@ export function RoleSelector({ value, onChange }: { value: RegisterRole; onChang
               aria-checked={selected}
               onClick={() => onChange(r.id)}
               className={cx(
-                "flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-eb-lg border text-center text-[15px] leading-[22px] font-normal text-ink transition-colors",
-                // Chrome floors a 1.5px border to 1px: draw 1px + 0.5px inset ring and add the 0.5px to the padding (as DS OptionCard).
+                "flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-eb-lg border px-4 text-center text-[15px] leading-[22px] font-normal text-ink transition-colors",
                 selected
-                  ? "border-primary bg-selected px-[16.5px] py-[12.5px] shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
-                  : "border-line-strong bg-surface px-4 py-3 hover:bg-canvas",
+                  ? "border-primary bg-selected shadow-[inset_0_0_0_0.5px_var(--color-primary)]"
+                  : "border-line-strong bg-surface hover:bg-canvas",
                 FOCUS_RING,
               )}
             >

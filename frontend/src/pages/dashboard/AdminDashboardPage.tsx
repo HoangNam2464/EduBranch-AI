@@ -1,15 +1,17 @@
-/**
- * Admin · Bảng điều khiển — Figma page EduBranch AI – Screens, frame 10.2 (535:8436) / 10.2b (544:11248).
- * FE-031: Admin Shell & Admin Dashboard with KPI band and change chips.
- * Data: `GET /admin/overview` (BE-032) and `GET /health` (Admin health check).
- */
-
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
-  ChevronDown,
+  ArrowRight,
+  Check,
+  CheckCheck,
+  Cpu,
+  Database,
+  FileText,
+  GitBranch,
+  RotateCcw,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -17,20 +19,27 @@ import {
   SkeletonLine,
   SkeletonRegion,
   formatClockTime,
+  formatDateTime,
   isValidDate,
 } from "@/components/feedback";
-import { MetricCard } from "@/components/ds/MetricCard";
+import { AnimatedCount, Button, cx, FOCUS_RING, SPRING_PILL, StatusPill, TWEEN_DATA } from "@/components/ds";
+import {
+  InteractiveActivityTrendChart,
+  InteractiveRoleDonutChart,
+  WeeklySignupSparkBars,
+} from "@/components/stats/AdminInteractiveCharts";
+import { formatAdminAlertLabel } from "@/layouts/shell/HeaderActions";
 import { PATHS } from "@/routes/paths";
 import { adminHealthService } from "@/services/adminHealthService";
-import { adminService } from "@/services/adminService";
+import { ADMIN_ALERTS_UPDATED_EVENT, adminService } from "@/services/adminService";
 import type { HealthState, SystemHealth } from "@/services/mappers/adminHealth";
 import type {
-  AdminActivityPoint,
   AdminActivityRange,
+  AdminAlertState,
   AdminOverview,
 } from "@/services/mappers/adminOverview";
-import { cx, FOCUS_RING } from "@/components/ds";
 import { AdminPanel } from "@/pages/admin/components/AdminPanel";
+import { resolveAdminAlertDestination } from "@/pages/admin/adminErrorHelper";
 import { eventLabel, eventMetaLabel } from "@/pages/admin/adminLogLabels";
 import { httpStatusOf, type LoadState } from "@/pages/statistics/useLecturerCourseCases";
 
@@ -84,11 +93,34 @@ function useAdminOverview() {
     };
   }, [attempt, range]);
 
+  useEffect(() => {
+    function onAlertsUpdated(event: Event) {
+      const detail = (event as CustomEvent<AdminAlertState[]>).detail;
+      if (!Array.isArray(detail)) return;
+      setState((prev) =>
+        prev.status === "ready"
+          ? { ...prev, data: { ...prev.data, alertStates: detail } }
+          : prev,
+      );
+    }
+    window.addEventListener(ADMIN_ALERTS_UPDATED_EVENT, onAlertsUpdated);
+    return () => window.removeEventListener(ADMIN_ALERTS_UPDATED_EVENT, onAlertsUpdated);
+  }, []);
+
+  const setAlertStates = useCallback((nextAlerts: AdminAlertState[]) => {
+    setState((prev) =>
+      prev.status === "ready"
+        ? { ...prev, data: { ...prev.data, alertStates: nextAlerts } }
+        : prev,
+    );
+  }, []);
+
   return {
     state,
     range,
     rangeLoading,
     setRange,
+    setAlertStates,
     retry: () => {
       setState({ status: "loading" });
       setAttempt((n) => n + 1);
@@ -96,677 +128,819 @@ function useAdminOverview() {
   };
 }
 
-/** Attention Banner (Figma 10.2). */
-function AttentionBanner({ alerts }: { alerts: AdminOverview["attentionAlerts"] }) {
-  const { t } = useTranslation();
-  if (alerts.length === 0) return null;
-
-  return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center justify-between gap-4 rounded-eb-lg border border-warning-border bg-warning-bg px-4 py-3 text-[13px] leading-5 text-warning-text"
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 font-semibold">
-          <AlertTriangle aria-hidden="true" size={16} strokeWidth={2} className="shrink-0 text-warning" />
-          {t("g6.dashboard.attentionTitle", { count: alerts.length })}
-        </span>
-        {alerts.map((alert) => (
-          <span key={alert.id} className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="text-warning-border">
-              •
-            </span>
-            <span>{alert.type === "general" ? alert.message : t(`g6.dashboard.alerts.${alert.type}`, { count: alert.count ?? 0 })}</span>
-          </span>
-        ))}
-      </div>
-      <Link
-        to={PATHS.ADMIN.LOGS}
-        className="shrink-0 font-medium text-link hover:underline focus:outline-none"
-      >
-        {t("g6.dashboard.viewDetails")}
-      </Link>
-    </div>
-  );
+function formatLogTime(iso?: string): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return isValidDate(d) ? formatDateTime(d) : "—";
 }
 
-/** Dải 4 chỉ số KPI (Figma 10.2, AC-3). */
-function KpiBand({ kpis }: { kpis: AdminOverview["kpis"] }) {
+function pct(part: number, total: number): number {
+  return total > 0 ? Math.round((part / total) * 100) : 0;
+}
+
+/** Group 8: Actionable Unresolved Issues Triage Strip with Persisted PostgreSQL Lifecycle. */
+function AlertTriageStrip({
+  alertStates,
+  onAlertsChanged,
+}: {
+  alertStates: AdminAlertState[];
+  onAlertsChanged: (next: AdminAlertState[]) => void;
+}) {
   const { t } = useTranslation();
-  const currentMonth = new Date().getMonth() + 1;
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [ackError, setAckError] = useState(false);
+  const [showAcknowledged, setShowAcknowledged] = useState(false);
+
+  if (alertStates.length === 0) return null;
+
+  const unacknowledged = alertStates.filter((a) => !a.acknowledgedAt);
+  const acknowledged = alertStates.filter((a) => Boolean(a.acknowledgedAt));
+  const allAcknowledged = unacknowledged.length === 0;
+  const visibleAlerts = showAcknowledged || allAcknowledged ? alertStates : unacknowledged;
+  const primaryTarget = resolveAdminAlertDestination((unacknowledged[0] ?? alertStates[0]).type);
+
+  async function toggleAck(alertIds?: string[], reset = false) {
+    const key = alertIds?.join(",") ?? "__all__";
+    if (busyId) return;
+    setBusyId(key);
+    setAckError(false);
+    try {
+      const res = await adminService.acknowledgeAlerts({ alertIds, reset });
+      onAlertsChanged(res.alertStates);
+    } catch {
+      setAckError(true);
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
     <section
-      aria-label="KPI overview"
-      className="grid grid-cols-2 gap-y-5 rounded-[16px] bg-surface p-6 shadow-eb-card xl:grid-cols-4 xl:gap-y-0"
+      aria-label={t("g2.courses.details.attention")}
+      className={cx(
+        "flex min-w-0 flex-col gap-3 rounded-eb-xl bg-surface px-5 py-3.5 shadow-eb-card lg:flex-row lg:items-center lg:justify-between",
+        allAcknowledged ? "border-l-3 border-line-strong" : "border-l-3 border-warning",
+      )}
     >
-      {/* 1. Người dùng */}
-      <MetricCard
-        variant="kpi"
-        label={t("g6.dashboard.kpi.users")}
-        value={kpis.totalUsers}
-        delta={{
-          label: t("g6.dashboard.kpi.growthThisMonth", {
-            count: kpis.userGrowthThisMonth,
-            month: currentMonth,
-          }),
-          icon: TrendingUp,
-          tone: "info",
-        }}
-      />
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-[13px] leading-5">
+        <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold whitespace-nowrap text-ink">
+          <AlertTriangle
+            aria-hidden="true"
+            size={16}
+            className={cx("shrink-0", allAcknowledged ? "text-ink-secondary" : "text-warning")}
+          />
+          <span>
+            {t("g6.dashboard.attentionTitle", {
+              count: allAcknowledged ? alertStates.length : unacknowledged.length,
+            })}
+          </span>
+        </span>
 
-      {/* 2. Khóa học đang mở */}
-      <MetricCard
-        variant="kpi"
-        divided
-        label={t("g6.dashboard.kpi.openCourses")}
-        value={kpis.openCourses}
-        delta={{
-          label: t("g6.dashboard.kpi.growthThisMonth", {
-            count: kpis.courseGrowthThisMonth,
-            month: currentMonth,
-          }),
-          icon: TrendingUp,
-          tone: "info",
-        }}
-      />
+        {visibleAlerts.map((alert) => {
+          const isUnacked = !alert.acknowledgedAt;
+          const label = formatAdminAlertLabel(alert, t);
+          return (
+            <div
+              key={alert.id}
+              className={cx(
+                "inline-flex flex-wrap items-center gap-1.5 rounded-full px-3 py-1",
+                isUnacked ? "bg-warning-bg/75" : "bg-canvas",
+              )}
+            >
+              <Link
+                to={resolveAdminAlertDestination(alert.type)}
+                className={cx(
+                  "font-medium hover:underline",
+                  isUnacked ? "text-ink" : "text-ink-secondary",
+                  FOCUS_RING,
+                )}
+              >
+                {label}
+              </Link>
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => void toggleAck([alert.id], !isUnacked)}
+                aria-label={`${isUnacked ? t("g1.landing.how.demo.done") : t("g2.common.retry")}: ${label}`}
+                title={isUnacked ? t("g1.landing.how.demo.done") : t("g2.common.retry")}
+                className={cx(
+                  "inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors",
+                  isUnacked
+                    ? "bg-surface text-primary hover:bg-selected"
+                    : "text-ink-secondary hover:bg-surface hover:text-ink",
+                  FOCUS_RING,
+                )}
+              >
+                {isUnacked ? (
+                  <Check size={12} aria-hidden="true" />
+                ) : (
+                  <RotateCcw size={12} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          );
+        })}
 
-      {/* 3. Case đã xuất bản */}
-      {/* 2 x 2 below 1280 px: the left column of the second row has no divider. */}
-      <MetricCard
-        variant="kpi"
-        className="xl:border-l xl:border-line"
-        label={t("g6.dashboard.kpi.publishedCases")}
-        value={kpis.publishedCases}
-        delta={{
-          label: t("g6.dashboard.kpi.growthThisMonth", {
-            count: kpis.caseGrowthThisMonth,
-            month: currentMonth,
-          }),
-          icon: TrendingUp,
-          tone: "info",
-        }}
-      />
-
-      {/* 4. Lượt sinh case AI */}
-      <div className="flex min-w-0 flex-col items-start gap-2 border-l border-line px-6">
-        <p className="text-[15px] leading-[22px] text-ink-secondary">{t("g6.dashboard.kpi.aiGenerations")}</p>
-        <p className="text-[28px] leading-9 font-medium text-ink">{kpis.aiCaseGenerations}</p>
-        {kpis.aiCaseFailures > 0 ? (
-          <Link
-            to={`${PATHS.ADMIN.LOGS}?filter=case_generation_error`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-[14px] leading-5 font-medium text-warning-text hover:opacity-90"
+        {!allAcknowledged && acknowledged.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowAcknowledged((v) => !v)}
+            className={cx(
+              "cursor-pointer rounded-full bg-canvas px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-ink-secondary hover:bg-surface-hover hover:text-ink",
+              FOCUS_RING,
+            )}
           >
-            <AlertTriangle aria-hidden="true" size={14} strokeWidth={1.7} className="shrink-0 text-warning" />
-            <span>{t("g6.dashboard.kpi.aiErrors", { count: kpis.aiCaseFailures })}</span>
-          </Link>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-subtle px-2.5 py-1 text-[14px] leading-5 font-medium text-primary">
-            <TrendingUp aria-hidden="true" size={14} strokeWidth={1.7} className="shrink-0" />
-            <span>{t("g6.dashboard.kpi.noAiErrors")}</span>
+            {showAcknowledged
+              ? t("g5.common.showLess")
+              : `${t("g1.landing.how.demo.done")} (${acknowledged.length})`}
+          </button>
+        )}
+
+        {ackError && (
+          <span role="alert" className="text-[12px] font-medium text-error-text">
+            {t("g6.noData.serverError")}
           </span>
         )}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2">
+        {!allAcknowledged && unacknowledged.length > 1 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            leadingIcon={CheckCheck}
+            disabled={busyId !== null}
+            onClick={() => void toggleAck(undefined, false)}
+          >
+            {t("g1.landing.how.demo.done")}
+          </Button>
+        )}
+        <Button variant="secondary" size="sm" to={primaryTarget}>
+          {t("g6.dashboard.viewDetails")}
+        </Button>
       </div>
     </section>
   );
 }
 
-function formatShortDayLabel(isoDate: string): string {
-  const parts = isoDate.split("-");
-  if (parts.length !== 3) return isoDate;
-  return `${parts[2]}/${parts[1]}`;
-}
-
-/** Biểu đồ hoạt động hệ thống 7 ngày / 30 ngày từ dữ liệu PostgreSQL thật (Figma 10.2, Spec 025 E3 / R01 §2 max 3 series). */
-function ActivityChartPanel({
-  series,
-  range,
-  loading,
-  onRangeChange,
-}: {
-  series: AdminActivityPoint[];
-  range: AdminActivityRange;
-  loading: boolean;
-  onRangeChange: (next: AdminActivityRange) => void;
-}) {
+/** Group 1: 4 Executive KPI Cards — non-truncating titles + balanced value/pill row. */
+function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
   const { t } = useTranslation();
-  const totalLogins = series.reduce((sum, d) => sum + d.logins, 0);
-  const totalCompletions = series.reduce((sum, d) => sum + d.learningCompletions, 0);
-  const totalPublished = series.reduce((sum, d) => sum + d.publishedCases, 0);
-  const grandTotal = totalLogins + totalCompletions + totalPublished;
-
-  const maxDailyValue = Math.max(
-    1,
-    ...series.map((d) => Math.max(d.logins, d.learningCompletions, d.publishedCases)),
-  );
-  const yTop = maxDailyValue <= 4 ? 4 : Math.ceil(maxDailyValue / 4) * 4;
-
-  const svgWidth = 640;
-  const svgHeight = 200;
-  const padLeft = 34;
-  const padRight = 12;
-  const padTop = 14;
-  const padBottom = 30;
-  const plotW = svgWidth - padLeft - padRight;
-  const plotH = svgHeight - padTop - padBottom;
-  const count = Math.max(1, series.length);
-  const slotW = plotW / count;
-  const labelStride = count > 10 ? 5 : 1;
-
-  const rangeLabel = t(range === "30d" ? "g6.dashboard.activity.range30d" : "g6.dashboard.activity.range7d");
+  const { kpis, roleBreakdown, caseBreakdown, materialBreakdown, aiBreakdown } = overview;
+  const currentMonth = new Date().getMonth() + 1;
 
   return (
-    <AdminPanel
-      variant="dashboard"
-      className="flex-1"
-      title={t("g6.dashboard.activity.title")}
-      subtitle={t("g6.dashboard.activity.subtitle")}
+    <section
+      aria-label={t("shell.titles.adminDashboard")}
+      className="grid min-w-0 grid-cols-1 items-stretch gap-4 sm:grid-cols-2 2xl:grid-cols-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* R01 §2: Strictly 3 series maximum (#2A4E7F primary, #00A5F5 accent, #F58A00 neutral/amber) */}
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] leading-4 text-ink">
-          <li className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#2A4E7F]" />
-            <span>{t("g6.dashboard.activity.seriesCompletions")}:</span>
-            <span className="font-medium tabular-nums text-ink">{totalCompletions}</span>
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#00A5F5]" />
-            <span>{t("g6.dashboard.activity.seriesLogins")}:</span>
-            <span className="font-medium tabular-nums text-ink">{totalLogins}</span>
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#F58A00]" />
-            <span>{t("g6.dashboard.activity.seriesPublished")}:</span>
-            <span className="font-medium tabular-nums text-ink">{totalPublished}</span>
-          </li>
-        </ul>
-
-        <div
-          role="group"
-          aria-label={t("g6.dashboard.activity.rangeGroupAria")}
-          className="inline-flex rounded-eb-md border border-line bg-canvas p-0.5"
-        >
-          {(["7d", "30d"] as const).map((opt) => {
-            const active = range === opt;
-            return (
-              <button
-                key={opt}
-                type="button"
-                aria-pressed={active}
-                disabled={loading}
-                onClick={() => onRangeChange(opt)}
-                className={cx(
-                  "cursor-pointer rounded-eb-sm px-3 py-1 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors disabled:opacity-60",
-                  active ? "bg-primary text-ink-inverse shadow-xs" : "text-ink-secondary hover:text-ink",
-                  FOCUS_RING,
-                )}
-              >
-                {t(opt === "30d" ? "g6.dashboard.activity.range30d" : "g6.dashboard.activity.range7d")}
-              </button>
-            );
-          })}
+      <div className="flex min-w-0 flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+        <span className="text-[13px] leading-5 font-medium text-ink-secondary">
+          {t("g6.dashboard.kpi.users")}
+        </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+            <AnimatedCount value={kpis.totalUsers} />
+          </span>
+          <StatusPill tone="info" size="xs" icon={TrendingUp}>
+            {t("g6.dashboard.kpi.growthThisMonth", { count: kpis.userGrowthThisMonth, month: currentMonth })}
+          </StatusPill>
         </div>
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] leading-4 tabular-nums text-ink-secondary">
+          <span className="whitespace-nowrap">
+            {roleBreakdown.studentsCount} {t("g6.dashboard.usersByRole.students")}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="whitespace-nowrap">
+            {roleBreakdown.lecturersCount} {t("g6.dashboard.usersByRole.lecturers")}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="whitespace-nowrap">
+            {roleBreakdown.adminsCount} {t("g6.dashboard.usersByRole.admins")}
+          </span>
+        </span>
       </div>
 
-      {series.length === 0 ? (
-        <p className="rounded-eb-lg bg-canvas p-4 text-[12px] leading-4 text-ink-secondary">
-          {t("g6.dashboard.activity.unavailable")}
-        </p>
-      ) : (
-        <div className="flex min-w-0 flex-col gap-2">
-          <svg
-            role="img"
-            aria-label={t("g6.dashboard.activity.chartAria", { range: rangeLabel })}
-            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            className={cx("h-[200px] w-full select-none", loading && "opacity-70")}
-          >
-            {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-              const y = padTop + plotH * (1 - ratio);
-              const tickVal = Math.round(yTop * ratio);
-              return (
-                <g key={ratio}>
-                  <line
-                    x1={padLeft}
-                    y1={y}
-                    x2={svgWidth - padRight}
-                    y2={y}
-                    stroke="#E1E8F5"
-                    strokeDasharray={ratio === 0 ? undefined : "3 3"}
-                    strokeWidth={1}
-                  />
-                  <text
-                    x={padLeft - 6}
-                    y={y + 3.5}
-                    textAnchor="end"
-                    fontSize={10}
-                    fill="#696A70"
-                  >
-                    {tickVal}
-                  </text>
-                </g>
-              );
-            })}
+      <div className="flex min-w-0 flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+        <span className="text-[13px] leading-5 font-medium text-ink-secondary">
+          {t("g6.dashboard.kpi.openCourses")}
+        </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+            <AnimatedCount value={kpis.openCourses} />
+          </span>
+          <StatusPill tone="info" size="xs" icon={TrendingUp}>
+            {t("g6.dashboard.kpi.growthThisMonth", { count: kpis.courseGrowthThisMonth, month: currentMonth })}
+          </StatusPill>
+        </div>
+        <span className="text-[12px] leading-4 tabular-nums text-ink-secondary">
+          {t("g6.courses.stats.materials", {
+            ready: materialBreakdown.completed,
+            total: materialBreakdown.total,
+          })}
+        </span>
+      </div>
 
-            {series.map((pt, idx) => {
-              const groupX = padLeft + idx * slotW;
-              const groupPad = Math.max(2, slotW * 0.16);
-              const usableW = Math.max(6, slotW - groupPad * 2);
-              const barW = Math.max(2, Math.min(14, (usableW - 2) / 3));
-              const totalBarsW = barW * 3 + 2;
-              const startX = groupX + (slotW - totalBarsW) / 2;
+      <div className="flex min-w-0 flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+        <span className="text-[13px] leading-5 font-medium text-ink-secondary">
+          {t("g6.dashboard.kpi.publishedCases")}
+        </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+            <AnimatedCount value={kpis.publishedCases} />
+          </span>
+          <StatusPill tone="success" size="xs" icon={TrendingUp}>
+            {t("g6.dashboard.kpi.growthThisMonth", { count: kpis.caseGrowthThisMonth, month: currentMonth })}
+          </StatusPill>
+        </div>
+        <span className="text-[12px] leading-4 tabular-nums text-ink-secondary">
+          {caseBreakdown.publishedBranching} {t("g6.cases.analytics.modeBranching")} · {caseBreakdown.publishedReview}{" "}
+          {t("g6.cases.analytics.modeReview")}
+        </span>
+      </div>
 
-              const hComp = (pt.learningCompletions / yTop) * plotH;
-              const hLogin = (pt.logins / yTop) * plotH;
-              const hPub = (pt.publishedCases / yTop) * plotH;
-              const baseY = padTop + plotH;
-              const showDateLabel = idx % labelStride === 0 || idx === series.length - 1;
-
-              return (
-                <g key={pt.date}>
-                  <title>{`${pt.date}: ${t("g6.dashboard.activity.seriesCompletions")} ${pt.learningCompletions} · ${t("g6.dashboard.activity.seriesLogins")} ${pt.logins} · ${t("g6.dashboard.activity.seriesPublished")} ${pt.publishedCases}`}</title>
-                  {hComp > 0 && (
-                    <rect
-                      x={startX}
-                      y={baseY - Math.max(2, hComp)}
-                      width={barW}
-                      height={Math.max(2, hComp)}
-                      rx={2}
-                      fill="#2A4E7F"
-                    />
-                  )}
-                  {hLogin > 0 && (
-                    <rect
-                      x={startX + barW + 1}
-                      y={baseY - Math.max(2, hLogin)}
-                      width={barW}
-                      height={Math.max(2, hLogin)}
-                      rx={2}
-                      fill="#00A5F5"
-                    />
-                  )}
-                  {hPub > 0 && (
-                    <rect
-                      x={startX + (barW + 1) * 2}
-                      y={baseY - Math.max(2, hPub)}
-                      width={barW}
-                      height={Math.max(2, hPub)}
-                      rx={2}
-                      fill="#F58A00"
-                    />
-                  )}
-                  {showDateLabel && (
-                    <text
-                      x={groupX + slotW / 2}
-                      y={svgHeight - 8}
-                      textAnchor="middle"
-                      fontSize={10}
-                      fill="#696A70"
-                    >
-                      {formatShortDayLabel(pt.date)}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-          {grandTotal === 0 && (
-            <p className="text-[12px] leading-4 text-ink-secondary">
-              {t("g6.dashboard.activity.emptyRange")}
-            </p>
+      <div className="flex min-w-0 flex-col justify-between gap-2 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+        <span className="text-[13px] leading-5 font-medium text-ink-secondary">
+          {t("g6.dashboard.kpi.aiGenerations")}
+        </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+            <AnimatedCount value={kpis.aiCaseGenerations} />
+          </span>
+          {kpis.aiCaseFailures > 0 ? (
+            <Link to={PATHS.ADMIN.AI_SERVICE} className={cx("rounded-full", FOCUS_RING)}>
+              <StatusPill tone="warning" size="xs" icon={AlertTriangle}>
+                {t("g6.dashboard.kpi.aiErrors", { count: kpis.aiCaseFailures })}
+              </StatusPill>
+            </Link>
+          ) : (
+            <StatusPill tone="success" size="xs">
+              {t("g6.dashboard.kpi.noAiErrors")}
+            </StatusPill>
           )}
         </div>
-      )}
-    </AdminPanel>
-  );
-}
-
-/** Donut Chart: Người dùng theo vai trò (Figma 10.2). */
-function UsersByRolePanel({ roleBreakdown }: { roleBreakdown: AdminOverview["roleBreakdown"] }) {
-  const { t } = useTranslation();
-  const students = roleBreakdown.studentPercent;
-  const lecturers = roleBreakdown.lecturerPercent;
-  const admins = roleBreakdown.adminPercent;
-  const total = roleBreakdown.studentsCount + roleBreakdown.lecturersCount + roleBreakdown.adminsCount;
-
-  return (
-    <AdminPanel
-      variant="dashboard"
-      title={t("g6.dashboard.usersByRole.title")}
-      subtitle={t("g6.dashboard.usersByRole.subtitle")}
-    >
-      {total === 0 ? (
-        <p className="rounded-eb-lg bg-canvas p-4 text-[12px] leading-4 text-ink-secondary">{t("g6.dashboard.usersByRole.empty")}</p>
-      ) : (
-      <div className="flex items-center justify-between gap-4 py-2">
-        {/* SVG Donut */}
-        <div className="relative flex size-[130px] shrink-0 items-center justify-center">
-          <svg className="size-full -rotate-90" viewBox="0 0 36 36">
-            <circle cx="18" cy="18" r="15.5" fill="none" stroke="#E1E8F5" strokeWidth="4" />
-            {/* Student slice (navy) */}
-            <circle
-              cx="18"
-              cy="18"
-              r="15.5"
-              fill="none"
-              stroke="#2A4E7F"
-              strokeWidth="4"
-              strokeDasharray={`${students} ${100 - students}`}
-              strokeDashoffset="0"
-            />
-            {/* Lecturer slice (cyan) */}
-            <circle
-              cx="18"
-              cy="18"
-              r="15.5"
-              fill="none"
-              stroke="#00A5F5"
-              strokeWidth="4"
-              strokeDasharray={`${lecturers} ${100 - lecturers}`}
-              strokeDashoffset={`-${students}`}
-            />
-            {/* Admin slice (amber) */}
-            <circle
-              cx="18"
-              cy="18"
-              r="15.5"
-              fill="none"
-              stroke="#F58A00"
-              strokeWidth="4"
-              strokeDasharray={`${admins} ${100 - admins}`}
-              strokeDashoffset={`-${students + lecturers}`}
-            />
-          </svg>
-          <div className="absolute flex flex-col items-center justify-center text-center">
-            <span className="text-[18px] font-semibold text-ink">{total}</span>
-            <span className="text-[12px] text-ink-muted">{t("g6.dashboard.kpi.users")}</span>
-          </div>
-        </div>
-
-        {/* Legend */}
-        <ul className="flex min-w-0 flex-1 flex-col gap-2 text-[12px] leading-4 text-ink">
-          <li className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 truncate">
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#2A4E7F]" />
-              {t("g6.dashboard.usersByRole.students")}
-            </span>
-            <span className="shrink-0 font-medium text-ink-secondary">{students}%</span>
-          </li>
-          <li className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 truncate">
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#00A5F5]" />
-              {t("g6.dashboard.usersByRole.lecturers")}
-            </span>
-            <span className="shrink-0 font-medium text-ink-secondary">{lecturers}%</span>
-          </li>
-          <li className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 truncate">
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#F58A00]" />
-              {t("g6.dashboard.usersByRole.admins")}
-            </span>
-            <span className="shrink-0 font-medium text-ink-secondary">{admins}%</span>
-          </li>
-        </ul>
+        <span className="truncate text-[12px] leading-4 tabular-nums text-ink-secondary">
+          {[aiBreakdown.provider, aiBreakdown.model, t("g6.logs.filterTime.thirtyDays")]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
       </div>
-      )}
-    </AdminPanel>
+    </section>
   );
 }
 
-function ServiceRow({ label, state, info }: { label: string; state: HealthState | undefined; info?: string }) {
-  const { t } = useTranslation();
-  const up = state === "UP";
-  const unknown = state === undefined;
-  return (
-    <li className="flex items-center gap-2.5">
-      <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${unknown ? "bg-line" : up ? "bg-success" : "bg-error"}`} />
-      <span className="min-w-0 flex-1 text-[14px] leading-5 text-ink">{label}</span>
-      <span className={`shrink-0 text-[12px] leading-4 font-medium ${unknown || up ? "text-ink-secondary" : "text-error-text"}`}>
-        {unknown ? "—" : info ?? (up ? t("g6.dashboard.health.up") : t("g6.dashboard.health.down"))}
-      </span>
-    </li>
-  );
+function healthLabel(state: HealthState | undefined, t: (k: string) => string): {
+  label: string;
+  tone: "success" | "error" | "neutral";
+} {
+  if (state === "UP") return { label: t("g6.dashboard.health.up"), tone: "success" };
+  if (state === "DOWN") return { label: t("g6.dashboard.health.down"), tone: "error" };
+  return { label: "—", tone: "neutral" };
 }
-
-function SystemHealthCard({ overview }: { overview?: AdminOverview["systemHealth"] }) {
-  const { t } = useTranslation();
-  const { state, reload } = useSystemHealth();
-  const checkedAt = state.kind === "ready" && state.health.checkedAt ? new Date(state.health.checkedAt) : undefined;
-
-  return (
-    <AdminPanel
-      variant="dashboard"
-      gap="gap-3"
-      title={t("g6.dashboard.health.title")}
-      subtitle={isValidDate(checkedAt) ? t("g6.dashboard.health.updatedAt", { time: formatClockTime(checkedAt) }) : undefined}
-    >
-      {state.kind === "loading" && (
-        <div role="status" aria-label={t("g6.dashboard.health.loading")} className="flex flex-col gap-3 py-1">
-          <SkeletonLine width="70%" />
-          <SkeletonLine width="55%" />
-        </div>
-      )}
-      {state.kind === "ready" && (
-        <ul className="flex flex-col gap-3">
-          <ServiceRow label={t("g6.dashboard.health.appServer")} state={state.health.appServer} />
-          <ServiceRow label={t("g6.dashboard.health.aiService")} state={overview?.aiService} />
-          <ServiceRow
-            label={t("g6.dashboard.health.indexing")}
-            state={overview?.indexing}
-            info={
-              overview?.indexing === "UP" && overview.indexingProcessingCount > 0
-                ? t("g6.dashboard.health.indexingProcessing", { count: overview.indexingProcessingCount })
-                : undefined
-            }
-          />
-          <ServiceRow label={t("g6.dashboard.health.database")} state={state.health.database} />
-        </ul>
-      )}
-      {state.kind === "error" && (
-        <ErrorState
-          framed={false}
-          title={t("g6.dashboard.health.errorTitle")}
-          description={t("states.error.description")}
-          onRetry={reload}
-          errorCode={state.code}
-          occurredAt={state.at}
-        />
-      )}
-    </AdminPanel>
-  );
-}
-
-/** Case theo khóa học (Figma 10.2). */
-function CasesByCoursePanel({ courses }: { courses: AdminOverview["casesByCourse"] }) {
-  const { t } = useTranslation();
-  const sampleCourses = courses;
-
-  return (
-    <AdminPanel
-      variant="dashboard"
-      className="flex-1"
-      title={t("g6.dashboard.casesByCourse.title")}
-      subtitle={t("g6.dashboard.casesByCourse.subtitle")}
-    >
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4 text-[12px] leading-4 text-ink-secondary">
-            <span className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2 rounded-full bg-[#2A4E7F]" />
-              {t("g6.dashboard.casesByCourse.published")}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2 rounded-full bg-[#00A5F5]" />
-              {t("g6.dashboard.casesByCourse.draft")}
-            </span>
-          </div>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1 rounded-eb-md border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-ink"
-          >
-            {t("g6.dashboard.casesByCourse.filterAll")}
-            <ChevronDown size={14} className="text-ink-secondary" />
-          </button>
-        </div>
-
-        <ul className="flex flex-col gap-3">
-          {sampleCourses.length === 0 && <p className="rounded-eb-lg bg-canvas p-4 text-[12px] leading-4 text-ink-secondary">{t("g6.dashboard.casesByCourse.empty")}</p>}
-          {sampleCourses.map((c) => {
-            const hasCases = c.totalCount > 0;
-            const pubPercent = hasCases ? Math.round((c.publishedCount / 6) * 100) : 0;
-            const dftPercent = hasCases ? Math.round((c.draftCount / 6) * 100) : 0;
-
-            return (
-              <li key={c.courseCode} className="flex items-center gap-4 text-[13px] leading-5">
-                <span className="w-48 shrink-0 truncate text-ink font-normal">
-                  {c.courseCode} · {c.courseName}
-                </span>
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div className="flex min-w-0 flex-1 items-center max-w-[480px]">
-                  {hasCases ? (
-                    <div className="flex h-3 w-full overflow-hidden rounded-full bg-line-soft">
-                      {c.publishedCount > 0 && (
-                        <div style={{ width: `${pubPercent}%` }} className="h-full bg-[#2A4E7F]" />
-                      )}
-                      {c.draftCount > 0 && (
-                        <div style={{ width: `${dftPercent}%` }} className="h-full bg-[#00A5F5]" />
-                      )}
-                    </div>
-                  ) : (
-                    <span className="text-[12px] text-ink-muted">{t("g6.dashboard.casesByCourse.noCases")}</span>
-                  )}
-                  </div>
-                  <span className="w-6 shrink-0 text-right font-medium text-ink">{c.totalCount}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </AdminPanel>
-  );
-}
-
-/** Nhật ký gần đây (Figma 10.2). */
-function RecentLogsPanel({ logs }: { logs: AdminOverview["recentLogs"] }) {
-  const { t } = useTranslation();
-  const sampleLogs = logs;
-
-  return (
-    <AdminPanel
-      variant="dashboard"
-      className="w-full shrink-0 xl:w-[360px]"
-      title={t("g6.dashboard.recentLog.title")}
-      subtitle={t("g6.dashboard.recentLog.subtitle")}
-    >
-      <ul className="flex flex-col gap-3 py-1">
-        {sampleLogs.length === 0 && <p className="rounded-eb-lg bg-canvas p-4 text-[12px] leading-4 text-ink-secondary">{t("g6.dashboard.recentLog.empty")}</p>}
-        {sampleLogs.map((log) => {
-          const dotColor =
-            log.tone === "success"
-              ? "bg-success"
-              : log.tone === "warning"
-                ? "bg-warning"
-                : log.tone === "error"
-                  ? "bg-error"
-                  : "bg-link";
-
-          return (
-            <li key={log.id} className="flex items-start gap-2.5">
-              <span aria-hidden="true" className={`mt-1.5 size-2 shrink-0 rounded-full ${dotColor}`} />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="line-clamp-1 text-[13px] leading-5 font-medium text-ink">{eventLabel(t, log.description)}</span>
-                <span className="text-[12px] leading-4 text-ink-muted">{eventMetaLabel(t, log.meta)}</span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </AdminPanel>
-  );
-}
-
-/* ───────────────────────── Main Admin Dashboard Page ───────────────────────── */
 
 export function AdminDashboardPage() {
   const { t } = useTranslation();
-  const { state, range, rangeLoading, setRange, retry } = useAdminOverview();
-
-  let bannerContent: ReactNode = null;
-  let kpiContent: ReactNode = null;
-  let mainContent: ReactNode = null;
+  const reduced = useReducedMotion() ?? false;
+  const { state, range, rangeLoading, setRange, setAlertStates, retry } = useAdminOverview();
+  const health = useSystemHealth();
 
   if (state.status === "loading") {
-    bannerContent = (
-      <SkeletonRegion className="flex h-12 w-full rounded-eb-lg bg-surface p-3">
-        <SkeletonLine width="60%" />
-      </SkeletonRegion>
-    );
-    kpiContent = (
-      <SkeletonRegion className="grid grid-cols-4 gap-4 rounded-[16px] bg-surface p-6 shadow-eb-card">
-        <SkeletonLine width="80%" />
-        <SkeletonLine width="80%" />
-        <SkeletonLine width="80%" />
-        <SkeletonLine width="80%" />
-      </SkeletonRegion>
-    );
-    mainContent = (
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-stretch">
-          <SkeletonRegion className="h-80 flex-1 rounded-[16px] bg-surface p-6">
-            <SkeletonLine width="40%" />
-          </SkeletonRegion>
-          <div className="flex w-full shrink-0 flex-col gap-5 xl:w-[360px]">
-            <SkeletonRegion className="h-44 rounded-[16px] bg-surface p-6">
-              <SkeletonLine width="50%" />
-            </SkeletonRegion>
-            <SystemHealthCard />
-          </div>
-        </div>
-      </div>
-    );
-  } else if (state.status === "error") {
     return (
-      <div className="flex flex-1 flex-col pb-5">
-        {state.code === 403 ? (
-          <ErrorState title={t("states.forbidden.title")} description={t("states.forbidden.description")} errorCode={403} onRetry={retry} />
-        ) : (
-          <ErrorState title={t("g6.dashboard.loadError")} onRetry={retry} errorCode={state.code} occurredAt={state.at} />
-        )}
-      </div>
-    );
-  } else {
-    const data = state.data;
-    bannerContent = <AttentionBanner alerts={data.attentionAlerts} />;
-    kpiContent = <KpiBand kpis={data.kpis} />;
-    mainContent = (
-      <>
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-stretch">
-          <ActivityChartPanel
-            series={data.activitySeries}
-            range={range}
-            loading={rangeLoading}
-            onRangeChange={setRange}
-          />
-          <div className="flex w-full shrink-0 flex-col gap-5 xl:w-[360px]">
-            <UsersByRolePanel roleBreakdown={data.roleBreakdown} />
-            <SystemHealthCard overview={data.systemHealth} />
+      <div className="flex min-w-0 flex-1 flex-col gap-5 pb-6">
+        <SkeletonRegion label={t("common.loading")} className="flex flex-col gap-5">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-28 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+                <SkeletonLine width="60%" size="sm" />
+              </div>
+            ))}
           </div>
-        </div>
-
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-stretch">
-          <CasesByCoursePanel courses={data.casesByCourse} />
-          <RecentLogsPanel logs={data.recentLogs} />
-        </div>
-      </>
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+            <div className="h-72 rounded-eb-xl bg-surface shadow-eb-card xl:col-span-8" />
+            <div className="h-72 rounded-eb-xl bg-surface shadow-eb-card xl:col-span-4" />
+          </div>
+        </SkeletonRegion>
+      </div>
     );
   }
 
+  if (state.status === "error") {
+    const key =
+      state.code === 403
+        ? "g6.noData.forbidden"
+        : state.code === undefined
+          ? "g6.noData.networkError"
+          : "g6.noData.serverError";
+    return (
+      <div className="flex flex-1 flex-col pb-6">
+        <ErrorState
+          title={t("g6.dashboard.loadError")}
+          description={t(key)}
+          onRetry={() => {
+            retry();
+            health.reload();
+          }}
+        />
+      </div>
+    );
+  }
+
+  const overview = state.data;
+  const {
+    alertStates,
+    roleBreakdown,
+    kpis,
+    weeklySignups,
+    caseBreakdown,
+    materialBreakdown,
+    aiBreakdown,
+    activitySeries,
+    casesByCourse,
+    recentLogs,
+    systemHealth,
+  } = overview;
+
+  const liveAppServer: HealthState | undefined =
+    health.state.kind === "ready" ? health.state.health.appServer : systemHealth?.appServer;
+  const liveDb: HealthState | undefined =
+    health.state.kind === "ready" ? health.state.health.database : systemHealth?.database;
+  const liveAi: HealthState | undefined = systemHealth?.aiService;
+  const rawCheckedAt = health.state.kind === "ready" ? health.state.health.checkedAt : undefined;
+  const checkedDate = rawCheckedAt ? new Date(rawCheckedAt) : null;
+  const checkedTime = isValidDate(checkedDate) ? formatClockTime(checkedDate) : null;
+
+  const totalCases = Math.max(1, caseBreakdown.total);
+  const totalMaterials = Math.max(1, materialBreakdown.total);
+  const totalAiRuns = aiBreakdown.succeeded + aiBreakdown.failedTotal;
+  const maxCourseCases = Math.max(1, ...casesByCourse.map((c) => c.totalCount));
+
   return (
-    <div className="flex flex-col gap-5 pb-6">
-      {bannerContent}
-      {kpiContent}
-      {mainContent}
+    <div className="flex min-w-0 flex-1 flex-col gap-5 pb-6">
+      {/* Group 8: Persisted Unresolved Issues Triage */}
+      <AlertTriageStrip alertStates={alertStates} onAlertsChanged={setAlertStates} />
+
+      {/* Group 1: 4 Executive KPIs */}
+      <ExecutiveKpiGrid overview={overview} />
+
+      {/* Groups 2 & 3: Interactive Time-Series Trend (8 cols) + User Composition & Weekly Signups (4 cols) */}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+        <AdminPanel
+          className="xl:col-span-8"
+          title={
+            range === "7d"
+              ? t("g6.dashboard.activity.title")
+              : `${t("g6.dashboard.activity.seriesCompletions")} (${t("g6.dashboard.activity.range30d")})`
+          }
+          subtitle={t("g6.dashboard.activity.subtitle")}
+          actions={
+            <div
+              role="group"
+              aria-label={t("g6.dashboard.activity.rangeGroupAria")}
+              className="inline-flex items-center rounded-eb-md bg-canvas p-0.5"
+            >
+              {(["7d", "30d"] as const).map((opt) => {
+                const active = range === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setRange(opt)}
+                    className={cx(
+                      "relative min-w-slot-pill cursor-pointer rounded-[6px] px-2.5 py-1 text-center text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
+                      active ? "text-ink-inverse" : "text-ink-secondary hover:text-ink",
+                      FOCUS_RING,
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        aria-hidden="true"
+                        layoutId={reduced ? undefined : "admin-activity-range-pill"}
+                        transition={SPRING_PILL}
+                        className="pointer-events-none absolute inset-0 rounded-[6px] bg-primary shadow-xs"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {t(opt === "7d" ? "g6.dashboard.activity.range7d" : "g6.dashboard.activity.range30d")}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          }
+        >
+          <InteractiveActivityTrendChart
+            series={activitySeries}
+            loading={rangeLoading}
+            labels={{
+              all: t("g4.common.all"),
+              completions: t("g6.dashboard.activity.seriesCompletions"),
+              logins: t("g6.dashboard.activity.seriesLogins"),
+              published: t("g6.dashboard.activity.seriesPublished"),
+              empty: t("g6.dashboard.activity.emptyRange"),
+              chartAria: t("g6.dashboard.activity.chartAria", {
+                range: t(range === "7d" ? "g6.dashboard.activity.range7d" : "g6.dashboard.activity.range30d"),
+              }),
+            }}
+          />
+        </AdminPanel>
+
+        <AdminPanel
+          className="xl:col-span-4"
+          title={t("g6.dashboard.usersByRole.title")}
+          subtitle={t("g6.dashboard.usersByRole.subtitle")}
+          actions={
+            <Link
+              to={PATHS.ADMIN.USERS}
+              className={cx("inline-flex items-center gap-1 text-[12px] font-medium whitespace-nowrap text-link hover:underline", FOCUS_RING)}
+            >
+              <span>{t("g6.dashboard.viewDetails")}</span>
+              <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+          }
+        >
+          <div className="flex flex-col gap-3.5">
+            {kpis.totalUsers === 0 ? (
+              <p className="py-6 text-center text-[13px] text-ink-secondary">{t("g6.dashboard.usersByRole.empty")}</p>
+            ) : (
+              <InteractiveRoleDonutChart
+                total={kpis.totalUsers}
+                unitLabel={t("g6.dashboard.kpi.users")}
+                segments={[
+                  {
+                    id: "student",
+                    label: t("g6.dashboard.usersByRole.students"),
+                    count: roleBreakdown.studentsCount,
+                    percent: roleBreakdown.studentPercent,
+                    strokeColor: "var(--color-primary)",
+                    dotClass: "bg-primary",
+                  },
+                  {
+                    id: "lecturer",
+                    label: t("g6.dashboard.usersByRole.lecturers"),
+                    count: roleBreakdown.lecturersCount,
+                    percent: roleBreakdown.lecturerPercent,
+                    strokeColor: "var(--color-accent)",
+                    dotClass: "bg-accent",
+                  },
+                  {
+                    id: "admin",
+                    label: t("g6.dashboard.usersByRole.admins"),
+                    count: roleBreakdown.adminsCount,
+                    percent: roleBreakdown.adminPercent,
+                    strokeColor: "var(--color-warning)",
+                    dotClass: "bg-warning",
+                  },
+                ]}
+              />
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3 text-[12px]">
+              <StatusPill tone={overview.pendingLecturersCount > 0 ? "warning" : "neutral"} size="xs">
+                {t("g6.users.filterVerification.pending")}: {overview.pendingLecturersCount}
+              </StatusPill>
+              <StatusPill tone={overview.lockedUsersCount > 0 ? "error" : "neutral"} size="xs">
+                {t("g6.users.filterStatus.locked")}: {overview.lockedUsersCount}
+              </StatusPill>
+            </div>
+
+            <WeeklySignupSparkBars points={weeklySignups} />
+          </div>
+        </AdminPanel>
+      </div>
+
+      {/* Groups 4, 5, 6: Tri-Panel — Case Distribution | AI Operations | Document & System Health */}
+      <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-3">
+        {/* Group 4: Case Distribution by Mode, Status & Top Courses */}
+        <AdminPanel
+          className="h-full"
+          title={t("g6.cases.byMode")}
+          actions={
+            <Link
+              to={PATHS.ADMIN.CASES}
+              className={cx("inline-flex items-center gap-1 text-[12px] font-medium whitespace-nowrap text-link hover:underline", FOCUS_RING)}
+            >
+              <span>{t("g6.cases.library")}</span>
+              <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+          }
+        >
+          <div className="flex flex-col gap-3.5 text-[13px]">
+            <div className="flex flex-col gap-2">
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-canvas">
+                <motion.div
+                  initial={reduced ? false : { width: 0 }}
+                  animate={{ width: `${pct(caseBreakdown.branching, totalCases)}%` }}
+                  transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                  className="h-full bg-primary"
+                  title={`${t("g6.cases.card.branchingMode")}: ${caseBreakdown.branching}`}
+                />
+                <motion.div
+                  initial={reduced ? false : { width: 0 }}
+                  animate={{ width: `${pct(caseBreakdown.review, totalCases)}%` }}
+                  transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                  className="h-full bg-accent"
+                  title={`${t("g6.cases.card.reviewMode")}: ${caseBreakdown.review}`}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[12.5px] tabular-nums">
+                <span className="flex items-center gap-1.5 text-ink">
+                  <span className="size-2 rounded-full bg-primary" />
+                  <span>{t("g6.cases.card.branchingMode")}:</span>
+                  <strong className="font-semibold">{caseBreakdown.branching}</strong>
+                </span>
+                <span className="flex items-center gap-1.5 text-ink">
+                  <span className="size-2 rounded-full bg-accent" />
+                  <span>{t("g6.cases.card.reviewMode")}:</span>
+                  <strong className="font-semibold">{caseBreakdown.review}</strong>
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-line-soft pt-3 text-[12.5px] tabular-nums">
+              <div className="flex items-center justify-between">
+                <span className="text-ink-secondary">{t("g6.cases.status.published")}</span>
+                <span className="font-semibold text-ink">{caseBreakdown.published}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-ink-secondary">{t("g6.cases.status.draft")}</span>
+                <span className="font-medium text-ink">{caseBreakdown.draft}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-ink-secondary">{t("g6.cases.status.reviewed")}</span>
+                <span className="font-medium text-ink">{caseBreakdown.reviewed}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-ink-secondary">{t("g6.cases.status.approved")}</span>
+                <span className="font-medium text-ink">{caseBreakdown.approved}</span>
+              </div>
+            </div>
+
+            {casesByCourse.length > 0 && (
+              <ul className="flex flex-col gap-2 border-t border-line-soft pt-3">
+                {casesByCourse.slice(0, 3).map((course) => (
+                  <li key={`${course.courseCode}-${course.courseName}`} className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2 text-[12px]">
+                      <span className="truncate font-medium text-ink" title={`${course.courseCode} · ${course.courseName}`}>
+                        {course.courseCode ? `${course.courseCode} · ${course.courseName}` : course.courseName}
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums text-ink">{course.totalCount}</span>
+                    </div>
+                    <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-canvas">
+                      <motion.div
+                        initial={reduced ? false : { width: 0 }}
+                        animate={{ width: `${Math.round((course.publishedCount / maxCourseCases) * 100)}%` }}
+                        transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                        className="h-full bg-primary"
+                      />
+                      <motion.div
+                        initial={reduced ? false : { width: 0 }}
+                        animate={{ width: `${Math.round((course.draftCount / maxCourseCases) * 100)}%` }}
+                        transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                        className="h-full bg-accent"
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </AdminPanel>
+
+        {/* Group 5: AI Service Activity & Failure Telemetry */}
+        <AdminPanel
+          className="h-full"
+          title={t("shell.titles.adminAiService")}
+          actions={
+            liveAi === "DOWN" ? (
+              <StatusPill tone="error" size="xs">
+                {t("g6.dashboard.health.down")}
+              </StatusPill>
+            ) : aiBreakdown.failedTotal > 0 ? (
+              <StatusPill tone="warning" size="xs">
+                {t("g6.logs.status.warning")}
+              </StatusPill>
+            ) : (
+              <StatusPill tone={healthLabel(liveAi, t).tone} size="xs">
+                {healthLabel(liveAi, t).label}
+              </StatusPill>
+            )
+          }
+        >
+          <div className="flex flex-1 flex-col justify-between gap-3.5 text-[13px]">
+            <div className="flex flex-col gap-3.5">
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-canvas">
+                {totalAiRuns > 0 && (
+                  <>
+                    <motion.div
+                      initial={reduced ? false : { width: 0 }}
+                      animate={{ width: `${pct(aiBreakdown.succeeded, totalAiRuns)}%` }}
+                      transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                      className="h-full bg-success"
+                    />
+                    <motion.div
+                      initial={reduced ? false : { width: 0 }}
+                      animate={{ width: `${pct(aiBreakdown.upstreamFailures, totalAiRuns)}%` }}
+                      transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                      className="h-full bg-error"
+                    />
+                    <motion.div
+                      initial={reduced ? false : { width: 0 }}
+                      animate={{ width: `${pct(aiBreakdown.timeoutFailures, totalAiRuns)}%` }}
+                      transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                      className="h-full bg-warning"
+                    />
+                  </>
+                )}
+              </div>
+
+              <dl className="flex flex-col divide-y divide-line-soft text-[12.5px] tabular-nums">
+                {(aiBreakdown.provider || aiBreakdown.model) && (
+                  <div className="flex items-center justify-between gap-2 py-1.5">
+                    <dt className="text-ink-secondary">{t("g6.aiService.config.modelLabel")}</dt>
+                    <dd className="truncate font-medium text-ink">
+                      {[aiBreakdown.provider, aiBreakdown.model].filter(Boolean).join(" · ")}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-2 py-1.5">
+                  <dt className="flex items-center gap-1.5 text-ink-secondary">
+                    <Cpu size={13} aria-hidden="true" className="text-primary" />
+                    <span>{t("g6.aiService.kpi.totalGenerated")}</span>
+                  </dt>
+                  <dd className="font-semibold text-ink">{aiBreakdown.succeeded}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-1.5">
+                  <dt className="text-ink-secondary">{t("g6.logs.events.CASE_GENERATION_FAILED")}</dt>
+                  <dd className={cx("font-semibold", aiBreakdown.failedTotal > 0 ? "text-error-text" : "text-ink")}>
+                    {aiBreakdown.failedTotal}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-1.5">
+                  <dt className="text-ink-secondary">{t("g6.aiService.kpi.avgDuration")}</dt>
+                  <dd className="font-medium text-ink">
+                    {aiBreakdown.succeeded > 0
+                      ? t("g6.aiService.kpi.avgDurationValue", { seconds: aiBreakdown.avgDurationSeconds })
+                      : "—"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="flex items-center justify-end border-t border-line-soft pt-2.5">
+              <Link
+                to={PATHS.ADMIN.AI_SERVICE}
+                className={cx("inline-flex items-center gap-1 text-[12px] font-medium text-link hover:underline", FOCUS_RING)}
+              >
+                <span>{t("g6.dashboard.viewDetails")}</span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </AdminPanel>
+
+        {/* Group 6: Document Processing Pipeline & Core Health */}
+        <AdminPanel
+          className="h-full"
+          title={t("g6.dashboard.health.indexing")}
+          subtitle={checkedTime ? t("g6.dashboard.health.updatedAt", { time: checkedTime }) : undefined}
+          actions={
+            <StatusPill tone={materialBreakdown.failed > 0 ? "warning" : "success"} size="xs">
+              {materialBreakdown.completed}/{materialBreakdown.total}
+            </StatusPill>
+          }
+        >
+          <div className="flex flex-col gap-3.5 text-[13px]">
+            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-canvas">
+              <motion.div
+                initial={reduced ? false : { width: 0 }}
+                animate={{ width: `${pct(materialBreakdown.completed, totalMaterials)}%` }}
+                transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                className="h-full bg-success"
+              />
+              <motion.div
+                initial={reduced ? false : { width: 0 }}
+                animate={{ width: `${pct(materialBreakdown.processing + materialBreakdown.pending, totalMaterials)}%` }}
+                transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                className="h-full bg-accent"
+              />
+              <motion.div
+                initial={reduced ? false : { width: 0 }}
+                animate={{ width: `${pct(materialBreakdown.failed, totalMaterials)}%` }}
+                transition={reduced ? { duration: 0 } : TWEEN_DATA}
+                className="h-full bg-error"
+              />
+            </div>
+
+            <dl className="flex flex-col divide-y divide-line-soft text-[12.5px] tabular-nums">
+              <div className="flex items-center justify-between gap-2 py-1.5">
+                <dt className="flex items-center gap-1.5 text-ink-secondary">
+                  <FileText size={13} aria-hidden="true" className="text-success" />
+                  <span>{t("g6.aiService.kpi.readyMaterials")}</span>
+                </dt>
+                <dd className="font-semibold text-ink">
+                  {materialBreakdown.completed} ({pct(materialBreakdown.completed, totalMaterials)}%)
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-1.5">
+                <dt className="text-ink-secondary">{t("g6.aiService.status.processing")}</dt>
+                <dd className="font-medium text-ink">
+                  {materialBreakdown.processing + materialBreakdown.pending}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-1.5">
+                <dt className="truncate text-ink-secondary">
+                  {t("g2.materials.statusFailed")}
+                  {materialBreakdown.failedCourseCodes.length > 0
+                    ? ` (${materialBreakdown.failedCourseCodes.join(", ")})`
+                    : ""}
+                </dt>
+                <dd className={cx("shrink-0 font-semibold", materialBreakdown.failed > 0 ? "text-error-text" : "text-ink")}>
+                  {materialBreakdown.failed}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-2.5 text-[12px]">
+              <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+                <GitBranch size={12} aria-hidden="true" />
+                <span>{t("g6.dashboard.health.appServer")}:</span>
+                <strong className="font-medium text-ink">{healthLabel(liveAppServer, t).label}</strong>
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+                <Database size={12} aria-hidden="true" />
+                <span>{t("g6.dashboard.health.database")}:</span>
+                <strong className="font-medium text-ink">{healthLabel(liveDb, t).label}</strong>
+              </span>
+            </div>
+          </div>
+        </AdminPanel>
+      </div>
+
+      {/* Group 7: Recent System Activity Compact Table */}
+      <AdminPanel
+        title={t("g6.dashboard.recentLog.title")}
+        actions={
+          <Link
+            to={PATHS.ADMIN.LOGS}
+            className={cx("inline-flex items-center gap-1 text-[12.5px] font-medium whitespace-nowrap text-link hover:underline", FOCUS_RING)}
+          >
+            <span>{t("shell.titles.adminLogs")}</span>
+            <ArrowRight size={13} aria-hidden="true" />
+          </Link>
+        }
+      >
+        {recentLogs.length === 0 ? (
+          <p className="py-4 text-center text-[13px] text-ink-secondary">{t("g6.dashboard.recentLog.empty")}</p>
+        ) : (
+          <div className="overflow-x-auto rounded-eb-md">
+            <table className="w-full text-left text-[13px]">
+              <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+                <tr>
+                  <th className="rounded-l-eb-md px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
+                  <th className="px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.event")}</th>
+                  <th className="px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.detail")}</th>
+                  <th className="rounded-r-eb-md px-3.5 py-2.5 text-right whitespace-nowrap">{t("g6.logs.columns.result")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-soft">
+                {recentLogs.map((log) => {
+                  const pillTone =
+                    log.tone === "error"
+                      ? "error"
+                      : log.tone === "warning"
+                        ? "warning"
+                        : "success";
+                  const resultLabel =
+                    log.tone === "error"
+                      ? t("g6.logs.status.error")
+                      : log.tone === "warning"
+                        ? t("g2.courses.details.attention")
+                        : t("g6.aiService.status.completed");
+                  return (
+                    <tr key={log.id} className="transition-colors hover:bg-surface-hover">
+                      <td className="px-3.5 py-2.5 whitespace-nowrap tabular-nums text-ink-secondary">
+                        {formatLogTime(log.occurredAt)}
+                      </td>
+                      <td className="px-3.5 py-2.5 font-medium whitespace-nowrap text-ink">
+                        {eventLabel(t, log.description)}
+                      </td>
+                      <td className="max-w-[460px] truncate px-3.5 py-2.5 text-ink-secondary">
+                        {eventMetaLabel(t, log.meta) || "—"}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                        <StatusPill tone={pillTone} size="xs">
+                          {resultLabel}
+                        </StatusPill>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </AdminPanel>
     </div>
   );
 }

@@ -1,60 +1,122 @@
-/**
- * CasesPage — Giảng viên · Quản lý Case Study (Figma page EduBranch AI – Screens)
- * - 03.1 Quản lý Case Study [483:14030]: status + learning-mode analytics, case library grid
- * - 03.2 Đang sinh case nháp [483:14338]: progress dialog while POST /cases/generate runs
- * - 03.3 Sinh case thất bại [483:14666]: error toast with the real failure
- * Routes: /lecturer/cases and /lecturer/courses/:courseId/cases (course preselected).
- *
- * Data: GET /courses (lecturer's courses) → GET /courses/:id/cases per course
- * (no lecturer-wide endpoint yet) → GET /cases/:id for the node count of visible
- * Branching cards. Generation requests arrive from AI Studio (07.7) as router state.
- */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Database, GitBranch, Plus } from "lucide-react";
+import { BookOpen, ClipboardList, Database, FileText, FlaskConical, GitBranch, Plus } from "lucide-react";
 import { isAxiosError } from "axios";
-import { Button, FilterControl, Pagination, ResultCount, SearchField, StatusTabs, Toast, ToastRegion } from "@/components/ds";
+import {
+  Button,
+  CaseStatusBadge,
+  Dialog,
+  Field,
+  FOCUS_RING,
+  LearningModeBadge,
+  NoticeBanner,
+  Pagination,
+  ResultCount,
+  SearchField,
+  SectionHeading,
+  StatusPill,
+  StatusTabs,
+  cx,
+  type CaseStatus as CaseBadgeStatus,
+} from "@/components/ds";
 import {
   EmptyState,
   ErrorState,
   NoResultsState,
-  SkeletonBlock,
-  SkeletonLine,
   SkeletonRegion,
 } from "@/components/feedback";
 import { caseService, type GenerateCaseRequest } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
-import { useAuthStore } from "@/stores/authStore";
-import { initialsOf } from "@/layouts/shell/shellRoutes";
-import { PATHS, buildPath } from "@/routes/paths";
+import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import type { Case, CaseStatus, Course, TeachingMaterial } from "@/types";
-import { CASE_STATUSES, STATUS_TAB_TONE } from "@/pages/cases/caseUi";
-import { resolveGenerationErrorKey } from "@/pages/cases/aiStudioValidation";
-import { CaseModePanel, CaseStatusPanel } from "@/pages/cases/components/CaseAnalytics";
-import { CaseLibraryCard } from "@/pages/cases/components/CaseLibraryCard";
+import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
+import { CourseWorkflowBar } from "@/pages/courses/components/CourseWorkflowBar";
+import {
+  CASE_STATUSES,
+  STATUS_TAB_TONE,
+  formatDay,
+  groupCaseFamilies,
+  isEditable,
+  type CaseFamily,
+} from "@/pages/cases/caseUi";
+import { resolveGenerationErrorKey, type GenerationErrorKey } from "@/pages/cases/aiStudioValidation";
+import {
+  canCreateManualReviewCase,
+  createStudioIdempotencyKey,
+  formatStudioCourseLabel,
+  MANUAL_TITLE_MAX,
+  resolveManualCreateErrorKey,
+} from "@/pages/cases/AiStudioPage";
+import { CaseAnalyticsStrip } from "@/pages/cases/components/CaseAnalytics";
 import { GenerationDialog } from "@/pages/cases/components/GenerationDialog";
 
-/** Router state AI Studio (07.7) passes when the lecturer clicks "Sinh bản nháp". */
+export { groupCaseFamilies, type CaseFamily };
+
 export interface CaseGenerationState {
   generate: { request: GenerateCaseRequest; materialCount: number };
 }
 
 const PAGE_SIZES = [10, 20, 50];
-type StatusFilter = "ALL" | CaseStatus;
+export type CasesStatusTab = "ALL" | CaseStatus;
+
+export interface VisibleCaseFamilyItem {
+  family: CaseFamily;
+  displayCase: Case;
+}
+
+export function filterCaseFamiliesByTab(
+  families: CaseFamily[],
+  tab: CasesStatusTab,
+): VisibleCaseFamilyItem[] {
+  if (tab === "ALL") {
+    return families.map((family) => ({ family, displayCase: family.primary }));
+  }
+  if (tab === "PUBLISHED") {
+    return families
+      .filter((family) => family.primary.status === "PUBLISHED")
+      .map((family) => ({ family, displayCase: family.primary }));
+  }
+  const matched: VisibleCaseFamilyItem[] = [];
+  for (const family of families) {
+    if (family.primary.status === tab) {
+      matched.push({ family, displayCase: family.primary });
+    } else if (family.latestDraft?.status === tab) {
+      matched.push({ family, displayCase: family.latestDraft });
+    }
+  }
+  return matched;
+}
+
+export function resolveRetryGenerateRequest(
+  request: GenerateCaseRequest,
+  errorCode?: string,
+): GenerateCaseRequest {
+  const existingKey = (request.idempotencyKey ?? "").trim();
+  if (existingKey && errorCode !== "IDEMPOTENCY_PARAMETER_MISMATCH") {
+    return { ...request, idempotencyKey: existingKey };
+  }
+  return { ...request, idempotencyKey: createStudioIdempotencyKey() };
+}
 
 function isGenerationState(state: unknown): state is CaseGenerationState {
   return typeof state === "object" && state !== null && "generate" in state;
 }
 
-export function CasesPage() {
+export interface CasesPageProps {
+  propCourseId?: string;
+  hideWorkflowBar?: boolean;
+}
+
+export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPageProps = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { courseId: routeCourseId } = useParams<{ courseId: string }>();
-  const user = useAuthStore((s) => s.user);
-  const initials = initialsOf(user?.fullName);
+  const { courseId: paramCourseId } = useParams<{ courseId: string }>();
+  const routeCourseId = propCourseId ?? paramCourseId;
+  const [searchParams] = useSearchParams();
+  const manualCourseSelectId = useId();
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [cases, setCases] = useState<Case[]>([]);
@@ -62,18 +124,44 @@ export function CasesPage() {
   const [loadError, setLoadError] = useState(false);
   const [nodeCounts, setNodeCounts] = useState<Record<string, number>>({});
 
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("ALL");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const [status, setStatus] = useState<CasesStatusTab>("ALL");
   const [courseFilter, setCourseFilter] = useState(routeCourseId ?? "");
-  const [chartCourse, setChartCourse] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualCourseId, setManualCourseId] = useState(routeCourseId ?? "");
+  const [manualTitle, setManualTitle] = useState("");
+  const [manualDescription, setManualDescription] = useState("");
+  const [manualContext, setManualContext] = useState("");
+  const [manualProblem, setManualProblem] = useState("");
+  const [creatingManual, setCreatingManual] = useState(false);
+  const [manualErrorKey, setManualErrorKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSearch(searchParams.get("q") ?? "");
+    setPage(1);
+  }, [searchParams]);
+
   const [materials, setMaterials] = useState<TeachingMaterial[] | null>(null);
 
-  const [generating, setGenerating] = useState<{ materialCount: number } | null>(null);
-  const [generationError, setGenerationError] = useState<string | null>(null);
+  const [generating, setGenerating] = useState<{ request: GenerateCaseRequest; materialCount: number } | null>(null);
+  const [generationFailure, setGenerationFailure] = useState<{
+    request: GenerateCaseRequest;
+    materialCount: number;
+    errorKey: GenerationErrorKey;
+    errorCode?: string;
+  } | null>(null);
   const generationStarted = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,75 +185,115 @@ export function CasesPage() {
     setCourseFilter(routeCourseId ?? "");
   }, [routeCourseId]);
 
-  // 03.2 / 03.3: run the generation request handed over by AI Studio, once.
+  const runCaseGeneration = useCallback(
+    (request: GenerateCaseRequest, materialCount: number) => {
+      setGenerationFailure(null);
+      setGenerating({ request, materialCount });
+      caseService
+        .generateCase(request)
+        .then((created) => {
+          if (!mountedRef.current) return;
+          navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id }));
+        })
+        .catch((error: unknown) => {
+          if (!mountedRef.current) return;
+          const isClientTimeout = isAxiosError(error) && error.code === "ECONNABORTED";
+          const errStatus = isClientTimeout
+            ? 504
+            : isAxiosError(error)
+              ? error.response?.status ?? 0
+              : 0;
+          const data = isAxiosError(error)
+            ? (error.response?.data as { code?: string; detail?: { code?: string } } | undefined)
+            : undefined;
+          const errorCode = data?.code ?? data?.detail?.code;
+          setGenerationFailure({
+            request,
+            materialCount,
+            errorKey: resolveGenerationErrorKey(errStatus, errorCode),
+            errorCode,
+          });
+        })
+        .finally(() => {
+          if (mountedRef.current) setGenerating(null);
+        });
+    },
+    [navigate],
+  );
+
   useEffect(() => {
     if (generationStarted.current || !isGenerationState(location.state)) return;
     generationStarted.current = true;
     const { request, materialCount } = location.state.generate;
     navigate(location.pathname, { replace: true, state: null });
-    setGenerationError(null);
-    setGenerating({ materialCount });
-    caseService
-      .generateCase(request)
-      .then((created) => navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id })))
-      .catch((error: unknown) => {
-        const status = isAxiosError(error) ? error.response?.status ?? 0 : 0;
-        const data = isAxiosError(error)
-          ? (error.response?.data as { code?: string; detail?: { code?: string } } | undefined)
-          : undefined;
-        const errorCode = data?.code ?? data?.detail?.code;
-        setGenerationError(t(resolveGenerationErrorKey(status, errorCode)));
-      })
-      .finally(() => setGenerating(null));
-  }, [location.state, location.pathname, navigate, t]);
+    runCaseGeneration(request, materialCount);
+  }, [location.state, location.pathname, navigate, runCaseGeneration]);
 
-  // Material readiness notice for the selected course (03.1 "AI source notice").
+  const effectiveCourseFilter = routeCourseId ?? courseFilter;
+
   useEffect(() => {
-    if (!courseFilter) {
+    if (!effectiveCourseFilter) {
       setMaterials(null);
       return;
     }
     let active = true;
     materialService
-      .getMaterialsByCourse(courseFilter)
+      .getMaterialsByCourse(effectiveCourseFilter)
       .then((list) => active && setMaterials(list))
       .catch(() => active && setMaterials(null));
     return () => {
       active = false;
     };
-  }, [courseFilter]);
+  }, [effectiveCourseFilter]);
 
   const courseById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
-  const maxPublishedByGroup = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const c of cases) {
-      if (c.status !== "PUBLISHED") continue;
-      const groupKey = c.caseGroupId ?? c.id;
-      const ver = c.version ?? 1;
-      map.set(groupKey, Math.max(map.get(groupKey) ?? 0, ver));
-    }
-    return map;
-  }, [cases]);
   const courseOptions = useMemo(
-    () => [{ value: "", label: t("g3.list.allCourses") }, ...courses.map((c) => ({ value: c.id, label: c.name }))],
+    () => [
+      { value: "", label: t("g3.list.allCourses") },
+      ...courses.map((c) => ({ value: c.id, label: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name })),
+    ],
     [courses, t],
   );
 
-  const scoped = courseFilter ? cases.filter((c) => c.courseId === courseFilter) : cases;
+  const rootScopedCases = useMemo(
+    () => (routeCourseId ? cases.filter((c) => c.courseId === routeCourseId) : cases),
+    [cases, routeCourseId],
+  );
+  const allFamilies = useMemo(() => groupCaseFamilies(rootScopedCases), [rootScopedCases]);
+
+  const scopedFamilies = useMemo(
+    () =>
+      effectiveCourseFilter
+        ? allFamilies.filter((f) => f.primary.courseId === effectiveCourseFilter)
+        : allFamilies,
+    [allFamilies, effectiveCourseFilter],
+  );
+
   const keyword = search.trim().toLowerCase();
-  const searched = keyword
-    ? scoped.filter(
-        (c) =>
-          c.title.toLowerCase().includes(keyword) || (courseById.get(c.courseId)?.name ?? "").toLowerCase().includes(keyword),
-      )
-    : scoped;
-  const visible = status === "ALL" ? searched : searched.filter((c) => c.status === status);
+  const searchedFamilies = useMemo(() => {
+    if (!keyword) return scopedFamilies;
+    return scopedFamilies.filter((f) => {
+      const courseName = (courseById.get(f.primary.courseId)?.name ?? "").toLowerCase();
+      const courseCode = (courseById.get(f.primary.courseId)?.courseCode ?? "").toLowerCase();
+      return (
+        courseName.includes(keyword) ||
+        courseCode.includes(keyword) ||
+        f.allVersions.some((v) => v.title.toLowerCase().includes(keyword))
+      );
+    });
+  }, [scopedFamilies, keyword, courseById]);
+
+  const visible = useMemo(
+    () => filterCaseFamiliesByTab(searchedFamilies, status),
+    [searchedFamilies, status],
+  );
+
   const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pageItems = visible.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  // Node counts of the visible Branching cards (the list endpoint returns no tree).
   const missingCounts = pageItems
+    .map((entry) => entry.displayCase)
     .filter((c) => c.learningMode === "BRANCHING_STUDY" && nodeCounts[c.id] === undefined)
     .map((c) => c.id)
     .join(",");
@@ -184,15 +312,18 @@ export function CasesPage() {
   }, [missingCounts]);
 
   const tabItems = [
-    { value: "ALL", label: t("g3.list.tabAll", { count: searched.length }), tone: "default" as const },
-    ...CASE_STATUSES.filter((s) => s !== "APPROVED").map((s) => ({
+    { value: "ALL", label: t("g3.list.tabAll", { count: searchedFamilies.length }), tone: "default" as const },
+    ...CASE_STATUSES.map((s) => ({
       value: s,
-      label: t("g3.list.tabStatus", { label: t(`g3.status.${s}`), count: searched.filter((c) => c.status === s).length }),
+      label: t("g3.list.tabStatus", {
+        label: t(`g3.status.${s}`),
+        count: filterCaseFamiliesByTab(searchedFamilies, s).length,
+      }),
       tone: STATUS_TAB_TONE[s],
     })),
   ];
 
-  const selectedCourse = courseFilter ? courseById.get(courseFilter) : undefined;
+  const selectedCourse = effectiveCourseFilter ? courseById.get(effectiveCourseFilter) : undefined;
   let notice = t("g3.list.notice");
   if (selectedCourse && materials && materials.length > 0) {
     const ready = materials.filter((m) => m.processingStatus === "COMPLETED").length;
@@ -201,42 +332,87 @@ export function CasesPage() {
     notice = failed > 0 ? t("g3.list.noticeCourseFailed", values) : t("g3.list.noticeCourse", values);
   }
 
-  const toStudio = () => navigate(PATHS.LECTURER.AI_STUDIO, { state: courseFilter ? { courseId: courseFilter } : undefined });
+  const toStudio = () =>
+    navigate(
+      effectiveCourseFilter
+        ? withQuery(PATHS.LECTURER.AI_STUDIO, { courseId: effectiveCourseFilter })
+        : PATHS.LECTURER.AI_STUDIO,
+      { state: effectiveCourseFilter ? { courseId: effectiveCourseFilter } : undefined },
+    );
+
+  const activeCourses = useMemo(() => courses.filter((c) => c.active), [courses]);
+
+  const openManualDialog = () => {
+    const preferredCourse =
+      effectiveCourseFilter ||
+      activeCourses[0]?.id ||
+      courses[0]?.id ||
+      "";
+    setManualCourseId(preferredCourse);
+    setManualTitle("");
+    setManualDescription("");
+    setManualContext("");
+    setManualProblem("");
+    setManualErrorKey(null);
+    setManualOpen(true);
+  };
+
+  async function handleCreateManualReview(event?: FormEvent) {
+    event?.preventDefault();
+    if (
+      !canCreateManualReviewCase({
+        hasCourse: Boolean(manualCourseId),
+        title: manualTitle,
+        creating: creatingManual,
+      })
+    ) {
+      return;
+    }
+    setCreatingManual(true);
+    setManualErrorKey(null);
+    try {
+      const created = await caseService.createCase({
+        courseId: manualCourseId,
+        learningMode: "REVIEW_STUDY",
+        title: manualTitle.trim(),
+        description: manualDescription.trim() || undefined,
+        contextText: manualContext.trim() || undefined,
+        problemText: manualProblem.trim() || undefined,
+      });
+      setManualOpen(false);
+      navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id }));
+    } catch (error) {
+      setManualErrorKey(resolveManualCreateErrorKey(error));
+    } finally {
+      setCreatingManual(false);
+    }
+  }
 
   let library;
   if (loading) {
     library = (
-      <SkeletonRegion label={t("g3.list.loading")}>
-        <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-4 min-[1280px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[1440px]:grid-cols-[repeat(4,minmax(0,1fr))]">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex min-w-0 flex-col gap-5 rounded-[14px] bg-canvas p-4">
-              <SkeletonBlock height={160} />
-              <SkeletonLine width="70%" />
-              <SkeletonLine width="90%" />
-              <SkeletonLine width="50%" size="sm" />
-            </div>
-          ))}
-        </div>
+      <SkeletonRegion label={t("g3.list.loading")} className="flex flex-col gap-2.5">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className="h-12 w-full rounded-eb-md bg-canvas" />
+        ))}
       </SkeletonRegion>
     );
   } else if (loadError) {
-    library = <ErrorState framed={false} className="self-center" title={t("g3.list.loadError")} onRetry={() => void load()} />;
+    library = <ErrorState framed={false} title={t("g3.list.loadError")} onRetry={() => void load()} />;
   } else if (courses.length === 0) {
     library = (
       <EmptyState
         framed={false}
-        className="self-center"
         icon={BookOpen}
         title={t("g3.list.noCoursesTitle")}
         description={t("g3.list.noCoursesDescription")}
         action={{ label: t("g3.list.goToCourses"), to: PATHS.LECTURER.COURSES }}
       />
     );
-  } else if (scoped.length === 0) {
+  } else if (scopedFamilies.length === 0) {
     library = (
       <EmptyState
         framed={false}
-        className="self-center"
         icon={GitBranch}
         title={t("g3.list.emptyTitle")}
         description={t("g3.list.emptyDescription")}
@@ -244,60 +420,264 @@ export function CasesPage() {
       />
     );
   } else if (visible.length === 0) {
-    library = <NoResultsState framed={false} className="self-center" keyword={search} onClear={() => { setSearch(""); setStatus("ALL"); }} />;
-  } else {
-    // 03.1: four cards per row from 1440, three from 1280, two below. Narrower cards cannot hold the
-    // mode tag + node count / "Không dùng cây" row and clip it (R01: counts and labels are never cut).
-    // Arbitrary min-[…] variants only, so Tailwind orders them by width (a named xl: would win at 1440).
     library = (
-      <div
-        id="g3-case-grid"
-        role="tabpanel"
-        className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-4 min-[1280px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[1440px]:grid-cols-[repeat(4,minmax(0,1fr))]"
-      >
-        {pageItems.map((item) => {
-          const ver = item.version ?? 1;
-          const groupKey = item.caseGroupId ?? item.id;
-          const isSuperseded = item.status === "PUBLISHED" && (maxPublishedByGroup.get(groupKey) ?? 0) > ver;
-          return (
-            <div key={item.id} className="relative min-w-0">
-              <CaseLibraryCard
-                item={item}
-                courseName={courseById.get(item.courseId)?.name ?? ""}
-                instructorInitials={initials}
-                nodeCount={nodeCounts[item.id]}
-              />
-              <div className="pointer-events-none absolute top-[22px] right-[22px] z-10 flex items-center gap-1.5">
-                {isSuperseded && (
-                  <span className="rounded-full bg-surface-muted/95 px-2 py-0.5 text-[11px] leading-4 font-medium text-ink-secondary ring-1 ring-line-soft">
-                    {t("g3.list.supersededBadge")}
-                  </span>
-                )}
-                <span className="rounded-full bg-surface/95 px-2.5 py-0.5 text-[12px] leading-4 font-medium text-ink shadow-xs ring-1 ring-line-soft">
-                  {t("g3.list.versionBadge", { version: ver })}
-                </span>
-              </div>
-            </div>
-          );
-        })}
+      <NoResultsState
+        framed={false}
+        keyword={search}
+        onClear={() => {
+          setSearch("");
+          setStatus("ALL");
+        }}
+      />
+    );
+  } else {
+    library = (
+      <div id="g3-case-grid" role="tabpanel" className="overflow-x-auto rounded-eb-md">
+        <table className="w-full min-w-[820px] table-fixed text-left text-[13.5px]">
+          <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+            <tr>
+              <th className="rounded-l-eb-md px-3 py-2.5 whitespace-nowrap">{t("g4.queue.columns.case")}</th>
+              <th className="w-[144px] px-2.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.mode")}</th>
+              <th className="w-[112px] px-2.5 py-2.5 whitespace-nowrap">
+                {t("caseReview.review.structureLabel").replace(/:$/, "")}
+              </th>
+              <th className="w-[188px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
+              <th className="w-[96px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
+              <th className="w-[164px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
+                {t("g6.users.columns.action")}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line-soft">
+            {pageItems.map(({ family, displayCase: item }) => {
+              const isBranching = item.learningMode === "BRANCHING_STUDY";
+              const editable = isEditable(item.status);
+              const courseObj = courseById.get(item.courseId);
+              const courseLabel = courseObj
+                ? courseObj.courseCode
+                  ? `${courseObj.courseCode} · ${courseObj.name}`
+                  : courseObj.name
+                : "";
+              const siblingDraft =
+                item.status === "PUBLISHED" && family.latestDraft && family.latestDraft.id !== item.id
+                  ? family.latestDraft
+                  : undefined;
+              const reviewPath = buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: item.id });
+              const rubricPath = buildPath(PATHS.LECTURER.CASE_RUBRIC, { caseId: item.id });
+
+              return (
+                <tr key={item.id} className="transition-colors hover:bg-surface-hover">
+                  <td className="px-3 py-2.5">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span
+                        className={cx(
+                          "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-eb-md",
+                          isBranching ? "bg-selected text-link" : "bg-mode-review-bg text-mode-review-text",
+                        )}
+                      >
+                        {isBranching ? (
+                          <GitBranch size={15} strokeWidth={1.7} aria-hidden="true" />
+                        ) : (
+                          <FileText size={15} strokeWidth={1.7} aria-hidden="true" />
+                        )}
+                      </span>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <Link
+                          to={reviewPath}
+                          className={cx("truncate font-medium text-ink hover:text-primary", FOCUS_RING)}
+                          title={item.title}
+                        >
+                          {item.title}
+                        </Link>
+                        <span className="truncate text-[12px] text-ink-secondary">{courseLabel}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-2.5 py-2.5 whitespace-nowrap">
+                    <LearningModeBadge mode={isBranching ? "branching" : "review"}>
+                      {t(`g3.mode.${item.learningMode}`)}
+                    </LearningModeBadge>
+                  </td>
+                  <td className="px-2.5 py-2.5 text-[12.5px] whitespace-nowrap tabular-nums text-ink-secondary">
+                    {isBranching
+                      ? nodeCounts[item.id] !== undefined
+                        ? t("g3.list.nodes", { count: nodeCounts[item.id] })
+                        : "—"
+                      : t("g3.list.noTree")}
+                  </td>
+                  <td className="px-2.5 py-2.5 whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <CaseStatusBadge status={item.status.toLowerCase() as CaseBadgeStatus}>
+                        {t(`g3.status.${item.status}`)}
+                      </CaseStatusBadge>
+                      {siblingDraft && (
+                        <Link
+                          to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: siblingDraft.id })}
+                          title={t("caseReview.bar.openDraftVersion")}
+                          className={cx("rounded-full", FOCUS_RING)}
+                        >
+                          <StatusPill tone="info" size="xs">
+                            +{t(`g3.status.${siblingDraft.status}`)}
+                          </StatusPill>
+                        </Link>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-2.5 py-2.5 text-[12.5px] whitespace-nowrap tabular-nums text-ink-secondary">
+                    {formatDay(item.updatedAt)}
+                  </td>
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <Button variant="secondary" size="sm" to={reviewPath}>
+                        {editable ? t("g3.list.edit") : t("g3.list.view")}
+                      </Button>
+                      <Link
+                        to={rubricPath}
+                        aria-label={t("caseReview.openRubric")}
+                        title={t("caseReview.openRubric")}
+                        className={cx(
+                          "inline-flex size-8 shrink-0 items-center justify-center rounded-eb-md border border-line bg-canvas text-ink-secondary transition-colors hover:bg-surface-hover hover:text-primary",
+                          FOCUS_RING,
+                        )}
+                      >
+                        <ClipboardList size={15} aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     );
   }
 
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-5">
-      {/* Analytics cards side by side from 1440; stacked in a clamped minmax(0,1fr) track below so legends and the recent list never overflow at 1024px. */}
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 [&>*]:min-w-0 [&>*]:max-w-full [&>*]:overflow-hidden [&_.gap-14]:grid [&_.gap-14]:min-w-0 [&_.gap-14]:grid-cols-2 [&_.gap-14]:gap-6 xl:[&_.gap-14]:flex xl:[&_.gap-14]:flex-wrap xl:[&_.gap-14]:gap-14 [&_select]:max-w-[260px] min-[1440px]:grid-cols-[minmax(0,478fr)_minmax(0,678fr)]">
-        <CaseStatusPanel cases={cases} />
-        <CaseModePanel cases={cases} courseOptions={courseOptions} courseId={chartCourse} onCourseChange={setChartCourse} />
-      </div>
+      {!hideWorkflowBar && routeCourseId && selectedCourse && (
+        <CourseWorkflowBar
+          courseId={selectedCourse.id}
+          courseCode={selectedCourse.courseCode}
+          courseName={selectedCourse.name}
+          courses={courses}
+          activeTab="cases"
+        />
+      )}
 
-      <section aria-labelledby="g3-library" className="flex min-w-0 max-w-full flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-        <div className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <h2 id="g3-library" className="text-[16px] leading-6 font-normal text-ink">
-            {t("g3.list.library")}
-          </h2>
-          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-3">
+      {generationFailure && (
+        <NoticeBanner
+          tone="error"
+          title={t("g3.generation.failedTitle")}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() =>
+                  runCaseGeneration(
+                    resolveRetryGenerateRequest(generationFailure.request, generationFailure.errorCode),
+                    generationFailure.materialCount,
+                  )
+                }
+              >
+                {t("g2.common.retry")}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  navigate(
+                    withQuery(PATHS.LECTURER.AI_STUDIO, { courseId: generationFailure.request.courseId }),
+                    { state: { courseId: generationFailure.request.courseId } },
+                  )
+                }
+              >
+                {t("g3.studio.title")}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setGenerationFailure(null)}>
+                {t("g3.generation.close")}
+              </Button>
+            </div>
+          }
+        >
+          {t(generationFailure.errorKey)}
+        </NoticeBanner>
+      )}
+
+      <CaseAnalyticsStrip
+        families={allFamilies}
+        courseOptions={courseOptions}
+        courseId={effectiveCourseFilter}
+        hideCourseFilter={Boolean(routeCourseId)}
+        onCourseChange={(nextId) => {
+          setCourseFilter(nextId);
+          setPage(1);
+        }}
+      />
+
+      <section
+        aria-labelledby="g3-library"
+        className="flex min-w-0 max-w-full flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+      >
+        <SectionHeading
+          id="g3-library"
+          title={routeCourseId ? t("g2.courses.details.cases") : t("g3.list.library")}
+          count={!loading && !loadError ? visible.length : undefined}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              {!routeCourseId && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leadingIcon={FlaskConical}
+                  iconStrokeWidth={1.7}
+                  to={PATHS.LECTURER.RUBRIC}
+                >
+                  {t("nav.admin.rubric")}
+                </Button>
+              )}
+              {courses.length > 0 && (!selectedCourse || selectedCourse.active) && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leadingIcon={FileText}
+                  iconStrokeWidth={1.7}
+                  onClick={openManualDialog}
+                >
+                  {t("g3.studio.manualProgress")}
+                </Button>
+              )}
+              <Button
+                variant="primary"
+                size="sm"
+                leadingIcon={Plus}
+                iconStrokeWidth={1.7}
+                disabled={Boolean(selectedCourse && !selectedCourse.active)}
+                onClick={toStudio}
+              >
+                {t("g3.list.create")}
+              </Button>
+            </div>
+          }
+        />
+
+        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {!routeCourseId && (
+              <CourseQuickSwitcher
+                courseId={courseFilter}
+                courseCode={selectedCourse?.courseCode}
+                courseName={selectedCourse?.name}
+                courses={courses}
+                allowAllCourses
+                allCoursesLabel={t("g3.list.allCourses")}
+                onSelectCourse={(nextId) => {
+                  setCourseFilter(nextId);
+                  setPage(1);
+                }}
+              />
+            )}
             <SearchField
               label={t("g3.list.search")}
               placeholder={t("g3.list.search")}
@@ -307,6 +687,8 @@ export function CasesPage() {
                 setPage(1);
               }}
             />
+          </div>
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
             <StatusTabs
               label={t("g3.list.statusTabs")}
               items={tabItems}
@@ -314,34 +696,20 @@ export function CasesPage() {
               panelId="g3-case-grid"
               className="max-w-full overflow-x-auto"
               onChange={(v) => {
-                setStatus(v as StatusFilter);
+                setStatus(v as CasesStatusTab);
                 setPage(1);
               }}
             />
-            <FilterControl
-              variant="dense"
-              label={t("g3.list.courseFilter")}
-              options={courseOptions}
-              value={courseFilter}
-              className="max-w-full"
-              onChange={(e) => {
-                setCourseFilter(e.target.value);
-                setPage(1);
-              }}
-            />
-            <Button variant="primary" size="sm" leadingIcon={Plus} iconStrokeWidth={1.7} onClick={toStudio}>
-              {t("g3.list.create")}
-            </Button>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 rounded-[10px] bg-selected px-3.5 py-2.5">
-          <Database aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={2} className="shrink-0 text-note-info" />
-          <p className="min-w-0 flex-1 text-[14px] leading-5 text-ink">{notice}</p>
+        <div className="flex items-center gap-2.5 rounded-eb-md bg-selected/70 px-3.5 py-2 text-[13px]">
+          <Database aria-hidden="true" size={15} absoluteStrokeWidth strokeWidth={2} className="shrink-0 text-note-info" />
+          <p className="min-w-0 flex-1 leading-5 text-ink">{notice}</p>
           {selectedCourse && (
             <Link
-              className="shrink-0 rounded-eb-sm text-[12px] leading-4 font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: selectedCourse.id })}
+              className="shrink-0 rounded-eb-sm text-[12px] leading-4 font-medium whitespace-nowrap text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              to={withQuery(buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: selectedCourse.id }), { tab: "materials" })}
             >
               {t("g3.list.manageMaterials")}
             </Link>
@@ -350,11 +718,12 @@ export function CasesPage() {
 
         {library}
 
-        {!loading && !loadError && visible.length > 0 && (
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        {!loading && !loadError && visible.length > pageSize && (
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3">
             <ResultCount
               leadingLabel={t("g3.list.showing")}
               trailingLabel={t("g3.list.ofTotal", { count: visible.length })}
+              shownCount={pageItems.length}
               pageSize={pageSize}
               pageSizeOptions={PAGE_SIZES}
               onPageSizeChange={(n) => {
@@ -378,19 +747,119 @@ export function CasesPage() {
         )}
       </section>
 
-      <GenerationDialog open={generating !== null} materialCount={generating?.materialCount ?? 0} />
-      {generationError && (
-        <ToastRegion>
-          <Toast
-            type="error"
-            width={480}
-            title={t("g3.generation.failedTitle")}
-            message={generationError}
-            onClose={() => setGenerationError(null)}
-            closeLabel={t("g3.generation.close")}
+      <Dialog
+        open={manualOpen}
+        onClose={() => !creatingManual && setManualOpen(false)}
+        width={600}
+        title={t("g3.studio.manualProgress")}
+        description={t("g3.studio.manualHelp")}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={creatingManual}
+              onClick={() => setManualOpen(false)}
+            >
+              {t("g3.studio.cancel")}
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              type="submit"
+              form="manual-review-study-form"
+              disabled={
+                !canCreateManualReviewCase({
+                  hasCourse: Boolean(manualCourseId),
+                  title: manualTitle,
+                  creating: creatingManual,
+                })
+              }
+            >
+              {t(creatingManual ? "g3.studio.creatingDraft" : "g3.studio.createDraft")}
+            </Button>
+          </>
+        }
+      >
+        <form id="manual-review-study-form" noValidate onSubmit={handleCreateManualReview} className="flex flex-col gap-4">
+          {!routeCourseId && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={manualCourseSelectId} className="text-[13.5px] leading-5 font-medium text-ink">
+                {t("g3.studio.course")} *
+              </label>
+              <div className="flex h-10 items-center gap-2 rounded-eb-md border border-line-strong bg-surface px-3 focus-within:border-accent focus-within:shadow-eb-focus">
+                <BookOpen aria-hidden="true" size={15} strokeWidth={1.75} className="shrink-0 text-ink-secondary" />
+                <select
+                  id={manualCourseSelectId}
+                  disabled={creatingManual}
+                  value={manualCourseId}
+                  onChange={(e) => setManualCourseId(e.target.value)}
+                  className="min-w-0 flex-1 cursor-pointer bg-transparent text-[14px] leading-5 text-ink outline-none"
+                >
+                  <option value="" disabled>
+                    {t("g3.studio.coursePlaceholder")}
+                  </option>
+                  {(activeCourses.length > 0 ? activeCourses : courses).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {formatStudioCourseLabel(c)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
+          <Field
+            label={`${t("caseReview.review.title")} *`}
+            placeholder={t("caseReview.review.title")}
+            value={manualTitle}
+            maxLength={MANUAL_TITLE_MAX}
+            disabled={creatingManual}
+            onChange={(e) => {
+              setManualTitle(e.target.value);
+              if (manualErrorKey) setManualErrorKey(null);
+            }}
+            required
           />
-        </ToastRegion>
-      )}
+          <Field
+            label={t("caseReview.review.shortDesc")}
+            placeholder={t("caseReview.review.shortDesc")}
+            value={manualDescription}
+            maxLength={1000}
+            disabled={creatingManual}
+            onChange={(e) => setManualDescription(e.target.value)}
+          />
+          <Field
+            multiline
+            label={t("caseReview.review.context")}
+            placeholder={t("caseReview.review.context")}
+            value={manualContext}
+            disabled={creatingManual}
+            onChange={(e) => setManualContext(e.target.value)}
+          />
+          <Field
+            multiline
+            label={t("caseReview.review.problem")}
+            placeholder={t("caseReview.review.problem")}
+            value={manualProblem}
+            disabled={creatingManual}
+            onChange={(e) => setManualProblem(e.target.value)}
+          />
+
+          {manualErrorKey && (
+            <NoticeBanner tone="error" compact>
+              {t(manualErrorKey)}
+            </NoticeBanner>
+          )}
+        </form>
+      </Dialog>
+
+      <GenerationDialog
+        open={generating !== null}
+        materialCount={generating?.materialCount ?? 0}
+        learningMode={generating?.request.learningMode}
+        topicHint={generating?.request.topicHint}
+      />
     </div>
   );
 }

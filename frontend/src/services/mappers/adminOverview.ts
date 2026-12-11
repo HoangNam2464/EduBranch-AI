@@ -3,10 +3,77 @@
  * Maps backend GET /admin/overview payload to frontend domain model.
  */
 
+export type AttentionAlertType =
+  | "pending_lecturer"
+  | "indexing_failure"
+  | "ai_generation_failure"
+  | "login_failure"
+  | "locked_account"
+  | "general";
+
+export interface AdminAlertStateRow {
+  id?: string;
+  type?: AttentionAlertType;
+  count?: number;
+  fingerprint?: string;
+  latest_at?: string | null;
+  latestAt?: string | null;
+  acknowledged_at?: string | null;
+  acknowledgedAt?: string | null;
+  course_codes?: string[];
+  courseCodes?: string[];
+}
+
+export interface AdminAlertState {
+  id: string;
+  type: AttentionAlertType;
+  count: number;
+  fingerprint: string;
+  latestAt: string | null;
+  acknowledgedAt: string | null;
+  courseCodes: string[];
+}
+
+export interface WeeklySignupPoint {
+  weekStart: string;
+  count: number;
+}
+
+export interface AdminCaseBreakdown {
+  total: number;
+  draft: number;
+  reviewed: number;
+  approved: number;
+  published: number;
+  branching: number;
+  review: number;
+  publishedBranching: number;
+  publishedReview: number;
+}
+
+export interface AdminMaterialBreakdown {
+  total: number;
+  completed: number;
+  processing: number;
+  pending: number;
+  failed: number;
+  failedCourseCodes: string[];
+}
+
+export interface AdminAiBreakdown {
+  succeeded: number;
+  failedTotal: number;
+  timeoutFailures: number;
+  upstreamFailures: number;
+  avgDurationSeconds: number;
+  provider: string | null;
+  model: string | null;
+}
+
 export interface AttentionAlertRow {
   id?: string;
   message: string;
-  type?: "indexing_failure" | "login_failure" | "locked_account" | "general";
+  type?: AttentionAlertType;
   count?: number;
 }
 
@@ -53,6 +120,12 @@ export interface RecentLogRow {
 export interface AdminOverviewRow {
   attention_alerts?: AttentionAlertRow[];
   attentionAlerts?: AttentionAlertRow[];
+  alert_states?: AdminAlertStateRow[];
+  alertStates?: AdminAlertStateRow[];
+  pending_lecturers_count?: number;
+  pendingLecturersCount?: number;
+  locked_users_count?: number;
+  lockedUsersCount?: number;
   total_users?: number;
   totalUsers?: number;
   user_growth_this_month?: number;
@@ -81,6 +154,14 @@ export interface AdminOverviewRow {
   lecturerPercent?: number;
   admin_percent?: number;
   adminPercent?: number;
+  weekly_signups?: Array<{ week_start?: string; weekStart?: string; count?: number }>;
+  weeklySignups?: Array<{ week_start?: string; weekStart?: string; count?: number }>;
+  case_breakdown?: Partial<AdminCaseBreakdown> & { published_branching?: number; published_review?: number };
+  caseBreakdown?: Partial<AdminCaseBreakdown> & { published_branching?: number; published_review?: number };
+  material_breakdown?: Partial<AdminMaterialBreakdown> & { failed_course_codes?: string[] };
+  materialBreakdown?: Partial<AdminMaterialBreakdown> & { failed_course_codes?: string[] };
+  ai_breakdown?: Partial<AdminAiBreakdown>;
+  aiBreakdown?: Partial<AdminAiBreakdown>;
   cases_by_course?: CourseCaseStatRow[];
   casesByCourse?: CourseCaseStatRow[];
   activity_range?: AdminActivityRange;
@@ -101,7 +182,7 @@ export interface AdminOverviewRow {
 export interface AttentionAlert {
   id: string;
   message: string;
-  type: "indexing_failure" | "login_failure" | "locked_account" | "general";
+  type: AttentionAlertType;
   count?: number;
 }
 
@@ -123,6 +204,9 @@ export interface RecentLogItem {
 
 export interface AdminOverview {
   attentionAlerts: AttentionAlert[];
+  alertStates: AdminAlertState[];
+  pendingLecturersCount: number;
+  lockedUsersCount: number;
   kpis: {
     totalUsers: number;
     userGrowthThisMonth: number;
@@ -141,6 +225,10 @@ export interface AdminOverview {
     lecturerPercent: number;
     adminPercent: number;
   };
+  weeklySignups: WeeklySignupPoint[];
+  caseBreakdown: AdminCaseBreakdown;
+  materialBreakdown: AdminMaterialBreakdown;
+  aiBreakdown: AdminAiBreakdown;
   activityRange: AdminActivityRange;
   activitySeries: AdminActivityPoint[];
   casesByCourse: CourseCaseStat[];
@@ -159,6 +247,9 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
   if (!row) {
     return {
       attentionAlerts: [],
+      alertStates: [],
+      pendingLecturersCount: 0,
+      lockedUsersCount: 0,
       kpis: {
         totalUsers: 0,
         userGrowthThisMonth: 0,
@@ -176,6 +267,28 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
         studentPercent: 0,
         lecturerPercent: 0,
         adminPercent: 0,
+      },
+      weeklySignups: [],
+      caseBreakdown: {
+        total: 0,
+        draft: 0,
+        reviewed: 0,
+        approved: 0,
+        published: 0,
+        branching: 0,
+        review: 0,
+        publishedBranching: 0,
+        publishedReview: 0,
+      },
+      materialBreakdown: { total: 0, completed: 0, processing: 0, pending: 0, failed: 0, failedCourseCodes: [] },
+      aiBreakdown: {
+        succeeded: 0,
+        failedTotal: 0,
+        timeoutFailures: 0,
+        upstreamFailures: 0,
+        avgDurationSeconds: 0,
+        provider: null,
+        model: null,
       },
       activityRange: "7d",
       activitySeries: [],
@@ -256,8 +369,92 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
     };
   }
 
+  const pendingAlertCount = attentionAlerts.find((a) => a.type === "pending_lecturer")?.count;
+  const pendingLecturersCount = Number(
+    row.pendingLecturersCount ?? row.pending_lecturers_count ?? pendingAlertCount ?? 0,
+  );
+  const lockedAlertCount = attentionAlerts.find((a) => a.type === "locked_account")?.count;
+  const lockedUsersCount = Number(
+    row.lockedUsersCount ?? row.locked_users_count ?? lockedAlertCount ?? 0,
+  );
+
+  const rawAlertStates = row.alertStates ?? row.alert_states ?? [];
+  const alertStates: AdminAlertState[] =
+    rawAlertStates.length > 0
+      ? rawAlertStates.map((s, idx) => ({
+          id: s.id ?? s.type ?? `alert-state-${idx}`,
+          type: s.type ?? "general",
+          count: Number(s.count ?? 0),
+          fingerprint: s.fingerprint ?? `${s.type ?? "general"}:${s.count ?? 0}`,
+          latestAt: s.latestAt ?? s.latest_at ?? null,
+          acknowledgedAt: s.acknowledgedAt ?? s.acknowledged_at ?? null,
+          courseCodes: Array.isArray(s.courseCodes ?? s.course_codes)
+            ? ((s.courseCodes ?? s.course_codes) as string[]).map(String).filter(Boolean)
+            : [],
+        }))
+      : attentionAlerts
+          .filter((a) => (a.count ?? 0) > 0)
+          .map((a) => ({
+            id: a.id,
+            type: a.type,
+            count: a.count ?? 0,
+            fingerprint: `${a.id}:${a.count ?? 0}`,
+            latestAt: null,
+            acknowledgedAt: null,
+            courseCodes: [],
+          }));
+
+  const rawWeekly = row.weeklySignups ?? row.weekly_signups ?? [];
+  const weeklySignups: WeeklySignupPoint[] = rawWeekly.map((w) => ({
+    weekStart: String(w.weekStart ?? w.week_start ?? ""),
+    count: Number(w.count ?? 0),
+  }));
+
+  const rawCb = row.caseBreakdown ?? row.case_breakdown;
+  const caseBreakdown: AdminCaseBreakdown = {
+    total: Number(rawCb?.total ?? publishedCases),
+    draft: Number(rawCb?.draft ?? 0),
+    reviewed: Number(rawCb?.reviewed ?? 0),
+    approved: Number(rawCb?.approved ?? 0),
+    published: Number(rawCb?.published ?? publishedCases),
+    branching: Number(rawCb?.branching ?? 0),
+    review: Number(rawCb?.review ?? 0),
+    publishedBranching: Number(rawCb?.publishedBranching ?? rawCb?.published_branching ?? 0),
+    publishedReview: Number(rawCb?.publishedReview ?? rawCb?.published_review ?? 0),
+  };
+
+  const rawMb = row.materialBreakdown ?? row.material_breakdown;
+  const rawFailedCodes = rawMb?.failedCourseCodes ?? rawMb?.failed_course_codes;
+  const failedFromAlert = attentionAlerts.find((a) => a.type === "indexing_failure")?.count ?? 0;
+  const materialBreakdown: AdminMaterialBreakdown = {
+    total: Number(rawMb?.total ?? 0),
+    completed: Number(rawMb?.completed ?? 0),
+    processing: Number(rawMb?.processing ?? systemHealth?.indexingProcessingCount ?? 0),
+    pending: Number(rawMb?.pending ?? 0),
+    failed: Number(rawMb?.failed ?? failedFromAlert),
+    failedCourseCodes: Array.isArray(rawFailedCodes)
+      ? rawFailedCodes.map(String).filter(Boolean)
+      : [],
+  };
+
+  const rawAb = row.aiBreakdown ?? row.ai_breakdown;
+  const aiBreakdown: AdminAiBreakdown = {
+    succeeded: Number(rawAb?.succeeded ?? aiCaseGenerations),
+    failedTotal: Number(rawAb?.failedTotal ?? aiCaseFailures),
+    timeoutFailures: Number(rawAb?.timeoutFailures ?? 0),
+    upstreamFailures: Number(
+      rawAb?.upstreamFailures ?? Math.max(0, aiCaseFailures - Number(rawAb?.timeoutFailures ?? 0)),
+    ),
+    avgDurationSeconds: Number(rawAb?.avgDurationSeconds ?? 0),
+    provider: rawAb?.provider ?? null,
+    model: rawAb?.model ?? null,
+  };
+
   return {
     attentionAlerts,
+    alertStates,
+    pendingLecturersCount,
+    lockedUsersCount,
     kpis: {
       totalUsers,
       userGrowthThisMonth,
@@ -276,6 +473,10 @@ export function toAdminOverview(row?: AdminOverviewRow | null): AdminOverview {
       lecturerPercent,
       adminPercent,
     },
+    weeklySignups,
+    caseBreakdown,
+    materialBreakdown,
+    aiBreakdown,
     activityRange,
     activitySeries,
     casesByCourse,

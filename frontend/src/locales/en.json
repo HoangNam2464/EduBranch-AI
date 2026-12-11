@@ -73,7 +73,7 @@
     "roles": {
       "lecturer": "Lecturer",
       "student": "Student",
-      "admin": "System administrator"
+      "admin": "Admin"
     },
     "search": {
       "lecturer": "Search courses, cases, students…",
@@ -585,7 +585,7 @@
         "howItWorks": "See how it works",
         "note": "For lecturers and students of Duy Tan University.",
         "badges": {
-          "grounded": "RAG Grounding from course syllabi",
+          "grounded": "Grounded in your course materials",
           "pedagogical": "Realistic multi-branch decision trees",
           "approved": "Lecturer holds 100% approval authority"
         },
@@ -600,7 +600,9 @@
           "optionC": "Option C",
           "optionCText": "Pause promotions to reduce system load",
           "consequenceLabel": "Consequence",
+          "consequenceA": "Checkout recovers as more capacity comes online. Orders already stuck in payment still need to be checked before customers retry.",
           "consequence": "No orders are lost, but 1 in 8 customers leaves because of the wait. How do you handle the customers who leave?",
+          "consequenceC": "Traffic eases after the promotions pause. Checkout stabilizes, but customers who had not placed an order miss the promotion.",
           "caption": "Decision point 2 on the second attempt",
           "decisionPoint1": "Decision point 1",
           "journeyReview": "Journey review",
@@ -851,7 +853,7 @@
       },
       "cta": {
         "title": "Start with your first case",
-        "subtitle": "Create an account with your university email. Lecturers can build a case right after signing in.",
+        "subtitle": "Lecturers can create courses and author Case Study content after an administrator verifies their account.",
         "login": "Sign in",
         "register": "Create an account"
       },
@@ -1045,7 +1047,7 @@
       "statusFailed": "Indexing failed",
       "statusFailedReason": "Could not read file content",
       "retry": "Re-upload",
-      "openSources": "View chunks of {{name}}",
+      "openSources": "View source excerpts from {{name}}",
       "delete": "Delete {{name}}",
       "noMaterials": "No materials yet. Upload materials so the AI has sources when generating cases.",
       "loadError": "Could not load the course",
@@ -1460,7 +1462,7 @@
         },
         "materials": {
           "title": "Course Materials",
-          "desc": "Upload syllabi, textbooks in PDF/DOCX and monitor RAG indexing."
+          "desc": "Upload PDFs or Word documents and see when they are ready to use."
         },
         "cases": {
           "title": "Approve Cases",
@@ -1934,13 +1936,13 @@
       "saveReasoning": "Save reasoning",
       "editReasoning": "Edit reasoning",
       "saveFailed": "Could not save your reasoning (error code {{code}}). Please try again.",
-      "challengeNote": "Challenge with AI · optional. The AI asks questions about your reasoning and does not grade it.",
+      "challengeNote": "Socratic Challenge is optional. AI asks questions about your reasoning and does not grade your work.",
       "openChallenge": "Open challenge",
       "challengeNeedsReasoning": "Save your reasoning before opening the challenge.",
       "pivotalBadge": "Pivotal decision · Reasoning required",
       "pivotalShort": "Reasoning required",
       "pivotalRequiredBanner": "Please save reasoning for all {{count}} pivotal decision points before moving to reflection.",
-      "reasoningNonEmpty": "Please enter non-empty reasoning (up to {{max}} characters).",
+      "reasoningNonEmpty": "Please provide your reasoning (up to {{max}} characters).",
       "lockedAfterReflection": "Reasoning is locked and read-only after submitting your post-journey reflection.",
       "lecturerFeedbackCardTitle": "Qualitative feedback from Lecturer",
       "lecturerFeedbackBy": "Reviewed by: {{name}}"
@@ -2084,8 +2086,8 @@
       "emptyAnalysis": "No analysis provided",
       "requirementsTitle": "Submission requirements",
       "requirement": {
-        "solution": "1. Propose a solution / plan to solve the problem (min 10 chars)",
-        "reasoning": "2. Reasoning based on the data (min 10 chars)"
+        "solution": "1. Propose a solution to the problem (at least 10 characters)",
+        "reasoning": "2. Explain your reasoning using the data (at least 10 characters)"
       },
       "back": "Back",
       "finalNote": "Your submission is final and cannot be edited after you submit.",
@@ -2553,6 +2555,7 @@
         "pending": "Pending",
         "processing": "Processing",
         "failed": "Failed",
+        "timeout": "Timed out",
         "active": "Active"
       },
       "idx": {

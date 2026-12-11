@@ -1,6 +1,7 @@
 import { Transform } from "class-transformer";
 import {
   IsEmail,
+  IsByteLength,
   IsIn,
   IsOptional,
   IsString,
@@ -31,5 +32,17 @@ export class ResetPasswordDto {
   @IsString()
   @MinLength(8, { message: "Password must be at least 8 characters" })
   @MaxLength(72, { message: "Password too long" })
+  newPassword!: string;
+}
+
+export class ChangePasswordDto {
+  @IsString()
+  @MinLength(1, { message: "Current password is required" })
+  @MaxLength(128, { message: "Password too long" })
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(8, { message: "Password must be at least 8 characters" })
+  @IsByteLength(8, 72, { message: "Password too long" })
   newPassword!: string;
 }

@@ -1,8 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { Info } from "lucide-react";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -11,7 +10,7 @@ import {
   type OAuthProvider,
   type RegisterRequest,
 } from "@/types";
-import { LanguageSwitcher, SocialSignIn } from "@/components/ds";
+import { NoticeBanner, SocialSignIn } from "@/components/ds";
 import { resolveSafeReturnUrl } from "@/utils/navigation";
 import { PATHS } from "@/routes/paths";
 import { authErrorMessage } from "@/pages/auth/components/authErrors";
@@ -203,8 +202,15 @@ export function RegisterPage() {
   const isStudent = role === "STUDENT";
   const isBusy = loading || oauthLoading !== null;
 
+  useEffect(() => {
+    for (const src of [showcaseStudent, showcaseLecturer]) {
+      const img = new Image();
+      img.src = src;
+    }
+  }, []);
+
   return (
-    <AuthSplitLayout showcaseImage={isStudent ? showcaseStudent : showcaseLecturer}>
+    <AuthSplitLayout showcaseImage={isStudent ? showcaseStudent : showcaseLecturer} topAligned>
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -217,12 +223,12 @@ export function RegisterPage() {
             setFieldError(null);
           }
         }}
-        className="relative flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-5"
+        className="flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-2.5"
       >
-        <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
         <AuthFormHeading
           title={t("g1.register.title")}
           subtitle={isStudent ? t("g1.register.subtitleStudent") : t("g1.register.subtitleLecturer")}
+          subtitleClassName="min-h-[40px] sm:min-h-[48px] xl:-mx-12 xl:min-h-[24px] xl:w-[calc(100%+6rem)]"
         />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}
@@ -332,25 +338,16 @@ export function RegisterPage() {
         </div>
 
         {!isStudent && (
-          <div className="flex gap-2.5 rounded-eb-lg bg-warning-bg px-[14px] py-3">
-            <Info
-              aria-hidden="true"
-              size={16}
-              absoluteStrokeWidth
-              strokeWidth={1.3}
-              className="shrink-0 text-status-approved-text"
-            />
-            <p className="min-w-0 flex-1 text-[12px] leading-4 font-normal text-ink">
-              {t("g1.register.lecturerNote")}
-            </p>
-          </div>
+          <NoticeBanner tone="warning" compact>
+            {t("g1.register.lecturerNote")}
+          </NoticeBanner>
         )}
 
         <AuthSubmitButton disabled={isBusy}>
           {loading ? t("g1.register.submitting") : t("g1.register.submit")}
         </AuthSubmitButton>
 
-        <div className="pt-1">
+        <div>
           <SocialSignIn
             dividerLabel={t("g1.social.divider")}
             googleLabel={t("g1.social.google")}

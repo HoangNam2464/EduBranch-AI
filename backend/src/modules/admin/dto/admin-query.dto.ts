@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -90,7 +91,7 @@ export class AdminOverviewQueryDto {
   range?: OverviewActivityRange;
 }
 
-export const LOG_TIME_RANGES = ["today", "7d", "30d", "all"] as const;
+export const LOG_TIME_RANGES = ["today", "24h", "7d", "30d", "all"] as const;
 export const LOG_ORDERS = ["newest", "oldest"] as const;
 
 /** `eventType=A` or `eventType=A,B` (or the parameter repeated) → ["A", "B"]; empty → undefined. */
@@ -112,6 +113,10 @@ export class AdminLogsQueryDto extends PageQueryDto {
   @ArrayMaxSize(AUDIT_EVENT_TYPES.length)
   @IsIn(AUDIT_EVENT_TYPES, { each: true })
   eventType?: string[] | string;
+
+  @IsOptional()
+  @IsIn(["SUCCESS", "WARNING", "ERROR"])
+  outcome?: "SUCCESS" | "WARNING" | "ERROR";
 
   @IsOptional()
   @IsIn(LOG_TIME_RANGES)
@@ -181,4 +186,27 @@ export class UpdateSettingsDto {
   @IsString()
   @MaxLength(1000)
   aiPolicyNote?: string;
+}
+
+export const ADMIN_ALERT_IDS = [
+  "pending_lecturer",
+  "indexing_failure",
+  "ai_generation_failure",
+  "login_failure",
+  "locked_account",
+] as const;
+
+export type AdminAlertId = (typeof ADMIN_ALERT_IDS)[number];
+
+export class AcknowledgeAdminAlertsDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(ADMIN_ALERT_IDS.length)
+  @IsIn(ADMIN_ALERT_IDS, { each: true })
+  alertIds?: AdminAlertId[];
+
+  @IsOptional()
+  @IsBoolean()
+  reset?: boolean;
 }

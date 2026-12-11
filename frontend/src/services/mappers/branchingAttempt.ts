@@ -52,9 +52,12 @@ export interface AttemptStepRow {
   isPivotal?: boolean | null;
   selectedOptionId: string;
   selectedOptionText: string;
+  selectedOptionIndex?: number | null;
   consequence?: string | null;
   reasoningId: string;
   reasoningText: string | null;
+  challengeSessionId?: string | null;
+  challenge_session_id?: string | null;
   submittedAt: string;
   otherOptions?: AttemptOptionRow[];
 }
@@ -151,6 +154,17 @@ function toStep(row: AttemptStepRow): AttemptStep {
   };
   if (row.isPivotal !== undefined && row.isPivotal !== null) {
     mapped.isPivotal = Boolean(row.isPivotal);
+  }
+  if (
+    typeof row.selectedOptionIndex === "number" &&
+    Number.isFinite(row.selectedOptionIndex) &&
+    row.selectedOptionIndex >= 0
+  ) {
+    mapped.selectedOptionIndex = row.selectedOptionIndex;
+  }
+  const rawChallengeId = row.challengeSessionId ?? row.challenge_session_id;
+  if (rawChallengeId) {
+    mapped.challengeSessionId = String(rawChallengeId);
   }
   return mapped;
 }

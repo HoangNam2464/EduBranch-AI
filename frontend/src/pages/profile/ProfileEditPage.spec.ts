@@ -67,4 +67,16 @@ describe("ProfileEditPage & FE-030 Acceptance Criteria", () => {
       }
     }
   });
+
+  it("keeps profile focused on account and security", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const src = readFileSync(fileURLToPath(new URL("./ProfileEditPage.tsx", import.meta.url)), "utf8");
+
+    assert.doesNotMatch(src, /ChartPanel|MiniCalendar|recentUnavailable|progressUnavailable|studentTodoUnavailable/);
+    assert.doesNotMatch(src, /\bPhone\b|\bMapPin\b/);
+    assert.doesNotMatch(src, /useStudentCourses|useLecturerCourseCases\(|g4\.profile\.todoTitle|changeLanguage/);
+    assert.match(src, /<ChangePasswordDialog/);
+    assert.doesNotMatch(src, /Spec 021|FE-030|BE-031/);
+  });
 });

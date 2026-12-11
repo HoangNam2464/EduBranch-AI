@@ -4,15 +4,37 @@
  * Real data: GET /student/courses returns enrolled courses for the authenticated student.
  * Joining: POST /courses/enroll with { inviteCode }.
  */
-import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { BookOpen, Calendar, ChevronRight, KeyRound, School, X } from "lucide-react";
-import { Button, Dialog, Field, Toast, cx, FOCUS_RING } from "@/components/ds";
-import { EmptyState, ErrorState } from "@/components/feedback";
+import {
+  BookOpen,
+  Calendar,
+  ChevronRight,
+  CircleCheck,
+  GitBranch,
+  KeyRound,
+  School,
+  UserCheck,
+  X,
+} from "lucide-react";
+import {
+  Button,
+  Dialog,
+  Field,
+  MetricCard,
+  SearchField,
+  SectionHeading,
+  StatusPill,
+  Toast,
+  ToastRegion,
+  cx,
+  FOCUS_RING,
+} from "@/components/ds";
+import { EmptyState, ErrorState, NoResultsState } from "@/components/feedback";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
-import { Card, CardTitle } from "@/pages/branching/components/parts";
+import { Card } from "@/pages/branching/components/parts";
 import { courseService } from "@/services/courseService";
 import type { EnrolledCourse } from "@/services/mappers/course";
 
@@ -25,6 +47,11 @@ export function StudentCoursesPage() {
   const [courses, setCourses] = useState<EnrolledCourse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState(() => params.get("q") ?? "");
+
+  useEffect(() => {
+    setQuery(params.get("q") ?? "");
+  }, [params]);
 
   const [code, setCode] = useState("");
   const [joining, setJoining] = useState(false);
@@ -45,8 +72,28 @@ export function StudentCoursesPage() {
   };
 
   useEffect(() => {
-    loadCourses();
+    void loadCourses();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const filteredCourses = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return courses;
+    return courses.filter((c) => {
+      const hay = `${c.name} ${c.courseCode ?? ""} ${c.lecturerName ?? ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [courses, query]);
+
+  const totalPublishedCases = useMemo(
+    () => courses.reduce((sum, c) => sum + (c.publishedCasesCount ?? 0), 0),
+    [courses],
+  );
+
+  const totalCompletedCases = useMemo(
+    () => courses.reduce((sum, c) => sum + (c.completedCasesCount ?? 0), 0),
+    [courses],
+  );
 
   const openJoin = () => {
     setJoinError(null);
@@ -73,8 +120,10 @@ export function StudentCoursesPage() {
     try {
       const enrolled = await courseService.enrollCourse(trimmed);
       setCourses((prev) => [enrolled, ...prev.filter((c) => c.id !== enrolled.id)]);
-      closeJoin();
+      setJoinError(null);
+      setCode("");
       setToastMessage(t("g5.courses.joinSuccess"));
+      navigate(buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: enrolled.id }));
     } catch (err: unknown) {
       if (isAxiosError(err)) {
         const status = err.response?.status;
@@ -111,26 +160,71 @@ export function StudentCoursesPage() {
     }
   };
 
+  const metricsReady = !loading && !error;
+
   return (
     <div className="flex flex-col gap-5">
-      {toastMessage && (
-        <Toast
-          type="success"
-          title={toastMessage}
-          onClose={() => setToastMessage(null)}
+      <ToastRegion>
+        {toastMessage && (
+          <Toast
+            type="success"
+            title={toastMessage}
+            closeLabel={t("g5.common.close")}
+            onClose={() => setToastMessage(null)}
+          />
+        )}
+      </ToastRegion>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <MetricCard
+          variant="inline"
+          icon={School}
+          label={t("g5.desk.stats.enrolledCourses")}
+          value={metricsReady ? courses.length : "—"}
         />
-      )}
+        <MetricCard
+          variant="inline"
+          icon={GitBranch}
+          label={t("g5.desk.stats.publishedCases")}
+          value={metricsReady ? totalPublishedCases : "—"}
+        />
+        <MetricCard
+          variant="inline"
+          icon={CircleCheck}
+          label={t("g5.common.completed")}
+          value={metricsReady ? totalCompletedCases : "—"}
+        />
+      </div>
 
       <Card className="gap-5">
-        <div className="flex items-center justify-between gap-4">
-          <CardTitle className="py-1">{t("g5.courses.listTitle")}</CardTitle>
-          <Button size="sm" leadingIcon={KeyRound} iconStrokeWidth={1.36} onClick={openJoin}>
-            {t("g5.courses.join")}
-          </Button>
-        </div>
+        <SectionHeading
+          title={t("g5.courses.listTitle")}
+          count={metricsReady ? courses.length : undefined}
+          actions={
+            <div className="flex flex-wrap items-center gap-3">
+              {courses.length > 0 && (
+                <SearchField
+                  label={t("shell.search.student")}
+                  placeholder={t("shell.search.student")}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              )}
+              <Button
+                variant="primary"
+                size="sm"
+                leadingIcon={KeyRound}
+                iconStrokeWidth={1.36}
+                onClick={openJoin}
+              >
+                {t("g5.courses.join")}
+              </Button>
+            </div>
+          }
+        />
 
         {loading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {[1, 2, 3].map((n) => (
               <div key={n} className="h-44 animate-pulse rounded-eb-lg bg-surface-muted" />
             ))}
@@ -151,56 +245,96 @@ export function StudentCoursesPage() {
             action={{ label: t("g5.courses.join"), onClick: openJoin }}
             className="self-center"
           />
+        ) : filteredCourses.length === 0 ? (
+          <NoResultsState
+            framed={false}
+            keyword={query.trim()}
+            onClear={() => setQuery("")}
+            className="self-center"
+          />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((course) => (
-              <div
-                key={course.id}
-                className="flex flex-col justify-between rounded-eb-lg border border-line bg-surface p-5 transition-shadow hover:shadow-eb-card"
-              >
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-link">
-                      <School size={20} />
-                    </span>
-                    {course.courseCode && (
-                      <span className="rounded-eb-xs bg-surface-muted px-2 py-0.5 font-mono text-[12px] font-medium text-ink-secondary">
-                        {course.courseCode}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {filteredCourses.map((course) => {
+              const publishedCount = course.publishedCasesCount ?? 0;
+              const completedCount = course.completedCasesCount ?? 0;
+              const hasCaseMetrics = typeof course.publishedCasesCount === "number";
+              const detailPath = buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: course.id });
+              return (
+                <div
+                  key={course.id}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest("a,button")) return;
+                    navigate(detailPath);
+                  }}
+                  className="flex cursor-pointer flex-col justify-between rounded-eb-lg bg-canvas p-5 transition-colors hover:bg-surface-hover"
+                >
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-selected text-link">
+                        <School size={20} aria-hidden="true" />
                       </span>
-                    )}
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {course.courseCode && (
+                          <StatusPill tone="info" size="xs">
+                            {course.courseCode}
+                          </StatusPill>
+                        )}
+                        {hasCaseMetrics && (
+                          <StatusPill
+                            tone={publishedCount > 0 && completedCount >= publishedCount ? "success" : "neutral"}
+                            size="xs"
+                            icon={publishedCount > 0 && completedCount >= publishedCount ? CircleCheck : GitBranch}
+                          >
+                            {`${completedCount}/${publishedCount}`}
+                          </StatusPill>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <h3 className="line-clamp-2 text-[15px] leading-5 font-medium text-ink" title={course.name}>
+                        <Link to={detailPath} className={cx("rounded-sm hover:text-link", FOCUS_RING)}>
+                          {course.name}
+                        </Link>
+                      </h3>
+                      {course.lecturerName && (
+                        <p className="flex items-center gap-1.5 truncate text-[12px] leading-4 text-ink-secondary">
+                          <UserCheck size={13} className="shrink-0 text-link" aria-hidden="true" />
+                          <span className="truncate">
+                            {t("g2.courses.details.infoLecturer", { name: course.lecturerName })}
+                          </span>
+                        </p>
+                      )}
+                      {course.description && (
+                        <p className="line-clamp-2 max-w-[72ch] text-[13px] leading-5 text-ink-secondary">
+                          {course.description}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="line-clamp-2 text-[16px] leading-6 font-medium text-ink" title={course.name}>
-                      {course.name}
-                    </h3>
-                    {course.description && (
-                      <p className="mt-1 line-clamp-2 max-w-[68ch] text-[13px] leading-5 text-ink-secondary">
-                        {course.description}
-                      </p>
-                    )}
-                  </div>
-                </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
-                  {course.enrolledAt ? (
-                    <span className="flex items-center gap-1.5 text-[12px] text-ink-muted">
-                      <Calendar size={13} />
-                      {t("g5.courses.enrolledAt", { date: formatDate(course.enrolledAt) })}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    trailingIcon={ChevronRight}
-                    to={buildPath(PATHS.STUDENT.DESK)}
-                  >
-                    {t("g5.courses.viewCases")}
-                  </Button>
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-line-soft pt-3">
+                    {course.enrolledAt ? (
+                      <span className="flex min-w-0 items-center gap-1.5 truncate text-[12px] leading-4 tabular-nums text-ink-secondary">
+                        <Calendar size={13} className="shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          {t("g5.courses.enrolledAt", { date: formatDate(course.enrolledAt) })}
+                        </span>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      trailingIcon={ChevronRight}
+                      to={detailPath}
+                    >
+                      {t("g5.courses.viewCases")}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Card>
@@ -225,7 +359,10 @@ export function StudentCoursesPage() {
           type="button"
           onClick={closeJoin}
           aria-label={t("g5.common.close")}
-          className={cx("absolute top-6 right-6 flex size-5 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary", FOCUS_RING)}
+          className={cx(
+            "absolute top-6 right-6 flex size-5 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary",
+            FOCUS_RING,
+          )}
         >
           <X aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.33} />
         </button>

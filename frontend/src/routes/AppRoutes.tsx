@@ -37,7 +37,9 @@ import { StudentDeskPage } from "@/pages/dashboard/StudentDeskPage";
 import { AdminDashboardPage } from "@/pages/dashboard/AdminDashboardPage";
 
 import { CoursesPage } from "@/pages/courses/CoursesPage";
+import { CourseWorkspacePage } from "@/pages/courses/CourseWorkspacePage";
 import { StudentCoursesPage } from "@/pages/courses/StudentCoursesPage";
+import { StudentCourseDetailPage } from "@/pages/courses/StudentCourseDetailPage";
 import { MaterialsPage } from "@/pages/materials/MaterialsPage";
 import { RagSourceInspectorPage } from "@/pages/materials/RagSourceInspectorPage";
 import { CasesPage } from "@/pages/cases/CasesPage";
@@ -109,6 +111,7 @@ const router = createBrowserRouter([
       { index: true, element: <LecturerDashboardPage /> },
       { path: L.DASHBOARD, element: <LecturerDashboardPage /> },
       { path: L.COURSES, element: <CoursesPage /> },
+      { path: L.COURSE_DETAIL, element: <CourseWorkspacePage /> },
       { path: L.CASES, element: <CasesPage /> },
       { path: L.AI_STUDIO, element: <AiStudioPage /> },
       { path: L.COURSE_MATERIALS, element: <MaterialsPage /> },
@@ -137,6 +140,7 @@ const router = createBrowserRouter([
       { index: true, element: <StudentDeskPage /> },
       { path: S.DESK, element: <StudentDeskPage /> },
       { path: S.COURSES, element: <StudentCoursesPage /> },
+      { path: S.COURSE_DETAIL, element: <StudentCourseDetailPage /> },
       { path: S.BRANCHING_PLAY, element: <BranchingCasePlayerPage /> },
       { path: S.BRANCHING_REVIEW, element: <BranchingReviewPage /> },
       { path: S.REFLECTION, element: <ReflectionPage /> },
@@ -164,6 +168,7 @@ const router = createBrowserRouter([
       { path: A.COURSES, element: <AdminCoursesPage /> },
       { path: A.CASES, element: <AdminCasesPage /> },
       { path: A.RUBRIC, element: <AdminRubricPage /> },
+      { path: A.RESEARCH, element: <AdminRubricPage /> },
       { path: A.CASE_RUBRIC, element: <AdminRubricPage /> },
       { path: A.LOGS, element: <AdminLogsPage /> },
       { path: A.AI_SERVICE, element: <AdminAiConfigPage /> },
@@ -190,7 +195,7 @@ function resolveDocumentTitle(
   const { pathname } = location;
 
   if (pathname === PATHS.HOME) {
-    return `${brand} — ${t("g1.landing.hero.category")}`;
+    return `${brand} · ${t("g1.landing.hero.category")}`;
   }
 
   const shellKey = resolveTitleKey(location);
@@ -198,7 +203,10 @@ function resolveDocumentTitle(
     return `${t(shellKey)} · ${brand}`;
   }
 
-  if (pathname === AUTH.LOGIN || pathname === AUTH.ADMIN_LOGIN) {
+  if (pathname === AUTH.ADMIN_LOGIN) {
+    return `${t("g1.admin.title")} · ${brand}`;
+  }
+  if (pathname === AUTH.LOGIN) {
     return `${t("g1.login.title")} · ${brand}`;
   }
   if (pathname === AUTH.REGISTER) {

@@ -80,21 +80,167 @@ type Meta = Record<string, unknown>;
  * Short, non-sensitive description of an audit event's context for tables (10.2 / 10.9).
  * Only keys written by the services are read; anything else in meta is ignored.
  */
-export function describeEventMeta(meta: Meta | null | undefined): string {
-  if (!meta) return "";
+export function describeEventMeta(meta: Meta | null | undefined, fallbackCourseCode?: string | null): string {
+  if (!meta && !fallbackCourseCode) return "";
   const parts: string[] = [];
-  if (typeof meta.courseCode === "string" && meta.courseCode) parts.push(meta.courseCode);
-  if (typeof meta.courseName === "string" && meta.courseName) parts.push(meta.courseName);
-  if (typeof meta.caseTitle === "string") parts.push(meta.caseTitle);
-  if (typeof meta.fileName === "string") parts.push(meta.fileName);
-  if (typeof meta.from === "string" && typeof meta.to === "string") parts.push(`${meta.from} → ${meta.to}`);
-  if (typeof meta.targetName === "string") parts.push(meta.targetName);
-  if (Array.isArray(meta.fields)) parts.push(meta.fields.join(", "));
-  else if (typeof meta.fields === "string") parts.push(meta.fields);
-  if (typeof meta.reason === "string") parts.push(meta.reason);
-  if (typeof meta.errorCode === "string") parts.push(meta.errorCode);
-  if (typeof meta.durationMs === "number") parts.push(`${(meta.durationMs / 1000).toFixed(1)}s`);
+  const courseCode =
+    typeof meta?.courseCode === "string" && meta.courseCode
+      ? meta.courseCode
+      : typeof fallbackCourseCode === "string" && fallbackCourseCode
+        ? fallbackCourseCode
+        : "";
+  if (courseCode) parts.push(courseCode);
+  if (typeof meta?.courseName === "string" && meta.courseName) parts.push(meta.courseName);
+  if (typeof meta?.caseTitle === "string" && meta.caseTitle) parts.push(meta.caseTitle);
+  if (typeof meta?.fileName === "string" && meta.fileName) parts.push(meta.fileName);
+  if (typeof meta?.from === "string" && typeof meta?.to === "string") parts.push(`${meta.from} → ${meta.to}`);
+  if (typeof meta?.targetName === "string" && meta.targetName) parts.push(meta.targetName);
+  if (Array.isArray(meta?.fields)) parts.push(meta.fields.join(", "));
+  else if (typeof meta?.fields === "string" && meta.fields) parts.push(meta.fields);
+  if (typeof meta?.reason === "string" && meta.reason) parts.push(meta.reason);
+  if (typeof meta?.errorCode === "string" && meta.errorCode) parts.push(meta.errorCode);
+  if (typeof meta?.durationMs === "number") parts.push(`${(meta.durationMs / 1000).toFixed(1)}s`);
   return parts.join(" · ");
+}
+
+function isSafeDiagnosticToken(value: string): boolean {
+  if (!value) return false;
+  if (/(api[_-]?key|secret|token|bearer|password|sk-[a-z0-9]|AIza[0-9A-Za-z_-]|https?:\/\/)/i.test(value)) {
+    return false;
+  }
+  return true;
+}
+
+function sanitizeDiagnosticString(raw: unknown, maxLen = 160): string {
+  if (typeof raw !== "string") return "";
+  const singleLine = raw.replace(/\s+/g, " ").trim();
+  if (!singleLine || !isSafeDiagnosticToken(singleLine)) return "";
+  return singleLine.slice(0, maxLen);
+}
+
+/**
+ * Distinct, sanitized structured diagnostic details for the 10.9 Log Detail Dialog.
+ * Never exposes secrets, tokens, URLs, or stack traces, and avoids repeating `eventTitle` or `eventMeta`.
+ */
+export function describeEventDetails(
+  eventType: string,
+  meta: Meta | null | undefined,
+  targetId?: string | null,
+  fallbackCourseCode?: string | null,
+): string {
+  const details: string[] = [];
+  const courseCode =
+    sanitizeDiagnosticString(meta?.courseCode, 32) || sanitizeDiagnosticString(fallbackCourseCode, 32);
+  const courseName = sanitizeDiagnosticString(meta?.courseName, 80);
+  const caseTitle = sanitizeDiagnosticString(meta?.caseTitle, 100);
+  const fileName = sanitizeDiagnosticString(meta?.fileName, 100);
+  const targetName = sanitizeDiagnosticString(meta?.targetName, 80);
+  const learningMode = sanitizeDiagnosticString(meta?.learningMode, 32);
+  const scope = sanitizeDiagnosticString(meta?.scope, 40);
+  const reason = sanitizeDiagnosticString(meta?.reason, 120);
+  const errorCode = sanitizeDiagnosticString(meta?.errorCode, 40);
+
+  if (learningMode) {
+    details.push(learningMode === "REVIEW_STUDY" ? "Review Study" : learningMode === "BRANCHING_STUDY" ? "Branching Study" : learningMode);
+  }
+  if (courseCode && courseName) {
+    details.push(`${courseCode} (${courseName})`);
+  } else if (courseCode) {
+    details.push(courseCode);
+  } else if (courseName) {
+    details.push(courseName);
+  }
+  if (caseTitle) details.push(caseTitle);
+  if (fileName) details.push(fileName);
+  if (targetName && !(typeof meta?.from === "string" && typeof meta?.to === "string")) {
+    details.push(targetName);
+  }
+  if (typeof meta?.from === "string" && typeof meta?.to === "string") {
+    const prefix = targetName ? `${targetName}: ` : "";
+    details.push(`${prefix}${meta.from} → ${meta.to}`);
+  }
+  if (scope) details.push(scope);
+  if (Array.isArray(meta?.fields) && meta.fields.length > 0) {
+    details.push(meta.fields.map((f) => String(f)).join(", "));
+  } else if (typeof meta?.fields === "string" && meta.fields.trim()) {
+    details.push(meta.fields.trim());
+  }
+  if (typeof meta?.decisionsCount === "number") {
+    details.push(`decisions=${meta.decisionsCount}`);
+  }
+  if (typeof meta?.materialsCount === "number") {
+    details.push(`materials=${meta.materialsCount}`);
+  }
+  if (typeof meta?.durationMs === "number") {
+    details.push(`${(meta.durationMs / 1000).toFixed(1)}s (${Math.round(meta.durationMs)}ms)`);
+  }
+  if (errorCode) {
+    details.push(errorCode);
+  }
+  if (reason && reason !== errorCode) {
+    details.push(reason);
+  }
+  if (typeof targetId === "string" && targetId.trim()) {
+    const shortRef = targetId.replace(/-/g, "").slice(0, 8).toUpperCase();
+    if (shortRef) details.push(`REF-${shortRef}`);
+  }
+
+  const joined = details.join(" · ");
+  const metaSummary = describeEventMeta(meta, fallbackCourseCode);
+  if (!joined || joined === eventType || joined === metaSummary) {
+    return "";
+  }
+  return joined;
+}
+
+/**
+ * Sanitized failure / status note for 10.7 `recentGenerations` rows.
+ */
+export function describeGenerationNote(eventType: string, meta: Meta | null | undefined): string {
+  if (eventType === "CASE_GENERATED" || !meta) return "";
+  const parts: string[] = [];
+  const errorCode = sanitizeDiagnosticString(meta.errorCode, 40);
+  const reason = sanitizeDiagnosticString(meta.reason, 140);
+  const detail = sanitizeDiagnosticString(meta.detail, 140);
+  if (errorCode) parts.push(errorCode);
+  if (reason && reason !== errorCode) parts.push(reason);
+  if (detail && detail !== reason && detail !== errorCode) parts.push(detail);
+  return parts.join(" · ");
+}
+
+/**
+ * Formats active AI provider & model into clean human-readable display strings without exposing keys or URLs.
+ */
+export function resolveAiProviderAndModel(health?: {
+  provider?: string | null;
+  model?: string | null;
+} | null): { provider: string; model: string } {
+  const rawProvider = sanitizeDiagnosticString(
+    health?.provider || process.env.AI_PROVIDER || process.env.LLM_PROVIDER || "gemini",
+    50,
+  );
+  const lowerProv = rawProvider.toLowerCase();
+  let provider = "Google Gemini";
+  if (lowerProv.includes("openai") || lowerProv === "gpt") {
+    provider = "OpenAI";
+  } else if (lowerProv.includes("gemini") || lowerProv.includes("google")) {
+    provider = "Google Gemini";
+  } else if (/^[a-zA-Z0-9 ._-]{2,40}$/.test(rawProvider)) {
+    provider = rawProvider;
+  }
+
+  const envModel =
+    provider === "OpenAI"
+      ? process.env.OPENAI_MODEL || "gpt-4o-mini"
+      : process.env.GEMINI_MODEL || "gemini-3.5-flash";
+  const candidateModel = sanitizeDiagnosticString(health?.model || envModel, 64);
+  const model = /^[a-zA-Z0-9._-]{2,64}$/.test(candidateModel)
+    ? candidateModel
+    : provider === "OpenAI"
+      ? "gpt-4o-mini"
+      : "gemini-3.5-flash";
+
+  return { provider, model };
 }
 
 export function toneOf(outcome: string): "success" | "warning" | "error" {
@@ -106,7 +252,16 @@ export function toneOf(outcome: string): "success" | "warning" | "error" {
 export function generationStatus(eventType: string, meta: Meta | null | undefined): "COMPLETED" | "TIMEOUT" | "FAILED" {
   if (eventType === "CASE_GENERATED") return "COMPLETED";
   const code = typeof meta?.errorCode === "string" ? meta.errorCode : "";
-  return code === "HTTP_504" || code === "HTTP_408" || code === "AbortError" ? "TIMEOUT" : "FAILED";
+  const reason = typeof meta?.reason === "string" ? meta.reason : "";
+  if (
+    code === "HTTP_504" ||
+    code === "HTTP_408" ||
+    code === "AbortError" ||
+    /timeout/i.test(reason)
+  ) {
+    return "TIMEOUT";
+  }
+  return "FAILED";
 }
 
 /** Stable short code shown in the log table, derived from the event UUID. */
