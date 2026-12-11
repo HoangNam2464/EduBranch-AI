@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-readonly APP_DIR="/opt/edubranch-ai-release"
+readonly APP_DIR="/opt/edubranch-ai"
 readonly ENV_FILE="/opt/edubranch-ai/.env"
 readonly PRODUCTION_COMPOSE="/opt/edubranch-deploy/compose.production.yml"
 readonly LAST_GOOD_FILE="/opt/edubranch-deploy/last-good-commit"
@@ -34,8 +34,6 @@ fi
 previous_sha=""
 if [[ -s "$LAST_GOOD_FILE" ]]; then
   previous_sha="$(cat "$LAST_GOOD_FILE")"
-elif [[ -d /opt/edubranch-ai/.git ]] && [[ -z "$(git -C /opt/edubranch-ai status --porcelain)" ]]; then
-  previous_sha="$(git -C /opt/edubranch-ai rev-parse HEAD)"
 fi
 if [[ ! "$previous_sha" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$previous_sha^{commit}" 2>/dev/null; then
   previous_sha=""

@@ -8,10 +8,10 @@ if [[ ! "$request" =~ ^deploy\ ([0-9a-f]{40})$ ]]; then
 fi
 
 readonly target_sha="${BASH_REMATCH[1]}"
-readonly app_dir="/opt/edubranch-ai-release"
+readonly app_dir="/opt/edubranch-ai"
 if [[ ! -d "$app_dir/.git" ]]; then
-  git clone --branch develop --single-branch \
-    https://github.com/HoangNam2464/EduBranch-AI.git "$app_dir"
+  echo "Production checkout is missing" >&2
+  exit 66
 fi
 
 exec "$app_dir/deploy/deploy-vps.sh" "$target_sha"
