@@ -1,0 +1,4 @@
+edubranchai.id.vn, www.edubranchai.id.vn {
+    encode zstd gzip
+    reverse_proxy frontend:80
+}
