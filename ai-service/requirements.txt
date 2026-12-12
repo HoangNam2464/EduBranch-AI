@@ -25,6 +25,8 @@ tiktoken>=0.8.0
 # Vector database (pgvector via asyncpg pool)
 asyncpg==0.29.0
 pgvector==0.3.5
+# NumPy 2.4+ wheels require x86-64-v2; keep compatibility with older VPS CPUs.
+numpy<2.4
 
 # Object Storage (MinIO)
 minio==7.2.9

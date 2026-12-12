@@ -1,0 +1,18 @@
+# Keep the current Compose project directory for existing bind mounts and volumes,
+# while building application images from the clean, versioned release checkout.
+services:
+  ai-service:
+    build:
+      context: ${RELEASE_DIR:?RELEASE_DIR is required}/ai-service
+
+  backend:
+    build:
+      context: ${RELEASE_DIR:?RELEASE_DIR is required}/backend
+
+  frontend:
+    build:
+      context: ${RELEASE_DIR:?RELEASE_DIR is required}/frontend
+
+  caddy:
+    volumes:
+      - ${RELEASE_DIR:?RELEASE_DIR is required}/deploy/Caddyfile:/etc/caddy/Caddyfile:ro
