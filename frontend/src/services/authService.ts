@@ -189,6 +189,9 @@ export function resolveOAuthCallbackErrorKey(
     const status = err.response.status;
     const code = (err.response.data as { code?: string } | undefined)?.code;
 
+    if (code === "STUDENT_CODE_TAKEN") return { key: "g1.errors.studentCodeTaken" };
+    if (code === "INVALID_STUDENT_CODE") return { key: "g1.errors.studentCodeFormat" };
+
     if (status === 503 && code === "OAUTH_PROVIDER_NOT_CONFIGURED") {
       return { key: "g1.oauth.providerNotConfigured" };
     }

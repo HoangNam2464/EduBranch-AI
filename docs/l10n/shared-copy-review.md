@@ -1770,6 +1770,7 @@
 | `g5.review.noReasoning` | Chưa có lập luận | No reasoning yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.outcomePill` | Kết cục | Outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.chosenOption` | Phương án bạn đã chọn | The choice you made | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g5.review.otherOptions` | Phương án chưa chọn | Options you did not choose | PROPOSED | — | — | EBA-58 |
 | `g5.review.consequence` | Hệ quả thực tế | Real consequence | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.review.yourReasoning` | Bản lập luận của bạn | Your reasoning | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.reasoningLabel` | Lập luận hồi cứu (căn cứ số liệu & lý thuyết học phần) | Retrospective reasoning (based on data & course theory) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -2346,3 +2347,7 @@
 | `g6.dashboard.activity.seriesCompletions` | Lượt hoàn thành học tập | Completed learning items | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `g6.dashboard.activity.seriesPublished` | Case xuất bản | Published cases | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `g6.dashboard.activity.emptyRange` | Chưa có hoạt động nào phát sinh trong khoảng thời gian này. | No activity recorded in this time window. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `g1.errors.emailInvalid` | Nhập địa chỉ email hợp lệ. | Enter a valid email address. | PROPOSED | — | — | PR125 registration QA |
+| `g1.errors.emailSuggestion` | Bạn muốn dùng {{email}}? | Did you mean {{email}}? | PROPOSED | — | — | PR125 registration QA |
+| `g1.errors.studentCodeFormat` | MSSV phải gồm đúng 11 chữ số. | The student ID must contain exactly 11 digits. | PROPOSED | — | — | PR125 registration QA |
+| `g1.errors.studentCodeTaken` | MSSV này đã được sử dụng. | This student ID is already in use. | PROPOSED | — | — | PR125 registration QA |

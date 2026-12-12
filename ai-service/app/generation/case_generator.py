@@ -242,7 +242,11 @@ Learning Mode: REVIEW_STUDY (Open Analytical Case — No Decision Tree, No Sampl
             return prompt
 
         prompt = f"""Topic / Learning Objective: {query}
-Approximate target decision nodes: {num_nodes}
+Tree Size:
+- A decision point is a node with options. A terminal outcome is a separate node with no options.
+- If the lecturer specifies the number of decision points or terminal outcomes in the topic, match each specified count exactly as long as the graph remains valid.
+- If the topic does not specify a decision-point count, use approximately {num_nodes} decision points.
+- Before returning the JSON, count both kinds of nodes and check any counts requested by the lecturer.
 
 Reference Course Materials:
 {rag_context}
@@ -363,6 +367,25 @@ Reference Course Materials:
             else CASE_GENERATION_JSON_SCHEMA
         )
 
+        target_schema = {
+            **target_schema,
+            "properties": {
+                **target_schema["properties"],
+                "source_supports_topic": {
+                    "type": "boolean",
+                    "description": "True only if the provided sources support the requested topic.",
+                },
+            },
+            "required": [*target_schema["required"], "source_supports_topic"],
+        }
+        system_prompt += (
+            "\n\nVerify that the source excerpts substantively cover the requested topic. "
+            "If the user provided no topic, use a central topic supported by the excerpts. "
+            "If evidence is missing, set source_supports_topic to false. Fill other required schema fields "
+            "with empty values where permitted and do not substitute a different topic. "
+            "Set source_supports_topic to true only when the case can answer the requested topic using these excerpts."
+        )
+
         validation_feedback: list[str] = []
         last_exception: Optional[Exception] = None
         min_retry_window = min(_MIN_RETRY_REMAINING_SECONDS, self._total_timeout * 0.15)
@@ -402,6 +425,14 @@ Reference Course Materials:
                     ),
                     timeout=call_timeout,
                 )
+
+                source_supports_topic = raw_output.get("source_supports_topic") if isinstance(raw_output, dict) else None
+                if source_supports_topic is False:
+                    raise InsufficientGroundingContextError(
+                        "The selected materials do not support the requested case topic."
+                    )
+                if source_supports_topic is not True:
+                    raise ValueError("Provider output must include a boolean source_supports_topic.")
 
                 elapsed_ms = int((time.monotonic() - started_monotonic) * 1000)
 
@@ -463,6 +494,9 @@ Reference Course Materials:
                     model=active_model_name,
                     elapsed_ms=elapsed_ms,
                 )
+
+            except InsufficientGroundingContextError:
+                raise
 
             except (asyncio.TimeoutError, TimeoutError) as e:
                 last_exception = e

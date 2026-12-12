@@ -198,6 +198,10 @@ export function OAuthCallbackPage() {
       setError(t("g1.errors.studentIdRequired"));
       return;
     }
+    if (role === "STUDENT" && !/^[0-9]{11}$/.test(studentCode.trim())) {
+      setError(t("g1.errors.studentCodeFormat"));
+      return;
+    }
     const finalDept =
       department === OTHER_FACULTY_KEY ? customDepartment.trim() : department.trim();
     if (role === "LECTURER" && !finalDept) {
@@ -312,9 +316,9 @@ export function OAuthCallbackPage() {
                 label={t("g1.register.studentId")}
                 type="text"
                 required
+                inputMode="numeric"
                 value={studentCode}
                 onChange={(e) => setStudentCode(e.target.value)}
-                placeholder={t("g1.register.studentIdPlaceholder")}
               />
             ) : (
               <div className="flex flex-col gap-3">

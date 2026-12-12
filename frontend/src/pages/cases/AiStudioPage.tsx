@@ -199,6 +199,7 @@ export function AiStudioPage() {
           idempotencyKey,
         }),
         materialCount: selectedReadyIds.length,
+        materialNames: selectedMaterials.map((material) => material.originalFilename),
       },
     };
     navigate(PATHS.LECTURER.CASES, { state });

@@ -143,7 +143,7 @@ export class CourseService {
     }
 
     const result = await this.db.query(
-      `SELECT c.id, c.name, c.description, c.course_code, c.lecturer_id,
+      `SELECT c.id, c.name, c.description, c.course_code,
               c.is_active AS active, c.is_active, c.created_at, c.updated_at,
               ce.enrolled_at,
               (SELECT u.full_name FROM users u WHERE u.id = c.lecturer_id) AS lecturer_name,

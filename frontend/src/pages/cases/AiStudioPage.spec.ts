@@ -116,6 +116,7 @@ describe("aiStudioValidation (DEC-01 A source grounding)", () => {
 
   it("maps POST /cases/generate HTTP status codes and Spec 020 error codes to localized error keys", () => {
     assert.equal(resolveGenerationErrorKey(422), "g3.generation.failedInsufficientContext");
+    assert.equal(resolveGenerationErrorKey(422, "INVALID_GENERATED_STRUCTURE"), "caseReview.errors.generic");
     assert.equal(
       resolveGenerationErrorKey(422, "EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED"),
       "g3.generation.failedEmbeddingMismatch",

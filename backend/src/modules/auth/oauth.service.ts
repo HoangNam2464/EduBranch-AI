@@ -1,3 +1,4 @@
+import { ensureStudentCodeAvailable, registrationStudentCode } from "./student-registration-code";
 import {
   BadGatewayException,
   BadRequestException,
@@ -665,11 +666,8 @@ export class OAuthService {
       throw new BadRequestException("Invalid OAuth onboarding token");
     }
 
-    const studentCode = dto.studentCode?.trim() || null;
+    const studentCode = registrationStudentCode(dto.role, dto.studentCode);
     const department = dto.department?.trim() || null;
-    if (dto.role === "STUDENT" && !studentCode) {
-      throw new BadRequestException("Student code is required for STUDENT accounts");
-    }
     if (dto.role === "LECTURER" && !department) {
       throw new BadRequestException("Department is required for LECTURER accounts");
     }
@@ -678,6 +676,7 @@ export class OAuthService {
       dto.role === "LECTURER" ? "PENDING" : "NOT_APPLICABLE";
 
     const executeOnboarding = async (queryable: { query: DatabaseService["query"] }) => {
+      await ensureStudentCodeAvailable(queryable, studentCode);
       const existingEmail = await queryable.query("SELECT id FROM users WHERE email = $1", [
         claims.email!.toLowerCase(),
       ]);

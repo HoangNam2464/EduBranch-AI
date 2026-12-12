@@ -872,6 +872,17 @@ function StepBody({
           </div>
         )}
       </div>
+      {step.otherOptions.length > 0 && (
+        <Panel label={t("g5.review.otherOptions")} tone="canvas">
+          <ul className="list-disc space-y-1 ps-5">
+            {step.otherOptions.map((option) => (
+              <li key={option.id} className="wrap-anywhere whitespace-pre-line">
+                {option.text}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <Panel label={t("g5.review.consequence")} tone="selected">
         {step.consequence ?? "—"}
       </Panel>

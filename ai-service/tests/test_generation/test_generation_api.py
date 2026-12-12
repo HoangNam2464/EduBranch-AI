@@ -58,6 +58,7 @@ def test_generate_case_branching_authorized():
         course_id=course_id,
     )
     generated = {
+        "source_supports_topic": True,
         "title": "Grounded Course Decision",
         "description": "A course-grounded scenario for structured decisions.",
         "root_node_index": 0,
@@ -119,6 +120,7 @@ def test_generate_case_review_study_authorized():
         course_id=course_id,
     )
     generated_review = {
+        "source_supports_topic": True,
         "title": "Semiconductor JIT Inventory vs Marine Transit Disruption",
         "description": "Open analytical case examining working capital efficiency versus supply resilience.",
         "context_text": (

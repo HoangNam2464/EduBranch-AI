@@ -58,6 +58,7 @@ def hermetic_default_retrieval():
 @pytest.fixture
 def mock_valid_case_dict():
     return {
+        "source_supports_topic": True,
         "title": "Corporate Governance & Ethical Leadership",
         "description": "Board-level crisis scenario evaluating fiduciary duties.",
         "root_node_index": 0,
@@ -338,8 +339,23 @@ async def test_generation_non_retryable_error_fails_immediately(sample_request):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("invalid_verdict", [{}, {"source_supports_topic": "true"}, {"source_supports_topic": None}])
+async def test_generation_rejects_missing_or_invalid_topic_support(sample_request, mock_valid_case_dict, invalid_verdict):
+    output = dict(mock_valid_case_dict)
+    output.pop("source_supports_topic")
+    output.update(invalid_verdict)
+    provider = MagicMock()
+    provider.generate_structured = AsyncMock(return_value=output)
+    generator = CaseGenerator(provider=provider, timeout_seconds=5.0, max_attempts=1)
+
+    with pytest.raises(GenerationValidationError, match="boolean source_supports_topic"):
+        await generator.generate(sample_request)
+
+
+@pytest.mark.asyncio
 async def test_generation_retries_on_graph_cycle_and_succeeds(sample_request, mock_valid_case_dict):
     cycle_case_dict = {
+        "source_supports_topic": True,
         "title": "Cycle Case With Real Invariant Violation",
         "description": "Test case with cycle for validation feedback testing.",
         "root_node_index": 0,

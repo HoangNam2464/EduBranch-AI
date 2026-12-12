@@ -197,10 +197,15 @@ export class AiClientService {
                 "Selected teaching materials were indexed with a different embedding model and must be re-uploaded before generating a case.",
             });
           }
+          if (upstreamCode === "INVALID_GENERATED_STRUCTURE" || upstreamCode === "GENERATION_VALIDATION_FAILED") {
+            throw new UnprocessableEntityException({
+              code: "INVALID_GENERATED_STRUCTURE",
+              message: "The AI service could not produce a valid case draft. Please try again.",
+            });
+          }
           const safe422Codes = new Set([
             "INSUFFICIENT_GROUNDING",
             "INSUFFICIENT_SOURCE_CONTEXT",
-            "GENERATION_VALIDATION_FAILED",
           ]);
           const code = safe422Codes.has(upstreamCode) ? upstreamCode : undefined;
           throw new UnprocessableEntityException({

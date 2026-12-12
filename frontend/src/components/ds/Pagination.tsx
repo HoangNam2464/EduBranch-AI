@@ -55,8 +55,8 @@ export function Pagination({ page, pageCount, onPageChange, labels, className }:
     cx(CELL, FOCUS_RING, disabled ? "cursor-not-allowed bg-canvas" : "cursor-pointer bg-selected hover:bg-primary-subtle-hover");
 
   return (
-    <nav aria-label={labels.nav} className={className}>
-      <ul className="flex items-center gap-2">
+    <nav aria-label={labels.nav} className={cx("min-w-0 max-w-full", className)}>
+      <ul className="flex flex-wrap items-center gap-2">
         <li>
           <button
             type="button"

@@ -1065,8 +1065,8 @@ export class AdminService {
         readyMaterials: toInt(ready.rows[0]?.ready),
       },
       config: {
-        provider: resolvedConfig.provider,
-        model: resolvedConfig.model,
+        provider: health.status === "UP" ? resolvedConfig.provider : null,
+        model: health.status === "UP" ? resolvedConfig.model : null,
         lastUpdated: null,
         status: health.status === "UP" ? "ACTIVE" : "DOWN",
       },
@@ -1163,7 +1163,7 @@ export class AdminService {
       ),
       this.db.query(
         `SELECT COUNT(*)                                               AS events_today,
-                COUNT(*) FILTER (WHERE ae.event_type = 'LOGIN_SUCCEEDED') AS logins,
+                COUNT(*) FILTER (WHERE ae.event_type IN ('LOGIN_SUCCEEDED', 'LOGIN_FAILED')) AS logins,
                 COUNT(*) FILTER (WHERE ae.event_type = 'CASE_GENERATED')  AS generations,
                 COUNT(*) FILTER (WHERE ae.outcome = 'ERROR')              AS errors
            ${eventsFrom}

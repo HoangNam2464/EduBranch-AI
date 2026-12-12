@@ -6,7 +6,7 @@
  * and confirmation dialog upon saving changes.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Check } from "lucide-react";
@@ -33,6 +33,11 @@ export function AdminSettingsPage() {
   const [operatorUnit, setOperatorUnit] = useState("");
   const [loginNotice, setLoginNotice] = useState("");
   const [supportEmail, setSupportEmail] = useState("");
+  const [validationAttempted, setValidationAttempted] = useState(false);
+  const platformNameInput = useRef<HTMLInputElement>(null);
+  const supportEmailInput = useRef<HTMLInputElement>(null);
+  const invalidName = !platformName.trim();
+  const invalidEmail = !/^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail.trim());
 
   // Confirmation Dialog
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
@@ -69,10 +74,20 @@ export function AdminSettingsPage() {
 
   const handleReset = () => {
     if (!initialSettings) return;
+    setValidationAttempted(false);
     setPlatformName(initialSettings.platformName);
     setOperatorUnit(initialSettings.operatorUnit);
     setLoginNotice(initialSettings.loginNotice);
     setSupportEmail(initialSettings.supportEmail);
+  };
+
+  const handleRequestSave = () => {
+    setValidationAttempted(true);
+    if (invalidName || invalidEmail) {
+      (invalidName ? platformNameInput : supportEmailInput).current?.focus();
+      return;
+    }
+    setIsConfirmDialogOpen(true);
   };
 
   const handleConfirmSave = async () => {
@@ -145,20 +160,27 @@ export function AdminSettingsPage() {
           <AdminPanel title={t("g6.settings.platform")}>
             <div className="flex flex-col gap-4">
               <Field
+                ref={platformNameInput}
                 label={t("g6.settings.form.platformName")}
                 value={platformName}
+                maxLength={120}
+                error={validationAttempted && invalidName ? t("g1.errors.invalidData") : undefined}
                 onChange={(e) => setPlatformName(e.target.value)}
               />
               <Field
                 label={t("g6.settings.form.operatorUnit")}
                 value={operatorUnit}
+                maxLength={200}
                 placeholder={t("shell.footer.project")}
                 onChange={(e) => setOperatorUnit(e.target.value)}
               />
               <Field
+                ref={supportEmailInput}
                 label={t("g6.settings.form.supportEmailLabel")}
                 type="email"
                 value={supportEmail}
+                maxLength={255}
+                error={validationAttempted && invalidEmail ? t("g1.errors.emailInvalid") : undefined}
                 placeholder={t("shell.footer.supportEmail")}
                 onChange={(e) => setSupportEmail(e.target.value)}
               />
@@ -171,6 +193,7 @@ export function AdminSettingsPage() {
               multiline
               label={t("g6.settings.form.loginNoticeLabel")}
               value={loginNotice}
+              maxLength={500}
               onChange={(e) => setLoginNotice(e.target.value)}
               helper={t("g6.settings.form.loginNoticeHelper")}
             />
@@ -246,7 +269,7 @@ export function AdminSettingsPage() {
         <Button
           variant="primary"
           leadingIcon={Check}
-          onClick={() => setIsConfirmDialogOpen(true)}
+          onClick={handleRequestSave}
           disabled={saving || !isDirty}
         >
           {t("g6.settings.actions.save")}

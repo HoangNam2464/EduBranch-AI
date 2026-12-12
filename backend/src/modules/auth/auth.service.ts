@@ -1,3 +1,4 @@
+import { ensureStudentCodeAvailable, registrationStudentCode } from "./student-registration-code";
 import {
   BadRequestException,
   ConflictException,
@@ -84,12 +85,9 @@ export class AuthService {
   async register(dto: RegisterDto, meta?: SessionClientMeta): Promise<AuthResponse> {
     const normalizedEmail = dto.email.trim().toLowerCase();
     const trimmedName = dto.fullName.trim();
-    const studentCode = dto.studentCode?.trim() || null;
+    const studentCode = registrationStudentCode(dto.role, dto.studentCode);
     const department = dto.department?.trim() || null;
 
-    if (dto.role === "STUDENT" && !studentCode) {
-      throw new BadRequestException("Student code is required for STUDENT accounts");
-    }
     if (dto.role === "LECTURER" && !department) {
       throw new BadRequestException("Department is required for LECTURER accounts");
     }
@@ -108,6 +106,7 @@ export class AuthService {
       dto.role === "LECTURER" ? "PENDING" : "NOT_APPLICABLE";
 
     const runInsertAndSession = async (queryable: { query: DatabaseService["query"] }) => {
+      await ensureStudentCodeAvailable(queryable, studentCode);
       const result = await queryable.query<UserAuthRow>(
         `INSERT INTO users (
            id, email, password_hash, full_name, role,

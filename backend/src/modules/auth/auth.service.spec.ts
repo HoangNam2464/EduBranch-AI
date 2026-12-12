@@ -145,6 +145,8 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
 
       mockDbService.query
         .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -152,7 +154,7 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
               email: "stu@uni.edu",
               full_name: "Tran Thi B",
               role: "STUDENT",
-              student_code: "22IT001",
+              student_code: "29211148001",
               department: null,
               lecturer_verification_status: "NOT_APPLICABLE",
             },
@@ -165,10 +167,10 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
         password: "StudentPass123!",
         fullName: "Tran Thi B",
         role: "STUDENT",
-        studentCode: "22IT001",
+        studentCode: "29211148001",
       });
 
-      expect(res.user.studentCode).toBe("22IT001");
+      expect(res.user.studentCode).toBe("29211148001");
       expect(res.user.lecturerVerificationStatus).toBe("NOT_APPLICABLE");
     });
 
@@ -180,7 +182,7 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
           password: "StudentPass123!",
           fullName: "Dup User",
           role: "STUDENT",
-          studentCode: "SV01",
+          studentCode: "29211148002",
         }),
       ).rejects.toThrow(ConflictException);
     });

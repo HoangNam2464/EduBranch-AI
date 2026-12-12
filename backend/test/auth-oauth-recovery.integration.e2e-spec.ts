@@ -309,6 +309,28 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
 
   const api = () => request(app.getHttpServer());
 
+  itDb("serializes concurrent claims for the same 11-digit student ID", async () => {
+    const studentCode = "00292111480";
+    const register = (email: string, code: string) =>
+      api().post("/api/v1/auth/register").send({
+        email, studentCode: code, role: "STUDENT",
+        password: "StudentPassword123!", fullName: "Student Registration",
+      });
+    const invalid = await register(`invalid.${randomUUID()}@vku.udn.vn`, "AB123");
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.code).toBe("INVALID_STUDENT_CODE");
+    const responses = await Promise.all([
+      register(`student.one.${randomUUID()}@vku.udn.vn`, studentCode),
+      register(`student.two.${randomUUID()}@vku.udn.vn`, studentCode),
+    ]);
+    for (const response of responses) {
+      if (response.status === 201) createdUserIds.push(response.body.data.user.id);
+    }
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(responses.find((response) => response.status === 409)?.body.code).toBe("STUDENT_CODE_TAKEN");
+    expect(responses.find((response) => response.status === 201)?.body.data.user.studentCode).toBe(studentCode);
+  });
+
   itDb(
     "US3 (A1, A5): self-registered LECTURER starts PENDING and is blocked 403 LECTURER_NOT_VERIFIED until ADMIN verifies on 10.3; STUDENT persists studentCode",
     async () => {
@@ -342,25 +364,25 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
           password: "StudentPassword123!",
           fullName: "Sinh Vien A5",
           role: "STUDENT",
-          studentCode: "22IT456",
+          studentCode: "29211148456",
         })
         .expect(201);
       createdUserIds.push(stuReg.body.data.user.id);
-      expect(stuReg.body.data.user.studentCode).toBe("22IT456");
+      expect(stuReg.body.data.user.studentCode).toBe("29211148456");
       expect(stuReg.body.data.user.lecturerVerificationStatus).toBe("NOT_APPLICABLE");
 
       const stuMe = await api()
         .get("/api/v1/users/me")
         .set("Authorization", `Bearer ${stuReg.body.data.accessToken}`)
         .expect(200);
-      expect(stuMe.body.data.studentCode).toBe("22IT456");
+      expect(stuMe.body.data.studentCode).toBe("29211148456");
 
       const stuPatched = await api()
         .patch("/api/v1/users/me")
         .set("Authorization", `Bearer ${stuReg.body.data.accessToken}`)
-        .send({ studentCode: "22IT457", department: "computerScience" })
+        .send({ studentCode: "29211148457", department: "computerScience" })
         .expect(200);
-      expect(stuPatched.body.data.studentCode).toBe("22IT457");
+      expect(stuPatched.body.data.studentCode).toBe("29211148457");
       expect(stuPatched.body.data.department).toBe("computerScience");
 
       // 3. Register LECTURER with department -> starts PENDING, blocked 403 on POST /courses
@@ -494,7 +516,7 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
           password: "InitialPassword123!",
           fullName: "Nguyen Khoi Phuc",
           role: "STUDENT",
-          studentCode: "22IT777",
+          studentCode: "29211148777",
         })
         .expect(201);
       const userId = reg.body.data.user.id;
@@ -681,20 +703,44 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         .expect(200);
       expect(msExchange1.body.data.outcome).toBe("ONBOARDING_REQUIRED");
 
+      const invalidMsOnboard = await api()
+        .post("/api/v1/auth/oauth/complete-onboarding")
+        .send({
+          onboardingToken: msExchange1.body.data.onboardingToken,
+          role: "STUDENT",
+          fullName: "Microsoft Personal Learner",
+          studentCode: "ABC11148888",
+          rememberMe: true,
+        })
+        .expect(400);
+      expect(invalidMsOnboard.body.code).toBe("INVALID_STUDENT_CODE");
+
       const msOnboard = await api()
         .post("/api/v1/auth/oauth/complete-onboarding")
         .send({
           onboardingToken: msExchange1.body.data.onboardingToken,
           role: "STUDENT",
           fullName: "Microsoft Personal Learner",
-          studentCode: "22IT888",
+          studentCode: "29211148888",
           rememberMe: true,
         })
         .expect(201);
       createdUserIds.push(msOnboard.body.data.user.id);
       expect(msOnboard.body.data.outcome).toBe("AUTHENTICATED");
       expect(msOnboard.body.data.expiresIn).toBe(2592000);
-      expect(msOnboard.body.data.user.studentCode).toBe("22IT888");
+      expect(msOnboard.body.data.user.studentCode).toBe("29211148888");
+
+      const duplicateRegistration = await api()
+        .post("/api/v1/auth/register")
+        .send({
+          email: `ms.duplicate.${randomUUID()}@vku.udn.vn`,
+          role: "STUDENT",
+          fullName: "Duplicate Student Registration",
+          studentCode: "29211148888",
+          password: "Password123!",
+        })
+        .expect(409);
+      expect(duplicateRegistration.body.code).toBe("STUDENT_CODE_TAKEN");
 
       // Subsequent Microsoft login for same (provider, sub) -> straight AUTHENTICATED
       const msAuthInit2 = await authorizeWithNonce("microsoft");
@@ -730,7 +776,7 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
           password: "AccountOwnerPassword123!",
           fullName: "Chu So Huu Tai Khoan",
           role: "STUDENT",
-          studentCode: "22IT555",
+          studentCode: "29211148555",
         })
         .expect(201);
       const collideUserId = collideReg.body.data.user.id;

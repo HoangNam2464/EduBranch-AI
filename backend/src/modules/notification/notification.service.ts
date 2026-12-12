@@ -25,15 +25,6 @@ const VISIBLE_NOTIFICATIONS = `
          n.id, n.case_id, n.type, n.title, n.body, n.link_path, n.read_at, n.created_at
     FROM notifications n
    WHERE n.user_id = $1
-     AND (
-       n.read_at IS NOT NULL
-       OR n.type <> 'DEADLINE_REMINDER_24H'
-       OR NOT EXISTS (
-         SELECT 1 FROM notifications newer
-          WHERE newer.user_id = n.user_id AND newer.case_id = n.case_id
-            AND newer.type = 'DEADLINE_REMINDER_2H' AND newer.created_at >= n.created_at
-       )
-     )
    ORDER BY ${REMINDER_GROUP}, n.created_at DESC, n.id DESC`;
 
 const VISIBLE_UNREAD_COUNT = `SELECT COUNT(*)::int AS unread_count

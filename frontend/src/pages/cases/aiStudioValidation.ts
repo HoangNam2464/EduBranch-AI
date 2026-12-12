@@ -10,6 +10,7 @@ export type GenerationErrorKey =
   | "g3.generation.failedIdempotencyConflict"
   | "g3.generation.failedInvalidRequest"
   | "g3.generation.failedTimeout"
+  | "caseReview.errors.generic"
   | "g3.generation.failedDescription";
 
 export function isMaterialReady(material: Pick<TeachingMaterial, "processingStatus" | "chunkCount">): boolean {
@@ -40,6 +41,9 @@ export function resolveGenerationErrorKey(status: number, errorCode?: string): G
     case 422:
       if (errorCode === "EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED") {
         return "g3.generation.failedEmbeddingMismatch";
+      }
+      if (errorCode === "INVALID_GENERATED_STRUCTURE") {
+        return "caseReview.errors.generic";
       }
       return "g3.generation.failedInsufficientContext";
     case 409:

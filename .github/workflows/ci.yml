@@ -7,6 +7,12 @@ on:
   pull_request:
     branches:
       - main
+  workflow_call:
+    inputs:
+      tested_sha:
+        description: "Exact source commit to test"
+        required: true
+        type: string
 
 jobs:
   backend:
@@ -38,6 +44,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tested_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -118,6 +126,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tested_sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -190,6 +200,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tested_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: "20"

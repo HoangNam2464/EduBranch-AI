@@ -120,14 +120,14 @@ export function CourseCardSkeleton() {
           <SkeletonLine className="flex-1" />
           <SkeletonBadge width={56} />
         </div>
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex items-center gap-2">
             <SkeletonBlock width={24} height={24} className="rounded-[7px] bg-canvas">
               <SkeletonLine width={24} size="sm" />
             </SkeletonBlock>
             <SkeletonLine width={119} />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             {COURSE_META_WIDTHS.map((width, index) => (
               <SkeletonLine key={index} width={width} size="sm" />
             ))}

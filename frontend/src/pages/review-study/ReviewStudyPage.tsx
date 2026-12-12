@@ -9,7 +9,7 @@
  * Feedback, Post-Feedback Reflection composer, and read-only submitted work).
  * Mobile (< 1024px): 2-tab switcher ("Bối cảnh tình huống" | "Bài làm / Nhận xét & Phản tư").
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "framer-motion";
@@ -205,17 +205,51 @@ function ReadOnlyAnswerCard({
   value?: string | null;
   emptyFallback?: string;
 }) {
+  const { t } = useTranslation();
+  const answerId = useId();
+  const answerRef = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
+
+  useLayoutEffect(() => {
+    const answer = answerRef.current;
+    if (!answer) return;
+
+    const measure = () => {
+      const lineHeight = Number.parseFloat(window.getComputedStyle(answer).lineHeight);
+      setHasOverflow(answer.scrollHeight > 4 * lineHeight);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(answer);
+    return () => observer.disconnect();
+  }, [value]);
+
   return (
     <Card className="gap-3">
       <CardTitle>{title}</CardTitle>
-      <div className="rounded-eb-lg bg-canvas p-4">
-        <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-line text-ink">
-          {value && value.trim().length > 0 ? (
-            value
-          ) : (
-            <span className="text-ink-secondary italic">{emptyFallback ?? "—"}</span>
-          )}
-        </p>
+      <div className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-4">
+        <div id={answerId} className={cx(!expanded && "max-h-24 overflow-hidden")}>
+          <p ref={answerRef} className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-line text-ink">
+            {value && value.trim().length > 0 ? (
+              value
+            ) : (
+              <span className="text-ink-secondary italic">{emptyFallback ?? "—"}</span>
+            )}
+          </p>
+        </div>
+        {hasOverflow && (
+          <button
+            type="button"
+            aria-controls={answerId}
+            aria-expanded={expanded}
+            aria-label={t(expanded ? "g5.feedback.collapseText" : "g5.feedback.expandText", { title })}
+            className={cx("self-start cursor-pointer rounded-sm text-[13px] font-medium text-link", FOCUS_RING)}
+            onClick={() => setExpanded((previous) => !previous)}
+          >
+            {t(expanded ? "g5.common.showLess" : "g5.common.showMore")}
+          </button>
+        )}
       </div>
     </Card>
   );

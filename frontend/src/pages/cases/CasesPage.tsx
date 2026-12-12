@@ -55,8 +55,10 @@ import { GenerationDialog } from "@/pages/cases/components/GenerationDialog";
 export { groupCaseFamilies, type CaseFamily };
 
 export interface CaseGenerationState {
-  generate: { request: GenerateCaseRequest; materialCount: number };
+  generate: { request: GenerateCaseRequest; materialCount: number; materialNames?: string[] };
 }
+
+type GenerationContext = CaseGenerationState["generate"];
 
 const PAGE_SIZES = [10, 20, 50];
 export type CasesStatusTab = "ALL" | CaseStatus;
@@ -146,13 +148,12 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
 
   const [materials, setMaterials] = useState<TeachingMaterial[] | null>(null);
 
-  const [generating, setGenerating] = useState<{ request: GenerateCaseRequest; materialCount: number } | null>(null);
-  const [generationFailure, setGenerationFailure] = useState<{
-    request: GenerateCaseRequest;
-    materialCount: number;
+  const [generating, setGenerating] = useState<GenerationContext | null>(null);
+  const [generationFailure, setGenerationFailure] = useState<(GenerationContext & {
     errorKey: GenerationErrorKey;
     errorCode?: string;
-  } | null>(null);
+  }) | null>(null);
+  const sourceContextMissing = generationFailure?.errorKey === "g3.generation.failedInsufficientContext";
   const generationStarted = useRef(false);
   const mountedRef = useRef(true);
 
@@ -186,11 +187,11 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   }, [routeCourseId]);
 
   const runCaseGeneration = useCallback(
-    (request: GenerateCaseRequest, materialCount: number) => {
+    (context: GenerationContext) => {
       setGenerationFailure(null);
-      setGenerating({ request, materialCount });
+      setGenerating(context);
       caseService
-        .generateCase(request)
+        .generateCase(context.request)
         .then((created) => {
           if (!mountedRef.current) return;
           navigate(buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: created.id }));
@@ -208,8 +209,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
             : undefined;
           const errorCode = data?.code ?? data?.detail?.code;
           setGenerationFailure({
-            request,
-            materialCount,
+            ...context,
             errorKey: resolveGenerationErrorKey(errStatus, errorCode),
             errorCode,
           });
@@ -224,9 +224,9 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   useEffect(() => {
     if (generationStarted.current || !isGenerationState(location.state)) return;
     generationStarted.current = true;
-    const { request, materialCount } = location.state.generate;
+    const context = location.state.generate;
     navigate(location.pathname, { replace: true, state: null });
-    runCaseGeneration(request, materialCount);
+    runCaseGeneration(context);
   }, [location.state, location.pathname, navigate, runCaseGeneration]);
 
   const effectiveCourseFilter = routeCourseId ?? courseFilter;
@@ -571,20 +571,20 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
           title={t("g3.generation.failedTitle")}
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              {!sourceContextMissing && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => runCaseGeneration({
+                    ...generationFailure,
+                    request: resolveRetryGenerateRequest(generationFailure.request, generationFailure.errorCode),
+                  })}
+                >
+                  {t("g2.common.retry")}
+                </Button>
+              )}
               <Button
-                variant="primary"
-                size="sm"
-                onClick={() =>
-                  runCaseGeneration(
-                    resolveRetryGenerateRequest(generationFailure.request, generationFailure.errorCode),
-                    generationFailure.materialCount,
-                  )
-                }
-              >
-                {t("g2.common.retry")}
-              </Button>
-              <Button
-                variant="secondary"
+                variant={sourceContextMissing ? "primary" : "secondary"}
                 size="sm"
                 onClick={() =>
                   navigate(
@@ -601,7 +601,27 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
             </div>
           }
         >
-          {t(generationFailure.errorKey)}
+          <p>{t(generationFailure.errorKey)}</p>
+          {sourceContextMissing && (
+            <dl className="mt-2 space-y-1">
+              {generationFailure.request.topicHint && (
+                <div>
+                  <dt className="font-medium">{t("g3.studio.configTopic")}</dt>
+                  <dd className="line-clamp-2 break-words" title={generationFailure.request.topicHint}>
+                    {generationFailure.request.topicHint}
+                  </dd>
+                </div>
+              )}
+              {!!generationFailure.materialNames?.length && (
+                <div>
+                  <dt className="font-medium">{t("g3.studio.configMaterials")}</dt>
+                  <dd className="line-clamp-2 break-words" title={generationFailure.materialNames.join(", ")}>
+                    {generationFailure.materialNames.join(", ")}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
         </NoticeBanner>
       )}
 

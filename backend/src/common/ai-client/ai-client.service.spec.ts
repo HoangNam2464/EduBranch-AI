@@ -325,6 +325,18 @@ describe("AiClientService - case generation errors (QA-007)", () => {
     expect(JSON.stringify(body)).toContain("Insufficient relevant content");
   });
 
+  it("keeps invalid drafts distinct from insufficient source context", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      text: async () => JSON.stringify({ detail: { code: "INVALID_GENERATED_STRUCTURE", secret: "internal-trace" } }),
+    });
+    const error = await new AiClientService(config).generateCase(payload).catch((value) => value);
+    expect(error.getStatus()).toBe(422);
+    expect(error.getResponse()).toMatchObject({ code: "INVALID_GENERATED_STRUCTURE" });
+    expect(JSON.stringify(error.getResponse())).not.toContain("internal-trace");
+  });
+
   it("maps a timeout to 504", async () => {
     global.fetch = jest.fn((_url: string, init: { signal: AbortSignal }) =>
       new Promise((_resolve, reject) =>

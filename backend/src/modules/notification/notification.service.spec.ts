@@ -189,7 +189,8 @@ describe("NotificationService (Spec 025 / E5 & CHK002)", () => {
     expect(list.unreadCount).toBe(2);
     const [[itemsSql], [countSql]] = db.query.mock.calls as [string, string[]][];
     expect(itemsSql).toContain("SELECT DISTINCT ON");
-    expect(itemsSql).toContain("newer.created_at >= n.created_at");
+    expect(itemsSql).toContain("THEN n.case_id::text || ':' || n.type");
+    expect(itemsSql).toContain("n.created_at DESC, n.id DESC");
     expect(countSql).toContain(itemsSql.slice(itemsSql.indexOf("SELECT DISTINCT ON"), itemsSql.indexOf(") visible")));
     expect(countSql).toContain("WHERE read_at IS NULL");
   });

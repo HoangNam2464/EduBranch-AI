@@ -336,7 +336,9 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
 
       const k = await admin.listCases({ learningMode: "REVIEW_STUDY" });
       expect(k.cases.map((x) => x.id)).toEqual([id.k2]);
-      expect(k.analytics).toMatchObject({ totalCases: 4, byStatus: { draft: 1, published: 3 }, byMode: { branching: 3, review: 1 } });
+      expect(k.analytics).toMatchObject({ totalCases: 1, byStatus: { draft: 0, published: 1 }, byMode: { branching: 0, review: 1 } });
+      const unfiltered = await admin.listCases({});
+      expect(unfiltered.analytics).toMatchObject({ totalCases: 4, byStatus: { draft: 1, published: 3 }, byMode: { branching: 3, review: 1 } });
       const kNodes = await admin.listCases({ courseId: id.c1, status: "PUBLISHED", learningMode: "BRANCHING_STUDY" });
       expect(kNodes.cases[0]).toMatchObject({ id: id.k1, nodesCount: 3 });
       expect(JSON.stringify(k)).not.toMatch(/situation|option_text|consequence|reasoning|proposed_solution/);
@@ -404,7 +406,7 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
     itDb("AI service view works with the AI service down and lists indexing statuses (AC-A8)", async () => {
       const ai = await admin.getAiService();
       expect(ai.config).toMatchObject({ status: "DOWN", provider: null, model: null });
-      expect(ai.metrics).toEqual({ totalGenerated: 0, avgDurationSeconds: 0, readyMaterials: 1 });
+      expect(ai.metrics).toEqual({ totalGenerated: 0, failedTotal: 0, timeoutCount: 0, avgDurationSeconds: 0, readyMaterials: 1 });
       expect(ai.indexingStatuses.map((m) => m.status).sort()).toEqual(["COMPLETED", "FAILED"]);
       expect(JSON.stringify(ai)).not.toMatch(/api[_-]?key/i);
     });

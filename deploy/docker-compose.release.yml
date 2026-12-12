@@ -2,17 +2,31 @@
 # while building application images from the clean, versioned release checkout.
 services:
   ai-service:
+    labels:
+      org.opencontainers.image.revision: ${RELEASE_SHA:-unverified}
     build:
       context: ${RELEASE_DIR:?RELEASE_DIR is required}/ai-service
+      labels:
+        org.opencontainers.image.revision: ${RELEASE_SHA:-unverified}
 
   backend:
+    labels:
+      org.opencontainers.image.revision: ${RELEASE_SHA:-unverified}
     build:
       context: ${RELEASE_DIR:?RELEASE_DIR is required}/backend
+      labels:
+        org.opencontainers.image.revision: ${RELEASE_SHA:-unverified}
 
   frontend:
+    labels:
+      org.opencontainers.image.revision: ${RELEASE_SHA:-unverified}
     build:
       context: ${RELEASE_DIR:?RELEASE_DIR is required}/frontend
+      labels:
+        org.opencontainers.image.revision: ${RELEASE_SHA:-unverified}
 
   caddy:
+    labels:
+      org.opencontainers.image.revision: ${RELEASE_SHA:-unverified}
     volumes:
       - ${RELEASE_DIR:?RELEASE_DIR is required}/deploy/Caddyfile:/etc/caddy/Caddyfile:ro

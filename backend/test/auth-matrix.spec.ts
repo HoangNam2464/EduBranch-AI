@@ -345,7 +345,7 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
           password: "SecurePassword123!",
           fullName: "Pham Van A",
           role: "STUDENT",
-          studentCode: "SV2026001",
+          studentCode: "29211148111",
         })
         .expect(201);
 

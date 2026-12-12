@@ -319,7 +319,8 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
     itDb("H3: student S sees enrolled course A projection without invite/materials; unenrolled T gets 403 on course B (even with pB) and course C (no PUBLISHED)", async () => {
       const sCourse = await courseService.getCourseForViewer(id.cA, { id: id.stuS, role: "STUDENT" });
       expect(sCourse.id).toBe(id.cA);
-      expect(sCourse.lecturer_id).toBe(id.lectA);
+      expect(sCourse.lecturer_id).toBeUndefined();
+      expect(sCourse.lecturer_name).toBe("Lecturer A");
       expect(sCourse.invite_code).toBeUndefined();
       expect(sCourse.invite_code_active).toBeUndefined();
       expect(Object.keys(sCourse).sort()).toEqual(
@@ -328,7 +329,6 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
           "name",
           "description",
           "course_code",
-          "lecturer_id",
           "lecturer_name",
           "enrolled_at",
           "published_cases_count",

@@ -751,7 +751,6 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         name: "C",
         description: "Full description",
         course_code: "C1",
-        lecturer_id: "l-1",
         lecturer_name: "TS. Nguyễn Văn An",
         enrolled_at: "2026-12-01T08:00:00.000Z",
         published_cases_count: 3,
@@ -767,6 +766,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       expect(sql).toContain("JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = $2");
       expect(sql).toContain("WHERE c.id = $1");
       expect(sql).toContain("AS lecturer_name");
+      expect(sql).not.toMatch(/,\s*c\.lecturer_id\s*(?:,|FROM)/i);
       expect(sql).toContain("AS published_cases_count");
       expect(sql).toContain("AS completed_cases_count");
       expect(sql).not.toContain("SELECT *");

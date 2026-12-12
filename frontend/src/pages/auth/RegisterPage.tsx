@@ -55,6 +55,9 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<{ id: string; key: string } | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const emailSuggestion = form.email.trim().match(/^([^@\s]+)@(?:gmil|gmai|gmail)\.(?:com|con)$/i) && !/@gmail\.com$/i.test(form.email.trim())
+    ? form.email.trim().replace(/@[^@]+$/, "@gmail.com")
+    : null;
 
   const handleRoleChange = (newRole: RegisterRole) => {
     setSearchParams({ role: newRole.toLowerCase() });
@@ -88,11 +91,19 @@ export function RegisterPage() {
       return;
     }
     if (!form.email.trim()) {
-      showError("register-email", "g1.errors.universityEmailRequired");
+      showError("register-email", "g1.errors.emailRequired");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(form.email.trim())) {
+      showError("register-email", "g1.errors.emailInvalid");
       return;
     }
     if (role === "STUDENT" && !studentId.trim()) {
       showError("register-student-id", "g1.errors.studentIdRequired");
+      return;
+    }
+    if (role === "STUDENT" && !/^[0-9]{11}$/.test(studentId.trim())) {
+      showError("register-student-id", "g1.errors.studentCodeFormat");
       return;
     }
     const finalDepartment =
@@ -142,6 +153,23 @@ export function RegisterPage() {
       const destination = resolveSafeReturnUrl(returnUrl, result.user.role);
       navigate(destination, { replace: true });
     } catch (err) {
+      if (isAxiosError(err)) {
+        const response = err.response?.data as { code?: string; message?: unknown } | undefined;
+        if (response?.code === "STUDENT_CODE_TAKEN" || response?.code === "INVALID_STUDENT_CODE") {
+          showError("register-student-id", response.code === "STUDENT_CODE_TAKEN"
+            ? "g1.errors.studentCodeTaken"
+            : "g1.errors.studentCodeFormat");
+          return;
+        }
+        if (err.response?.status === 409) {
+          showError("register-email", "g1.errors.emailTaken");
+          return;
+        }
+        if (Array.isArray(response?.message) && response.message.includes("Invalid email format")) {
+          showError("register-email", "g1.errors.emailInvalid");
+          return;
+        }
+      }
       setError(authErrorMessage(err, t, "register"));
     } finally {
       setLoading(false);
@@ -261,6 +289,16 @@ export function RegisterPage() {
           />
         </div>
 
+        {emailSuggestion && !errorFor("register-email") && (
+          <button
+            type="button"
+            className="self-end rounded text-sm text-link underline focus-visible:outline-2"
+            onClick={() => setForm((prev) => ({ ...prev, email: emailSuggestion }))}
+          >
+            {t("g1.errors.emailSuggestion", { email: emailSuggestion })}
+          </button>
+        )}
+
         {isStudent ? (
           <AuthTextField
             id="register-student-id"
@@ -268,9 +306,9 @@ export function RegisterPage() {
             label={t("g1.register.studentId")}
             type="text"
             required
+            inputMode="numeric"
             value={studentId}
             onChange={(e) => setStudentId(e.target.value)}
-            placeholder={t("g1.register.studentIdPlaceholder")}
           />
         ) : (
           <div className="flex flex-col gap-3">
