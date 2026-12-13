@@ -30,6 +30,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.challenge_support.schemas.requests import ChallengeRequest, ChallengeResponse
 from app.core.config import settings
+from app.core.exceptions import ProviderRateLimitError
 from app.core.db import acquire_db_connection
 from app.core.exceptions import RetrievalException
 from app.core.logging import logger
@@ -947,6 +948,7 @@ async def generate_challenge_question(req: ChallengeRequest) -> ChallengeRespons
                 system_prompt=_SYSTEM_PROMPT,
                 temperature=0.7,
                 max_tokens=300,
+                timeout_seconds=timeout_seconds,
                 **generation_options,
             ),
             timeout=timeout_seconds,
@@ -956,6 +958,8 @@ async def generate_challenge_question(req: ChallengeRequest) -> ChallengeRespons
         raise ChallengeInfrastructureError("LLM challenge generation timed out") from exc
     except ChallengeInfrastructureError:
         raise
+    except ProviderRateLimitError as exc:
+        raise ChallengeInfrastructureError("Provider rate limit reached") from exc
     except Exception as exc:
         logger.error("challenge_question_provider_failed", session_id=str(req.session_id), error=str(exc))
         raise ChallengeInfrastructureError(f"LLM challenge generation failed: {exc}") from exc

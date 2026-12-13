@@ -200,3 +200,26 @@ async def test_gemini_provider_uses_ipv4_rest_sync_methods_in_runtime(monkeypatc
     assert len(emb) == 768
     mock_emb.assert_called_once()
 
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("json_mode", [False, True])
+async def test_transport_receives_remaining_generation_budget(provider, json_mode):
+    with patch.object(gemini_provider.genai, "GenerativeModel") as model:
+        generate = model.return_value.generate_content_async = AsyncMock(
+            side_effect=gemini_provider.TransportTimeout("read timeout")
+        )
+        with pytest.raises(TimeoutError):
+            await provider.generate_text("explain", json_mode=json_mode, timeout_seconds=4.25)
+        assert generate.await_args.kwargs["request_options"] == {"timeout": 4.25, "retry": None}
+
+
+@pytest.mark.asyncio
+async def test_structured_transport_timeout_does_not_restart_the_budget(provider):
+    with patch.object(gemini_provider.genai, "GenerativeModel") as model:
+        generate = model.return_value.generate_content_async = AsyncMock(
+            side_effect=gemini_provider.DeadlineExceeded("deadline")
+        )
+        with pytest.raises(TimeoutError):
+            await provider.generate_structured("case", {"type": "object"}, timeout_seconds=5)
+        assert generate.await_args.kwargs["request_options"] == {"timeout": 5, "retry": None}

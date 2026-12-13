@@ -734,7 +734,7 @@ function MonthCalendar({
                         isToday
                           ? "bg-primary font-medium text-ink-inverse"
                           : outside
-                            ? "text-ink-muted"
+                            ? "text-ink-secondary"
                             : "text-ink",
                       )}
                     >

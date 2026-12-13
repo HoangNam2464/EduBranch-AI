@@ -149,8 +149,8 @@ export function SubmissionReviewList({
                   </span>
                 )}
                 {queueStatus === "REFLECTED" && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap shrink-0 text-status-published-text">
-                    <CheckCircle2 size={11} className="text-status-published-text" />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap shrink-0 text-success-text">
+                    <CheckCircle2 size={11} className="text-success-text" />
                     <span>{t("g4.queue.badges.reflected")}</span>
                   </span>
                 )}
@@ -170,7 +170,7 @@ export function SubmissionReviewList({
   return (
     <div className="w-full overflow-x-auto">
       <table className="w-full table-fixed border-separate border-spacing-0" aria-label={t("g4.queue.listLabel")}>
-        <thead>
+        <thead className="max-md:sr-only">
           <tr className="h-10">
             <th scope="col" className="w-[200px] rounded-l-eb-md bg-surface-muted pl-4 text-left text-[12px] leading-4 font-medium text-ink-secondary">
               {t("g4.queue.columns.student")}
@@ -209,7 +209,7 @@ export function SubmissionReviewList({
                 key={`${item.targetType}-${item.targetId}`}
                 onClick={() => onSelectItem(item)}
                 className={cx(
-                  "group h-16 cursor-pointer border-b border-surface-hover transition-colors",
+                  "group h-16 max-md:grid max-md:h-auto max-md:grid-cols-1 max-md:gap-2 max-md:py-4 max-md:[&>td]:min-w-0 max-md:[&>td]:p-0 max-md:[&>td]:text-left cursor-pointer border-b border-surface-hover transition-colors",
                   isSelected
                     ? "bg-selected/70 font-medium"
                     : "hover:bg-surface-hover/60",
@@ -242,7 +242,7 @@ export function SubmissionReviewList({
                 {/* 3. Case Study & Course */}
                 <td>
                   <div className="min-w-0 pr-3">
-                    <p className="truncate text-[14px] leading-5 font-medium text-ink" title={item.caseTitle}>
+                    <p className="max-md:wrap-anywhere md:truncate text-[14px] leading-5 font-medium text-ink" title={item.caseTitle}>
                       {item.caseTitle}
                     </p>
                     <p className="truncate text-[12px] leading-4 text-ink-secondary" title={item.courseName}>
@@ -280,8 +280,8 @@ export function SubmissionReviewList({
                       </span>
                     )}
                     {queueStatus === "REFLECTED" && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-status-published-text">
-                        <CheckCircle2 size={12} className="text-status-published-text" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-success-text">
+                        <CheckCircle2 size={12} className="text-success-text" />
                         <span>{t("g4.queue.badges.reflected")}</span>
                       </span>
                     )}

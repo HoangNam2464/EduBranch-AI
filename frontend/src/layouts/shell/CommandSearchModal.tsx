@@ -472,7 +472,7 @@ export function CommandSearchModal({
                 }}
                 maxLength={100}
                 placeholder={placeholder}
-                className="min-w-0 flex-1 bg-transparent text-[15px] leading-6 text-ink placeholder:text-ink-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                className="min-w-0 flex-1 bg-transparent text-[15px] leading-6 text-ink placeholder:text-ink-secondary focus:outline-none [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button

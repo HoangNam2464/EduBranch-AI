@@ -87,8 +87,12 @@ export function HeaderActions({
   const [liveUnreadCount, setLiveUnreadCount] = useState<number | null>(null);
   const [trayLoading, setTrayLoading] = useState(false);
   const [trayError, setTrayError] = useState(false);
+  const [readFailed, setReadFailed] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const [pendingItemIds, setPendingItemIds] = useState<Record<string, boolean>>({});
+
+  const notificationRequest = useRef(0);
+  const markingSingle = Object.values(pendingItemIds).some(Boolean);
 
   const rawUrlQuery = new URLSearchParams(location.search).get("q") ?? "";
   const urlQuery = supportsInlineQueryFilter(location.pathname) ? rawUrlQuery : "";
@@ -96,13 +100,15 @@ export function HeaderActions({
   const refreshNotifications = useCallback(
     async (showSpinner = false) => {
       if (!canPollNotifications) return;
-      if (showSpinner) setTrayLoading(true);
+      const request = ++notificationRequest.current;
+      setTrayLoading(showSpinner);
       setTrayError(false);
       try {
         const [notifData, adminOverview] = await Promise.all([
           notificationService.getNotifications(),
           isAdmin ? adminService.getOverview("7d").catch(() => null) : Promise.resolve(null),
         ]);
+        if (request !== notificationRequest.current) return;
         setNotifications(notifData.items);
         setLiveUnreadCount(notifData.unreadCount);
         if (adminOverview) {
@@ -111,9 +117,9 @@ export function HeaderActions({
           setAdminAlerts([]);
         }
       } catch {
-        if (showSpinner) setTrayError(true);
+        if (showSpinner && request === notificationRequest.current) setTrayError(true);
       } finally {
-        if (showSpinner) setTrayLoading(false);
+        if (request === notificationRequest.current) setTrayLoading(false);
       }
     },
     [canPollNotifications, isAdmin],
@@ -121,6 +127,7 @@ export function HeaderActions({
 
   useEffect(() => {
     if (!canPollNotifications) {
+      notificationRequest.current++;
       setNotifications([]);
       setAdminAlerts([]);
       setLiveUnreadCount(null);
@@ -155,6 +162,12 @@ export function HeaderActions({
 
   useEffect(() => {
     if (!bellOpen) return;
+    trayRef.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
+    function onFocusIn(event: FocusEvent) {
+      if (!trayRef.current?.contains(event.target as Node) && event.target !== bellButtonRef.current) {
+        setBellOpen(false);
+      }
+    }
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
       if (!trayRef.current?.contains(target) && !bellButtonRef.current?.contains(target)) {
@@ -168,9 +181,11 @@ export function HeaderActions({
         bellButtonRef.current?.focus();
       }
     }
+    document.addEventListener("focusin", onFocusIn);
     document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
     };
@@ -184,6 +199,7 @@ export function HeaderActions({
     const nextOpen = !bellOpen;
     setBellOpen(nextOpen);
     if (nextOpen) {
+      setReadFailed(false);
       setPaletteOpen(false);
       setTrayTab(notifUnreadCount > 0 ? "UNREAD" : "ALL");
       void refreshNotifications(notifications.length === 0);
@@ -191,14 +207,20 @@ export function HeaderActions({
   }
 
   async function handleMarkSingleRead(item: NotificationItem) {
-    if (item.readAt || pendingItemIds[item.id]) return;
+    if (item.readAt || markingSingle || markingAll) return false;
+    setReadFailed(false);
     setPendingItemIds((prev) => ({ ...prev, [item.id]: true }));
     try {
       const res = await notificationService.markRead(item.id);
+      notificationRequest.current++;
+      setTrayLoading(false);
       setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, readAt: res.readAt } : n)));
       setLiveUnreadCount(res.unreadCount);
+      if (res.unreadCount > 0) void refreshNotifications();
+      return true;
     } catch {
-      // Preserve current state if server request fails
+      setReadFailed(true);
+      return false;
     } finally {
       setPendingItemIds((prev) => {
         const next = { ...prev };
@@ -209,25 +231,26 @@ export function HeaderActions({
   }
 
   async function handleMarkAllRead() {
-    if (markingAll || notifUnreadCount <= 0) return;
+    if (markingAll || markingSingle || notifUnreadCount <= 0) return;
+    setReadFailed(false);
     setMarkingAll(true);
     try {
       await notificationService.markAllRead();
+      notificationRequest.current++;
+      setTrayLoading(false);
       const nowIso = new Date().toISOString();
       setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: nowIso })));
       setLiveUnreadCount(0);
       setTrayTab("ALL");
     } catch {
-      // Keep current unread state if server call fails
+      setReadFailed(true);
     } finally {
       setMarkingAll(false);
     }
   }
 
   async function handleSelectNotification(item: NotificationItem) {
-    if (!item.readAt) {
-      await handleMarkSingleRead(item);
-    }
+    if (!item.readAt && !(await handleMarkSingleRead(item))) return;
     setBellOpen(false);
     if (item.linkPath) {
       navigate(item.linkPath);
@@ -273,7 +296,7 @@ export function HeaderActions({
         <span
           className={cx(
             "min-w-0 flex-1 truncate text-[13.5px] leading-5",
-            urlQuery ? "font-medium text-ink" : "text-ink-muted",
+            urlQuery ? "font-medium text-ink" : "text-ink-secondary",
           )}
         >
           {urlQuery || searchPlaceholder}
@@ -313,7 +336,7 @@ export function HeaderActions({
           <Bell size={18} strokeWidth={1.78} aria-hidden="true" />
           {effectiveUnreadCount > 0 && (
             <span
-              className="absolute -top-0.5 -right-0.5 flex min-w-[18px] items-center justify-center rounded-full bg-error px-1 text-[10px] leading-4 font-medium tabular-nums text-ink-inverse ring-2 ring-white"
+              className="absolute -top-0.5 -right-0.5 flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-4 font-medium tabular-nums text-ink-inverse ring-2 ring-white"
               aria-hidden="true"
             >
               {effectiveUnreadCount > 99 ? "99+" : effectiveUnreadCount}
@@ -332,16 +355,16 @@ export function HeaderActions({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={reduced ? undefined : { opacity: 0, scale: 0.98, y: 4 }}
               transition={SPRING_OVERLAY}
-              className="absolute top-full right-0 z-40 mt-3 flex w-[min(410px,calc(100vw-24px))] origin-top-right flex-col gap-3 rounded-eb-lg border border-line bg-surface p-4 shadow-eb-dialog"
+              className="fixed inset-x-3 top-18 z-40 flex max-h-[calc(100dvh-5rem)] flex-col overflow-y-auto sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-3 sm:w-[410px] origin-top-right gap-3 rounded-eb-lg border border-line bg-surface p-4 shadow-eb-dialog"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-line-soft pb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-2.5">
                 <span className="text-[15px] leading-5 font-semibold text-ink">
                   {t("shell.notificationTray.title")}
                 </span>
                 {effectiveUnreadCount > 0 && (
                   <button
                     type="button"
-                    disabled={markingAll}
+                    disabled={markingAll || markingSingle}
                     onClick={() => void handleMarkAllRead()}
                     className={cx(
                       "inline-flex cursor-pointer items-center gap-1 rounded-eb-sm px-2 py-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link hover:bg-selected disabled:opacity-60",
@@ -354,7 +377,7 @@ export function HeaderActions({
                 )}
               </div>
 
-              <div role="tablist" className="inline-flex w-fit items-center gap-1 rounded-full bg-canvas p-1">
+              <div role="tablist" aria-label={t("shell.notificationTray.title")} className="inline-flex w-fit items-center gap-1 rounded-full bg-canvas p-1">
                 {(["UNREAD", "ALL"] as const).map((tabKey) => {
                   const selected = trayTab === tabKey;
                   const count = tabKey === "UNREAD" ? effectiveUnreadCount : totalHistoryCount;
@@ -367,7 +390,19 @@ export function HeaderActions({
                       key={tabKey}
                       type="button"
                       role="tab"
+                      id={`${trayId}-${tabKey}`}
                       aria-selected={selected}
+                      aria-controls={`${trayId}-panel`}
+                      tabIndex={selected ? 0 : -1}
+                      onKeyDown={(event) => {
+                        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                        event.preventDefault();
+                        const first = event.key === "Home" || (event.key !== "End" && tabKey === "ALL");
+                        const next = first ? "UNREAD" : "ALL";
+                        setTrayTab(next);
+                        document.getElementById(`${trayId}-${next}`)?.focus();
+                      }}
                       onClick={() => setTrayTab(tabKey)}
                       className={cx(
                         "relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
@@ -407,88 +442,102 @@ export function HeaderActions({
               </Link>
             )}
 
-            {trayLoading ? (
-              <p role="status" className="py-6 text-center text-[13px] leading-5 text-ink-secondary">
-                {t("shell.notificationTray.loading")}
+            {readFailed && (
+              <p role="alert" className="text-[13px] leading-5 text-error-text">
+                {t("g4.queue.errors.generic")}
               </p>
-            ) : trayError ? (
-              <p role="alert" className="py-6 text-center text-[13px] leading-5 text-error-text">
-                {t("shell.notificationTray.error")}
-              </p>
-            ) : visibleNotifications.length === 0 ? (
-              <p className="py-6 text-center text-[13px] leading-5 text-ink-secondary">
-                {t("shell.notificationTray.empty")}
-              </p>
-            ) : (
-              <div className="flex max-h-96 flex-col gap-3 overflow-y-auto pr-0.5">
-                {visibleNotifications.length > 0 && (
-                  <ul className="flex flex-col gap-1.5">
-                    {visibleNotifications.map((item) => {
-                      const isUnread = !item.readAt;
-                      return (
-                        <li
-                          key={item.id}
-                          className={cx(
-                            "flex items-start justify-between gap-2 rounded-eb-md p-3 transition-colors",
-                            isUnread
-                              ? "border-l-3 border-primary bg-selected/70 hover:bg-selected"
-                              : "bg-canvas/50 hover:bg-surface-hover",
-                          )}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => void handleSelectNotification(item)}
+            )}
+            <div
+              role="tabpanel"
+              id={`${trayId}-panel`}
+              aria-labelledby={`${trayId}-${trayTab}`}
+              tabIndex={visibleNotifications.length === 0 || trayLoading || trayError ? 0 : -1}
+              className={cx("min-h-0 overflow-y-auto rounded-eb-md", FOCUS_RING)}
+            >
+              {trayLoading ? (
+                <p role="status" className="py-6 text-center text-[13px] leading-5 text-ink-secondary">
+                  {t("shell.notificationTray.loading")}
+                </p>
+              ) : trayError ? (
+                <p role="alert" className="py-6 text-center text-[13px] leading-5 text-error-text">
+                  {t("shell.notificationTray.error")}
+                </p>
+              ) : visibleNotifications.length === 0 ? (
+                <p className="py-6 text-center text-[13px] leading-5 text-ink-secondary">
+                  {t("shell.notificationTray.empty")}
+                </p>
+              ) : (
+                <div className="flex max-h-96 flex-col gap-3 overflow-y-auto pr-0.5">
+                  {visibleNotifications.length > 0 && (
+                    <ul className="flex flex-col gap-1.5">
+                      {visibleNotifications.map((item) => {
+                        const isUnread = !item.readAt;
+                        return (
+                          <li
+                            key={item.id}
                             className={cx(
-                              "flex min-w-0 flex-1 cursor-pointer flex-col gap-1 text-left",
-                              FOCUS_RING,
+                              "flex items-start justify-between gap-2 rounded-eb-md p-3 transition-colors",
+                              isUnread
+                                ? "border-l-3 border-primary bg-selected/70 hover:bg-selected"
+                                : "bg-canvas/50 hover:bg-surface-hover",
                             )}
                           >
-                            <span
-                              className={cx(
-                                "text-[13px] leading-5 wrap-anywhere",
-                                isUnread ? "font-semibold text-ink" : "font-normal text-ink-secondary",
-                              )}
-                            >
-                              {item.title}
-                            </span>
-                            <p className="text-[12px] leading-4 wrap-anywhere text-ink-secondary">
-                              {item.body}
-                            </p>
-                            <span className="flex items-center gap-1.5 text-[12px] leading-4 tabular-nums text-ink-secondary">
-                              {isUnread ? (
-                                <span className="font-medium text-link">{t("shell.notificationTray.unreadBadge")}</span>
-                              ) : (
-                                <span>{t("g1.landing.how.demo.done")}</span>
-                              )}
-                              <span aria-hidden="true">·</span>
-                              <span>{formatNotificationTimestamp(item.readAt ?? item.createdAt)}</span>
-                            </span>
-                          </button>
-                          {isUnread && (
                             <button
                               type="button"
-                              disabled={Boolean(pendingItemIds[item.id])}
-                              title={t("g1.landing.how.demo.done")}
-                              aria-label={t("g1.landing.how.demo.done")}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void handleMarkSingleRead(item);
-                              }}
+                              disabled={isUnread && (markingAll || markingSingle)}
+                              onClick={() => void handleSelectNotification(item)}
                               className={cx(
-                                "mt-0.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-eb-sm bg-surface/80 text-link hover:bg-surface disabled:opacity-50",
+                                "flex min-w-0 flex-1 cursor-pointer flex-col gap-1 text-left",
                                 FOCUS_RING,
                               )}
                             >
-                              <Check size={14} aria-hidden="true" />
+                              <span
+                                className={cx(
+                                  "text-[13px] leading-5 wrap-anywhere",
+                                  isUnread ? "font-semibold text-ink" : "font-normal text-ink-secondary",
+                                )}
+                              >
+                                {item.title}
+                              </span>
+                              <p className="text-[12px] leading-4 wrap-anywhere text-ink-secondary">
+                                {item.body}
+                              </p>
+                              <span className="flex items-center gap-1.5 text-[12px] leading-4 tabular-nums text-ink-secondary">
+                                {isUnread ? (
+                                  <span className="font-medium text-link">{t("shell.notificationTray.unreadBadge")}</span>
+                                ) : (
+                                  <span>{t("shell.notificationTray.readBadge")}</span>
+                                )}
+                                <span aria-hidden="true">·</span>
+                                <span>{formatNotificationTimestamp(item.createdAt)}</span>
+                              </span>
                             </button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            )}
+                            {isUnread && (
+                              <button
+                                type="button"
+                                disabled={markingAll || markingSingle}
+                                title={t("shell.notificationTray.markRead")}
+                                aria-label={t("shell.notificationTray.markRead")}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleMarkSingleRead(item);
+                                }}
+                                className={cx(
+                                  "mt-0.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-eb-sm bg-surface/80 text-link hover:bg-surface disabled:opacity-50",
+                                  FOCUS_RING,
+                                )}
+                              >
+                                <Check size={14} aria-hidden="true" />
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
             </motion.div>
           )}
         </AnimatePresence>

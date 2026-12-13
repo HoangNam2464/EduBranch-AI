@@ -26,6 +26,7 @@ from pydantic import ValidationError
 
 from app.core.config import settings
 from app.core.exceptions import (
+    ProviderRateLimitError,
     EmbeddingModelMismatchError,
     GenerationProviderUnavailableError,
     GenerationRetryExhaustedError,
@@ -34,6 +35,7 @@ from app.core.exceptions import (
     GroundingRetrievalUnavailableError,
     InsufficientGroundingContextError,
     NonRetryableProviderError,
+    ProviderConfigurationError,
 )
 from app.core.logging import logger
 from app.generation.schemas.decision_tree import (
@@ -303,6 +305,11 @@ Reference Course Materials:
             )
         except EmbeddingModelMismatchError:
             raise
+        except ProviderConfigurationError as e:
+            logger.error("generation_provider_unavailable", course_id=str(request.course_id))
+            raise GenerationProviderUnavailableError(
+                "The configured AI provider is unavailable; no case was generated."
+            ) from e
         except (asyncio.TimeoutError, TimeoutError) as e:
             logger.warning(
                 "retrieval_timeout_during_generation",
@@ -421,6 +428,7 @@ Reference Course Materials:
                     provider.generate_structured(
                         prompt=prompt,
                         schema=target_schema,
+                        timeout_seconds=call_timeout,
                         system_prompt=system_prompt,
                     ),
                     timeout=call_timeout,
@@ -556,6 +564,10 @@ Reference Course Materials:
                     error=str(e),
                 )
                 delay = self._retry_base_delay * (2 ** (attempt - 1))
+                if isinstance(e, ProviderRateLimitError):
+                    delay = max(delay, e.retry_after)
+                    if delay + min_retry_window > deadline - time.monotonic():
+                        raise GenerationRetryExhaustedError("Provider cooldown exceeds generation deadline") from e
                 after_delay_remaining = (deadline - time.monotonic()) - delay
                 if attempt >= self._max_attempts:
                     raise GenerationRetryExhaustedError(

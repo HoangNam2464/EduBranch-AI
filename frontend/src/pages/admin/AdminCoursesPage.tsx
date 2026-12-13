@@ -1,3 +1,4 @@
+import { useAdminSearch } from "./useAdminSearch";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -39,6 +40,7 @@ export function AdminCoursesPage() {
   const [reloadToken, setReloadToken] = useState(0);
 
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const query = useAdminSearch(search);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
@@ -64,21 +66,23 @@ export function AdminCoursesPage() {
   }, []);
 
   useEffect(() => {
+    if (query === null) return;
     let cancelled = false;
     adminService
       .getCourses({
-        search: search.trim() || undefined,
+        search: query || undefined,
         status: statusFilter !== "ALL" ? statusFilter : undefined,
         page: currentPage,
         size: pageSize,
       })
       .then((res) => {
         if (cancelled) return;
+        setLoadError(null);
         const list = res.courses ?? [];
         setCourses(list);
         setTotalCount(Number.isFinite(res.total) ? res.total : list.length);
         setSelectedCourse((prev) => {
-          if (!prev || search.trim()) return list[0] ?? null;
+          if (!prev || query) return list[0] ?? null;
           return list.find((c) => c.id === prev.id) ?? list[0] ?? null;
         });
         setLoading(false);
@@ -91,7 +95,7 @@ export function AdminCoursesPage() {
     return () => {
       cancelled = true;
     };
-  }, [search, statusFilter, currentPage, reloadToken]);
+  }, [query, statusFilter, currentPage, reloadToken]);
 
   useEffect(() => {
     if (!toast) return;
@@ -213,9 +217,9 @@ export function AdminCoursesPage() {
             />
           ) : (
             <div className="flex flex-col gap-3">
-              <div className="overflow-x-auto rounded-eb-md">
+              <div className="@container/list overflow-x-auto rounded-eb-md">
                 <table className="w-full table-fixed text-left text-[13.5px]">
-                  <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+                  <thead className="@max-xl/list:sr-only bg-surface-muted text-[12px] font-semibold text-ink-secondary">
                     <tr>
                       <th className="rounded-l-eb-md px-3 py-2.5 whitespace-nowrap">
                         {t("g5.common.course")} &amp; {t("shell.roles.lecturer")}
@@ -243,11 +247,11 @@ export function AdminCoursesPage() {
                           key={c.id}
                           onClick={() => setSelectedCourse(c)}
                           className={cx(
-                            "cursor-pointer transition-colors",
+                            "cursor-pointer transition-colors @max-xl/list:grid @max-xl/list:grid-cols-2 @max-xl/list:items-center @max-xl/list:gap-2 @max-xl/list:py-3 @max-xl/list:[&>td]:p-0 @max-xl/list:[&>td]:text-left",
                             isSelected ? "bg-selected/75" : "hover:bg-surface-hover",
                           )}
                         >
-                          <td className="px-3 py-2.5">
+                          <td className="px-3 py-2.5 @max-xl/list:col-span-2">
                             <button
                               type="button"
                               onClick={(e) => {
@@ -269,7 +273,7 @@ export function AdminCoursesPage() {
                                     {t("g6.courses.noCode")}
                                   </span>
                                 )}
-                                <span className="min-w-0 truncate font-medium text-ink" title={c.name}>
+                                <span className="min-w-0 @xl/list:truncate @max-xl/list:wrap-anywhere font-medium text-ink" title={c.name}>
                                   {c.name}
                                 </span>
                               </span>
@@ -286,11 +290,11 @@ export function AdminCoursesPage() {
                               </span>
                             </button>
                           </td>
-                          <td className="hidden px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums text-ink-secondary sm:table-cell">
+                          <td className="hidden px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums text-ink-secondary @xl/list:table-cell">
                             {c.studentsCount ?? 0}
                           </td>
                           <td className="px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums text-ink-secondary">
-                            {c.materialsReady}/{c.materialsCount}
+                            <span className="@xl/list:hidden">{t("g6.courses.detail.materials")} </span>{c.materialsReady}/{c.materialsCount}
                           </td>
                           <td
                             className="px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums"
@@ -303,7 +307,7 @@ export function AdminCoursesPage() {
                                 FOCUS_RING,
                               )}
                             >
-                              {c.casesCount}
+                              <span className="@xl/list:hidden">{t("g6.courses.detail.cases")} </span>{c.casesCount}
                             </Link>
                           </td>
                           <td className="px-2.5 py-2.5 whitespace-nowrap">
@@ -335,7 +339,7 @@ export function AdminCoursesPage() {
                               ) : (
                                 <Archive size={14} className="shrink-0 text-ink-secondary" aria-hidden="true" />
                               )}
-                              <span className="hidden 2xl:inline">{actionLabel}</span>
+                              <span className="hidden @max-xl/list:inline 2xl:inline">{actionLabel}</span>
                             </button>
                           </td>
                         </tr>

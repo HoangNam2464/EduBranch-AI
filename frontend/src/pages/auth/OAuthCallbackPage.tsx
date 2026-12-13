@@ -371,7 +371,7 @@ export function OAuthCallbackPage() {
         {step === "LINK_VERIFY" && (
           <div className="flex flex-col gap-5">
             <div className="flex items-start gap-3">
-              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-eb-lg bg-warning-bg text-status-approved-text">
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-eb-lg bg-warning-bg text-warning-text">
                 <ShieldAlert size={20} aria-hidden="true" />
               </span>
               <div className="flex flex-col gap-1">

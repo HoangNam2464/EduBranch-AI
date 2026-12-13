@@ -893,9 +893,9 @@ export function AdminDashboardPage() {
         {recentLogs.length === 0 ? (
           <p className="py-4 text-center text-[13px] text-ink-secondary">{t("g6.dashboard.recentLog.empty")}</p>
         ) : (
-          <div className="overflow-x-auto rounded-eb-md">
-            <table className="w-full text-left text-[13px]">
-              <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+          <div className="@container/list overflow-x-auto rounded-eb-md">
+            <table className="@max-5xl/list:table-fixed w-full text-left text-[13px]">
+              <thead className="@max-5xl/list:sr-only bg-surface-muted text-[12px] font-semibold text-ink-secondary">
                 <tr>
                   <th className="rounded-l-eb-md px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
                   <th className="px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.event")}</th>
@@ -918,14 +918,14 @@ export function AdminDashboardPage() {
                         ? t("g2.courses.details.attention")
                         : t("g6.aiService.status.completed");
                   return (
-                    <tr key={log.id} className="transition-colors hover:bg-surface-hover">
+                    <tr key={log.id} className="@max-5xl/list:grid @max-5xl/list:grid-cols-1 @max-5xl/list:gap-1.5 @max-5xl/list:py-3 @max-5xl/list:[&>td]:p-0 @max-5xl/list:[&>td]:text-left @max-5xl/list:[&>td]:whitespace-normal @max-5xl/list:[&>td]:wrap-anywhere transition-colors hover:bg-surface-hover">
                       <td className="px-3.5 py-2.5 whitespace-nowrap tabular-nums text-ink-secondary">
                         {formatLogTime(log.occurredAt)}
                       </td>
                       <td className="px-3.5 py-2.5 font-medium whitespace-nowrap text-ink">
                         {eventLabel(t, log.description)}
                       </td>
-                      <td className="max-w-[460px] truncate px-3.5 py-2.5 text-ink-secondary">
+                      <td className="@5xl/list:max-w-[460px] @5xl/list:truncate px-3.5 py-2.5 text-ink-secondary">
                         {eventMetaLabel(t, log.meta) || "—"}
                       </td>
                       <td className="px-3.5 py-2.5 text-right whitespace-nowrap">

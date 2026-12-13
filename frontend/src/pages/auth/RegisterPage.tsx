@@ -60,7 +60,7 @@ export function RegisterPage() {
     : null;
 
   const handleRoleChange = (newRole: RegisterRole) => {
-    setSearchParams({ role: newRole.toLowerCase() });
+    setSearchParams({ role: newRole.toLowerCase() }, { state: returnUrl ? { from: returnUrl } : undefined });
     setError(null);
     setFieldError(null);
   };
@@ -238,7 +238,7 @@ export function RegisterPage() {
   }, []);
 
   return (
-    <AuthSplitLayout showcaseImage={isStudent ? showcaseStudent : showcaseLecturer} topAligned>
+    <AuthSplitLayout showFormBrand showcaseImage={isStudent ? showcaseStudent : showcaseLecturer} topAligned>
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -251,18 +251,18 @@ export function RegisterPage() {
             setFieldError(null);
           }
         }}
-        className="flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-2.5"
+        className="flex w-full xl:max-w-[562px] max-w-[460px] sm:max-w-[480px] flex-col gap-2.5"
       >
         <AuthFormHeading
           title={t("g1.register.title")}
           subtitle={isStudent ? t("g1.register.subtitleStudent") : t("g1.register.subtitleLecturer")}
-          subtitleClassName="min-h-[40px] sm:min-h-[48px] xl:-mx-12 xl:min-h-[24px] xl:w-[calc(100%+6rem)]"
+          subtitleClassName="min-h-[40px] sm:min-h-[48px] xl:text-balance"
         />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}
         {infoMsg && <FormMessage tone="info">{infoMsg}</FormMessage>}
 
-        <RoleSelector value={role} onChange={handleRoleChange} />
+        <RoleSelector value={role} onChange={handleRoleChange} disabled={isBusy} />
 
         <div className="flex flex-col gap-4 sm:flex-row">
           <AuthTextField
@@ -399,6 +399,7 @@ export function RegisterPage() {
           prompt={t("g1.register.haveAccount")}
           linkLabel={t("g1.register.loginLink")}
           to={PATHS.AUTH.LOGIN}
+          from={returnUrl}
         />
       </form>
     </AuthSplitLayout>

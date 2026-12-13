@@ -9,7 +9,6 @@ import {
   FileText,
   GitBranch,
   Plus,
-  Sparkles,
   SquarePen,
 } from "lucide-react";
 import { Avatar, Button, FilterControl, MetricCard, SectionHeading, StatusTabs, cx } from "@/components/ds";
@@ -118,7 +117,7 @@ function TodoList({ todos }: { todos: LecturerTodo[] }) {
                   className={cx(
                     "flex size-8 shrink-0 items-center justify-center rounded-eb-md text-[13px] font-semibold tabular-nums",
                     todo.kind === "materialFailed"
-                      ? "bg-error-bg text-error-text"
+                      ? "bg-error-bg text-danger-hover"
                       : "bg-primary-subtle text-primary",
                   )}
                 >
@@ -277,7 +276,7 @@ function MonthView({ month, today, cases }: { month: Date; today: Date; cases: C
                         aria-current={d.isToday ? "date" : undefined}
                         className={cx(
                           "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[12px] leading-4 font-medium",
-                          d.isToday ? "bg-primary text-white" : d.inMonth ? "text-ink" : "text-ink-muted",
+                          d.isToday ? "bg-primary text-white" : d.inMonth ? "text-ink" : "text-ink-secondary",
                         )}
                       >
                         {d.day}
@@ -526,7 +525,6 @@ export function LecturerDashboardPage() {
                             LINK_FOCUS,
                           )}
                         >
-                          <Sparkles aria-hidden="true" size={12} strokeWidth={1.75} />
                           <span>{t("shell.titles.aiStudio")}</span>
                         </Link>
                       )}

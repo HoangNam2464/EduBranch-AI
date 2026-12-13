@@ -1,5 +1,8 @@
 # MVP Scope & Figma Frame Register
 
+> **Final Acceptance · 2026-12-13 · PO-01, PO-08** — Hộp thoại tại bài học là cách mở Socratic Challenge hiện hành. Quyết định giao diện trang riêng ngày 02/12 đã được thay thế về điều hướng. Không thay đổi trạng thái duyệt hình ảnh của 05.5/05.6, không sửa Figma.
+
+
 > - **Document Class**: `[PO SCOPE / DECISION]` — Frame-level MVP / HOLD Classification Register (khởi tạo 2026-11-03 trên bản kiểm tra nút cũ, đã cập nhật theo các quyết định PO ngày **2026-11-12**, **2026-11-16**, **2026-11-25**).
 > - **Live Figma Map & Design Source**: Xem [`docs/05_FIGMA.md`](../05_FIGMA.md) (file `6CtSgJPKo4jCIbB7WwCaWw`, page `EduBranch AI – Screens` & `EduBranch AI – Design System`) và [`.agents/rules/01-ui-design-standards.md`](../../.agents/rules/01-ui-design-standards.md) (`R01`). Mọi node ID cũ bên dưới được giữ nguyên để truy vết lịch sử audit ban đầu.
 > - **Quyết định PO & Mục còn mở**: Xem bảng tổng hợp tại [`PO-SCOPE-DECISIONS.md`](PO-SCOPE-DECISIONS.md). Các mục `HOLD` (`OPD-005`, `OPD-008`, `PSD-07`, `PSD-08`, …) không được tự ý chốt.

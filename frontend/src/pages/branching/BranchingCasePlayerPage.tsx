@@ -729,6 +729,21 @@ function DecisionStage({
             <div
               ref={radioGroupRef}
               role="radiogroup"
+              onKeyDown={(event) => {
+                if (event.altKey || event.ctrlKey || event.metaKey || saving || deadlineClosed) return;
+                const next = event.key === "ArrowDown" || event.key === "ArrowRight";
+                const previous = event.key === "ArrowUp" || event.key === "ArrowLeft";
+                if (!next && !previous) return;
+                const radios = Array.from(
+                  event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="radio"]:enabled'),
+                );
+                const current = radios.findIndex((button) => button === event.target);
+                if (current < 0) return;
+                event.preventDefault();
+                const target = radios[(current + (next ? 1 : -1) + radios.length) % radios.length];
+                target.focus();
+                target.click();
+              }}
               aria-label={t("g5.player.optionsHeading")}
               className="flex flex-col gap-3"
             >
@@ -739,6 +754,7 @@ function DecisionStage({
                   <OptionCard
                     key={option.id}
                     optionKey={letter}
+                    tabIndex={isSelected || (!selectedOption && index === 0) ? 0 : -1}
                     selected={isSelected}
                     disabled={saving || deadlineClosed}
                     onSelect={() => setSelected(option.id)}
@@ -762,6 +778,7 @@ function DecisionStage({
               </p>
               <Button
                 leadingIcon={ArrowRight}
+                className="h-auto! min-h-10 max-w-full py-2 whitespace-normal! max-sm:w-full"
                 onClick={choose}
                 disabled={!selectedOption || saving || deadlineClosed}
               >

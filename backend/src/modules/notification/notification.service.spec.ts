@@ -191,7 +191,12 @@ describe("NotificationService (Spec 025 / E5 & CHK002)", () => {
     expect(itemsSql).toContain("SELECT DISTINCT ON");
     expect(itemsSql).toContain("THEN n.case_id::text || ':' || n.type");
     expect(itemsSql).toContain("n.created_at DESC, n.id DESC");
-    expect(countSql).toContain(itemsSql.slice(itemsSql.indexOf("SELECT DISTINCT ON"), itemsSql.indexOf(") visible")));
+    const visibleQuery = countSql.match(/FROM \((\s*SELECT DISTINCT ON[\s\S]+)\) visible WHERE read_at IS NULL/);
+    expect(visibleQuery).not.toBeNull();
+    expect(itemsSql).toContain(`WITH visible AS (${visibleQuery![1]})`);
+    expect(itemsSql).toContain("SELECT * FROM visible ORDER BY created_at DESC, id DESC LIMIT 30");
+    expect(itemsSql).toContain("UNION");
+    expect(itemsSql).toContain("SELECT * FROM visible WHERE read_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 30");
     expect(countSql).toContain("WHERE read_at IS NULL");
   });
 });

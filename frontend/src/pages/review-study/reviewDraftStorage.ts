@@ -1,5 +1,3 @@
-import { onAuthLogout } from "@/stores/authStore";
-
 export const REVIEW_DRAFT_KEY_PREFIX = "edubranch:review-draft:";
 
 export interface StoredReviewDraft {
@@ -146,7 +144,3 @@ export function purgeAllReviewDrafts(customStorages?: Array<Storage | null | und
     }
   }
 }
-
-onAuthLogout(() => {
-  purgeAllReviewDrafts();
-});

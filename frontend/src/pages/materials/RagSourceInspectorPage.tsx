@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, CloudUpload, Database, FileText, RotateCcw, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CloudUpload, Database, FileText, RotateCcw, type LucideIcon } from "lucide-react";
 import {
   AiOriginBadge,
   Button,
@@ -428,7 +428,6 @@ export function RagSourceInspectorContent({
           state={courseId ? { courseId } : undefined}
           className={buttonClassName("primary", "sm")}
         >
-          <Sparkles aria-hidden="true" size={16} strokeWidth={1.7} className="shrink-0" />
           <span>{t("g3.studio.title")}</span>
         </Link>
       </div>

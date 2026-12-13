@@ -447,7 +447,7 @@ export function CoursesPage() {
             const ins = insights[course.id];
             const s = ins ? summarize(ins) : undefined;
             const note = s ? cardNote(s, t) : { tone: "neutral" as const };
-            const workspacePath = buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: course.id });
+            const materialsPath = buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id });
 
             return (
               <li key={course.id} className="group relative">
@@ -484,7 +484,7 @@ export function CoursesPage() {
                   }
                   note={note.note}
                   noteTone={note.tone}
-                  to={workspacePath}
+                  to={materialsPath}
                 />
                 <div
                   className={cx(

@@ -103,7 +103,7 @@ export function ResetPasswordPage() {
       ) : tokenExpired ? (
         <div className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
           <div className="flex items-center gap-3">
-            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-warning-bg text-status-approved-text">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-warning-bg text-warning-text">
               <AlertCircle size={22} aria-hidden="true" />
             </span>
             <h1 className="font-display text-[24px] leading-8 font-semibold tracking-[-0.015em] text-ink">

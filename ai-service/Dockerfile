@@ -22,6 +22,9 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
+# Both token counters need these BPE ranks before the first document is processed.
+RUN TIKTOKEN_CACHE_DIR=/opt/tiktoken-cache python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
+
 # Stage 2: Runtime image
 FROM python:3.12-slim AS runner
 
@@ -47,7 +50,10 @@ COPY app ./app
 # Set proper ownership
 RUN chown -R edubranch:edubranch /app
 
+COPY --from=builder /opt/tiktoken-cache /opt/tiktoken-cache
+ENV TIKTOKEN_CACHE_DIR=/opt/tiktoken-cache
 USER edubranch
+RUN --network=none python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
 
 EXPOSE 8000
 

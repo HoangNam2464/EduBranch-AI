@@ -1,3 +1,4 @@
+import { useAdminSearch } from "./useAdminSearch";
 /**
  * Admin · Nhật ký hệ thống — Figma page EduBranch AI – Screens, frame 10.9 (536:7923).
  *
@@ -14,7 +15,7 @@ import {
   Calendar,
   LogIn,
   ScrollText,
-  Sparkles,
+  UserRound,
 } from "lucide-react";
 import {
   Dialog,
@@ -70,6 +71,7 @@ export function AdminLogsPage() {
 
   // Filters
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const query = useAdminSearch(search);
   const [eventFilter, setEventFilter] = useState<"ALL" | AdminLogEventGroup>(
     initialQueryFilters.eventFilter,
   );
@@ -114,11 +116,12 @@ export function AdminLogsPage() {
   }, []);
 
   useEffect(() => {
+    if (query === null) return;
     let cancelled = false;
     setLoading(true);
     adminService
       .getSystemLogs({
-        search: search.trim() || undefined,
+        search: query || undefined,
         eventTypes: eventFilter === "ALL" ? undefined : ADMIN_LOG_EVENT_GROUPS[eventFilter],
         outcome: outcomeFilter !== "ALL" ? outcomeFilter : undefined,
         timeRange: timeFilter,
@@ -128,6 +131,7 @@ export function AdminLogsPage() {
       })
       .then((res) => {
         if (cancelled) return;
+        setLoadError(null);
         setLogs(res.logs ?? []);
         setTotal(Number.isFinite(res.total) ? res.total : 0);
         if (res.metrics) {
@@ -144,7 +148,7 @@ export function AdminLogsPage() {
     return () => {
       cancelled = true;
     };
-  }, [search, eventFilter, outcomeFilter, timeFilter, sortOrder, currentPage, reloadToken]);
+  }, [query, eventFilter, outcomeFilter, timeFilter, sortOrder, currentPage, reloadToken]);
 
   const displayedLogs = logs;
   const timeLabels: Record<AdminLogTimeRange, string> = {
@@ -178,7 +182,7 @@ export function AdminLogsPage() {
         />
         <MetricCard
           variant="inline"
-          icon={Sparkles}
+          icon={UserRound}
           label={t("g6.logs.kpi.aiGenerationsCount")}
           value={kpi(metrics.aiGenerationsCount)}
         />
@@ -281,14 +285,14 @@ export function AdminLogsPage() {
             description={t("g6.logs.emptyFilteredDescription")}
           />
         ) : (
-          <div className="overflow-x-auto rounded-eb-md">
-            <table className="w-full text-left text-[14px]">
-              <thead className="bg-surface-muted text-[12px] font-medium text-ink-secondary">
+          <div className="@container/list overflow-x-auto rounded-eb-md">
+            <table className="@max-5xl/list:table-fixed w-full text-left text-[14px]">
+              <thead className="@max-5xl/list:sr-only bg-surface-muted text-[12px] font-medium text-ink-secondary">
                 <tr>
                   <th className="rounded-l-eb-md py-3 pr-4 pl-4">{t("g6.logs.columns.actor")}</th>
                   <th className="px-4 py-3">{t("g6.logs.columns.time")}</th>
                   <th className="min-w-40 px-4 py-3">{t("g6.logs.columns.event")}</th>
-                  <th className="hidden px-4 py-3 text-center xl:table-cell">{t("g6.logs.columns.code")}</th>
+                  <th className="hidden px-4 py-3 text-center @5xl/list:table-cell">{t("g6.logs.columns.code")}</th>
                   <th className="px-4 py-3 text-center">{t("g6.logs.columns.detail")}</th>
                   <th className="rounded-r-eb-md py-3 pr-4 pl-4 text-right">{t("g6.logs.columns.result")}</th>
                 </tr>
@@ -302,7 +306,7 @@ export function AdminLogsPage() {
                   return (
                     <tr
                       key={log.id}
-                      className="transition-colors hover:bg-surface-hover/50"
+                      className="@max-5xl/list:grid @max-5xl/list:grid-cols-1 @max-5xl/list:gap-1.5 @max-5xl/list:py-3 @max-5xl/list:[&>td]:p-0 @max-5xl/list:[&>td]:text-left @max-5xl/list:[&>td]:whitespace-normal @max-5xl/list:[&>td]:wrap-anywhere transition-colors hover:bg-surface-hover/50"
                     >
                       {/* Column 1: Actor */}
                       <td className="py-3.5 pr-4 pl-4">
@@ -310,7 +314,7 @@ export function AdminLogsPage() {
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-[13px] font-semibold text-primary">
                             {initials}
                           </span>
-                          <div className="flex flex-col">
+                          <div className="flex min-w-0 flex-col">
                             <span className="font-medium text-ink">{log.actorName || "—"}</span>
                             <span className="text-[12px] text-ink-secondary">{log.actorEmail}</span>
                           </div>
@@ -324,7 +328,7 @@ export function AdminLogsPage() {
 
                       {/* Column 3: Event */}
                       <td className="px-4 py-3.5">
-                        <div className="flex flex-col">
+                        <div className="flex min-w-0 flex-col">
                           <span className="font-medium text-ink">{eventLabel(t, log.eventTitle)}</span>
                           {log.eventMeta && (
                             <span className="text-[12px] text-ink-secondary">
@@ -335,7 +339,7 @@ export function AdminLogsPage() {
                       </td>
 
                       {/* Column 4: Code */}
-                      <td className="hidden px-4 py-3.5 text-center text-[13px] whitespace-nowrap tabular-nums text-ink-secondary xl:table-cell">
+                      <td className="hidden px-4 py-3.5 text-center text-[13px] whitespace-nowrap tabular-nums text-ink-secondary @5xl/list:table-cell">
                         {log.code}
                       </td>
 
@@ -359,7 +363,7 @@ export function AdminLogsPage() {
                               ? "bg-success-bg text-success-text"
                               : isWarning
                               ? "bg-warning-bg text-warning-text"
-                              : "bg-error-bg text-error-text",
+                              : "bg-error-bg text-danger-hover",
                           )}
                         >
                           <span

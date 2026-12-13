@@ -31,9 +31,9 @@ const TONES: Record<StatusPillTone, { tone: string; icon: string }> = {
   neutral: { tone: "bg-surface-muted text-ink-secondary", icon: "" },
   info: { tone: "bg-selected text-link", icon: "text-accent" },
   success: { tone: "bg-success-bg text-success-text", icon: "" },
-  "success-strong": { tone: "bg-success-bg text-success", icon: "" },
+  "success-strong": { tone: "bg-success-bg text-success-text", icon: "" },
   warning: { tone: "bg-warning-bg text-warning-text", icon: "text-warning" },
-  error: { tone: "bg-error-bg text-error-text", icon: "" },
+  error: { tone: "bg-error-bg text-danger-hover", icon: "" },
 };
 
 function metrics(size: StatusPillSize, hasIcon: boolean, medium: boolean): string {

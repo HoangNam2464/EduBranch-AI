@@ -67,7 +67,7 @@ import { RagSourceDrawer } from "@/pages/materials/components/RagSourceDrawer";
 import { RubricWorkspace } from "@/pages/rubric/RubricWorkspace";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import { useShellHeader, useShellTitle } from "@/layouts/shell/ShellTitleContext";
-import { analyzeTree } from "@/pages/cases/caseTree";
+import { analyzeTree, numberOutcomes } from "@/pages/cases/caseTree";
 import { isEditable } from "@/pages/cases/caseUi";
 import {
   buildCaseScalarUpdate,
@@ -354,10 +354,9 @@ function CaseEditor({ caseId }: { caseId: string }) {
 
   const tree = analyzeTree(draft.nodes, draft.rootNodeId);
   const pointNo = new Map<string, number>();
-  const outcomeNo = new Map<string, number>();
+  const outcomeNo = numberOutcomes(draft.nodes);
   for (const n of order) {
-    const map = n.isTerminal ? outcomeNo : pointNo;
-    map.set(n.id, map.size + 1);
+    if (!n.isTerminal) pointNo.set(n.id, pointNo.size + 1);
   }
   const nodeById = new Map(draft.nodes.map((n) => [n.id, n]));
   const nodeTag = (n: CaseNode) =>
@@ -996,7 +995,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                   <span className={CAPTION}>{t("caseReview.branching.nodeCount", { count: tree.nodeCount })}</span>
                 </div>
                 {tree.nodeCount > 0 && tree.issues.length === 0 ? (
-                  <p className="flex items-center gap-1.5 text-[12px] leading-4 text-success">
+                  <p className="flex items-center gap-1.5 text-[12px] leading-4 text-success-text">
                     <CircleCheck aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={0.85} className="shrink-0" />
                     {t("caseReview.branching.treeValid")}
                   </p>
@@ -1054,7 +1053,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                   <Row
                     icon={
                       tree.issues.length === 0 ? (
-                        <CircleCheck aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={0.85} className="shrink-0 text-status-published-text" />
+                        <CircleCheck aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={0.85} className="shrink-0 text-success-text" />
                       ) : (
                         <CircleAlert aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} className="shrink-0 text-error-text" />
                       )

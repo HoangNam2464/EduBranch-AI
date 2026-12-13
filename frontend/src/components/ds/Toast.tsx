@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CircleCheck, CircleX, Info, X, type LucideIcon } from "lucide-react";
@@ -38,6 +39,7 @@ export interface ToastProps {
 }
 
 export function Toast({ type = "info", title, message, onClose, closeLabel, width = 360, className }: ToastProps) {
+  const { t: translate } = useTranslation();
   const t = TYPES[type];
   const Icon = t.icon;
   const reduced = useReducedMotion() ?? false;
@@ -63,8 +65,8 @@ export function Toast({ type = "info", title, message, onClose, closeLabel, widt
         <button
           type="button"
           onClick={onClose}
-          aria-label={closeLabel}
-          className={cx("flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-eb-sm text-ink-muted hover:text-ink-secondary", FOCUS_RING)}
+          aria-label={closeLabel ?? translate("caseReview.toast.close")}
+          className={cx("-m-1 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-eb-sm text-ink-muted hover:text-ink-secondary", FOCUS_RING)}
         >
           <X aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} />
         </button>

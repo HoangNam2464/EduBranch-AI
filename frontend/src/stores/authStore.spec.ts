@@ -30,7 +30,7 @@ if (typeof (globalThis as any).window === "undefined") {
 (globalThis as any).window.sessionStorage = fakeSessionStorage;
 
 // Dynamic import so authStore initializes after storages and window are available
-const { useAuthStore, AUTH_STORAGE_KEY } = await import("@/stores/authStore");
+const { useAuthStore, AUTH_STORAGE_KEY, syncSharedSession } = await import("@/stores/authStore");
 import type { User } from "@/types";
 
 describe("authStore (Session State & Remember Me Dual Storage — Spec 021 A7)", () => {
@@ -54,6 +54,40 @@ describe("authStore (Session State & Remember Me Dual Storage — Spec 021 A7)",
     useAuthStore.getState().logout();
     mockLocalMap.clear();
     mockSessionMap.clear();
+  });
+
+  it("clears shared sessions and drafts on remote logout without affecting newer or tab-only logins", () => {
+    const removal = { storageArea: fakeLocalStorage as Storage, key: AUTH_STORAGE_KEY, newValue: null };
+    const draft = "edubranch:review-draft:student";
+    useAuthStore.getState().login(dummyStudent, "shared");
+    fakeSessionStorage.setItem(draft, "draft");
+    syncSharedSession(removal);
+    assert.equal(useAuthStore.getState().isAuthenticated, true);
+    fakeLocalStorage.removeItem(AUTH_STORAGE_KEY);
+    syncSharedSession({ ...removal, key: "unrelated" });
+    assert.equal(useAuthStore.getState().isAuthenticated, true);
+    syncSharedSession(removal);
+    assert.equal(useAuthStore.getState().isAuthenticated, false);
+    assert.equal(fakeSessionStorage.getItem(draft), null);
+    useAuthStore.getState().login(dummyStudent, "private", { rememberMe: false });
+    syncSharedSession(removal);
+    assert.equal(useAuthStore.getState().isAuthenticated, true);
+  });
+
+  it("discards stale tab data without deleting a replacement session", () => {
+    useAuthStore.getState().login(dummyStudent, "older");
+    const draft = "edubranch:review-draft:student";
+    fakeSessionStorage.setItem(draft, "private");
+    const replacement = JSON.stringify({ state: { accessToken: "newer" } });
+    fakeLocalStorage.setItem(AUTH_STORAGE_KEY, replacement);
+    fakeLocalStorage.setItem("edubranch:review-draft:other", "unrelated");
+    syncSharedSession({ key: AUTH_STORAGE_KEY, storageArea: fakeLocalStorage as Storage });
+    assert.equal(useAuthStore.getState().isAuthenticated, false);
+    assert.equal(useAuthStore.getState().accessToken, null);
+    assert.equal(useAuthStore.getState().user, null);
+    assert.equal(fakeLocalStorage.getItem("edubranch:review-draft:other"), "unrelated");
+    assert.equal(fakeLocalStorage.getItem(AUTH_STORAGE_KEY), replacement);
+    assert.equal(fakeSessionStorage.getItem(draft), null);
   });
 
   it("should initialize with unauthenticated empty state", () => {

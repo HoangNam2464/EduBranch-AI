@@ -146,8 +146,11 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
   async listForUser(userId: string): Promise<NotificationListDto> {
     const [itemsRes, unreadRes] = await Promise.all([
       this.db.query(
-        `SELECT * FROM (${VISIBLE_NOTIFICATIONS}) visible
-          ORDER BY created_at DESC, id DESC LIMIT 30`,
+        `WITH visible AS (${VISIBLE_NOTIFICATIONS})
+         (SELECT * FROM visible ORDER BY created_at DESC, id DESC LIMIT 30)
+         UNION
+         (SELECT * FROM visible WHERE read_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 30)
+         ORDER BY created_at DESC, id DESC`,
         [userId],
       ),
       this.db.query(VISIBLE_UNREAD_COUNT, [userId]),

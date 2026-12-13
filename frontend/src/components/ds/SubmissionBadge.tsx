@@ -12,8 +12,8 @@ export type SubmissionStatus = "submitted" | "reviewed" | "reflected";
 
 const TONES: Record<SubmissionStatus, { tone: string; dot: string }> = {
   submitted: { tone: "bg-success-bg text-success-text", dot: "bg-success" },
-  reviewed: { tone: "bg-warning-bg text-status-approved-text", dot: "bg-warning" },
-  reflected: { tone: "bg-success-bg text-status-published-text", dot: "bg-success" },
+  reviewed: { tone: "bg-warning-bg text-warning-text", dot: "bg-warning" },
+  reflected: { tone: "bg-success-bg text-success-text", dot: "bg-success" },
 };
 
 export interface SubmissionBadgeProps {

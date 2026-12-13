@@ -139,8 +139,17 @@ async def generate_feedback_suggestion(req: FeedbackSuggestRequest) -> FeedbackS
         else "Review Study (Analytical Assessment & Proposed Solution)"
     )
 
+    work_guidance = (
+        "Students write retrospective reasoning during Journey Review after making their decisions. "
+        "Only steps marked [Pivotal Decision] require reasoning before reflection. "
+        "Do not criticize missing optional reasoning or infer when the student wrote it. "
+        "Discuss a specific choice and its consequence using evidence from the journey."
+        if req.learning_mode == "BRANCHING_STUDY"
+        else "The separate analysis field is optional. Discuss the proposed solution and its supporting evidence."
+    )
     base_prompt = (
         f"Learning Mode: {mode_label}\n"
+        f"{work_guidance}\n"
         f"Target Output Language: {language_label} (locale={req.locale})\n\n"
         f"<case_context>\nCase Title: {safe_title}\n{safe_case}\n</case_context>\n\n"
         f"<student_work>\n{safe_work}\n</student_work>"
@@ -174,6 +183,7 @@ async def generate_feedback_suggestion(req: FeedbackSuggestRequest) -> FeedbackS
                     system_prompt=_SYSTEM_PROMPT,
                     temperature=0.4 if attempt == 1 else 0.2,
                     max_tokens=900,
+                    timeout_seconds=remaining,
                 ),
                 timeout=remaining,
             )

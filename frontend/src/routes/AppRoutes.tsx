@@ -5,8 +5,8 @@
  * shared PrivateRoute guard and its own layout.
  */
 
-import { useEffect, useState } from "react";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { useEffect, useSyncExternalStore } from "react";
+import { createBrowserRouter, RouterProvider, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PATHS } from "@/routes/paths";
 import { PrivateRoute } from "@/routes/PrivateRoute";
@@ -68,6 +68,12 @@ import { AdminRubricPage } from "@/pages/admin/AdminRubricPage";
 
 const { LECTURER: L, STUDENT: S, ADMIN: A, AUTH } = PATHS;
 
+// Reset pending requests and dialog state when switching courses.
+function CourseSection({ page: Page }: { page: typeof MaterialsPage | typeof CasesPage }) {
+  const { courseId } = useParams();
+  return <Page key={courseId} />;
+}
+
 const router = createBrowserRouter([
   {
     path: PATHS.HOME,
@@ -114,9 +120,9 @@ const router = createBrowserRouter([
       { path: L.COURSE_DETAIL, element: <CourseWorkspacePage /> },
       { path: L.CASES, element: <CasesPage /> },
       { path: L.AI_STUDIO, element: <AiStudioPage /> },
-      { path: L.COURSE_MATERIALS, element: <MaterialsPage /> },
+      { path: L.COURSE_MATERIALS, element: <CourseSection page={MaterialsPage} /> },
       { path: L.MATERIAL_SOURCES, element: <RagSourceInspectorPage /> },
-      { path: L.COURSE_CASES, element: <CasesPage /> },
+      { path: L.COURSE_CASES, element: <CourseSection page={CasesPage} /> },
       { path: L.CASE_REVIEW, element: <CaseReviewPage /> },
       { path: L.CASE_RUBRIC, element: <CaseRubricPage /> },
       { path: L.CASE_FEEDBACK, element: <LecturerFeedbackPage /> },
@@ -236,19 +242,7 @@ function resolveDocumentTitle(
 
 export function AppRoutes() {
   const { t, i18n } = useTranslation();
-  const [loc, setLoc] = useState(() => ({
-    pathname: router.state.location.pathname,
-    search: router.state.location.search,
-  }));
-
-  useEffect(() => {
-    return router.subscribe((state) => {
-      setLoc({
-        pathname: state.location.pathname,
-        search: state.location.search,
-      });
-    });
-  }, []);
+  const loc = useSyncExternalStore(router.subscribe, () => router.state.location);
 
   useEffect(() => {
     if (typeof document === "undefined") return;

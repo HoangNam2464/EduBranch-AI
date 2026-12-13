@@ -36,7 +36,7 @@ export function ResultCount({
   const statusId = useId();
   if (typeof shownCount === "number") {
     return (
-      <div className={cx("flex flex-wrap items-center gap-3 text-[14px] leading-5 text-result-count", className)}>
+      <div className={cx("flex flex-wrap items-center gap-3 text-[14px] leading-5 text-ink-secondary", className)}>
         <span id={statusId} aria-live="polite" className="inline-flex items-center gap-1.5">
           <span>{leadingLabel}</span>
           <strong className="font-semibold tabular-nums text-ink">{shownCount}</strong>
@@ -57,7 +57,7 @@ export function ResultCount({
     );
   }
   return (
-    <div className={cx("flex items-center gap-2 text-[14px] leading-5 text-result-count", className)}>
+    <div className={cx("flex items-center gap-2 text-[14px] leading-5 text-ink-secondary", className)}>
       <span>{leadingLabel}</span>
       <FilterControl
         label={pageSizeLabel}

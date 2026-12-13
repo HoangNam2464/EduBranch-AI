@@ -26,11 +26,13 @@ export function AuthSplitLayout({
   showcaseImage,
   topAligned = false,
   compactShowcase = false,
+  showFormBrand = false,
   children,
 }: {
   showcaseImage: string;
   topAligned?: boolean;
   compactShowcase?: boolean;
+  showFormBrand?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -38,6 +40,7 @@ export function AuthSplitLayout({
     <div
       className={cx(
         "flex min-h-screen w-full justify-center bg-surface px-4 sm:px-6 lg:px-8",
+        showFormBrand && "xl:items-center xl:py-5 xl:px-5",
         topAligned
           ? "items-start pt-6 pb-8 lg:pt-[max(20px,calc(50vh-360px))] lg:pb-8"
           : "items-center py-4 lg:py-4",
@@ -46,15 +49,18 @@ export function AuthSplitLayout({
       <div
         className={cx(
           "mx-auto flex w-full max-w-7xl justify-center gap-8 lg:gap-10 xl:gap-16",
+          showFormBrand && "xl:max-w-[1400px] xl:justify-start xl:gap-[84px]",
           topAligned ? "items-start" : "items-center",
         )}
       >
         <aside
           className={cx(
-            "relative hidden w-[420px] shrink-0 flex-col items-center overflow-hidden rounded-eb-xl p-6 shadow-eb-card lg:flex xl:w-[540px] 2xl:w-[600px]",
+            "relative hidden w-[420px] shrink-0 flex-col items-center overflow-hidden rounded-eb-xl p-6 shadow-eb-card lg:flex",
+            !showFormBrand && "xl:w-[540px] 2xl:w-[600px]",
+            showFormBrand && "xl:w-[min(690px,50vw)] xl:h-[clamp(720px,calc(100dvh-40px),984px)] xl:pt-12",
             compactShowcase
               ? "justify-center gap-6 bg-gradient-to-br from-landing-band to-surface-soft text-ink"
-              : cx("h-[680px] justify-between text-ink-inverse xl:h-[720px]", SHOWCASE_GRADIENT),
+              : cx("h-[680px] justify-between text-ink-inverse", !showFormBrand && "xl:h-[720px]", SHOWCASE_GRADIENT),
           )}
         >
           {/* Top text block: logo + title + subtitle */}
@@ -70,7 +76,7 @@ export function AuthSplitLayout({
             <h2 className="mt-5 max-w-[460px] text-center text-[22px] leading-8 font-medium sm:text-[24px] sm:leading-9">
               {t("g1.showcase.title")}
             </h2>
-            <p className={cx("mt-2 max-w-[440px] text-center text-[13px] leading-5 font-normal sm:text-[14px] sm:leading-6", compactShowcase ? "text-ink-secondary" : "text-white/90")}>
+            <p className={cx("mt-2 max-w-[440px] text-center text-[13px] leading-5 font-normal sm:text-[14px] sm:leading-6 lg:max-xl:text-balance", compactShowcase ? "text-ink-secondary" : "text-ink-inverse")}>
               {t("g1.showcase.subtitle")}
             </p>
           </div>
@@ -81,17 +87,18 @@ export function AuthSplitLayout({
               src={showcaseImage}
               alt=""
               aria-hidden="true"
-              className={cx("w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md saturate-[0.94]", compactShowcase ? "max-h-[240px]" : "max-h-[430px] xl:max-h-[460px]")}
+              className={cx("w-auto max-w-full select-none object-contain object-bottom pointer-events-none drop-shadow-md saturate-[0.94]", compactShowcase ? "max-h-[240px]" : "max-h-[430px] xl:max-h-[460px]", showFormBrand && "xl:max-h-full")}
             />
           </div>
         </aside>
         <main
           className={cx(
             "flex min-w-0 flex-1 flex-col items-center py-1",
-            topAligned ? "justify-start lg:pt-5 xl:pt-7" : "justify-center",
+            showFormBrand && "xl:max-w-[562px]",
+            topAligned ? "justify-start lg:pt-5 xl:pt-[clamp(28px,calc(50dvh-405px),107px)]" : "justify-center",
           )}
         >
-          <div className="mb-3 flex w-full max-w-[480px] items-center justify-center lg:hidden">
+          <div className={cx("mb-3 flex w-full max-w-[480px] items-center justify-center", !showFormBrand && "lg:hidden")}>
             <Link
               to={PATHS.HOME}
               title={`${t("g1.brand")}: ${t("common.backHome")}`}
@@ -118,7 +125,7 @@ export function AuthSplitLayout({
   );
 }
 
-/** "Form heading": centred title + subtitle (mobile brand mark lives in AuthSplitLayout header; desktop brand mark lives in left showcase). */
+/** "Form heading": centred title + subtitle. */
 export function AuthFormHeading({
   title,
   subtitle,
@@ -153,7 +160,7 @@ const CONTROL =
   "flex h-11 w-full items-center gap-3 rounded-eb-md border border-line-strong bg-surface px-[14px] transition-[box-shadow,border-color] focus-within:border-accent focus-within:shadow-eb-focus";
 
 const VALUE =
-  "h-[22px] min-w-0 flex-1 appearance-none bg-transparent p-0 text-[15px] leading-[22px] font-normal text-ink outline-none placeholder:text-ink-muted";
+  "h-[22px] min-w-0 flex-1 appearance-none bg-transparent p-0 text-[15px] leading-[22px] font-normal text-ink outline-none placeholder:text-ink-secondary";
 
 /** Label Regular 14/20 · gap 6 · input h44, 1px #D1D9E8, radius 8, padding 0 14, value 15/22 + fixed-height error slot. */
 export function AuthTextField({ label, className, id, error, ...rest }: AuthInputProps) {
@@ -344,7 +351,7 @@ export function AuthSelectField({
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? inputId + "-error" : undefined}
       >
-        <span id={valueId} className={cx("min-w-0 flex-1 truncate text-[15px] leading-[22px]", selectedOption ? "text-ink" : "text-ink-muted")}>
+        <span id={valueId} className={cx("min-w-0 flex-1 truncate text-[15px] leading-[22px]", selectedOption ? "text-ink" : "text-ink-secondary")}>
           {selectedOption?.label ?? effectivePlaceholder}
         </span>
         <ChevronDown size={16} className={cx("shrink-0 text-ink-secondary", open && "rotate-180")} aria-hidden="true" />
@@ -365,7 +372,7 @@ export function AuthSelectField({
               onChange={(e) => setQuery(e.target.value)}
               aria-label={t("g1.select.searchPlaceholder")}
               placeholder={t("g1.select.searchPlaceholder")}
-              className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
+              className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-secondary"
             />
           </div>
           <div ref={listboxRef} id={listboxId} role="listbox" aria-labelledby={labelId} aria-required={required} className="max-h-[min(280px,40dvh)] min-w-0 overflow-y-auto overscroll-contain py-1.5 scrollbar-thin">
@@ -491,12 +498,12 @@ export function AuthSubmitButton({ children, disabled }: { children: ReactNode; 
 }
 
 /** "Account switch": Regular 15/22 #696A70 prompt + Medium #2A4E7F link, centred. */
-export function AuthAccountSwitch({ prompt, linkLabel, to }: { prompt: ReactNode; linkLabel: ReactNode; to: string }) {
+export function AuthAccountSwitch({ prompt, linkLabel, to, from }: { prompt: ReactNode; linkLabel: ReactNode; to: string; from?: string | null }) {
   return (
     <p className="w-full text-center text-[15px] leading-[22px] font-normal whitespace-pre-wrap text-ink-secondary">
       {prompt}
       {"  "}
-      <Link to={to} className={cx("rounded-eb-sm font-medium text-link hover:underline", FOCUS_RING)}>
+      <Link to={to} state={from ? { from } : undefined} className={cx("rounded-eb-sm font-medium text-link hover:underline", FOCUS_RING)}>
         {linkLabel}
       </Link>
     </p>

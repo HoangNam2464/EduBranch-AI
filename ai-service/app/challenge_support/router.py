@@ -16,6 +16,7 @@ from app.challenge_support.assistant.service import (
     generate_challenge_question,
 )
 from app.challenge_support.schemas.requests import ChallengeRequest, ChallengeResponse
+from app.core.exceptions import ProviderRateLimitError
 from app.core.logging import logger
 from app.core.security import verify_internal_api_key
 
@@ -63,9 +64,16 @@ async def generate_challenge(req: ChallengeRequest) -> ChallengeResponse:
             },
         )
     except ChallengeInfrastructureError as exc:
-        logger.error("challenge_support_infrastructure_error", session_id=str(req.session_id), error=str(exc))
+        cause = exc.__cause__
+        headers = None
+        if isinstance(cause, ProviderRateLimitError):
+            headers = {"Retry-After": str(cause.retry_after)}
+            logger.warning("challenge_provider_rate_limit", retry_after=cause.retry_after)
+        else:
+            logger.error("challenge_support_infrastructure_error", session_id=str(req.session_id), error=str(exc))
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            headers=headers,
             detail={
                 "code": "CHALLENGE_SERVICE_UNAVAILABLE",
                 "message": "AI challenge support service is temporarily unavailable",

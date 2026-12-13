@@ -14,7 +14,9 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { Flag, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { optionAnchorX } from "./caseTree";
 import type { CaseNode } from "@/types";
 import { cx, FOCUS_RING } from "@/components/ds";
 import { stripDuplicateOutcomePrefix } from "@/pages/cases/caseEdits";
@@ -68,7 +70,7 @@ export function Row({ icon, children, className }: { icon?: ReactNode; children:
 
 /**
  * Nodes in breadth-first order from the root, following option order, then any node
- * the root does not reach (in API order). Gives stable "Điểm N" / "Kết cục N" numbers.
+ * the root does not reach (in API order).
  */
 export function orderNodes(nodes: CaseNode[], rootId?: string): CaseNode[] {
   const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -147,6 +149,8 @@ export function DecisionTreeCanvas({
   optionLetter,
   ariaLabel,
 }: TreeCanvasProps) {
+  const { t } = useTranslation();
+  const byId = new Map(order.map((node) => [node.id, node]));
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const viewportRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
@@ -222,16 +226,17 @@ export function DecisionTreeCanvas({
     node.options.forEach((option, index) => {
       const to = option.nextNodeId ? pos.get(option.nextNodeId) : undefined;
       if (!to) return;
-      const x1 = from.left + NODE_WIDTH / 2;
+      const x1 = optionAnchorX(from.left, NODE_WIDTH, index, node.options.length);
       const y1 = from.top + heightOf(node.id);
       const x2 = to.left + NODE_WIDTH / 2;
       const y2 = to.top;
-      const ym = (y1 + y2) / 2;
+      const labelY = y1 + Math.min(20, Math.max(12, (y2 - y1) / 2));
+      const ym = (labelY + y2) / 2;
       edges.push({
         key: option.id,
-        d: `M ${x1} ${y1} C ${x1} ${ym}, ${x2} ${ym}, ${x2} ${y2}`,
-        mx: (x1 + x2) / 2,
-        my: ym,
+        d: `M ${x1} ${y1} V ${labelY} C ${x1} ${ym}, ${x2} ${ym}, ${x2} ${y2}`,
+        mx: x1,
+        my: labelY,
         letter: optionLetter(index),
         active: node.id === selectedId && option.id === activeOptionId,
       });
@@ -240,8 +245,24 @@ export function DecisionTreeCanvas({
   // Highlighted edge drawn last so it sits above the others.
   edges.sort((a, b) => Number(a.active) - Number(b.active));
 
+  // Very wide trees still overflow at the minimum scale. Keep the start
+  // node visible on fit and preserve the point under the viewport centre on zoom.
+  const zoomAnchor = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    if (zoomMode === "fit") {
+      el.scrollLeft = (scaledWidth - availableWidth) / 2;
+    } else if (zoomAnchor.current !== null) {
+      el.scrollLeft = zoomAnchor.current * effectiveScale - availableWidth / 2;
+    }
+    zoomAnchor.current = null;
+  }, [zoomMode, scaledWidth, effectiveScale, availableWidth, rootId]);
+
   const adjustZoom = (delta: number) => {
     const next = Math.max(0.4, Math.min(1.6, Math.round((effectiveScale + delta) * 100) / 100));
+    const el = viewportRef.current;
+    if (el) zoomAnchor.current = (el.scrollLeft + Math.min(scaledWidth, availableWidth) / 2) / effectiveScale;
     setZoomMode("manual");
     setManualScale(next);
   };
@@ -250,7 +271,7 @@ export function DecisionTreeCanvas({
     setZoomMode("fit");
     setManualScale(fitScale);
     if (viewportRef.current) {
-      viewportRef.current.scrollTo({ left: 0, top: 0 });
+      viewportRef.current.scrollTo({ left: (scaledWidth - availableWidth) / 2, top: 0 });
     }
   };
 
@@ -308,6 +329,7 @@ export function DecisionTreeCanvas({
           type="button"
           onClick={() => adjustZoom(-0.15)}
           disabled={effectiveScale <= 0.41}
+          lang="en"
           aria-label="Zoom out"
           className={zoomBtnClass}
         >
@@ -317,7 +339,8 @@ export function DecisionTreeCanvas({
           type="button"
           onClick={resetFit}
           aria-pressed={zoomMode === "fit"}
-          aria-label="Fit"
+          lang="en"
+          aria-label={`Fit (${Math.round(effectiveScale * 100)}%)`}
           className={cx(
             "inline-flex h-7 cursor-pointer items-center gap-1 rounded-eb-sm border px-2 text-[11.5px] leading-4 font-medium whitespace-nowrap tabular-nums transition-colors",
             zoomMode === "fit"
@@ -333,6 +356,7 @@ export function DecisionTreeCanvas({
           type="button"
           onClick={() => adjustZoom(0.15)}
           disabled={effectiveScale >= 1.59}
+          lang="en"
           aria-label="Zoom in"
           className={zoomBtnClass}
         >
@@ -376,7 +400,7 @@ export function DecisionTreeCanvas({
               <span
                 key={`label-${e.key}`}
                 aria-hidden="true"
-                style={{ left: Math.round(e.mx - 9), top: Math.round(e.my - 9) }}
+                style={{ left: Math.round(e.mx - 10), top: Math.round(e.my - 10) }}
                 className="absolute flex size-5 items-center justify-center rounded-full border border-line-soft bg-surface text-[12px] leading-4 font-medium text-ink-secondary"
               >
                 {e.letter}
@@ -385,6 +409,15 @@ export function DecisionTreeCanvas({
             {order.map((node) => {
               const p = pos.get(node.id)!;
               const selected = node.id === selectedId;
+              const paths = node.options.map((option, index) => {
+                const target = option.nextNodeId ? byId.get(option.nextNodeId) : undefined;
+                if (!target) return "";
+                return t("caseReview.branching.optionSummary", {
+                  n: optionLetter(index),
+                  text: option.text,
+                  target: target.isTerminal ? nodeLabel(target) : badge(target),
+                });
+              }).filter(Boolean);
               const isRoot = node.id === rootId;
               const displaySituation = stripDuplicateOutcomePrefix(node.situation, node.isTerminal);
               return (
@@ -398,6 +431,7 @@ export function DecisionTreeCanvas({
                   onClick={() => onSelect(node.id)}
                   aria-pressed={selected}
                   aria-label={nodeLabel(node)}
+                  aria-description={paths.length ? paths.join(". ") : undefined}
                   title={displaySituation}
                   style={{ left: p.left, top: p.top, width: NODE_WIDTH }}
                   className={cx(

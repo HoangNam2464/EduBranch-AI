@@ -11,7 +11,8 @@ import {
   toNodeRequest,
   withDerivedTerminal,
 } from "./caseEdits";
-import { computeTreeFitScale } from "./CaseReviewParts";
+import { analyzeTree, numberOutcomes, optionAnchorX } from "./caseTree";
+import { computeTreeFitScale, orderNodes } from "./CaseReviewParts";
 import type { CaseDetail, CaseNode } from "@/types";
 
 const node = (id: string, options: Array<{ id: string; next?: string; text?: string }> = []): CaseNode => ({
@@ -28,6 +29,39 @@ const detail = (nodes: CaseNode[]): CaseDetail =>
 const saved = detail([node("r", [{ id: "o1", next: "a" }, { id: "o2", next: "b" }]), node("a"), node("b")]);
 
 describe("caseEdits (FE-009 / FE-010)", () => {
+  it("places descendants below a shared decision reached later via a longer path", () => {
+    const nodes = [
+      node("root", [{ id: "a", next: "x" }, { id: "b", next: "y" }]),
+      node("x", [{ id: "c", next: "t" }, { id: "d", next: "u" }]),
+      node("y", [{ id: "e", next: "x" }, { id: "f", next: "u" }]),
+      node("t"), node("u"),
+    ];
+    for (let i = 0; i < 2; i++) {
+      const { issues, depth } = analyzeTree(nodes, "root");
+      assert.deepEqual(issues, []);
+      assert.deepEqual(["root", "y", "x", "t", "u"].map((id) => depth.get(id)), [0, 1, 2, 3, 3]);
+      nodes[0].options.reverse();
+    }
+  });
+
+  it("separates 20px option markers even for a shared destination", () => {
+    for (const count of [2, 3, 4]) {
+      const xs = Array.from({ length: count }, (_, i) => optionAnchorX(100, 128, i, count));
+      for (let i = 1; i < count; i++) assert.ok(xs[i] - xs[i - 1] > 20);
+      assert.ok(xs[0] > 110 && xs[count - 1] < 218);
+    }
+  });
+
+  it("keeps outcome labels stable when a new shortcut reaches the second outcome first", () => {
+    const nodes = [node("r", [{ id: "1", next: "a" }, { id: "2", next: "b" }]), node("a"), node("b")];
+    const before = numberOutcomes(nodes);
+    nodes[0].options[0].nextNodeId = "b";
+    nodes[0].options[1].nextNodeId = "a";
+    assert.deepEqual(orderNodes(nodes, "r").map((n) => n.id), ["r", "b", "a"]);
+    assert.deepEqual([...numberOutcomes(nodes)], [["a", 1], ["b", 2]]);
+    assert.deepEqual(numberOutcomes(nodes), before);
+  });
+
   it("reports no change for an identical draft", () => {
     assert.deepEqual(changedNodes(saved, saved), []);
   });

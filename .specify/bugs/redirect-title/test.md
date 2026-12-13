@@ -1,0 +1,1 @@
+Check the history URL and case history URL after a fresh navigation at 1440 and 390 px, switching VI to EN and back. Expect the desk title or case title after navigation. Chrome evidence title-chrome.json. See QA-PROGRESS.md for browser results.

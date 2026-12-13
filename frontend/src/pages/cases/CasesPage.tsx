@@ -432,9 +432,9 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
     );
   } else {
     library = (
-      <div id="g3-case-grid" role="tabpanel" className="overflow-x-auto rounded-eb-md">
-        <table className="w-full min-w-[820px] table-fixed text-left text-[13.5px]">
-          <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+      <div id="g3-case-grid" role="tabpanel" className="@container/cases overflow-x-auto rounded-eb-md">
+        <table className="w-full @max-[820px]/cases:block @min-[820px]/cases:table-fixed text-left text-[13.5px]">
+          <thead className="@max-[820px]/cases:sr-only bg-surface-muted text-[12px] font-semibold text-ink-secondary">
             <tr>
               <th className="rounded-l-eb-md px-3 py-2.5 whitespace-nowrap">{t("g4.queue.columns.case")}</th>
               <th className="w-[144px] px-2.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.mode")}</th>
@@ -448,7 +448,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line-soft">
+          <tbody className="@max-[820px]/cases:block divide-y divide-line-soft">
             {pageItems.map(({ family, displayCase: item }) => {
               const isBranching = item.learningMode === "BRANCHING_STUDY";
               const editable = isEditable(item.status);
@@ -466,13 +466,13 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
               const rubricPath = buildPath(PATHS.LECTURER.CASE_RUBRIC, { caseId: item.id });
 
               return (
-                <tr key={item.id} className="transition-colors hover:bg-surface-hover">
-                  <td className="px-3 py-2.5">
+                <tr key={item.id} className="@max-[820px]/cases:flex @max-[820px]/cases:flex-wrap @max-[820px]/cases:items-center @max-[820px]/cases:gap-y-1.5 @max-[820px]/cases:py-4 @max-[820px]/cases:[&>td]:p-1 transition-colors hover:bg-surface-hover">
+                  <td className="@max-[820px]/cases:w-full @max-[820px]/cases:min-w-0 px-3 py-2.5">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <span
                         className={cx(
                           "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-eb-md",
-                          isBranching ? "bg-selected text-link" : "bg-mode-review-bg text-mode-review-text",
+                          isBranching ? "bg-selected text-link" : "bg-mode-review-bg text-note-info",
                         )}
                       >
                         {isBranching ? (
@@ -484,12 +484,12 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <Link
                           to={reviewPath}
-                          className={cx("truncate font-medium text-ink hover:text-primary", FOCUS_RING)}
+                          className={cx("@max-[820px]/cases:break-words @min-[820px]/cases:truncate font-medium text-ink hover:text-primary", FOCUS_RING)}
                           title={item.title}
                         >
                           {item.title}
                         </Link>
-                        <span className="truncate text-[12px] text-ink-secondary">{courseLabel}</span>
+                        <span className="@max-[820px]/cases:break-words @min-[820px]/cases:truncate text-[12px] text-ink-secondary">{courseLabel}</span>
                       </div>
                     </div>
                   </td>
@@ -506,7 +506,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                       : t("g3.list.noTree")}
                   </td>
                   <td className="px-2.5 py-2.5 whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
+                    <div className="inline-flex @max-[820px]/cases:flex-wrap items-center gap-1.5">
                       <CaseStatusBadge status={item.status.toLowerCase() as CaseBadgeStatus}>
                         {t(`g3.status.${item.status}`)}
                       </CaseStatusBadge>
@@ -526,7 +526,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                   <td className="px-2.5 py-2.5 text-[12.5px] whitespace-nowrap tabular-nums text-ink-secondary">
                     {formatDay(item.updatedAt)}
                   </td>
-                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  <td className="@max-[820px]/cases:ml-auto px-3 py-2.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center justify-end gap-1.5">
                       <Button variant="secondary" size="sm" to={reviewPath}>
                         {editable ? t("g3.list.edit") : t("g3.list.view")}
@@ -589,7 +589,12 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                 onClick={() =>
                   navigate(
                     withQuery(PATHS.LECTURER.AI_STUDIO, { courseId: generationFailure.request.courseId }),
-                    { state: { courseId: generationFailure.request.courseId } },
+                    {
+                      state: {
+                        courseId: generationFailure.request.courseId,
+                        failedRequest: resolveRetryGenerateRequest(generationFailure.request, generationFailure.errorCode),
+                      },
+                    },
                   )
                 }
               >

@@ -46,7 +46,7 @@ export function StudentCoursesPage() {
 
   const [courses, setCourses] = useState<EnrolledCourse[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const [query, setQuery] = useState(() => params.get("q") ?? "");
 
   useEffect(() => {
@@ -60,12 +60,12 @@ export function StudentCoursesPage() {
 
   const loadCourses = async () => {
     setLoading(true);
-    setError(null);
+    setError(false);
     try {
       const data = await courseService.getStudentCourses();
       setCourses(data);
     } catch {
-      setError(t("g5.courses.error.generic"));
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -231,10 +231,11 @@ export function StudentCoursesPage() {
           </div>
         ) : error ? (
           <ErrorState
-            title={t("states.serverError.title")}
-            description={error}
+            framed={false}
+            title={t("states.error.courses.title")}
+            description={t("states.error.courses.description")}
             onRetry={loadCourses}
-            className="self-center"
+            className="w-full min-w-0"
           />
         ) : courses.length === 0 ? (
           <EmptyState

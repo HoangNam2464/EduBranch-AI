@@ -1,5 +1,8 @@
 # Feature Specification: RCV-04 — Review Study Lifecycle Closure & Dual-Mode AI Challenge Support
 
+> **Final Acceptance · 2026-12-13 · PO-01** — Thay phần điều hướng của OPD-005, FR-006, FR-010, SC-005 và Q3 bên dưới. Mở ChallengeDialog tại Journey Review sau khi lưu lập luận hoặc tại Review Study sau khi nộp bài. Đóng hộp thoại trả về đúng ngữ cảnh, giữ dữ liệu bài học. Trang phiên cũ chỉ phục vụ liên kết tương thích. Giữ kiểm tra quyền, trạng thái xuất bản, liên kết đúng Case, tối đa hai vòng, kết thúc sớm và không chấm điểm. Các mô tả bắt buộc chuyển trang hoặc cấm hộp thoại dưới đây chỉ còn giá trị lịch sử.
+
+
 **Feature Directory**: `specs/017-review-study-challenge`
 **Baseline `origin/develop`**: `04292b4faa6ca7e518fd9c3cdc519b95ad17cdcc` (sau khi PR `#107` L10N, PR `#108` RCV-03 + `CI-PROP-2`, PR `#109` RCV-02 Terminal A, và PR `#110` RCV-01 Grounded Generation `DEC-01 → A` đã MERGED và hoàn tất `QG7` ngày `2026-12-02`).
 **Proposed Implementation Branch**: `fix/review-study-challenge` (chỉ tạo từ `04292b4faa6ca7e518fd9c3cdc519b95ad17cdcc` trong worktree riêng `D:/CAPSTONE_2026/EduBranch-AI-rcv04-candidate` sau khi PO duyệt `G7`; tuân thủ `FND §7.2`, tuyệt đối không chứa mã task).

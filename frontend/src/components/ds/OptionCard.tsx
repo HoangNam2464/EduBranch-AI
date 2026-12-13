@@ -69,6 +69,7 @@ export interface OptionCardProps {
   interactive?: boolean;
   /** Optional trailing metadata chip or indicator. */
   trailing?: ReactNode;
+  tabIndex?: number;
   onSelect?: (event: MouseEvent<HTMLButtonElement>) => void;
   className?: string;
 }
@@ -82,6 +83,7 @@ export function OptionCard({
   size = "md",
   interactive = true,
   trailing,
+  tabIndex,
   onSelect,
   className,
 }: OptionCardProps) {
@@ -144,6 +146,7 @@ export function OptionCard({
     <button
       type="button"
       role="radio"
+      tabIndex={tabIndex}
       aria-checked={active}
       disabled={disabled}
       onClick={onSelect}

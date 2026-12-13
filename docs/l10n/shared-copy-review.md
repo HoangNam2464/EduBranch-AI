@@ -155,7 +155,7 @@
 | `g5.challenge.roundLabel` | Vòng {{round}} | Round {{round}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
 | `g5.challenge.unavailableBody` | Lưu lập luận trước khi mở Socratic Challenge. Bạn vẫn có thể tiếp tục Journey Review. | Save your reasoning before opening the AI challenge. You can still continue Journey Review. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
 | `g5.challenge.errors.maxRoundsReached` | Phiên Socratic Challenge đã hoàn tất 2 vòng tối đa nên không thể gửi thêm câu trả lời. | Challenge support session has reached the maximum of 2 rounds. No further replies can be submitted. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
-| `g5.challenge.errors.aiUnavailable` | Dịch vụ AI tạm thời không phản hồi. Vui lòng thử lại sau ít phút. | AI Challenge Support service is temporarily unavailable. Please retry shortly. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
+| `g5.challenge.errors.aiUnavailable` | Socratic Challenge tạm thời không khả dụng. Bạn có thể tiếp tục học và thử lại sau. | Socratic Challenge is temporarily unavailable. You can continue studying and try again later. | APPROVED | PO | 2026-12-13 | FE-021/BE-027 · RW-QA-007 |
 | `g5.challenge.errors.forbidden` | Bạn không có quyền truy cập phiên Socratic Challenge này. | You do not have permission to access this challenge session. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
 | `g5.challenge.errors.notFound` | Không tìm thấy dữ liệu phiên Socratic Challenge. | Challenge support session not found. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
 | `g5.challenge.errors.generic` | Đã xảy ra lỗi trong phiên Socratic Challenge. Vui lòng thử lại. | An error occurred during challenge support. Please retry. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-021/BE-027 |
@@ -1770,7 +1770,7 @@
 | `g5.review.noReasoning` | Chưa có lập luận | No reasoning yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.outcomePill` | Kết cục | Outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.chosenOption` | Phương án bạn đã chọn | The choice you made | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g5.review.otherOptions` | Phương án chưa chọn | Options you did not choose | PROPOSED | — | — | EBA-58 |
+| `g5.review.otherOptions` | Phương án chưa chọn | Options you did not choose | APPROVED | PO | 2026-12-13 | EBA-58 |
 | `g5.review.consequence` | Hệ quả thực tế | Real consequence | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
 | `g5.review.yourReasoning` | Bản lập luận của bạn | Your reasoning | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g5.review.reasoningLabel` | Lập luận hồi cứu (căn cứ số liệu & lý thuyết học phần) | Retrospective reasoning (based on data & course theory) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -2322,6 +2322,8 @@
 | `shell.notificationTray.loading` | Đang tải thông báo | Loading notifications… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `shell.notificationTray.error` | Không tải được thông báo. | Could not load notifications. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `shell.notificationTray.unreadBadge` | Chưa đọc | Unread | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
+| `shell.notificationTray.readBadge` | Đã đọc | Read | APPROVED | PO | 2026-12-13 | Spec 025 · RW-QA-040 |
+| `shell.notificationTray.markRead` | Đánh dấu đã đọc | Mark as read | APPROVED | PO | 2026-12-13 | Spec 025 · RW-QA-040 |
 | `caseReview.deadline.cardTitle` | Hạn nộp bài & chính sách quá hạn | Submission deadline & late policy | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `caseReview.deadline.dueAtLabel` | Hạn hoàn thành (tùy chọn) | Due date & time (optional) | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `caseReview.deadline.clear` | Xóa hạn nộp | Clear deadline | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
@@ -2347,7 +2349,7 @@
 | `g6.dashboard.activity.seriesCompletions` | Lượt hoàn thành học tập | Completed learning items | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `g6.dashboard.activity.seriesPublished` | Case xuất bản | Published cases | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
 | `g6.dashboard.activity.emptyRange` | Chưa có hoạt động nào phát sinh trong khoảng thời gian này. | No activity recorded in this time window. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 025 |
-| `g1.errors.emailInvalid` | Nhập địa chỉ email hợp lệ. | Enter a valid email address. | PROPOSED | — | — | PR125 registration QA |
-| `g1.errors.emailSuggestion` | Bạn muốn dùng {{email}}? | Did you mean {{email}}? | PROPOSED | — | — | PR125 registration QA |
-| `g1.errors.studentCodeFormat` | MSSV phải gồm đúng 11 chữ số. | The student ID must contain exactly 11 digits. | PROPOSED | — | — | PR125 registration QA |
-| `g1.errors.studentCodeTaken` | MSSV này đã được sử dụng. | This student ID is already in use. | PROPOSED | — | — | PR125 registration QA |
+| `g1.errors.emailInvalid` | Nhập địa chỉ email hợp lệ. | Enter a valid email address. | APPROVED | PO | 2026-12-13 | PR125 registration QA |
+| `g1.errors.emailSuggestion` | Bạn muốn dùng {{email}}? | Did you mean {{email}}? | APPROVED | PO | 2026-12-13 | PR125 registration QA |
+| `g1.errors.studentCodeFormat` | MSSV phải gồm đúng 11 chữ số. | The student ID must contain exactly 11 digits. | APPROVED | PO | 2026-12-13 | PR125 registration QA |
+| `g1.errors.studentCodeTaken` | MSSV này đã được sử dụng. | This student ID is already in use. | APPROVED | PO | 2026-12-13 | PR125 registration QA |

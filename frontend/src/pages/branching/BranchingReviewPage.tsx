@@ -192,6 +192,7 @@ function ReviewContent({
 
   useEffect(() => {
     let alive = true;
+    setAttemptsList([]);
     setAttemptsCount(attempt.attemptNumber);
     setAttemptsLoading(true);
     branchingAttemptService
@@ -304,6 +305,7 @@ function ReviewContent({
   const deadlineClosed =
     (Boolean(dueAt && Date.now() > new Date(dueAt).getTime()) && latePolicy === "CLOSE_AFTER_DEADLINE") ||
     closedByServer;
+  const latestAttempt = sortedAttempts[sortedAttempts.length - 1];
   const capReached = maxAttempts !== null && attemptsCount >= maxAttempts;
   const retryDisabled = isReflectionRetryDisabled({
     maxAttempts,
@@ -713,7 +715,7 @@ function ReviewContent({
                     aria-describedby="reflection-hint reflection-count"
                     aria-invalid={Boolean(reflectionError) || undefined}
                     placeholder={t("g5.reflection.placeholder")}
-                    className="min-h-[140px] w-full resize-y rounded-eb-md border border-line-strong bg-surface px-4 py-3 text-[15px] leading-6 text-ink outline-none placeholder:text-ink-muted focus:border-accent focus:shadow-eb-focus disabled:bg-surface-muted"
+                    className="min-h-[140px] w-full resize-y rounded-eb-md border border-line-strong bg-surface px-4 py-3 text-[15px] leading-6 text-ink outline-none placeholder:text-ink-secondary focus:border-accent focus:shadow-eb-focus disabled:bg-surface-muted"
                   />
                   <div className="flex items-center justify-between gap-2">
                     <ActionError message={reflectionError} />
@@ -763,7 +765,7 @@ function ReviewContent({
         onConfirm={() => void handleStartNewAttempt()}
         busy={startingRetry}
         nextNumber={Math.max(attemptsCount, attempt.attemptNumber) + 1}
-        previous={{
+        previous={latestAttempt && latestAttempt.attemptNumber > attempt.attemptNumber ? { summary: latestAttempt } : {
           summary: {
             id: attempt.id,
             attemptNumber: attempt.attemptNumber,

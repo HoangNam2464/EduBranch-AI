@@ -14,7 +14,6 @@ import {
   Pencil,
   Plus,
   RotateCw,
-  Sparkles,
   Users,
 } from "lucide-react";
 import {
@@ -643,7 +642,7 @@ export function CourseWorkspacePage() {
           key: `mat-${m.id}`,
           label: m.originalFilename,
           meta: t("g2.courses.details.failedFile"),
-          to: withQuery(detailPath, { tab: "materials" }),
+          to: buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id }),
           tone: "error",
         });
       } else if (m.processingStatus === "PENDING" || m.processingStatus === "PROCESSING") {
@@ -651,7 +650,7 @@ export function CourseWorkspacePage() {
           key: `mat-${m.id}`,
           label: m.originalFilename,
           meta: t(m.processingStatus === "PENDING" ? "g2.courses.details.pendingFile" : "g2.courses.details.processingFile"),
-          to: withQuery(detailPath, { tab: "materials" }),
+          to: buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id }),
           tone: "warning",
         });
       }
@@ -706,7 +705,7 @@ export function CourseWorkspacePage() {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <div className="flex max-w-full flex-wrap items-center gap-2">
                   {course.active ? (
                     <>
                       <Button
@@ -731,7 +730,6 @@ export function CourseWorkspacePage() {
                       <Button
                         variant="primary"
                         size="sm"
-                        leadingIcon={Sparkles}
                         to={withQuery(PATHS.LECTURER.AI_STUDIO, { courseId: course.id })}
                       >
                         {t("g3.studio.title")}
@@ -777,7 +775,7 @@ export function CourseWorkspacePage() {
               </div>
 
               <Link
-                to={withQuery(detailPath, { tab: "materials" })}
+                to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id })}
                 className={cx(
                   "group flex flex-col gap-1 rounded-eb-lg bg-canvas px-3.5 py-2.5 transition-colors hover:bg-selected/60",
                   FOCUS_RING,
@@ -793,7 +791,7 @@ export function CourseWorkspacePage() {
               </Link>
 
               <Link
-                to={withQuery(detailPath, { tab: "cases" })}
+                to={buildPath(PATHS.LECTURER.COURSE_CASES, { courseId: course.id })}
                 className={cx(
                   "group flex flex-col gap-1 rounded-eb-lg bg-canvas px-3.5 py-2.5 transition-colors hover:bg-selected/60",
                   FOCUS_RING,
@@ -853,7 +851,7 @@ export function CourseWorkspacePage() {
                       className={cx(
                         "flex size-8 shrink-0 items-center justify-center rounded-eb-md",
                         att.tone === "error"
-                          ? "bg-error-bg text-error-text"
+                          ? "bg-error-bg text-danger-hover"
                           : att.tone === "warning"
                             ? "bg-warning-bg text-warning-text"
                             : "bg-selected text-link",

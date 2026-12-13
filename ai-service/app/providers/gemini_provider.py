@@ -8,18 +8,46 @@ Used when app.core.config.settings.ai_provider == "gemini".
 import asyncio
 import inspect
 import json
+import math
+import re
 import time
 from typing import Any
 from unittest.mock import AsyncMock
 
 import google.generativeai as genai
+from google.api_core.exceptions import DeadlineExceeded, TooManyRequests
+from requests.exceptions import Timeout as TransportTimeout
 import urllib3.util.connection as _urllib3_conn
 
 from app.core.config import settings
-from app.core.exceptions import ProviderException
+from app.core.exceptions import ProviderConfigurationError, ProviderException, ProviderRateLimitError
 from app.providers.base import BaseLLMProvider
 
+
+def _raise_if_rate_limited(exc: Exception) -> None:
+    if not isinstance(exc, TooManyRequests):
+        return
+    for detail in exc.details or ():
+        if isinstance(detail, dict):
+            delay = detail.get("retryDelay", "")
+        else:
+            duration = getattr(detail, "retry_delay", None)
+            if duration is None:
+                continue
+            delay = f"{duration.seconds + duration.nanos / 1e9}s"
+        match = re.fullmatch(r"([0-9]{1,9}(?:[.][0-9]{1,9})?)s", str(delay))
+        if match and (seconds := math.ceil(float(match[1]))) > 0:
+            raise ProviderRateLimitError(seconds) from exc
+
+
 _ORIG_EMBED_CONTENT_ASYNC = genai.embed_content_async
+
+
+def _generation_options(timeout_seconds: float | None) -> dict[str, Any]:
+    # Cancelling a to_thread await does not stop the underlying REST call.
+    if timeout_seconds is None:
+        return {}
+    return {"request_options": {"timeout": float(timeout_seconds), "retry": None}}
 
 
 async def _invoke_model_generate(model: Any, prompt: str, **gen_kwargs: Any) -> Any:
@@ -105,7 +133,7 @@ class GeminiProvider(BaseLLMProvider):
         embedding_model: str | None = None,
     ) -> None:
         if not settings.gemini_api_key:
-            raise ProviderException("GEMINI_API_KEY is not configured")
+            raise ProviderConfigurationError("GEMINI_API_KEY is not configured")
         _urllib3_conn.HAS_IPV6 = False
         genai.configure(api_key=settings.gemini_api_key, transport="rest")
         self._model_name = (model_name or settings.gemini_model).strip()
@@ -147,11 +175,13 @@ class GeminiProvider(BaseLLMProvider):
                 model_name=self._model_name,
                 system_instruction=system_prompt,
             )
+            options = _generation_options(timeout_seconds)
             if json_mode:
                 coro = _invoke_model_generate(
                     model,
                     prompt,
                     generation_config=genai.GenerationConfig(response_mime_type="application/json"),
+                    **options,
                 )
                 response = (
                     await asyncio.wait_for(coro, timeout=float(timeout_seconds))
@@ -166,18 +196,19 @@ class GeminiProvider(BaseLLMProvider):
                     return ""
                 return "".join(part.text for part in parts)
 
-            coro = _invoke_model_generate(model, prompt)
+            coro = _invoke_model_generate(model, prompt, **options)
             response = (
                 await asyncio.wait_for(coro, timeout=float(timeout_seconds))
                 if timeout_seconds is not None
                 else await coro
             )
             return response.text or ""
-        except asyncio.TimeoutError as e:
+        except (asyncio.TimeoutError, DeadlineExceeded, TransportTimeout) as e:
             if timeout_seconds is not None:
-                raise
+                raise asyncio.TimeoutError("Gemini text generation timed out") from e
             raise ProviderException(f"Gemini text generation failed: {e}") from e
         except Exception as e:
+            _raise_if_rate_limited(e)
             raise ProviderException(f"Gemini text generation failed: {e}") from e
 
     async def generate_structured(
@@ -198,18 +229,19 @@ class GeminiProvider(BaseLLMProvider):
                     response_schema=sanitized_schema,
                 ),
             )
-            coro = _invoke_model_generate(model, prompt)
+            coro = _invoke_model_generate(model, prompt, **_generation_options(timeout_seconds))
             response = (
                 await asyncio.wait_for(coro, timeout=float(timeout_seconds))
                 if timeout_seconds is not None
                 else await coro
             )
             return json.loads(response.text or "{}")
-        except asyncio.TimeoutError as e:
+        except (asyncio.TimeoutError, DeadlineExceeded, TransportTimeout) as e:
             if timeout_seconds is not None:
-                raise
+                raise asyncio.TimeoutError("Gemini structured generation timed out") from e
             raise ProviderException(f"Gemini structured generation failed: {e}") from e
         except Exception as e:
+            _raise_if_rate_limited(e)
             raise ProviderException(f"Gemini structured generation failed: {e}") from e
 
     async def generate_embedding(self, text: str, *, timeout_seconds: float | None = None) -> list[float]:

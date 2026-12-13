@@ -185,12 +185,12 @@ export function AdminAiConfigPage() {
           <div className="flex flex-col gap-3">
             <div className="overflow-x-auto rounded-eb-md">
               <table className="w-full table-fixed text-left text-[13px]">
-                <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+                <thead className="max-md:sr-only bg-surface-muted text-[12px] font-semibold text-ink-secondary">
                   <tr>
                     <th className="w-[148px] rounded-l-eb-md px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
-                    <th className="w-[34%] px-3.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.case")}</th>
+                    <th className="w-[34%] px-3.5 py-2.5 whitespace-normal">{t("g4.queue.columns.case")}</th>
                     <th className="px-3.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.detail")}</th>
-                    <th className="w-[116px] rounded-r-eb-md px-3.5 py-2.5 text-right whitespace-nowrap">
+                    <th className="w-[136px] rounded-r-eb-md px-3.5 py-2.5 text-right whitespace-nowrap">
                       {t("g6.users.columns.status")}
                     </th>
                   </tr>
@@ -207,15 +207,16 @@ export function AdminAiConfigPage() {
                       rawStatus === "FAILED" ||
                       Boolean(rawNote && /\b(error|failed|http_\d{3})\b/i.test(rawNote));
                     const localizedNote =
-                      eventMetaLabel(t, gen.note) ||
-                      (isTimeout ? t("g3.generation.failedTimeout") : isFailed ? t("g3.generation.failedTitle") : "");
+                      isTimeout
+                        ? t("g3.generation.failedTimeout")
+                        : eventMetaLabel(t, gen.note) || (isFailed ? t("g3.generation.failedTitle") : "");
                     const durationText = isFailed
                       ? t("g6.aiService.kpi.avgDurationValue", { seconds: gen.durationSeconds })
                       : t("g6.aiService.gen.duration", { seconds: gen.durationSeconds });
 
                     return (
-                      <tr key={gen.id} className="transition-colors hover:bg-surface-hover">
-                        <td className="px-3.5 py-2.5 whitespace-nowrap tabular-nums text-ink-secondary">
+                      <tr key={gen.id} className="transition-colors hover:bg-surface-hover max-md:grid max-md:grid-cols-1 max-md:gap-1.5 max-md:py-3 max-md:[&>td]:p-0 max-md:[&>td]:text-left">
+                        <td className="px-3.5 py-2.5 tabular-nums text-ink-secondary">
                           {shownDateTime(gen.createdAt)}
                         </td>
                         <td className="px-3.5 py-2.5">
@@ -228,7 +229,7 @@ export function AdminAiConfigPage() {
                             </span>
                           </div>
                         </td>
-                        <td className="truncate px-3.5 py-2.5 tabular-nums text-ink-secondary" title={localizedNote || undefined}>
+                        <td className="wrap-anywhere px-3.5 py-2.5 tabular-nums text-ink-secondary" title={localizedNote || undefined}>
                           {durationText}
                           {gen.decisionsCount
                             ? t("g6.aiService.gen.decisions", { count: gen.decisionsCount })
@@ -284,7 +285,7 @@ export function AdminAiConfigPage() {
           <div className="flex flex-col gap-3">
             <div className="overflow-x-auto rounded-eb-md">
               <table className="w-full table-fixed text-left text-[13px]">
-                <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+                <thead className="max-md:sr-only bg-surface-muted text-[12px] font-semibold text-ink-secondary">
                   <tr>
                     <th className="w-[36%] rounded-l-eb-md px-3.5 py-2.5 whitespace-nowrap">
                       {t("g6.courses.detail.materials")}
@@ -305,7 +306,7 @@ export function AdminAiConfigPage() {
                       eventMetaLabel(t, idxItem.errorMessage) || t("g6.aiService.idx.failedFallback");
 
                     return (
-                      <tr key={idxItem.id} className="transition-colors hover:bg-surface-hover">
+                      <tr key={idxItem.id} className="transition-colors hover:bg-surface-hover max-md:grid max-md:grid-cols-1 max-md:gap-1.5 max-md:py-3 max-md:[&>td]:p-0 max-md:[&>td]:text-left">
                         <td className="truncate px-3.5 py-2.5 font-medium text-ink" title={idxItem.filename}>
                           {idxItem.filename}
                         </td>

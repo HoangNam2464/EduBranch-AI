@@ -79,8 +79,8 @@ export function BranchStatsChart({
             className="flex flex-col gap-3 rounded-eb-lg border border-line bg-canvas/40 p-4"
           >
             {/* Decision Node Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-line pb-2">
-              <div className="flex min-w-0 items-start gap-2">
+            <div className="flex flex-col items-start gap-2 border-b border-line pb-2 sm:flex-row sm:justify-between sm:gap-3">
+              <div className="flex min-w-0 max-w-full items-start gap-2">
                 <div className="flex size-6 shrink-0 items-center justify-center rounded bg-selected text-primary">
                   <GitFork size={14} />
                 </div>
@@ -110,7 +110,7 @@ export function BranchStatsChart({
 
                 return (
                   <div key={opt.optionId || optIdx} className="flex flex-col gap-1.5">
-                    <div className="flex items-start justify-between gap-3 text-[12.5px] leading-[18px]">
+                    <div className="flex flex-col gap-1.5 text-[12.5px] leading-[18px] sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                       <div className="flex min-w-0 flex-1 items-start gap-2">
                         {letter && (
                           <span
@@ -126,7 +126,7 @@ export function BranchStatsChart({
                           {cleanText}
                         </span>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2 tabular-nums">
+                      <div className="flex shrink-0 items-center justify-between gap-2 tabular-nums">
                         <span className="text-[12px] text-ink-secondary">
                           {t("g4.stats.branchChart.selections", { count: opt.count })}
                         </span>

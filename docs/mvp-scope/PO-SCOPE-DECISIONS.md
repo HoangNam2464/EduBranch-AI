@@ -46,6 +46,22 @@
 
 | **Autonomous QA Addendum** | PO ủy quyền cho Antigravity chủ động thực hiện **QA sản phẩm trên giao diện thật** (Chrome DevTools MCP / Playwright headed trên ổ `D:`, đủ 12 bước người dùng thật, PDF & DOCX thật, đăng nhập/đăng xuất/đăng nhập lại, đủ `1024/1280/1440/1920px`, `VI/EN`, regression luồng cũ) và tự động gom sửa lỗi theo batch mà không chờ PO tự test từng Spec; **kết quả QA của agent không được ghi thành `Human UAT` hay `PO trực tiếp nghiệm thu`**; các cổng bắt buộc chưa cấp quyền (`G0`, `G7`, `QG4`, `QG6`) được gom thành 1 batch duy nhất sau khi hoàn tất mọi việc độc lập được phép | 2026-12-06 | Ghi nhận đầy đủ tại `docs/master-execution/00-MASTER-DIRECTIVE.md §Phần III` |
 
+
+#### Final Acceptance · 2026-12-13
+
+Quyết định của PO trong phiên nghiệm thu ngày 13/12 thay thế phần mô tả xung đột dưới đây trong các bản ghi trước. Các điều kiện không nêu vẫn giữ hiệu lực.
+
+| Mã | Phạm vi áp dụng |
+| --- | --- |
+| PO-01 | Thay lựa chọn trang riêng của OPD-005 bằng hộp thoại Socratic Challenge tại bài học cho cả hai chế độ. Giữ điều kiện mở, tối đa hai vòng, không chấm điểm. Không tự duyệt lại các frame lịch sử. |
+| PO-02 | Trước lượt mới, cảnh báo nếu lượt đã hoàn thành gần nhất chưa nộp phản tư. Không khóa vì thiếu phản tư. Giữ hạn, số lượt và quyền truy cập. |
+| PO-03 | Thống kê chỉ hiển thị số liệu tổng hợp. Khi chưa có hoạt động, hiện 0 và hướng dẫn. Xem thông tin cá nhân trong khu vực phản hồi có phân quyền. |
+| PO-04 | AI Studio hiển thị học liệu chưa sẵn sàng ở trạng thái không chọn được kèm lý do. DEC-01 A vẫn yêu cầu nguồn hợp lệ có đoạn trích. |
+| PO-05 | Ghép cặp, đánh giá mù và phân tích nghiên cứu ngoại tuyến theo EVALUATION-DESIGN. Không xuất dữ liệu cá nhân. |
+| PO-06 | Chấp nhận SVG có điều kiện sau khi xác minh chức năng, khả năng tiếp cận và hiệu năng. |
+| PO-07 | Áp dụng hợp đồng chính thức theo từng API và trường. Không suy ra một giới hạn chung cho lập luận, bài phân tích và phản tư. Quyết định này không đặt giá trị Top-K mới. |
+| PO-08 | Giữ thiết kế Figma đã duyệt. Đánh giá tính nhất quán và khả năng hoàn thành công việc thực tế. |
+
 ### B. Chi tiết Kiến trúc / Quản trị Còn Chờ Xác nhận tại Cổng Tương ứng (`[PENDING PLAN / AUTH]`)
 | Mã / Hạng mục | Nội dung cần xem xét ở cổng `Plan` hoặc xác minh vận hành | Gói Spec Kit sở hữu |
 |---|---|---|

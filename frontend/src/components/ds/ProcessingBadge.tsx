@@ -17,7 +17,7 @@ const TONES: Record<ProcessingStatus, { tone: string; icon: LucideIcon; stroke: 
   pending: { tone: "bg-warning-bg text-warning-text", icon: Clock, stroke: 1.511, iconColor: "text-warning" },
   processing: { tone: "bg-selected text-link", icon: LoaderCircle, stroke: 1.333, iconColor: "text-accent" },
   completed: { tone: "bg-success-bg text-success-text", icon: CircleCheck, stroke: 0.85, iconColor: "text-success" },
-  failed: { tone: "bg-error-bg text-error-text", icon: CircleX, stroke: 1.143, iconColor: "text-error" },
+  failed: { tone: "bg-error-bg text-danger-hover", icon: CircleX, stroke: 1.143, iconColor: "text-error" },
 };
 
 export interface ProcessingBadgeProps {

@@ -1,4 +1,13 @@
-import type { TeachingMaterial } from "@/types";
+import type { GenerateCaseRequest, TeachingMaterial } from "@/types";
+
+export function studioSourceSignature(ids: string[]): string {
+  return [...ids].sort().join(",");
+}
+
+export function restoreStudioRequest(courseId: string, request?: GenerateCaseRequest) {
+  if (!courseId || request?.courseId !== courseId || !Array.isArray(request.materialIds)) return;
+  return request;
+}
 
 export type StudioStep = 1 | 2 | 3;
 
@@ -10,8 +19,7 @@ export type GenerationErrorKey =
   | "g3.generation.failedIdempotencyConflict"
   | "g3.generation.failedInvalidRequest"
   | "g3.generation.failedTimeout"
-  | "caseReview.errors.generic"
-  | "g3.generation.failedDescription";
+  | "caseReview.errors.generic";
 
 export function isMaterialReady(material: Pick<TeachingMaterial, "processingStatus" | "chunkCount">): boolean {
   return material.processingStatus === "COMPLETED" && (material.chunkCount ?? 0) > 0;
@@ -59,6 +67,6 @@ export function resolveGenerationErrorKey(status: number, errorCode?: string): G
     case 504:
       return "g3.generation.failedTimeout";
     default:
-      return "g3.generation.failedDescription";
+      return "caseReview.errors.generic";
   }
 }

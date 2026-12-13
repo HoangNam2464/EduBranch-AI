@@ -174,7 +174,7 @@ function AnswerCard({
           placeholder={placeholder}
           aria-describedby={`${id}-count ${error ? `${id}-error` : ""}`}
           aria-invalid={Boolean(error)}
-          className={`min-h-[112px] w-full resize-y rounded-eb-md border px-4 py-3 text-[15px] leading-6 text-ink outline-none transition-colors placeholder:text-ink-muted focus:shadow-eb-focus disabled:bg-surface-muted disabled:text-ink-secondary ${
+          className={`min-h-[112px] w-full resize-y rounded-eb-md border px-4 py-3 text-[15px] leading-6 text-ink outline-none transition-colors placeholder:text-ink-secondary focus:shadow-eb-focus disabled:bg-surface-muted disabled:text-ink-secondary ${
             error ? "border-error focus:border-error" : "border-line-strong bg-surface focus:border-accent"
           }`}
         />
@@ -361,7 +361,9 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
   }, [hasUnsavedDraftText, persistDraft]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [validationErrors, setValidationErrors] = useState<{ solution?: string; reasoning?: string }>({});
+  const [showValidation, setShowValidation] = useState(false);
+  const shortSolution = solution.trim().length < PROPOSED_SOLUTION_MIN_LENGTH;
+  const shortReasoning = reasoning.trim().length < REASONING_MIN_LENGTH;
   const [apiError, setApiError] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [closedByServer, setClosedByServer] = useState(false);
@@ -438,25 +440,18 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
 
   const handleSubmit = async () => {
     setApiError(null);
-    const errors: { solution?: string; reasoning?: string } = {};
 
     const trimmedSolution = solution.trim();
     const trimmedReasoning = reasoning.trim();
     const trimmedAnalysis = analysis.trim();
 
-    if (trimmedSolution.length < PROPOSED_SOLUTION_MIN_LENGTH) {
-      errors.solution = t("g5.reviewStudy.validation.solutionMin");
-    }
-    if (trimmedReasoning.length < REASONING_MIN_LENGTH) {
-      errors.reasoning = t("g5.reviewStudy.validation.reasoningMin");
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setValidationErrors(errors);
+    if (shortSolution || shortReasoning) {
+      setShowValidation(true);
+      document.getElementById(shortSolution ? "rs-solution" : "rs-reasoning")?.focus();
       return;
     }
 
-    setValidationErrors({});
+    setShowValidation(false);
     setIsSubmitting(true);
 
     try {
@@ -581,7 +576,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
       )}
 
       {apiError && (
-        <NoticeBanner tone="error" title={t("g5.reviewStudy.submitFailedGeneric")}>
+        <NoticeBanner tone="error">
           {apiError}
         </NoticeBanner>
       )}
@@ -590,7 +585,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
       <div
         role="tablist"
         aria-label={caseData.title}
-        className="flex items-center gap-1 rounded-eb-xl bg-surface p-1.5 shadow-eb-card lg:hidden"
+        className="flex items-stretch gap-1 rounded-eb-xl bg-surface p-1.5 shadow-eb-card lg:hidden"
       >
         {(
           [
@@ -610,7 +605,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
               aria-selected={active}
               onClick={() => setMobileTab(tab.id)}
               className={cx(
-                "relative flex h-9 flex-1 cursor-pointer items-center justify-center rounded-eb-md px-3 text-[13px] leading-4 font-medium whitespace-nowrap transition-colors",
+                "relative flex min-h-9 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-eb-md px-2 py-1.5 text-center text-[13px] leading-4 font-medium transition-colors",
                 active ? "text-ink-inverse" : "text-ink-secondary hover:bg-canvas hover:text-ink",
                 FOCUS_RING,
               )}
@@ -623,7 +618,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                   className="pointer-events-none absolute inset-0 rounded-eb-md bg-primary shadow-xs"
                 />
               )}
-              <span className="relative z-10 truncate">{tab.label}</span>
+              <span className="relative z-10 min-w-0 break-words text-balance">{tab.label}</span>
             </button>
           );
         })}
@@ -735,13 +730,13 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
               <Card className="gap-4" data-testid="review-study-status-banner">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-success-bg text-success">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-eb-md bg-success-bg text-success-text">
                       <CheckCircle2 size={22} />
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">
-                          {t("g5.reviewStudy.submittedStatus")}
+                          {t("g5.reviewStudy.submittedAnalysisTitle")}
                         </span>
                         <span data-testid="review-study-status-badge">
                           <SubmissionBadge status={badge.status}>{t(badge.labelKey)}</SubmissionBadge>
@@ -767,44 +762,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                       })}
                     </span>
                   </div>
-                </div>
-
-                {/* Instant In-Place Socratic Challenge Action Bar */}
-                <div
-                  data-testid="review-study-challenge-cta"
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-eb-lg bg-canvas px-4 py-3"
-                >
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span data-testid="review-study-challenge-badge">
-                        <AiOriginBadge type="assisted" className="whitespace-nowrap">
-                          {t("g5.common.aiAssisted")}
-                        </AiOriginBadge>
-                      </span>
-                      <span className="text-[13px] leading-5 font-medium text-ink">
-                        {t("g5.challenge.title")}
-                      </span>
-                    </div>
-                    <p
-                      id="review-study-challenge-help"
-                      data-testid="review-study-challenge-caption"
-                      className="text-[12px] leading-4 text-ink-secondary"
-                    >
-                      {t("g5.review.challengeNote")}
-                    </p>
-                  </div>
-
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leadingIcon={MessageSquare}
-                    onClick={() => setChallengeOpen(true)}
-                    aria-describedby="review-study-challenge-help"
-                    data-testid="review-study-open-challenge"
-                    className="shrink-0"
-                  >
-                    {t("g5.review.openChallenge")}
-                  </Button>
                 </div>
               </Card>
 
@@ -885,10 +842,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
 
                   {reflected ? (
                     <div className="flex flex-col gap-2.5">
-                      <p className="flex items-center gap-2 rounded-eb-md bg-success-bg px-3.5 py-2.5 text-[13px] leading-5 text-success-text">
-                        <CheckCircle2 aria-hidden="true" size={16} className="shrink-0" />
-                        <span>{t("g5.feedback.reflectionSubmittedNotice")}</span>
-                      </p>
                       <div className="rounded-eb-lg bg-canvas p-4">
                         <p className="max-w-[72ch] text-[15px] leading-6 wrap-anywhere whitespace-pre-wrap text-ink">
                           {submission.reflectionText || "—"}
@@ -943,6 +896,44 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                     </div>
                   )}
                 </div>
+
+                {/* Instant In-Place Socratic Challenge Action Bar */}
+                <div
+                  data-testid="review-study-challenge-cta"
+                  className="flex flex-col items-start gap-3 rounded-eb-lg bg-canvas px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span data-testid="review-study-challenge-badge">
+                        <AiOriginBadge type="assisted" className="whitespace-nowrap">
+                          {t("g5.common.aiAssisted")}
+                        </AiOriginBadge>
+                      </span>
+                      <span className="text-[13px] leading-5 font-medium text-ink">
+                        {t("g5.challenge.title")}
+                      </span>
+                    </div>
+                    <p
+                      id="review-study-challenge-help"
+                      data-testid="review-study-challenge-caption"
+                      className="text-[12px] leading-4 text-ink-secondary"
+                    >
+                      {t("g5.review.challengeNote")}
+                    </p>
+                  </div>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leadingIcon={MessageSquare}
+                    onClick={() => setChallengeOpen(true)}
+                    aria-describedby="review-study-challenge-help"
+                    data-testid="review-study-open-challenge"
+                    className="shrink-0"
+                  >
+                    {t("g5.review.openChallenge")}
+                  </Button>
+                </div>
               </Card>
 
               {/* 3. Submitted Student Work (Read-Only) */}
@@ -988,7 +979,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                 maxLength={PROPOSED_SOLUTION_MAX_LENGTH}
                 onChange={setSolution}
                 disabled={isSubmitting || deadlineClosed}
-                error={validationErrors.solution}
+                error={showValidation && shortSolution ? t("g5.reviewStudy.validation.solutionMin") : undefined}
               />
               <AnswerCard
                 id="rs-reasoning"
@@ -998,7 +989,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                 maxLength={REASONING_MAX_LENGTH}
                 onChange={setReasoning}
                 disabled={isSubmitting || deadlineClosed}
-                error={validationErrors.reasoning}
+                error={showValidation && shortReasoning ? t("g5.reviewStudy.validation.reasoningMin") : undefined}
               />
 
               <Card className="flex-row flex-wrap items-center justify-between gap-4">

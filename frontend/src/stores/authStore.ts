@@ -83,6 +83,9 @@ const dualAuthStorage: StateStorage = {
     let rememberMe = true;
     try {
       const parsed = JSON.parse(value);
+      // Logout removes its own storage explicitly. Never persist a signed-out
+      // snapshot over a different tab's newer session.
+      if (parsed?.state?.isAuthenticated === false && parsed.state.accessToken === null) return;
       if (parsed?.state && typeof parsed.state.rememberMe === "boolean") {
         rememberMe = parsed.state.rememberMe;
       }
@@ -104,12 +107,36 @@ const dualAuthStorage: StateStorage = {
   },
 };
 
+// A remembered session is shared across tabs. A delayed removal event must
+// never sign out a newer session or a tab using its own session storage.
+export function syncSharedSession(
+  event: Pick<StorageEvent, "key" | "storageArea">,
+): void {
+  if (event.key !== AUTH_STORAGE_KEY && event.key !== null) return;
+  const auth = useAuthStore.getState();
+  if (!auth.isAuthenticated || !auth.rememberMe) return;
+  const local = getLocalStorageSafe();
+  if (!local || event.storageArea !== local) return;
+  const current = local.getItem(AUTH_STORAGE_KEY);
+  if (current === null) {
+    auth.logout();
+    return;
+  }
+  try {
+    if (JSON.parse(current)?.state?.accessToken === auth.accessToken) return;
+  } catch {
+    // Invalid persisted state cannot establish continuity with this tab.
+  }
+  auth.logout({ preserveSharedSession: true });
+}
+
 export interface LoginPersistOptions {
   rememberMe?: boolean;
 }
 
 export interface LogoutOptions {
   preserveReturnLocation?: boolean;
+  preserveSharedSession?: boolean;
 }
 
 interface AuthState {
@@ -178,7 +205,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: (options) => {
-        purgeEphemeralUserCaches(getLocalStorageSafe());
+        if (!options?.preserveSharedSession) purgeEphemeralUserCaches(getLocalStorageSafe());
         purgeEphemeralUserCaches(getSessionStorageSafe());
         logoutListeners.forEach((fn) => {
           try {
@@ -196,7 +223,8 @@ export const useAuthStore = create<AuthState>()(
           sessionExpired: false,
           explicitLogout: !options?.preserveReturnLocation,
         });
-        dualAuthStorage.removeItem(AUTH_STORAGE_KEY);
+        if (options?.preserveSharedSession) getSessionStorageSafe()?.removeItem(AUTH_STORAGE_KEY);
+        else dualAuthStorage.removeItem(AUTH_STORAGE_KEY);
       },
 
       markSessionExpired: () => {

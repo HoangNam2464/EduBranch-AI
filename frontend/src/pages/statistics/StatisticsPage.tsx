@@ -8,12 +8,12 @@ import {
   Flag,
   GitBranch,
   Inbox,
+  ArrowRight,
   RotateCcw,
 } from "lucide-react";
 import {
-  Avatar,
-  Button,
   FilterControl,
+  FOCUS_RING,
   MetricCard,
   SectionHeading,
   StatusPill,
@@ -21,8 +21,6 @@ import {
 } from "@/components/ds";
 import {
   ErrorState,
-  SkeletonLine,
-  SkeletonRegion,
   StateCard,
   EmptyState,
 } from "@/components/feedback";
@@ -43,14 +41,9 @@ import {
   type CaseStatisticsDto,
 } from "@/services/statisticsService";
 import type { Case } from "@/types";
-import { lecturerFeedbackService, type SubmissionReviewItem } from "@/services/lecturerFeedbackService";
-import { getSubmissionQueueStatus } from "@/pages/feedback/lecturerFeedbackLogic";
-import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
-import { PATHS, withQuery } from "@/routes/paths";
-import { formatDateTime, isValidDate } from "@/components/feedback";
+import { PATHS, buildPath } from "@/routes/paths";
 
-const RECENT_LIMIT = 5;
 
 function extractStatsActivityCount(stats: CaseStatisticsDto | null | undefined): number {
   if (!stats) return 0;
@@ -58,94 +51,6 @@ function extractStatsActivityCount(stats: CaseStatisticsDto | null | undefined):
     return stats.reviewStudy?.totalSubmissions ?? 0;
   }
   return stats.branching?.totalAttempts ?? 0;
-}
-
-/**
- * 04.3 "Bài nộp gần đây": the newest submissions of the selected case, from the lecturer feedback queue
- * (`GET /lecturer-feedback/submissions?caseId=`, already used by 04.1). Each row opens the case feedback queue.
- */
-function RecentSubmissions({ caseId, courseId }: { caseId: string; courseId?: string }) {
-  const { t } = useTranslation();
-  const [state, setState] = useState<{ status: "idle" | "loading" | "error" | "ready"; items: SubmissionReviewItem[] }>({
-    status: "idle",
-    items: [],
-  });
-  const [reload, setReload] = useState(0);
-  useEffect(() => {
-    if (!caseId) {
-      setState({ status: "idle", items: [] });
-      return;
-    }
-    let cancelled = false;
-    setState({ status: "loading", items: [] });
-    lecturerFeedbackService
-      .getQueueSubmissions({ caseId })
-      .then((items) => {
-        if (cancelled) return;
-        const sorted = [...items].sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
-        setState({ status: "ready", items: sorted.slice(0, RECENT_LIMIT) });
-      })
-      .catch(() => {
-        if (!cancelled) setState({ status: "error", items: [] });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [caseId, reload]);
-
-  const note = (text: string) => <p className="rounded-eb-lg bg-canvas p-3 text-[12px] leading-4 text-ink-secondary">{text}</p>;
-  if (state.status === "idle") return note(t("g4.stats.recentPickCase"));
-  if (state.status === "loading") {
-    return (
-      <SkeletonRegion className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-3">
-        <SkeletonLine width="70%" />
-        <SkeletonLine width="45%" size="sm" />
-      </SkeletonRegion>
-    );
-  }
-  if (state.status === "error") {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-2 rounded-eb-lg bg-canvas p-3">
-        <p className="text-[12px] leading-4 text-ink-secondary">{t("g4.stats.recentError")}</p>
-        <Button variant="secondary" size="sm" onClick={() => setReload((k) => k + 1)}>
-          {t("g2.common.retry")}
-        </Button>
-      </div>
-    );
-  }
-  if (state.items.length === 0) return note(t("g4.stats.recentEmpty"));
-  return (
-    <ul className="flex flex-col gap-2">
-      {state.items.map((item) => {
-        const at = new Date(item.submittedAt);
-        const status = getSubmissionQueueStatus(item);
-        return (
-          <li key={item.targetType + item.targetId}>
-            <Link
-              to={withQuery(PATHS.LECTURER.FEEDBACK, {
-                ...(courseId && courseId !== "ALL" ? { courseId } : {}),
-                caseId: item.caseId,
-                submissionId: item.targetId,
-              })}
-              className="group flex items-center gap-3 rounded-eb-lg bg-canvas p-3 transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <Avatar initials={initialsOf(item.studentName) || "—"} size="sm" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-[14px] leading-5 text-ink group-hover:text-primary" title={item.studentName}>
-                  {item.studentName || "—"}
-                </span>
-                <span className="flex min-w-0 gap-1 text-[12px] leading-4 text-ink-secondary">
-                  <span className="truncate">{t(`g4.queue.status.${status.toLowerCase()}`)}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="shrink-0 whitespace-nowrap">{isValidDate(at) ? formatDateTime(at) : "—"}</span>
-                </span>
-              </span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
 }
 
 /**
@@ -208,7 +113,8 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
 
   // Statistics data states
   const [caseStats, setCaseStats] = useState<CaseStatisticsDto | null>(null);
-  const [siblingStats, setSiblingStats] = useState<Record<string, CaseStatisticsDto>>({});
+  const [siblingStats, setSiblingStats] = useState<Record<string, CaseStatisticsDto | null>>({});
+  const [siblingReload, setSiblingReload] = useState(0);
   const [isLoadingStats, setIsLoadingStats] = useState(() => Boolean((preferredCaseId ?? "").trim()));
   const [statsError, setStatsError] = useState<unknown | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -302,22 +208,22 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
       return;
     }
     let cancelled = false;
-    void Promise.allSettled(
-      familyVersions.map(async (v) => [v.id, await statisticsService.getCaseStatistics(v.id)] as const),
-    ).then((results) => {
-      if (cancelled) return;
-      const next: Record<string, CaseStatisticsDto> = {};
-      for (const res of results) {
-        if (res.status === "fulfilled") {
-          next[res.value[0]] = res.value[1];
-        }
-      }
-      setSiblingStats(next);
-    });
+    setSiblingStats({});
+    for (const { id } of familyVersions) {
+      if (id === selectedCaseId) continue;
+      void statisticsService.getCaseStatistics(id).then(
+        (data) => {
+          if (!cancelled) setSiblingStats((prev) => ({ ...prev, [id]: data }));
+        },
+        () => {
+          if (!cancelled) setSiblingStats((prev) => ({ ...prev, [id]: null }));
+        },
+      );
+    }
     return () => {
       cancelled = true;
     };
-  }, [familyVersionIdsKey, familyVersions.length, reloadToken]);
+  }, [familyVersionIdsKey, familyVersions.length, selectedCaseId, reloadToken, siblingReload]);
 
   // Handler functions update selection and state from events
   const handleCourseChange = (newCourseId: string) => {
@@ -330,6 +236,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
   };
 
   const handleCaseChange = (newCaseId: string) => {
+    if (newCaseId === selectedCaseId) return;
     setUserClearedCase(!newCaseId);
     setSelectedCaseId(newCaseId);
     setCaseStats(null);
@@ -450,30 +357,54 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
         />
       </div>
     );
-  } else if (!caseStats || isCaseStatisticsEmpty(caseStats)) {
-    // Empty case (all zeros): "no attempts yet", not zero-filled charts
+  } else if (!caseStats || (!caseStats.reviewStudy && !caseStats.branching)) {
+    mainContent = <ErrorState title={t("states.error.title")} onRetry={handleRetryStats} />;
+  } else if (isCaseStatisticsEmpty(caseStats)) {
+    const review = caseStats.learningMode === "REVIEW_STUDY";
     mainContent = (
-      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-eb-xl bg-surface p-8 text-center shadow-eb-card">
-        <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-canvas text-ink-muted">
-          <Inbox size={28} />
+      <div className="flex flex-col gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <MetricCard
+            variant="compact"
+            icon={review ? FileCheck2 : RotateCcw}
+            label={t(review ? "g4.stats.reviewStudy.totalSubmissions" : "g4.stats.kpi.totalAttempts")}
+            value={String(extractStatsActivityCount(caseStats))}
+          />
+          <MetricCard
+            variant="compact"
+            icon={CircleCheck}
+            label={t("g4.stats.kpi.reflectionsSubmitted")}
+            value={String(caseStats.reviewStudy?.flowStatus.reflected ?? caseStats.branching?.flowStatus.reflected ?? 0)}
+          />
         </div>
-        <h3 className="text-[16px] font-medium text-ink">
-          {t("g4.stats.emptyCase.title")}
-        </h3>
-        <p className="mt-2 max-w-md text-[13px] leading-5 text-ink-secondary">
-          {t("g4.stats.emptyCase.description")}
-        </p>
+        <div role="status" className="flex flex-col items-center rounded-eb-xl bg-surface p-8 text-center shadow-eb-card">
+          <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-canvas text-ink-muted">
+            <Inbox size={28} />
+          </div>
+          <h3 className="text-[16px] font-medium text-ink">
+            {t("g4.stats.emptyCase.title")}
+          </h3>
+          <p className="mt-2 max-w-md text-[13px] leading-5 text-ink-secondary">
+            {t("g4.stats.emptyCase.description")}
+          </p>
+          <Link
+            to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: caseStats.caseId })}
+            className={cx("mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-link underline", FOCUS_RING)}
+          >
+            <span className="wrap-anywhere">{caseStats.caseTitle}</span>
+            <ArrowRight size={16} aria-hidden="true" className="shrink-0" />
+          </Link>
+        </div>
       </div>
     );
   } else if (caseStats.learningMode === "REVIEW_STUDY" || caseStats.reviewStudy) {
-    // Review Study case analytics — single balanced 2-column layout without 1:1 duplicate KPI cards
     const rs = caseStats.reviewStudy!;
     mainContent = (
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <Panel
           title={t("g4.stats.reviewStudy.title")}
           subtitle={`${t("g4.stats.reviewStudy.totalSubmissions")}: ${rs.totalSubmissions}`}
-          className="lg:col-span-7"
+          className="lg:col-span-12"
         >
           <div className="flex flex-col gap-4 py-2">
             <div className="flex flex-col gap-2">
@@ -484,6 +415,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
               <div
                 className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
                 role="progressbar"
+                aria-label={t("g4.stats.reviewStudy.submitted")}
                 aria-valuenow={rs.flowStatus.submitted}
                 aria-valuemin={0}
                 aria-valuemax={rs.totalSubmissions || 1}
@@ -505,6 +437,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
               <div
                 className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
                 role="progressbar"
+                aria-label={t("g4.stats.reviewStudy.reviewed")}
                 aria-valuenow={rs.flowStatus.reviewed}
                 aria-valuemin={0}
                 aria-valuemax={rs.totalSubmissions || 1}
@@ -526,6 +459,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
               <div
                 className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
                 role="progressbar"
+                aria-label={t("g4.stats.reviewStudy.reflected")}
                 aria-valuenow={rs.flowStatus.reflected}
                 aria-valuemin={0}
                 aria-valuemax={rs.totalSubmissions || 1}
@@ -541,13 +475,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
           </div>
         </Panel>
 
-        <section
-          className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card lg:col-span-5"
-          aria-label={t("g4.stats.recent")}
-        >
-          <SectionHeading title={t("g4.stats.recent")} />
-          <RecentSubmissions caseId={selectedCaseId} courseId={effectiveCourse} />
-        </section>
       </div>
     );
   } else if (caseStats.branching) {
@@ -558,8 +485,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
 
     mainContent = (
       <div className="flex flex-col gap-5">
-        {/* 4 KPI cards in a row from 1920px; 2 x 2 below so labels and values fit without wrapping (R01). */}
-        <div className="grid grid-cols-2 gap-4 min-[1920px]:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 max-sm:[overflow-wrap:anywhere] max-sm:[&>div>span[aria-hidden]]:hidden min-[1920px]:grid-cols-4">
           <MetricCard
             variant="compact"
             icon={CircleCheck}
@@ -671,6 +597,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
                     <div
                       className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
                       role="progressbar"
+                      aria-label={outcome.situation}
                       aria-valuenow={Math.round(outcome.percentage)}
                       aria-valuemin={0}
                       aria-valuemax={100}
@@ -696,14 +623,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
           </Panel>
         </div>
 
-        {/* Recent Submissions for the active case */}
-        <section
-          className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
-          aria-label={t("g4.stats.recent")}
-        >
-          <SectionHeading title={t("g4.stats.recent")} />
-          <RecentSubmissions caseId={selectedCaseId} courseId={effectiveCourse} />
-        </section>
       </div>
     );
   } else {
@@ -714,10 +633,10 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
     if (familyVersions.length <= 1) return null;
     let total = 0;
     const perVersion = familyVersions.map((ver) => {
-      const dto = ver.id === selectedCaseId && caseStats ? caseStats : siblingStats[ver.id];
+      const dto = ver.id === selectedCaseId ? caseStats : siblingStats[ver.id];
       const count = extractStatsActivityCount(dto);
       total += count;
-      return { ver, count, loaded: Boolean(dto) };
+      return { ver, count, loaded: Boolean(dto), failed: ver.id !== selectedCaseId && dto === null };
     });
     return { total, perVersion };
   }, [familyVersions, selectedCaseId, caseStats, siblingStats]);
@@ -734,7 +653,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         {/* Filter Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-card">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
             {!fixedCourseId && (
               <CourseQuickSwitcher
                 courseId={effectiveCourse === "ALL" ? "" : effectiveCourse}
@@ -754,7 +673,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
                 { value: "", label: t("g4.stats.filters.selectCase") },
                 ...selectorRepresentatives.map((c) => ({
                   value: c.id,
-                  label: c.title,
+                  label: (c.caseGroupId ?? c.id) === activeGroupKey && selectedCaseObj ? selectedCaseObj.title : c.title,
                 })),
               ]}
             />
@@ -771,17 +690,19 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-xl border border-line-soft bg-surface px-4 py-3 shadow-eb-card">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[12.5px] leading-4 font-medium text-ink-secondary">
-                {t("caseReview.bar.versionHistory", { count: familyVersions.length })}:
+                {t("caseReview.versioning.switcherLabel")}:
               </span>
-              {familyActivitySummary.perVersion.map(({ ver, count, loaded }) => {
+              {familyActivitySummary.perVersion.map(({ ver, count, loaded, failed }) => {
                 const active = ver.id === selectedCaseId;
                 return (
                   <button
                     key={ver.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => handleCaseChange(ver.id)}
                     className={cx(
                       "inline-flex cursor-pointer items-center gap-1.5 rounded-eb-md border px-2.5 py-1 text-[12px] leading-4 font-medium transition-colors",
+                      FOCUS_RING,
                       active
                         ? "border-primary bg-selected text-link"
                         : "border-line bg-canvas text-ink-secondary hover:bg-surface-hover hover:text-ink",
@@ -789,21 +710,39 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
                   >
                     <span>{t("g3.list.versionBadge", { version: ver.version ?? 1 })}</span>
                     <StatusPill tone={active ? "info" : "neutral"} size="xs">
-                      {loaded ? count : "…"}
+                      {loaded ? count : failed || (active && statsError) ? "—" : "…"}
                     </StatusPill>
                   </button>
                 );
               })}
             </div>
-            <span className="text-[12.5px] leading-4 font-medium tabular-nums text-ink-secondary">
-              {selectedCaseObj?.learningMode === "REVIEW_STUDY"
-                ? `${t("g4.stats.reviewStudy.totalSubmissions")}: ${familyActivitySummary.total}`
-                : `${t("g4.stats.kpi.totalAttempts")}: ${familyActivitySummary.total}`}
-            </span>
+            {familyActivitySummary.perVersion.some(({ failed }) => failed) && (
+              <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-error-text">
+                {t("states.error.title")}
+                <button
+                  type="button"
+                  className={cx("min-h-10 rounded-eb-sm px-2 text-link underline", FOCUS_RING)}
+                  onClick={() => setSiblingReload((value) => value + 1)}
+                >
+                  {t("states.error.retry")}
+                </button>
+              </div>
+            )}
+            {familyActivitySummary.perVersion.every(({ loaded }) => loaded) && (
+              <span className="text-[12.5px] leading-4 font-medium tabular-nums text-ink-secondary">
+                {t(selectedCaseObj?.learningMode === "REVIEW_STUDY"
+                  ? "g4.stats.reviewStudy.totalSubmissions"
+                  : "g4.stats.kpi.totalAttempts")}: {familyActivitySummary.total}
+              </span>
+            )}
           </div>
         )}
 
-        {/* Dynamic Analytics Workspace Content */}
+        {familyActivitySummary && selectedCaseObj && (
+          <h2 className="text-sm font-semibold text-ink">
+            {t("g3.list.versionBadge", { version: selectedCaseObj.version ?? 1 })} · {selectedCaseObj.title}
+          </h2>
+        )}
         {mainContent}
       </div>
     </div>

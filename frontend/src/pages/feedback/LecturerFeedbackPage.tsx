@@ -11,7 +11,6 @@ import {
   FileCheck2,
   GitBranch,
   MessageSquareText,
-  Sparkles,
   UserCheck,
   X,
   User,
@@ -1257,7 +1256,6 @@ function LecturerFeedbackQueue({
                         ref={suggestButton}
                         variant="secondary"
                         size="sm"
-                        leadingIcon={Sparkles}
                         disabled={isSuggesting || isSubmitting}
                         onClick={() => void handleSuggestFeedback()}
                       >

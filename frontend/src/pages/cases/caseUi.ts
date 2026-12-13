@@ -6,6 +6,13 @@ import type { CaseLifecycleStatus } from "@/components/ds";
 /** Lifecycle order of FND §4 (DRAFT → REVIEWED → APPROVED → PUBLISHED). */
 export const CASE_STATUSES: CaseStatus[] = ["DRAFT", "REVIEWED", "APPROVED", "PUBLISHED"];
 
+export function countCaseStatuses(cases: readonly Case[]): Record<CaseStatus, number> {
+  const counts = { DRAFT: 0, REVIEWED: 0, APPROVED: 0, PUBLISHED: 0 };
+  for (const item of cases) counts[item.status]++;
+  return counts;
+}
+
+
 /** Status pill / tab tones of 03.1 (status/* variables). */
 export const STATUS_PILL_TONE: Record<CaseStatus, StatusPillTone> = {
   DRAFT: "neutral",

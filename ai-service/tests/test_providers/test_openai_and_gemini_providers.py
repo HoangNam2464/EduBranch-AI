@@ -151,7 +151,10 @@ async def test_openai_generate_structured_injects_schema_and_enforces_timeout(op
     assert "JSON Schema" in call_kwargs["messages"][0]["content"]
 
 
-def test_settings_supports_both_llm_provider_and_ai_provider_plus_embedding_override():
+def test_settings_supports_both_llm_provider_and_ai_provider_plus_embedding_override(monkeypatch):
+    # _env_file=None still inherits deployment overrides from the process.
+    monkeypatch.delenv("AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS", raising=False)
+    monkeypatch.delenv("AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS", raising=False)
     s_llm = Settings(_env_file=None, LLM_PROVIDER="openai", EMBEDDING_PROVIDER="gemini")
     assert s_llm.ai_provider == "openai"
     assert s_llm.llm_provider == "openai"
@@ -182,3 +185,16 @@ async def test_gemini_embeddings_enforce_bounded_timeout(gemini):
 
         with pytest.raises(ProviderException, match="Gemini batch embedding failed"):
             await gemini.embed_documents(["doc 1", "doc 2"], timeout_seconds=0.05)
+
+
+@pytest.mark.asyncio
+async def test_gemini_preserves_retry_info_without_provider_body(gemini):
+    from google.api_core.exceptions import TooManyRequests
+    from app.core.exceptions import ProviderRateLimitError
+
+    err = TooManyRequests("private diagnostic", details=[{"retryDelay": "57299.2s"}])
+    with patch.object(gemini_provider, "_invoke_model_generate", side_effect=err):
+        with pytest.raises(ProviderRateLimitError) as caught:
+            await gemini.generate_text("Question")
+    assert caught.value.retry_after == 57300
+    assert "private diagnostic" not in str(caught.value)

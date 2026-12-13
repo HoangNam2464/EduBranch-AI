@@ -434,6 +434,13 @@ export class AiClientService {
             throw new Error(`AI Service non-transient error (${status}): CHALLENGE_OUTPUT_REJECTED`);
           }
 
+          const retryAfter = response.headers?.get("Retry-After");
+          if (status === 503 && retryAfter && /^\d+$/.test(retryAfter) && Number(retryAfter) > 0) {
+            // A manual retry can start a new request after the provider cooldown.
+            this.logger.warn(`Challenge provider cooldown: ${retryAfter}s. Automatic retries skipped.`);
+            throw new Error("AI Service non-transient error (503): provider cooldown");
+          }
+
           // 5xx status codes are transient, eligible for retry within remaining monotonic budget
           if (status >= 500 && status < 600) {
             this.logger.warn(

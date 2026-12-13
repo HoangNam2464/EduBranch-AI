@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FilterControl, FOCUS_RING, SectionHeading, cx, type FilterOption } from "@/components/ds";
 import { PATHS, buildPath } from "@/routes/paths";
 import type { Case, CaseStatus } from "@/types";
-import { CASE_STATUSES, formatDay, type CaseFamily } from "@/pages/cases/caseUi";
+import { countCaseStatuses, formatDay, type CaseFamily } from "@/pages/cases/caseUi";
 
 const SWATCH: Record<CaseStatus, string> = {
   DRAFT: "bg-line-strong",
@@ -14,13 +14,6 @@ const SWATCH: Record<CaseStatus, string> = {
 
 function pct(count: number, total: number): number {
   return total === 0 ? 0 : Math.round((count / total) * 100);
-}
-
-function countFamiliesMatchingStatus(families: CaseFamily[], status: CaseStatus): number {
-  if (status === "PUBLISHED") {
-    return families.filter((f) => f.primary.status === "PUBLISHED").length;
-  }
-  return families.filter((f) => f.primary.status === status || f.latestDraft?.status === status).length;
 }
 
 export function CaseAnalyticsStrip({
@@ -51,18 +44,7 @@ export function CaseAnalyticsStrip({
       : (cases ?? []);
   const total = scopedCases.length;
 
-  const counts = Object.fromEntries(
-    CASE_STATUSES.map((s) => [
-      s,
-      scopedFamilies
-        ? countFamiliesMatchingStatus(scopedFamilies, s)
-        : scopedCases.filter((c) => c.status === s).length,
-    ]),
-  ) as Record<CaseStatus, number>;
-  const barTotalSafe = Math.max(
-    1,
-    CASE_STATUSES.reduce((sum, s) => sum + counts[s], 0),
-  );
+  const counts = countCaseStatuses(scopedCases);
 
   const branching = scopedCases.filter((c) => c.learningMode === "BRANCHING_STUDY").length;
   const review = scopedCases.filter((c) => c.learningMode === "REVIEW_STUDY").length;
@@ -97,17 +79,17 @@ export function CaseAnalyticsStrip({
               .map((s) => (
                 <span
                   key={s}
-                  style={{ width: `${(counts[s] / barTotalSafe) * 100}%` }}
+                  style={{ width: `${(counts[s] / total) * 100}%` }}
                   className={cx("transition-all", SWATCH[s])}
                 />
               ))}
         </div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12.5px] tabular-nums">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1.5 text-[12.5px] tabular-nums">
           {(["PUBLISHED", "DRAFT", "REVIEWED", "APPROVED"] as CaseStatus[]).map((s) => (
             <div key={s} className="flex items-center justify-between gap-1.5">
               <span className="flex min-w-0 items-center gap-1.5 text-ink-secondary">
                 <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-full", SWATCH[s])} />
-                <span className="truncate">{t(`g3.status.${s}`)}</span>
+                <span className="break-words">{t(`g3.status.${s}`)}</span>
               </span>
               <span className="shrink-0 font-medium whitespace-nowrap text-ink">
                 {counts[s]} {counts[s] > 0 ? `(${pct(counts[s], total)}%)` : ""}

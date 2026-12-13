@@ -90,7 +90,9 @@
       "empty": "You have no notifications yet.",
       "loading": "Loading notifications…",
       "error": "Could not load notifications.",
-      "unreadBadge": "Unread"
+      "unreadBadge": "Unread",
+      "readBadge": "Read",
+      "markRead": "Mark as read"
     },
     "settings": "Settings",
     "account": "My account",
@@ -1981,7 +1983,7 @@
       "retry": "Retry",
       "errors": {
         "maxRoundsReached": "Challenge support session has reached the maximum of 2 rounds. No further replies can be submitted.",
-        "aiUnavailable": "AI Challenge Support service is temporarily unavailable. Please retry shortly.",
+        "aiUnavailable": "Socratic Challenge is temporarily unavailable. You can continue studying and try again later.",
         "forbidden": "You do not have permission to access this challenge session.",
         "notFound": "Challenge support session not found.",
         "generic": "An error occurred during challenge support. Please retry."

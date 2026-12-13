@@ -156,11 +156,11 @@ export function LoginPage() {
   }
 
   return (
-    <AuthSplitLayout showcaseImage={showcaseImage}>
+    <AuthSplitLayout showFormBrand showcaseImage={showcaseImage}>
       <form
         onSubmit={handleLogin}
         noValidate
-        className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5"
+        className="flex w-full xl:max-w-[562px] max-w-[420px] sm:max-w-[440px] flex-col gap-3.5"
       >
         <AuthFormHeading title={t("g1.login.title")} subtitle={t("g1.login.subtitle")} />
 
@@ -222,6 +222,7 @@ export function LoginPage() {
           prompt={t("g1.login.noAccount")}
           linkLabel={t("g1.login.registerLink")}
           to={PATHS.AUTH.REGISTER}
+          from={returnUrl}
         />
       </form>
     </AuthSplitLayout>

@@ -1,0 +1,1 @@
+Both Chrome and Edge opened /student/history and redirected to the desk while retaining the history title. The initial child navigation can happen before the parent effect subscribes to router changes.

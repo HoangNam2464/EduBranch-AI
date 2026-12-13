@@ -52,8 +52,11 @@ export type QueueStatus = "PENDING" | "REVIEWED" | "REFLECTED";
  * - existingFeedback != null otherwise (including ALL reviewed BRANCHING_STUDY attempts, where Phase-3 reflection
  *   precedes lecturer feedback) -> "REVIEWED" ("Đã phản hồi")
  */
-export function getSubmissionQueueStatus(item: SubmissionReviewItem): QueueStatus {
-  if (!item.existingFeedback) {
+export function getSubmissionQueueStatus(
+  item: Pick<SubmissionReviewItem, "targetType" | "submissionStatus" | "feedbackStatus"> &
+    Partial<Pick<SubmissionReviewItem, "existingFeedback">>,
+): QueueStatus {
+  if ("existingFeedback" in item ? !item.existingFeedback : item.feedbackStatus === "PENDING") {
     return "PENDING";
   }
   if (item.targetType === "REVIEW_STUDY" && item.submissionStatus === "REFLECTED") {

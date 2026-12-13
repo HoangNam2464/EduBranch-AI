@@ -1,3 +1,4 @@
+import { useAdminSearch } from "./useAdminSearch";
 /**
  * Admin · Quản lý người dùng — Figma page EduBranch AI – Screens, frames 10.3 (533:7204) and 10.4 (534:7373, lock dialog).
  *
@@ -76,6 +77,7 @@ export function AdminUsersPage() {
 
   // Filters & Pagination
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const query = useAdminSearch(search);
   const [roleFilter, setRoleFilter] = useState<AdminRoleFilter>(initialUrlFilters.roleFilter);
   const [statusFilter, setStatusFilter] = useState<AdminStatusFilter>(initialUrlFilters.statusFilter);
   const [verificationFilter, setVerificationFilter] = useState<AdminVerificationFilter>(
@@ -113,10 +115,11 @@ export function AdminUsersPage() {
   }, []);
 
   useEffect(() => {
+    if (query === null) return;
     let cancelled = false;
     adminService
       .getUsers({
-        search: search.trim() || undefined,
+        search: query || undefined,
         role: roleFilter !== "ALL" ? roleFilter : undefined,
         status: statusFilter !== "ALL" ? statusFilter : undefined,
         verificationStatus: verificationFilter !== "ALL" ? verificationFilter : undefined,
@@ -125,6 +128,7 @@ export function AdminUsersPage() {
       })
       .then((res) => {
         if (cancelled) return;
+        setLoadError(null);
         setUsers(res.users ?? []);
         setTotalFiltered(Number.isFinite(res.total) ? res.total : (res.users?.length ?? 0));
         if (res.metrics) {
@@ -141,7 +145,7 @@ export function AdminUsersPage() {
     return () => {
       cancelled = true;
     };
-  }, [search, roleFilter, statusFilter, verificationFilter, currentPage, reloadToken]);
+  }, [query, roleFilter, statusFilter, verificationFilter, currentPage, reloadToken]);
 
   const filteredUsers = useMemo(() => {
     let result = [...users];
@@ -288,27 +292,31 @@ export function AdminUsersPage() {
       )}
 
       {/* KPI Cards (Figma 10.3) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
         <MetricCard
           variant="inline"
+          className="max-sm:flex-col-reverse max-sm:items-start max-sm:gap-1 max-sm:px-3 max-sm:[&>:first-child]:hidden"
           icon={Users}
           label={t("g6.users.kpi.totalUsers")}
           value={kpi(metrics.totalUsers)}
         />
         <MetricCard
           variant="inline"
+          className="max-sm:flex-col-reverse max-sm:items-start max-sm:gap-1 max-sm:px-3 max-sm:[&>:first-child]:hidden"
           icon={GraduationCap}
           label={t("g6.users.kpi.lecturers")}
           value={kpi(metrics.lecturers)}
         />
         <MetricCard
           variant="inline"
+          className="max-sm:flex-col-reverse max-sm:items-start max-sm:gap-1 max-sm:px-3 max-sm:[&>:first-child]:hidden"
           icon={UserCheck}
           label={t("g6.users.kpi.students")}
           value={kpi(metrics.students)}
         />
         <MetricCard
           variant="inline"
+          className="max-sm:flex-col-reverse max-sm:items-start max-sm:gap-1 max-sm:px-3 max-sm:[&>:first-child]:hidden"
           icon={Lock}
           label={t("g6.users.kpi.lockedUsers")}
           value={kpi(metrics.lockedUsers)}
@@ -406,14 +414,14 @@ export function AdminUsersPage() {
             description={t("g6.users.emptyFilteredDescription")}
           />
         ) : (
-          <div className="overflow-x-auto rounded-eb-md">
-            <table className="w-full text-left text-[14px]">
-              <thead className="bg-surface-muted text-[12px] font-medium text-ink-secondary">
+          <div className="@container/list overflow-x-auto rounded-eb-md">
+            <table className="w-full text-left text-[14px] @max-5xl/list:table-fixed">
+              <thead className="@max-5xl/list:sr-only bg-surface-muted text-[12px] font-medium text-ink-secondary">
                 <tr>
                   <th className="rounded-l-eb-md py-3 pr-4 pl-4">{t("g6.users.columns.user")}</th>
-                  <th className="hidden px-3 py-3 xl:px-4 xl:table-cell">{t("g6.users.columns.createdAt")}</th>
+                  <th className="hidden px-3 py-3 xl:px-4 @5xl/list:table-cell">{t("g6.users.columns.createdAt")}</th>
                   <th className="px-3 py-3 xl:px-4">{t("g6.users.columns.role")}</th>
-                  <th className="hidden px-3 py-3 xl:px-4 text-right whitespace-nowrap xl:table-cell">{t("g6.users.columns.attempts")}</th>
+                  <th className="hidden px-3 py-3 xl:px-4 text-right whitespace-nowrap @5xl/list:table-cell">{t("g6.users.columns.attempts")}</th>
                   <th className="px-3 py-3 xl:px-4 whitespace-nowrap">{t("g6.users.columns.status")}</th>
                   <th className="rounded-r-eb-md py-3 pr-4 pl-3 text-right whitespace-nowrap">{t("g6.users.columns.action")}</th>
                 </tr>
@@ -432,12 +440,12 @@ export function AdminUsersPage() {
                       key={user.id}
                       onClick={() => setDetailUserId(user.id)}
                       className={cx(
-                        "cursor-pointer transition-colors",
+                        "cursor-pointer transition-colors @max-5xl/list:grid @max-5xl/list:grid-cols-[minmax(0,1fr)_auto] @max-5xl/list:items-start @max-5xl/list:gap-x-2 @max-5xl/list:gap-y-2 @max-5xl/list:py-4",
                         isActiveDrawerRow ? "bg-selected/65" : "hover:bg-surface-hover/50",
                       )}
                     >
                       {/* Column 1: User */}
-                      <td className="py-3.5 pr-4 pl-4">
+                      <td className="py-3.5 pr-4 pl-4 @max-5xl/list:col-span-2 @max-5xl/list:min-w-0 @max-5xl/list:p-0">
                         <div className="flex items-center gap-3">
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-[13px] font-semibold text-primary">
                             {initials}
@@ -477,14 +485,14 @@ export function AdminUsersPage() {
                       </td>
 
                       {/* Column 2: Created Date */}
-                      <td className="hidden px-3 py-3.5 xl:px-4 whitespace-nowrap tabular-nums text-ink-secondary xl:table-cell">
+                      <td className="hidden px-3 py-3.5 xl:px-4 whitespace-nowrap tabular-nums text-ink-secondary @5xl/list:table-cell">
                         {isValidDate(new Date(user.createdAt))
                           ? formatDateTime(new Date(user.createdAt))
                           : "—"}
                       </td>
 
                       {/* Column 3: Role & Courses */}
-                      <td className="px-3 py-3.5 xl:px-4">
+                      <td className="px-3 py-3.5 xl:px-4 @max-5xl/list:min-w-0 @max-5xl/list:p-0">
                         <div className="flex flex-col gap-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium text-ink">
@@ -516,7 +524,7 @@ export function AdminUsersPage() {
                             </span>
                           )}
                           {user.role === "STUDENT" && user.attemptCount !== undefined && (
-                            <span className="text-[12px] whitespace-nowrap tabular-nums text-ink-secondary xl:hidden">
+                            <span className="text-[12px] whitespace-nowrap tabular-nums text-ink-secondary @5xl/list:hidden">
                               {t("g6.users.attemptsCount", { count: user.attemptCount })}
                             </span>
                           )}
@@ -524,17 +532,17 @@ export function AdminUsersPage() {
                       </td>
 
                       {/* Column 4: Attempts ("—" for non-students instead of misleading "0") */}
-                      <td className="hidden px-3 py-3.5 xl:px-4 text-right font-medium tabular-nums text-ink xl:table-cell">
+                      <td className="hidden px-3 py-3.5 xl:px-4 text-right font-medium tabular-nums text-ink @5xl/list:table-cell">
                         {user.role === "STUDENT" ? (user.attemptCount ?? 0) : "—"}
                       </td>
 
                       {/* Column 5: Status Pill */}
-                      <td className="px-3 py-3.5 xl:px-4 whitespace-nowrap">
+                      <td className="px-3 py-3.5 xl:px-4 whitespace-nowrap @max-5xl/list:p-0 @max-5xl/list:text-right">
                         <span
                           className={cx(
                             "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
                             isLocked
-                              ? "bg-error-bg text-error-text"
+                              ? "bg-error-bg text-danger-hover"
                               : "bg-success-bg text-success-text",
                           )}
                         >
@@ -550,10 +558,10 @@ export function AdminUsersPage() {
 
                       {/* Column 6: Action Buttons (Rightmost) */}
                       <td
-                        className="py-3.5 pr-4 pl-3 text-right"
+                        className="py-3.5 pr-4 pl-3 text-right @max-5xl/list:col-span-2 @max-5xl/list:p-0 @max-5xl/list:text-left"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5 @max-5xl/list:justify-start @max-5xl/list:[&>button]:min-h-9">
                           <button
                             type="button"
                             onClick={() => setDetailUserId(user.id)}

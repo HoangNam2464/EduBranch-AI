@@ -90,7 +90,9 @@
       "empty": "Bạn chưa có thông báo mới nào.",
       "loading": "Đang tải thông báo",
       "error": "Không tải được thông báo.",
-      "unreadBadge": "Chưa đọc"
+      "unreadBadge": "Chưa đọc",
+      "readBadge": "Đã đọc",
+      "markRead": "Đánh dấu đã đọc"
     },
     "settings": "Cài đặt",
     "account": "Tài khoản của tôi",
@@ -1981,7 +1983,7 @@
       "retry": "Thử lại",
       "errors": {
         "maxRoundsReached": "Phiên Socratic Challenge đã hoàn tất 2 vòng tối đa nên không thể gửi thêm câu trả lời.",
-        "aiUnavailable": "Dịch vụ AI tạm thời không phản hồi. Vui lòng thử lại sau ít phút.",
+        "aiUnavailable": "Socratic Challenge tạm thời không khả dụng. Bạn có thể tiếp tục học và thử lại sau.",
         "forbidden": "Bạn không có quyền truy cập phiên Socratic Challenge này.",
         "notFound": "Không tìm thấy dữ liệu phiên Socratic Challenge.",
         "generic": "Đã xảy ra lỗi trong phiên Socratic Challenge. Vui lòng thử lại."

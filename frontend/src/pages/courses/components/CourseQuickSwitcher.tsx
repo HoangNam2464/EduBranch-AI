@@ -27,9 +27,9 @@ export function resolveCourseTabTarget(courseId: string, activeTab: CourseSwitch
   const detailPath = buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId });
   switch (activeTab) {
     case "materials":
-      return withQuery(detailPath, { tab: "materials" });
+      return buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId });
     case "cases":
-      return withQuery(detailPath, { tab: "cases" });
+      return buildPath(PATHS.LECTURER.COURSE_CASES, { courseId });
     case "feedback":
       return withQuery(detailPath, { tab: "feedback" });
     case "statistics":
@@ -156,7 +156,7 @@ export function CourseQuickSwitcher({
         <span
           className={cx(
             "max-w-[200px] truncate text-[13px] leading-5 font-medium sm:max-w-[280px]",
-            !courseId && !allowAllCourses ? "text-ink-muted" : "text-ink",
+            !courseId && !allowAllCourses ? "text-ink-secondary" : "text-ink",
           )}
           title={displayName}
         >

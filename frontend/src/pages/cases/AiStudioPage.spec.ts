@@ -5,6 +5,8 @@ import "../../services/caseService.spec";
 import {
   canAdvanceStudioStep,
   isMaterialReady,
+  restoreStudioRequest,
+  studioSourceSignature,
   resolveGenerationErrorKey,
 } from "./aiStudioValidation";
 import {
@@ -16,6 +18,22 @@ import {
 } from "./AiStudioPage";
 
 describe("aiStudioValidation (DEC-01 A source grounding)", () => {
+  it("matches reordered retry sources without mutating the selection", () => {
+    const selected = ["b", "a"];
+    assert.equal(studioSourceSignature(selected), studioSourceSignature(["a", "b"]));
+    assert.notEqual(studioSourceSignature(selected), studioSourceSignature(["a", "c"]));
+    assert.deepEqual(selected, ["b", "a"]);
+  });
+
+  it("restores only the failed course configuration", () => {
+    const request: GenerateCaseRequest = {
+      courseId: "db", topicHint: "SQLSTATE", learningMode: "REVIEW_STUDY", materialIds: ["pdf"], idempotencyKey: "key",
+    };
+    assert.equal(restoreStudioRequest("db", request), request);
+    assert.equal(restoreStudioRequest("other", request), undefined);
+    assert.equal(restoreStudioRequest("db"), undefined);
+  });
+
   it("marks only COMPLETED materials with chunkCount > 0 as ready", () => {
     assert.equal(isMaterialReady({ processingStatus: "COMPLETED", chunkCount: 4 }), true);
     assert.equal(isMaterialReady({ processingStatus: "COMPLETED", chunkCount: 0 }), false);
@@ -132,12 +150,12 @@ describe("aiStudioValidation (DEC-01 A source grounding)", () => {
     );
     assert.equal(resolveGenerationErrorKey(400), "g3.generation.failedInvalidRequest");
     assert.equal(resolveGenerationErrorKey(504), "g3.generation.failedTimeout");
-    assert.equal(resolveGenerationErrorKey(502), "g3.generation.failedDescription");
-    assert.equal(resolveGenerationErrorKey(503), "g3.generation.failedDescription");
-    assert.equal(resolveGenerationErrorKey(500), "g3.generation.failedDescription");
-    assert.equal(resolveGenerationErrorKey(403), "g3.generation.failedDescription");
-    assert.equal(resolveGenerationErrorKey(404), "g3.generation.failedDescription");
-    assert.equal(resolveGenerationErrorKey(0), "g3.generation.failedDescription");
+    assert.equal(resolveGenerationErrorKey(502), "caseReview.errors.generic");
+    assert.equal(resolveGenerationErrorKey(503), "caseReview.errors.generic");
+    assert.equal(resolveGenerationErrorKey(500), "caseReview.errors.generic");
+    assert.equal(resolveGenerationErrorKey(403), "caseReview.errors.generic");
+    assert.equal(resolveGenerationErrorKey(404), "caseReview.errors.generic");
+    assert.equal(resolveGenerationErrorKey(0), "caseReview.errors.generic");
   });
 });
 
@@ -209,6 +227,7 @@ describe("AiStudioPage Manual REVIEW_STUDY mode (D-07 A, RCV-04)", () => {
   });
 });
 
+import { countCaseStatuses } from "./caseUi";
 import { filterCaseFamiliesByTab, groupCaseFamilies } from "./CasesPage";
 import type { Case } from "@/types";
 
@@ -220,6 +239,17 @@ describe("CasesPage family grouping & versioning deduplication (Wave 2B / 03.1)"
     createdAt: "2026-11-10T08:00:00Z",
     updatedAt: "2026-11-10T08:00:00Z",
     ...overrides,
+  });
+
+  it("counts each family once in analytics while retaining the separate reviewed tab", () => {
+    const families = groupCaseFamilies([
+      mkCase({ id: "v1", caseGroupId: "g", version: 1, status: "PUBLISHED" }),
+      mkCase({ id: "v2", caseGroupId: "g", version: 2, status: "REVIEWED" }),
+      mkCase({ id: "draft", status: "DRAFT" }),
+    ]);
+    const counts = countCaseStatuses(families.map((family) => family.primary));
+    assert.deepEqual(counts, { DRAFT: 1, REVIEWED: 0, APPROVED: 0, PUBLISHED: 1 });
+    assert.equal(filterCaseFamiliesByTab(families, "REVIEWED")[0].displayCase.id, "v2");
   });
 
   it("collapses v1..v6 of the same caseGroupId into 1 family with highest PUBLISHED primary and latestDraft", () => {

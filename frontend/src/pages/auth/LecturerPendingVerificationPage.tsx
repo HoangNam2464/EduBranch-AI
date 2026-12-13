@@ -47,8 +47,8 @@ export function LecturerPendingVerificationContent({
             <span
               className={`inline-flex size-12 shrink-0 items-center justify-center rounded-eb-lg ${
                 isRejected
-                  ? "bg-error-bg text-error-text"
-                  : "bg-warning-bg text-status-approved-text"
+                  ? "bg-error-bg text-danger-hover"
+                  : "bg-warning-bg text-warning-text"
               }`}
             >
               {isRejected ? (

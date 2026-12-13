@@ -24,7 +24,7 @@ export function SocialSignIn({ dividerLabel, googleLabel, microsoftLabel, onGoog
     <div className={cx("flex w-full flex-col gap-3.5", className)}>
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
-        <span className="text-[12px] leading-4 font-normal text-ink-muted">{dividerLabel}</span>
+        <span className="text-[12px] leading-4 font-normal text-ink-secondary">{dividerLabel}</span>
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
       </div>
       <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">

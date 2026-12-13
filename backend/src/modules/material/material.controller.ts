@@ -17,11 +17,19 @@ import {
   UseInterceptors,
   Body,
 } from "@nestjs/common";
+import { isUtf8 } from "node:buffer";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { MaterialService, resolveMaxUploadBytes, resolveMaxUploadMb } from "./material.service";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { UpdateMaterialDto } from "./dto/update-material.dto";
+
+/** Browsers send UTF-8 filenames while the multipart parser defaults to Latin-1. */
+export function decodeMaterialFilename(name: string): string {
+  if (/[\u0100-\u{10FFFF}]/u.test(name)) return name;
+  const bytes = Buffer.from(name, "latin1");
+  return isUtf8(bytes) ? bytes.toString("utf8") : name;
+}
 
 /**
  * Converts Multer stream-cutoff PayloadTooLargeException (LIMIT_FILE_SIZE) into
@@ -74,6 +82,7 @@ export class MaterialController {
     if (user.role !== "LECTURER") {
       throw new ForbiddenException("Only lecturers can upload course materials");
     }
+    if (file?.originalname) file.originalname = decodeMaterialFilename(file.originalname);
     const result = await this.materialService.uploadMaterial(courseId, file, user.id);
     return {
       status: "SUCCESS",

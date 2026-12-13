@@ -18,7 +18,7 @@ import asyncpg
 
 from app.core.config import settings
 from app.core.db import acquire_db_connection
-from app.core.exceptions import DocumentParsingException, EmbeddingException
+from app.core.exceptions import DocumentParsingException, EmbeddingException, ProviderException
 from app.core.logging import logger
 from app.ingestion.chunker import DocumentChunk, DocumentChunker
 from app.ingestion.embedder import DocumentEmbedder
@@ -238,9 +238,12 @@ async def _execute_ingestion_pipeline(
     token_counts = [c.token_count for c in chunks]
 
     # Step 4: Generate 768d embeddings
-    provider = _resolve_active_ingestion_provider()
-    active_embedding_model = _resolve_embedding_model_name(provider)
-    embedder = DocumentEmbedder(provider=provider)
+    try:
+        provider = _resolve_active_ingestion_provider()
+        active_embedding_model = _resolve_embedding_model_name(provider)
+        embedder = DocumentEmbedder(provider=provider)
+    except ProviderException as exc:
+        raise EmbeddingException("Embedding provider unavailable") from exc
     embeddings = await embedder.embed_chunks(chunk_texts)
 
     # Step 5: Replace old chunks and mark COMPLETED atomically

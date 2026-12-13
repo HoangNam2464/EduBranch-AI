@@ -21,7 +21,7 @@ import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import type { Course, TeachingMaterial } from "@/types";
 import type { CaseGenerationState } from "@/pages/cases/CasesPage";
 import { ConfigRow, StepRow, StudioCard, WizardActions, type StepState } from "@/pages/cases/components/StudioParts";
-import { canAdvanceStudioStep, isMaterialReady, type StudioStep } from "@/pages/cases/aiStudioValidation";
+import { canAdvanceStudioStep, isMaterialReady, restoreStudioRequest, studioSourceSignature, type StudioStep } from "@/pages/cases/aiStudioValidation";
 import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
 import { RagSourceDrawer } from "@/pages/materials/components/RagSourceDrawer";
 
@@ -110,6 +110,9 @@ export function AiStudioPage() {
     (location.state as { courseId?: string } | null)?.courseId,
     searchParams.get("courseId"),
   );
+  const [restored] = useState(() =>
+    restoreStudioRequest(preselected, (location.state as { failedRequest?: GenerateCaseRequest } | null)?.failedRequest),
+  );
   const courseSelectId = useId();
 
   const [step, setStep] = useState<Step>(1);
@@ -117,17 +120,28 @@ export function AiStudioPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [courseId, setCourseId] = useState(preselected);
-  const [mode, setMode] = useState<StudioMode>("BRANCHING");
+  const [mode, setMode] = useState<StudioMode>(restored?.learningMode === "REVIEW_STUDY" ? "REVIEW" : "BRANCHING");
   const [manualTitle, setManualTitle] = useState("");
   const [creatingManual, setCreatingManual] = useState(false);
   const creatingManualRef = useRef(false);
   const [createErrorKey, setCreateErrorKey] = useState<string | null>(null);
-  const [topic, setTopic] = useState("");
+  const [topic, setTopic] = useState(restored?.topicHint ?? "");
   const [materials, setMaterials] = useState<TeachingMaterial[] | null>(null);
   const [materialsError, setMaterialsError] = useState(false);
   const [materialsReload, setMaterialsReload] = useState(0);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(restored?.materialIds ?? []);
   const [inspectMaterialId, setInspectMaterialId] = useState<string | null>(null);
+
+  const hasDraft = Boolean(topic.trim() || manualTitle.trim() || selected.length);
+  useEffect(() => {
+    if (!hasDraft) return;
+    const warnOnReload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnOnReload);
+    return () => window.removeEventListener("beforeunload", warnOnReload);
+  }, [hasDraft]);
 
   async function loadCourses() {
     setLoading(true);
@@ -146,7 +160,7 @@ export function AiStudioPage() {
   }, []);
 
   useEffect(() => {
-    setSelected([]);
+    if (courseId !== restored?.courseId) setSelected([]);
     setMaterials(null);
     setMaterialsError(false);
     if (!courseId) return;
@@ -158,7 +172,7 @@ export function AiStudioPage() {
     return () => {
       active = false;
     };
-  }, [courseId, materialsReload]);
+  }, [courseId, materialsReload, restored]);
 
   const course = courses.find((c) => c.id === courseId);
   const readyMaterials = useMemo(() => (materials ?? []).filter(isMaterialReady), [materials]);
@@ -173,10 +187,19 @@ export function AiStudioPage() {
   );
   const allReadySelected = readyMaterialIds.length > 0 && selectedReadyIds.length === readyMaterialIds.length;
   const stepLabels = [t("g3.studio.step1"), t("g3.studio.step2"), t("g3.studio.step3")];
-  const selectedKeySignature = selectedReadyIds.join(",");
+  const selectedKeySignature = studioSourceSignature(selectedReadyIds);
   const idempotencyKey = useMemo(
-    () => createStudioIdempotencyKey(),
-    [courseId, mode, topic, selectedKeySignature],
+    () => {
+      if (
+        restored?.idempotencyKey &&
+        restored.courseId === courseId &&
+        restored.learningMode === (mode === "REVIEW" ? "REVIEW_STUDY" : "BRANCHING_STUDY") &&
+        restored.topicHint === topic.trim() &&
+        studioSourceSignature(restored.materialIds) === selectedKeySignature
+      ) return restored.idempotencyKey;
+      return createStudioIdempotencyKey();
+    },
+    [restored, courseId, mode, topic, selectedKeySignature],
   );
 
   function toggle(id: string) {
@@ -345,7 +368,7 @@ export function AiStudioPage() {
                     onChange={(e) => setCourseId(e.target.value)}
                     className={cx(
                       "min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-[14px] leading-5 outline-none",
-                      courseId ? "text-ink" : "text-ink-muted",
+                      courseId ? "text-ink" : "text-ink-secondary",
                     )}
                   >
                     <option value="" disabled>
@@ -696,11 +719,11 @@ function MaterialRow({
         <label
           htmlFor={id}
           className={cx(
-            "flex min-w-0 flex-1 items-center gap-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
+            "relative flex min-w-0 grow basis-64 items-center gap-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
             ready ? "cursor-pointer" : "cursor-not-allowed",
           )}
         >
-          <input id={id} type="checkbox" className="peer sr-only" checked={checked} disabled={!ready} onChange={onToggle} />
+          <input id={id} type="checkbox" className="absolute inset-0 h-full w-full cursor-[inherit] opacity-0" checked={checked} disabled={!ready} onChange={onToggle} />
           <span
             aria-hidden="true"
             className={cx(
@@ -712,7 +735,7 @@ function MaterialRow({
           </span>
           <FileText aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} className="shrink-0 text-link" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className={cx("truncate text-[14px] leading-5 font-medium", ready ? "text-ink" : "text-ink-secondary")}>
+            <span className={cx("min-w-0 [overflow-wrap:anywhere] text-[14px] leading-5 font-medium", ready ? "text-ink" : "text-ink-secondary")}>
               {material.originalFilename}
             </span>
             {ready && (
@@ -736,7 +759,7 @@ function MaterialRow({
             onClick={onInspect}
             aria-label={t("g2.materials.openSources", { name: material.originalFilename })}
             className={cx(
-              "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-eb-md border border-line bg-surface px-2.5 py-1 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-canvas",
+              "inline-flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-eb-md border border-line bg-surface px-2.5 py-1 text-[12px] leading-4 font-medium text-link transition-colors hover:bg-canvas",
               FOCUS_RING,
             )}
           >
@@ -744,7 +767,7 @@ function MaterialRow({
             <span>{t("shell.titles.materialSources")}</span>
           </button>
         ) : (
-          <span className="shrink-0 text-[12px] leading-4 text-ink-secondary">
+          <span className="min-w-0 text-[12px] leading-4 text-ink-secondary">
             {material.processingStatus === "FAILED"
               ? t("g3.studio.materialFailed")
               : material.processingStatus === "COMPLETED"

@@ -7,6 +7,18 @@ class ProviderException(Exception):
     """Raised when an LLM provider call fails."""
 
 
+class ProviderRateLimitError(ProviderException):
+    """The provider supplied an explicit cooldown for this request."""
+
+    def __init__(self, retry_after: int):
+        self.retry_after = retry_after
+        super().__init__("Provider rate limit reached")
+
+
+class ProviderConfigurationError(ProviderException):
+    """Raised before a provider call when required configuration is absent."""
+
+
 class DocumentParsingException(Exception):
     """Raised when a document cannot be parsed."""
 

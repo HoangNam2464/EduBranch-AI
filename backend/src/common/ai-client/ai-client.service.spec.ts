@@ -247,6 +247,17 @@ describe("AiClientService - Challenge Support", () => {
     });
   });
 
+  it("stops automatic challenge retries during an upstream cooldown", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: new Headers({ "Retry-After": "57299" }),
+      text: async () => JSON.stringify({ detail: { code: "CHALLENGE_SERVICE_UNAVAILABLE" } }),
+    } as any);
+    await expect(service.generateChallenge(samplePayload)).rejects.toThrow(/provider cooldown/);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("does not retry on 503 CHALLENGE_OUTPUT_REJECTED policy rejection (1 attempt only)", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,

@@ -11,10 +11,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cx, FOCUS_RING, SPRING_PILL } from "@/components/ds";
-import { buildPath, PATHS, withQuery } from "@/routes/paths";
+import { PATHS } from "@/routes/paths";
 import type { Course } from "@/types";
 import {
   CourseQuickSwitcher,
+  resolveCourseTabTarget,
   type CourseSwitcherTab,
 } from "@/pages/courses/components/CourseQuickSwitcher";
 
@@ -39,7 +40,6 @@ export function CourseWorkflowBar({
 }: CourseWorkflowBarProps) {
   const { t } = useTranslation();
   const reduced = useReducedMotion() ?? false;
-  const detailPath = buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId });
 
   const tabs: Array<{
     id: CourseWorkflowTab;
@@ -50,31 +50,31 @@ export function CourseWorkflowBar({
     {
       id: "overview",
       label: t("g2.courses.details.title"),
-      to: detailPath,
+      to: resolveCourseTabTarget(courseId),
       icon: BookOpen,
     },
     {
       id: "materials",
       label: t("g2.courses.details.materials"),
-      to: withQuery(detailPath, { tab: "materials" }),
+      to: resolveCourseTabTarget(courseId, "materials"),
       icon: FileText,
     },
     {
       id: "cases",
       label: t("g2.courses.details.cases"),
-      to: withQuery(detailPath, { tab: "cases" }),
+      to: resolveCourseTabTarget(courseId, "cases"),
       icon: GitBranch,
     },
     {
       id: "feedback",
       label: t("nav.lecturer.feedback"),
-      to: withQuery(detailPath, { tab: "feedback" }),
+      to: resolveCourseTabTarget(courseId, "feedback"),
       icon: MessageSquare,
     },
     {
       id: "statistics",
       label: t("nav.lecturer.statistics"),
-      to: withQuery(detailPath, { tab: "statistics" }),
+      to: resolveCourseTabTarget(courseId, "statistics"),
       icon: ChartColumn,
     },
   ];
@@ -98,7 +98,7 @@ export function CourseWorkflowBar({
           <span>{t("nav.lecturer.courses")}</span>
         </Link>
 
-        <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
+        <span aria-hidden="true" className="hidden h-4 w-px shrink-0 bg-line sm:block" />
 
         <CourseQuickSwitcher
           courseId={courseId}
@@ -111,7 +111,7 @@ export function CourseWorkflowBar({
 
       <nav
         aria-label={t("shell.breadcrumb")}
-        className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-eb-md bg-canvas p-1 [scrollbar-width:none]"
+        className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-eb-md bg-canvas p-1"
       >
         {tabs.map((tab) => {
           const active = tab.id === activeTab;
@@ -122,7 +122,7 @@ export function CourseWorkflowBar({
               to={tab.to}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-eb-sm px-3 text-[12.5px] leading-4 font-medium whitespace-nowrap transition-colors select-none",
+                "relative inline-flex min-h-8 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-eb-sm px-2 sm:px-3 text-[12.5px] leading-4 font-medium text-center transition-colors select-none",
                 active ? "text-ink-inverse" : "text-ink-secondary hover:text-ink",
                 FOCUS_RING,
               )}
@@ -135,7 +135,7 @@ export function CourseWorkflowBar({
                   className="pointer-events-none absolute inset-0 rounded-eb-sm bg-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(27_50_83/0.16)]"
                 />
               )}
-              <Icon aria-hidden="true" size={14} strokeWidth={1.75} className="relative z-10 shrink-0" />
+              <Icon aria-hidden="true" size={14} strokeWidth={1.75} className="relative z-10 hidden shrink-0 sm:block" />
               <span className="relative z-10">{tab.label}</span>
             </Link>
           );

@@ -1,5 +1,8 @@
 # EduBranch AI — Evaluation & Classroom Research Methodology
 
+> **Final Acceptance · 2026-12-13 · PO-05** — Pairing and blinded comparison take place offline. Separate the origin key from the material provided to evaluators and withhold it until ratings are final. Do not include names, contact details, student IDs or identifiable free text. Check whether small groups can be linked to participants before sharing. An aggregate export alone does not demonstrate that a blinded trial took place.
+
+
 > - **Document Class**: `[SUPPORTING GUIDE]` (Research Trial Methodology)
 > - **Canonical Feature & Rubric SSOT**: [`docs/features/FEATURE-EVALUATION.md`](../features/FEATURE-EVALUATION.md) · [`OPD-011`](../mvp-scope/PO-SCOPE-DECISIONS.md)
 > - **Strict Guardrail**: Academic evaluation assesses **Case Study Quality** (`Realism`, `Difficulty`, `Course Alignment`) — NEVER student grades, scores, or pass/fail rankings.
