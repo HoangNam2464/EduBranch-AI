@@ -15,18 +15,29 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import google.generativeai as genai
-from google.api_core.exceptions import DeadlineExceeded, TooManyRequests
+from google.api_core.exceptions import DeadlineExceeded, ServiceUnavailable, TooManyRequests
 from requests.exceptions import Timeout as TransportTimeout
 import urllib3.util.connection as _urllib3_conn
 
 from app.core.config import settings
-from app.core.exceptions import ProviderConfigurationError, ProviderException, ProviderRateLimitError
+from app.core.exceptions import ProviderConfigurationError, ProviderCooldownError, ProviderException, ProviderRateLimitError
 from app.providers.base import BaseLLMProvider
 
 
-def _raise_if_rate_limited(exc: Exception) -> None:
-    if not isinstance(exc, TooManyRequests):
-        return
+# The SDK uses a single configured project per process. Embeddings have a separate quota.
+_text_cooldowns: dict[str, tuple[float, type[ProviderCooldownError]]] = {}
+
+
+def _check_cooldown(model: str) -> None:
+    if entry := _text_cooldowns.get(model):
+        until, error = entry
+        remaining = math.ceil(until - time.monotonic())
+        if remaining > 0:
+            raise error(remaining)
+        _text_cooldowns.pop(model, None)
+
+
+def _retry_seconds(exc: TooManyRequests) -> int:
     for detail in exc.details or ():
         if isinstance(detail, dict):
             delay = detail.get("retryDelay", "")
@@ -37,7 +48,22 @@ def _raise_if_rate_limited(exc: Exception) -> None:
             delay = f"{duration.seconds + duration.nanos / 1e9}s"
         match = re.fullmatch(r"([0-9]{1,9}(?:[.][0-9]{1,9})?)s", str(delay))
         if match and (seconds := math.ceil(float(match[1]))) > 0:
-            raise ProviderRateLimitError(seconds) from exc
+            return seconds
+    return 30
+
+
+def _record_cooldown(model: str, exc: TooManyRequests | ServiceUnavailable) -> None:
+    limited = isinstance(exc, TooManyRequests)
+    seconds = _retry_seconds(exc) if limited else 5
+    now = time.monotonic()
+    # Concurrent calls can finish out of order. Preserve the longer restriction.
+    previous = _text_cooldowns.get(model)
+    if previous and previous[0] > now + seconds:
+        until, error = previous
+        raise error(math.ceil(until - now)) from exc
+    error = ProviderRateLimitError if limited else ProviderCooldownError
+    _text_cooldowns[model] = (now + seconds, error)
+    raise error(seconds) from exc
 
 
 _ORIG_EMBED_CONTENT_ASYNC = genai.embed_content_async
@@ -170,6 +196,7 @@ class GeminiProvider(BaseLLMProvider):
         **kwargs,
     ) -> str:
         timeout_seconds = kwargs.pop("timeout_seconds", None)
+        _check_cooldown(self._model_name)
         try:
             model = genai.GenerativeModel(
                 model_name=self._model_name,
@@ -207,8 +234,9 @@ class GeminiProvider(BaseLLMProvider):
             if timeout_seconds is not None:
                 raise asyncio.TimeoutError("Gemini text generation timed out") from e
             raise ProviderException(f"Gemini text generation failed: {e}") from e
+        except (TooManyRequests, ServiceUnavailable) as e:
+            _record_cooldown(self._model_name, e)
         except Exception as e:
-            _raise_if_rate_limited(e)
             raise ProviderException(f"Gemini text generation failed: {e}") from e
 
     async def generate_structured(
@@ -219,6 +247,7 @@ class GeminiProvider(BaseLLMProvider):
         **kwargs,
     ) -> dict[str, Any]:
         timeout_seconds = kwargs.pop("timeout_seconds", None)
+        _check_cooldown(self._model_name)
         try:
             sanitized_schema = _sanitize_schema_for_gemini(schema)
             model = genai.GenerativeModel(
@@ -240,8 +269,9 @@ class GeminiProvider(BaseLLMProvider):
             if timeout_seconds is not None:
                 raise asyncio.TimeoutError("Gemini structured generation timed out") from e
             raise ProviderException(f"Gemini structured generation failed: {e}") from e
+        except (TooManyRequests, ServiceUnavailable) as e:
+            _record_cooldown(self._model_name, e)
         except Exception as e:
-            _raise_if_rate_limited(e)
             raise ProviderException(f"Gemini structured generation failed: {e}") from e
 
     async def generate_embedding(self, text: str, *, timeout_seconds: float | None = None) -> list[float]:

@@ -26,7 +26,7 @@ from pydantic import ValidationError
 
 from app.core.config import settings
 from app.core.exceptions import (
-    ProviderRateLimitError,
+    ProviderCooldownError,
     EmbeddingModelMismatchError,
     GenerationProviderUnavailableError,
     GenerationRetryExhaustedError,
@@ -321,7 +321,7 @@ Reference Course Materials:
                 f"(budget={self._total_timeout}s)."
             ) from e
         except Exception as e:
-            logger.error("retrieval_failed_during_generation", error=str(e), course_id=str(request.course_id))
+            logger.error("retrieval_failed_during_generation", error=type(e).__name__, course_id=str(request.course_id))
             raise GroundingRetrievalUnavailableError(
                 "Course material retrieval failed; case generation was stopped."
             ) from e
@@ -553,25 +553,25 @@ Reference Course Materials:
                     logger.error(
                         "generation_non_retryable_error",
                         attempt=attempt,
-                        error=str(e),
+                        error=type(e).__name__,
                     )
-                    raise NonRetryableProviderError(f"Non-retryable provider error occurred: {e}") from e
+                    raise NonRetryableProviderError("Non-retryable provider error occurred") from e
 
                 logger.warning(
                     "generation_transient_error",
                     attempt=attempt,
                     max_attempts=self._max_attempts,
-                    error=str(e),
+                    error=type(e).__name__,
                 )
                 delay = self._retry_base_delay * (2 ** (attempt - 1))
-                if isinstance(e, ProviderRateLimitError):
+                if isinstance(e, ProviderCooldownError):
                     delay = max(delay, e.retry_after)
                     if delay + min_retry_window > deadline - time.monotonic():
                         raise GenerationRetryExhaustedError("Provider cooldown exceeds generation deadline") from e
                 after_delay_remaining = (deadline - time.monotonic()) - delay
                 if attempt >= self._max_attempts:
                     raise GenerationRetryExhaustedError(
-                        f"AI generation transient retries exhausted after {attempt} attempts: {e}"
+                        f"AI generation transient retries exhausted after {attempt} attempts"
                     ) from e
                 if after_delay_remaining < min_retry_window:
                     raise GenerationTimeoutError(

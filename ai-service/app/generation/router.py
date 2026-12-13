@@ -22,6 +22,7 @@ from app.core.exceptions import (
     GroundingRetrievalUnavailableError,
     InsufficientGroundingContextError,
     NonRetryableProviderError,
+    ProviderCooldownError,
 )
 from app.core.logging import logger
 from app.core.security import verify_internal_api_key
@@ -70,7 +71,7 @@ async def generate_case_endpoint(request: CaseGenerationRequest):
     except GenerationValidationError as e:
         logger.error(
             "generation_api_validation_failed",
-            error=str(e),
+            error=type(e).__name__,
             course_id=str(request.course_id),
             learning_mode=request.learning_mode,
         )
@@ -99,25 +100,27 @@ async def generate_case_endpoint(request: CaseGenerationRequest):
             },
         )
     except GenerationTimeoutError as e:
-        logger.error("generation_api_timeout", error=str(e), course_id=str(request.course_id))
+        logger.error("generation_api_timeout", error=type(e).__name__, course_id=str(request.course_id))
         raise HTTPException(
             status_code=status.HTTP_504_GATEWAY_TIMEOUT,
             detail={"code": "GENERATION_TIMEOUT", "message": str(e)},
         )
     except GenerationRetryExhaustedError as e:
-        logger.error("generation_api_retry_exhausted", error=str(e), course_id=str(request.course_id))
+        logger.error("generation_api_retry_exhausted", error=type(e).__name__, course_id=str(request.course_id))
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"code": "RETRY_EXHAUSTED", "message": str(e)},
+            detail={"code": "RETRY_EXHAUSTED", "message": "Please retry generation later."},
+            headers={"Retry-After": str(e.__cause__.retry_after)}
+            if isinstance(e.__cause__, ProviderCooldownError) else None,
         )
     except NonRetryableProviderError as e:
-        logger.error("generation_api_non_retryable_error", error=str(e), course_id=str(request.course_id))
+        logger.error("generation_api_non_retryable_error", error=type(e).__name__, course_id=str(request.course_id))
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "PROVIDER_FATAL_ERROR", "message": str(e)},
+            detail={"code": "PROVIDER_FATAL_ERROR", "message": "Provider rejected the generation request."},
         )
     except Exception as e:
-        logger.error("generation_api_unexpected_failure", error=str(e))
+        logger.error("generation_api_unexpected_failure", error=type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={"code": "INTERNAL_GENERATION_ERROR", "message": "Internal generation error."},
