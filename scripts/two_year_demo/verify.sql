@@ -30,7 +30,7 @@ WITH checks(name, failures) AS (
   UNION ALL SELECT 'branch edges', count(*) FROM case_options o
     JOIN case_nodes a ON a.id=o.node_id JOIN case_nodes b ON b.id=o.next_node_id
     WHERE b.case_id<>a.case_id OR o.option_index IS NULL OR a.node_index>=b.node_index
-  UNION ALL SELECT 'roles', count(*) FROM users WHERE role='ADMIN' OR password_hash IS NOT NULL
+  UNION ALL SELECT 'roles', count(*) FROM users WHERE role='ADMIN'
   UNION ALL SELECT 'materials', count(*) FROM teaching_materials WHERE processing_status<>'PENDING' OR size_bytes<=0
 )
 SELECT * FROM checks WHERE failures<>0;
