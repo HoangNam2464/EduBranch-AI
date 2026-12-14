@@ -3,7 +3,7 @@
 > - **Document Class**: `[LIVING FEATURE SPEC]`
 > - **Authoritative Traceability**: Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`)
 > - **Target Package / Module**: AI Service `challenge_support/` · Backend `challenge-support/` (`BE-027`) · Frontend `pages/challenge/ChallengeSupportPage.tsx` (`FE-021`)
-> - **Open UI Decision**: Presentation format (Modal `05.5`/`05.6` HOLD vs standalone route `/student/cases/:caseId/challenge/:sessionId`) remains `OPEN PO DECISION` (`OPD-005`).
+> - **Navigation** — Both study modes open a dialog in the lesson. The session URL supports direct access. See the [MVP register](../mvp-scope/MVP-FIGMA-REGISTER.md) for PO-01 and PO-08 and the separate visual status of frames 05.5/05.6.
 
 ---
 

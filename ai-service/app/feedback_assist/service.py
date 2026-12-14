@@ -1,5 +1,5 @@
 """
-EduBranch AI — Qualitative Lecturer Feedback Draft Service (Spec 024 / C8, ADR-003 §2.3).
+EduBranch AI — Qualitative Lecturer Feedback Draft Service.
 
 GOVERNANCE RULES (mandatory — enforced here):
   - Generates a qualitative academic draft ONLY; never persists anything to PostgreSQL.
@@ -7,7 +7,7 @@ GOVERNANCE RULES (mandatory — enforced here):
     academic classifications, pass/fail verdicts, and cohort rankings via Pydantic v2.
   - Untrusted input (<case_context>, <student_work>, <lecturer_guidance>) is boundary-escaped
     so student or source text can never break delimiters or override system instructions.
-  - Enforces a strict 22.0s monotonic budget (part of FE 40s > BE 30s > AI 22s ladder).
+  - Enforces a strict 42.0s monotonic budget (part of FE 90s > BE 65s > AI 42s ladder).
 """
 
 import asyncio
@@ -65,7 +65,7 @@ _CORRECTIVE_RETRY_NOTICE = (
 
 
 class FeedbackTimeoutError(Exception):
-    """Raised when qualitative feedback generation exceeds the 22s monotonic budget."""
+    """Raised when qualitative feedback generation exceeds the 42s monotonic budget."""
 
 
 class FeedbackOutputRejectedError(Exception):
@@ -117,7 +117,7 @@ def _strip_markdown_fences(raw_text: str) -> str:
 
 async def generate_feedback_suggestion(req: FeedbackSuggestRequest) -> FeedbackSuggestResponse:
     """
-    Generate a validated Zero-Grading qualitative feedback draft within a 22s monotonic budget.
+    Generate a validated Zero-Grading qualitative feedback draft within a 42s monotonic budget.
     """
     timeout_budget = _resolve_feedback_timeout_seconds()
     deadline = time.monotonic() + timeout_budget
@@ -139,8 +139,17 @@ async def generate_feedback_suggestion(req: FeedbackSuggestRequest) -> FeedbackS
         else "Review Study (Analytical Assessment & Proposed Solution)"
     )
 
+    work_guidance = (
+        "Students write retrospective reasoning during Journey Review after making their decisions. "
+        "Only steps marked [Pivotal Decision] require reasoning before reflection. "
+        "Do not criticize missing optional reasoning or infer when the student wrote it. "
+        "Discuss a specific choice and its consequence using evidence from the journey."
+        if req.learning_mode == "BRANCHING_STUDY"
+        else "The separate analysis field is optional. Discuss the proposed solution and its supporting evidence."
+    )
     base_prompt = (
         f"Learning Mode: {mode_label}\n"
+        f"{work_guidance}\n"
         f"Target Output Language: {language_label} (locale={req.locale})\n\n"
         f"<case_context>\nCase Title: {safe_title}\n{safe_case}\n</case_context>\n\n"
         f"<student_work>\n{safe_work}\n</student_work>"
@@ -174,6 +183,7 @@ async def generate_feedback_suggestion(req: FeedbackSuggestRequest) -> FeedbackS
                     system_prompt=_SYSTEM_PROMPT,
                     temperature=0.4 if attempt == 1 else 0.2,
                     max_tokens=900,
+                    timeout_seconds=remaining,
                 ),
                 timeout=remaining,
             )

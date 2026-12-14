@@ -1,5 +1,5 @@
 """
-EduBranch AI — Qualitative Lecturer Feedback Assist Router (Spec 024 / C8).
+EduBranch AI — Qualitative Lecturer Feedback Assist Router.
 
 Endpoint:
   POST /internal/v1/feedback-assist/suggest

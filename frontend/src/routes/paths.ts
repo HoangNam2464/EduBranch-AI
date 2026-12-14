@@ -27,6 +27,7 @@ export const PATHS = {
     DASHBOARD: "/lecturer/dashboard",
     PENDING_VERIFICATION: "/lecturer/pending-verification",
     COURSES: "/lecturer/courses",
+    COURSE_DETAIL: "/lecturer/courses/:courseId",
     COURSE_MATERIALS: "/lecturer/courses/:courseId/materials",
     MATERIAL_SOURCES: "/lecturer/courses/:courseId/materials/:materialId/rag",
     COURSE_CASES: "/lecturer/courses/:courseId/cases",
@@ -48,6 +49,7 @@ export const PATHS = {
     ROOT: "/student",
     DESK: "/student/desk",
     COURSES: "/student/courses",
+    COURSE_DETAIL: "/student/courses/:courseId",
     HISTORY: "/student/history",
     BRANCHING_PLAY: "/student/cases/:caseId/branching-play",
     BRANCHING_REVIEW: "/student/cases/:caseId/attempt/:attemptId/review",
@@ -68,6 +70,7 @@ export const PATHS = {
     COURSES: "/admin/courses",
     CASES: "/admin/cases",
     RUBRIC: "/admin/rubric",
+    RESEARCH: "/admin/research",
     CASE_RUBRIC: "/admin/rubric/:caseId",
     LOGS: "/admin/logs",
     AI_SERVICE: "/admin/ai-service",
@@ -77,7 +80,7 @@ export const PATHS = {
   },
 } as const;
 
-/** Landing page of each role after sign-in or after a denied role check (Spec 021 E1). */
+/** Landing page of each role after sign-in or after a denied role check. */
 export const ROLE_HOME: Record<Role, string> = {
   LECTURER: PATHS.LECTURER.DASHBOARD,
   STUDENT: PATHS.STUDENT.ROOT,

@@ -1,0 +1,145 @@
+name: Deploy production
+
+on:
+  pull_request:
+    branches:
+      - develop
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: "Commit SHA from develop to deploy (use an older SHA to roll back application code)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'edubranch-production-deploy' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate production deployment config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell scripts and Compose configuration
+        shell: bash
+        env:
+          MINIO_ROOT_USER: compose-check
+          MINIO_ROOT_PASSWORD: compose-check-only-password
+        run: |
+          set -euo pipefail
+          bash -n deploy/deploy-vps.sh
+          bash -n deploy/edubranch-deploy-entry.sh
+          project_dir="$(mktemp -d)"
+          RELEASE_DIR="$GITHUB_WORKSPACE" docker compose --project-name edubranch-ai --project-directory "$project_dir" \
+            --env-file /dev/null \
+            -f "$GITHUB_WORKSPACE/docker-compose.yml" \
+            -f "$GITHUB_WORKSPACE/docker-compose.prod.yml" \
+            -f "$GITHUB_WORKSPACE/deploy/docker-compose.release.yml" \
+            config --format json \
+            | python3 deploy/validate-compose.py "$GITHUB_WORKSPACE" "$project_dir" --check-default-volumes
+
+  target:
+    name: Resolve develop deployment commit
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.target.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select deployment commit
+        id: target
+        shell: bash
+        env:
+          INPUT_SHA: ${{ inputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          target="$INPUT_SHA"
+          if [[ ! "$target" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Deployment commit must be a full 40-character SHA"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$target" HEAD; then
+            echo "::error::Target is outside develop"
+            exit 1
+          fi
+          for file in docker-compose.yml deploy/docker-compose.release.yml deploy/Caddyfile; do
+            git cat-file -e "$target:$file" || {
+              echo "::error::Target lacks a required deployment file: $file"
+              exit 1
+            }
+          done
+          echo "sha=$target" >> "$GITHUB_OUTPUT"
+
+  required-ci:
+    name: Test exact deployment commit
+    needs: target
+    uses: ./.github/workflows/ci.yml
+    with:
+      tested_sha: ${{ needs.target.outputs.sha }}
+
+  deploy:
+    name: Deploy approved develop commit
+    needs:
+      - validate
+      - target
+      - required-ci
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Require the approved production SHA
+        shell: bash
+        env:
+          APPROVED_SHA: ${{ vars.PRODUCTION_APPROVED_SHA }}
+          TARGET_SHA: ${{ needs.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$APPROVED_SHA" || "$APPROVED_SHA" != "$TARGET_SHA" ]]; then
+            echo "::error::Missing or mismatched production approval"
+            exit 1
+          fi
+      - name: Configure pinned SSH access
+        shell: bash
+        env:
+          DEPLOY_PRIVATE_KEY: ${{ secrets.DEPLOY_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_PRIVATE_KEY" || { echo "::error::Missing Actions secret DEPLOY_PRIVATE_KEY"; exit 1; }
+          test -n "$DEPLOY_KNOWN_HOSTS" || { echo "::error::Missing Actions secret DEPLOY_KNOWN_HOSTS"; exit 1; }
+          test -n "$DEPLOY_HOST" || { echo "::error::Missing Actions variable DEPLOY_HOST"; exit 1; }
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_PRIVATE_KEY" > "$HOME/.ssh/edubranch_deploy"
+          chmod 600 "$HOME/.ssh/edubranch_deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          ssh-keygen -F "$DEPLOY_HOST" -f "$HOME/.ssh/known_hosts" >/dev/null || {
+            echo "::error::DEPLOY_KNOWN_HOSTS does not pin DEPLOY_HOST"
+            exit 1
+          }
+
+      - name: Deploy and verify
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          TARGET_SHA: ${{ needs.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_USER" || { echo "::error::Missing Actions variable DEPLOY_USER"; exit 1; }
+          ssh -i "$HOME/.ssh/edubranch_deploy" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "deploy $TARGET_SHA"

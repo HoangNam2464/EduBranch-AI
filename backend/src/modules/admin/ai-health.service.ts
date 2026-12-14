@@ -5,12 +5,13 @@ export interface AiHealth {
   status: "UP" | "DOWN";
   provider: string | null;
   model: string | null;
+  caseGenerationModel?: string | null;
   version: string | null;
 }
 
 /**
  * Reads the AI service's public `GET /health` (no API key, no secrets) for the
- * admin screens 10.2 and 10.7 (spec 007 AC-A2, AC-A8; OPD-013: read-only).
+ * admin screens 10.2 and 10.7.
  */
 @Injectable()
 export class AiHealthService {
@@ -31,6 +32,7 @@ export class AiHealthService {
         status: body.status === "UP" ? "UP" : "DOWN",
         provider: str(body.provider),
         model: str(body.model),
+        caseGenerationModel: str(body.caseGenerationModel),
         version: str(body.version),
       };
     } catch (err) {

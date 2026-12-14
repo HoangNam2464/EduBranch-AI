@@ -1,5 +1,8 @@
 # Feature: Branching Study — Experiential Decision Journey
 
+> **Final Acceptance · 2026-12-13 · PO-02** — FR-BS-10 allows another attempt without a submitted reflection. Show the student an explicit reminder before confirming a retry if the most recent completed attempt lacks reflection. Cancelling preserves the existing attempt. Ownership, publication, deadline and attempt limits still apply.
+
+
 > **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
 
 > - **Document Class**: `[LIVING FEATURE SPEC]`
@@ -120,7 +123,7 @@ flowchart LR
 - `branching_attempts` (`attempt_number`, `current_node_id`, `outcome_node_id`, `is_completed`, `reflection_text`, `reflection_status`)
 - `student_reasoning` (`attempt_id`, `node_id`, `selected_option_id`, `reasoning_text`) — `reasoning_text` populated in REVIEW phase, not mid-flow
 
-> **Open PO Decisions**: `OPD-002` (pivotal reasoning requirement rule), `OPD-004` (max attempt limit), `OPD-005` (Challenge Support modal vs page), `PSD-07` (two-column vs single-column player layout), and `PSD-08` (confirmation button vs instant advance) remain open in [`PO-SCOPE-DECISIONS.md`](../mvp-scope/PO-SCOPE-DECISIONS.md). `OPD-003` was decided on 2026-11-27: an in-progress attempt continues to terminal.
+> **Open PO Decisions**: `OPD-002` (pivotal reasoning requirement rule), `OPD-004` (max attempt limit), `PSD-07` (two-column vs single-column player layout), and `PSD-08` (confirmation button vs instant advance) remain open in [`PO-SCOPE-DECISIONS.md`](../mvp-scope/PO-SCOPE-DECISIONS.md). `OPD-003` was decided on 2026-11-27: an in-progress attempt continues to terminal.
 
 ---
 

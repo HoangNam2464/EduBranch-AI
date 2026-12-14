@@ -108,7 +108,7 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     errors.push("JWT_SECRET cannot use insecure development placeholder in production.");
   }
 
-  // 4. Server Port & Optional AI Timeout Ladder Validation (Spec 020 T4)
+  // 4. Server Port & Optional AI Timeout Ladder Validation
   const serverPortRaw = config.SERVER_PORT || process.env.SERVER_PORT;
   const serverPort = serverPortRaw !== undefined ? Number(serverPortRaw) : 8080;
   if (isNaN(serverPort) || serverPort < 1 || serverPort > 65535) {
@@ -137,7 +137,7 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     errors.push(`AI_CHALLENGE_TIMEOUT_MS must be a positive number (received: "${aiChallengeTimeoutRaw}").`);
   }
 
-  // Optional SMTP & OAuth configuration validation (Spec 021)
+  // Optional SMTP & OAuth configuration validation
   const smtpPortRaw = config.SMTP_PORT ?? process.env.SMTP_PORT;
   const smtpPort =
     smtpPortRaw !== undefined && String(smtpPortRaw).trim() !== "" ? Number(smtpPortRaw) : 1025;
@@ -155,7 +155,7 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     config.MICROSOFT_TENANT_ID ?? process.env.MICROSOFT_TENANT_ID ?? "common",
   ).trim() || "common";
 
-  // 5. Production Internal Service & Storage Secret Guardrails (BE-A04)
+  // 5. Production Internal Service & Storage Secret Guardrails
   if (isProduction) {
     const aiApiKey = String(config.AI_SERVICE_API_KEY ?? process.env.AI_SERVICE_API_KEY ?? "").trim();
     if (!aiApiKey || aiApiKey.toLowerCase().startsWith("changeme") || aiApiKey === "ci-test-key") {

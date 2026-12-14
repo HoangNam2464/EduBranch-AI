@@ -1,8 +1,11 @@
 # MVP Scope & Figma Frame Register
 
+> **Final Acceptance · 2026-12-13 · PO-01, PO-08** — Hộp thoại tại bài học là cách mở Socratic Challenge hiện hành. Quyết định giao diện trang riêng ngày 02/12 đã được thay thế về điều hướng. Không thay đổi trạng thái duyệt hình ảnh của 05.5/05.6, không sửa Figma.
+
+
 > - **Document Class**: `[PO SCOPE / DECISION]` — Frame-level MVP / HOLD Classification Register (khởi tạo 2026-11-03 trên bản kiểm tra nút cũ, đã cập nhật theo các quyết định PO ngày **2026-11-12**, **2026-11-16**, **2026-11-25**).
 > - **Live Figma Map & Design Source**: Xem [`docs/05_FIGMA.md`](../05_FIGMA.md) (file `6CtSgJPKo4jCIbB7WwCaWw`, page `EduBranch AI – Screens` & `EduBranch AI – Design System`) và [`.agents/rules/01-ui-design-standards.md`](../../.agents/rules/01-ui-design-standards.md) (`R01`). Mọi node ID cũ bên dưới được giữ nguyên để truy vết lịch sử audit ban đầu.
-> - **Quyết định PO & Mục còn mở**: Xem bảng tổng hợp tại [`PO-SCOPE-DECISIONS.md`](PO-SCOPE-DECISIONS.md). Các mục `HOLD` (`OPD-005`, `OPD-008`, `PSD-07`, `PSD-08`, …) không được tự ý chốt.
+> - **Quyết định PO & Mục còn mở**: Xem bảng tổng hợp tại [`PO-SCOPE-DECISIONS.md`](PO-SCOPE-DECISIONS.md). Các mục `HOLD` (hình ảnh 05.5/05.6, `OPD-008`, `PSD-07`, `PSD-08`, …) không được tự ý chốt.
 > - **Nguồn đối chiếu**: Proposal V1.2 (PO-10; `docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx` lưu offline bởi PO, đoạn trích theo số đoạn `¶`), `docs/01_MASTER-TASKS.md` (84 task / 336 SP), bản nháp `docs/OPEN_PRODUCT_DECISIONS.md` v1.1.2 trên nhánh `feature/design-system` *(đã thay thế bởi `PO-SCOPE-DECISIONS.md` trên `develop`)*, các quyết định PO-1..27, route trong `backend/src/**/*.controller.ts` tại `02028b2`.
 > - **Không frame nào được đánh dấu Ready for Dev hay Approved trong tài liệu này.** Phân loại dưới đây là đề xuất có bằng chứng; PO duyệt riêng.
 > - **Cập nhật 2026-11-12 (quyết định PO):** Admin thuộc MVP, không chờ duyệt thêm (OPD-015 → phương án B, đủ 10 màn). Màn "Dịch vụ AI" chỉ để xem vì provider cố định trong `.env` (OPD-013). "Nghiên cứu & Rubric" của Admin thuộc MVP từ khi OPD-011 được chốt (xem cập nhật dưới). Thiết kế mới nằm ở page `EduBranch AI – Screens`, section `10 · Admin · Quản trị hệ thống` (frame 10.1–10.10). Backlog `01_MASTER-TASKS.md` chưa có task Admin — cần bổ sung.

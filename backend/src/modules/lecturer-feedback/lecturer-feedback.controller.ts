@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Header,
+  Headers,
   HttpCode,
   HttpStatus,
   Post,
@@ -42,7 +44,7 @@ export class LecturerFeedbackController {
   }
 
   /**
-   * C8: POST /api/v1/lecturer-feedback/suggest
+   * POST /api/v1/lecturer-feedback/suggest
    * LECTURER role. Generate qualitative AI draft feedback (Zero AI Grading; never auto-saved).
    */
   @Roles("LECTURER")
@@ -65,11 +67,27 @@ export class LecturerFeedbackController {
    */
   @Roles("LECTURER")
   @Get("lecturer-feedback/submissions")
+  @Header("Cache-Control", "private, no-store")
+  @Header("Vary", "Prefer")
   async getQueue(
     @Query() query: SubmissionQueueQueryDto,
     @CurrentUser() user: { id: string; role: string },
+    @Headers("prefer") prefer?: string,
   ) {
     const data = await this.feedbackService.getQueue(user.id, query);
+    if (prefer === "return=minimal") {
+      // Statistics shows only the five most recent submissions, already sorted by the queue.
+      const items = data.items.slice(0, 5).map((row) => ({
+        targetType: row.targetType,
+        targetId: row.targetId,
+        caseId: row.caseId,
+        studentName: row.studentName,
+        submittedAt: row.submittedAt,
+        submissionStatus: row.submissionStatus,
+        feedbackStatus: row.feedbackStatus,
+      }));
+      return { status: "SUCCESS", data: { items } };
+    }
     return {
       status: "SUCCESS",
       data,

@@ -173,3 +173,53 @@ async def test_plain_text_mode_keeps_legacy_sdk_text_and_options(provider):
     assert result == "first\nsecond"
     model_type.assert_called_once_with(model_name=provider._model_name, system_instruction="sys")
     generate.assert_awaited_once_with("ordinary text")
+
+
+@pytest.mark.asyncio
+async def test_gemini_provider_uses_ipv4_rest_sync_methods_in_runtime(monkeypatch):
+    """Ensure Docker bridge environments use IPv4 REST sync SDK methods via asyncio.to_thread."""
+    monkeypatch.setattr(settings, "gemini_api_key", "test-rest-key")
+    with patch.object(gemini_provider.genai, "configure") as mock_cfg:
+        prov = GeminiProvider()
+    mock_cfg.assert_called_once_with(api_key="test-rest-key", transport="rest")
+    assert gemini_provider._urllib3_conn.HAS_IPV6 is False
+
+    class SyncRestModel:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+        def generate_content(self, prompt, **_kw):
+            return type("Resp", (), {"text": f"rest:{prompt}"})()
+
+    with patch.object(gemini_provider.genai, "GenerativeModel", side_effect=SyncRestModel):
+        out = await prov.generate_text("hello")
+    assert out == "rest:hello"
+
+    with patch.object(gemini_provider.genai, "embed_content", return_value={"embedding": [0.5] * 768}) as mock_emb:
+        emb = await prov.generate_query_embedding("query")
+    assert len(emb) == 768
+    mock_emb.assert_called_once()
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("json_mode", [False, True])
+async def test_transport_receives_remaining_generation_budget(provider, json_mode):
+    with patch.object(gemini_provider.genai, "GenerativeModel") as model:
+        generate = model.return_value.generate_content_async = AsyncMock(
+            side_effect=gemini_provider.TransportTimeout("read timeout")
+        )
+        with pytest.raises(TimeoutError):
+            await provider.generate_text("explain", json_mode=json_mode, timeout_seconds=4.25)
+        assert generate.await_args.kwargs["request_options"] == {"timeout": 4.25, "retry": None}
+
+
+@pytest.mark.asyncio
+async def test_structured_transport_timeout_does_not_restart_the_budget(provider):
+    with patch.object(gemini_provider.genai, "GenerativeModel") as model:
+        generate = model.return_value.generate_content_async = AsyncMock(
+            side_effect=gemini_provider.DeadlineExceeded("deadline")
+        )
+        with pytest.raises(TimeoutError):
+            await provider.generate_structured("case", {"type": "object"}, timeout_seconds=5)
+        assert generate.await_args.kwargs["request_options"] == {"timeout": 5, "retry": None}

@@ -26,6 +26,7 @@ def clear_factory_cache():
 
 @pytest.fixture
 def gemini(monkeypatch):
+    monkeypatch.setattr(gemini_provider, "_text_cooldowns", {})
     monkeypatch.setattr(settings, "gemini_api_key", "test-gemini-key")
     monkeypatch.setattr(settings, "gemini_model", "gemini-3.5-flash")
     monkeypatch.setattr(settings, "gemini_embedding_model", "gemini-embedding-001")
@@ -151,7 +152,10 @@ async def test_openai_generate_structured_injects_schema_and_enforces_timeout(op
     assert "JSON Schema" in call_kwargs["messages"][0]["content"]
 
 
-def test_settings_supports_both_llm_provider_and_ai_provider_plus_embedding_override():
+def test_settings_supports_both_llm_provider_and_ai_provider_plus_embedding_override(monkeypatch):
+    # _env_file=None still inherits deployment overrides from the process.
+    monkeypatch.delenv("AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS", raising=False)
+    monkeypatch.delenv("AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS", raising=False)
     s_llm = Settings(_env_file=None, LLM_PROVIDER="openai", EMBEDDING_PROVIDER="gemini")
     assert s_llm.ai_provider == "openai"
     assert s_llm.llm_provider == "openai"
@@ -182,3 +186,44 @@ async def test_gemini_embeddings_enforce_bounded_timeout(gemini):
 
         with pytest.raises(ProviderException, match="Gemini batch embedding failed"):
             await gemini.embed_documents(["doc 1", "doc 2"], timeout_seconds=0.05)
+
+
+@pytest.mark.asyncio
+async def test_gemini_preserves_retry_info_without_provider_body(gemini):
+    from google.api_core.exceptions import TooManyRequests
+    from app.core.exceptions import ProviderRateLimitError
+
+    err = TooManyRequests("private diagnostic", details=[{"retryDelay": "57299.2s"}])
+    with patch.object(gemini_provider, "_invoke_model_generate", side_effect=err):
+        with pytest.raises(ProviderRateLimitError) as caught:
+            await gemini.generate_text("Question")
+    assert caught.value.retry_after == 57300
+    assert "private diagnostic" not in str(caught.value)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status, delay", [(429, 30), (503, 5)])
+async def test_gemini_text_backoff_shared_only_by_same_model(gemini, monkeypatch, status, delay):
+    from types import SimpleNamespace
+    from google.api_core.exceptions import ServiceUnavailable, TooManyRequests
+    from app.core.exceptions import ProviderCooldownError, ProviderRateLimitError
+
+    clock = 100.0
+    monkeypatch.setattr(gemini_provider, "time", SimpleNamespace(monotonic=lambda: clock, time=lambda: clock))
+    unavailable = TooManyRequests if status == 429 else ServiceUnavailable
+    expected = ProviderRateLimitError if status == 429 else ProviderCooldownError
+    call = AsyncMock(side_effect=[unavailable("private"), SimpleNamespace(text="ok")])
+    monkeypatch.setattr(gemini_provider, "_invoke_model_generate", call)
+    with pytest.raises(expected) as first:
+        await gemini.generate_text("first")
+    assert first.value.retry_after == delay
+    assert "private" not in str(first.value)
+    clock += 1.25
+    gemini_provider._check_cooldown("other-model")
+    with pytest.raises(expected) as blocked:
+        await GeminiProvider().generate_structured("second", {"type": "object"})
+    assert blocked.value.retry_after == delay - 1
+    assert call.await_count == 1
+    clock += delay
+    assert await gemini.generate_text("third") == "ok"
+    assert call.await_count == 2

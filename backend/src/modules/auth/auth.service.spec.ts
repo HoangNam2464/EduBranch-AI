@@ -145,6 +145,8 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
 
       mockDbService.query
         .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -152,7 +154,7 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
               email: "stu@uni.edu",
               full_name: "Tran Thi B",
               role: "STUDENT",
-              student_code: "22IT001",
+              student_code: "29211148001",
               department: null,
               lecturer_verification_status: "NOT_APPLICABLE",
             },
@@ -165,10 +167,10 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
         password: "StudentPass123!",
         fullName: "Tran Thi B",
         role: "STUDENT",
-        studentCode: "22IT001",
+        studentCode: "29211148001",
       });
 
-      expect(res.user.studentCode).toBe("22IT001");
+      expect(res.user.studentCode).toBe("29211148001");
       expect(res.user.lecturerVerificationStatus).toBe("NOT_APPLICABLE");
     });
 
@@ -180,13 +182,30 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
           password: "StudentPass123!",
           fullName: "Dup User",
           role: "STUDENT",
-          studentCode: "SV01",
+          studentCode: "29211148002",
         }),
       ).rejects.toThrow(ConflictException);
     });
   });
 
   describe("login & Remember Me (A7)", () => {
+    it("does not issue a JWT if the verified password has already changed", async () => {
+      const verifiedHash = await bcrypt.hash("CorrectPassword123!", 4);
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{ id: "u-1", email: "person@example.test", is_active: true, password_hash: verifiedHash }],
+        })
+        .mockResolvedValueOnce({ rowCount: 0, rows: [] });
+
+      await expect(service.login({ email: "person@example.test", password: "CorrectPassword123!" }))
+        .rejects.toBeInstanceOf(UnauthorizedException);
+      expect(mockDbService.query).toHaveBeenLastCalledWith(
+        expect.stringContaining("WHERE id = $2 AND password_hash = $7 AND is_active = TRUE"),
+        [expect.any(String), "u-1", false, null, null, 28800, verifiedHash],
+      );
+      expect(mockJwtService.sign).not.toHaveBeenCalled();
+    });
+
     it("issues 8h (28800s) session when rememberMe=false and 30d (2592000s) when rememberMe=true", async () => {
       const hashedPassword = await bcrypt.hash("CorrectPassword123!", 4);
       const userRow = {
@@ -407,6 +426,90 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
         4,
         expect.stringContaining("UPDATE password_reset_tokens SET consumed_at = NOW() WHERE id = $1"),
         [insertedTokenId],
+      );
+    });
+  });
+
+  describe("changePassword (authenticated in-app password change)", () => {
+    it("verifies current password, updates hash, revokes all active sessions, and records audit event", async () => {
+      const currentHash = await bcrypt.hash("OldPassword123!", 4);
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{ id: "u-1", is_active: true, password_hash: currentHash }],
+        })
+        .mockResolvedValueOnce({ rows: [{ id: "u-1" }] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const res = await service.changePassword(
+        "u-1",
+        { currentPassword: "OldPassword123!", newPassword: "NewPassword456!" },
+      );
+
+      expect(res).toEqual({ passwordUpdated: true });
+      expect(mockDbService.query).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining("UPDATE users"),
+        ["u-1", expect.any(String), currentHash],
+      );
+      expect(mockDbService.query).toHaveBeenNthCalledWith(
+        3,
+        expect.stringContaining("WHERE user_id = $1 AND revoked_at IS NULL"),
+        ["u-1"],
+      );
+      expect(mockAuditService.record).toHaveBeenCalledWith({
+        type: "SETTINGS_UPDATED",
+        outcome: "SUCCESS",
+        actorId: "u-1",
+        targetId: "u-1",
+        meta: { scope: "PASSWORD_CHANGE" },
+      });
+    });
+
+    it("rejects a concurrent password change whose previously verified hash is stale", async () => {
+      const currentHash = await bcrypt.hash("OldPassword123!", 4);
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: "u-1", is_active: true, password_hash: currentHash }] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      await expect(service.changePassword("u-1", {
+        currentPassword: "OldPassword123!",
+        newPassword: "NewPassword456!",
+      })).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockDbService.query).toHaveBeenCalledTimes(2);
+      expect(mockAuditService.record).not.toHaveBeenCalled();
+    });
+
+    it("rejects OAuth-only account (null password_hash) with 400 PASSWORD_NOT_SET and wrong currentPassword with 400 INVALID_CURRENT_PASSWORD", async () => {
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [{ id: "u-oauth", is_active: true, password_hash: null }],
+      });
+      const oauthErr = await service
+        .changePassword("u-oauth", {
+          currentPassword: "AnyPassword1!",
+          newPassword: "NewPassword456!",
+        })
+        .catch((e) => e);
+      expect(oauthErr).toBeInstanceOf(BadRequestException);
+      expect(oauthErr.getResponse()).toMatchObject({ code: "PASSWORD_NOT_SET" });
+
+      const currentHash = await bcrypt.hash("RealPassword123!", 4);
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [{ id: "u-1", is_active: true, password_hash: currentHash }],
+      });
+      const badPwdErr = await service
+        .changePassword("u-1", {
+          currentPassword: "WrongPassword999!",
+          newPassword: "NewPassword456!",
+        })
+        .catch((e) => e);
+      expect(badPwdErr).toBeInstanceOf(BadRequestException);
+      expect(badPwdErr.getResponse()).toMatchObject({ code: "INVALID_CURRENT_PASSWORD" });
+      expect(mockAuditService.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "SETTINGS_UPDATED",
+          outcome: "WARNING",
+          actorId: "u-1",
+        }),
       );
     });
   });

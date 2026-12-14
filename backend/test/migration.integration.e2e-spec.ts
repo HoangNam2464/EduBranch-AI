@@ -1001,4 +1001,120 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       await pool.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [[lectId, stuId]]);
     }
   }, 30_000);
+
+  it("12. should verify V17 adds nullable case_options.option_index, non-negative check, multiple historical NULLs, and deferrable unique reorder swaps", async () => {
+    if (!isPostgresReachable) return;
+
+    await runner.run();
+
+    const migRes = await pool.query("SELECT version FROM schema_migrations");
+    expect(migRes.rows.map((r) => r.version)).toEqual(
+      expect.arrayContaining(["V16", "V17"]),
+    );
+
+    const colRes = await pool.query(
+      `SELECT column_name, data_type, is_nullable
+         FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'case_options'
+          AND column_name = 'option_index'`,
+    );
+    expect(colRes.rows).toHaveLength(1);
+    expect(colRes.rows[0].data_type).toBe("integer");
+    expect(colRes.rows[0].is_nullable).toBe("YES");
+
+    const lectId = crypto.randomUUID();
+    const courseId = crypto.randomUUID();
+    const caseId = crypto.randomUUID();
+    const nodeId = crypto.randomUUID();
+    try {
+      await pool.query(
+        `INSERT INTO users (id, email, password_hash, full_name, role)
+         VALUES ($1, $2, 'h', 'Lect V17', 'LECTURER')`,
+        [lectId, `lect_v17_${lectId}@test.local`],
+      );
+      await pool.query(
+        `INSERT INTO courses (id, name, course_code, lecturer_id)
+         VALUES ($1, 'V17 Course', 'V1701', $2)`,
+        [courseId, lectId],
+      );
+      await pool.query(
+        `INSERT INTO cases (id, title, course_id, created_by, status, learning_mode)
+         VALUES ($1, 'V17 Case', $2, $3, 'DRAFT', 'BRANCHING_STUDY')`,
+        [caseId, courseId, lectId],
+      );
+      await pool.query(
+        `INSERT INTO case_nodes (id, case_id, situation, is_terminal)
+         VALUES ($1, $2, 'V17 Root', FALSE)`,
+        [nodeId, caseId],
+      );
+
+      // (a) Reject negative option_index (23514)
+      await expect(
+        pool.query(
+          `INSERT INTO case_options (id, node_id, option_text, consequence, option_index)
+           VALUES ($1, $2, 'Invalid negative', 'Consequence', -1)`,
+          [crypto.randomUUID(), nodeId],
+        ),
+      ).rejects.toMatchObject({ code: "23514" });
+
+      // (b) Permit multiple NULL historical rows on the same node
+      const histA = crypto.randomUUID();
+      const histB = crypto.randomUUID();
+      await pool.query(
+        `INSERT INTO case_options (id, node_id, option_text, consequence, option_index)
+         VALUES ($1, $3, 'Historical Null 1', 'Consequence 1', NULL),
+                ($2, $3, 'Historical Null 2', 'Consequence 2', NULL)`,
+        [histA, histB, nodeId],
+      );
+
+      // (c) Permit in-transaction multi-row swap without transient 23505
+      const opt0 = crypto.randomUUID();
+      const opt1 = crypto.randomUUID();
+      await pool.query(
+        `INSERT INTO case_options (id, node_id, option_text, consequence, option_index)
+         VALUES ($1, $3, 'Option Zero', 'Consequence 0', 0),
+                ($2, $3, 'Option One', 'Consequence 1', 1)`,
+        [opt0, opt1, nodeId],
+      );
+
+      const swapClient = await pool.connect();
+      try {
+        await swapClient.query("BEGIN");
+        await swapClient.query("UPDATE case_options SET option_index = 1 WHERE id = $1", [opt0]);
+        await swapClient.query("UPDATE case_options SET option_index = 0 WHERE id = $1", [opt1]);
+        await swapClient.query("COMMIT");
+      } catch (err) {
+        await swapClient.query("ROLLBACK");
+        throw err;
+      } finally {
+        swapClient.release();
+      }
+
+      const ordered = await pool.query(
+        `SELECT id, option_index
+           FROM case_options
+          WHERE node_id = $1 AND option_index IS NOT NULL
+          ORDER BY option_index ASC NULLS LAST, id ASC`,
+        [nodeId],
+      );
+      expect(ordered.rows).toEqual([
+        { id: opt1, option_index: 0 },
+        { id: opt0, option_index: 1 },
+      ]);
+
+      // (d) Reject duplicate non-null (node_id, option_index) at transaction commit (23505)
+      await expect(
+        pool.query(
+          `INSERT INTO case_options (id, node_id, option_text, consequence, option_index)
+           VALUES ($1, $2, 'Duplicate zero', 'Consequence dup', 0)`,
+          [crypto.randomUUID(), nodeId],
+        ),
+      ).rejects.toMatchObject({ code: "23505" });
+    } finally {
+      await pool.query(`DELETE FROM cases WHERE course_id = $1`, [courseId]);
+      await pool.query(`DELETE FROM courses WHERE id = $1`, [courseId]);
+      await pool.query(`DELETE FROM users WHERE id = $1`, [lectId]);
+    }
+  }, 30_000);
 });

@@ -38,13 +38,13 @@ const VARIANTS: Record<FilterControlVariant, { select: string; icon: string; siz
 export function FilterControl({ label, options, variant = "default", className, ref, ...selectProps }: FilterControlProps) {
   const v = VARIANTS[variant];
   return (
-    <span className={cx("relative inline-flex h-8 shrink-0", className)}>
+    <span className={cx("relative inline-flex h-8 max-w-full shrink-0", className)}>
       <select
         {...selectProps}
         ref={ref}
         aria-label={label}
         className={cx(
-          "h-8 w-full min-w-0 cursor-pointer appearance-none rounded-eb-md border-0 bg-canvas py-0 pl-3 text-[12px] leading-4 text-ink [field-sizing:content]",
+          "h-8 w-full max-w-full min-w-0 cursor-pointer truncate appearance-none rounded-eb-md border-0 bg-canvas py-0 pl-3 text-[12px] leading-4 text-ink [field-sizing:content]",
           "disabled:cursor-not-allowed disabled:text-ink-muted",
           v.select,
           FOCUS_RING,

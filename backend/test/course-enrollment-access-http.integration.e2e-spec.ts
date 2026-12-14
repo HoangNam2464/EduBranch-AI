@@ -239,8 +239,14 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
     expect(res.body.data.lecturer_id).toBeUndefined();
     expect(res.body.data.invite_code).toBeUndefined();
     expect(res.body.data.invite_code_active).toBeUndefined();
+    expect(res.body.data).toMatchObject({
+      lecturer_name: "RCV03 Lecturer A",
+      published_cases_count: 1,
+      completed_cases_count: 0,
+      enrolled_at: expect.any(String),
+    });
     expect(Object.keys(res.body.data).sort()).toEqual(
-      ["id", "name", "description", "course_code", "active", "is_active", "created_at", "updated_at"].sort(),
+      ["id", "name", "description", "course_code", "active", "is_active", "created_at", "updated_at", "enrolled_at", "lecturer_name", "published_cases_count", "completed_cases_count"].sort(),
     );
   });
 

@@ -3,7 +3,7 @@ import { DatabaseService } from "../database/database.service";
 import type { AuditEventInput } from "./audit.types";
 
 /**
- * Writes system activity events (spec 007 AC-A9).
+ * Writes system activity events.
  * Recording never fails the calling operation: errors are logged and swallowed.
  */
 @Injectable()

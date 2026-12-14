@@ -7,7 +7,7 @@ import { UpdateProfileDto } from "./dto/update-profile.dto";
  * UserController — profile of the signed-in user (any role).
  *
  * GET   /api/v1/users/me — current profile
- * PATCH /api/v1/users/me — update own full name / interface language (BE-031)
+ * PATCH /api/v1/users/me — update own full name / interface language
  */
 @Controller("users")
 export class UserController {

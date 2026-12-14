@@ -1,8 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
-import { Info } from "lucide-react";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -11,7 +10,7 @@ import {
   type OAuthProvider,
   type RegisterRequest,
 } from "@/types";
-import { LanguageSwitcher, SocialSignIn } from "@/components/ds";
+import { NoticeBanner, SocialSignIn } from "@/components/ds";
 import { resolveSafeReturnUrl } from "@/utils/navigation";
 import { PATHS } from "@/routes/paths";
 import { authErrorMessage } from "@/pages/auth/components/authErrors";
@@ -56,9 +55,12 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<{ id: string; key: string } | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const emailSuggestion = form.email.trim().match(/^([^@\s]+)@(?:gmil|gmai|gmail)\.(?:com|con)$/i) && !/@gmail\.com$/i.test(form.email.trim())
+    ? form.email.trim().replace(/@[^@]+$/, "@gmail.com")
+    : null;
 
   const handleRoleChange = (newRole: RegisterRole) => {
-    setSearchParams({ role: newRole.toLowerCase() });
+    setSearchParams({ role: newRole.toLowerCase() }, { state: returnUrl ? { from: returnUrl } : undefined });
     setError(null);
     setFieldError(null);
   };
@@ -89,11 +91,19 @@ export function RegisterPage() {
       return;
     }
     if (!form.email.trim()) {
-      showError("register-email", "g1.errors.universityEmailRequired");
+      showError("register-email", "g1.errors.emailRequired");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(form.email.trim())) {
+      showError("register-email", "g1.errors.emailInvalid");
       return;
     }
     if (role === "STUDENT" && !studentId.trim()) {
       showError("register-student-id", "g1.errors.studentIdRequired");
+      return;
+    }
+    if (role === "STUDENT" && !/^[0-9]{11}$/.test(studentId.trim())) {
+      showError("register-student-id", "g1.errors.studentCodeFormat");
       return;
     }
     const finalDepartment =
@@ -143,6 +153,23 @@ export function RegisterPage() {
       const destination = resolveSafeReturnUrl(returnUrl, result.user.role);
       navigate(destination, { replace: true });
     } catch (err) {
+      if (isAxiosError(err)) {
+        const response = err.response?.data as { code?: string; message?: unknown } | undefined;
+        if (response?.code === "STUDENT_CODE_TAKEN" || response?.code === "INVALID_STUDENT_CODE") {
+          showError("register-student-id", response.code === "STUDENT_CODE_TAKEN"
+            ? "g1.errors.studentCodeTaken"
+            : "g1.errors.studentCodeFormat");
+          return;
+        }
+        if (err.response?.status === 409) {
+          showError("register-email", "g1.errors.emailTaken");
+          return;
+        }
+        if (Array.isArray(response?.message) && response.message.includes("Invalid email format")) {
+          showError("register-email", "g1.errors.emailInvalid");
+          return;
+        }
+      }
       setError(authErrorMessage(err, t, "register"));
     } finally {
       setLoading(false);
@@ -203,8 +230,15 @@ export function RegisterPage() {
   const isStudent = role === "STUDENT";
   const isBusy = loading || oauthLoading !== null;
 
+  useEffect(() => {
+    for (const src of [showcaseStudent, showcaseLecturer]) {
+      const img = new Image();
+      img.src = src;
+    }
+  }, []);
+
   return (
-    <AuthSplitLayout showcaseImage={isStudent ? showcaseStudent : showcaseLecturer}>
+    <AuthSplitLayout showFormBrand showcaseImage={isStudent ? showcaseStudent : showcaseLecturer} topAligned>
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -217,18 +251,18 @@ export function RegisterPage() {
             setFieldError(null);
           }
         }}
-        className="relative flex w-full max-w-[460px] sm:max-w-[480px] flex-col gap-5"
+        className="flex w-full xl:max-w-[562px] max-w-[460px] sm:max-w-[480px] flex-col gap-2.5"
       >
-        <LanguageSwitcher className="self-end sm:absolute sm:right-0 sm:top-0" />
         <AuthFormHeading
           title={t("g1.register.title")}
           subtitle={isStudent ? t("g1.register.subtitleStudent") : t("g1.register.subtitleLecturer")}
+          subtitleClassName="min-h-[40px] sm:min-h-[48px] xl:text-balance"
         />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}
         {infoMsg && <FormMessage tone="info">{infoMsg}</FormMessage>}
 
-        <RoleSelector value={role} onChange={handleRoleChange} />
+        <RoleSelector value={role} onChange={handleRoleChange} disabled={isBusy} />
 
         <div className="flex flex-col gap-4 sm:flex-row">
           <AuthTextField
@@ -255,6 +289,16 @@ export function RegisterPage() {
           />
         </div>
 
+        {emailSuggestion && !errorFor("register-email") && (
+          <button
+            type="button"
+            className="self-end rounded text-sm text-link underline focus-visible:outline-2"
+            onClick={() => setForm((prev) => ({ ...prev, email: emailSuggestion }))}
+          >
+            {t("g1.errors.emailSuggestion", { email: emailSuggestion })}
+          </button>
+        )}
+
         {isStudent ? (
           <AuthTextField
             id="register-student-id"
@@ -262,9 +306,9 @@ export function RegisterPage() {
             label={t("g1.register.studentId")}
             type="text"
             required
+            inputMode="numeric"
             value={studentId}
             onChange={(e) => setStudentId(e.target.value)}
-            placeholder={t("g1.register.studentIdPlaceholder")}
           />
         ) : (
           <div className="flex flex-col gap-3">
@@ -332,25 +376,16 @@ export function RegisterPage() {
         </div>
 
         {!isStudent && (
-          <div className="flex gap-2.5 rounded-eb-lg bg-warning-bg px-[14px] py-3">
-            <Info
-              aria-hidden="true"
-              size={16}
-              absoluteStrokeWidth
-              strokeWidth={1.3}
-              className="shrink-0 text-status-approved-text"
-            />
-            <p className="min-w-0 flex-1 text-[12px] leading-4 font-normal text-ink">
-              {t("g1.register.lecturerNote")}
-            </p>
-          </div>
+          <NoticeBanner tone="warning" compact>
+            {t("g1.register.lecturerNote")}
+          </NoticeBanner>
         )}
 
         <AuthSubmitButton disabled={isBusy}>
           {loading ? t("g1.register.submitting") : t("g1.register.submit")}
         </AuthSubmitButton>
 
-        <div className="pt-1">
+        <div>
           <SocialSignIn
             dividerLabel={t("g1.social.divider")}
             googleLabel={t("g1.social.google")}
@@ -364,6 +399,7 @@ export function RegisterPage() {
           prompt={t("g1.register.haveAccount")}
           linkLabel={t("g1.register.loginLink")}
           to={PATHS.AUTH.LOGIN}
+          from={returnUrl}
         />
       </form>
     </AuthSplitLayout>

@@ -8,11 +8,11 @@ trigger: model_decision
 ## Scope
 FastAPI `ai-service/` — `challenge_support/` package (`/internal/v1/challenge-support/generate`).
 Backend Gateway (NestJS `backend/`) — `challenge-support/` module (session + message persistence).
-Frontend — `pages/challenge/ChallengeSupportPage.tsx` (Dedicated Challenge Page `/student/cases/:caseId/challenge/:sessionId` per `OPD-005 -> A`, PO 2026-12-02; modal frames `05.5`/`05.6` remain `HOLD`).
+Frontend — Both learning modes open `ChallengeDialog` within the lesson. The session route remains available for direct links. See [MVP register, PO-01 and PO-08](../../docs/mvp-scope/MVP-FIGMA-REGISTER.md).
 
 ## Included
 - Supports **both** learning modes: probes `student_reasoning` (`reasoning_id` for `BRANCHING_STUDY`) or `proposed_solution`/`reasoning_text` in `review_study_submissions` (`review_submission_id` for `REVIEW_STUDY`)
-- Dedicated Challenge Page (`OPD-005 -> A`, PO 2026-12-02) for both learning modes with `session.caseId === route.caseId` binding, mode-aware context summary, and mode-aware Back navigation (`05.4` vs `06.2`); Round 2 completion banner shown only when `currentRound >= 2`
+- On the session route, check `session.caseId === route.caseId` and use mode-specific context and Back navigation. Show the second-round completion banner only when `currentRound >= 2`.
 - Course-scoped RAG retrieval: AI service retrieves ONLY `COMPLETED` `document_chunks` filtered by `course_id` (`VectorRetriever`); empty course material (`0` chunks) degrades gracefully with empty `retrieved_context`
 - AI receives case context + student reasoning + course-scoped chunks wrapped inside neutralized untrusted boundary tags (`<sources>`, `<case_context>`, `<student_submission>`, `<previous_exchange>`)
 - Calls unified `BaseLLMProvider.generate_text(...)` contract (never legacy `.generate()`)

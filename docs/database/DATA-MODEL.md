@@ -52,7 +52,7 @@ erDiagram
 | `cases` | Case studies supporting both `BRANCHING_STUDY` and `REVIEW_STUDY`, with immutable version lineage (`case_group_id`, `parent_case_id`, `version`, `UNIQUE(case_group_id, version)` — V13), optional retry ceiling `max_attempts` (`>= 1` or `NULL` — V14), and deadline governance `due_at` & `late_policy` (`ALLOW_LATE_WITH_TAG` / `CLOSE_AFTER_DEADLINE` — V15) | Shared |
 | `case_generation_requests` | Persistent idempotency & deduplication ledger for AI case generation (`UNIQUE(lecturer_id, idempotency_key)`, `IN_PROGRESS`/`COMPLETED`/`FAILED`) — V10 | Both |
 | `case_nodes` | Situation nodes in a decision tree, including `is_terminal` and pivotal-decision flag `is_pivotal` (`BOOLEAN NOT NULL DEFAULT FALSE` — V14) | Branching Study |
-| `case_options` | Decision options with consequences connecting nodes in a decision tree | Branching Study |
+| `case_options` | Decision options with consequences connecting nodes in a decision tree, including deterministic business `option_index` (`INTEGER NULL`, `>= 0` when populated, `UNIQUE(node_id, option_index) DEFERRABLE INITIALLY DEFERRED` — V17) | Branching Study |
 | `branching_attempts` | Student attempts on Branching Study cases, tracking current node, outcome, reflection, and `is_late` (`BOOLEAN NOT NULL DEFAULT FALSE` — V15) | Branching Study |
 | `student_reasoning` | Student written justifications submitted at decision points, owned by attempt | Branching Study |
 | `review_study_submissions` | Student submissions for Review Study (proposed solution, reasoning, reflection, and `is_late` `BOOLEAN NOT NULL DEFAULT FALSE` — V15) | Review Study |
@@ -95,6 +95,17 @@ erDiagram
   - `idx_cases_course_group_status ON cases (course_id, case_group_id, status, version DESC)` (V13)
   - `chk_cases_max_attempts_positive CHECK (max_attempts IS NULL OR max_attempts >= 1)` (V14)
   - `chk_cases_late_policy CHECK (late_policy IN ('ALLOW_LATE_WITH_TAG', 'CLOSE_AFTER_DEADLINE'))` (V15)
+
+### 3.1b `case_options` (V1, V17)
+- `id`: UUID PRIMARY KEY DEFAULT `uuid_generate_v4()`
+- `node_id`: UUID NOT NULL FK → `case_nodes(id)` ON DELETE CASCADE
+- `option_text`: TEXT NOT NULL
+- `consequence`: TEXT NOT NULL
+- `next_node_id`: UUID NULL FK → `case_nodes(id)`
+- `option_index`: INTEGER NULL (`0..N-1` on all new, edited, and newly versioned cases; `NULL` preserved on pre-V17 historical rows without authoritative stored order — V17)
+- **Constraints**:
+  - `chk_case_options_option_index_nonneg CHECK (option_index IS NULL OR option_index >= 0)` (V17)
+  - `uq_case_options_node_option_index UNIQUE (node_id, option_index) DEFERRABLE INITIALLY DEFERRED` (V17 — allows multiple historical `NULL`s per node while permitting atomic in-transaction option reordering)
 
 ### 3.2 `branching_attempts`
 - `attempt_number`: INTEGER NOT NULL DEFAULT 1
@@ -197,6 +208,7 @@ Migrations are maintained in SQL files executed against PostgreSQL:
 - **V13__case_versioning_lineage.sql**: Adds `case_group_id UUID NOT NULL` (backfilled to `id`, with `BEFORE INSERT` default trigger) and `parent_case_id UUID REFERENCES cases(id) ON DELETE SET NULL` on `cases`, plus `uq_cases_group_version (case_group_id, version)` and `idx_cases_course_group_status`, enabling immutable multi-version `Case Versioning` (`v1, v2...`) while strictly preserving the 4-state `status` lifecycle (Spec 023 / `OPT-D #10, D1–D4, C6`).
 - **V14__pivotal_nodes_and_attempt_limits.sql**: Adds `is_pivotal BOOLEAN NOT NULL DEFAULT FALSE` on `case_nodes` (`OPT-D C3, D6`) and `max_attempts INTEGER NULL CHECK (max_attempts IS NULL OR max_attempts >= 1)` on `cases` (`OPT-D C4`, Spec 024).
 - **V15__case_deadlines_and_notifications.sql**: Adds `due_at TIMESTAMPTZ NULL` and `late_policy VARCHAR(32) NOT NULL DEFAULT 'ALLOW_LATE_WITH_TAG' CHECK (late_policy IN ('ALLOW_LATE_WITH_TAG', 'CLOSE_AFTER_DEADLINE'))` on `cases`, adds `is_late BOOLEAN NOT NULL DEFAULT FALSE` on `branching_attempts` and `review_study_submissions`, and creates `notifications` + `notification_deliveries` (`UNIQUE(case_id, user_id, reminder_window, channel)`) for deduplicated `24H` / `2H` In-App and Email deadline reminders (Spec 025 / `OPT-D #9, E4–E6`), bringing active schema to `24` business tables + `schema_migrations` (`25` physical tables).
+- **V16__admin_alert_acknowledgements.sql**: Widens `system_settings.key` to `VARCHAR(100)` and updates `system_settings_key_check` (`key IN ('platformName', 'operatorUnit', 'loginNotice', 'supportEmail', 'aiPolicyNote') OR key LIKE 'admin_alert_acks:%'`) to persist per-admin operational alert acknowledgements keyed by deterministic alert fingerprints across reloads and sessions while keeping the `25` physical tables unchanged.
 
 ---
 
@@ -218,7 +230,7 @@ Source: `specs/007-mvp-completion-backend/data-model.md`. All additive; no exist
 |---|---|---|
 | **V6__user_preferred_language.sql** | `users.preferred_language` `VARCHAR(5) NOT NULL DEFAULT 'vi'`, `CHECK IN ('vi','en')` | Interface language of the profile (BE-031) |
 | **V7__audit_events_and_settings.sql** | `audit_events(id, event_type, outcome, actor_id → users ON DELETE SET NULL, target_id, meta JSONB, created_at)` with a `CHECK` on event types (`10` in V7; widened to `12` with `LECTURER_VERIFIED`/`LECTURER_REJECTED` in V11, and to `14` with `COURSE_ARCHIVED`/`COURSE_RESTORED` in V12) | System activity log for Admin 10.2 / 10.5 / 10.7 / 10.9 (BE-032). `meta` holds non-sensitive context only: no passwords, tokens, typed e-mails of failed logins or student text |
-| | `system_settings(key PK CHECK IN 5 keys, value, updated_by, updated_at)` | Editable platform information for Admin 10.10 (BE-032) |
+| | `system_settings(key VARCHAR(100) PK CHECK IN 5 keys OR LIKE 'admin_alert_acks:%' [V16], value, updated_by, updated_at)` | Editable platform information for Admin 10.10 (BE-032) plus per-admin operational alert acknowledgement state (`V16`) |
 | **V8__case_rubric_evaluations.sql** | `case_rubric_evaluations(case_id → cases ON DELETE CASCADE, evaluator_id → users, realism/difficulty/alignment_score SMALLINT 1–5, notes ≤ 2000, UNIQUE(case_id, evaluator_id))` | Case quality rubric (BE-033, FR-EVAL-01, OPD-011 → A). Rates the case, never a student |
 
 `users.is_active` (V1) is now enforced: a locked account cannot log in and its issued tokens are refused (spec 007 AC-A5).

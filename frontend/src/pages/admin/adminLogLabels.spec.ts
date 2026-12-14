@@ -40,7 +40,24 @@ describe("10.9 event labels (VI/EN)", () => {
     assert.equal(eventMetaLabel(tEn, "Student S · LECTURER → ADMIN"), "Student S · Lecturer → Administrator");
     assert.equal(eventMetaLabel(tVi, "DRAFT → LECTURER"), "DRAFT → LECTURER", "mixed kinds are not a known change");
     assert.equal(eventMetaLabel(tVi, "Ca A · 12.3s"), "Ca A · 12.3s");
-    assert.equal(eventMetaLabel(tVi, "HTTP_504 · 30.0s"), "HTTP_504 · 30.0s");
+    assert.ok(!eventMetaLabel(tVi, "HTTP_504 · 30.0s").includes("HTTP_504"));
+    assert.ok(!eventMetaLabel(tVi, "HTTP_408 · 45.0s").includes("HTTP_408"));
+    assert.ok(!eventMetaLabel(tVi, "HTTP_502 · 3.1s").includes("HTTP_502"));
+    assert.ok(!eventMetaLabel(tVi, "HTTP_422 · 1.2s").includes("HTTP_422"));
+    assert.ok(!eventMetaLabel(tVi, "HTTP_400 · 0.8s").includes("HTTP_400"));
+    assert.equal(
+      eventMetaLabel(tVi, "CS402 · AI Service error (500) · Internal ingestion error"),
+      `CS402 · ${vi.g2.materials.statusFailed}`,
+    );
+    assert.equal(
+      eventMetaLabel(tVi, 'AI Service error (500): {"detail":"Internal ingestion error"}'),
+      vi.g2.materials.statusFailed,
+    );
+    assert.equal(
+      eventMetaLabel(tVi, "AI Service error (502): Bad Gateway"),
+      vi.g2.materials.statusFailed,
+    );
+    assert.equal(eventMetaLabel(tVi, "AI ingestion failed"), vi.g2.materials.statusFailed);
     assert.equal(eventMetaLabel(tVi, "DRAFT"), "DRAFT", "a lone status word may be a typed name; only A → B is a status change");
     assert.equal(eventMetaLabel(tVi, undefined), "");
   });
@@ -58,5 +75,39 @@ describe("10.9 event labels (VI/EN)", () => {
     assert.equal(tEn("g3.list.nodes", { count: 3 }), "3 nodes");
     assert.equal(tVi("g3.list.nodes", { count: 1 }), "1 nút");
     assert.equal(tVi("g3.list.nodes", { count: 3 }), "3 nút");
+  });
+
+  it("sanitizes raw JSON error blobs and intersects event groups with outcome status filters without sending invalid query params", async () => {
+    const {
+      matchesAdminLogOutcome,
+      resolveAdminLogEventTypes,
+      sanitizeLogText,
+    } = await import("@/pages/admin/adminLogLabels");
+
+    assert.equal(sanitizeLogText('{"detail":"Invalid PDF header"}'), "Invalid PDF header");
+    assert.equal(
+      sanitizeLogText('HTTP_502 · {"detail":{"code":"INSUFFICIENT_CONTEXT","message":"Not enough chunks"}}'),
+      "HTTP_502 · INSUFFICIENT_CONTEXT · Not enough chunks",
+    );
+    assert.equal(eventMetaLabel(tVi, 'Ca A · {"detail":"Upstream timeout"}'), "Ca A · Upstream timeout");
+
+    assert.deepEqual(resolveAdminLogEventTypes("ALL", "ALL"), {
+      skipFetch: false,
+      eventTypes: undefined,
+    });
+    assert.deepEqual(resolveAdminLogEventTypes("login", "ERROR"), {
+      skipFetch: false,
+      eventTypes: ["LOGIN_FAILED"],
+    });
+    assert.deepEqual(resolveAdminLogEventTypes("aiGen", "SUCCESS"), {
+      skipFetch: false,
+      eventTypes: ["CASE_GENERATED"],
+    });
+    assert.deepEqual(resolveAdminLogEventTypes("material", "ERROR"), {
+      skipFetch: true,
+      eventTypes: [],
+    });
+    assert.equal(matchesAdminLogOutcome("ERROR", "ERROR"), true);
+    assert.equal(matchesAdminLogOutcome("SUCCESS", "ERROR"), false);
   });
 });

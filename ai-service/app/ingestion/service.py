@@ -1,5 +1,5 @@
 """
-EduBranch AI — Ingestion Service (Spec 020 / T2, T3, T4, AI-A06).
+EduBranch AI — Ingestion Service.
 
 Orchestrates the full document ingestion pipeline:
   1. Download document bytes from MinIO off the event loop (asyncio.to_thread)
@@ -18,7 +18,7 @@ import asyncpg
 
 from app.core.config import settings
 from app.core.db import acquire_db_connection
-from app.core.exceptions import DocumentParsingException, EmbeddingException
+from app.core.exceptions import DocumentParsingException, EmbeddingException, ProviderException
 from app.core.logging import logger
 from app.ingestion.chunker import DocumentChunk, DocumentChunker
 from app.ingestion.embedder import DocumentEmbedder
@@ -200,7 +200,7 @@ class StaleIngestionError(Exception):
 
 async def _mark_failed(conn: asyncpg.Connection, material_id: str, error: str) -> None:
     """
-    QA-005 (PO Direction Option 1, 2026-11-28): teaching_materials.chunk_count tracks current rows
+    teaching_materials.chunk_count tracks current rows
     in document_chunks. Remove any chunks from an earlier ingest, reset chunk_count = 0, and record
     the FAILED status + error in one transaction.
     """
@@ -238,9 +238,12 @@ async def _execute_ingestion_pipeline(
     token_counts = [c.token_count for c in chunks]
 
     # Step 4: Generate 768d embeddings
-    provider = _resolve_active_ingestion_provider()
-    active_embedding_model = _resolve_embedding_model_name(provider)
-    embedder = DocumentEmbedder(provider=provider)
+    try:
+        provider = _resolve_active_ingestion_provider()
+        active_embedding_model = _resolve_embedding_model_name(provider)
+        embedder = DocumentEmbedder(provider=provider)
+    except ProviderException as exc:
+        raise EmbeddingException("Embedding provider unavailable") from exc
     embeddings = await embedder.embed_chunks(chunk_texts)
 
     # Step 5: Replace old chunks and mark COMPLETED atomically

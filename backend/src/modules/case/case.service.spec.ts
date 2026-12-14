@@ -1288,7 +1288,15 @@ describe('CaseService', () => {
       const studentCasesSql = mockDbService.query.mock.calls[10][0] as string;
       expect(studentCasesSql).toContain('course_enrollments');
       expect(studentCasesSql).toContain("c.status = 'PUBLISHED'");
+      expect(studentCasesSql).toContain('is_completed_by_student');
+      expect(studentCasesSql).toContain('has_lecturer_feedback');
+      expect(studentCasesSql).toContain('latest_completed_attempt_id');
+      expect(studentCasesSql).toContain('latest_feedback_attempt_id');
+      expect(studentCasesSql).toContain('review_submission_id');
       expect(studentCasesSql).not.toContain('SELECT *');
+      expect(studentCasesSql).not.toContain('grounding_json');
+      expect(studentCasesSql).not.toContain('context_text');
+      expect(studentCasesSql).not.toContain('problem_text');
       expect(mockDbService.query.mock.calls[10][1]).toEqual(['c-1', 'stu-1']);
     });
   });
@@ -1856,6 +1864,284 @@ describe('CaseService', () => {
         dueAt: '2026-12-30T10:00:00.000Z',
         latePolicy: 'CLOSE_AFTER_DEADLINE',
       });
+    });
+  });
+
+  describe('Phase 4 Wave 1 (PX-C): Per-case RAG grounding persistence & retrieval + versions_count', () => {
+    const CHUNK_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+    it('records materialIds, sourceChunkIds, topicHint, provider, and model in CASE_GENERATED audit meta', async () => {
+      mockAiClientService.generateCase.mockResolvedValueOnce({
+        title: 'Grounded Review Case',
+        description: 'Grounded description',
+        context_text: 'Grounded context from course document chunks.',
+        problem_text: 'Grounded analytical question.',
+        source_chunks: [CHUNK_A],
+        provider: 'gemini',
+        model: 'gemini-3.5-flash',
+      });
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lect-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', lecturer_id: 'lect-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'mat-1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 2, indexed_chunk_count: 2 }],
+        })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'case-g1', status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lect-1', versions_count: 1 }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({ rows: [{ id: 'req-g1' }] })
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] })
+        .mockResolvedValueOnce({ rows: [{ id: CHUNK_A }] });
+
+      await service.generateCase('course-1', 'lect-1', {
+        learningMode: 'REVIEW_STUDY',
+        materialIds: ['mat-1'],
+        topicHint: '  Liquidity stress  ',
+      });
+
+      expect(mockAuditService.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'CASE_GENERATED',
+          outcome: 'SUCCESS',
+          meta: expect.objectContaining({
+            materialIds: ['mat-1'],
+            sourceChunkIds: [CHUNK_A],
+            topicHint: 'Liquidity stress',
+            provider: 'gemini',
+            model: 'gemini-3.5-flash',
+          }),
+        }),
+      );
+    });
+
+    it('exposes grounding and versions_count to LECTURER and ADMIN with fallback, and NEVER exposes grounding to STUDENT', async () => {
+      const groundingPayload = {
+        tracked: true,
+        materialIds: ['mat-1'],
+        sourceChunks: [
+          {
+            chunkId: CHUNK_A,
+            materialId: 'mat-1',
+            fileName: 'syllabus.pdf',
+            chunkIndex: 0,
+            pageNumber: 2,
+            chunkText: 'Liquidity coverage ratio requirements...',
+          },
+        ],
+        provider: 'gemini',
+        model: 'gemini-3.5-flash',
+        generatedAt: '2026-12-07T10:00:00.000Z',
+      };
+
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'case-g1',
+              status: 'PUBLISHED',
+              learning_mode: 'REVIEW_STUDY',
+              lecturer_id: 'lect-1',
+              versions_count: 2,
+              grounding_json: groundingPayload,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const lectRes = await service.getCaseById('case-g1', 'LECTURER', 'lect-1');
+      expect(lectRes.grounding).toEqual(groundingPayload);
+      expect(lectRes.versions_count).toBe(2);
+      expect((lectRes as any).grounding_json).toBeUndefined();
+      const lectSql = mockDbService.query.mock.calls[0][0] as string;
+      expect(lectSql).toContain("event_type = 'CASE_GENERATED'");
+      expect(lectSql).toContain('AS grounding_json');
+      expect(lectSql).toContain('AS versions_count');
+
+      // Fallback when grounding_json is null (e.g. manual REVIEW_STUDY case)
+      mockDbService.query
+        .mockResolvedValueOnce({
+          rows: [{ id: 'case-manual', status: 'DRAFT', learning_mode: 'REVIEW_STUDY', lecturer_id: 'lect-1', grounding_json: null }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+
+      const fallbackRes = await service.getCaseById('case-manual', 'ADMIN', 'admin-1');
+      expect(fallbackRes.grounding).toEqual({
+        tracked: false,
+        materialIds: [],
+        sourceChunks: [],
+        model: null,
+        generatedAt: null,
+      });
+
+      // STUDENT strictly masked (INV-01 / P0-SEC-02)
+      mockDbService.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: 'case-g1',
+            title: 'Published Case',
+            description: 'Desc',
+            course_id: 'course-1',
+            status: 'PUBLISHED',
+            learning_mode: 'REVIEW_STUDY',
+            grounding_json: groundingPayload,
+            versions_count: 2,
+          },
+        ],
+      });
+      const stuRes = await service.getCaseById('case-g1', 'STUDENT', 'stu-1');
+      expect((stuRes as any).grounding).toBeUndefined();
+      expect((stuRes as any).grounding_json).toBeUndefined();
+      expect((stuRes as any).versions_count).toBeUndefined();
+    });
+  });
+
+  describe('V17 deterministic option_index lifecycle (zero ctid)', () => {
+    it('persists contiguous 0..N-1 option_index on AI generateCase and uses option_index ordering on getCaseById', async () => {
+      mockAiClientService.generateCase.mockResolvedValue({
+        title: 'Ordered Case',
+        root_node_index: 0,
+        source_chunks: ['11111111-1111-4111-8111-111111111101'],
+        nodes: [
+          {
+            situation: 'Root',
+            options: [
+              { text: 'First', consequence: 'C1', next_node_index: 1 },
+              { text: 'Second', consequence: 'C2', next_node_index: 1 },
+              { text: 'Third', consequence: 'C3', next_node_index: 1 },
+            ],
+          },
+          { situation: 'End', options: [] },
+        ],
+      });
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'lect-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'course-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 'm1', course_id: 'course-1', processing_status: 'COMPLETED', chunk_count: 1, indexed_chunk_count: 1 }],
+        })
+        .mockResolvedValueOnce({ rows: [{ id: 'case-ord', status: 'DRAFT', lecturer_id: 'lect-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'n-root', node_index: 0 }] })
+        .mockResolvedValueOnce({ rows: [] });
+      mockDbClient.query
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({ rows: [{ id: 'req-ord' }] })
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({ rows: [{ is_active: true }] })
+        .mockResolvedValueOnce({ rows: [{ id: '11111111-1111-4111-8111-111111111101' }] });
+
+      await service.generateCase('course-1', 'lect-1', { materialIds: ['m1'] });
+
+      const optInserts = mockDbClient.query.mock.calls.filter(([q]: [string]) =>
+        String(q).includes('INSERT INTO case_options'),
+      );
+      expect(optInserts).toHaveLength(3);
+      expect(optInserts.map(([, p]: [string, any[]]) => p[5])).toEqual([0, 1, 2]);
+
+      const getOptionsSql = mockDbService.query.mock.calls.find(([q]: [string]) =>
+        String(q).includes('SELECT * FROM case_options'),
+      )![0] as string;
+      expect(getOptionsSql).toContain('ORDER BY node_id ASC, option_index ASC NULLS LAST, id ASC');
+      expect(getOptionsSql).not.toContain('ctid');
+    });
+
+    it('reorders kept options and newly added options to contiguous 0..M-1 in updateCaseNode while preserving option IDs', async () => {
+      const R = '00000000-0000-4000-8000-000000000011';
+      const E1 = '00000000-0000-4000-8000-000000000012';
+      const E2 = '00000000-0000-4000-8000-000000000013';
+      const OPT_A = '00000000-0000-4000-8000-0000000000b1';
+      const OPT_B = '00000000-0000-4000-8000-0000000000b2';
+      const writes: Array<{ kind: string; id: string; idx: number }> = [];
+      let rows = [
+        { id: OPT_A, node_id: R, next_node_id: E1, option_index: 0 },
+        { id: OPT_B, node_id: R, next_node_id: E2, option_index: 1 },
+      ];
+      mockDbClient.query.mockImplementation(async (q: string, params: any[] = []) => {
+        if (q.startsWith('UPDATE case_options')) {
+          writes.push({ kind: 'UPDATE', id: params[3], idx: params[5] });
+          rows = rows.map((r) => (r.id === params[3] ? { ...r, next_node_id: params[2], option_index: params[5] } : r));
+        }
+        if (q.startsWith('INSERT INTO case_options')) {
+          writes.push({ kind: 'INSERT', id: params[0], idx: params[5] });
+          rows = [...rows, { id: params[0], node_id: params[1], next_node_id: params[4], option_index: params[5] }];
+        }
+        if (q.startsWith('SELECT next_node_id FROM case_options')) return { rows: rows.filter((r) => r.node_id === params[0]) };
+        if (q.includes('FROM cases c')) {
+          return { rows: [{ status: 'DRAFT', learning_mode: 'BRANCHING_STUDY', root_node_id: R, lecturer_id: 'lect-1', is_active: true }] };
+        }
+        if (q.startsWith('SELECT id FROM case_nodes')) return { rows: [{ id: R }, { id: E1 }, { id: E2 }] };
+        if (q.includes('FROM case_options o')) return { rows: [...rows] };
+        return { rows: [], rowCount: 1 };
+      });
+      jest.spyOn(service, 'getCaseById').mockResolvedValue({ id: 'case-1' } as never);
+
+      await service.updateCaseNode('case-1', R, 'lect-1', {
+        situation: 'Swapped and extended',
+        options: [
+          { id: OPT_B, text: 'Was B now A', consequence: 'C-B', nextNodeId: E2 },
+          { text: 'Inserted middle B', consequence: 'C-New', nextNodeId: E1 },
+          { id: OPT_A, text: 'Was A now C', consequence: 'C-A', nextNodeId: E1 },
+        ],
+      });
+
+      expect(writes).toHaveLength(3);
+      expect(writes[0]).toEqual({ kind: 'UPDATE', id: OPT_B, idx: 0 });
+      expect(writes[1].kind).toBe('INSERT');
+      expect(writes[1].idx).toBe(1);
+      expect(writes[2]).toEqual({ kind: 'UPDATE', id: OPT_A, idx: 2 });
+    });
+
+    it('initializes contiguous 0..N-1 option_index on new DRAFT in createCaseVersion without mutating historical NULL source', async () => {
+      const srcId = '30000000-0000-4000-8000-000000000099';
+      const oldRoot = '31000000-0000-4000-8000-000000000001';
+      const oldEnd = '31000000-0000-4000-8000-000000000002';
+      mockDbClient.query
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [{ id: srcId, case_group_id: srcId, lecturer_id: 'lect-1', is_active: true }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: srcId, case_group_id: srcId, course_id: 'c1', status: 'PUBLISHED', version: 1, learning_mode: 'BRANCHING_STUDY', title: 'Hist', description: 'D', root_node_id: oldRoot, lecturer_id: 'lect-1', is_active: true }],
+        })
+        .mockResolvedValueOnce({ rows: [{ id: srcId, version: 1, status: 'PUBLISHED' }] })
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rows: [
+            { id: oldRoot, situation: 'Root', is_terminal: false, node_index: 0 },
+            { id: oldEnd, situation: 'End', is_terminal: true, node_index: 1 },
+          ],
+        })
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({
+          rows: [
+            { id: 'opt-legacy-1', node_id: oldRoot, option_text: 'Legacy 1', consequence: 'C1', next_node_id: oldEnd, option_index: null },
+            { id: 'opt-legacy-2', node_id: oldRoot, option_text: 'Legacy 2', consequence: 'C2', next_node_id: oldEnd, option_index: null },
+          ],
+        })
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({});
+
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: 'cloned-v2', status: 'DRAFT', version: 2, learning_mode: 'BRANCHING_STUDY', lecturer_id: 'lect-1' }] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      await service.createCaseVersion(srcId, 'lect-1');
+
+      const allClientSql = mockDbClient.query.mock.calls.map(([q]: [string]) => String(q));
+      expect(allClientSql.some((q) => q.includes('UPDATE case_options'))).toBe(false);
+      const clonedOptInserts = mockDbClient.query.mock.calls.filter(([q]: [string]) =>
+        String(q).includes('INSERT INTO case_options'),
+      );
+      expect(clonedOptInserts).toHaveLength(2);
+      expect(clonedOptInserts.map(([, p]: [string, any[]]) => p[5])).toEqual([0, 1]);
     });
   });
 });

@@ -3,6 +3,7 @@ import { courseService } from "@/services/courseService";
 import { caseService } from "@/services/caseService";
 import { materialService } from "@/services/materialService";
 import { useAuthStore, onAuthLogout } from "@/stores/authStore";
+import { groupCaseFamilies } from "@/pages/cases/caseUi";
 import type { Case, CaseStatus, Course, TeachingMaterial } from "@/types";
 
 /**
@@ -136,7 +137,15 @@ export function useLecturerCourseCases({ withMaterials = false }: { withMaterial
 }
 
 export function countCases(items: CourseWithCases[], statuses: CaseStatus[]): number {
-  return items.reduce((sum, { cases }) => sum + cases.filter((c) => statuses.includes(c.status)).length, 0);
+  return items.reduce((sum, { cases }) => {
+    const families = groupCaseFamilies(cases);
+    const matching = families.filter(
+      (f) =>
+        statuses.includes(f.primary.status) ||
+        Boolean(f.latestDraft && statuses.includes(f.latestDraft.status)),
+    );
+    return sum + matching.length;
+  }, 0);
 }
 
 /** Share of a course's materials whose AI ingestion COMPLETED (0–100), or null without materials. */
@@ -149,6 +158,7 @@ export function materialReadiness(materials: TeachingMaterial[] | undefined): nu
 /**
  * Lecturer to-dos derived from real states (07.1 / 09.1 "Việc cần làm"):
  * materials whose indexing FAILED, DRAFT cases to review, REVIEWED cases to approve.
+ * Deduplicated by `caseGroupId ?? id` so multi-version lineages count at most once per family.
  */
 export type LecturerTodo =
   | { kind: "draft" | "reviewed"; key: string; courseId: string; courseCode: string; courseName: string; count: number }
@@ -161,8 +171,14 @@ export function lecturerTodos(items: CourseWithCases[]): LecturerTodo[] {
     for (const m of materials ?? []) {
       if (m.processingStatus === "FAILED") todos.push({ ...base, kind: "materialFailed", key: `m-${m.id}`, filename: m.originalFilename });
     }
-    const drafts = cases.filter((c) => c.status === "DRAFT").length;
-    const reviewed = cases.filter((c) => c.status === "REVIEWED").length;
+    const families = groupCaseFamilies(cases);
+    let drafts = 0;
+    let reviewed = 0;
+    for (const f of families) {
+      const activeDraft = f.primary.status !== "PUBLISHED" ? f.primary : f.latestDraft;
+      if (activeDraft?.status === "DRAFT") drafts += 1;
+      else if (activeDraft?.status === "REVIEWED") reviewed += 1;
+    }
     if (drafts > 0) todos.push({ ...base, kind: "draft", key: `d-${course.id}`, count: drafts });
     if (reviewed > 0) todos.push({ ...base, kind: "reviewed", key: `r-${course.id}`, count: reviewed });
   }

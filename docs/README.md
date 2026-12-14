@@ -1,74 +1,30 @@
-# EduBranch-AI — Documentation Hub & Governance Catalog
+# EduBranch AI documentation
 
-> **RCV-02 update 2026-11-30:** Terminal A implementation and verification are in [spec016](../specs/016-explicit-terminal-consistency/record.md), isolated worktree baseline1c7f735. Original candidates/authors and historical statuses below are preserved; recovery work is separate. No merged/release/JiraDone claim. Scope remains18approvedtasks, no migration/automaticrepair/unrelatedPR103hunks.
->
-> **RCV-01 update 2026-12-01:** Grounded AI Case Generation (`DEC-01 → A`, PO approved G6/G7 `2026-12-01`) implementation and verification record are in [`specs/014-grounded-generation/record.md`](../specs/014-grounded-generation/record.md) (branch `fix/grounded-generation-rebased`, base `6b007685`). Selective-ports Nguyễn Đức Anh's `908df48` / `e9dc9a6` ([`RAG-GEMINI-ARCHITECTURE-AUDIT.md`](qa/RAG-GEMINI-ARCHITECTURE-AUDIT.md), historical snapshot) and [`BE-015-REPORT.md`](qa/BE-015-REPORT.md); preserves Terminal A (`PR #109`) and keeps `DEC-02` / `DEC-03` `OPEN`. No merged/release/Jira Done claim prior to QG5–QG7.
+Start with [setup](../README.md) or the [maintenance guide](../AGENTS.md). Choose the reference relevant to the change.
 
-> - **Document Class**: `[DOCUMENTATION HUB]` (Master Documentation Index & Governance Router)
-
-> - **Single Entry Point** for all project rules, product scope, architecture, design specs, feature specifications, operations guides, and historical baselines.
-> - **Quick Navigation**: Read [`AGENTS.md`](../AGENTS.md) first for mandatory rules and precedence, then use this catalog to locate the single canonical source (SSOT) for your task.
-
----
-
-## 1. Authority & Classification Standard
-
-Every document under this repository belongs to one of six strictly separated authority classes:
-
-| Class Tag | Meaning | Normative? | Edit Policy |
-|---|---|:---:|---|
-| **`[NORMATIVE RULE]`** | Mandatory governance rules for coding agents, domain invariants, Git workflow, and UI standards | **Yes** | Requires PO approval (`AGENTS.md`, `.agents/rules/`, `FEATURE-DELIVERY-WORKFLOW.md`) |
-| **`[PO SCOPE / DECISION]`** | Product requirements baseline & PO-confirmed or open scope decisions | **Yes** (confirmed items) | Never close `OPEN` / `UNRESOLVED` items without explicit PO decision |
-| **`[LIVING ARCHITECTURE / OPS SPEC]`** | Canonical architecture, DB schema, AI pipeline, testing & UX specs synced with `develop` | **Reference SSOT** | Update alongside approved architectural/schema/design changes |
-| **`[LIVING FEATURE SPEC]`** | Canonical per-feature domain specifications & active Spec Kit feature directories (`specs/`) | **Feature SSOT** | Distinguish **Approved MVP Scope** vs **Current `develop` Implementation** |
-| **`[IMMUTABLE BASELINE]`** | Original project planning baseline (84 tasks / 336 SP, Proposal V1.2) | **Baseline Only** | Never rewrite history; annotate superseded conventions rather than deleting |
-| **`[HISTORICAL SNAPSHOT]`** | Point-in-time audits, QA test reports, contribution snapshots & early gap analyses | **Historical Evidence Only** | Preserve point-in-time facts verbatim; never treat snapshots as live Jira/code status |
-
-### Precedence Order on Conflict
-1. Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`, kept offline by PO and not tracked in Git) + Confirmed PO Decisions (`docs/mvp-scope/PO-SCOPE-DECISIONS.md`)
-2. Normative Rules (`AGENTS.md`, `00-project-foundation.md`, `01-ui-design-standards.md`, `02-agent-operating-policy.md`, `03-engineering-and-task-standards.md`, `.agents/rules/feature-*.md`, `docs/workflows/FEATURE-DELIVERY-WORKFLOW.md`)
-3. Active Feature Specs & Contracts (`specs/NNN-*/`, `docs/features/FEATURE-*.md`)
-4. Living Architecture, Data, AI & UI Design Specs (`docs/architecture/`, `docs/database/`, `docs/ai/`, `docs/design/`, `docs/05_FIGMA.md`)
-5. Living Reconciliation Records (`JIRA-KEY-MAP.md`, `TEAM-CAPABILITY-MATRIX.md`, `MEMBER-CONTRIBUTION-EVIDENCE.md`) followed by Immutable Baselines & Historical Snapshots (never override levels 1–4)
-
-> **Mandatory Evidence Distinctions**: Never equate `Planned/Spec` with `Implemented`, `Open PR` with `Merged on develop`, `Mocked/Offline Test` with `Live/Visual Verified`, `Historical Snapshot` with `Current Status`, or `Pending PO Open Decision` with `Decided`.
-
----
-
-## 2. Task-to-Documentation Routing Table
-
-| If Your Task Involves… | Read These Canonical Sources (SSOT) |
+| Question | Reference |
 |---|---|
-| **Any feature, bug, or permission change** | [`FEATURE-DELIVERY-WORKFLOW.md`](workflows/FEATURE-DELIVERY-WORKFLOW.md) + matching [`.agents/rules/feature-*.md`](../.agents/rules/) + matching [`docs/features/FEATURE-*.md`](features/) + active [`specs/`](../specs/) |
-| **Frontend UI, tokens, layout, VI/EN copy** | [`01-ui-design-standards.md`](../.agents/rules/01-ui-design-standards.md) (`R01`) + [`05_FIGMA.md`](05_FIGMA.md) + [`UX-SCREEN-NOTES.md`](design/UX-SCREEN-NOTES.md) + [`P0`–`P4`](design/screens/) + [`03-engineering-and-task-standards.md §5`](../.agents/rules/03-engineering-and-task-standards.md) |
-| **Backend REST API or SQL query** | [`03-engineering-and-task-standards.md §2`](../.agents/rules/03-engineering-and-task-standards.md) + [`SERVICE-BOUNDARIES.md`](architecture/SERVICE-BOUNDARIES.md) + [`DATA-MODEL.md`](database/DATA-MODEL.md) + [`DATA-FLOW.md`](architecture/DATA-FLOW.md) |
-| **Database migrations & baseline ops** | [`03-engineering-and-task-standards.md §3`](../.agents/rules/03-engineering-and-task-standards.md) + [`DATA-MODEL.md`](database/DATA-MODEL.md) + [`OPERATIONAL-BASELINE-GUIDE.md`](database/OPERATIONAL-BASELINE-GUIDE.md) |
-| **AI service / RAG / LLM prompting** | [`03-engineering-and-task-standards.md §4`](../.agents/rules/03-engineering-and-task-standards.md) + [`RAG-PIPELINE.md`](ai/RAG-PIPELINE.md) + [`REASONING-CHALLENGE-SUPPORT.md`](ai/REASONING-CHALLENGE-SUPPORT.md) |
-| **Decision tree schema & graph checks** | [`DECISION-TREE-MODEL.md`](architecture/DECISION-TREE-MODEL.md) + [`FEATURE-DECISION-TREE.md`](features/FEATURE-DECISION-TREE.md) |
-| **Sprint tasks, Jira IDs & QA verification** | Live Jira (`EBA`) + [`JIRA-KEY-MAP.md`](04_JIRA/JIRA-KEY-MAP.md) + [`TESTING-STRATEGY.md`](qa/TESTING-STRATEGY.md) + [`03-engineering-and-task-standards.md §1`](../.agents/rules/03-engineering-and-task-standards.md) |
-| **Product scope & open PO questions** | [`PO-SCOPE-DECISIONS.md`](mvp-scope/PO-SCOPE-DECISIONS.md) + [`PO-OPEN-DECISIONS-2026-11-28.md`](qa/PO-OPEN-DECISIONS-2026-11-28.md) + [`MVP-FIGMA-REGISTER.md`](mvp-scope/MVP-FIGMA-REGISTER.md) |
+| Which behavior is approved? | [PO decisions](mvp-scope/PO-SCOPE-DECISIONS.md), [Figma register](mvp-scope/MVP-FIGMA-REGISTER.md), [feature specs](features/) and [contracts](../specs/) |
+| Where does the change belong? | [Service boundaries](architecture/SERVICE-BOUNDARIES.md), [data model](database/DATA-MODEL.md), [AI retrieval](ai/RAG-PIPELINE.md) |
+| What should I verify? | [Testing and delivery](workflows/FEATURE-DELIVERY-WORKFLOW.md), [deployment and rollback](../deploy/README.md) |
 
----
+Use the approved product baseline and decisions for intent. Verify behavior against code and tests. Check current PRs and deployments separately from historical reports.
 
-## 3. Master Documentation Catalog
+## 3. Documentation catalog
 
-### 3.1 Governance & Delivery Process `[NORMATIVE RULE]`
-- [`AGENTS.md`](../AGENTS.md) — Shared rules 1–13, precedence & router (all agents)
-- [`CLAUDE.md`](../CLAUDE.md) — Claude Code workspace instructions & command reference
-- [`.agents/rules/00-project-foundation.md`](../.agents/rules/00-project-foundation.md) (`FND`) — Project identity, canonical terminology, architecture boundaries, case lifecycle, DAG invariants, Git rules
-- [`.agents/rules/01-ui-design-standards.md`](../.agents/rules/01-ui-design-standards.md) (`R01`) — General UI/UX design rules & quality standards (`Light` theme `#2A4E7F`/`#00A5F5`, `Plus Jakarta Sans` + `Inter`, target modular SPA architecture, layout, components, VI/EN; does not override PO-approved Figma per-screen design)
-- [`.agents/rules/02-agent-operating-policy.md`](../.agents/rules/02-agent-operating-policy.md) — Autonomous execution, PO boundary & open-decision rule
-- [`.agents/rules/03-engineering-and-task-standards.md`](../.agents/rules/03-engineering-and-task-standards.md) — Shared backend/DB/AI/FE code-sync standards, canonical naming & module organization (`§8`), and Jira ID disambiguation
-- [`.agents/rules/feature-*.md`](../.agents/rules/) — 15 domain-specific rule files
-- [`docs/workflows/FEATURE-DELIVERY-WORKFLOW.md`](workflows/FEATURE-DELIVERY-WORKFLOW.md) — Approved Spec Kit v1.4.0 delivery workflow (`QG1`–`QG7`)
-- [`.specify/memory/constitution.md`](../.specify/memory/constitution.md) — Spec Kit constitution pointer
+### 3.1 Maintenance references
+
+- [Architecture and learning modes](../.agents/rules/00-project-foundation.md)
+- [UI conventions](../.agents/rules/01-ui-design-standards.md)
+- [Scope and authorization](../.agents/rules/02-agent-operating-policy.md)
+- [Engineering notes](../.agents/rules/03-engineering-and-task-standards.md) and [domain references](../.agents/rules/)
 
 ### 3.2 Product Authority, Overview & Open PO Decisions `[PO SCOPE / DECISION]`
 - `docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx` — Proposal V1.2 (Immutable Product Baseline; kept offline by PO, not tracked in Git)
-- [`docs/PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) — Executive summary, core value proposition, live `develop` implementation matrix
+- [`docs/PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) — Executive summary, core value proposition, implementation snapshot
 - [`docs/DOCUMENTATION-HANDOFF.md`](DOCUMENTATION-HANDOFF.md) — Verified technical & business handoff baseline (`06/12/2026` @ `33d9aea`) + [`docs/master-execution/09-WORD-EXCEL-HANDOFF-2026-12-06.md`](master-execution/09-WORD-EXCEL-HANDOFF-2026-12-06.md) (quick-copy quantitative Word & Excel tables)
 - [`docs/mvp-scope/PO-SCOPE-DECISIONS.md`](mvp-scope/PO-SCOPE-DECISIONS.md) — **Canonical PO Decision & Open-Question Ledger** (separates Decided vs `OPEN PO DECISION`, including `OPT-D` & Batch Clarify `Spec 021–025`)
-- [`docs/master-execution/00-MASTER-DIRECTIVE.md`](master-execution/00-MASTER-DIRECTIVE.md) — **Master Execution Suite (`00`–`09`, [`12-SYSTEM-CLEANUP-AND-PRODUCT-EXPERIENCE-ROADMAP.md`](master-execution/12-SYSTEM-CLEANUP-AND-PRODUCT-EXPERIENCE-ROADMAP.md), [`13-PRODUCT-EXPERIENCE-BACKLOG.md`](master-execution/13-PRODUCT-EXPERIENCE-BACKLOG.md) + [`07-EXECUTION-STATE.yaml`](master-execution/07-EXECUTION-STATE.yaml) + [`OPTION-D-MASTER-PLAN.md`](master-execution/OPTION-D-MASTER-PLAN.md))**: sustainable 6-Block orchestration, post-Spec-027 4-Phase Cleanup & Product Experience sequence, Browser First Acceptance matrix & reconciled completion register
+- [Historical execution records](master-execution/00-MASTER-DIRECTIVE.md) and [release handoff](master-execution/08-RELEASE-HANDOFF.md). Confirm current branch and deployment state separately.
 - [`docs/qa/PO-OPEN-DECISIONS-2026-11-28.md`](qa/PO-OPEN-DECISIONS-2026-11-28.md) — Open technical/product decision summary (`DEC-01` zero-material case generation, `BE-009` chunk unit/size) awaiting PO
 - [`docs/mvp-scope/MVP-FIGMA-REGISTER.md`](mvp-scope/MVP-FIGMA-REGISTER.md) — Frame-level MVP / HOLD / Phase 2 classification register
 - [`docs/requirements/REQUIREMENT-TRACEABILITY.md`](requirements/REQUIREMENT-TRACEABILITY.md) — 30 Proposal requirements mapped to specs & implementation status
@@ -104,7 +60,7 @@ Every document under this repository belongs to one of six strictly separated au
 - [`FEATURE-BRANCHING-STUDY.md`](features/FEATURE-BRANCHING-STUDY.md) · [`FEATURE-BRANCHING-ATTEMPT.md`](features/FEATURE-BRANCHING-ATTEMPT.md) · [`FEATURE-REVIEW-STUDY.md`](features/FEATURE-REVIEW-STUDY.md)
 - [`FEATURE-REFLECTION.md`](features/FEATURE-REFLECTION.md) · [`FEATURE-CHALLENGE-SUPPORT.md`](features/FEATURE-CHALLENGE-SUPPORT.md) · [`FEATURE-LECTURER-FEEDBACK.md`](features/FEATURE-LECTURER-FEEDBACK.md)
 - [`FEATURE-BASIC-STATISTICS.md`](features/FEATURE-BASIC-STATISTICS.md) · [`FEATURE-EVALUATION.md`](features/FEATURE-EVALUATION.md) · [`FEATURE-NOTIFICATIONS.md`](features/FEATURE-NOTIFICATIONS.md)
-- Active Spec Kit feature records: [`specs/001-fe026-courses-materials/`](../specs/001-fe026-courses-materials/), [`specs/002-feedback-stats-api/`](../specs/002-feedback-stats-api/), [`specs/003-reasoning-access/`](../specs/003-reasoning-access/), [`specs/006`](../specs/006-app-fluid-layout/), [`specs/007`](../specs/007-mvp-completion-backend/), [`specs/008`](../specs/008-ui-foundations/), [`specs/009`](../specs/009-public-landing-fixes/), [`specs/010`](../specs/010-ds-components/), [`specs/011`](../specs/011-case-access-hardening/), [`specs/012`](../specs/012-case-rubric-ui/), [`specs/013`](../specs/013-attempt-publish-lock/), [`specs/014`](../specs/014-grounded-generation/), [`specs/019-core-hardening-db-ci/`](../specs/019-core-hardening-db-ci/), [`specs/020-rag-chunks-and-ai-review-study/`](../specs/020-rag-chunks-and-ai-review-study/), [`specs/021-auth-oauth-recovery-verification/`](../specs/021-auth-oauth-recovery-verification/), [`specs/022-course-archive-restore-materials/`](../specs/022-course-archive-restore-materials/), [`specs/023-case-versioning/`](../specs/023-case-versioning/), [`specs/024-pedagogical-flows-ai-feedback/`](../specs/024-pedagogical-flows-ai-feedback/), [`specs/025-deadlines-notifications-admin-chart/`](../specs/025-deadlines-notifications-admin-chart/), [`specs/026-design-typography-responsive-l10n/`](../specs/026-design-typography-responsive-l10n/), [`specs/027-qa-governance-release-consolidation/`](../specs/027-qa-governance-release-consolidation/).
+- Feature records: [`specs/001-fe026-courses-materials/`](../specs/001-fe026-courses-materials/), [`specs/002-feedback-stats-api/`](../specs/002-feedback-stats-api/), [`specs/003-reasoning-access/`](../specs/003-reasoning-access/), [`specs/006`](../specs/006-app-fluid-layout/), [`specs/007`](../specs/007-mvp-completion-backend/), [`specs/008`](../specs/008-ui-foundations/), [`specs/009`](../specs/009-public-landing-fixes/), [`specs/010`](../specs/010-ds-components/), [`specs/011`](../specs/011-case-access-hardening/), [`specs/012`](../specs/012-case-rubric-ui/), [`specs/013`](../specs/013-attempt-publish-lock/), [`specs/014`](../specs/014-grounded-generation/), [`specs/019-core-hardening-db-ci/`](../specs/019-core-hardening-db-ci/), [`specs/020-rag-chunks-and-ai-review-study/`](../specs/020-rag-chunks-and-ai-review-study/), [`specs/021-auth-oauth-recovery-verification/`](../specs/021-auth-oauth-recovery-verification/), [`specs/022-course-archive-restore-materials/`](../specs/022-course-archive-restore-materials/), [`specs/023-case-versioning/`](../specs/023-case-versioning/), [`specs/024-pedagogical-flows-ai-feedback/`](../specs/024-pedagogical-flows-ai-feedback/), [`specs/025-deadlines-notifications-admin-chart/`](../specs/025-deadlines-notifications-admin-chart/), [`specs/026-design-typography-responsive-l10n/`](../specs/026-design-typography-responsive-l10n/), [`specs/027-qa-governance-release-consolidation/`](../specs/027-qa-governance-release-consolidation/).
 
 ### 3.6 Testing, Release QA Reports, Research & Service Guides `[LIVING ARCHITECTURE / OPS SPEC]` & `[SUPPORTING GUIDE]`
 - [`docs/qa/TESTING-STRATEGY.md`](qa/TESTING-STRATEGY.md) — Living multi-tier verification & CI strategy

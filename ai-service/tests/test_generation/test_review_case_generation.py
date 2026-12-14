@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import ValidationError
 
-from app.core.exceptions import GenerationValidationError
+from app.core.exceptions import GenerationValidationError, InsufficientGroundingContextError
 from app.generation.case_generator import CaseGenerator
 from app.generation.schemas.requests import (
     CaseGenerationRequest,
@@ -113,6 +113,7 @@ async def test_case_generator_review_study_self_heals_guardrail_violation_and_wr
     ]
 
     invalid_attempt_1 = {
+        "source_supports_topic": True,
         "title": "Tình huống Chuỗi cung ứng JIT",
         "description": "Tình huống phân tích mở dựa trên giáo trình quản trị chuỗi cung ứng.",
         "context_text": VALID_CONTEXT,
@@ -120,6 +121,7 @@ async def test_case_generator_review_study_self_heals_guardrail_violation_and_wr
         "source_chunks": [str(CHUNK_UUID_1)],
     }
     valid_attempt_2 = {
+        "source_supports_topic": True,
         "title": "Chiến lược Tồn kho JIT Trước Rủi ro Gián đoạn Tuyến Hàng hải",
         "description": "Tình huống phân tích mở đánh giá đánh đổi giữa hiệu quả vốn và độ bền chuỗi cung ứng.",
         "context_text": VALID_CONTEXT,
@@ -181,6 +183,7 @@ async def test_case_generator_review_study_never_fabricates_empty_or_missing_sou
     ]
 
     llm_payload = {
+        "source_supports_topic": True,
         "title": "Chiến lược Tồn kho JIT Trước Rủi ro Gián đoạn Tuyến Hàng hải",
         "description": "Tình huống phân tích mở đánh giá đánh đổi giữa hiệu quả vốn và độ bền chuỗi cung ứng.",
         "context_text": VALID_CONTEXT,
@@ -212,3 +215,32 @@ async def test_case_generator_review_study_never_fabricates_empty_or_missing_sou
             await gen.generate(req)
 
     assert mock_provider.generate_structured.await_count == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["REVIEW_STUDY", "BRANCHING_STUDY"])
+async def test_case_generation_stops_when_sources_do_not_support_requested_topic(mode):
+    course_id, material_id = uuid.uuid4(), uuid.uuid4()
+    chunk = RetrievedChunk(
+        chunk_id=str(CHUNK_UUID_1),
+        text="Course notes describe supply-chain inventory and order lead time.",
+        similarity=0.91,
+        material_id=str(material_id),
+        chunk_index=0,
+        course_id=str(course_id),
+        page_number=1,
+    )
+    provider = MagicMock()
+    provider.generate_structured = AsyncMock(return_value={"source_supports_topic": False})
+    request = CaseGenerationRequest(
+        course_id=course_id,
+        material_ids=[material_id],
+        topic_hint="Compare alternative approaches to literary translation.",
+        learning_mode=mode,
+    )
+    with patch("app.generation.case_generator.retrieve_chunks", AsyncMock(return_value=[chunk])):
+        with pytest.raises(InsufficientGroundingContextError):
+            await CaseGenerator(provider=provider).generate(request)
+    provider.generate_structured.assert_awaited_once()
+    schema = provider.generate_structured.await_args.kwargs["schema"]
+    assert "source_supports_topic" in schema["required"]

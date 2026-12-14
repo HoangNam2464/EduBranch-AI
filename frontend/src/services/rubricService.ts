@@ -1,6 +1,6 @@
 /**
  * EduBranch AI — Rubric Service
- * Case quality rubric (BE-033 / OPD-011 / FR-EVAL-01), backend contract
+ * Case quality rubric, backend contract
  * `specs/007-mvp-completion-backend/contracts/api.md` §4.
  *
  *   GET    /evaluation/rubrics?caseId=   list (lecturer: own courses; admin: all)
@@ -13,6 +13,12 @@
  */
 
 import apiClient from "@/services/apiClient";
+import {
+  evaluationService,
+  type DownloadEvaluationExportParams,
+  type EvaluationCsvExportResult,
+  type EvaluationExportDataset,
+} from "@/services/evaluationService";
 import type { CreateRubricEvaluationDto, RubricEvaluation, UpdateRubricEvaluationDto } from "@/types";
 import {
   RUBRIC_CRITERIA,
@@ -28,8 +34,12 @@ export {
   RUBRIC_CRITERIA,
   calculateAverageScore,
   canModifyRubricEvaluation,
+  evaluationService,
   isRubricFormComplete,
   toRubricScores,
+  type DownloadEvaluationExportParams,
+  type EvaluationCsvExportResult,
+  type EvaluationExportDataset,
 };
 
 type Envelope<T> = { status?: string; data: T };
@@ -70,4 +80,6 @@ export const rubricService = {
   async deleteRubric(id: string): Promise<void> {
     await apiClient.delete(`/evaluation/rubrics/${id}`);
   },
+
+  downloadExportCsv: evaluationService.downloadExportCsv,
 };

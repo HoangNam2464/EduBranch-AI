@@ -58,6 +58,7 @@ def hermetic_default_retrieval():
 @pytest.fixture
 def mock_valid_case_dict():
     return {
+        "source_supports_topic": True,
         "title": "Corporate Governance & Ethical Leadership",
         "description": "Board-level crisis scenario evaluating fiduciary duties.",
         "root_node_index": 0,
@@ -196,6 +197,18 @@ async def test_generation_fails_closed_when_retrieval_fails(sample_request):
             await generator.generate(sample_request)
 
     mock_provider.generate_structured.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_missing_embedding_key_is_not_a_material_failure(sample_request):
+    from app.core.exceptions import ProviderConfigurationError
+
+    unavailable = ProviderConfigurationError("missing embedding credentials")
+    with patch("app.generation.case_generator.retrieve_chunks", new=AsyncMock(side_effect=unavailable)):
+        with pytest.raises(GenerationProviderUnavailableError) as raised:
+            await CaseGenerator().generate(sample_request)
+    assert raised.value.__cause__ is unavailable
+    assert "credentials" not in str(raised.value)
 
 
 @pytest.mark.asyncio
@@ -338,8 +351,23 @@ async def test_generation_non_retryable_error_fails_immediately(sample_request):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("invalid_verdict", [{}, {"source_supports_topic": "true"}, {"source_supports_topic": None}])
+async def test_generation_rejects_missing_or_invalid_topic_support(sample_request, mock_valid_case_dict, invalid_verdict):
+    output = dict(mock_valid_case_dict)
+    output.pop("source_supports_topic")
+    output.update(invalid_verdict)
+    provider = MagicMock()
+    provider.generate_structured = AsyncMock(return_value=output)
+    generator = CaseGenerator(provider=provider, timeout_seconds=5.0, max_attempts=1)
+
+    with pytest.raises(GenerationValidationError, match="boolean source_supports_topic"):
+        await generator.generate(sample_request)
+
+
+@pytest.mark.asyncio
 async def test_generation_retries_on_graph_cycle_and_succeeds(sample_request, mock_valid_case_dict):
     cycle_case_dict = {
+        "source_supports_topic": True,
         "title": "Cycle Case With Real Invariant Violation",
         "description": "Test case with cycle for validation feedback testing.",
         "root_node_index": 0,
@@ -414,13 +442,28 @@ async def test_low_similarity_chunks_fail_closed_before_provider(sample_request,
     mock_provider.generate_structured.assert_not_called()
 
 
-def test_default_attempt_timeout_allows_35s_live_calls_while_total_budget_stays_45s():
+def test_default_attempt_timeout_allows_35s_live_calls_while_total_budget_stays_45s(monkeypatch):
     """F-QG2-04: Default attempt timeout is 38.0s (>= 35.0s) inside a 45.0s total monotonic budget."""
+    from app.core.config import Settings, settings
+
+    # Test declared defaults independently of the host's deployment overrides.
+    for field in ("ai_case_gen_total_timeout_seconds", "ai_case_gen_attempt_timeout_seconds"):
+        monkeypatch.setattr(settings, field, Settings.model_fields[field].default)
     gen = CaseGenerator()
     assert gen.total_timeout_seconds == 45.0
     assert gen.attempt_timeout_seconds == 38.0
     assert gen.attempt_timeout_seconds >= 35.0
     assert gen.attempt_timeout_seconds < gen.total_timeout_seconds
+
+
+def test_case_generator_respects_deployment_timeout_overrides(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "ai_case_gen_total_timeout_seconds", 60.0)
+    monkeypatch.setattr(settings, "ai_case_gen_attempt_timeout_seconds", 56.0)
+    generator = CaseGenerator()
+    assert generator.total_timeout_seconds == 60.0
+    assert generator.attempt_timeout_seconds == 56.0
 
 
 @pytest.mark.asyncio
@@ -447,3 +490,15 @@ async def test_stalled_retrieve_chunks_raises_generation_timeout_within_budget(s
 
     assert elapsed < 0.25
     mock_provider.generate_structured.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_generation_skips_retry_beyond_deadline(sample_request):
+    from app.core.exceptions import ProviderRateLimitError
+
+    provider = MagicMock()
+    provider.generate_structured = AsyncMock(side_effect=ProviderRateLimitError(57299))
+    generator = CaseGenerator(provider=provider, timeout_seconds=5.0, max_attempts=3)
+    with pytest.raises(GenerationRetryExhaustedError, match="cooldown"):
+        await generator.generate(sample_request)
+    provider.generate_structured.assert_awaited_once()

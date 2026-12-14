@@ -1,4 +1,15 @@
-import type { Case, CaseDetail, CaseNode, CaseOption, CaseStatus, CaseVersionSummary, LatePolicy, LearningMode } from "@/types";
+import type {
+  Case,
+  CaseDetail,
+  CaseGrounding,
+  CaseGroundingChunk,
+  CaseNode,
+  CaseOption,
+  CaseStatus,
+  CaseVersionSummary,
+  LatePolicy,
+  LearningMode,
+} from "@/types";
 
 /**
  * Wire format of the case endpoints (backend/src/modules/case/case.service.ts):
@@ -16,12 +27,17 @@ export interface CaseRow {
   course_id: string;
   course_name?: string | null;
   course_code?: string | null;
+  lecturer_name?: string | null;
   created_by?: string;
   status: CaseStatus;
   version?: number;
+  versions_count?: number | string | null;
+  versionsCount?: number | null;
   has_student_activity?: boolean | null;
   latest_published_version?: number | null;
   unpublished_draft_case_id?: string | null;
+  grounding?: Partial<CaseGrounding> | null;
+  grounding_json?: Partial<CaseGrounding> | null;
   root_node_id?: string | null;
   learning_mode?: LearningMode | null;
   max_attempts?: number | null;
@@ -29,6 +45,12 @@ export interface CaseRow {
   dueAt?: string | null;
   late_policy?: LatePolicy | null;
   latePolicy?: LatePolicy | null;
+  is_completed_by_student?: boolean | null;
+  has_lecturer_feedback?: boolean | null;
+  latest_completed_attempt_id?: string | null;
+  latest_feedback_attempt_id?: string | null;
+  active_attempt_id?: string | null;
+  review_submission_id?: string | null;
   context_text?: string | null;
   problem_text?: string | null;
   created_at: string;
@@ -57,6 +79,7 @@ export interface CaseOptionRow {
   node_id: string;
   option_text: string;
   consequence: string;
+  option_index?: number | null;
   next_node_id: string | null;
 }
 
@@ -112,6 +135,9 @@ export function toCase(row: CaseRow): Case {
   if (row.course_code !== undefined) {
     mapped.courseCode = opt(row.course_code);
   }
+  if (row.lecturer_name !== undefined) {
+    mapped.lecturerName = opt(row.lecturer_name);
+  }
   if (row.max_attempts !== undefined) {
     mapped.maxAttempts = row.max_attempts === null ? null : Number(row.max_attempts);
   }
@@ -122,6 +148,52 @@ export function toCase(row: CaseRow): Case {
   const rawLatePolicy = row.latePolicy !== undefined ? row.latePolicy : row.late_policy;
   if (rawLatePolicy !== undefined && rawLatePolicy !== null) {
     mapped.latePolicy = rawLatePolicy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
+  }
+  const rawVersionsCount = row.versionsCount ?? row.versions_count;
+  if (rawVersionsCount !== undefined && rawVersionsCount !== null) {
+    mapped.versionsCount = Number(rawVersionsCount);
+  }
+  if (row.is_completed_by_student !== undefined && row.is_completed_by_student !== null) {
+    mapped.isCompletedByStudent = Boolean(row.is_completed_by_student);
+  }
+  if (row.has_lecturer_feedback !== undefined && row.has_lecturer_feedback !== null) {
+    mapped.hasLecturerFeedback = Boolean(row.has_lecturer_feedback);
+  }
+  if (row.latest_completed_attempt_id !== undefined) {
+    mapped.latestCompletedAttemptId = opt(row.latest_completed_attempt_id);
+  }
+  if (row.latest_feedback_attempt_id !== undefined) {
+    mapped.latestFeedbackAttemptId = opt(row.latest_feedback_attempt_id);
+  }
+  if (row.active_attempt_id !== undefined) {
+    mapped.activeAttemptId = opt(row.active_attempt_id);
+  }
+  if (row.review_submission_id !== undefined) {
+    mapped.reviewSubmissionId = opt(row.review_submission_id);
+  }
+  const rawGrounding = row.grounding ?? row.grounding_json;
+  if (rawGrounding && typeof rawGrounding === "object") {
+    const rawChunks = Array.isArray(rawGrounding.sourceChunks) ? rawGrounding.sourceChunks : [];
+    const sourceChunks: CaseGroundingChunk[] = rawChunks.map((ck) => ({
+      chunkId: String(ck.chunkId ?? ""),
+      materialId: String(ck.materialId ?? ""),
+      fileName: String(ck.fileName ?? ""),
+      chunkIndex: Number(ck.chunkIndex ?? 0),
+      pageNumber:
+        typeof ck.pageNumber === "number" && Number.isFinite(ck.pageNumber) ? ck.pageNumber : null,
+      chunkText: String(ck.chunkText ?? ""),
+    }));
+    mapped.grounding = {
+      tracked: Boolean(rawGrounding.tracked),
+      materialIds: Array.isArray(rawGrounding.materialIds)
+        ? rawGrounding.materialIds.map(String)
+        : [],
+      sourceChunks,
+      ...(rawGrounding.provider !== undefined ? { provider: rawGrounding.provider ?? null } : {}),
+      model: rawGrounding.model ?? null,
+      ...(rawGrounding.topicHint !== undefined ? { topicHint: rawGrounding.topicHint ?? null } : {}),
+      generatedAt: rawGrounding.generatedAt ? String(rawGrounding.generatedAt) : null,
+    };
   }
   return mapped;
 }
@@ -148,13 +220,17 @@ export function toCaseVersionSummary(row: CaseVersionRow): CaseVersionSummary {
 }
 
 export function toCaseOption(row: CaseOptionRow): CaseOption {
-  return {
+  const mapped: CaseOption = {
     id: row.id,
     nodeId: row.node_id,
     text: row.option_text,
     consequence: row.consequence,
     nextNodeId: opt(row.next_node_id),
   };
+  if (typeof row.option_index === "number" && Number.isFinite(row.option_index) && row.option_index >= 0) {
+    mapped.optionIndex = row.option_index;
+  }
+  return mapped;
 }
 
 export function toCaseNode(row: CaseNodeRow): CaseNode {

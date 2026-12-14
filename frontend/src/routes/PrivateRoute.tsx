@@ -22,7 +22,7 @@ export function PrivateRoute({
   role,
   allowUnverifiedLecturer = false,
 }: PrivateRouteProps) {
-  const { isAuthenticated, user } = useAuthStore();
+  const { isAuthenticated, user, explicitLogout } = useAuthStore();
   const location = useLocation();
   const decision = evaluateRouteGuard(isAuthenticated, user?.role, role, {
     lecturerVerificationStatus: user?.lecturerVerificationStatus,
@@ -32,7 +32,13 @@ export function PrivateRoute({
   if (decision.allowed) return <>{children}</>;
 
   if (decision.kind === "signIn") {
-    return <Navigate to={decision.redirectTo} state={{ from: location }} replace />;
+    return (
+      <Navigate
+        to={decision.redirectTo}
+        state={explicitLogout ? undefined : { from: location }}
+        replace
+      />
+    );
   }
 
   if (decision.kind === "pendingVerification") {

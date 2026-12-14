@@ -147,7 +147,7 @@ class TreeValidator:
                         node_index=u,
                     )
 
-            # Strict option bounds check if requested (FND §5: 2 to 4 options for non-terminal)
+            # Strict option bounds check if requested
             if self.strict_option_bounds:
                 is_terminal_node = len(opts) == 0
                 if not is_terminal_node and len(opts) not in (2, 3, 4):

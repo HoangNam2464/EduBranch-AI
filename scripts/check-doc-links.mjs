@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * EduBranch-AI — Living Documentation Relative Link Verifier (Spec 027 / T004: DOC-01, 03..06)
+ * EduBranch-AI — Living Documentation Relative Link Verifier
  *
  * Scans README.md and living Markdown documents under docs/** while respecting
  * AGENTS.md Rules 1–2 (Immutable Baselines & Historical Snapshots are excluded

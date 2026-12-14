@@ -46,7 +46,7 @@ const CONTROL =
   "flex w-full gap-2 rounded-eb-md border px-3 transition-[box-shadow,border-color]";
 
 const VALUE =
-  "min-w-0 flex-1 appearance-none bg-transparent p-0 text-[14px] leading-5 outline-none placeholder:text-ink-muted disabled:cursor-not-allowed";
+  "min-w-0 flex-1 appearance-none bg-transparent p-0 text-[14px] leading-5 outline-none placeholder:text-ink-secondary disabled:cursor-not-allowed";
 
 export function Field(props: FieldProps) {
   const autoId = useId();

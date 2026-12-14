@@ -1,16 +1,7 @@
-"""
-EduBranch AI — Case Generator Service [BE-015 / Spec 020].
+"""Generate grounded branching trees or open questions from retrieved course excerpts.
 
-Core responsibilities:
-  1. Retrieve course-scoped & embedding_model-isolated context from pgvector document_chunks.
-  2. Ground prompt with untrusted <sources> boundary & anti-prompt-injection guardrails.
-  3. Support both BRANCHING_STUDY (Terminal A DAG) and REVIEW_STUDY (open analytical case,
-     Zero AI Grading, zero sample solutions).
-  4. Enforce monotonic 45.0s total generation deadline (38.0s per-attempt cap) so AI always
-     terminates cleanly before the 65s Backend Gateway timeout while allowing valid 11s-35s
-     Gemini 3.5 Flash calls to succeed on attempt 1 (T4 / AI-A02 / F-QG2-04).
-  5. Delegate idempotency persistence exclusively to PostgreSQL case_generation_requests on
-     Backend Gateway (T1 / FND §3 — zero in-memory RAM IdempotencyManager).
+The generation budget bounds retries inside the gateway timeout. The gateway
+owns persistent idempotency through PostgreSQL case_generation_requests.
 """
 
 from __future__ import annotations
@@ -19,6 +10,7 @@ import asyncio
 import re
 import time
 import uuid
+from html.entities import html5
 from typing import Any, Optional
 from unittest.mock import NonCallableMock
 
@@ -26,6 +18,7 @@ from pydantic import ValidationError
 
 from app.core.config import settings
 from app.core.exceptions import (
+    ProviderCooldownError,
     EmbeddingModelMismatchError,
     GenerationProviderUnavailableError,
     GenerationRetryExhaustedError,
@@ -34,6 +27,7 @@ from app.core.exceptions import (
     GroundingRetrievalUnavailableError,
     InsufficientGroundingContextError,
     NonRetryableProviderError,
+    ProviderConfigurationError,
 )
 from app.core.logging import logger
 from app.generation.schemas.decision_tree import (
@@ -52,6 +46,44 @@ from app.providers.factory import get_provider
 from app.retrieval.service import build_rag_context, retrieve_chunks
 
 _MIN_RETRY_REMAINING_SECONDS = 4.0
+
+# Count only references embedded in words. Standalone HTML examples and
+# escaped punctuation are valid course content and must stay literal.
+_WORD_REFERENCE = re.compile(
+    r"&([A-Za-z][A-Za-z0-9]{0,30}|#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6});"
+)
+_INVALID_TEXT = re.compile(r"[\ufffd\ud800-\udfff\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+
+def _validate_case_text(payload: dict[str, Any], source_text: str = "") -> None:
+    """Reject damaged provider text without converting HTML into markup."""
+    pending = [payload]
+    quoted_references = set(_WORD_REFERENCE.findall(source_text))
+    embedded_letters = 0
+    while pending:
+        item = pending.pop()
+        if isinstance(item, dict):
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+        elif isinstance(item, str):
+            if _INVALID_TEXT.search(item):
+                raise GenerationValidationError("Generated case failed text integrity checks")
+            for match in _WORD_REFERENCE.finditer(item):
+                before = item[match.start() - 1] if match.start() else ""
+                after = item[match.end():match.end() + 1]
+                if not (before.isalpha() or after.isalpha()):
+                    continue
+                ref = match[1]
+                if ref.startswith("#"):
+                    code = int(ref[2:], 16) if ref[1] in "xX" else int(ref[1:])
+                    letter = chr(code) if code <= 0x10FFFF else ""
+                else:
+                    letter = html5.get(ref + ";", "")
+                if letter.isalpha() and ref not in quoted_references:
+                    embedded_letters += 1
+                    if embedded_letters >= 2:
+                        raise GenerationValidationError("Generated case failed text integrity checks")
 
 
 def classify_provider_error(exc: Exception) -> str:
@@ -242,7 +274,11 @@ Learning Mode: REVIEW_STUDY (Open Analytical Case — No Decision Tree, No Sampl
             return prompt
 
         prompt = f"""Topic / Learning Objective: {query}
-Approximate target decision nodes: {num_nodes}
+Tree Size:
+- A decision point is a node with options. A terminal outcome is a separate node with no options.
+- If the lecturer specifies the number of decision points or terminal outcomes in the topic, match each specified count exactly as long as the graph remains valid.
+- If the topic does not specify a decision-point count, use approximately {num_nodes} decision points.
+- Before returning the JSON, count both kinds of nodes and check any counts requested by the lecturer.
 
 Reference Course Materials:
 {rag_context}
@@ -278,7 +314,7 @@ Reference Course Materials:
         )
 
         # 1. RAG retrieval strictly isolated to course_id, selected material_ids, and active embedding_model,
-        # bounded inside the monotonic 45.0s generation budget (F-QG2-07).
+        # bounded inside the monotonic 45.0s generation budget.
         query = request.topic_hint if request.topic_hint else "University experiential case study"
         material_ids_str = [str(m) for m in request.material_ids]
         retrieval_budget = deadline - time.monotonic()
@@ -299,6 +335,11 @@ Reference Course Materials:
             )
         except EmbeddingModelMismatchError:
             raise
+        except ProviderConfigurationError as e:
+            logger.error("generation_provider_unavailable", course_id=str(request.course_id))
+            raise GenerationProviderUnavailableError(
+                "The configured AI provider is unavailable; no case was generated."
+            ) from e
         except (asyncio.TimeoutError, TimeoutError) as e:
             logger.warning(
                 "retrieval_timeout_during_generation",
@@ -310,7 +351,7 @@ Reference Course Materials:
                 f"(budget={self._total_timeout}s)."
             ) from e
         except Exception as e:
-            logger.error("retrieval_failed_during_generation", error=str(e), course_id=str(request.course_id))
+            logger.error("retrieval_failed_during_generation", error=type(e).__name__, course_id=str(request.course_id))
             raise GroundingRetrievalUnavailableError(
                 "Course material retrieval failed; case generation was stopped."
             ) from e
@@ -357,10 +398,33 @@ Reference Course Materials:
             else settings.resolve_task_model("case_gen")
         )
         system_prompt = self._build_system_prompt(learning_mode=learning_mode)
+        system_prompt += (
+            "\nWrite prose as plain Unicode text in JSON strings. Preserve diacritics. "
+            "Do not HTML-encode letters or mix in unrelated languages or symbols."
+        )
         target_schema = (
             REVIEW_CASE_GENERATION_JSON_SCHEMA
             if learning_mode == "REVIEW_STUDY"
             else CASE_GENERATION_JSON_SCHEMA
+        )
+
+        target_schema = {
+            **target_schema,
+            "properties": {
+                **target_schema["properties"],
+                "source_supports_topic": {
+                    "type": "boolean",
+                    "description": "True only if the provided sources support the requested topic.",
+                },
+            },
+            "required": [*target_schema["required"], "source_supports_topic"],
+        }
+        system_prompt += (
+            "\n\nVerify that the source excerpts substantively cover the requested topic. "
+            "If the user provided no topic, use a central topic supported by the excerpts. "
+            "If evidence is missing, set source_supports_topic to false. Fill other required schema fields "
+            "with empty values where permitted and do not substitute a different topic. "
+            "Set source_supports_topic to true only when the case can answer the requested topic using these excerpts."
         )
 
         validation_feedback: list[str] = []
@@ -398,10 +462,20 @@ Reference Course Materials:
                     provider.generate_structured(
                         prompt=prompt,
                         schema=target_schema,
+                        timeout_seconds=call_timeout,
                         system_prompt=system_prompt,
                     ),
                     timeout=call_timeout,
                 )
+
+                source_supports_topic = raw_output.get("source_supports_topic") if isinstance(raw_output, dict) else None
+                if source_supports_topic is False:
+                    raise InsufficientGroundingContextError(
+                        "The selected materials do not support the requested case topic."
+                    )
+                if source_supports_topic is not True:
+                    raise ValueError("Provider output must include a boolean source_supports_topic.")
+                _validate_case_text(raw_output, rag_context)
 
                 elapsed_ms = int((time.monotonic() - started_monotonic) * 1000)
 
@@ -464,6 +538,9 @@ Reference Course Materials:
                     elapsed_ms=elapsed_ms,
                 )
 
+            except (InsufficientGroundingContextError, GenerationValidationError):
+                raise
+
             except (asyncio.TimeoutError, TimeoutError) as e:
                 last_exception = e
                 logger.warning(
@@ -511,21 +588,25 @@ Reference Course Materials:
                     logger.error(
                         "generation_non_retryable_error",
                         attempt=attempt,
-                        error=str(e),
+                        error=type(e).__name__,
                     )
-                    raise NonRetryableProviderError(f"Non-retryable provider error occurred: {e}") from e
+                    raise NonRetryableProviderError("Non-retryable provider error occurred") from e
 
                 logger.warning(
                     "generation_transient_error",
                     attempt=attempt,
                     max_attempts=self._max_attempts,
-                    error=str(e),
+                    error=type(e).__name__,
                 )
                 delay = self._retry_base_delay * (2 ** (attempt - 1))
+                if isinstance(e, ProviderCooldownError):
+                    delay = max(delay, e.retry_after)
+                    if delay + min_retry_window > deadline - time.monotonic():
+                        raise GenerationRetryExhaustedError("Provider cooldown exceeds generation deadline") from e
                 after_delay_remaining = (deadline - time.monotonic()) - delay
                 if attempt >= self._max_attempts:
                     raise GenerationRetryExhaustedError(
-                        f"AI generation transient retries exhausted after {attempt} attempts: {e}"
+                        f"AI generation transient retries exhausted after {attempt} attempts"
                     ) from e
                 if after_delay_remaining < min_retry_window:
                     raise GenerationTimeoutError(

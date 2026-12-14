@@ -1,5 +1,5 @@
 /**
- * Decision tree integrity for lecturer edits (FND §5, BE-017 AC-2):
+ * Decision tree integrity for lecturer edits:
  *  - every option leads to a node of the same case (a terminal node has no options);
  *  - every non-terminal node has 2–4 options; at least one terminal node exists;
  *  - no cycles (3-colour DFS); every node is reachable from the root.

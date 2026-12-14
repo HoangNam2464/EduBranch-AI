@@ -19,10 +19,41 @@ import {
 type Envelope<T> = { status: string; data: T };
 
 /**
- * Spec 020 T4 Timeout Hierarchy:
- * AI Service (22s) < Backend Gateway (30s) < Frontend SPA (40s).
+ * ADR-003 T4 Timeout Hierarchy:
+ * AI Service (42s) < Backend Gateway (65s) < Frontend SPA (90s).
  */
-export const CHALLENGE_SUPPORT_TIMEOUT_MS = 40_000;
+export const CHALLENGE_SUPPORT_TIMEOUT_MS = 90_000;
+
+const CHALLENGE_SESSION_MAP_KEY = "edubranch-challenge-sessions";
+
+function readChallengeSessionMap(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.sessionStorage?.getItem(CHALLENGE_SESSION_MAP_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function rememberChallengeSession(targetId: string | null | undefined, sessionId: string | null | undefined): void {
+  if (!targetId || !sessionId || typeof window === "undefined") return;
+  try {
+    const map = readChallengeSessionMap();
+    map[targetId] = sessionId;
+    window.sessionStorage?.setItem(CHALLENGE_SESSION_MAP_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota/access restrictions
+  }
+}
+
+export function getRememberedChallengeSessionId(targetId: string | null | undefined): string | null {
+  if (!targetId) return null;
+  const map = readChallengeSessionMap();
+  return typeof map[targetId] === "string" && map[targetId].length > 0 ? map[targetId] : null;
+}
 
 function challengeRequestConfig() {
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -68,7 +99,10 @@ export const challengeSupportService = {
       payload,
       challengeRequestConfig(),
     );
-    return toChallengeSession(res.data.data);
+    const mapped = toChallengeSession(res.data.data);
+    rememberChallengeSession(mapped.reasoningId ?? payload.reasoningId, mapped.id);
+    rememberChallengeSession(mapped.reviewSubmissionId ?? payload.reviewSubmissionId, mapped.id);
+    return mapped;
   },
 
   /**
@@ -92,7 +126,10 @@ export const challengeSupportService = {
     const res = await apiClient.get<Envelope<ChallengeSessionRow>>(
       `/challenge-support/sessions/${sessionId}`,
     );
-    return toChallengeSession(res.data.data);
+    const mapped = toChallengeSession(res.data.data);
+    rememberChallengeSession(mapped.reasoningId, mapped.id);
+    rememberChallengeSession(mapped.reviewSubmissionId, mapped.id);
+    return mapped;
   },
 
   /**

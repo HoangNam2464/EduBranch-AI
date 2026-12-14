@@ -1,6 +1,8 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CircleCheck, CircleX, Info, X, type LucideIcon } from "lucide-react";
+import { SPRING_TOAST } from "@/components/ds/motion";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
 /**
@@ -13,7 +15,6 @@ import { cx, FOCUS_RING } from "@/components/ds/shared";
  *      Info    #DFEDF9 + info stroke 1.295 #2A4E7F
  *  - Content column gap 2: Title Roboto Medium 14/20 #202124, Message Regular 12/16 #696A70
  *  - Close: Icon/x 16px stroke 1.333 #909198
- * Position: bottom-right 24px (PO decision 2026-11-21, spec 006; Figma frame 03.3 still shows top 96 / right 32): see <ToastRegion>.
  */
 export type ToastType = "success" | "error" | "info";
 
@@ -37,6 +38,7 @@ export interface ToastProps {
 }
 
 export function Toast({ type = "info", title, message, onClose, closeLabel, width = 360, className }: ToastProps) {
+  const { t: translate } = useTranslation();
   const t = TYPES[type];
   const Icon = t.icon;
   const reduced = useReducedMotion() ?? false;
@@ -46,7 +48,7 @@ export function Toast({ type = "info", title, message, onClose, closeLabel, widt
       initial={reduced ? false : { opacity: 0, y: 16, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={reduced ? undefined : { opacity: 0, y: 8, scale: 0.97 }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      transition={SPRING_TOAST}
       role={type === "error" ? "alert" : "status"}
       style={{ width }}
       className={cx("flex max-w-full items-start gap-3 rounded-eb-lg bg-surface p-4 shadow-eb-toast", className)}
@@ -62,8 +64,8 @@ export function Toast({ type = "info", title, message, onClose, closeLabel, widt
         <button
           type="button"
           onClick={onClose}
-          aria-label={closeLabel}
-          className={cx("flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-eb-sm text-ink-muted hover:text-ink-secondary", FOCUS_RING)}
+          aria-label={closeLabel ?? translate("caseReview.toast.close")}
+          className={cx("-m-1 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-eb-sm text-ink-muted hover:text-ink-secondary", FOCUS_RING)}
         >
           <X aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.333} />
         </button>
@@ -73,9 +75,7 @@ export function Toast({ type = "info", title, message, onClose, closeLabel, widt
 }
 
 /**
- * Fixed stack for toasts, bottom-right 24px from the edges, newest at the bottom, gap 12
- * (PO decision 2026-11-21, spec 006 AC-T1: the former top-right position covered the header
- * and the content being read). Below 640px the stack spans the width, 12px from the edges.
+ * Stack from the bottom right to keep the header visible. Below 640px the stack spans the width, 12px from the edges.
  */
 export function ToastRegion({ children, label }: { children: ReactNode; label?: string }) {
   return (

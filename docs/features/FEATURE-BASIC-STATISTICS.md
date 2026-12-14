@@ -1,5 +1,8 @@
 # Feature: Basic Learning-Flow Statistics
 
+> **Final Acceptance · 2026-12-13 · PO-03** — Use aggregate statistics only (Spec 002 §E8). Keep individual submissions and names in the authorized feedback queue. For a successful response with no activity, show zero counts, explain the empty state and link to the selected case. Keep version counts distinct from the combined total. Missing or failed responses are not zero counts.
+
+
 > - **Document Class**: `[LIVING FEATURE SPEC]`
 > - **Authoritative Traceability**: Proposal V1.2 (lines 65, 87)
 > - **Target Package / Module**: Backend `statistics/` (`BE-028`) · Frontend `pages/statistics/StatisticsPage.tsx`, `components/stats/BranchStatsChart.tsx`

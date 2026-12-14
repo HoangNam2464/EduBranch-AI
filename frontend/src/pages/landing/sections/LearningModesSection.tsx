@@ -26,9 +26,13 @@ export function LearningModesSection() {
           <SectionTitle className="max-sm:text-[28px] max-sm:leading-[36px]">{t("g1.landing.modes.title")}</SectionTitle>
           <p className="text-[16px] leading-7 font-normal text-ink-secondary sm:text-[18px]">{t("g1.landing.modes.subtitle")}</p>
         </div>
-        <div className="flex flex-col gap-10 lg:flex-row lg:gap-16">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
           <Mode copy={branching} visual={<DecisionPathVisual />} />
           <Mode copy={review} visual={<SubmissionVisual />} />
+        </div>
+        <div className="flex flex-col gap-2 rounded-eb-lg bg-surface-soft px-5 py-4">
+          <CardTitle>Socratic Challenge</CardTitle>
+          <p className="text-[15px] leading-6 text-ink-secondary">{t("g5.review.challengeNote")}</p>
         </div>
       </div>
     </section>
@@ -37,28 +41,30 @@ export function LearningModesSection() {
 
 function Mode({ copy, visual }: { copy: ModeCopy; visual: ReactNode }) {
   return (
-    <article className="flex min-w-0 flex-1 flex-col gap-5">
+    <article className="flex min-w-0 flex-1 flex-col gap-5 rounded-[24px] bg-surface p-6 shadow-eb-card transition-shadow hover:shadow-eb-hover sm:p-8">
       {visual}
-      <CardTitle>{copy.title}</CardTitle>
-      <p className="text-[15px] leading-6 font-normal text-ink-secondary">{copy.desc}</p>
-      <CheckList items={copy.points} iconClassName="text-accent" />
+      <div className="flex flex-col gap-2.5">
+        <CardTitle>{copy.title}</CardTitle>
+        <p className="text-[15px] leading-6 font-normal text-ink-secondary">{copy.desc}</p>
+      </div>
+      <CheckList items={copy.points} iconClassName="text-accent" className="mt-auto pt-1" />
     </article>
   );
 }
 
-/** "Path visual": white 180px card; the 520x180 "Decision path" drawing sits 32px in. */
+/** Branching Study diagram framed inside a flat canvas inset block. */
 function DecisionPathVisual() {
   const { t } = useTranslation();
   return (
-    <div aria-hidden="true" className="relative flex h-[180px] w-full items-center overflow-hidden rounded-[20px] bg-surface p-5 shadow-eb-card border border-line-soft hover:shadow-eb-hover transition-shadow">
-      <svg width="520" height="180" viewBox="0 0 520 180" fill="none" className="w-full h-full max-w-lg mx-auto">
+    <div aria-hidden="true" className="relative flex min-h-[180px] w-full items-center overflow-hidden rounded-[16px] border border-line/70 bg-gradient-to-br from-surface-soft to-landing-band/70 p-4">
+      <svg width="520" height="180" viewBox="0 0 520 180" fill="none" className="mx-auto h-full w-full max-w-lg">
         <path d="M 60 90 L 180 90" stroke="var(--color-primary)" strokeWidth="3" strokeLinecap="round" />
         <path d="M 180 90 C 220 90 220 40 260 40" stroke="#B8C6DA" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 6" />
         <path d="M 180 90 L 300 90" stroke="var(--color-primary)" strokeWidth="3" strokeLinecap="round" />
         <path d="M 180 90 C 220 90 220 140 260 140" stroke="#B8C6DA" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 6" />
         <path d="M 300 90 C 340 90 340 50 380 50" stroke="#B8C6DA" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 6" />
         <path d="M 300 90 L 440 90" stroke="var(--color-accent)" strokeWidth="3" strokeLinecap="round" />
-        
+
         {/* Nodes */}
         <circle cx="60" cy="90" r="12" fill="var(--color-primary)" />
         <circle cx="180" cy="90" r="12" fill="var(--color-primary)" />
@@ -87,15 +93,15 @@ function DecisionPathVisual() {
   );
 }
 
-/** "Submission visual": white 180px card, padding 24, gap 12 — answer lines + sent meta. */
+/** Review Study submission diagram framed inside a matching flat canvas inset block. */
 function SubmissionVisual() {
   const { t } = useTranslation();
   return (
-    <div aria-hidden="true" className="flex min-h-[180px] w-full flex-col justify-between gap-3 rounded-[20px] border border-line-soft bg-surface p-5 shadow-eb-card transition-shadow hover:shadow-eb-hover">
-      <div className="flex flex-col gap-2.5 rounded-eb-lg border border-line-soft bg-canvas p-4">
+    <div aria-hidden="true" className="flex min-h-[180px] w-full flex-col justify-between gap-3 rounded-[16px] border border-line/70 bg-gradient-to-br from-surface-soft to-landing-band/70 p-4">
+      <div className="flex flex-col gap-2.5 rounded-eb-lg bg-surface p-3.5 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[12px] leading-4 font-medium text-ink-secondary">{t("g1.landing.modes.review.answerLabel")}</p>
-          <span className="rounded-full border border-success-border bg-success-bg px-2 py-0.5 text-[12px] font-medium text-success-text">
+          <span className="rounded-full border border-primary/20 bg-selected px-2.5 py-0.5 text-[12px] font-medium text-primary">
             {t("g1.landing.modes.review.completed")}
           </span>
         </div>

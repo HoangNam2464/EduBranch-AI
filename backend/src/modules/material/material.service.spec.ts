@@ -280,4 +280,34 @@ describe("MaterialService.uploadMaterial — archived course (C1-B)", () => {
       expect(mockDbService.query).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe("getMaterialsByCourse extraction metadata (PX-C)", () => {
+    it("folds extracted_pages and extracted_chars subqueries into getMaterialsByCourse SELECT", async () => {
+      mockDbService.query
+        .mockResolvedValueOnce({ rows: [{ id: "course-1", lecturer_id: "lecturer-1" }] })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: "mat-1",
+              original_filename: "syllabus.pdf",
+              processing_status: "COMPLETED",
+              chunk_count: 3,
+              extracted_pages: 5,
+              extracted_chars: 7420,
+            },
+          ],
+        });
+
+      const res = await service.getMaterialsByCourse("course-1", "lecturer-1");
+      expect(res).toHaveLength(1);
+      expect(res[0]).toMatchObject({
+        id: "mat-1",
+        extracted_pages: 5,
+        extracted_chars: 7420,
+      });
+      const sql = mockDbService.query.mock.calls[1][0] as string;
+      expect(sql).toContain("AS extracted_pages");
+      expect(sql).toContain("AS extracted_chars");
+    });
+  });
 });

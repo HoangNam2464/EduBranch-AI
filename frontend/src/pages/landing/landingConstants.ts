@@ -1,10 +1,8 @@
 /**
- * Shared bits of frame 00.2 (Figma page EduBranch AI – Screens, node 496:4734).
- *
- * Display headings use "Plus Jakarta Sans" (400/500/600/700, shipped locally via
- * `@fontsource/plus-jakarta-sans` and the `--font-display` token in `index.css`, Spec 026 T7 / FIG-01).
+ * Shared display typography and anchor constants for the public landing page.
+ * Display headings use "Plus Jakarta Sans" (`--font-display` in `index.css`).
  */
-export const DISPLAY_FONT = "font-display"; // --font-display token (index.css)
+export const DISPLAY_FONT = "font-display";
 
 /** In-page anchors of the one-page site (UX notes 00.2). */
 export const LANDING_ANCHORS = {

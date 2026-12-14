@@ -7,9 +7,12 @@ import {
   datetimeLocalValueToIso,
   isNewOption,
   isoToDatetimeLocalValue,
+  stripDuplicateOutcomePrefix,
   toNodeRequest,
   withDerivedTerminal,
 } from "./caseEdits";
+import { analyzeTree, numberOutcomes, optionAnchorX } from "./caseTree";
+import { computeTreeFitScale, orderNodes } from "./CaseReviewParts";
 import type { CaseDetail, CaseNode } from "@/types";
 
 const node = (id: string, options: Array<{ id: string; next?: string; text?: string }> = []): CaseNode => ({
@@ -26,6 +29,39 @@ const detail = (nodes: CaseNode[]): CaseDetail =>
 const saved = detail([node("r", [{ id: "o1", next: "a" }, { id: "o2", next: "b" }]), node("a"), node("b")]);
 
 describe("caseEdits (FE-009 / FE-010)", () => {
+  it("places descendants below a shared decision reached later via a longer path", () => {
+    const nodes = [
+      node("root", [{ id: "a", next: "x" }, { id: "b", next: "y" }]),
+      node("x", [{ id: "c", next: "t" }, { id: "d", next: "u" }]),
+      node("y", [{ id: "e", next: "x" }, { id: "f", next: "u" }]),
+      node("t"), node("u"),
+    ];
+    for (let i = 0; i < 2; i++) {
+      const { issues, depth } = analyzeTree(nodes, "root");
+      assert.deepEqual(issues, []);
+      assert.deepEqual(["root", "y", "x", "t", "u"].map((id) => depth.get(id)), [0, 1, 2, 3, 3]);
+      nodes[0].options.reverse();
+    }
+  });
+
+  it("separates 20px option markers even for a shared destination", () => {
+    for (const count of [2, 3, 4]) {
+      const xs = Array.from({ length: count }, (_, i) => optionAnchorX(100, 128, i, count));
+      for (let i = 1; i < count; i++) assert.ok(xs[i] - xs[i - 1] > 20);
+      assert.ok(xs[0] > 110 && xs[count - 1] < 218);
+    }
+  });
+
+  it("keeps outcome labels stable when a new shortcut reaches the second outcome first", () => {
+    const nodes = [node("r", [{ id: "1", next: "a" }, { id: "2", next: "b" }]), node("a"), node("b")];
+    const before = numberOutcomes(nodes);
+    nodes[0].options[0].nextNodeId = "b";
+    nodes[0].options[1].nextNodeId = "a";
+    assert.deepEqual(orderNodes(nodes, "r").map((n) => n.id), ["r", "b", "a"]);
+    assert.deepEqual([...numberOutcomes(nodes)], [["a", 1], ["b", 2]]);
+    assert.deepEqual(numberOutcomes(nodes), before);
+  });
+
   it("reports no change for an identical draft", () => {
     assert.deepEqual(changedNodes(saved, saved), []);
   });
@@ -133,5 +169,113 @@ it("tracks & serializes Spec 025 dueAt and latePolicy changes and converts datet
   };
   assert.deepEqual(buildCaseScalarUpdate(withDeadline, clearedDeadline), {
     dueAt: null,
+  });
+});
+
+import { computeGovernanceActionVisibility } from "@/components/cases/CaseGovernanceBar";
+import { resolveSourcesCardMode } from "./CaseReviewPage";
+
+describe("CaseGovernanceBar & SourcesCard honest RAG grounding (Wave 2B / PX-C)", () => {
+  it("renders both Save Draft and Save & Mark Reviewed in DRAFT, and only attaches approveNeedsSave on REVIEWED && dirty", () => {
+    const cleanDraft = computeGovernanceActionVisibility({
+      status: "DRAFT",
+      dirty: false,
+      saving: false,
+    });
+    assert.equal(cleanDraft.showSaveDraft, true);
+    assert.equal(cleanDraft.saveDraftDisabled, true);
+    assert.equal(cleanDraft.showSaveAndReview, true);
+    assert.equal(cleanDraft.showApproveNeedsSaveHint, false);
+
+    const dirtyDraft = computeGovernanceActionVisibility({
+      status: "DRAFT",
+      dirty: true,
+      saving: false,
+    });
+    assert.equal(dirtyDraft.saveDraftDisabled, false);
+    assert.equal(dirtyDraft.showApproveNeedsSaveHint, false);
+
+    const dirtyReviewed = computeGovernanceActionVisibility({
+      status: "REVIEWED",
+      dirty: true,
+      saving: false,
+    });
+    assert.equal(dirtyReviewed.showApproveNeedsSaveHint, true);
+
+    const cleanReviewed = computeGovernanceActionVisibility({
+      status: "REVIEWED",
+      dirty: false,
+      saving: false,
+    });
+    assert.equal(cleanReviewed.showApproveNeedsSaveHint, false);
+  });
+
+  it("renders tracked sourceChunks when grounding.tracked is true and NEVER fabricates chunks when untracked", () => {
+    const tracked = resolveSourcesCardMode({
+      tracked: true,
+      materialIds: ["mat-1"],
+      sourceChunks: [
+        {
+          chunkId: "chk-9",
+          materialId: "mat-1",
+          fileName: "Risk_Framework.pdf",
+          chunkIndex: 8,
+          pageNumber: 14,
+          chunkText: "Exact retrieved chunk text.",
+        },
+      ],
+      model: "gemini-3.5-flash",
+      generatedAt: "2026-12-07T10:00:00Z",
+    });
+    assert.equal(tracked.mode, "tracked");
+    if (tracked.mode === "tracked") {
+      assert.equal(tracked.sourceChunks.length, 1);
+      assert.equal(tracked.sourceChunks[0].chunkIndex, 8);
+    }
+
+    const untrackedFalse = resolveSourcesCardMode({
+      tracked: false,
+      materialIds: [],
+      sourceChunks: [],
+      model: null,
+      generatedAt: null,
+    });
+    assert.equal(untrackedFalse.mode, "untracked");
+
+    const untrackedUndefined = resolveSourcesCardMode(undefined);
+    assert.equal(untrackedUndefined.mode, "untracked");
+  });
+
+  it("saves trimmed title and description on BRANCHING_STUDY, strips duplicate KẾT CỤC:/OUTCOME: prefix, and computes DecisionTreeCanvas fitScale", () => {
+    const baseBranching: CaseDetail = {
+      ...saved,
+      title: "Original Branching Title",
+      description: "Initial short summary",
+    };
+    const editedBranching: CaseDetail = {
+      ...baseBranching,
+      title: "  Updated Branching Title  ",
+      description: "Updated short summary",
+    };
+    assert.deepEqual(buildCaseScalarUpdate(baseBranching, editedBranching), {
+      title: "Updated Branching Title",
+      description: "Updated short summary",
+    });
+
+    assert.equal(
+      stripDuplicateOutcomePrefix("KẾT CỤC: Doanh nghiệp giữ vững uy tín."),
+      "Doanh nghiệp giữ vững uy tín.",
+    );
+    assert.equal(
+      stripDuplicateOutcomePrefix("OUTCOME: Market share recovers within 2 quarters."),
+      "Market share recovers within 2 quarters.",
+    );
+    assert.equal(
+      stripDuplicateOutcomePrefix("Doanh nghiệp giữ vững uy tín."),
+      "Doanh nghiệp giữ vững uy tín.",
+    );
+
+    assert.equal(computeTreeFitScale(380, 760), 0.5);
+    assert.equal(computeTreeFitScale(540, 444), 1);
   });
 });

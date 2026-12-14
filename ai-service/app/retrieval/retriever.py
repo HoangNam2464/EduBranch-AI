@@ -1,5 +1,5 @@
 """
-EduBranch AI — Vector Retriever & RAG Context Service [BE-012 / Spec 020].
+EduBranch AI — Vector Retriever & RAG Context Service.
 
 Implements semantic search over document chunks using pgvector cosine similarity:
   - Uses generate_query_embedding (retrieval_query task_type on Gemini, 768d on OpenAI)
@@ -46,7 +46,7 @@ _UNCLOSED_SOURCES_RE = re.compile(r"<(\s*/?\s*sources\b)", re.IGNORECASE)
 
 def sanitize_sources_boundary(text: str) -> str:
     """
-    Sanitize untrusted text to prevent prompt boundary breakout [BE-012].
+    Sanitize untrusted text to prevent prompt boundary breakout.
     """
     if not text:
         return ""

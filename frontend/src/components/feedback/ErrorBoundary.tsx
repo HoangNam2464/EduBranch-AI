@@ -13,7 +13,7 @@ export interface ErrorBoundaryState {
 }
 
 /**
- * Global runtime React ErrorBoundary (`Spec 026` `RUN-01` — Figma 01.7 `500` screen).
+ * Global runtime React ErrorBoundary (Figma 01.7 `500` screen).
  * Catches uncaught render/lifecycle exceptions above `<RouterProvider>` and renders
  * `ServerErrorStatusPage` with callback actions so it never depends on Router context.
  */

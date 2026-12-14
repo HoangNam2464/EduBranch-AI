@@ -10,7 +10,7 @@ import { ROLES_KEY } from "../decorators/roles.decorator";
 import { IS_PUBLIC_KEY } from "../decorators/public.decorator";
 
 /**
- * RolesGuard — Enforces role-based authorization and Lecturer verification gate (Spec 021 A1).
+ * RolesGuard — Enforces role-based authorization and Lecturer verification gate.
  *
  * Rules:
  * - If route is marked with @Public(), access is granted without checking roles.

@@ -282,7 +282,7 @@ export class ChallengeSupportService {
       throw new BadRequestException("Target does not match the case learning mode");
     }
 
-    // INV-01 (D5, PO 2026-11-27): no Challenge Support on a case that is not PUBLISHED.
+    // no Challenge Support on a case that is not PUBLISHED.
     if (target.case_status !== "PUBLISHED") {
       throw new ForbiddenException("This case is not published");
     }
@@ -446,7 +446,7 @@ export class ChallengeSupportService {
 
     const mode = this.assertSessionIntegrity(session);
 
-    // INV-01 (D5, PO 2026-11-27): no Challenge Support on a case that is not PUBLISHED.
+    // no Challenge Support on a case that is not PUBLISHED.
     if (session.case_status !== "PUBLISHED") {
       throw new ForbiddenException("This case is not published");
     }
@@ -608,7 +608,7 @@ export class ChallengeSupportService {
 
     this.assertSessionIntegrity(session);
 
-    // INV-01 (D5, PO 2026-11-27): no Challenge Support on a case that is not PUBLISHED.
+    // no Challenge Support on a case that is not PUBLISHED.
     if (session.case_status !== "PUBLISHED") {
       throw new ForbiddenException("This case is not published");
     }
@@ -647,7 +647,7 @@ export class ChallengeSupportService {
 
     this.assertSessionIntegrity(session);
 
-    // INV-01 (D5, PO 2026-11-27): no Challenge Support on a case that is not PUBLISHED.
+    // no Challenge Support on a case that is not PUBLISHED.
     if (session.case_status !== "PUBLISHED") {
       throw new ForbiddenException("This case is not published");
     }

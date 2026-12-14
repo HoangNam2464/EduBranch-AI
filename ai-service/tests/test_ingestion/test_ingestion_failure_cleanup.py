@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.core.exceptions import DocumentParsingException, EmbeddingException
+from app.core.exceptions import DocumentParsingException, EmbeddingException, ProviderConfigurationError
 from app.ingestion import service
 
 MATERIAL_ID = "11111111-1111-4111-8111-111111111111"
@@ -73,6 +73,19 @@ def _failed_update(conn: FakeConnection):
     updates = [c for c in conn.statements("UPDATE TEACHING_MATERIALS") if "FAILED" in c[1]]
     assert len(updates) == 1, conn.calls
     return updates[0]
+
+
+async def test_provider_setup_failure_is_an_embedding_failure():
+    conn = FakeConnection()
+    cause = ProviderConfigurationError("provider configuration detail")
+    with patch.object(service, "_resolve_active_ingestion_provider", side_effect=cause):
+        with pytest.raises(EmbeddingException, match="^Embedding provider unavailable$") as raised:
+            await _run(conn)
+
+    assert raised.value.__cause__ is cause
+    _, args, in_tx = _failed_update(conn)
+    assert in_tx and "provider configuration detail" not in str(args)
+    assert len(conn.statements("DELETE FROM DOCUMENT_CHUNKS")) == 1
 
 
 @pytest.mark.parametrize(

@@ -5,8 +5,8 @@
  * shared PrivateRoute guard and its own layout.
  */
 
-import { useEffect, useState } from "react";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { useEffect, useSyncExternalStore } from "react";
+import { createBrowserRouter, RouterProvider, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PATHS } from "@/routes/paths";
 import { PrivateRoute } from "@/routes/PrivateRoute";
@@ -37,7 +37,9 @@ import { StudentDeskPage } from "@/pages/dashboard/StudentDeskPage";
 import { AdminDashboardPage } from "@/pages/dashboard/AdminDashboardPage";
 
 import { CoursesPage } from "@/pages/courses/CoursesPage";
+import { CourseWorkspacePage } from "@/pages/courses/CourseWorkspacePage";
 import { StudentCoursesPage } from "@/pages/courses/StudentCoursesPage";
+import { StudentCourseDetailPage } from "@/pages/courses/StudentCourseDetailPage";
 import { MaterialsPage } from "@/pages/materials/MaterialsPage";
 import { RagSourceInspectorPage } from "@/pages/materials/RagSourceInspectorPage";
 import { CasesPage } from "@/pages/cases/CasesPage";
@@ -65,6 +67,12 @@ import { AdminSettingsPage } from "@/pages/admin/AdminSettingsPage";
 import { AdminRubricPage } from "@/pages/admin/AdminRubricPage";
 
 const { LECTURER: L, STUDENT: S, ADMIN: A, AUTH } = PATHS;
+
+// Reset pending requests and dialog state when switching courses.
+function CourseSection({ page: Page }: { page: typeof MaterialsPage | typeof CasesPage }) {
+  const { courseId } = useParams();
+  return <Page key={courseId} />;
+}
 
 const router = createBrowserRouter([
   {
@@ -109,11 +117,12 @@ const router = createBrowserRouter([
       { index: true, element: <LecturerDashboardPage /> },
       { path: L.DASHBOARD, element: <LecturerDashboardPage /> },
       { path: L.COURSES, element: <CoursesPage /> },
+      { path: L.COURSE_DETAIL, element: <CourseWorkspacePage /> },
       { path: L.CASES, element: <CasesPage /> },
       { path: L.AI_STUDIO, element: <AiStudioPage /> },
-      { path: L.COURSE_MATERIALS, element: <MaterialsPage /> },
+      { path: L.COURSE_MATERIALS, element: <CourseSection page={MaterialsPage} /> },
       { path: L.MATERIAL_SOURCES, element: <RagSourceInspectorPage /> },
-      { path: L.COURSE_CASES, element: <CasesPage /> },
+      { path: L.COURSE_CASES, element: <CourseSection page={CasesPage} /> },
       { path: L.CASE_REVIEW, element: <CaseReviewPage /> },
       { path: L.CASE_RUBRIC, element: <CaseRubricPage /> },
       { path: L.CASE_FEEDBACK, element: <LecturerFeedbackPage /> },
@@ -137,6 +146,7 @@ const router = createBrowserRouter([
       { index: true, element: <StudentDeskPage /> },
       { path: S.DESK, element: <StudentDeskPage /> },
       { path: S.COURSES, element: <StudentCoursesPage /> },
+      { path: S.COURSE_DETAIL, element: <StudentCourseDetailPage /> },
       { path: S.BRANCHING_PLAY, element: <BranchingCasePlayerPage /> },
       { path: S.BRANCHING_REVIEW, element: <BranchingReviewPage /> },
       { path: S.REFLECTION, element: <ReflectionPage /> },
@@ -164,6 +174,7 @@ const router = createBrowserRouter([
       { path: A.COURSES, element: <AdminCoursesPage /> },
       { path: A.CASES, element: <AdminCasesPage /> },
       { path: A.RUBRIC, element: <AdminRubricPage /> },
+      { path: A.RESEARCH, element: <AdminRubricPage /> },
       { path: A.CASE_RUBRIC, element: <AdminRubricPage /> },
       { path: A.LOGS, element: <AdminLogsPage /> },
       { path: A.AI_SERVICE, element: <AdminAiConfigPage /> },
@@ -190,7 +201,7 @@ function resolveDocumentTitle(
   const { pathname } = location;
 
   if (pathname === PATHS.HOME) {
-    return `${brand} — ${t("g1.landing.hero.category")}`;
+    return `${brand} · ${t("g1.landing.hero.category")}`;
   }
 
   const shellKey = resolveTitleKey(location);
@@ -198,7 +209,10 @@ function resolveDocumentTitle(
     return `${t(shellKey)} · ${brand}`;
   }
 
-  if (pathname === AUTH.LOGIN || pathname === AUTH.ADMIN_LOGIN) {
+  if (pathname === AUTH.ADMIN_LOGIN) {
+    return `${t("g1.admin.title")} · ${brand}`;
+  }
+  if (pathname === AUTH.LOGIN) {
     return `${t("g1.login.title")} · ${brand}`;
   }
   if (pathname === AUTH.REGISTER) {
@@ -228,19 +242,7 @@ function resolveDocumentTitle(
 
 export function AppRoutes() {
   const { t, i18n } = useTranslation();
-  const [loc, setLoc] = useState(() => ({
-    pathname: router.state.location.pathname,
-    search: router.state.location.search,
-  }));
-
-  useEffect(() => {
-    return router.subscribe((state) => {
-      setLoc({
-        pathname: state.location.pathname,
-        search: state.location.search,
-      });
-    });
-  }, []);
+  const loc = useSyncExternalStore(router.subscribe, () => router.state.location);
 
   useEffect(() => {
     if (typeof document === "undefined") return;

@@ -5,6 +5,16 @@
  * exactly as they are instanced on page "EduBranch AI – Screens".
  */
 export { cx, FOCUS_RING } from "@/components/ds/shared";
+export {
+  AnimatedCount,
+  SPRING_OVERLAY,
+  SPRING_PILL,
+  SPRING_TOAST,
+  SPRING_TOOLTIP,
+  TAP_TACTILE,
+  TWEEN_DATA,
+  TWEEN_REVEAL,
+} from "@/components/ds/motion";
 
 export { Button, ButtonContent } from "@/components/ds/Button";
 export { buttonClassName, publicButtonClassName } from "@/components/ds/buttonStyles";
@@ -34,12 +44,14 @@ export type { FieldProps, InputFieldProps, TextareaFieldProps } from "@/componen
 
 export { Dialog, DialogPanelPreview } from "@/components/ds/Dialog";
 export type { DialogProps, DialogType } from "@/components/ds/Dialog";
+export { SlideOverDrawer } from "@/components/ds/SlideOverDrawer";
+export type { SlideOverDrawerProps } from "@/components/ds/SlideOverDrawer";
 export { Toast, ToastRegion } from "@/components/ds/Toast";
 export type { ToastProps, ToastType } from "@/components/ds/Toast";
 
 export { CaseLifecycleStepper } from "@/components/ds/CaseLifecycleStepper";
 export type { CaseLifecycleStatus, CaseLifecycleStepperProps } from "@/components/ds/CaseLifecycleStepper";
-export { OptionCard } from "@/components/ds/OptionCard";
+export { OptionCard, cleanOptionContent, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds/OptionCard";
 export type { OptionCardProps } from "@/components/ds/OptionCard";
 
 export { SocialSignIn } from "@/components/ds/SocialSignIn";
@@ -50,8 +62,8 @@ export { PublicFooter } from "@/components/ds/PublicFooter";
 export type { PublicFooterProps, PublicFooterColumn, PublicFooterLink } from "@/components/ds/PublicFooter";
 
 // Shared page patterns (hand-built on page EduBranch AI – Screens, reused across screens).
-export { StatusPill } from "@/components/ds/StatusPill";
-export type { StatusPillProps, StatusPillTone, StatusPillSize } from "@/components/ds/StatusPill";
+export { StatusPill, NoticeBanner } from "@/components/ds/StatusPill";
+export type { StatusPillProps, StatusPillTone, StatusPillSize, NoticeBannerProps, NoticeTone } from "@/components/ds/StatusPill";
 export { FilterControl } from "@/components/ds/FilterControl";
 export type { FilterControlProps, FilterControlVariant, FilterOption } from "@/components/ds/FilterControl";
 export { StatusTabs } from "@/components/ds/StatusTabs";

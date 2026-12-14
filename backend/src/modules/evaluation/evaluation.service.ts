@@ -32,8 +32,7 @@ const RUBRIC_SELECT = `
     JOIN users u    ON u.id = r.evaluator_id`;
 
 /**
- * Case quality rubric and anonymised research export (BE-033, spec 007 US4;
- * FR-EVAL-01/04/05, OPD-011 -> A). A rubric rates the case, never a student (BR-EVAL-02).
+ * Case quality rubric and pseudonymised research export. A rubric rates the case, never a student (BR-EVAL-02).
  */
 @Injectable()
 export class EvaluationService {
@@ -43,7 +42,7 @@ export class EvaluationService {
   ) {}
 
   // ---------------------------------------------------------------------------
-  // Rubric CRUD (AC-R1..R3)
+  // Rubric CRUD
   // ---------------------------------------------------------------------------
   async list(actor: Actor, caseId?: string) {
     if (caseId) await this.assertCaseAccess(actor, caseId);
@@ -120,7 +119,7 @@ export class EvaluationService {
   }
 
   // ---------------------------------------------------------------------------
-  // Research export (AC-R4, AC-R5)
+  // Research export
   // ---------------------------------------------------------------------------
   async exportCsv(actor: Actor, q: ExportQueryDto): Promise<string> {
     if (q.courseId) await this.assertCourseAccess(actor, q.courseId);
@@ -143,7 +142,7 @@ export class EvaluationService {
           WHERE ${scope}`,
         params,
       );
-      // L3 option C: no timestamp column, no time order (case, evaluator code, scores).
+      // no timestamp column, no time order (case, evaluator code, scores).
       const rubricRows: unknown[][] = res.rows.map((r) => [
         r.case_id,
         r.course_code ?? "",
@@ -158,7 +157,7 @@ export class EvaluationService {
     }
 
     // Only coarsened bands, counts and case ids leave the database; no free text,
-    // choice paths, or outcome node ids (FR-EVAL-05, R-L3b option B).
+    // choice paths, or outcome node ids.
     const [attempts, submissions] = await Promise.all([
       this.db.query(
         `SELECT ba.student_id, co.course_code, ca.id AS case_id, ca.learning_mode, ba.attempt_number,
@@ -223,7 +222,7 @@ export class EvaluationService {
         "",
       ]),
     ];
-    // L3 option C + R-L3b option B: order solely by exported columns (case, participant code,
+    // Order solely by exported columns (case, participant code,
     // attempt band, and remaining bands); never by time or raw user/attempt id.
     return toCsv(ACTIVITY_COLUMNS, rows.sort(compareRows([2, 0, 4, 5, 6, 7, 8, 9, 10])));
   }

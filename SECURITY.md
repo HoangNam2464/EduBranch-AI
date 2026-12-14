@@ -62,7 +62,7 @@ The following areas are in scope for security reporting:
 
 ### 5. Prompt Injection & AI Safety Governance
 
-Authoritative technical rules live in [`.agents/rules/00-project-foundation.md §6`](.agents/rules/00-project-foundation.md), [`.agents/rules/03-engineering-and-task-standards.md §4 & §7`](.agents/rules/03-engineering-and-task-standards.md), and [`docs/architecture/SERVICE-BOUNDARIES.md`](docs/architecture/SERVICE-BOUNDARIES.md):
+Authoritative technical rules live in [`.agents/rules/00-project-foundation.md`](.agents/rules/00-project-foundation.md), [`.agents/rules/03-engineering-and-task-standards.md`](.agents/rules/03-engineering-and-task-standards.md), and [`docs/architecture/SERVICE-BOUNDARIES.md`](docs/architecture/SERVICE-BOUNDARIES.md):
 - Wrap retrieved teaching material chunks inside `<sources>...</sources>` with `sanitize_sources_boundary` escaping look-alike closing tags (`app/retrieval/retriever.py`, `build_rag_context`).
 - Validate and length-limit user text (`reasoning_text`, `proposed_solution`) via DTOs and Pydantic schemas before LLM calls.
 - AI Challenge Support generates Socratic counter-questions only (max 2 rounds, hard DB constraint) and must never grade, score, render pass/fail verdicts, or mutate lecturer-approved case content.

@@ -74,7 +74,7 @@ describe("StudentDeskPage & Spec 026 Regression Suite", () => {
     const en = (await import("@/locales/en.json")).default;
 
     await i18n.changeLanguage("vi");
-    assert.equal(i18n.t("g5.common.attemptRun", { n: 2 }), "Lượt làm #2");
+    assert.equal(i18n.t("g5.common.attemptRun", { n: 2 }), "Lần làm thứ 2");
     assert.equal(i18n.t("g5.common.aiAssisted"), "AI hỗ trợ");
 
     await i18n.changeLanguage("en");
@@ -88,6 +88,8 @@ describe("StudentDeskPage & Spec 026 Regression Suite", () => {
 
     const deskSource = readFileSync(fileURLToPath(new URL("./StudentDeskPage.tsx", import.meta.url)), "utf8");
     assert.doesNotMatch(deskSource, /Lượt làm #/);
+    assert.doesNotMatch(deskSource, /g3\.list\.versionBadge/);
+    assert.doesNotMatch(deskSource, /g5\.desk\.newCases\b/);
     assert.match(deskSource, /resolveStudentDeskCasePath/);
   });
 
@@ -131,5 +133,135 @@ describe("StudentDeskPage & Spec 026 Regression Suite", () => {
       const absPath = fileURLToPath(new URL(deadRelPath, import.meta.url));
       assert.equal(existsSync(absPath), false, `Dead file still exists: ${absPath}`);
     }
+  });
+
+  it("PX-A / Wave 2A: resolveStudentDeskAssignmentPath links completed attempts/reviews directly and StudentDeskPage supports ?courseId= + MonthCalendar ChevronLeft/ChevronRight", async () => {
+    const { resolveStudentDeskAssignmentPath, courseService } = await import("@/services/courseService");
+    const { default: apiClient } = await import("@/services/apiClient");
+
+    assert.equal(
+      resolveStudentDeskAssignmentPath({
+        id: "case-b",
+        learning_mode: "BRANCHING_STUDY",
+        is_completed_by_student: true,
+        latest_completed_attempt_id: "att-42",
+      }),
+      "/student/cases/case-b/attempt/att-42/review",
+    );
+    assert.equal(
+      resolveStudentDeskAssignmentPath({
+        id: "case-r",
+        learning_mode: "REVIEW_STUDY",
+        is_completed_by_student: true,
+        has_lecturer_feedback: true,
+        review_submission_id: "sub-7",
+      }),
+      "/student/cases/case-r/review-study/sub-7/feedback",
+    );
+    assert.equal(
+      resolveStudentDeskAssignmentPath({
+        id: "case-r-pending",
+        learning_mode: "REVIEW_STUDY",
+        is_completed_by_student: true,
+        has_lecturer_feedback: false,
+        review_submission_id: "sub-7",
+      }),
+      "/student/cases/case-r-pending/review-study",
+    );
+
+    const originalGet = apiClient.get;
+    try {
+      apiClient.get = (async () => ({
+        data: {
+          status: "SUCCESS",
+          data: {
+            enrolledCourses: [],
+            recentCases: [
+              {
+                id: "cs-v2",
+                title: "Supply Chain Crisis",
+                description: null,
+                learning_mode: "BRANCHING_STUDY",
+                course_id: "c-1",
+                status: "PUBLISHED",
+                course_name: "Operations",
+                course_code: "OPS301",
+                version: 2,
+                due_at: "2026-12-20T10:00:00Z",
+                is_completed_by_student: true,
+                has_lecturer_feedback: true,
+                latest_completed_attempt_id: "att-2",
+                created_at: "2026-12-07T00:00:00Z",
+                updated_at: "2026-12-07T00:00:00Z",
+              },
+            ],
+            activeCases: [
+              {
+                id: "att-1",
+                case_id: "cs-v2",
+                attempt_number: 1,
+                current_node_id: "n-1",
+                is_completed: false,
+                started_at: "2026-12-07T00:00:00Z",
+                completed_at: null,
+                case_title: "Supply Chain Crisis",
+                course_name: "Operations",
+                course_id: "c-1",
+                course_code: "OPS301",
+                version: 2,
+              },
+            ],
+            stats: { totalEnrolled: 1, totalActiveCases: 1, totalPublishedCases: 1 },
+          },
+        },
+      })) as typeof apiClient.get;
+
+      const dash = await courseService.getStudentDashboard();
+      assert.equal(dash.recentCases[0].version, 2);
+      assert.equal(dash.recentCases[0].isCompletedByStudent, true);
+      assert.equal(dash.recentCases[0].hasLecturerFeedback, true);
+      assert.equal(dash.activeCases[0].courseId, "c-1");
+      assert.equal(dash.activeCases[0].version, 2);
+    } finally {
+      apiClient.get = originalGet;
+    }
+
+    const deskSource = readFileSync(fileURLToPath(new URL("./StudentDeskPage.tsx", import.meta.url)), "utf8");
+    assert.match(deskSource, /ChevronLeft/);
+    assert.match(deskSource, /ChevronRight/);
+    assert.doesNotMatch(deskSource, /ChevronUp|ChevronDown/);
+    assert.equal(deskSource.includes('searchParams.get("courseId")'), true);
+  });
+
+  it("routes BRANCHING_STUDY feedback CTA to latest_feedback_attempt_id over latest_completed_attempt_id and disables reflection retry at maxAttempts", async () => {
+    const { resolveStudentDeskCasePath, resolveStudentDeskAssignmentPath } = await import("@/services/courseService");
+    const { isReflectionRetryDisabled } = await import("@/pages/branching/ReflectionPage");
+
+    assert.equal(
+      resolveStudentDeskCasePath({
+        id: "case-fb",
+        learning_mode: "BRANCHING_STUDY",
+        has_lecturer_feedback: true,
+        latest_feedback_attempt_id: "att-1-with-fb",
+        latest_completed_attempt_id: "att-2-no-fb",
+      }),
+      "/student/cases/case-fb/attempt/att-1-with-fb/review",
+    );
+    assert.equal(
+      resolveStudentDeskAssignmentPath({
+        id: "case-fb",
+        learning_mode: "BRANCHING_STUDY",
+        is_completed_by_student: true,
+        has_lecturer_feedback: true,
+        latest_feedback_attempt_id: "att-1-with-fb",
+        latest_completed_attempt_id: "att-2-no-fb",
+      }),
+      "/student/cases/case-fb/attempt/att-1-with-fb/review",
+    );
+
+    assert.equal(isReflectionRetryDisabled({ maxAttempts: 2, attemptsCount: 2 }), true);
+    assert.equal(isReflectionRetryDisabled({ maxAttempts: 2, attemptsCount: 1, attemptsLoading: true }), true);
+    assert.equal(isReflectionRetryDisabled({ maxAttempts: 2, attemptsCount: 1, attemptsLoading: false }), false);
+    assert.equal(isReflectionRetryDisabled({ maxAttempts: null, attemptsCount: 5, attemptsLoading: false }), false);
   });
 });

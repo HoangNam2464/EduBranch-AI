@@ -31,7 +31,7 @@ export function SearchField({ label, className, ref, ...inputProps }: SearchFiel
         ref={ref}
         type="search"
         aria-label={label}
-        className="min-w-0 flex-1 appearance-none bg-transparent p-0 text-[12px] leading-4 text-ink outline-none placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
+        className="min-w-0 flex-1 appearance-none bg-transparent p-0 text-[12px] leading-4 text-ink outline-none placeholder:text-ink-secondary [&::-webkit-search-cancel-button]:hidden"
       />
       <Search aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.6} className="shrink-0 text-ink-secondary" />
     </div>

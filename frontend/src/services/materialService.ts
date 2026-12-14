@@ -17,10 +17,10 @@ import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCou
 type Envelope<T> = { status: string; data: T };
 
 /**
- * Exceeds default Gateway AI ingestion timeout (60s) + multipart upload/MinIO transfer,
- * preventing Axios global 30s timeout from aborting valid large PDF/DOCX uploads (Spec 019 F-07).
+ * Exceeds Gateway AI ingestion timeout (65s) + multipart upload/MinIO transfer,
+ * preventing Axios client timeout from aborting valid large PDF/DOCX uploads (ADR-003).
  */
-export const MATERIAL_UPLOAD_TIMEOUT_MS = 75_000;
+export const MATERIAL_UPLOAD_TIMEOUT_MS = 90_000;
 
 export const materialService = {
   /** `GET /courses/:courseId/materials` (course owner only), newest first. */
@@ -35,7 +35,7 @@ export const materialService = {
     return toMaterial(res.data.data);
   },
 
-  /** `GET /materials/:id/chunks` (course-owning lecturer only, Spec 020 B4). */
+  /** `GET /materials/:id/chunks` (course-owning lecturer only). */
   async getMaterialChunks(materialId: string): Promise<MaterialChunksSummary> {
     const res = await apiClient.get<Envelope<MaterialChunksResponseDto>>(`/materials/${materialId}/chunks`);
     return toMaterialChunksSummary(res.data.data);

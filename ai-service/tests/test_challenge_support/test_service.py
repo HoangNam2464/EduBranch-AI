@@ -1425,3 +1425,30 @@ def test_current_focus_controls_evidence_continuity(target, reply, focus, contex
             assert ("in your second point" if language == "EN" else "ở ý thứ hai của em") in question
         assert "other source" not in question and "nguồn nào khác" not in question
     provider.generate_text.assert_awaited_once()
+
+
+def test_provider_cooldown_header():
+    from app.core.exceptions import ProviderRateLimitError
+
+    provider = _autospec_provider()
+    provider.generate_text = AsyncMock(side_effect=ProviderRateLimitError(57299))
+    with (
+        patch("app.challenge_support.assistant.service.get_provider", return_value=provider),
+        patch("app.challenge_support.assistant.service._course_has_completed_chunks", AsyncMock(return_value=False)),
+    ):
+        client = TestClient(app)
+        res = client.post(
+            "/internal/v1/challenge-support/generate",
+            headers={"X-Internal-API-Key": settings.ai_service_api_key},
+            json={
+                "session_id": str(uuid.uuid4()),
+                "reasoning_id": str(uuid.uuid4()),
+                "course_id": str(uuid.uuid4()),
+                "student_reasoning": "Isolate affected subnet immediately.",
+                "case_context": "Hospital ransomware incident.",
+                "round_number": 1,
+            },
+        )
+        assert res.status_code == 503
+        assert res.json()["detail"]["code"] == "CHALLENGE_SERVICE_UNAVAILABLE"
+        assert res.headers["Retry-After"] == "57299"

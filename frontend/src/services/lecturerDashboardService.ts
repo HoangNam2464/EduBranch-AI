@@ -1,5 +1,5 @@
 /**
- * EduBranch AI — Lecturer Dashboard Service (FE-027 on BE-030).
+ * EduBranch AI — Lecturer Dashboard Service.
  * `GET /lecturer/dashboard`: aggregates limited to the courses the signed-in lecturer owns.
  */
 

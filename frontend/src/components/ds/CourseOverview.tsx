@@ -46,9 +46,9 @@ export interface CourseOverviewProps {
   className?: string;
 }
 
-const LAYOUT: Record<CourseOverviewVariant, { cover: string; icon: number; band: string }> = {
-  panel: { cover: "h-[200px] rounded-eb-md", icon: 126, band: "rounded-[14px]" },
-  sidebar: { cover: "h-[204px] rounded-[13px]", icon: 72, band: "rounded-[13px]" },
+const LAYOUT: Record<CourseOverviewVariant, { band: string }> = {
+  panel: { band: "rounded-[14px]" },
+  sidebar: { band: "rounded-[13px]" },
 };
 
 export function CourseOverview({
@@ -69,30 +69,46 @@ export function CourseOverview({
   const layout = LAYOUT[variant];
   return (
     <div className={cx("flex min-w-0 flex-col gap-4", className)}>
-      <div className={cx("relative flex items-center justify-center", layout.cover, THUMBNAIL_TONES[coverTone].box)}>
-        <ThumbnailIcon icon={coverIcon} size={layout.icon} strokeWidth={coverIconStrokeWidth} tone={coverTone} />
-        <StatusPill tone="info" className="absolute top-1.5 left-1.5">
-          {code}
-        </StatusPill>
-      </div>
-      <Title className="text-[16px] leading-6 font-normal tracking-normal text-ink">{title}</Title>
-      <InstructorLine name={instructorName} initials={instructorInitials} avatarTone={variant === "sidebar" ? "accent" : "subtle"} />
-      {/* "Status and enrollment": 22 tall on 02.1, fixed 24 on 02.4 */}
-      <div className={cx("flex items-start gap-2", variant === "sidebar" && "h-6")}>
-        {statuses.map((s) => (
-          <StatusPill key={s.label} tone={s.tone ?? "success"}>
-            {s.label}
-          </StatusPill>
-        ))}
+      <div className="flex flex-col gap-3 rounded-eb-lg bg-canvas p-4">
+        <div className="flex items-start gap-3">
+          <div
+            className={cx(
+              "flex size-11 shrink-0 items-center justify-center rounded-eb-lg",
+              THUMBNAIL_TONES[coverTone].box,
+            )}
+          >
+            <ThumbnailIcon icon={coverIcon} size={22} strokeWidth={coverIconStrokeWidth} tone={coverTone} />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {code && (
+                <StatusPill tone="info" size="xs">
+                  {code}
+                </StatusPill>
+              )}
+              {statuses.map((s) => (
+                <StatusPill key={s.label} tone={s.tone ?? "success"} size="xs">
+                  {s.label}
+                </StatusPill>
+              ))}
+            </div>
+            <Title className="text-[16px] leading-6 font-medium tracking-normal text-ink">{title}</Title>
+          </div>
+        </div>
+        <InstructorLine
+          name={instructorName}
+          initials={instructorInitials}
+          avatarTone={variant === "sidebar" ? "accent" : "subtle"}
+        />
       </div>
       {stats.length > 0 && (
-        <div className={cx("flex gap-4 bg-selected p-4 text-[14px] leading-5", layout.band)}>
+        <div className={cx("flex gap-4 bg-selected px-4 py-3 text-[13px] leading-5", layout.band)}>
           {stats.map((stat, index) => (
             <Fragment key={stat.label}>
-              {variant === "sidebar" && index > 0 && <span aria-hidden="true" className="h-12 w-px shrink-0 bg-canvas" />}
-              <div className={cx("flex min-w-0 flex-1 flex-col gap-2", variant === "panel" ? "items-center text-center" : "items-start")}>
-                <p className="text-ink-secondary">{stat.label}</p>
-                <p className="text-ink">{stat.value}</p>
+              {variant === "sidebar" && index > 0 && <span aria-hidden="true" className="h-10 w-px shrink-0 bg-canvas" />}
+              <div className={cx("flex min-w-0 flex-1 flex-col gap-1", variant === "panel" ? "items-center text-center" : "items-start")}>
+                <p className="text-[12px] leading-4 text-ink-secondary">{stat.label}</p>
+                <p className="font-semibold tabular-nums text-ink">{stat.value}</p>
               </div>
             </Fragment>
           ))}

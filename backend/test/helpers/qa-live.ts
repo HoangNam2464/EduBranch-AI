@@ -10,6 +10,7 @@
  * Opt-in: All live suites run only when QA_LIVE=1.
  */
 import * as fs from "fs";
+import { createHash } from "crypto";
 import * as path from "path";
 import * as Minio from "minio";
 import { Pool } from "pg";
@@ -180,9 +181,11 @@ export async function getOrCreateTestUser(
   if (cached) return cached;
 
   const { email, password, fullName, role } = identity;
+  const codeDigest = createHash("sha256").update(identity.email).digest();
+  const studentCode = String(10_000_000_000n + codeDigest.readBigUInt64BE() % 90_000_000_000n);
   const registerPayload =
     role === "STUDENT"
-      ? { email, password, fullName, role, studentCode: `QA-${RUN_ID.slice(-8)}` }
+      ? { email, password, fullName, role, studentCode }
       : { email, password, fullName, role, department: "Faculty of Business Administration" };
 
   const promoteLecturerIfNeeded = async (): Promise<void> => {

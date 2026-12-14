@@ -97,11 +97,11 @@ class DocumentParser:
         try:
             reader = PdfReader(io.BytesIO(content))
 
-            # AC-3: Detect password-protected or encrypted PDF
+            # Detect password-protected or encrypted PDF
             if reader.is_encrypted:
                 raise DocumentParsingException("Password-protected or encrypted PDF is not supported")
 
-            # AC-1: Extract text from multi-page PDF
+            # Extract text from multi-page PDF
             page_texts: list[str] = []
             total_pages = len(reader.pages)
             if total_pages == 0:
@@ -124,7 +124,7 @@ class DocumentParser:
 
             combined_text = "\n\n".join(page_texts)
 
-            # AC-2: Clean whitespace, control characters, and normalize UTF-8
+            # Clean whitespace, control characters, and normalize UTF-8
             cleaned = self._clean_text(combined_text)
             if not cleaned.strip():
                 raise DocumentParsingException("No extractable text found in PDF (scanned or image-only PDFs require OCR)")
@@ -171,7 +171,7 @@ class DocumentParser:
         except ImportError as e:
             raise DocumentParsingException("python-docx is not installed") from e
 
-        # AC-3: Check for empty bytes
+        # Check for empty bytes
         if not content or len(content.strip()) == 0:
             raise DocumentParsingException("DOCX file is empty")
 
@@ -179,7 +179,7 @@ class DocumentParser:
             doc = Document(io.BytesIO(content))
             sections: list[str] = []
 
-            # AC-2: Iterate over document body to preserve exact sequential flow of headings, paragraphs, and tables
+            # Iterate over document body to preserve exact sequential flow of headings, paragraphs, and tables
             if hasattr(doc, "element") and hasattr(doc.element, "body") and doc.element.body is not None:
                 for child in doc.element.body:
                     if child.tag.endswith("p"):
@@ -216,7 +216,7 @@ class DocumentParser:
             combined_text = "\n\n".join(sections)
             cleaned = self._clean_text(combined_text)
 
-            # AC-3: Reject documents with no extractable text
+            # Reject documents with no extractable text
             if not cleaned.strip():
                 raise DocumentParsingException("No extractable text found in DOCX")
 
@@ -235,7 +235,7 @@ class DocumentParser:
             raise DocumentParsingException(f"DOCX parsing failed: {e}") from e
 
     # =========================================================================
-    # Text cleaning & UTF-8 normalization (AC-2)
+    # Text cleaning & UTF-8 normalization
     # =========================================================================
     @staticmethod
     def _clean_text(text: str) -> str:

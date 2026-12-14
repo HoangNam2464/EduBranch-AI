@@ -12,7 +12,7 @@ export interface ShellHeaderExtras {
   crumbs?: ShellCrumb[];
 }
 
-/** Optional runtime navigation context published by student screens for sidebar resolution (RCV-04). */
+/** Optional runtime navigation context published by student screens for sidebar resolution. */
 export interface ShellNavContext {
   reviewSubmissionId?: string | null;
   attemptId?: string | null;

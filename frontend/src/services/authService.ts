@@ -1,7 +1,7 @@
 /**
  * EduBranch AI — Auth Service
  * Handles login, register, stateful session logout, password recovery,
- * and Google / Microsoft OIDC flows (Spec 021).
+ * and Google / Microsoft OIDC flows.
  */
 
 import { isAxiosError } from "axios";
@@ -39,7 +39,7 @@ export const authService = {
     const res = await apiClient.post<Envelope<{ revoked: boolean }>>(
       "/auth/logout",
       {},
-      { _retry: true } as any,
+      { _retry: true, headers: { Authorization: `Bearer ${token}` } } as any,
     );
     return res.data.data;
   },
@@ -75,6 +75,18 @@ export const authService = {
     const res = await apiClient.post<Envelope<{ passwordUpdated: boolean }>>(
       "/auth/reset-password",
       { token, newPassword },
+    );
+    return res.data.data;
+  },
+
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ passwordUpdated: boolean }> {
+    const res = await apiClient.post<Envelope<{ passwordUpdated: boolean }>>(
+      "/auth/change-password",
+      { currentPassword, newPassword },
+      { _retry: true } as any,
     );
     return res.data.data;
   },
@@ -164,7 +176,7 @@ export type OAuthCallbackErrorContext =
   | "linkEmail";
 
 /**
- * Maps HTTP / network errors on `/auth/oauth/callback` to registered i18n keys (`F-QG2-05`).
+ * Maps HTTP / network errors on `/auth/oauth/callback` to registered i18n keys.
  */
 export function resolveOAuthCallbackErrorKey(
   err: unknown,
@@ -176,6 +188,9 @@ export function resolveOAuthCallbackErrorKey(
     }
     const status = err.response.status;
     const code = (err.response.data as { code?: string } | undefined)?.code;
+
+    if (code === "STUDENT_CODE_TAKEN") return { key: "g1.errors.studentCodeTaken" };
+    if (code === "INVALID_STUDENT_CODE") return { key: "g1.errors.studentCodeFormat" };
 
     if (status === 503 && code === "OAUTH_PROVIDER_NOT_CONFIGURED") {
       return { key: "g1.oauth.providerNotConfigured" };

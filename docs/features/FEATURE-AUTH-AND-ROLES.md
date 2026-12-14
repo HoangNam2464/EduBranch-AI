@@ -22,9 +22,9 @@ Provides secure identity management, authentication, and role-based access contr
 ## 3. Scope
 - User registration and login via email and password.
 - Secure password hashing using BCrypt.
-- Stateless session management using JSON Web Tokens (JWT).
+- Signed JWTs identify revocable sessions through the `sid` claim.
 - Role segregation (`LECTURER`, `STUDENT`, `ADMIN`).
-- Forgot / reset password UI flow (`/forgot-password`, `/reset-password` — included in MVP UI per PO 2026-11-25; backend password-reset endpoints pending).
+- Password recovery via `POST /api/v1/auth/forgot-password` and `POST /api/v1/auth/reset-password`. See [Spec 021](../../specs/021-auth-oauth-recovery-verification/spec.md).
 - Protected API routes and client-side route guarding.
 
 ---
@@ -44,16 +44,16 @@ Provides secure identity management, authentication, and role-based access contr
 2. User enters credentials (email, password).
 3. Frontend sends `POST /api/v1/auth/login` to the Backend Gateway.
 4. Backend verifies credentials against `users` table via BCrypt hash comparison.
-5. Backend issues a JWT access token containing `userId`, `email`, and `role`.
+5. The JWT carries `sub` (user ID), `email`, `role` and `sid` (session ID).
 6. Frontend stores the token in memory / Zustand store and configures the Axios Bearer interceptor.
-7. User is routed to `/student/desk` (if Student), `/admin/dashboard` (if Admin), or the Lecturer landing page (**`OPEN PO DECISION`**: `frontend/src/routes/paths.ts` currently routes to `/lecturer/courses`, whereas `P1-LECTURER-CORE.md` [per `D-05`] references `/lecturer/dashboard`).
+7. The login handler resolves the destination from the role and the lecturer verification status. See [LoginPage](../../frontend/src/pages/auth/LoginPage.tsx).
 
 ---
 
 ## 6. Inputs
 - `email`: Valid university/standard email string (required, unique).
 - `password`: String with minimum security constraints (required).
-- `rememberMe`: Optional boolean checkbox in `LoginPage.tsx` (`false` default: standard 8h JWT + `sessionStorage` in FE; `true`: extended JWT TTL + `localStorage` persistence in FE, queued for PR 2 Backend / PR 3–4 Frontend per Figma `00.3` & PO 2026-11-25 — backend TTL logic is not yet implemented on `develop`).
+- `rememberMe` selects 8 hours with `sessionStorage` when unchecked or 30 days with `localStorage` when checked. Both sessions support server-side revocation.
 - `fullName`: Human-readable name string (required for registration).
 - `role`: Enum string (`LECTURER` or `STUDENT`).
 
@@ -61,7 +61,7 @@ Provides secure identity management, authentication, and role-based access contr
 
 ## 7. Outputs
 - Success: HTTP 200/201 with `{ status: "SUCCESS", data: { accessToken, user: { id, email, fullName, role } } }`.
-- Failure: HTTP 401 Unauthorized or 400 Bad Request — target architecture standardizes errors through a global `HttpExceptionFilter` (`common/exception/`, queued for PR 2 Backend — not yet present on `develop`).
+- Failure: HTTP 401 Unauthorized or 400 Bad Request.
 
 ---
 
@@ -123,6 +123,6 @@ Provides secure identity management, authentication, and role-based access contr
 
 ---
 
-## 15. Implementation Status
-**Implemented (Core Email/Password + JWT + RBAC + Rate Limit)**
-*(Implemented across `backend/src/modules/auth/` and `frontend/src/pages/auth/` with role guards, rate limiting, and `users.is_active` account lock via `BE-032` PR `#80`. Remaining gaps: Google/Microsoft OAuth `BE-034`, backend password-reset endpoints for MVP forgot/reset UI (PO 2026-11-25), `rememberMe` TTL + FE persistence, and `ROLE_HOME.LECTURER` open PO decision.)*
+## 15. Verification
+
+Check [session issuance](../../backend/src/modules/auth/auth.service.ts), [browser persistence](../../frontend/src/stores/authStore.ts) and the [authentication rules](../../.agents/rules/feature-authentication.md). Live OAuth requires separate provider verification.

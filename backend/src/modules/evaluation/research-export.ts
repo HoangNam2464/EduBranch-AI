@@ -1,7 +1,7 @@
 import { createHmac } from "crypto";
 
 /**
- * Pure helpers for the anonymised research export (BE-033, spec 007 AC-R4/R5; FR-EVAL-04/05).
+ * Pure helpers for the anonymised research export.
  */
 
 const PSEUDONYM_LABEL = "edubranch-research-export-v1";
@@ -65,7 +65,7 @@ export const RUBRIC_COLUMNS = [
 ] as const;
 
 /**
- * R-L3b option B (PO 2026-11-26): generalise quasi-identifiers that appear verbatim
+ * generalise quasi-identifiers that appear verbatim
  * in the lecturer feedback queue / dashboard to reduce 1-to-1 linkage while keeping
  * ordinal research signal (FR-EVAL-04).
  */
@@ -98,7 +98,7 @@ export function durationBand(seconds: number | null | undefined): "" | "0-59s" |
 }
 
 /**
- * L3 option C (PO 2026-11-25): rows are ordered by case and pseudonym only, never by
+ * rows are ordered by case and pseudonym only, never by
  * time or by a raw user id, so row position cannot be joined with the dashboard.
  */
 export function compareRows(keys: readonly number[]): (a: unknown[], b: unknown[]) => number {

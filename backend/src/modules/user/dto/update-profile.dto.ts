@@ -8,7 +8,7 @@ export const PROFILE_LANGUAGES = ["vi", "en"] as const;
 export type ProfileLanguage = (typeof PROFILE_LANGUAGES)[number];
 
 /**
- * PATCH /users/me body (BE-031, spec 007 AC-P2/P3 + Spec 021 A5 studentCode/department).
+ * PATCH /users/me body.
  * Only these four profile fields exist; any other field (email, role, password, id, isActive…)
  * is rejected by the global ValidationPipe (forbidNonWhitelisted).
  */

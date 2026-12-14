@@ -12,6 +12,7 @@ import {
 import type { CourseThumbnailTone } from "@/components/ds";
 import { caseService } from "@/services/caseService";
 import { materialService } from "@/services/materialService";
+import { groupCaseFamilies } from "@/pages/cases/caseUi";
 import type { Case, TeachingMaterial } from "@/types";
 
 /**
@@ -32,6 +33,10 @@ export interface CourseSummary {
   inProgress: number;
   cases: number;
   published: number;
+  /** Case families without any PUBLISHED version yet (`published + unpublishedCases === cases`). */
+  unpublishedCases: number;
+  /** Published case families that also have an in-progress revision draft. */
+  revisionDrafts: number;
   drafts: number;
   reviewed: number;
 }
@@ -46,15 +51,18 @@ export async function loadCourseInsights(courseId: string): Promise<CourseInsigh
 
 export function summarize({ materials, cases }: CourseInsights): CourseSummary {
   const count = <T,>(list: T[], test: (item: T) => boolean) => list.filter(test).length;
+  const families = groupCaseFamilies(cases);
   return {
     documents: materials.length,
     ready: count(materials, (m) => m.processingStatus === "COMPLETED"),
     failed: count(materials, (m) => m.processingStatus === "FAILED"),
     inProgress: count(materials, (m) => m.processingStatus === "PENDING" || m.processingStatus === "PROCESSING"),
-    cases: cases.length,
-    published: count(cases, (c) => c.status === "PUBLISHED"),
-    drafts: count(cases, (c) => c.status === "DRAFT"),
-    reviewed: count(cases, (c) => c.status === "REVIEWED"),
+    cases: families.length,
+    published: count(families, (f) => f.primary.status === "PUBLISHED"),
+    unpublishedCases: count(families, (f) => f.primary.status !== "PUBLISHED"),
+    revisionDrafts: count(families, (f) => f.primary.status === "PUBLISHED" && Boolean(f.latestDraft)),
+    drafts: count(families, (f) => f.primary.status === "DRAFT" || f.latestDraft?.status === "DRAFT"),
+    reviewed: count(families, (f) => f.primary.status === "REVIEWED" || f.latestDraft?.status === "REVIEWED"),
   };
 }
 

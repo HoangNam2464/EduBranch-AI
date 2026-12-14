@@ -72,7 +72,7 @@ export class ReviewStudyService {
 
   /**
    * E1: POST /cases/:caseId/review-study/submit
-   * FR-01..05: Student submits initial Review Study response.
+   * Student submits initial Review Study response.
    * R-INV01: Case must be PUBLISHED (otherwise 404).
    * Case must have learning_mode = 'REVIEW_STUDY' (otherwise 400).
    * 23505 UQ violation -> 409 Conflict.
@@ -88,11 +88,12 @@ export class ReviewStudyService {
         : null;
     const submissionId = randomUUID();
 
+    let mappedSubmission: ReviewStudySubmissionDto;
     const client = await this.db.getClient();
     try {
       await client.query("BEGIN");
 
-      // ReviewStudy D5 -> A + Spec 023 C6 (F-QG2-01 deadlock-free lock order):
+      // Lock order shared with case versioning:
       // 1) Read immutable case_group_id WITHOUT row locks so concurrent v1/v2 callers never invert lock order.
       // 2) Lock ALL rows in case_group_id in strictly ascending id ASC order, then validate target caseId.
       // 3) Run a fresh READ COMMITTED statement snapshot after FOR UPDATE completes to enforce 1 submission
@@ -176,7 +177,7 @@ export class ReviewStudyService {
       );
 
       await client.query("COMMIT");
-      return mapReviewStudySubmission(res.rows[0]);
+      mappedSubmission = mapReviewStudySubmission(res.rows[0]);
     } catch (err: any) {
       await client.query("ROLLBACK").catch(() => undefined);
       if (err.code === "23505") {
@@ -194,11 +195,62 @@ export class ReviewStudyService {
     } finally {
       client.release();
     }
+
+    await this.notifyLecturerOfSubmission(caseId, studentId);
+    return mappedSubmission;
+  }
+
+  private async notifyLecturerOfSubmission(caseId: string, studentId: string): Promise<void> {
+    try {
+      const metaRes = await this.db.query(
+        `SELECT c.title AS case_title,
+                co.lecturer_id,
+                co.name AS course_name,
+                co.course_code,
+                COALESCE(lec.preferred_language, 'vi') AS lecturer_lang,
+                stu.full_name AS student_name
+           FROM cases c
+           JOIN courses co ON co.id = c.course_id
+           JOIN users lec ON lec.id = co.lecturer_id
+           JOIN users stu ON stu.id = $2
+          WHERE c.id = $1`,
+        [caseId, studentId],
+      );
+      const row = metaRes?.rows?.[0];
+      if (!row?.lecturer_id) return;
+
+      const locale = row.lecturer_lang === "en" ? "en" : "vi";
+      const caseTitle = String(row.case_title ?? "Case Study");
+      const studentName = String(row.student_name ?? "Student");
+      const courseTag = row.course_code
+        ? `${row.course_code} · ${row.course_name}`
+        : String(row.course_name ?? "");
+      const title = (
+        locale === "en"
+          ? `New Review Study submission: ${caseTitle}`
+          : `Bài nộp Review Study mới: ${caseTitle}`
+      ).slice(0, 250);
+      const body =
+        locale === "en"
+          ? `${studentName} submitted an analysis for "${caseTitle}" (${courseTag}) and is awaiting your feedback.`
+          : `${studentName} đã nộp bài phân tích cho tình huống "${caseTitle}" (${courseTag}) và đang chờ nhận xét.`;
+      const linkPath = `/lecturer/feedback?caseId=${caseId}`;
+
+      await this.db.query(
+        `INSERT INTO notifications (id, user_id, case_id, type, title, body, link_path)
+         VALUES ($1, $2, $3, 'STUDENT_SUBMISSION', $4, $5, $6)`,
+        [randomUUID(), row.lecturer_id, caseId, title, body, linkPath],
+      );
+    } catch (err: any) {
+      this.logger.debug?.(
+        `Non-blocking lecturer submission notification skipped: ${err?.message ?? String(err)}`,
+      );
+    }
   }
 
   /**
    * E2: GET /cases/:caseId/review-study/submissions/me
-   * FR-06: Student retrieves own submission for case.
+   * Student retrieves own submission for case.
    * R-INV01: Case must be PUBLISHED (otherwise 404).
    * Distinguishes SUBMISSION_NOT_FOUND error code for frontend form toggling.
    */
@@ -233,7 +285,7 @@ export class ReviewStudyService {
 
   /**
    * E3: GET /review-study/submissions/:submissionId
-   * FR-06: Submission detail by ID. Accessible to author (STUDENT, with R-INV01)
+   * Submission detail by ID. Accessible to author (STUDENT, with R-INV01)
    * or course owner (LECTURER, even if case is DRAFT).
    */
   async getById(
@@ -277,7 +329,7 @@ export class ReviewStudyService {
 
   /**
    * E4: POST /review-study/submissions/:submissionId/reflection
-   * FR-03, FR-07: Student submits reflection for REVIEWED submission.
+   * Student submits reflection for REVIEWED submission.
    * Single conditional UPDATE protects against race conditions.
    */
   async submitReflection(
@@ -341,7 +393,7 @@ export class ReviewStudyService {
 
   /**
    * E5: GET /review-study/submissions/:submissionId/feedback
-   * FR-08: Student retrieves lecturer feedback on own submission.
+   * Student retrieves lecturer feedback on own submission.
    * R-INV01: Case must be PUBLISHED.
    * Returns { feedback: LecturerFeedbackDto | null }.
    */

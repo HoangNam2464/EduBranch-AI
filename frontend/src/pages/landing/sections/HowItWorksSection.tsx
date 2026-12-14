@@ -1,26 +1,16 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
-import { Check, CircleCheck, CloudUpload, Compass, Cpu, FileText, GitBranch, MessageSquare, SquarePen, type LucideIcon } from "lucide-react";
-import { cx, FOCUS_RING } from "@/components/ds";
+import { Check, CircleCheck, CloudUpload, Compass, FileText, GitBranch, MessageSquare, SquarePen, type LucideIcon } from "lucide-react";
+import { cleanOptionContent, cx, FOCUS_RING, optionLetterAt } from "@/components/ds";
 import { SectionTitle } from "@/pages/landing/landingShared";
 import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
-import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion";
 
-/**
- * "Cách hoạt động · #cach-hoat-dong" (580:8645): column gap 32, padding 96 104, items centred.
- *  - Header: H2 + Regular 14/20 #696A70, gap 8
- *  - Steps row (1232): five cards (fill) joined by 30px connectors
- *  - Progress: chips row (gap 8, 16x2 joins) + status line Regular 14/20, gap 12
- * Upgraded with smooth progress bar timing, active card elevated transitions, and animated demos.
- */
 type StepState = "done" | "active" | "next";
 
 interface StepCopy {
   title: string;
   actor: string;
   desc: string;
-  chip: string;
   status: string;
 }
 
@@ -32,46 +22,28 @@ const STEP_ICONS: { icon: LucideIcon; stroke: number }[] = [
   { icon: MessageSquare, stroke: 1.36 },
 ];
 
-const STEP_MS = 3200;
-const LOOP_PAUSE_MS = 1500;
-const START_STEP = 2;
-
 export function HowItWorksSection() {
   const { t } = useTranslation();
   const steps = t("g1.landing.how.steps", { returnObjects: true }) as StepCopy[];
-  const reducedMotion = usePrefersReducedMotion();
-  const [active, setActive] = useState(START_STEP);
-  const [isPaused, setIsPaused] = useState(false);
-
-  useEffect(() => {
-    if (reducedMotion || isPaused) return;
-    const delay = active === steps.length - 1 ? STEP_MS + LOOP_PAUSE_MS : STEP_MS;
-    const timer = window.setTimeout(() => setActive((a) => (a + 1) % steps.length), delay);
-    return () => window.clearTimeout(timer);
-  }, [active, reducedMotion, isPaused, steps.length]);
-
-  // Reduced motion: every step is shown as done.
-  const current = reducedMotion ? steps.length : active;
+  const [current, setCurrent] = useState(0);
   const stateOf = (i: number): StepState => (i < current ? "done" : i === current ? "active" : "next");
 
   return (
     <section
       id={LANDING_ANCHORS.how}
-      className="w-full scroll-mt-[72px] py-16 sm:py-24"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      className="@container/how relative w-full scroll-mt-[72px] bg-gradient-to-b from-landing-band/35 via-landing-band/70 to-landing-band/35 py-16 sm:py-24"
     >
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 sm:px-8 lg:px-12">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 @min-[640px]/how:px-8 @min-[1024px]/how:px-12">
         <div className="flex flex-col items-center gap-2 text-center">
-          <SectionTitle className="max-sm:text-[28px] max-sm:leading-[36px]">{t("g1.landing.how.title")}</SectionTitle>
+          <SectionTitle className="@max-[640px]/how:text-[28px] @max-[640px]/how:leading-[36px]">{t("g1.landing.how.title")}</SectionTitle>
           <p className="text-[15px] leading-6 font-normal text-ink-secondary">{t("g1.landing.how.subtitle")}</p>
         </div>
 
-        <ol aria-label={t("g1.landing.how.stepsLabel")} className="grid w-full grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:flex xl:gap-0">
+        <ol aria-label={t("g1.landing.how.stepsLabel")} className="grid w-full grid-cols-1 items-stretch gap-4 @min-[640px]/how:grid-cols-2 @min-[1024px]/how:grid-cols-3 @min-[1280px]/how:flex @min-[1280px]/how:gap-0">
           {steps.map((step, i) => (
-            <li key={step.title} className="flex min-w-0 flex-1">
+            <li key={i} className="flex min-w-0 flex-1">
               {i > 0 && (
-                <span className="hidden items-center xl:flex">
+                <span className="hidden items-center @min-[1280px]/how:flex">
                   <StepConnector state={i <= current ? "done" : i - 1 === current ? "active" : "next"} />
                 </span>
               )}
@@ -79,38 +51,15 @@ export function HowItWorksSection() {
                 index={i}
                 step={step}
                 state={stateOf(i)}
-                onSelect={() => setActive(i)}
-                activeDuration={STEP_MS}
-                reducedMotion={reducedMotion}
+                onSelect={() => setCurrent(i)}
               />
             </li>
           ))}
         </ol>
 
-        <div className="flex w-full flex-col items-center gap-3">
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {steps.map((step, i) => (
-              <div key={step.chip} className="contents">
-                {i > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className={cx("hidden h-0.5 w-4 rounded-[1px] transition-colors duration-300 md:inline-block", i <= current ? "bg-primary" : "bg-line")}
-                  />
-                )}
-                <ProgressChip
-                  index={i}
-                  label={step.chip}
-                  state={stateOf(i)}
-                  onSelect={() => setActive(i)}
-                  title={step.title}
-                />
-              </div>
-            ))}
-          </div>
-          <p aria-live="polite" className="text-center text-[14px] leading-5 font-normal text-ink-secondary">
-            {current < steps.length ? steps[current].status : t("g1.landing.how.allDone")}
-          </p>
-        </div>
+        <p role="status" className="text-center text-[14px] leading-5 text-ink-secondary">
+          {steps[current].status}
+        </p>
       </div>
     </section>
   );
@@ -137,7 +86,7 @@ function StepConnector({ state }: { state: StepState }) {
           strokeDasharray={state === "done" ? undefined : "4 4"}
         />
         {state === "active" && (
-          <circle cx="11" cy="3" r="3" fill="var(--color-accent)" className="animate-pulse" />
+          <circle cx="11" cy="3" r="3" fill="var(--color-accent)" className="motion-safe:animate-pulse" />
         )}
       </svg>
     </span>
@@ -149,15 +98,11 @@ function StepCard({
   step,
   state,
   onSelect,
-  activeDuration,
-  reducedMotion,
 }: {
   index: number;
   step: StepCopy;
   state: StepState;
   onSelect: () => void;
-  activeDuration: number;
-  reducedMotion: boolean;
 }) {
   const { t } = useTranslation();
   const { icon: Icon, stroke } = STEP_ICONS[index];
@@ -172,23 +117,12 @@ function StepCard({
       className={cx(
         "relative flex min-w-0 flex-1 cursor-pointer flex-col gap-3 rounded-[20px] bg-surface p-5 text-left transition-all duration-300 overflow-hidden",
         active
-          ? "border-2 border-accent shadow-[0_12px_28px_-6px_rgba(42,78,127,0.18)] xl:scale-[1.02] z-10"
+          ? "border-2 border-primary/70 shadow-[0_12px_28px_-6px_rgba(42,78,127,0.16)] @min-[1280px]/how:scale-[1.015] z-10"
           : "border border-line hover:border-line-strong hover:shadow-eb-hover",
         state === "next" && "opacity-75 hover:opacity-100",
         FOCUS_RING,
       )}
     >
-      {/* Top Animated Active Progress Line */}
-      {active && !reducedMotion && (
-        <motion.div
-          key={index}
-          initial={{ width: "0%" }}
-          animate={{ width: "100%" }}
-          transition={{ duration: activeDuration / 1000, ease: "linear" }}
-          className="absolute top-0 left-0 h-1 bg-accent"
-        />
-      )}
-
       <span className="flex w-full items-center justify-between">
         <span
           className={cx(
@@ -218,7 +152,7 @@ function StepCard({
       <span className="self-start rounded-full bg-canvas px-2 py-[3px] text-[12px] leading-4 text-ink-secondary">
         {step.actor}
       </span>
-      <span className="text-[12px] leading-4 text-ink-secondary line-clamp-2">{step.desc}</span>
+      <span className="text-[12.5px] leading-[18px] text-ink-secondary">{step.desc}</span>
 
       <span className={cx("mt-auto flex w-full flex-col gap-1.5 rounded-eb-lg p-2.5 transition-colors", active ? "bg-primary-subtle/80" : "bg-canvas")}>
         <StepDemo index={index} state={state} />
@@ -255,7 +189,7 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
               size={12}
               absoluteStrokeWidth
               strokeWidth={2.09}
-              className={cx("shrink-0", isDone ? "text-emerald-600" : isActive ? "text-emerald-600 animate-pulse" : "text-primary")}
+              className={cx("shrink-0", isDone ? "text-primary" : isActive ? "text-accent motion-safe:animate-pulse" : "text-ink-muted")}
             />
           </span>
         ))}
@@ -265,13 +199,12 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
   if (index === 1) {
     return (
       <>
-        <span className="flex w-full text-[12px] leading-4 items-center">
-          <span className="min-w-0 flex-1 text-ink-secondary flex items-center gap-1">
-            <Cpu size={11} className={cx("text-accent", isActive && "animate-pulse")} />
+        <span className="flex w-full flex-wrap items-center justify-between gap-1 text-[11px] leading-4">
+          <span className="min-w-0 text-ink-secondary">
             {isDone ? d("draftGenerated") : d("generating")}
           </span>
-          <span className="font-semibold text-primary">
-            {isDoneOrActive ? "100%" : "0%"}
+          <span className="shrink-0 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+            AI Draft
           </span>
         </span>
         <span className="block h-1.5 w-full overflow-hidden rounded-[3px] bg-surface">
@@ -294,15 +227,15 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
   }
   if (index === 2) {
     return (
-      <span className="flex items-center justify-between rounded-eb-md bg-surface px-2.5 py-2 shadow-xs transition-colors">
-        <span className="flex items-center gap-1.5 text-[12px] leading-4 font-medium text-ink">
-          <CircleCheck size={13} className={cx("shrink-0", isDoneOrActive ? "text-success" : "text-ink-muted")} />
-          <span>{d("reviewed")}</span>
+      <span className="flex flex-col gap-1.5 rounded-eb-md bg-surface px-2.5 py-2 shadow-xs transition-colors">
+        <span className="flex items-center gap-1.5 text-[12px] leading-4 font-medium whitespace-nowrap text-ink">
+          <CircleCheck size={13} className={cx("shrink-0", isDoneOrActive ? "text-primary" : "text-ink-muted")} />
+          <span className="truncate">{d("reviewed")}</span>
         </span>
         <span
           className={cx(
-            "rounded-full px-2 py-0.5 text-[12px] font-medium transition-colors",
-            isDoneOrActive ? "bg-success-bg text-success-text" : "bg-surface-muted text-ink-secondary",
+            "inline-flex self-start items-center rounded-full px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors",
+            isDoneOrActive ? "bg-selected text-primary" : "bg-surface-muted text-ink-secondary",
           )}
         >
           {isDone ? d("publishedForClass") : d("done")}
@@ -315,26 +248,27 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
       <>
         {list("options").map((option, i) => {
           const chosen = i === 1;
+          const letter = optionLetterAt(i);
           return (
             <span
               key={option}
               className={cx(
-                "flex items-center gap-1.5 rounded-eb-md px-2 py-[5px] transition-all",
+                "flex items-center gap-2 rounded-eb-md border px-2 py-1.5 transition-all",
                 chosen
-                  ? "bg-surface border border-accent shadow-xs"
-                  : "bg-surface/70 opacity-70",
+                  ? "border-primary bg-selected shadow-2xs"
+                  : "border-line bg-surface/85",
               )}
             >
               <span
                 className={cx(
-                  "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] text-[12px] leading-4 font-bold",
-                  chosen ? "bg-accent text-white" : "bg-canvas text-ink-secondary",
+                  "flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[11px] leading-4 font-semibold",
+                  chosen ? "bg-primary text-ink-inverse" : "bg-canvas text-ink-secondary",
                 )}
               >
-                {String.fromCharCode(65 + i)}
+                {letter}
               </span>
-              <span className={cx("min-w-0 flex-1 text-[12px] leading-4 truncate", chosen ? "font-medium text-ink" : "text-ink-secondary")}>
-                {option}
+              <span className={cx("min-w-0 flex-1 text-[12px] leading-4 whitespace-normal break-words", chosen ? "font-medium text-ink" : "text-ink-secondary")}>
+                {cleanOptionContent(option, letter)}
               </span>
             </span>
           );
@@ -346,7 +280,7 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
     <>
       <span className="flex flex-col gap-0.5 rounded-[10px] bg-surface px-2.5 py-2 shadow-xs border border-line-soft">
         <span className="text-[12px] leading-4 font-semibold text-primary">{d("lecturer")}</span>
-        <span className="text-[12px] leading-4 text-ink italic">"{d("feedback")}"</span>
+        <span className="text-[12px] leading-4 text-ink italic">{d("feedback")}</span>
       </span>
       <span className="flex items-center gap-1.5 rounded-[10px] bg-surface px-2.5 py-1.5 border border-line-soft">
         <SquarePen aria-hidden="true" size={12} className="shrink-0 text-accent" />
@@ -358,40 +292,4 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
 
 function Pill({ children, className }: { children: ReactNode; className?: string }) {
   return <span className={cx("rounded-full px-2 py-[3px] text-[12px] leading-4 text-ink-secondary", className)}>{children}</span>;
-}
-
-function ProgressChip({
-  index,
-  label,
-  title,
-  state,
-  onSelect,
-}: {
-  index: number;
-  label: string;
-  title: string;
-  state: StepState;
-  onSelect: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-label={t("g1.landing.how.goToStep", { n: index + 1, title })}
-      aria-current={state === "active" ? "step" : undefined}
-      className={cx(
-        "flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] leading-4 whitespace-nowrap transition-all duration-200",
-        state === "done" && "bg-primary-subtle text-primary hover:bg-primary-subtle/80",
-        state === "active" && "bg-primary font-medium text-ink-inverse shadow-sm scale-105",
-        state === "next" && "bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink",
-        FOCUS_RING,
-      )}
-    >
-      {state === "done" && <Check aria-hidden="true" size={12} absoluteStrokeWidth strokeWidth={2.09} />}
-      {state === "active" && <span aria-hidden="true" className="size-2 rounded-full bg-white shadow-[0_0_0_3px_#FFFFFF]" />}
-      {state === "next" && <span className="font-medium">{index + 1}</span>}
-      <span>{label}</span>
-    </button>
-  );
 }

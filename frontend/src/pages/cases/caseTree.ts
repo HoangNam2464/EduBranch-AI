@@ -37,9 +37,10 @@ export function analyzeTree(nodes: CaseNode[], rootNodeId?: string): TreeSummary
     if (!node.isTerminal && (node.options.length < 2 || node.options.length > 4)) issues.add("optionCount");
   }
 
-  // Iterative 3-colour DFS from the root: cycle detection + reachability + BFS-like depth.
+  // Iterative 3-colour DFS from the root: cycle detection, reachability and finishing order.
   const depth = new Map<string, number>();
   if (rootNodeId && byId.has(rootNodeId)) {
+    const finished: string[] = [];
     const colour = new Map<string, 1 | 2>();
     const visit = (id: string, d: number) => {
       const stack: Array<{ id: string; d: number; next: number }> = [{ id, d, next: 0 }];
@@ -50,6 +51,7 @@ export function analyzeTree(nodes: CaseNode[], rootNodeId?: string): TreeSummary
         const options = byId.get(top.id)?.options ?? [];
         if (top.next >= options.length) {
           colour.set(top.id, 2);
+          finished.push(top.id);
           stack.pop();
           continue;
         }
@@ -62,15 +64,37 @@ export function analyzeTree(nodes: CaseNode[], rootNodeId?: string): TreeSummary
           colour.set(target, 1);
           depth.set(target, top.d + 1);
           stack.push({ id: target, d: top.d + 1, next: 0 });
-        } else if ((depth.get(target) ?? 0) < top.d + 1) {
-          // Keep the longest distance so a node shared by two branches sits below both parents.
-          depth.set(target, top.d + 1);
         }
       }
     };
     visit(rootNodeId, 0);
+    // Propagate the longest path to descendants after all parents have been seen.
+    if (!issues.has("cycle")) {
+      for (const id of finished.reverse()) {
+        const nextDepth = depth.get(id)! + 1;
+        for (const { nextNodeId } of byId.get(id)!.options) {
+          if (nextNodeId && depth.has(nextNodeId) && depth.get(nextNodeId)! < nextDepth) {
+            depth.set(nextNodeId, nextDepth);
+          }
+        }
+      }
+    }
     if (depth.size < nodes.length) issues.add("orphan");
   }
 
   return { nodeCount: nodes.length, situations: nodes.length - outcomes, outcomes, issues: [...issues], depth };
+}
+
+// Keep outcome labels in API order when editing an edge changes traversal order.
+export function numberOutcomes(nodes: CaseNode[]): Map<string, number> {
+  const numbers = new Map<string, number>();
+  for (const node of nodes) {
+    if (node.isTerminal) numbers.set(node.id, numbers.size + 1);
+  }
+  return numbers;
+}
+
+// Separate outgoing choices even when they converge on the same target.
+export function optionAnchorX(left: number, width: number, index: number, count: number): number {
+  return left + (width * (index + 1)) / (count + 1);
 }

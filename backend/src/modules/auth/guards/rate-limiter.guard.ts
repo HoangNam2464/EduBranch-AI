@@ -13,7 +13,7 @@ import { RATE_LIMIT_KEY, RateLimitOptions } from "../decorators/rate-limit.decor
  * RateLimiterGuard — Protects endpoints from excessive request spikes and brute-force attempts.
  * Returns HTTP 429 Too Many Requests when configured threshold is exceeded.
  *
- * BE-A06 / F-02 hardening:
+ * Client IP resolution:
  * - Never parses `req.headers["x-forwarded-for"]` directly; relies solely on Express-resolved
  *   `req.ip` (which equals TCP peer address when `TRUST_PROXY !== "true"`, and pops only trusted
  *   reverse-proxy hops via `configureTrustProxy` when `TRUST_PROXY === "true"`).

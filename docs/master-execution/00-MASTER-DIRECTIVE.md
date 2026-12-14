@@ -1,9 +1,11 @@
 # EDUBRANCH MASTER EXECUTION — 00. MASTER EXECUTION DIRECTIVE
 
+> **HISTORICAL** — Hồ sơ điều phối tháng 12. Các kế hoạch 01–04 và OPTION-D-MASTER-PLAN có thể khôi phục từ commit 80a371a. Xem [quy tắc hiện hành](../../AGENTS.md) và [quyết định sản phẩm](../mvp-scope/PO-SCOPE-DECISIONS.md).
+
 > - **Document Class**: `[MASTER EXECUTION ORCHESTRATION]` (Bổ trợ thi hành Phương án D dưới hệ quy chuẩn `AGENTS.md`, `.agents/rules/*` và `docs/workflows/FEATURE-DELIVERY-WORKFLOW.md`)
 > - **Ngày thiết lập**: `2026-12-06`
 > - **Nguồn gốc**: Phê duyệt trực tiếp của Product Owner (**Nguyễn Hoàng Nam**) ngày `06/12/2026` — kế thừa toàn bộ lộ trình **Phương án D — Full Product Completion** trên baseline `origin/develop` @ `33d9aea5bc5af51b060f31c9c699a462c0d67670`.
-> - **Hồ sơ trạng thái đi kèm**: [`07-EXECUTION-STATE.yaml`](07-EXECUTION-STATE.yaml) · [`06-MASTER-COMPLETION-REGISTER.md`](06-MASTER-COMPLETION-REGISTER.md) · [`OPTION-D-MASTER-PLAN.md`](OPTION-D-MASTER-PLAN.md)
+> - **Hồ sơ trạng thái đi kèm**: [`07-EXECUTION-STATE.yaml`](07-EXECUTION-STATE.yaml) · [`06-MASTER-COMPLETION-REGISTER.md`](06-MASTER-COMPLETION-REGISTER.md) · OPTION-D-MASTER-PLAN.md
 
 ---
 
@@ -27,7 +29,7 @@ Hãy chủ động quản lý toàn bộ quá trình theo các khối công vi�
 - [`PO-SCOPE-DECISIONS.md`](../mvp-scope/PO-SCOPE-DECISIONS.md).
 - [`FEATURE-DELIVERY-WORKFLOW.md`](../workflows/FEATURE-DELIVERY-WORKFLOW.md).
 - [`02-agent-operating-policy.md`](../../.agents/rules/02-agent-operating-policy.md).
-- [`OPTION-D-MASTER-PLAN.md`](OPTION-D-MASTER-PLAN.md) (`EDUBRANCH-OPTION-D-MASTER-PLAN.md`).
+- OPTION-D-MASTER-PLAN.md (`EDUBRANCH-OPTION-D-MASTER-PLAN.md`).
 - Full Product Audit Report (`D:/CAPSTONE_2026/EduBranch-AI-evidence/audit-baseline-33d9aea-2026-12-06/EDUBRANCH-FULL-PRODUCT-AUDIT-REPORT.md`).
 - Cross Reference Matrix (`D:/CAPSTONE_2026/EduBranch-AI-evidence/audit-baseline-33d9aea-2026-12-06/EDUBRANCH-CROSS-REFERENCE-MATRIX.md`).
 - [`06-MASTER-COMPLETION-REGISTER.md`](06-MASTER-COMPLETION-REGISTER.md).

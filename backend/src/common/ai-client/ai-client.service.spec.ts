@@ -70,13 +70,18 @@ describe("AiClientService - Challenge Support", () => {
     );
   });
 
-  it("handles string timeout from env and falls back to 30000 if invalid", async () => {
+  it("handles string timeout from env and falls back to 65000 if invalid", async () => {
     mockConfigService.get = jest.fn((key: string, defaultValue?: any) => {
       if (key === "AI_SERVICE_BASE_URL") return "http://ai-service.test";
       if (key === "AI_SERVICE_API_KEY") return "test-api-key";
       if (key === "CHALLENGE_SUPPORT_TIMEOUT_MS") return "invalid-string";
       return defaultValue;
     });
+
+    expect((service as any).resolveTimeoutMs("AI_CHALLENGE_TIMEOUT_MS", 65000, "CHALLENGE_SUPPORT_TIMEOUT_MS")).toBe(
+      65000,
+    );
+    expect((service as any).resolveTimeoutMs("AI_FEEDBACK_SUGGEST_TIMEOUT_MS", 65000)).toBe(65000);
 
     const mockResponse = {
       counter_question: "Fallback timeout works?",
@@ -242,6 +247,17 @@ describe("AiClientService - Challenge Support", () => {
     });
   });
 
+  it("stops automatic challenge retries during an upstream cooldown", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: new Headers({ "Retry-After": "57299" }),
+      text: async () => JSON.stringify({ detail: { code: "CHALLENGE_SERVICE_UNAVAILABLE" } }),
+    } as any);
+    await expect(service.generateChallenge(samplePayload)).rejects.toThrow(/provider cooldown/);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("does not retry on 503 CHALLENGE_OUTPUT_REJECTED policy rejection (1 attempt only)", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
@@ -318,6 +334,18 @@ describe("AiClientService - case generation errors (QA-007)", () => {
     expect(body.code).toBe("INSUFFICIENT_SOURCE_CONTEXT");
     expect(JSON.stringify(body)).not.toContain("internal-trace");
     expect(JSON.stringify(body)).toContain("Insufficient relevant content");
+  });
+
+  it("keeps invalid drafts distinct from insufficient source context", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      text: async () => JSON.stringify({ detail: { code: "INVALID_GENERATED_STRUCTURE", secret: "internal-trace" } }),
+    });
+    const error = await new AiClientService(config).generateCase(payload).catch((value) => value);
+    expect(error.getStatus()).toBe(422);
+    expect(error.getResponse()).toMatchObject({ code: "INVALID_GENERATED_STRUCTURE" });
+    expect(JSON.stringify(error.getResponse())).not.toContain("internal-trace");
   });
 
   it("maps a timeout to 504", async () => {

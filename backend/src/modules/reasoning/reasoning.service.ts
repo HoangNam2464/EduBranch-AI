@@ -91,7 +91,7 @@ export class ReasoningService {
   }
 
   /**
-   * BE-A09 & C3/D6 (Spec 024): PUT /reasoning/:id
+   * PUT /reasoning/:id
    * Updates retrospective student reasoning in the REVIEW phase (`is_completed = TRUE`),
    * enforcing PUBLISHED case (`INV-01`), ownership, trimmed length `1..2000`, and
    * strict immutability once post-journey reflection is `SUBMITTED` (`409 Conflict`).

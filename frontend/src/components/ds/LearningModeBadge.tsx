@@ -10,7 +10,7 @@ export type LearningMode = "branching" | "review";
 
 const TONES: Record<LearningMode, string> = {
   branching: "border border-line-strong bg-selected text-primary",
-  review: "border border-mode-review-border bg-mode-review-bg text-mode-review-text",
+  review: "border border-mode-review-border bg-mode-review-bg text-note-info",
 };
 
 export interface LearningModeBadgeProps {

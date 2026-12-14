@@ -14,6 +14,22 @@ import { MailService } from "../../common/mail/mail.service";
 export const DEADLINE_REMINDER_LOCK_KEY = 2026025001;
 export const DEFAULT_REMINDER_INTERVAL_MS = 60_000;
 
+const REMINDER_GROUP = `CASE
+  WHEN n.case_id IS NOT NULL AND n.type IN ('DEADLINE_REMINDER_24H', 'DEADLINE_REMINDER_2H')
+    THEN n.case_id::text || ':' || n.type
+  ELSE n.id::text
+END`;
+
+const VISIBLE_NOTIFICATIONS = `
+  SELECT DISTINCT ON (${REMINDER_GROUP})
+         n.id, n.case_id, n.type, n.title, n.body, n.link_path, n.read_at, n.created_at
+    FROM notifications n
+   WHERE n.user_id = $1
+   ORDER BY ${REMINDER_GROUP}, n.created_at DESC, n.id DESC`;
+
+const VISIBLE_UNREAD_COUNT = `SELECT COUNT(*)::int AS unread_count
+  FROM (${VISIBLE_NOTIFICATIONS}) visible WHERE read_at IS NULL`;
+
 export type ReminderWindow = "24H" | "2H";
 export type NotificationChannel = "IN_APP" | "EMAIL";
 
@@ -65,7 +81,7 @@ function formatDueAtForLocale(dueAt: Date, locale: "vi" | "en"): string {
 }
 
 /**
- * NotificationService (Spec 025 / ADR-003 §2.4):
+ * NotificationService:
  * 1. User-scoped In-App Bell notifications (`listForUser`, `markRead`, `markAllRead`).
  * 2. Deduplicated `24H` & `2H` deadline reminder scheduler using `OnModuleInit`/`OnModuleDestroy`
  *    + `pg_try_advisory_lock(2026025001)` + `notification_deliveries` UNIQUE ledger.
@@ -130,19 +146,14 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
   async listForUser(userId: string): Promise<NotificationListDto> {
     const [itemsRes, unreadRes] = await Promise.all([
       this.db.query(
-        `SELECT id, case_id, type, title, body, link_path, read_at, created_at
-           FROM notifications
-          WHERE user_id = $1
-          ORDER BY created_at DESC, id DESC
-          LIMIT 30`,
+        `WITH visible AS (${VISIBLE_NOTIFICATIONS})
+         (SELECT * FROM visible ORDER BY created_at DESC, id DESC LIMIT 30)
+         UNION
+         (SELECT * FROM visible WHERE read_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 30)
+         ORDER BY created_at DESC, id DESC`,
         [userId],
       ),
-      this.db.query(
-        `SELECT COUNT(*)::int AS unread_count
-           FROM notifications
-          WHERE user_id = $1 AND read_at IS NULL`,
-        [userId],
-      ),
+      this.db.query(VISIBLE_UNREAD_COUNT, [userId]),
     ]);
 
     return {
@@ -175,12 +186,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
       throw new NotFoundException("Notification not found");
     }
 
-    const unreadRes = await this.db.query(
-      `SELECT COUNT(*)::int AS unread_count
-         FROM notifications
-        WHERE user_id = $1 AND read_at IS NULL`,
-      [userId],
-    );
+    const unreadRes = await this.db.query(VISIBLE_UNREAD_COUNT, [userId]);
 
     return {
       id: updated.rows[0].id,

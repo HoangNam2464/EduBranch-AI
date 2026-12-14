@@ -1,4 +1,4 @@
-<# Recovery of Nguyen Duc Anh's 2403aaf QA-022 request matrix (2026-11-29).
+<# Admin portal and role isolation checks.
 Reuses repaired QA-021 guard/transport: raw credentials in memory, sanitized copy on disk.
 Every write targets exact disposable fixture identities; no demo or API/DB fallback.
 #>

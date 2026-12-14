@@ -1,7 +1,7 @@
 """
-EduBranch AI — Request/Response Schemas & Zero-Grading Validators for Feedback Assist (Spec 024 / C8).
+EduBranch AI — Request/Response Schemas & Zero-Grading Validators for Feedback Assist.
 
-GOVERNANCE INVARIANT (FND §6.1 & ADR-003 §2.3):
+Feedback constraints:
   - AI Feedback Suggest drafts qualitative commentary ONLY for a human Lecturer to review & edit.
   - Strictly ZERO numeric scores, percentages, letter grades, pass/fail verdicts, or rankings.
   - Zero boundary-tag leakage from untrusted <case_context>, <student_work>, or <lecturer_guidance>.

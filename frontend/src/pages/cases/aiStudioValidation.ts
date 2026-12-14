@@ -1,4 +1,13 @@
-import type { TeachingMaterial } from "@/types";
+import type { GenerateCaseRequest, TeachingMaterial } from "@/types";
+
+export function studioSourceSignature(ids: string[]): string {
+  return [...ids].sort().join(",");
+}
+
+export function restoreStudioRequest(courseId: string, request?: GenerateCaseRequest) {
+  if (!courseId || request?.courseId !== courseId || !Array.isArray(request.materialIds)) return;
+  return request;
+}
 
 export type StudioStep = 1 | 2 | 3;
 
@@ -10,7 +19,7 @@ export type GenerationErrorKey =
   | "g3.generation.failedIdempotencyConflict"
   | "g3.generation.failedInvalidRequest"
   | "g3.generation.failedTimeout"
-  | "g3.generation.failedDescription";
+  | "caseReview.errors.generic";
 
 export function isMaterialReady(material: Pick<TeachingMaterial, "processingStatus" | "chunkCount">): boolean {
   return material.processingStatus === "COMPLETED" && (material.chunkCount ?? 0) > 0;
@@ -33,13 +42,16 @@ export function canAdvanceStudioStep(params: {
 
 /**
  * Map HTTP status and optional error code from POST /cases/generate to a strictly localized i18n key
- * so 03.3 Toast stays single-language in both VI and EN (AGENTS.md Rule 12, Spec 020 T1/T4/T5).
+ * so 03.3 Toast stays single-language in both VI and EN (AGENTS.md Rule 12).
  */
 export function resolveGenerationErrorKey(status: number, errorCode?: string): GenerationErrorKey {
   switch (status) {
     case 422:
       if (errorCode === "EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED") {
         return "g3.generation.failedEmbeddingMismatch";
+      }
+      if (errorCode === "INVALID_GENERATED_STRUCTURE") {
+        return "caseReview.errors.generic";
       }
       return "g3.generation.failedInsufficientContext";
     case 409:
@@ -55,6 +67,6 @@ export function resolveGenerationErrorKey(status: number, errorCode?: string): G
     case 504:
       return "g3.generation.failedTimeout";
     default:
-      return "g3.generation.failedDescription";
+      return "caseReview.errors.generic";
   }
 }

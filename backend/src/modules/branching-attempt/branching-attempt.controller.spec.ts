@@ -149,7 +149,20 @@ describe('BranchingAttemptController', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('validates SubmitReflectionDto without min/max length rules', async () => {
+    it.each(['', '   ', '\t\n', 'Đ'.repeat(2001), 'Đ'.repeat(1999) + '😀'])('rejects blank or oversized reflection %#', async (reflectionText) => {
+      await expect(
+        pipe.transform({ reflectionText }, { type: 'body', metatype: SubmitReflectionDto }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('trims a reflection before checking its upper bound', async () => {
+      const text = 'Đ'.repeat(2000);
+      await expect(
+        pipe.transform({ reflectionText: ' ' + text + ' ' }, { type: 'body', metatype: SubmitReflectionDto }),
+      ).resolves.toEqual({ reflectionText: text });
+    });
+
+    it('validates SubmitReflectionDto type and whitelist', async () => {
       await expect(
         pipe.transform({ reflectionText: 'x' }, { type: 'body', metatype: SubmitReflectionDto }),
       ).resolves.toEqual({ reflectionText: 'x' });

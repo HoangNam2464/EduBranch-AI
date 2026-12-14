@@ -19,18 +19,22 @@ export function NewAttemptDialog({
   onConfirm: () => void;
   busy: boolean;
   nextNumber: number;
-  previous?: { summary: AttemptSummary; steps: number };
+  previous?: { summary: AttemptSummary; steps?: number };
 }) {
   const { t } = useTranslation();
   const prev = previous?.summary;
-  const prevLine = prev
-    ? t("g5.newAttempt.previous", {
-        n: prev.attemptNumber,
-        state: t(prev.completed ? "g5.newAttempt.stateCompleted" : "g5.newAttempt.stateInProgress"),
-        count: previous.steps,
-        reflection: t(prev.reflectionStatus === "SUBMITTED" ? "g5.newAttempt.reflected" : "g5.newAttempt.notReflected"),
-      })
-    : null;
+  const missingReflection = prev?.completed && prev.reflectionStatus !== "SUBMITTED";
+  const reflection = t(prev?.reflectionStatus === "SUBMITTED" ? "g5.newAttempt.reflected" : "g5.newAttempt.notReflected");
+  const prevLine = !prev
+    ? null
+    : previous.steps === undefined
+      ? t("g5.player.attemptTitle", { n: prev.attemptNumber, status: reflection })
+      : t("g5.newAttempt.previous", {
+          n: prev.attemptNumber,
+          state: t(prev.completed ? "g5.newAttempt.stateCompleted" : "g5.newAttempt.stateInProgress"),
+          count: previous.steps,
+          reflection,
+        });
   return (
     <Dialog
       open={open}
@@ -41,8 +45,10 @@ export function NewAttemptDialog({
           {t("g5.newAttempt.message")}
           {prevLine && (
             <>
-              <br />
-              {prevLine}
+              {!missingReflection && <br />}
+              <span className={missingReflection ? "mt-2 block rounded-eb-md bg-warning-bg p-3 font-medium text-ink" : undefined}>
+                {prevLine}
+              </span>
             </>
           )}
         </>

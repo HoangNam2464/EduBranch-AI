@@ -1,0 +1,2 @@
+# RW-QA-016 · Missing provider key masked as unavailable material
+P2. With an empty Gemini key in an isolated process, the embedding constructor fails before case generation checks provider availability. Spec 014 requires 503 AI_PROVIDER_UNAVAILABLE for missing provider configuration. Preserve SOURCE_RETRIEVAL_UNAVAILABLE for actual retrieval faults. No provider simulation or changes to stored settings.

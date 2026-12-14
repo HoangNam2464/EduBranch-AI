@@ -1,5 +1,5 @@
 """
-EduBranch AI — OpenAI LLM Provider Implementation (Spec 020 / T3, AI-A01).
+EduBranch AI — OpenAI LLM Provider Implementation.
 
 Implements BaseLLMProvider using the OpenAI SDK as a controlled fallback:
   - Enforces 768-dimensional embeddings (dimensions=768 on text-embedding-3-small)
@@ -16,7 +16,7 @@ from typing import Any
 from openai import AsyncOpenAI
 
 from app.core.config import settings
-from app.core.exceptions import ProviderException
+from app.core.exceptions import ProviderConfigurationError, ProviderException
 from app.providers.base import BaseLLMProvider
 
 
@@ -31,7 +31,7 @@ class OpenAIProvider(BaseLLMProvider):
         embedding_model: str | None = None,
     ) -> None:
         if not settings.openai_api_key:
-            raise ProviderException("OPENAI_API_KEY is not configured")
+            raise ProviderConfigurationError("OPENAI_API_KEY is not configured")
         self._client = AsyncOpenAI(api_key=settings.openai_api_key)
         self._model = (model_name or settings.openai_model).strip()
         self._embedding_model = (embedding_model or settings.openai_embedding_model).strip()

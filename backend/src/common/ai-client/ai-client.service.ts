@@ -152,7 +152,7 @@ export class AiClientService {
         signal: controller.signal,
       });
 
-      // QA-007 & Spec 020 T4: upstream 504 -> 504 GatewayTimeoutException;
+      // upstream 504 -> 504 GatewayTimeoutException;
       // upstream 422 -> sanitized 422 UnprocessableEntityException; other non-OK -> 502 BadGatewayException.
       if (!response.ok) {
         const errText = await response.text();
@@ -197,10 +197,15 @@ export class AiClientService {
                 "Selected teaching materials were indexed with a different embedding model and must be re-uploaded before generating a case.",
             });
           }
+          if (upstreamCode === "INVALID_GENERATED_STRUCTURE" || upstreamCode === "GENERATION_VALIDATION_FAILED") {
+            throw new UnprocessableEntityException({
+              code: "INVALID_GENERATED_STRUCTURE",
+              message: "The AI service could not produce a valid case draft. Please try again.",
+            });
+          }
           const safe422Codes = new Set([
             "INSUFFICIENT_GROUNDING",
             "INSUFFICIENT_SOURCE_CONTEXT",
-            "GENERATION_VALIDATION_FAILED",
           ]);
           const code = safe422Codes.has(upstreamCode) ? upstreamCode : undefined;
           throw new UnprocessableEntityException({
@@ -305,7 +310,7 @@ export class AiClientService {
       `Invoking AI Service feedback assist: ${url} (mode=${payload.learning_mode}, locale=${payload.locale ?? "vi"})`,
     );
 
-    const timeoutMs = this.resolveTimeoutMs("AI_FEEDBACK_SUGGEST_TIMEOUT_MS", 30000);
+    const timeoutMs = this.resolveTimeoutMs("AI_FEEDBACK_SUGGEST_TIMEOUT_MS", 65000);
     const controller = new AbortController();
     const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -374,12 +379,12 @@ export class AiClientService {
 
     const challengeTimeoutMs = this.resolveTimeoutMs(
       "AI_CHALLENGE_TIMEOUT_MS",
-      30000,
+      65000,
       "CHALLENGE_SUPPORT_TIMEOUT_MS",
     );
     const deadlineMs = Date.now() + challengeTimeoutMs;
 
-    const maxRetries = 2; // 1 initial + up to 2 retries = 3 attempts total within single <= 30s deadline
+    const maxRetries = 2; // 1 initial + up to 2 retries = 3 attempts total within single <= 65s deadline
     let attempt = 0;
     let lastError: Error | null = null;
 
@@ -427,6 +432,13 @@ export class AiClientService {
               `AI Service challenge support rejected output by policy (HTTP ${status}): ${errText}`,
             );
             throw new Error(`AI Service non-transient error (${status}): CHALLENGE_OUTPUT_REJECTED`);
+          }
+
+          const retryAfter = response.headers?.get("Retry-After");
+          if (status === 503 && retryAfter && /^\d+$/.test(retryAfter) && Number(retryAfter) > 0) {
+            // A manual retry can start a new request after the provider cooldown.
+            this.logger.warn(`Challenge provider cooldown: ${retryAfter}s. Automatic retries skipped.`);
+            throw new Error("AI Service non-transient error (503): provider cooldown");
           }
 
           // 5xx status codes are transient, eligible for retry within remaining monotonic budget

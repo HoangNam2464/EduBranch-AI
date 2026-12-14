@@ -106,7 +106,7 @@ export class BranchingAttemptService {
       const root = await this.assertCoherentNode(client, caseData.root_node_id, caseId);
       if (root.is_terminal) throw new BadRequestException("A branching root must be a decision node");
 
-      // Determine attempt number and enforce optional retry ceiling (Spec 024 / C4) under case row lock
+      // Determine attempt number and enforce optional retry ceiling under case row lock
       const prevAttemptsRes = await client.query(
         "SELECT COUNT(*)::int AS total_count, COALESCE(MAX(attempt_number), 0) as max_num FROM branching_attempts WHERE case_id = $1 AND student_id = $2",
         [caseId, effectiveStudentId],
@@ -208,7 +208,7 @@ export class BranchingAttemptService {
       throw new ForbiddenException("You do not have permission to view this attempt");
     }
 
-    // INV-01 (D5, PO 2026-11-27): a student sees an attempt only while its case is PUBLISHED. A case with
+    // a student sees an attempt only while its case is PUBLISHED. A case with
     // attempts cannot leave PUBLISHED (CaseService.updateCaseStatus), so this only guards older data.
     if (!isLecturer && attempt.case_status !== "PUBLISHED") {
       throw new ForbiddenException(UNPUBLISHED_CASE_MESSAGE);
@@ -218,7 +218,7 @@ export class BranchingAttemptService {
     const stepsRes = await this.db.query(
       `SELECT r.id as reasoning_id, r.node_id, r.selected_option_id, r.reasoning_text, r.submitted_at,
               n.situation, n.is_terminal, n.is_pivotal, n.node_index,
-              o.option_text, o.consequence, o.next_node_id
+              o.option_text, o.consequence, o.next_node_id, o.option_index as selected_option_index
        FROM student_reasoning r
        JOIN case_nodes n ON r.node_id = n.id
        JOIN case_options o ON r.selected_option_id = o.id
@@ -233,7 +233,7 @@ export class BranchingAttemptService {
       // Only reveal alternative options and consequences after completion (REVIEW phase)
       if (attempt.is_completed) {
         const otherOptionsRes = await this.db.query(
-          "SELECT id, option_text as text FROM case_options WHERE node_id = $1 AND id != $2",
+          "SELECT id, option_text as text FROM case_options WHERE node_id = $1 AND id != $2 ORDER BY option_index ASC NULLS LAST, id ASC",
           [step.node_id, step.selected_option_id],
         );
         otherOptions = otherOptionsRes.rows;
@@ -245,6 +245,9 @@ export class BranchingAttemptService {
         isPivotal: Boolean(step.is_pivotal),
         selectedOptionId: step.selected_option_id,
         selectedOptionText: step.option_text,
+        ...(typeof step.selected_option_index === "number"
+          ? { selectedOptionIndex: step.selected_option_index }
+          : {}),
         consequence: attempt.is_completed ? step.consequence : undefined,
         reasoningId: step.reasoning_id,
         reasoningText: step.reasoning_text,
@@ -264,7 +267,7 @@ export class BranchingAttemptService {
         const node = nodeRes.rows[0];
         // Only return id and text; NO next_node_id, NO consequence
         const optionsRes = await this.db.query(
-          "SELECT id, option_text as text FROM case_options WHERE node_id = $1",
+          "SELECT id, option_text as text FROM case_options WHERE node_id = $1 ORDER BY option_index ASC NULLS LAST, id ASC",
           [node.id],
         );
         currentNode = {
@@ -336,6 +339,7 @@ export class BranchingAttemptService {
    */
   async chooseOption(attemptId: string, studentId: string, dto: ChooseOptionDto) {
     const client = await this.db.getClient();
+    let completedCaseId: string | null = null;
     try {
       await client.query("BEGIN");
 
@@ -407,6 +411,7 @@ export class BranchingAttemptService {
            WHERE id = $2`,
           [nextNodeId, attemptId, stepDeadline.isPastDue],
         );
+        completedCaseId = attempt.case_id;
       } else {
         await client.query(
           `UPDATE branching_attempts
@@ -431,7 +436,67 @@ export class BranchingAttemptService {
       client.release();
     }
 
-    return this.getAttempt(attemptId, studentId);
+    const completedAttempt = await this.getAttempt(attemptId, studentId);
+    if (completedCaseId) {
+      await this.notifyLecturerOfSubmission(
+        completedCaseId,
+        studentId,
+        completedAttempt.attemptNumber ?? 1,
+      );
+    }
+    return completedAttempt;
+  }
+
+  private async notifyLecturerOfSubmission(
+    caseId: string,
+    studentId: string,
+    attemptNumber: number,
+  ): Promise<void> {
+    try {
+      const metaRes = await this.db.query(
+        `SELECT c.title AS case_title,
+                co.lecturer_id,
+                co.name AS course_name,
+                co.course_code,
+                COALESCE(lec.preferred_language, 'vi') AS lecturer_lang,
+                stu.full_name AS student_name
+           FROM cases c
+           JOIN courses co ON co.id = c.course_id
+           JOIN users lec ON lec.id = co.lecturer_id
+           JOIN users stu ON stu.id = $2
+          WHERE c.id = $1`,
+        [caseId, studentId],
+      );
+      const row = metaRes?.rows?.[0];
+      if (!row?.lecturer_id) return;
+
+      const locale = row.lecturer_lang === "en" ? "en" : "vi";
+      const caseTitle = String(row.case_title ?? "Case Study");
+      const studentName = String(row.student_name ?? "Student");
+      const courseTag = row.course_code
+        ? `${row.course_code} · ${row.course_name}`
+        : String(row.course_name ?? "");
+      const title = (
+        locale === "en"
+          ? `New Branching Study submission: ${caseTitle}`
+          : `Bài làm Branching Study mới: ${caseTitle}`
+      ).slice(0, 250);
+      const body =
+        locale === "en"
+          ? `${studentName} completed attempt #${attemptNumber} for "${caseTitle}" (${courseTag}) and is awaiting your feedback.`
+          : `${studentName} đã hoàn thành lần làm thứ ${attemptNumber} cho tình huống "${caseTitle}" (${courseTag}) và đang chờ nhận xét.`;
+      const linkPath = `/lecturer/feedback?caseId=${caseId}`;
+
+      await this.db.query(
+        `INSERT INTO notifications (id, user_id, case_id, type, title, body, link_path)
+         VALUES ($1, $2, $3, 'STUDENT_SUBMISSION', $4, $5, $6)`,
+        [randomUUID(), row.lecturer_id, caseId, title, body, linkPath],
+      );
+    } catch (err: any) {
+      this.logger.debug?.(
+        `Non-blocking lecturer submission notification skipped: ${err?.message ?? String(err)}`,
+      );
+    }
   }
 
   /**
@@ -469,7 +534,7 @@ export class BranchingAttemptService {
         throw new BadRequestException("Retrospective reasoning is available only after the attempt is completed");
       }
 
-      // BE-A09 (Spec 024): Reasoning is immutable once post-journey reflection is SUBMITTED
+      // Reasoning is immutable once post-journey reflection is SUBMITTED
       if (attemptRes.rows[0].reflection_status === "SUBMITTED") {
         throw new ConflictException({
           statusCode: 409,
@@ -560,7 +625,7 @@ export class BranchingAttemptService {
         throw new BadRequestException("Reflection has already been submitted and cannot be overwritten");
       }
 
-      // C3 (Spec 024): Require non-empty trimmed reasoning on every traversed pivotal decision node
+      // Require non-empty trimmed reasoning on every traversed pivotal decision node
       const missingPivotalIds: string[] = Array.isArray(attempt.missing_pivotal_node_ids)
         ? attempt.missing_pivotal_node_ids
         : [];

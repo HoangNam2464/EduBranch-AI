@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ds/Button";
+import { SPRING_OVERLAY } from "@/components/ds/motion";
 import { cx } from "@/components/ds/shared";
 
 /**
@@ -70,6 +72,7 @@ export function Dialog({
   }, [onClose]);
   const titleId = useId();
   const descId = useId();
+  const reduced = useReducedMotion() ?? false;
 
   useEffect(() => {
     if (!open) return;
@@ -131,9 +134,12 @@ export function Dialog({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
-      <div aria-hidden="true" className="fixed inset-0 bg-ink/45" onClick={closeOnScrim ? onClose : undefined} />
-      <div
+      <div aria-hidden="true" className="fixed inset-0 bg-ink/45 backdrop-blur-[2px]" onClick={closeOnScrim ? onClose : undefined} />
+      <motion.div
         ref={panelRef}
+        initial={reduced ? false : { opacity: 0, scale: 0.97, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={SPRING_OVERLAY}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -146,7 +152,7 @@ export function Dialog({
           {children}
         </DialogContent>
         {actionRow && <div className="flex items-start justify-end gap-3 pt-4">{actionRow}</div>}
-      </div>
+      </motion.div>
     </div>,
     document.body,
   );
@@ -167,7 +173,7 @@ function DialogContent({
 }) {
   return (
     <>
-      <h2 id={titleId} className="text-[20px] leading-7 font-normal tracking-normal text-ink">
+      <h2 id={titleId} className="text-[20px] leading-7 font-semibold tracking-[-0.015em] text-ink">
         {title}
       </h2>
       {description && (

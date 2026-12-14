@@ -61,7 +61,7 @@ export class MinioService implements OnModuleInit {
   }
 
   /**
-   * AC-2: Generates a non-guessable, secure UUID-based object key.
+   * Scopes each upload to a course and a fresh UUID.
    * Format: materials/{courseId}/{folderUUID}/{fileUUID}{ext}
    * Sanitizes courseId and file extension to prevent path traversal.
    */
@@ -77,7 +77,7 @@ export class MinioService implements OnModuleInit {
   }
 
   /**
-   * AC-1: Stores a file buffer in MinIO bucket.
+   * Stores a file buffer in MinIO bucket.
    */
   async putObject(
     objectKey: string,
@@ -96,7 +96,7 @@ export class MinioService implements OnModuleInit {
   }
 
   /**
-   * AC-3: Supports streaming file upload directly to MinIO.
+   * Supports streaming file upload directly to MinIO.
    */
   async putStream(
     objectKey: string,
@@ -121,14 +121,14 @@ export class MinioService implements OnModuleInit {
   }
 
   /**
-   * AC-3: Streams file object down from MinIO.
+   * Streams file object down from MinIO.
    */
   async getObjectStream(objectKey: string): Promise<Readable> {
     return (await this.client.getObject(this.bucket, objectKey)) as unknown as Readable;
   }
 
   /**
-   * AC-3: Safely removes an object from MinIO when deleted.
+   * Removes the stored object from MinIO.
    */
   async removeObject(objectKey: string): Promise<void> {
     if (!objectKey) return;

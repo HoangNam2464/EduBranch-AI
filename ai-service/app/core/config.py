@@ -60,7 +60,7 @@ class Settings(BaseSettings):
         )
 
     # =========================================================================
-    # LLM & Embedding Providers (Spec 020: supports both LLM_PROVIDER & AI_PROVIDER)
+    # LLM & Embedding Providers
     # =========================================================================
     ai_provider: Literal["openai", "gemini"] = Field(
         default="gemini",
@@ -78,10 +78,10 @@ class Settings(BaseSettings):
 
     # Google Gemini (primary — pinned gemini-3.5-flash & 768d gemini-embedding-001)
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash"  # pinned; 2.0-flash retired (PO 2026-11-17)
+    gemini_model: str = "gemini-3.5-flash"
     gemini_embedding_model: str = "gemini-embedding-001"
 
-    # Task-scoped LLM model overrides (Spec 020 T10 & Spec 024 C8)
+    # Task-scoped LLM model overrides
     ai_case_gen_model: str = ""
     ai_challenge_model: str = ""
     ai_feedback_suggest_model: str = ""
@@ -141,7 +141,7 @@ class Settings(BaseSettings):
     minio_secure: bool = False  # True in production (HTTPS)
 
     # =========================================================================
-    # RAG Configuration (Spec 020 T2: 600 tokens / 100 token overlap)
+    # RAG Configuration
     # =========================================================================
     rag_chunk_size: int = 600
     rag_chunk_overlap: int = 100
@@ -149,13 +149,13 @@ class Settings(BaseSettings):
     rag_min_similarity: float = 0.0
 
     # =========================================================================
-    # End-to-End Timeout Ladder & Retry Limits (Spec 020 T4: FE 90s > BE 65s > AI 45s)
+    # End-to-End Timeout Ladder & Retry Limits
     # =========================================================================
     ai_case_gen_total_timeout_seconds: float = 45.0
     ai_case_gen_attempt_timeout_seconds: float = 38.0
     ai_ingestion_internal_timeout_seconds: float = 50.0
-    ai_challenge_llm_timeout_seconds: float = 22.0
-    ai_feedback_suggest_timeout_seconds: float = 22.0
+    ai_challenge_llm_timeout_seconds: float = 42.0
+    ai_feedback_suggest_timeout_seconds: float = 42.0
 
     generation_timeout_seconds: float = 45.0
     generation_max_attempts: int = 3

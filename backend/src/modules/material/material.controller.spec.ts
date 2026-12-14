@@ -1,5 +1,5 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { MaterialController } from "./material.controller";
+import { decodeMaterialFilename, MaterialController } from "./material.controller";
 import { MaterialService } from "./material.service";
 import { DatabaseService } from "../../common/database/database.service";
 import { MinioService } from "../../common/minio/minio.service";
@@ -8,6 +8,16 @@ import { BadRequestException, ForbiddenException, PayloadTooLargeException } fro
 import * as request from "supertest";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
+
+describe("decodeMaterialFilename", () => {
+  it.each(["DBS304 Đối chiếu khóa và giao dịch.docx", "Bài tập 01.pdf", "演習.pdf"])(
+    "recovers UTF-8 bytes for %s",
+    (name) => expect(decodeMaterialFilename(Buffer.from(name).toString("latin1"))).toBe(name),
+  );
+  it.each(["normal.pdf", "Résumé.docx", "Đã giải mã.pdf", "Ā.pdf", "📚.docx", "ÿ.pdf"])("keeps %s", (name) => {
+    expect(decodeMaterialFilename(name)).toBe(name);
+  });
+});
 
 describe("MaterialController", () => {
   let controller: MaterialController;

@@ -6,8 +6,8 @@ import { EvaluationService } from "./evaluation.service";
 import { CreateRubricDto, ExportQueryDto, ListRubricsQueryDto, UpdateRubricDto } from "./dto/rubric.dto";
 
 /**
- * Case quality rubric and anonymised research export (BE-033, spec 007 US4).
- * LECTURER (own courses) and ADMIN (all); STUDENT is refused on every route (AC-R3).
+ * Case quality rubric and anonymised research export.
+ * LECTURER (own courses) and ADMIN (all); STUDENT is refused on every route.
  *
  * GET    /api/v1/evaluation/rubrics?caseId=
  * GET    /api/v1/evaluation/rubrics/:id

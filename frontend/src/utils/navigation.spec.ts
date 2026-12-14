@@ -93,4 +93,38 @@ describe('resolveSafeReturnUrl (Role-Aware Return URL & Open Redirect Defense)',
     assert.equal(resolveSafeReturnUrl('/student/cases', 'STUDENT'), '/student');
     assert.equal(resolveSafeReturnUrl('/student/cases/', 'STUDENT'), '/student');
   });
+
+  // 10. Ngăn chặn bẫy 403 cross-account trên trình duyệt dùng chung (attempt / challenge / feedback riêng tư)
+  it('should reject user-private attempt, challenge, and review-feedback UUID sub-paths while preserving direct case links', () => {
+    assert.equal(
+      resolveSafeReturnUrl('/student/cases/c-1/attempt/att-owner-a/review', 'STUDENT'),
+      '/student',
+    );
+    assert.equal(
+      resolveSafeReturnUrl('/student/cases/c-1/attempt/att-owner-a/reflect', 'STUDENT'),
+      '/student',
+    );
+    assert.equal(
+      resolveSafeReturnUrl('/student/cases/c-1/attempt/att-owner-a/challenge/node-1', 'STUDENT'),
+      '/student',
+    );
+    assert.equal(
+      resolveSafeReturnUrl('/student/cases/c-1/review-study/sub-owner-a/feedback', 'STUDENT'),
+      '/student',
+    );
+    assert.equal(
+      resolveSafeReturnUrl('/student/cases/c-1/challenge/sess-owner-a', 'STUDENT'),
+      '/student',
+    );
+
+    // Direct case study links remain preserved for OPD-001 -> A
+    assert.equal(
+      resolveSafeReturnUrl('/student/cases/c-1/branching-play', 'STUDENT'),
+      '/student/cases/c-1/branching-play',
+    );
+    assert.equal(
+      resolveSafeReturnUrl('/student/cases/c-1/review-study', 'STUDENT'),
+      '/student/cases/c-1/review-study',
+    );
+  });
 });

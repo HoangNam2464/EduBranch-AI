@@ -22,6 +22,7 @@ describe("CourseController", () => {
     getOrGenerateInviteCode: jest.fn(),
     rotateInviteCode: jest.fn(),
     disableInviteCode: jest.fn(),
+    getCourseStudents: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -134,6 +135,7 @@ describe("CourseController", () => {
       "getInviteCode",
       "rotateInviteCode",
       "disableInviteCode",
+      "getCourseStudents",
     ] as const)("attaches ParseUUIDPipe to :courseId on %s (D)", (method) => {
       const meta = Reflect.getMetadata(ROUTE_ARGS_METADATA, CourseController, method) as Record<string, any>;
       const paramMeta = Object.values(meta).find((entry) => entry.index === 0);
@@ -280,6 +282,20 @@ describe("CourseController", () => {
       expect(response).toEqual({
         status: "SUCCESS",
         data: { inviteCode: "OLDCODE1", isActive: false },
+      });
+    });
+
+    it("GET :courseId/students returns enrolled roster for owning lecturer or admin", async () => {
+      const roster = [{ studentId: "stu-1", fullName: "Nguyen Van A", completedCasesCount: 1, totalAttemptsCount: 2 }];
+      mockCourseService.getCourseStudents.mockResolvedValueOnce(roster);
+
+      const user = { id: "lecturer-1", role: "LECTURER" };
+      const response = await controller.getCourseStudents("c-1", user);
+
+      expect(mockCourseService.getCourseStudents).toHaveBeenCalledWith("c-1", user);
+      expect(response).toEqual({
+        status: "SUCCESS",
+        data: roster,
       });
     });
   });

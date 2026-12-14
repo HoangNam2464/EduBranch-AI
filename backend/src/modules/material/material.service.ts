@@ -35,7 +35,6 @@ export function resolveMaxUploadBytes(): number {
 export const MAX_SIZE_BYTES = 50 * 1024 * 1024; // Default 50MB baseline constant
 
 /**
- * Q19-2 -> A (PO confirmed 2026-12-06):
  * Verify binary magic-byte signatures at Gateway before uploading to MinIO or inserting DB rows,
  * while keeping full structural/content validation in the ai-service parser.
  */
@@ -104,7 +103,7 @@ export class MaterialService {
       throw new ForbiddenException("You can only upload materials to your own courses");
     }
 
-    // C1-B / OPD-014: an archived course keeps its data but accepts no new materials
+    // an archived course keeps its data but accepts no new materials
     if (courseRes.rows[0].is_active === false) {
       throw new ConflictException("Course is archived");
     }
@@ -115,7 +114,7 @@ export class MaterialService {
         ? this.minio.generateSecureObjectKey(courseId, file.originalname)
         : `materials/${courseId}/${randomUUID()}/${file.originalname}`;
 
-    // 1. Upload to MinIO (AC-1, AC-2, AC-3)
+    // 1. Upload to MinIO
     await this.minio.putObject(
       objectKey,
       file.buffer,
@@ -149,7 +148,6 @@ export class MaterialService {
       throw new ConflictException("Course is archived");
     }
 
-    const material = insertRes.rows[0];
     await this.audit?.record({
       type: "MATERIAL_UPLOADED",
       outcome: "SUCCESS",
@@ -180,7 +178,7 @@ export class MaterialService {
       return updateRes.rows[0];
     } catch (err: any) {
       this.logger.error(`AI processing error for material ${materialId}:`, err);
-      // PO Option 1 (2026-11-28): chunk_count tracks current rows in document_chunks;
+      // chunk_count tracks current rows in document_chunks;
       // any FAILED transition must keep chunk_count = 0 with zero leftover chunks.
       const updateRes = await this.db.query(
         `WITH deleted AS (
@@ -213,7 +211,15 @@ export class MaterialService {
     const res = await this.db.query(
       `SELECT id, original_filename, stored_object_key, mime_type, size_bytes,
               course_id, uploaded_by, processing_status, chunk_count, processing_error,
-              uploaded_at, updated_at
+              uploaded_at, updated_at,
+              (SELECT COUNT(DISTINCT dc.page_number)::int
+                 FROM document_chunks dc
+                WHERE dc.material_id = teaching_materials.id
+                  AND dc.page_number IS NOT NULL
+                  AND dc.page_number > 0) AS extracted_pages,
+              (SELECT COALESCE(SUM(CHAR_LENGTH(dc.chunk_text)), 0)::int
+                 FROM document_chunks dc
+                WHERE dc.material_id = teaching_materials.id) AS extracted_chars
        FROM teaching_materials
        WHERE course_id = $1
        ORDER BY uploaded_at DESC`,
@@ -263,7 +269,6 @@ export class MaterialService {
   }
 
   /**
-   * OPT-D B4 / BE-PROP-1 (Spec 020):
    * Return ordered document_chunks and aggregated token/page/model summary strictly
    * for the Lecturer who owns the course containing this material.
    */

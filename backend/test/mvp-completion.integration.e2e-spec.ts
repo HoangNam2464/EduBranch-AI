@@ -216,8 +216,8 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       expect(d.cases.total).toBe(3);
       expect(d.cases.byStatus).toEqual({ DRAFT: 1, REVIEWED: 0, APPROVED: 0, PUBLISHED: 2 });
       expect(d.cases.byMode).toEqual({ BRANCHING_STUDY: 2, REVIEW_STUDY: 1 });
-      expect(d.pendingReviews.count).toBe(1);
-      expect(d.pendingReviews.items.map((i) => i.submissionId)).toEqual([id.s1]);
+      expect(d.pendingReviews.count).toBe(2);
+      expect(d.pendingReviews.items.map((i) => i.submissionId)).toEqual([id.a2, id.s1]);
       expect(d.recentCompletedAttempts.countLast7Days).toBe(2);
       expect(d.recentCompletedAttempts.items.map((i) => i.attemptId)).toEqual([id.a1, id.a2]);
       expect(d.recentCompletedAttempts.items.find((i) => i.attemptId === id.a1)?.hasFeedback).toBe(true);
@@ -231,7 +231,8 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       const d = await dashboard.getDashboard(id.lect2);
       expect(d.courses.total).toBe(1);
       expect(d.cases.total).toBe(1);
-      expect(d.pendingReviews.count).toBe(0);
+      expect(d.pendingReviews.count).toBe(1);
+      expect(d.pendingReviews.items.map((i) => i.submissionId)).toEqual([id.a4]);
       expect(d.recentCompletedAttempts.items.map((i) => i.attemptId)).toEqual([id.a4]);
       await expect(dashboard.getDashboard(id.lect1, id.c3)).rejects.toBeInstanceOf(ForbiddenException);
       await expect(dashboard.getDashboard(id.lect1, randomUUID())).rejects.toBeInstanceOf(NotFoundException);
@@ -317,7 +318,7 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       const u = await admin.listUsers({ role: "STUDENT", page: 1, size: 1 });
       expect(u.total).toBe(2);
       expect(u.users).toHaveLength(1);
-      expect(u.metrics).toEqual({ totalUsers: 6, lecturers: 2, students: 2, lockedUsers: 0 });
+      expect(u.metrics).toEqual({ totalUsers: 6, lecturers: 2, students: 2, lockedUsers: 0, pendingLecturers: 0 });
       expect(JSON.stringify(u)).not.toContain("password");
       const s = await admin.listUsers({ search: "quyet" });
       expect(s.users.map((x) => x.id)).toEqual([id.stu2]);
@@ -329,13 +330,15 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       expect(c.courses).toHaveLength(1);
       expect(c.courses[0]).toMatchObject({
         courseCode: "MKT301", lecturerName: PII.lect1.name, materialsCount: 2, materialsReady: 1, errorCount: 1,
-        casesCount: 3, attemptsCount: 3, status: "ACTIVE",
+        casesCount: 3, attemptsCount: 5, status: "ACTIVE",
       });
       expect((await admin.listCourses({ status: "ARCHIVED" })).courses.map((x) => x.id)).toEqual([id.c2]);
 
       const k = await admin.listCases({ learningMode: "REVIEW_STUDY" });
       expect(k.cases.map((x) => x.id)).toEqual([id.k2]);
-      expect(k.analytics).toMatchObject({ totalCases: 4, byStatus: { draft: 1, published: 3 }, byMode: { branching: 3, review: 1 } });
+      expect(k.analytics).toMatchObject({ totalCases: 1, byStatus: { draft: 0, published: 1 }, byMode: { branching: 0, review: 1 } });
+      const unfiltered = await admin.listCases({});
+      expect(unfiltered.analytics).toMatchObject({ totalCases: 4, byStatus: { draft: 1, published: 3 }, byMode: { branching: 3, review: 1 } });
       const kNodes = await admin.listCases({ courseId: id.c1, status: "PUBLISHED", learningMode: "BRANCHING_STUDY" });
       expect(kNodes.cases[0]).toMatchObject({ id: id.k1, nodesCount: 3 });
       expect(JSON.stringify(k)).not.toMatch(/situation|option_text|consequence|reasoning|proposed_solution/);
@@ -403,7 +406,7 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
     itDb("AI service view works with the AI service down and lists indexing statuses (AC-A8)", async () => {
       const ai = await admin.getAiService();
       expect(ai.config).toMatchObject({ status: "DOWN", provider: null, model: null });
-      expect(ai.metrics).toEqual({ totalGenerated: 0, avgDurationSeconds: 0, readyMaterials: 1 });
+      expect(ai.metrics).toEqual({ totalGenerated: 0, failedTotal: 0, timeoutCount: 0, avgDurationSeconds: 0, readyMaterials: 1 });
       expect(ai.indexingStatuses.map((m) => m.status).sort()).toEqual(["COMPLETED", "FAILED"]);
       expect(JSON.stringify(ai)).not.toMatch(/api[_-]?key/i);
     });

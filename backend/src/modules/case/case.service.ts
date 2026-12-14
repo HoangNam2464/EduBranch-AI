@@ -19,6 +19,50 @@ import { UpdateCaseDto } from "./dto/update-case.dto";
 import type { CaseGenerationLearningMode } from "./dto/generate-case.dto";
 import { findTreeViolation, findGeneratedTreeViolation, findPublishedTreeViolation } from "./case-tree.validator";
 
+const CASE_VERSIONS_COUNT_SQL = `(SELECT COUNT(*)::int FROM cases cv WHERE cv.case_group_id = c.case_group_id) AS versions_count`;
+
+const CASE_GROUNDING_JSON_SQL = `(
+  SELECT jsonb_build_object(
+    'tracked', TRUE,
+    'materialIds', CASE
+      WHEN jsonb_typeof(ae.meta->'materialIds') = 'array' THEN ae.meta->'materialIds'
+      ELSE '[]'::jsonb
+    END,
+    'sourceChunks', COALESCE(
+      (
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'chunkId', dc.id::text,
+            'materialId', dc.material_id::text,
+            'fileName', tm.original_filename,
+            'chunkIndex', dc.chunk_index,
+            'pageNumber', dc.page_number,
+            'chunkText', dc.chunk_text
+          )
+          ORDER BY tm.original_filename, dc.chunk_index
+        )
+        FROM document_chunks dc
+        JOIN teaching_materials tm ON tm.id = dc.material_id
+        WHERE dc.course_id = c.course_id
+          AND dc.id::text = ANY(ARRAY(SELECT jsonb_array_elements_text(ae.meta->'sourceChunkIds')))
+      ),
+      '[]'::jsonb
+    ),
+    'provider', ae.meta->>'provider',
+    'model', ae.meta->>'model',
+    'topicHint', ae.meta->>'topicHint',
+    'generatedAt', ae.created_at
+  )
+  FROM audit_events ae
+  WHERE ae.event_type = 'CASE_GENERATED'
+    AND ae.target_id IN (
+      SELECT c_fam.id FROM cases c_fam WHERE c_fam.case_group_id = c.case_group_id
+    )
+    AND jsonb_typeof(ae.meta->'sourceChunkIds') = 'array'
+  ORDER BY ae.created_at DESC
+  LIMIT 1
+) AS grounding_json`;
+
 @Injectable()
 export class CaseService {
   private readonly logger = new Logger(CaseService.name);
@@ -152,7 +196,7 @@ export class CaseService {
       throw new ForbiddenException("Only lecturers can generate cases");
     }
 
-    // Verify course exists (404 if missing) and belongs to this lecturer (403 if non-owner — F-QG2-01)
+    // Verify course exists (404 if missing) and belongs to this lecturer (403 if non-owner)
     const courseRes = await this.db.query(
       "SELECT id, lecturer_id, is_active FROM courses WHERE id = $1",
       [courseId],
@@ -164,12 +208,12 @@ export class CaseService {
     if (courseRow.lecturer_id !== undefined && courseRow.lecturer_id !== lecturerId) {
       throw new ForbiddenException("You do not own this course");
     }
-    // C1-B / OPD-014: no new cases in an archived course
+    // no new cases in an archived course
     if (courseRow.is_active === false) {
       throw new ConflictException("Course is archived");
     }
 
-    // DEC-01 -> A: verify >= 1 teaching material exists, belongs to this course,
+    // verify >= 1 teaching material exists, belongs to this course,
     // is COMPLETED, and has non-blank indexed chunks in PostgreSQL before calling AI Service.
     const uniqueMaterialIds = Array.from(
       new Set((dto.materialIds ?? []).map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean)),
@@ -230,7 +274,7 @@ export class CaseService {
       numNodes: learningMode === "REVIEW_STUDY" ? null : (dto.numNodes ?? null),
     });
 
-    // Phase A (Spec 020 T1): Persistent PostgreSQL case_generation_requests coordination
+    // Persistent PostgreSQL case_generation_requests coordination
     const claim = await this.claimOrReplayGenerationRequest({
       lecturerId,
       courseId,
@@ -243,7 +287,7 @@ export class CaseService {
     }
     const requestRecordId = claim.requestId;
 
-    // Phase B: Call AI Service to generate case draft
+    // Call AI Service to generate case draft
     const startedAt = Date.now();
     let aiResponse: any;
     try {
@@ -261,7 +305,7 @@ export class CaseService {
       throw err;
     }
 
-    // Phase C: Atomic Persistence of DRAFT case + COMPLETED case_generation_requests row
+    // Atomic Persistence of DRAFT case + COMPLETED case_generation_requests row
     const client = await this.db.getClient();
     try {
       await client.query("BEGIN");
@@ -289,7 +333,7 @@ export class CaseService {
         }
       }
 
-      // DEC-01 -> A: never persist a generated DRAFT without verified non-empty source_chunks
+      // never persist a generated DRAFT without verified non-empty source_chunks
       // belonging to the requested course and selected COMPLETED materials.
       const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       const rawSourceChunks: unknown[] = Array.isArray(aiResponse?.source_chunks)
@@ -379,16 +423,17 @@ export class CaseService {
           const node = nodes[i];
           const nodeId = nodeMap.get(i)!;
           if (node.options && Array.isArray(node.options)) {
-            for (const opt of node.options) {
+            for (let optIdx = 0; optIdx < node.options.length; optIdx++) {
+              const opt = node.options[optIdx];
               const nextNodeId =
                 opt.next_node_index != null ? nodeMap.get(opt.next_node_index) ?? null : null;
               const optionText = opt.text || opt.option_text || "Choose Option";
               const consequence = opt.consequence || "Consequence recorded.";
 
               await client.query(
-                `INSERT INTO case_options (id, node_id, option_text, consequence, next_node_id)
-                 VALUES ($1, $2, $3, $4, $5)`,
-                [randomUUID(), nodeId, optionText, consequence, nextNodeId],
+                `INSERT INTO case_options (id, node_id, option_text, consequence, next_node_id, option_index)
+                 VALUES ($1, $2, $3, $4, $5, $6)`,
+                [randomUUID(), nodeId, optionText, consequence, nextNodeId, optIdx],
               );
             }
           }
@@ -422,6 +467,11 @@ export class CaseService {
           decisionsCount,
           materialsCount: uniqueMaterialIds.length,
           sourceChunksCount: uniqueSourceChunkIds.length,
+          materialIds: uniqueMaterialIds,
+          sourceChunkIds: uniqueSourceChunkIds,
+          topicHint: trimmedTopic || undefined,
+          provider: aiResponse?.provider ?? undefined,
+          model: aiResponse?.model ?? undefined,
           durationMs: Date.now() - startedAt,
         },
       });
@@ -658,7 +708,9 @@ export class CaseService {
                    FROM cases c3
                   WHERE c3.case_group_id = c.case_group_id AND c3.status <> 'PUBLISHED'
                   ORDER BY c3.version DESC
-                  LIMIT 1) AS unpublished_draft_case_id
+                  LIMIT 1) AS unpublished_draft_case_id,
+                ${CASE_VERSIONS_COUNT_SQL},
+                ${CASE_GROUNDING_JSON_SQL}
          FROM cases c
          JOIN courses co ON c.course_id = co.id
          WHERE c.id = $1 AND co.lecturer_id = $2`,
@@ -670,6 +722,7 @@ export class CaseService {
                 co.lecturer_id,
                 co.name AS course_name,
                 co.course_code AS course_code,
+                u.full_name AS lecturer_name,
                 (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = c.id)
                  OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = c.id)) AS has_student_activity,
                 (SELECT MAX(c2.version)::int
@@ -679,9 +732,12 @@ export class CaseService {
                    FROM cases c3
                   WHERE c3.case_group_id = c.case_group_id AND c3.status <> 'PUBLISHED'
                   ORDER BY c3.version DESC
-                  LIMIT 1) AS unpublished_draft_case_id
+                  LIMIT 1) AS unpublished_draft_case_id,
+                ${CASE_VERSIONS_COUNT_SQL},
+                ${CASE_GROUNDING_JSON_SQL}
          FROM cases c
          JOIN courses co ON c.course_id = co.id
+         LEFT JOIN users u ON u.id = co.lecturer_id
          WHERE c.id = $1`,
         [caseId],
       );
@@ -706,7 +762,7 @@ export class CaseService {
     if (role === "STUDENT") {
       // P0-SEC-02: Never leak decision tree, options, or consequences to students
       // Students play through /branching-attempts endpoints step-by-step.
-      // UI-DC-01, C4 (Spec 024) & E4/E6 (Spec 025): include course_name, course_code, max_attempts, due_at/dueAt, and late_policy/latePolicy for PUBLISHED cases.
+      // Include course_name, course_code, max_attempts, due_at/dueAt, and late_policy/latePolicy for PUBLISHED cases.
       const dueIso = caseData.due_at ? new Date(caseData.due_at).toISOString() : null;
       const resolvedLatePolicy =
         caseData.late_policy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
@@ -718,6 +774,9 @@ export class CaseService {
         course_name: caseData.course_name ?? null,
         course_code: caseData.course_code ?? null,
         status: caseData.status,
+        ...(caseData.version !== undefined && caseData.version !== null
+          ? { version: Number(caseData.version) }
+          : {}),
         learning_mode: caseData.learning_mode,
         max_attempts: caseData.max_attempts ?? null,
         due_at: dueIso,
@@ -742,7 +801,7 @@ export class CaseService {
     let options: any[] = [];
     if (nodeIds.length > 0) {
       const optionsRes = await this.db.query(
-        "SELECT * FROM case_options WHERE node_id = ANY($1)",
+        "SELECT * FROM case_options WHERE node_id = ANY($1) ORDER BY node_id ASC, option_index ASC NULLS LAST, id ASC",
         [nodeIds],
       );
       options = optionsRes.rows;
@@ -757,13 +816,22 @@ export class CaseService {
     const dueIso = caseData.due_at ? new Date(caseData.due_at).toISOString() : null;
     const resolvedLatePolicy =
       caseData.late_policy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
+    const { grounding_json, ...restCaseData } = caseData;
+    const grounding = grounding_json ?? {
+      tracked: false,
+      materialIds: [],
+      sourceChunks: [],
+      model: null,
+      generatedAt: null,
+    };
 
     return {
-      ...caseData,
+      ...restCaseData,
       due_at: dueIso,
       dueAt: dueIso,
       late_policy: resolvedLatePolicy,
       latePolicy: resolvedLatePolicy,
+      grounding,
       nodes: populatedNodes,
       all_options: options,
     };
@@ -785,7 +853,11 @@ export class CaseService {
         throw new NotFoundException(`Course ${courseId} not found`);
       }
       const res = await this.db.query(
-        "SELECT * FROM cases WHERE course_id = $1 ORDER BY updated_at DESC",
+        `SELECT c.*,
+                ${CASE_VERSIONS_COUNT_SQL}
+           FROM cases c
+          WHERE c.course_id = $1
+          ORDER BY c.updated_at DESC`,
         [courseId],
       );
       return res.rows.map((r: any) => this.normalizeCaseDeadlineRow(r));
@@ -804,11 +876,12 @@ export class CaseService {
         throw new ForbiddenException("You can only view cases in your own courses");
       }
       const res = await this.db.query(
-        `SELECT c.*
-         FROM cases c
-         JOIN courses co ON co.id = c.course_id
-         WHERE c.course_id = $1 AND co.lecturer_id = $2
-         ORDER BY c.updated_at DESC`,
+        `SELECT c.*,
+                ${CASE_VERSIONS_COUNT_SQL}
+           FROM cases c
+           JOIN courses co ON co.id = c.course_id
+          WHERE c.course_id = $1 AND co.lecturer_id = $2
+          ORDER BY c.updated_at DESC`,
         [courseId, userId],
       );
       return res.rows.map((r: any) => this.normalizeCaseDeadlineRow(r));
@@ -829,10 +902,54 @@ export class CaseService {
 
     const res = await this.db.query(
       `SELECT sub.id, sub.title, sub.description, sub.course_id, sub.status, sub.learning_mode,
+              sub.due_at, sub.late_policy, sub.version, sub.case_group_id,
+              sub.is_completed_by_student, sub.has_lecturer_feedback,
+              sub.latest_completed_attempt_id, sub.latest_feedback_attempt_id,
+              sub.active_attempt_id, sub.review_submission_id,
               sub.created_at, sub.updated_at
        FROM (
          SELECT DISTINCT ON (c.case_group_id)
                 c.id, c.title, c.description, c.course_id, c.status, c.learning_mode,
+                c.due_at, c.late_policy, c.version, c.case_group_id,
+                (EXISTS (
+                   SELECT 1 FROM branching_attempts ba
+                    WHERE ba.case_id = c.id AND ba.student_id = $2 AND ba.is_completed = TRUE
+                 )
+                 OR EXISTS (
+                   SELECT 1 FROM review_study_submissions rss
+                    WHERE rss.case_id = c.id AND rss.student_id = $2
+                 )) AS is_completed_by_student,
+                (EXISTS (
+                   SELECT 1 FROM lecturer_feedback lf
+                   JOIN branching_attempts ba ON ba.id = lf.branching_attempt_id
+                    WHERE ba.case_id = c.id AND ba.student_id = $2
+                 )
+                 OR EXISTS (
+                   SELECT 1 FROM lecturer_feedback lf
+                   JOIN review_study_submissions rss ON rss.id = lf.review_submission_id
+                    WHERE rss.case_id = c.id AND rss.student_id = $2
+                 )) AS has_lecturer_feedback,
+                (SELECT ba.id
+                   FROM branching_attempts ba
+                  WHERE ba.case_id = c.id AND ba.student_id = $2 AND ba.is_completed = TRUE
+                  ORDER BY ba.attempt_number DESC, ba.completed_at DESC NULLS LAST
+                  LIMIT 1) AS latest_completed_attempt_id,
+                (SELECT ba.id
+                   FROM lecturer_feedback lf
+                   JOIN branching_attempts ba ON ba.id = lf.branching_attempt_id
+                  WHERE ba.case_id = c.id AND ba.student_id = $2 AND ba.is_completed = TRUE
+                  ORDER BY lf.created_at DESC, ba.attempt_number DESC
+                  LIMIT 1) AS latest_feedback_attempt_id,
+                (SELECT ba.id
+                   FROM branching_attempts ba
+                  WHERE ba.case_id = c.id AND ba.student_id = $2 AND ba.is_completed = FALSE
+                  ORDER BY ba.attempt_number DESC, ba.started_at DESC
+                  LIMIT 1) AS active_attempt_id,
+                (SELECT rss.id
+                   FROM review_study_submissions rss
+                  WHERE rss.case_id = c.id AND rss.student_id = $2
+                  ORDER BY rss.submitted_at DESC
+                  LIMIT 1) AS review_submission_id,
                 c.created_at, c.updated_at
            FROM cases c
            JOIN course_enrollments ce ON ce.course_id = c.course_id AND ce.student_id = $2
@@ -845,7 +962,7 @@ export class CaseService {
        ORDER BY sub.updated_at DESC`,
       [courseId, userId],
     );
-    return res.rows;
+    return res.rows.map((r: any) => this.normalizeCaseDeadlineRow(r));
   }
 
   private normalizeCaseDeadlineRow(row: any) {
@@ -862,7 +979,7 @@ export class CaseService {
   }
 
   /**
-   * Spec 023 (OPT-D #10, D1–D4): Deep-clone a PUBLISHED case into a new DRAFT version
+   * Deep-clone a PUBLISHED case into a new DRAFT version
    * (`version = MAX(version) + 1`) sharing `case_group_id` with `parent_case_id = sourceCaseId`.
    * Rejects with 409 UNPUBLISHED_VERSION_EXISTS if any row in `case_group_id` is not PUBLISHED.
    */
@@ -872,7 +989,7 @@ export class CaseService {
     try {
       await client.query("BEGIN");
 
-      // Spec 023 F-QG2-01 deadlock-free lock order:
+      // Lock order shared with other version writers:
       // 1) Read immutable case_group_id & ownership WITHOUT row locks so concurrent v1/v2 callers never invert lock order.
       // 2) Lock ALL rows in case_group_id in strictly ascending c.id ASC order, then validate sourceCaseId.
       // 3) Run a fresh READ COMMITTED statement snapshot after FOR UPDATE completes so any sibling draft inserted
@@ -1023,14 +1140,15 @@ export class CaseService {
         }
 
         const optionsRes = await client.query(
-          `SELECT o.id, o.node_id, o.option_text, o.consequence, o.next_node_id
+          `SELECT o.id, o.node_id, o.option_text, o.consequence, o.next_node_id, o.option_index
              FROM case_options o
              JOIN case_nodes n ON n.id = o.node_id
             WHERE n.case_id = $1
-            ORDER BY n.node_index ASC NULLS LAST, o.id ASC`,
+            ORDER BY n.node_index ASC NULLS LAST, n.id ASC, o.option_index ASC NULLS LAST, o.id ASC`,
           [source.id],
         );
 
+        const nextOptionIdxByNode = new Map<string, number>();
         for (const opt of optionsRes.rows) {
           const mappedNodeId = nodeMap.get(String(opt.node_id));
           if (!mappedNodeId) {
@@ -1044,10 +1162,12 @@ export class CaseService {
             }
             mappedNextId = resolvedNext;
           }
+          const clonedOptionIndex = nextOptionIdxByNode.get(mappedNodeId) ?? 0;
+          nextOptionIdxByNode.set(mappedNodeId, clonedOptionIndex + 1);
           await client.query(
-            `INSERT INTO case_options (id, node_id, option_text, consequence, next_node_id)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [randomUUID(), mappedNodeId, opt.option_text, opt.consequence, mappedNextId],
+            `INSERT INTO case_options (id, node_id, option_text, consequence, next_node_id, option_index)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [randomUUID(), mappedNodeId, opt.option_text, opt.consequence, mappedNextId, clonedOptionIndex],
           );
         }
 
@@ -1081,7 +1201,7 @@ export class CaseService {
   }
 
   /**
-   * Spec 023 (D4): Return version history for a case's `case_group_id` ordered by `version DESC`,
+   * Return version history for a case's `case_group_id` ordered by `version DESC`,
    * including per-version student activity counts (owning LECTURER or ADMIN only).
    */
   async listCaseVersions(caseId: string, user?: { id?: string; role?: string }) {
@@ -1336,13 +1456,43 @@ export class CaseService {
               [rawPivotal, node.id, caseId],
             );
           }
-          if (node.options && Array.isArray(node.options)) {
+          if (node.id && node.options && Array.isArray(node.options)) {
+            const passedIds: string[] = [];
+            const seenPassed = new Set<string>();
             for (const option of node.options) {
               if (option.id) {
                 const optText = option.option_text || option.text;
                 await client.query(
                   "UPDATE case_options SET option_text = $1, consequence = $2 WHERE id = $3 AND node_id = $4",
                   [optText, option.consequence, option.id, node.id],
+                );
+                const normalizedId = String(option.id);
+                if (!seenPassed.has(normalizedId)) {
+                  seenPassed.add(normalizedId);
+                  passedIds.push(normalizedId);
+                }
+              }
+            }
+            if (passedIds.length > 0) {
+              const existingOptsRes = await client.query(
+                `SELECT o.id
+                   FROM case_options o
+                   JOIN case_nodes n ON n.id = o.node_id
+                  WHERE o.node_id = $1 AND n.case_id = $2
+                  ORDER BY o.option_index ASC NULLS LAST, o.id ASC
+                  FOR UPDATE OF o`,
+                [node.id, caseId],
+              );
+              const existingIds = (existingOptsRes.rows ?? []).map((r: any) => String(r.id));
+              const existingSet = new Set(existingIds);
+              const orderedIds = [
+                ...passedIds.filter((id) => existingSet.has(id)),
+                ...existingIds.filter((id) => !seenPassed.has(id)),
+              ];
+              for (let optIdx = 0; optIdx < orderedIds.length; optIdx++) {
+                await client.query(
+                  "UPDATE case_options SET option_index = $1 WHERE id = $2 AND node_id = $3",
+                  [optIdx, orderedIds[optIdx], node.id],
                 );
               }
             }
@@ -1361,10 +1511,10 @@ export class CaseService {
   }
 
   /**
-   * BE-017 / FE-009: `PUT /cases/:id/nodes/:nodeId` saves one node — its situation and its
+   * `PUT /cases/:id/nodes/:nodeId` saves one node — its situation and its
    * options (text, consequence, next node). Options with an `id` are updated in place, new
-   * ones are inserted, missing ones are deleted. The whole tree is checked (FND §5) before
-   * anything is written. The case status does not change (BE-017 AC-3, PO 2026-11-19);
+   * ones are inserted, missing ones are deleted. The whole tree is checked before
+   * anything is written. The case status does not change;
    * editing is allowed in DRAFT and REVIEWED only, like `PUT /cases/:id`.
    */
   async updateCaseNode(caseId: string, nodeId: string, lecturerId: string, dto: UpdateCaseNodeDto) {
@@ -1390,7 +1540,7 @@ export class CaseService {
       if (caseRow.lecturer_id !== lecturerId) {
         throw new ForbiddenException("You can only edit cases in your own courses");
       }
-      // C1-B / OPD-014: an archived course is read-only, as for case generation
+      // an archived course is read-only, as for case generation
       if (caseRow.is_active === false) throw new ConflictException("Course is archived");
       if (caseRow.status === "APPROVED" || caseRow.status === "PUBLISHED") {
         throw new ForbiddenException("Cannot edit an APPROVED or PUBLISHED case directly. Revert to DRAFT first.");
@@ -1455,18 +1605,19 @@ export class CaseService {
           throw e;
         }
       }
-      for (const option of dto.options) {
+      for (let optIdx = 0; optIdx < dto.options.length; optIdx++) {
+        const option = dto.options[optIdx];
         const text = option.text.trim();
         const consequence = option.consequence.trim();
         if (option.id) {
           await client.query(
-            "UPDATE case_options SET option_text = $1, consequence = $2, next_node_id = $3 WHERE id = $4 AND node_id = $5",
-            [text, consequence, option.nextNodeId, option.id, nodeId],
+            "UPDATE case_options SET option_text = $1, consequence = $2, next_node_id = $3, option_index = $6 WHERE id = $4 AND node_id = $5",
+            [text, consequence, option.nextNodeId, option.id, nodeId, optIdx],
           );
         } else {
           await client.query(
-            "INSERT INTO case_options (id, node_id, option_text, consequence, next_node_id) VALUES ($1, $2, $3, $4, $5)",
-            [randomUUID(), nodeId, text, consequence, option.nextNodeId],
+            "INSERT INTO case_options (id, node_id, option_text, consequence, next_node_id, option_index) VALUES ($1, $2, $3, $4, $5, $6)",
+            [randomUUID(), nodeId, text, consequence, option.nextNodeId, optIdx],
           );
         }
       }
@@ -1490,7 +1641,10 @@ export class CaseService {
         ]);
       }
       // Re-check the edited node against what was actually written before committing.
-      const writtenRes = await client.query("SELECT next_node_id FROM case_options WHERE node_id = $1", [nodeId]);
+      const writtenRes = await client.query(
+        "SELECT next_node_id FROM case_options WHERE node_id = $1 ORDER BY option_index ASC NULLS LAST, id ASC",
+        [nodeId],
+      );
       targetsByNode.set(
         nodeId,
         (writtenRes.rows as Array<{ next_node_id: string | null }>).map((r) => r.next_node_id ?? ""),
@@ -1554,7 +1708,7 @@ export class CaseService {
       }
     }
 
-    // D5 (PO 2026-11-27): a PUBLISHED case that already has a student attempt can no longer go back to
+    // D5: a PUBLISHED case that already has a student attempt can no longer go back to
     // DRAFT, so attempts always run on published content (INV-01). The case row is locked FOR UPDATE, the
     // same lock startAttempt takes, so "start attempt" and "revert to DRAFT" are serialized: either the
     // attempt commits first and the revert sees it (409), or the revert commits first and the attempt sees
@@ -1566,7 +1720,6 @@ export class CaseService {
       await client.query("BEGIN");
       let snapshot: any;
       if (isPublishedRevert) {
-        // Spec 023 F-QG2-01 & F-QG2-02:
         // Lock ALL rows in case_group_id in strictly ascending id ASC order (matching createCaseVersion and
         // ReviewStudyService.submit), then re-query case_group_id in a fresh post-lock statement snapshot so
         // reverting v1 to DRAFT is rejected with 409 whenever a sibling unpublished draft or newer version exists.
@@ -1692,7 +1845,7 @@ export class CaseService {
     return { id: caseId, status: newStatus };
   }
 
-  /** Spec 007 AC-A9: a failed generation is logged with its duration; never with material text. */
+  /** A failed generation is logged with its duration; never with material text. */
   private async recordGenerationFailure(lecturerId: string, courseId: string, startedAt: number, err: unknown) {
     const status = (err as { status?: number; getStatus?: () => number })?.getStatus?.() ?? (err as any)?.status;
     await this.audit?.record({

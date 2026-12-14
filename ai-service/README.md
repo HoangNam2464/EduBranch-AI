@@ -1,6 +1,6 @@
 # EduBranch AI — FastAPI AI Service
 
-> **Document Class**: `[SUPPORTING GUIDE]` · **Authoritative AI Rules**: [`.agents/rules/03-engineering-and-task-standards.md §4`](../.agents/rules/03-engineering-and-task-standards.md), [`docs/ai/RAG-PIPELINE.md`](../docs/ai/RAG-PIPELINE.md), [`docs/ai/REASONING-CHALLENGE-SUPPORT.md`](../docs/ai/REASONING-CHALLENGE-SUPPORT.md)
+> **Document Class**: `[SUPPORTING GUIDE]` · **Authoritative AI Rules**: [`.agents/rules/03-engineering-and-task-standards.md`](../.agents/rules/03-engineering-and-task-standards.md), [`docs/ai/RAG-PIPELINE.md`](../docs/ai/RAG-PIPELINE.md), [`docs/ai/REASONING-CHALLENGE-SUPPORT.md`](../docs/ai/REASONING-CHALLENGE-SUPPORT.md)
 
 Strictly internal Python 3.12 + FastAPI AI/RAG microservice for **EduBranch AI**.
 

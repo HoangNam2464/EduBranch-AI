@@ -1,6 +1,6 @@
 # EduBranch AI — Backend Gateway
 
-> **Document Class**: `[SUPPORTING GUIDE]` · **Authoritative Backend/DB Rules**: [`.agents/rules/03-engineering-and-task-standards.md §2–§3`](../.agents/rules/03-engineering-and-task-standards.md), [`docs/architecture/SERVICE-BOUNDARIES.md`](../docs/architecture/SERVICE-BOUNDARIES.md), [`docs/database/DATA-MODEL.md`](../docs/database/DATA-MODEL.md)
+> **Document Class**: `[SUPPORTING GUIDE]` · **Authoritative Backend/DB Rules**: [`.agents/rules/03-engineering-and-task-standards.md`](../.agents/rules/03-engineering-and-task-standards.md), [`docs/architecture/SERVICE-BOUNDARIES.md`](../docs/architecture/SERVICE-BOUNDARIES.md), [`docs/database/DATA-MODEL.md`](../docs/database/DATA-MODEL.md)
 
 Node.js 20 LTS (NestJS 10 + TypeScript) REST API Gateway for **EduBranch AI**. Serves as the sole public HTTP interface (`/api/v1/*`) and owns all authentication, RBAC, course/enrollment ownership, case lifecycle state machines, and relational persistence.
 
@@ -30,11 +30,11 @@ Node.js 20 LTS (NestJS 10 + TypeScript) REST API Gateway for **EduBranch AI**. S
 
 ## Module Structure
 
-> Target layered structure & naming standards (`common/exception/`, `common/security/`, `common/dto/`, removing unused duplicate `common/storage/`, and selective `<domain>.repository.ts` extraction in SQL-dense/`INV-01` modules `case/`, `branching-attempt/`, `statistics/`, `evaluation/`): [`SERVICE-BOUNDARIES.md §5.1`](../docs/architecture/SERVICE-BOUNDARIES.md) and [`.agents/rules/03-engineering-and-task-standards.md §2, §7–§8`](../.agents/rules/03-engineering-and-task-standards.md).
+> See [service boundaries](../docs/architecture/SERVICE-BOUNDARIES.md) for module responsibilities.
 
 ```text
 backend/
-├── migrations/                  ← Active sequential SQL (V1__init_schema.sql .. V8__case_rubric_evaluations.sql)
+├── migrations/                  ← Versioned SQL migrations checked by MigrationRunner
 └── src/
     ├── app.module.ts            ← Root NestJS module
     ├── main.ts                  ← Bootstrap (Port 8080, prefix /api/v1, ValidationPipe, JwtAuthGuard, RolesGuard)
@@ -43,8 +43,8 @@ backend/
     │   ├── config/              ← Startup environment validation
     │   ├── database/            ← pg Pool DatabaseService & advisory-locked MigrationRunner
     │   ├── health/              ← Health probe (/api/v1/health)
-    │   ├── minio/               ← Canonical MinIO client (duplicate storage/ queued for removal in PR 2)
-    │   └── [PR 2 Target]        ← exception/ (HttpExceptionFilter), security/ (sanitizer + audit), dto/
+    │   ├── minio/               ← MinIO module and service re-export
+    │   └── storage/             ← MinIO service implementation
     └── modules/                 ← admin, auth, user, course, material, case, branching-attempt, reasoning,
                                     challenge-support, review-study, lecturer-feedback, statistics, evaluation, notification
 ```

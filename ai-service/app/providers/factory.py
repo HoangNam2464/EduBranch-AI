@@ -1,5 +1,5 @@
 """
-EduBranch AI — LLM & Embedding Provider Factory (Spec 020 / T3, T10).
+EduBranch AI — LLM & Embedding Provider Factory.
 
 Resolves task-scoped LLM providers (case_gen vs challenge) and independent
 embedding providers (supporting EMBEDDING_PROVIDER override while testing

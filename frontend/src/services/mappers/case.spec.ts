@@ -41,6 +41,11 @@ describe("toCase (backend snake_case row → Case)", () => {
     assert.equal(toCase({ ...row, learning_mode: undefined }).learningMode, "BRANCHING_STUDY");
     assert.equal(toCase({ ...row, learning_mode: "REVIEW_STUDY" }).learningMode, "REVIEW_STUDY");
   });
+
+  it("maps lecturer_name on ADMIN case detail projection", () => {
+    assert.equal(toCase({ ...row, lecturer_name: "TS. Trần Văn An" }).lecturerName, "TS. Trần Văn An");
+    assert.equal(toCase({ ...row, lecturer_name: null }).lecturerName, undefined);
+  });
 });
 
 describe("toCaseDetail (lecturer GET /cases/:id)", () => {
@@ -195,5 +200,55 @@ describe("Spec 023 lineage & version history mappers", () => {
     });
     assert.equal(cleared.dueAt, null);
     assert.equal(cleared.latePolicy, "ALLOW_LATE_WITH_TAG");
+  });
+
+  it("maps Wave 1 versionsCount and RAG grounding provenance", () => {
+    const grounded = toCaseDetail({
+      ...row,
+      versions_count: 3,
+      grounding: {
+        tracked: true,
+        materialIds: ["mat-1"],
+        sourceChunks: [
+          {
+            chunkId: "ck-1",
+            materialId: "mat-1",
+            fileName: "syllabus.pdf",
+            chunkIndex: 0,
+            pageNumber: 4,
+            chunkText: "Grounded excerpt",
+          },
+        ],
+        provider: "gemini",
+        model: "gemini-3.5-flash",
+        topicHint: "Supply chain risk",
+        generatedAt: "2026-12-07T08:00:00.000Z",
+      },
+      nodes: [],
+    });
+    assert.equal(grounded.versionsCount, 3);
+    assert.equal(grounded.grounding?.tracked, true);
+    assert.deepEqual(grounded.grounding?.materialIds, ["mat-1"]);
+    assert.equal(grounded.grounding?.sourceChunks[0].pageNumber, 4);
+    assert.equal(grounded.grounding?.model, "gemini-3.5-flash");
+  });
+
+  it("maps student course-case progress & feedback projection fields when present", () => {
+    const studentProjected = toCase({
+      ...row,
+      status: "PUBLISHED",
+      is_completed_by_student: true,
+      has_lecturer_feedback: true,
+      latest_completed_attempt_id: "att-2",
+      latest_feedback_attempt_id: "att-1",
+      active_attempt_id: "att-3",
+      review_submission_id: "sub-9",
+    });
+    assert.equal(studentProjected.isCompletedByStudent, true);
+    assert.equal(studentProjected.hasLecturerFeedback, true);
+    assert.equal(studentProjected.latestCompletedAttemptId, "att-2");
+    assert.equal(studentProjected.latestFeedbackAttemptId, "att-1");
+    assert.equal(studentProjected.activeAttemptId, "att-3");
+    assert.equal(studentProjected.reviewSubmissionId, "sub-9");
   });
 });

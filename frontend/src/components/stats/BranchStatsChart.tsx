@@ -1,7 +1,7 @@
 /**
- * EduBranch AI — BranchStatsChart Component (Deliverable FE-022, AC-2, Figma 05.5)
+ * EduBranch AI — BranchStatsChart Component (Figma 05.5)
  * Visualizes student branch selection distribution across decision nodes
- * using lightweight CSS inline percentage bars (strictly no heavy chart libraries).
+ * using lightweight CSS inline percentage bars.
  *
  * Rules (feature-statistics.md & GLOBAL-DESIGN-SYSTEM.md §2.9):
  * - Monoline bars (h-2 rounded-full) in brand navy #2A4E7F / layered opacities.
@@ -11,11 +11,8 @@
 
 import { useTranslation } from "react-i18next";
 import { GitFork, Inbox } from "lucide-react";
-import { cx } from "@/components/ds";
-import {
-  getOptionBarColor,
-  truncateSituation,
-} from "@/pages/statistics/statisticsHelpers";
+import { cleanOptionContent, cx, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds";
+import { getOptionBarColor } from "@/pages/statistics/statisticsHelpers";
 import type { BranchingDecisionPointStat } from "@/services/statisticsService";
 
 export interface BranchStatsChartProps {
@@ -74,8 +71,7 @@ export function BranchStatsChart({
       {decisionPoints.map((point) => {
         const options = point.options || [];
         const maxPercent = Math.max(...options.map((o) => o.percentage), 0);
-        const situationLabel = truncateSituation(point.situation, 80);
-        const pointTitle = `${point.nodeIndex + 1} · ${situationLabel}`;
+        const pointHeading = `${t("g5.common.decisionPoint", { n: point.nodeIndex + 1 })}: ${point.situation}`;
 
         return (
           <div
@@ -83,8 +79,8 @@ export function BranchStatsChart({
             className="flex flex-col gap-3 rounded-eb-lg border border-line bg-canvas/40 p-4"
           >
             {/* Decision Node Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-line pb-2">
-              <div className="flex min-w-0 items-start gap-2">
+            <div className="flex flex-col items-start gap-2 border-b border-line pb-2 sm:flex-row sm:justify-between sm:gap-3">
+              <div className="flex min-w-0 max-w-full items-start gap-2">
                 <div className="flex size-6 shrink-0 items-center justify-center rounded bg-selected text-primary">
                   <GitFork size={14} />
                 </div>
@@ -92,7 +88,7 @@ export function BranchStatsChart({
                   className="min-w-0 text-[13px] leading-6 font-medium break-words text-ink"
                   title={point.situation}
                 >
-                  {t("g4.stats.branchChart.nodeTitle", { title: pointTitle })}
+                  {pointHeading}
                 </h4>
               </div>
               <span className="shrink-0 rounded-full border border-line bg-surface px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-ink-secondary">
@@ -106,18 +102,35 @@ export function BranchStatsChart({
                 const isFocal = opt.percentage === maxPercent && maxPercent > 0;
                 const barColor = getOptionBarColor(isFocal, optIdx);
                 const percentVal = Math.round(opt.percentage);
+                const letter =
+                  typeof opt.optionIndex === "number" && opt.optionIndex >= 0
+                    ? optionLetterAt(opt.optionIndex)
+                    : resolveNodeOptionLetter(undefined, null, opt.optionText);
+                const cleanText = cleanOptionContent(opt.optionText, letter ?? undefined) || opt.optionText;
 
                 return (
                   <div key={opt.optionId || optIdx} className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-3 text-[12px] leading-4">
-                      <span className="line-clamp-2 min-w-0 text-ink" title={opt.optionText}>
-                        {opt.optionText}
-                      </span>
-                      <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex flex-col gap-1.5 text-[12.5px] leading-[18px] sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                      <div className="flex min-w-0 flex-1 items-start gap-2">
+                        {letter && (
+                          <span
+                            className={cx(
+                              "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[11px] leading-4 font-semibold",
+                              isFocal ? "bg-primary text-ink-inverse" : "bg-surface border border-line text-ink-secondary",
+                            )}
+                          >
+                            {letter}
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1 whitespace-normal break-words text-ink">
+                          {cleanText}
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center justify-between gap-2 tabular-nums">
                         <span className="text-[12px] text-ink-secondary">
                           {t("g4.stats.branchChart.selections", { count: opt.count })}
                         </span>
-                        <span className="w-10 text-right font-medium text-ink">
+                        <span className="w-10 text-right font-semibold text-ink">
                           {t("g4.stats.branchChart.percent", { percent: percentVal })}
                         </span>
                       </div>

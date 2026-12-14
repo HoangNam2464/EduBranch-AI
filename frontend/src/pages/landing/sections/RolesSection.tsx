@@ -21,11 +21,11 @@ export function RolesSection() {
   const lecturer = t("g1.landing.roles.lecturer", { returnObjects: true }) as RoleCopy;
   const student = t("g1.landing.roles.student", { returnObjects: true }) as RoleCopy;
   return (
-    <section className="w-full pt-12 pb-12 sm:pt-14">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-8 lg:flex-row lg:px-12">
+    <section className="w-full py-12 sm:py-16">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 sm:px-8 lg:grid-cols-2 lg:gap-8 lg:px-12">
         <RoleCard
           copy={lecturer}
-          className="border border-line bg-surface shadow-eb-card hover:shadow-eb-hover transition-shadow"
+          className="bg-surface shadow-eb-card transition-shadow hover:shadow-eb-hover"
           iconClassName="text-primary"
           variant="primary"
           to={`${PATHS.AUTH.REGISTER}?role=lecturer`}
@@ -34,7 +34,7 @@ export function RolesSection() {
           copy={student}
           className="bg-primary-subtle shadow-eb-card hover:shadow-eb-hover transition-shadow"
           iconClassName="text-accent"
-          variant="secondary"
+          variant="primary"
           to={`${PATHS.AUTH.REGISTER}?role=student`}
         />
       </div>
@@ -56,7 +56,7 @@ function RoleCard({
   to: string;
 }) {
   return (
-    <article className={cx("flex min-h-0 min-w-0 flex-1 flex-col gap-5 rounded-[24px] p-6 sm:rounded-[28px] sm:p-10 lg:min-h-[400px] lg:p-12", className)}>
+    <article className={cx("flex min-h-0 min-w-0 flex-1 flex-col gap-5 rounded-[24px] p-6 sm:rounded-[28px] sm:p-10 lg:p-12", className)}>
       <CardTitle>{copy.title}</CardTitle>
       <p className="text-[15px] leading-6 font-normal text-ink-secondary">{copy.desc}</p>
       <CheckList items={copy.points} iconClassName={iconClassName} className="pt-1" />

@@ -54,6 +54,27 @@ describe("LecturerFeedbackController", () => {
   });
 
   describe("getQueue (E7)", () => {
+    it("limits recent rows to display fields without mutating the feedback queue", async () => {
+      const user = { id: "lec-1", role: "LECTURER" };
+      const query = { caseId: "55555555-5555-5555-5555-555555555555" };
+      const items = Array.from({ length: 6 }, (_, index) => ({
+        targetId: String(index), caseId: query.caseId, studentName: "An",
+        targetType: index % 2 ? "REVIEW_STUDY" : "BRANCHING_STUDY",
+        submittedAt: "2026-12-12", feedbackStatus: "REVIEWED", submissionStatus: "REFLECTED",
+        studentEmail: "private", reasoningText: "private", reflectionText: "private",
+        steps: [{ reasoningText: "private" }], existingFeedback: { feedbackText: "private" },
+      }));
+      mockService.getQueue.mockResolvedValueOnce({ items }).mockResolvedValueOnce({ items });
+      const summary = await controller.getQueue(query, user, "return=minimal");
+      expect(mockService.getQueue).toHaveBeenCalledWith(user.id, query);
+      expect(summary.data.items.map((row) => row.targetId)).toEqual(["0", "1", "2", "3", "4"]);
+      expect(JSON.stringify(summary)).not.toContain("private");
+      expect(summary.data.items[1].submissionStatus).toBe("REFLECTED");
+      const detail = await controller.getQueue(query, user);
+      expect(detail.data.items).toHaveLength(6);
+      expect(JSON.stringify(detail)).toContain("private");
+    });
+
     it("should call service.getQueue and return SUCCESS envelope", async () => {
       const user = { id: "lec-1", role: "LECTURER" };
       const query = { courseId: "55555555-5555-5555-5555-555555555555" };

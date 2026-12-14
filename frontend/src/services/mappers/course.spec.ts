@@ -48,4 +48,28 @@ describe("toCourse (backend snake_case row → Course)", () => {
     assert.equal(course.active, false);
     assert.equal(course.courseCode, undefined);
   });
+
+  it("maps Wave 1 enriched lecturer & student course aggregates when present", () => {
+    const enriched = toCourse({
+      ...row,
+      lecturer_name: "TS. Nguyễn Văn An",
+      enrolled_count: 34,
+      materials_count: 5,
+      materials_ready: 4,
+      total_chunks: 120,
+      cases_count: 3,
+      published_cases_count: 2,
+      completed_cases_count: 1,
+      attempts_count: 18,
+    });
+    assert.equal(enriched.lecturerName, "TS. Nguyễn Văn An");
+    assert.equal(enriched.enrolledCount, 34);
+    assert.equal(enriched.materialsCount, 5);
+    assert.equal(enriched.materialsReady, 4);
+    assert.equal(enriched.totalChunks, 120);
+    assert.equal(enriched.casesCount, 3);
+    assert.equal(enriched.publishedCasesCount, 2);
+    assert.equal(enriched.completedCasesCount, 1);
+    assert.equal(enriched.attemptsCount, 18);
+  });
 });

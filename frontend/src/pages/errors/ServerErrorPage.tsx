@@ -4,7 +4,7 @@ import { resolvePortal } from "@/routes/guards";
 import { useAuthStore } from "@/stores/authStore";
 
 /**
- * Explicit `/500` route screen — full page, no app shell (Figma 01.7, `Spec 026` `RUN-01`).
+ * Explicit `/500` route screen — full page, no app shell.
  */
 export function ServerErrorPage() {
   const { isAuthenticated, user } = useAuthStore();
