@@ -309,6 +309,34 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
 
   const api = () => request(app.getHttpServer());
 
+  itDb("keeps named demo logins separate from real email identities and recovery", async () => {
+    const id = randomUUID();
+    const slug = "course" + id.replace(/[^a-f]/g, "");
+    const login = slug + "@gmail.com";
+    const contact = slug + "@sv.edubranchai.id.vn";
+    const password = randomUUID();
+    await pool.query(
+      "INSERT INTO users (id, email, demo_login, password_hash, full_name, role) VALUES ($1,$2,$3,$4,'Demo Student','STUDENT')",
+      [id, contact, login, await bcrypt.hash(password, 4)],
+    );
+    createdUserIds.push(id);
+    const signIn = (email: string) => api().post("/api/v1/auth/login").send({ email, password });
+    const response = await signIn(login).expect(200);
+    expect(response.body.data.user.id).toBe(id);
+    await signIn(contact).expect(401);
+    for (const email of [login, contact]) {
+      await api().post("/api/v1/auth/forgot-password").send({ email }).expect(200);
+    }
+    expect((await pool.query("SELECT id FROM password_reset_tokens WHERE user_id=$1", [id])).rowCount).toBe(0);
+    const realId = randomUUID();
+    await pool.query(
+      "INSERT INTO users (id, email, password_hash, full_name, role) VALUES ($1,$2,$3,'Independent user','STUDENT')",
+      [realId, login, await bcrypt.hash(randomUUID(), 4)],
+    );
+    createdUserIds.push(realId);
+    await signIn(login).expect(401);
+  });
+
   itDb("serializes concurrent claims for the same 11-digit student ID", async () => {
     const studentCode = "00292111480";
     const register = (email: string, code: string) =>

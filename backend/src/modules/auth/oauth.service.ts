@@ -515,7 +515,7 @@ export class OAuthService {
               u.student_code, u.department, u.lecturer_verification_status
          FROM user_oauth_accounts oa
          JOIN users u ON u.id = oa.user_id
-        WHERE oa.provider = $1 AND oa.provider_subject = $2`,
+        WHERE oa.provider = $1 AND oa.provider_subject = $2 AND u.demo_login IS NULL`,
       [provider, identity.providerSubject],
     );
 
@@ -551,7 +551,7 @@ export class OAuthService {
     const existingRes = await this.db.query<UserAuthRow>(
       `SELECT id, email, password_hash, full_name, role, is_active
          FROM users
-        WHERE email = $1`,
+        WHERE email = $1 AND demo_login IS NULL`,
       [identity.email],
     );
 
@@ -838,7 +838,7 @@ export class OAuthService {
         `SELECT id, email, password_hash, full_name, role, is_active,
                 student_code, department, lecturer_verification_status
            FROM users
-          WHERE id = $1
+          WHERE id = $1 AND demo_login IS NULL
           FOR UPDATE`,
         [ver.user_id],
       );
@@ -960,6 +960,7 @@ export class OAuthService {
          FROM oauth_link_verifications v
          JOIN users u ON u.id = v.user_id
         WHERE v.ticket_hash = $1
+          AND u.demo_login IS NULL
           AND v.consumed_at IS NULL
           AND v.expires_at > NOW()`,
       [ticketHash],
@@ -1044,7 +1045,7 @@ export class OAuthService {
         `SELECT id, email, full_name, role, is_active,
                 student_code, department, lecturer_verification_status
            FROM users
-          WHERE id = $1
+          WHERE id = $1 AND demo_login IS NULL
           FOR UPDATE`,
         [ver.user_id],
       );

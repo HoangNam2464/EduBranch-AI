@@ -1,4 +1,4 @@
-"""Check a reviewed demo bundle against V17. Writes require an explicit --apply."""
+"""Check a reviewed demo bundle against V18. Writes require an explicit --apply."""
 
 import argparse
 import asyncio
@@ -12,6 +12,7 @@ from uuid import UUID
 from zipfile import ZipFile
 
 import asyncpg
+from curriculum import LECTURERS, STUDENTS, identity
 
 TABLES = (
     "users",
@@ -52,11 +53,14 @@ def read_bundle(path, digest):
             raise ValueError("Unexpected table list")
         users = rows["users"]
         expected = {
-            (role, f"{role.lower()}{n:02}@example.test")
-            for role, count in (("STUDENT", 50), ("LECTURER", 5))
-            for n in range(1, count + 1)
+            (role, name, *identity(name, role))
+            for role, names in (("STUDENT", STUDENTS), ("LECTURER", LECTURERS))
+            for name in names
         }
-        if len(users) != 55 or {(u["role"], u["email"]) for u in users} != expected:
+        if (
+            len(users) != 55
+            or {(u["role"], u["full_name"], u["demo_login"], u["email"]) for u in users} != expected
+        ):
             raise ValueError("Unexpected account")
         hashes = {u["password_hash"] for u in users}
         if len(hashes) != 55 or not all(re.fullmatch(r"\$2b\$12\$[./A-Za-z0-9]{53}", h) for h in hashes):
@@ -67,6 +71,8 @@ def read_bundle(path, digest):
             raise ValueError("Unmarked course or open invitation")
         files = {}
         for m in rows["teaching_materials"]:
+            if not 450 <= len(m["preview_text"]) <= 50000:
+                raise ValueError("Missing material preview")
             key = m["stored_object_key"]
             if not key.startswith(f"materials/{m['course_id']}/") or ".." in key.split("/"):
                 raise ValueError("Invalid material path")
@@ -102,9 +108,9 @@ async def load(db, storage, bucket, bundle, apply=False):
         await db.execute("SET LOCAL lock_timeout='5s'")
         await db.execute("SELECT pg_advisory_xact_lock(hashtext('edubranch:demo:2026'))")
         if set(await db.fetchval("SELECT array_agg(version) FROM public.schema_migrations")) != {
-            f"V{i}" for i in range(1, 18)
+            f"V{i}" for i in range(1, 19)
         }:
-            raise ValueError("Expected V17")
+            raise ValueError("Expected V18")
         if not storage.bucket_exists(bucket):
             raise ValueError("Missing materials bucket")
         # Verify only this cohort. Temporary tables shadow production tables during checks.
@@ -129,7 +135,7 @@ async def load(db, storage, bucket, bundle, apply=False):
         if failures:
             raise ValueError([dict(r) for r in failures])
         if await db.fetchval("""SELECT EXISTS (
-            SELECT FROM public.users u JOIN pg_temp.users d ON u.id=d.id OR lower(u.email)=d.email
+            SELECT FROM public.users u JOIN pg_temp.users d ON u.id=d.id OR lower(u.email) IN (d.email,d.demo_login) OR u.demo_login=d.demo_login
                 OR u.student_code=d.student_code
             UNION ALL SELECT FROM public.courses c JOIN pg_temp.courses d ON c.course_code=d.course_code
             UNION ALL SELECT FROM public.teaching_materials m JOIN pg_temp.teaching_materials d

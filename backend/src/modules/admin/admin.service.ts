@@ -480,7 +480,7 @@ export class AdminService {
     const params: unknown[] = [];
     if (q.search) {
       params.push(likePattern(q.search));
-      where.push(`(u.full_name ILIKE $${params.length} ESCAPE '\\' OR u.email ILIKE $${params.length} ESCAPE '\\')`);
+      where.push(`(u.full_name ILIKE $${params.length} ESCAPE '\\' OR COALESCE(u.demo_login, u.email) ILIKE $${params.length} ESCAPE '\\')`);
     }
     if (q.role) {
       params.push(q.role);
@@ -495,7 +495,7 @@ export class AdminService {
 
     const [rows, metrics] = await Promise.all([
       this.db.query(
-        `SELECT u.id, u.full_name, u.email, u.role, u.is_active, u.created_at,
+        `SELECT u.id, u.full_name, COALESCE(u.demo_login, u.email) AS email, u.role, u.is_active, u.created_at,
                 u.student_code, u.department, u.lecturer_verification_status, u.lecturer_verified_at,
                 CASE u.role
                   WHEN 'LECTURER' THEN (SELECT COUNT(*) FROM courses c WHERE c.lecturer_id = u.id)
