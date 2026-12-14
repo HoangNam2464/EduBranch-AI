@@ -511,9 +511,6 @@
     "admin": {
       "title": "Administrator sign-in",
       "subtitle": "For administrator accounts only",
-      "username": "Username",
-      "invalidCredentials": "Incorrect username or password.",
-      "usernameRequired": "Enter the username admin.",
       "notAdmin": "Not an administrator?",
       "backToLogin": "Go to the main sign-in page"
     },

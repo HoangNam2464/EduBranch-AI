@@ -32,7 +32,7 @@ export function AdminLoginPage() {
   const login = useAuthStore((s) => s.login);
   const submittingRef = useRef(false);
 
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -41,7 +41,7 @@ export function AdminLoginPage() {
   const handleAdminLogin = async (e: FormEvent) => {
     e.preventDefault();
     if (username.trim().toLowerCase() !== "admin") {
-      setError(t("g1.admin.usernameRequired"));
+      setError(t("g1.errors.notAdmin"));
       return;
     }
     if (!password) {
@@ -95,7 +95,7 @@ export function AdminLoginPage() {
 
         <AuthTextField
           id="admin-username"
-          label={t("g1.admin.username")}
+          label={t("g1.landing.footer.account")}
           type="text"
           autoComplete="username"
           required

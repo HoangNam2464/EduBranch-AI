@@ -511,9 +511,6 @@
     "admin": {
       "title": "Đăng nhập quản trị",
       "subtitle": "Chỉ dành cho tài khoản quản trị viên",
-      "username": "Tên đăng nhập",
-      "invalidCredentials": "Tên đăng nhập hoặc mật khẩu không đúng.",
-      "usernameRequired": "Nhập tên đăng nhập admin.",
       "notAdmin": "Không phải quản trị viên?",
       "backToLogin": "Về trang đăng nhập chung"
     },

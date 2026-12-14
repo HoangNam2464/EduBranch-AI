@@ -25,7 +25,7 @@ test("admin signs in through the real API and lands on the admin dashboard", asy
 
 test("a lecturer account is refused on the admin sign-in page and no session is kept", async ({ page }) => {
   await submit(page, lecturer.email!, lecturer.password!);
-  await expect(page.getByRole("alert")).toContainText("Nhập tên đăng nhập admin");
+  await expect(page.getByRole("alert")).toContainText("không có quyền quản trị");
   await expect(page).toHaveURL(/\/admin\/login$/);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("edubranch-auth") ?? "{}"));
   expect(stored.state?.isAuthenticated ?? false).toBe(false);
@@ -33,6 +33,6 @@ test("a lecturer account is refused on the admin sign-in page and no session is 
 
 test("wrong password shows the real error instead of signing in", async ({ page }) => {
   await submit(page, "admin", "wrong-password-123");
-  await expect(page.getByRole("alert")).toContainText(/không đúng|quá nhiều lần/);
+  await expect(page.getByRole("alert")).toContainText(/Đăng nhập thất bại|quá nhiều lần/);
   await expect(page).toHaveURL(/\/admin\/login$/);
 });
