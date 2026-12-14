@@ -10,13 +10,13 @@ test.beforeEach(async ({ page }) => {
 
 async function submit(page: import("@playwright/test").Page, email: string, password: string) {
   await page.goto("/admin/login");
-  await page.locator("#admin-email").fill(email);
+  await page.locator("#admin-username").fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.locator('form button[type="submit"]').click();
 }
 
 test("admin signs in through the real API and lands on the admin dashboard", async ({ page }) => {
-  await submit(page, admin.email!, admin.password!);
+  await submit(page, "admin", admin.password!);
   await expect(page).toHaveURL(/\/admin\/dashboard$/);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("edubranch-auth") ?? "{}"));
   expect(stored.state?.user?.role).toBe("ADMIN");
@@ -25,14 +25,14 @@ test("admin signs in through the real API and lands on the admin dashboard", asy
 
 test("a lecturer account is refused on the admin sign-in page and no session is kept", async ({ page }) => {
   await submit(page, lecturer.email!, lecturer.password!);
-  await expect(page.getByRole("alert")).toContainText("không có quyền quản trị");
+  await expect(page.getByRole("alert")).toContainText("Nhập tên đăng nhập admin");
   await expect(page).toHaveURL(/\/admin\/login$/);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("edubranch-auth") ?? "{}"));
   expect(stored.state?.isAuthenticated ?? false).toBe(false);
 });
 
 test("wrong password shows the real error instead of signing in", async ({ page }) => {
-  await submit(page, admin.email!, "wrong-password-123");
+  await submit(page, "admin", "wrong-password-123");
   await expect(page.getByRole("alert")).toContainText(/không đúng|quá nhiều lần/);
   await expect(page).toHaveURL(/\/admin\/login$/);
 });

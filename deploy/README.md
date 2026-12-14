@@ -29,3 +29,23 @@ The first automated deployment needs a verified operational recovery point becau
 ## Current VPS details
 
 The current production host is `edubranchai.id.vn` at `160.250.181.121`. The active checkout remains `/opt/edubranch-ai`; the automated release checkout is `/opt/edubranch-ai-release`. Keep the existing production overlay and `.env` in place until a separate reviewed change replaces the overlay with the checked-in version. Never run `docker compose down -v` on production.
+
+## Administrator access
+
+Sign in at `/admin/login` with username `admin`. The login API keeps its existing
+`email` field and accepts the literal `admin` for the single administrator.
+The contact email is private to account management. Web registration, promotion
+to Admin, OAuth and password changes or recovery through the web are unavailable
+for this role. Use an interactive terminal on the server.
+
+```sh
+# First installation only, when no administrator exists
+sudo docker exec -it edubranch_backend node scripts/admin.cjs create
+# Existing administrator
+sudo docker exec -it edubranch_backend node scripts/admin.cjs reset-password
+```
+
+Enter the password twice at the hidden prompts (16 characters minimum, 72 bytes
+maximum). Reset invalidates existing sessions and recovery links. If more than
+one Admin exists, resolve ownership before upgrading. The login and reset
+commands refuse ambiguous accounts.

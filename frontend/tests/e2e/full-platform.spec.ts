@@ -174,7 +174,7 @@ test.describe("5. Admin Portal Flow", () => {
   test("admin logs in and inspects system health and management screens", async ({ page }) => {
     // 1. Login as Admin
     await page.goto("/admin/login");
-    await page.locator("#admin-email").fill(admin.email);
+    await page.locator("#admin-username").fill("admin");
     await page.locator('input[type="password"]').fill(admin.password);
     await page.locator('button[type="submit"]').click();
 
