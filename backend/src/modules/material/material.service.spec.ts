@@ -16,6 +16,7 @@ describe("MaterialService.uploadMaterial — archived course (C1-B)", () => {
   const mockDbService = { query: jest.fn() };
   const mockMinio = {
     putObject: jest.fn(),
+    getObjectStream: jest.fn(),
     removeObject: jest.fn(),
     generateSecureObjectKey: jest.fn(),
   };
@@ -43,6 +44,16 @@ describe("MaterialService.uploadMaterial — archived course (C1-B)", () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("reads a pending original only after confirming course ownership", async () => {
+    const row = { lecturer_id: "owner", mime_type: pdf.mimetype, stored_object_key: "original", processing_status: "PENDING" };
+    mockDbService.query.mockResolvedValueOnce({ rows: [row] }).mockResolvedValueOnce({ rows: [row] });
+    await expect(service.getOriginalFile("material", "other")).rejects.toThrow(ForbiddenException);
+    expect(mockMinio.getObjectStream).not.toHaveBeenCalled();
+    mockMinio.getObjectStream.mockResolvedValueOnce(pdf.buffer);
+    await expect(service.getOriginalFile("material", "owner")).resolves.toEqual({ mime: pdf.mimetype, stream: pdf.buffer });
+    expect(mockMinio.getObjectStream).toHaveBeenCalledWith("original");
   });
 
   it("rejects an upload to the owner's archived course with 409 and stores nothing", async () => {

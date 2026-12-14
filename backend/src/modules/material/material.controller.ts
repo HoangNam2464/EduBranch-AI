@@ -7,6 +7,8 @@ import {
   ExceptionFilter,
   ForbiddenException,
   Get,
+  Header,
+  StreamableFile,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -118,6 +120,19 @@ export class MaterialController {
       status: "SUCCESS",
       data: material,
     };
+  }
+
+  @Roles("LECTURER")
+  @Get("materials/:id/file")
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async getOriginalFile(
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: { id: string; role: string },
+  ) {
+    if (user.role !== "LECTURER") throw new ForbiddenException();
+    const file = await this.materialService.getOriginalFile(id, user.id);
+    return new StreamableFile(file.stream, { type: file.mime, disposition: "attachment" });
   }
 
   @Roles("LECTURER")

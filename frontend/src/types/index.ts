@@ -198,6 +198,8 @@ export interface CourseStudentItem {
 export type ProcessingStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
 
 export interface TeachingMaterial {
+  hasPreview?: boolean;
+  previewText?: string;
   id: string;
   originalFilename: string;
   mimeType: string;

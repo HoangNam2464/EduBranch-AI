@@ -19,6 +19,7 @@ import {
   CircleCheck,
   Clock,
   CloudUpload,
+  Download,
   File,
   FileText,
   LoaderCircle,
@@ -54,12 +55,14 @@ function MaterialRow({
   material,
   courseActive,
   onInspect,
+  onView,
   onDelete,
   onRetry,
 }: {
   material: TeachingMaterial;
   courseActive: boolean;
   onInspect: () => void;
+  onView: () => void;
   onDelete: () => void;
   onRetry: () => void;
 }) {
@@ -134,9 +137,9 @@ function MaterialRow({
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <button
               type="button"
-              onClick={onInspect}
+              onClick={material.hasPreview ? onView : onInspect}
               title={material.originalFilename}
-              aria-label={t("g2.materials.openSources", { name: material.originalFilename })}
+              aria-label={material.hasPreview ? material.originalFilename : t("g2.materials.openSources", { name: material.originalFilename })}
               className={cx("cursor-pointer truncate text-left text-[14px] leading-5 font-medium text-ink hover:text-link", FOCUS_RING)}
             >
               {material.originalFilename}
@@ -162,6 +165,11 @@ function MaterialRow({
             </span>
           )}
           {statusBadge}
+          {material.hasPreview && (
+            <Button variant="secondary" size="sm" onClick={onView}>
+              {t("g2.courses.details.view")}
+            </Button>
+          )}
           {status === "COMPLETED" && (
             <button
               type="button"
@@ -503,6 +511,8 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
     setDroppedFiles(files);
     setUploadOpen(true);
   });
+  const previewRequest = useRef(0);
+  const [preview, setPreview] = useState<TeachingMaterial | null>(null);
   const [inspectMaterialId, setInspectMaterialId] = useState<string | null>(null);
   const deferredReplaceRef = useRef<{
     newMaterialId: string;
@@ -773,6 +783,18 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
                   key={m.id}
                   material={m}
                   courseActive={course.active}
+                  onView={async () => {
+                    const request = ++previewRequest.current;
+                    try {
+                      const source = await materialService.getMaterialById(m.id);
+                      if (request !== previewRequest.current) return;
+                      if (!source.previewText) throw new Error("Missing preview");
+                      setPreview(source);
+                    } catch {
+                      if (request !== previewRequest.current) return;
+                      setToast({ type: "error", title: t("g2.materials.loadError") });
+                    }
+                  }}
                   onInspect={() => setInspectMaterialId(m.id)}
                   onDelete={() => {
                     setDeleteError(null);
@@ -789,6 +811,34 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
         </section>
       </div>
 
+      {preview && preview.courseId === courseId && (
+        <Dialog
+          open
+          width={760}
+          title={
+            <span className="line-clamp-2 [overflow-wrap:anywhere]" title={preview.originalFilename}>
+              {preview.originalFilename}
+            </span>
+          }
+          onClose={() => setPreview(null)}
+          cancelLabel={t("g2.common.close")}
+        >
+          <div className="max-h-[55vh] overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-6 text-ink" tabIndex={0}>
+            {preview.previewText}
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-4"
+            onClick={() => materialService.downloadOriginal(preview).catch(() =>
+              setToast({ type: "error", title: t("g2.materials.loadError") })
+            )}
+          >
+            <Download aria-hidden="true" size={16} />
+            {t("g2.sources.file")} {extensionOf(preview.originalFilename).slice(1).toUpperCase()}
+          </Button>
+        </Dialog>
+      )}
       <RagSourceDrawer
         open={inspectMaterialId !== null}
         onClose={() => setInspectMaterialId(null)}

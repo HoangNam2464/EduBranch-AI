@@ -43,10 +43,10 @@ def prepare():
         course["name"] = "[Mô phỏng] " + course["name"]
     passwords = {}
     for user in data.rows["users"]:
-        if user["role"] not in ("STUDENT", "LECTURER") or not user["email"].endswith("@example.test"):
+        if user["role"] not in ("STUDENT", "LECTURER") or not user["demo_login"].endswith("@gmail.com"):
             raise ValueError("Unexpected identity")
         password = secrets.token_urlsafe(21) + "aA1!"
-        passwords[user["email"]] = password
+        passwords[user["demo_login"]] = password
         user["password_hash"] = bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=12)).decode()
     if len(set(passwords.values())) != 55:
         raise ValueError("Expected 55 distinct passwords")
@@ -56,6 +56,12 @@ def prepare():
 def write_bundle(data, passwords):
     directory = Path.home() / ".edubranch" / ("demo-" + secrets.token_hex(5))
     directory.mkdir(parents=True, exist_ok=False)
+    import csv
+
+    with (directory / "roster.csv").open("w", encoding="utf-8-sig", newline="") as out:
+        writer = csv.writer(out)
+        writer.writerow(["Vai trò", "Họ tên", "Tên đăng nhập"])
+        writer.writerows((u["role"], u["full_name"], u["demo_login"]) for u in data.rows["users"])
     (directory / "accounts.dpapi").write_bytes(protect(json.dumps(passwords).encode()))
     payload = {
         "tables": data.rows,

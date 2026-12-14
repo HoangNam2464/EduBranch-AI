@@ -273,7 +273,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
                 dwc.course_code,
                 dwc.reminder_window,
                 u.id AS user_id,
-                u.email AS user_email,
+                CASE WHEN u.demo_login IS NULL THEN u.email END AS user_email,
                 u.full_name AS user_full_name,
                 COALESCE(u.preferred_language, 'vi') AS preferred_language
            FROM due_window_cases dwc
@@ -377,6 +377,8 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
             `Failed IN_APP reminder for case=${cand.case_id} user=${cand.user_id}: ${(err as Error)?.message}`,
           );
         }
+
+        if (!cand.user_email) continue;
 
         // 2. Channel EMAIL (transactional claim -> MailService -> COMMIT; ROLLBACK on SMTP error so retry is safe)
         try {

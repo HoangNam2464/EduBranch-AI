@@ -211,7 +211,7 @@ export class MaterialService {
     const res = await this.db.query(
       `SELECT id, original_filename, stored_object_key, mime_type, size_bytes,
               course_id, uploaded_by, processing_status, chunk_count, processing_error,
-              uploaded_at, updated_at,
+              uploaded_at, updated_at, preview_text IS NOT NULL AS has_preview,
               (SELECT COUNT(DISTINCT dc.page_number)::int
                  FROM document_chunks dc
                 WHERE dc.material_id = teaching_materials.id
@@ -232,7 +232,7 @@ export class MaterialService {
     const res = await this.db.query(
       `SELECT tm.id, tm.original_filename, tm.stored_object_key, tm.mime_type, tm.size_bytes,
               tm.course_id, tm.uploaded_by, tm.processing_status, tm.chunk_count, tm.processing_error,
-              tm.uploaded_at, tm.updated_at, c.lecturer_id
+              tm.uploaded_at, tm.updated_at, tm.preview_text, c.lecturer_id
        FROM teaching_materials tm
        JOIN courses c ON c.id = tm.course_id
        WHERE tm.id = $1`,
@@ -246,6 +246,17 @@ export class MaterialService {
     }
     const { lecturer_id, ...material } = res.rows[0];
     return material;
+  }
+
+  async getOriginalFile(materialId: string, lecturerId: string) {
+    const row = await this.getMaterialById(materialId, lecturerId);
+    if (!ALLOWED_MIME_TYPES.has(row.mime_type)) {
+      throw new NotFoundException("Unsupported material");
+    }
+    return {
+      stream: await this.minio.getObjectStream(row.stored_object_key),
+      mime: row.mime_type,
+    };
   }
 
   async deleteMaterial(materialId: string, lecturerId: string) {

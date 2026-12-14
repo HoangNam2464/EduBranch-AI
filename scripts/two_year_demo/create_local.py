@@ -47,11 +47,17 @@ def validate(data):
             not START <= v < END for row in rows for v in row.values() if isinstance(v, datetime)
         ):
             raise ValueError(table)
-    for key, (content, _) in data.files.items():
+    for row in data.rows["teaching_materials"]:
+        key = row["stored_object_key"]
+        content, _ = data.files[key]
         if key.endswith(".pdf"):
-            text = " ".join(p.extract_text() for p in PdfReader(BytesIO(content)).pages)
+            text = "\n".join(p.extract_text() for p in PdfReader(BytesIO(content)).pages)
         else:
-            text = " ".join(p.text for p in Document(BytesIO(content)).paragraphs)
+            doc = Document(BytesIO(content))
+            text = "\n\n".join(p.text for p in doc.paragraphs)
+            for table in doc.tables:
+                text += "\n\n" + "\n".join(" | ".join(c.text for c in r.cells) for r in table.rows)
+        row["preview_text"] = text.strip()
         if len(text) < 450 or "quan sát" not in text:
             raise ValueError(key)
 
@@ -131,8 +137,8 @@ async def main():
     )
     try:
         versions = set(await db.fetchval("SELECT array_agg(version) FROM schema_migrations"))
-        if versions != {f"V{i}" for i in range(1, 18)}:
-            raise RuntimeError("Requires migrations V1 through V17")
+        if versions != {f"V{i}" for i in range(1, 19)}:
+            raise RuntimeError("Requires migrations V1 through V18")
         await data.persist(db, storage)
         for table, rows in data.rows.items():
             count = await db.fetchval(f"SELECT count(*) FROM {table}")

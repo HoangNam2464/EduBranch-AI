@@ -35,6 +35,16 @@ export const materialService = {
     return toMaterial(res.data.data);
   },
 
+  async downloadOriginal(material: TeachingMaterial): Promise<void> {
+    const response = await apiClient.get<Blob>(`/materials/${material.id}/file`, { responseType: "blob" });
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = material.originalFilename;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  },
+
   /** `GET /materials/:id/chunks` (course-owning lecturer only). */
   async getMaterialChunks(materialId: string): Promise<MaterialChunksSummary> {
     const res = await apiClient.get<Envelope<MaterialChunksResponseDto>>(`/materials/${materialId}/chunks`);

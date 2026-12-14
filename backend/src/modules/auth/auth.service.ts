@@ -160,11 +160,13 @@ export class AuthService {
   async login(dto: LoginDto, meta?: SessionClientMeta): Promise<AuthResponse> {
     const identifier = dto.email.trim().toLowerCase();
     const result = await this.db.query<UserAuthRow>(
-      `SELECT id, email, password_hash, full_name, role, is_active,
+      `SELECT id, COALESCE(demo_login, email) AS email, password_hash, full_name, role, is_active,
               student_code, department, lecturer_verification_status
          FROM users
         WHERE ($1 = 'admin' AND role = 'ADMIN')
-           OR (role <> 'ADMIN' AND email = $1)
+           OR (role <> 'ADMIN' AND demo_login IS NULL AND email = $1)
+           OR (role <> 'ADMIN' AND demo_login = $1
+               AND NOT EXISTS (SELECT 1 FROM users real_user WHERE real_user.email = $1))
         LIMIT 2`,
       [identifier],
     );
@@ -234,7 +236,7 @@ export class AuthService {
       const result = await this.db.query<
         UserAuthRow & { session_id: string | null; session_valid: boolean | null }
       >(
-        `SELECT u.id, u.email, u.full_name, u.role, u.is_active,
+        `SELECT u.id, COALESCE(u.demo_login, u.email) AS email, u.full_name, u.role, u.is_active,
                 u.student_code, u.department, u.lecturer_verification_status,
                 s.id AS session_id,
                 (s.revoked_at IS NULL AND s.expires_at > NOW()) AS session_valid
@@ -261,7 +263,7 @@ export class AuthService {
     }
 
     const result = await this.db.query<UserAuthRow>(
-      `SELECT id, email, full_name, role, is_active,
+      `SELECT id, COALESCE(demo_login, email) AS email, full_name, role, is_active,
               student_code, department, lecturer_verification_status
          FROM users
         WHERE id = $1`,
@@ -312,7 +314,7 @@ export class AuthService {
     const res = await this.db.query<UserAuthRow>(
       `SELECT id, email, full_name, role, is_active, preferred_language
          FROM users
-        WHERE email = $1`,
+        WHERE email = $1 AND demo_login IS NULL`,
       [email],
     );
 
@@ -393,7 +395,7 @@ export class AuthService {
 
       const userId = consumed.rows[0].user_id;
       const userRes = await queryable.query<{ id: string; is_active: boolean }>(
-        `SELECT id, is_active FROM users WHERE id = $1 AND role <> 'ADMIN' FOR UPDATE`,
+        `SELECT id, is_active FROM users WHERE id = $1 AND role <> 'ADMIN' AND demo_login IS NULL FOR UPDATE`,
         [userId],
       );
       if (userRes.rows.length === 0 || userRes.rows[0].is_active === false) {

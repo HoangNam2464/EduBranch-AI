@@ -7,6 +7,8 @@ import type { MaterialChunk, MaterialChunksSummary, ProcessingStatus, TeachingMa
  * camelCase `TeachingMaterial` produced here.
  */
 export interface MaterialRow {
+  has_preview?: boolean;
+  preview_text?: string | null;
   id: string;
   original_filename: string;
   stored_object_key?: string;
@@ -45,6 +47,8 @@ export function toMaterial(row: MaterialRow): TeachingMaterial {
     updatedAt: row.updated_at,
   };
 
+  if (row.has_preview) mapped.hasPreview = true;
+  if (row.preview_text) mapped.previewText = row.preview_text;
   const rawPages = row.extractedPages ?? row.extracted_pages;
   if (rawPages !== undefined && rawPages !== null) {
     mapped.extractedPages = toNumber(rawPages);

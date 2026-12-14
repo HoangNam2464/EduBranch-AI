@@ -1,5 +1,15 @@
 """Fictional Vietnamese cohorts and teaching cases, 15 Dec 2024 through 14 Dec 2026."""
 
+import unicodedata
+
+
+def identity(name, role):
+    normalized = unicodedata.normalize("NFD", name.lower().replace("đ", "d"))
+    slug = "".join(c for c in normalized if "a" <= c <= "z")
+    domain = {"STUDENT": "sv", "LECTURER": "gv"}[role]
+    return f"{slug}@gmail.com", f"{slug}@{domain}.edubranchai.id.vn"
+
+
 LECTURERS = ["Nguyễn Khánh Vân", "Phạm Minh Hải", "Đỗ Thanh Trúc", "Lê Nhật Nam", "Trần Bảo Châu"]
 STUDENTS = [
     "Trần Hải An",

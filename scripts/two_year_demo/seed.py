@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from uuid import NAMESPACE_URL, uuid5
 
-from curriculum import LECTURERS, STUDENTS, SYLLABI
+from curriculum import LECTURERS, STUDENTS, SYLLABI, identity
 from materials import documents
 
 BUCKET = "edubranch-demo-2y"
@@ -68,10 +68,12 @@ class Dataset:
         for role, names in [("LECTURER", LECTURERS), ("STUDENT", STUDENTS)]:
             for n, name in enumerate(names, 1):
                 at = START + (n % 8) * DAY + n * MIN
+                login, contact = identity(name, role)
                 people[role, n] = self.add(
                     "users",
                     (role, n),
-                    email=f"{role.lower()}{n:02}@example.test",
+                    email=contact,
+                    demo_login=login,
                     full_name=name,
                     role=role,
                     student_code=f"2901{n:07}" if role == "STUDENT" else None,
@@ -104,7 +106,7 @@ class Dataset:
                 material = self.add(
                     "teaching_materials",
                     (i, k),
-                    original_filename=code + "-" + filename,
+                    original_filename=f"{syllabus[0]} - {filename}",
                     stored_object_key=key,
                     mime_type=mime,
                     size_bytes=len(data),
