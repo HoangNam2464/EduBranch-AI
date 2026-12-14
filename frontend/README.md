@@ -1,6 +1,6 @@
 # EduBranch AI — Frontend
 
-> **Document Class**: `[SUPPORTING GUIDE]` · **Visual & UI Governance SSOT**: [`.agents/rules/01-ui-design-standards.md`](../.agents/rules/01-ui-design-standards.md) (`R01`) & [`.agents/rules/03-engineering-and-task-standards.md §5`](../.agents/rules/03-engineering-and-task-standards.md)
+> **Document Class**: `[SUPPORTING GUIDE]` · **Visual & UI Governance SSOT**: [`.agents/rules/01-ui-design-standards.md`](../.agents/rules/01-ui-design-standards.md) (`R01`) & [`.agents/rules/03-engineering-and-task-standards.md`](../.agents/rules/03-engineering-and-task-standards.md)
 
 React 19 + Vite + TypeScript + TailwindCSS v4 SPA for the **EduBranch AI** platform. Connects to the NestJS Backend Gateway (`/api/v1/*`) across Lecturer, Student, Admin, and Public flows.
 
@@ -25,24 +25,23 @@ React 19 + Vite + TypeScript + TailwindCSS v4 SPA for the **EduBranch AI** platf
 
 ---
 
-## Architecture & Directory Map (`develop` Current vs Target Modular Layout)
+## Architecture & Directory Map
 
-> Full Current vs Target Architecture matrix and naming conventions: [`SERVICE-BOUNDARIES.md §5.2`](../docs/architecture/SERVICE-BOUNDARIES.md), [`R01 §9.1`](../.agents/rules/01-ui-design-standards.md), and [`.agents/rules/03-engineering-and-task-standards.md §8`](../.agents/rules/03-engineering-and-task-standards.md).
+> See [UI conventions](../.agents/rules/01-ui-design-standards.md) and [service boundaries](../docs/architecture/SERVICE-BOUNDARIES.md).
 
 ```text
 frontend/src/
-├── main.tsx / App.tsx      ← Entry & root route mount [PR 4: add root ErrorBoundary]
+├── main.tsx / App.tsx      ← Entry & root route mount
 ├── routes/                 ← paths.ts (route SSOT), AppRoutes.tsx, PrivateRoute.tsx, guards.ts
 ├── layouts/                ← Public, Lecturer, Student, Admin + shared layouts/shell/ (AppShell, Sidebar, HeaderActions)
-├── pages/<domain>/         ← Route containers by domain [PR 4: delete legacy shims & extract nested UI]
-├── features/<domain>/      ← [PR 4 Target] Domain sub-components & modals extracted from pages/*
+├── pages/<domain>/         ← Route containers by domain
 ├── components/
-│   ├── ds/                 ← Shared UI primitives (39 files) [PR 4 Target: rename to ui/]
+│   ├── ds/                 ← Shared UI primitives
 │   ├── feedback/           ← Shared UI states (Skeleton, Empty, Error, NoResults, 403/404/500, 401 dialog)
 │   └── <domain>/           ← Cross-page domain widgets (brand/, cases/, stats/)
 ├── services/               ← apiClient.ts (sole Axios instance) + domain services & mappers/
 ├── stores/                 ← Zustand stores (authStore, caseStudyStore)
-├── hooks/ · utils/         ← Shared hooks (`use<Domain>.ts`) & domain-scoped pure modules [PR 4 Target: extract page-trapped helpers]
+├── utils/                 ← Domain utilities
 ├── locales/                ← vi.json / en.json (parity + scripts/l10n-approval-check.mjs)
 ├── config/ · providers/    ← api.ts · AppProviders.tsx
 ├── lib/ · types/           ← i18n.ts · shared types
@@ -52,7 +51,7 @@ frontend/src/
 ### Mandatory Conventions
 - Import via `@/` alias (`@/routes/paths`); never hardcode URL strings (`PATHS` / `buildPath`).
 - All UI text MUST reside in both `locales/vi.json` and `locales/en.json`; register English strings as `PROPOSED` in `docs/l10n/shared-copy-review.md` (`node scripts/l10n-approval-check.mjs`).
-- Light-only theme: dark mode and `ThemeToggle` were removed (`R01 §0`); never add `dark:` classes.
+- Use the shared light theme and design tokens.
 - Never call `ai-service` directly from the browser; all requests route through `apiClient.ts` → Backend Gateway.
 
 ---

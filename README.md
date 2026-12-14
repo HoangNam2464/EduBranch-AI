@@ -208,8 +208,8 @@ EduBranch-AI/
 │
 ├── .githooks/                       ← Zero-dependency pre-commit, commit-msg & pre-push hooks
 ├── scripts/                         ← Infrastructure, l10n & verification scripts
-├── AGENTS.md · CLAUDE.md            ← Root AI instructions & precedence entry points
-├── .agents/ · .claude/              ← Shared AI rules, skills & Claude Code notes
+├── AGENTS.md · CLAUDE.md            ← Maintenance guide and Claude entry point
+├── .agents/ · .claude/              ← Domain references and optional tools
 ├── docker-compose.yml               ← Full local infrastructure stack
 └── .env.example                     ← Master configuration template
 ```
@@ -327,13 +327,13 @@ cd frontend && npm run lint && npm test && npm run build
 
 ## 🌳 Git Workflow & Branch Conventions
 
-Development follows a strict **Feature Branch Workflow** (governed by [`.agents/rules/00-project-foundation.md`](.agents/rules/00-project-foundation.md) §7 and [`docs/workflows/FEATURE-DELIVERY-WORKFLOW.md`](docs/workflows/FEATURE-DELIVERY-WORKFLOW.md)):
+Use a feature branch and a reviewed PR into `develop`. See [contributing](CONTRIBUTING.md) for local setup and checks.
 
 ```mermaid
 flowchart LR
    Dev["develop"] -->|branch| Feat["feature/domain\n(or feature/domain-backend)"]
    Feat -->|conventional commit| Commit["feat(scope): summary [GROUP-ID]"]
-   Commit -->|PR after QG1-QG5| Dev
+   Commit -->|CI and Code Owner approval| Dev
 ```
 
 Never put a task ID in a branch name; put `[GROUP-ID]` in commit messages (`feat(course): enrollment by invite code [BE-029]`).
