@@ -19,6 +19,7 @@ import asyncio
 import re
 import time
 import uuid
+from html.entities import html5
 from typing import Any, Optional
 from unittest.mock import NonCallableMock
 
@@ -54,6 +55,44 @@ from app.providers.factory import get_provider
 from app.retrieval.service import build_rag_context, retrieve_chunks
 
 _MIN_RETRY_REMAINING_SECONDS = 4.0
+
+# Count only references embedded in words. Standalone HTML examples and
+# escaped punctuation are valid course content and must stay literal.
+_WORD_REFERENCE = re.compile(
+    r"&([A-Za-z][A-Za-z0-9]{0,30}|#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6});"
+)
+_INVALID_TEXT = re.compile(r"[\ufffd\ud800-\udfff\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+
+def _validate_case_text(payload: dict[str, Any], source_text: str = "") -> None:
+    """Reject damaged provider text without converting HTML into markup."""
+    pending = [payload]
+    quoted_references = set(_WORD_REFERENCE.findall(source_text))
+    embedded_letters = 0
+    while pending:
+        item = pending.pop()
+        if isinstance(item, dict):
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+        elif isinstance(item, str):
+            if _INVALID_TEXT.search(item):
+                raise GenerationValidationError("Generated case failed text integrity checks")
+            for match in _WORD_REFERENCE.finditer(item):
+                before = item[match.start() - 1] if match.start() else ""
+                after = item[match.end():match.end() + 1]
+                if not (before.isalpha() or after.isalpha()):
+                    continue
+                ref = match[1]
+                if ref.startswith("#"):
+                    code = int(ref[2:], 16) if ref[1] in "xX" else int(ref[1:])
+                    letter = chr(code) if code <= 0x10FFFF else ""
+                else:
+                    letter = html5.get(ref + ";", "")
+                if letter.isalpha() and ref not in quoted_references:
+                    embedded_letters += 1
+                    if embedded_letters >= 2:
+                        raise GenerationValidationError("Generated case failed text integrity checks")
 
 
 def classify_provider_error(exc: Exception) -> str:
@@ -368,6 +407,10 @@ Reference Course Materials:
             else settings.resolve_task_model("case_gen")
         )
         system_prompt = self._build_system_prompt(learning_mode=learning_mode)
+        system_prompt += (
+            "\nWrite prose as plain Unicode text in JSON strings. Preserve diacritics. "
+            "Do not HTML-encode letters or mix in unrelated languages or symbols."
+        )
         target_schema = (
             REVIEW_CASE_GENERATION_JSON_SCHEMA
             if learning_mode == "REVIEW_STUDY"
@@ -441,6 +484,7 @@ Reference Course Materials:
                     )
                 if source_supports_topic is not True:
                     raise ValueError("Provider output must include a boolean source_supports_topic.")
+                _validate_case_text(raw_output, rag_context)
 
                 elapsed_ms = int((time.monotonic() - started_monotonic) * 1000)
 
@@ -503,7 +547,7 @@ Reference Course Materials:
                     elapsed_ms=elapsed_ms,
                 )
 
-            except InsufficientGroundingContextError:
+            except (InsufficientGroundingContextError, GenerationValidationError):
                 raise
 
             except (asyncio.TimeoutError, TimeoutError) as e:
