@@ -6,6 +6,8 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
+    "admin:create": "node scripts/admin.cjs create",
+    "admin:reset-password": "node scripts/admin.cjs reset-password",
     "build": "nest build -p tsconfig.build.json",
     "format": "prettier --write \"src/**/*.ts\"",
     "start": "nest start",

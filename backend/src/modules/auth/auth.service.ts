@@ -158,15 +158,18 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, meta?: SessionClientMeta): Promise<AuthResponse> {
+    const identifier = dto.email.trim().toLowerCase();
     const result = await this.db.query<UserAuthRow>(
       `SELECT id, email, password_hash, full_name, role, is_active,
               student_code, department, lecturer_verification_status
          FROM users
-        WHERE email = $1`,
-      [dto.email.trim().toLowerCase()],
+        WHERE ($1 = 'admin' AND role = 'ADMIN')
+           OR (role <> 'ADMIN' AND email = $1)
+        LIMIT 2`,
+      [identifier],
     );
 
-    if (result.rows.length === 0) {
+    if (result.rows.length !== 1 || (result.rows[0].role === "ADMIN") !== (identifier === "admin")) {
       await this.audit?.record({
         type: "LOGIN_FAILED",
         outcome: "WARNING",
@@ -314,7 +317,7 @@ export class AuthService {
     );
 
     // Anti-enumeration: identical 200 response for unknown or locked accounts.
-    if (res.rows.length === 0 || res.rows[0].is_active === false) {
+    if (!res.rows.length || res.rows[0].is_active === false || res.rows[0].role === "ADMIN") {
       return { accepted: true };
     }
 
@@ -390,7 +393,7 @@ export class AuthService {
 
       const userId = consumed.rows[0].user_id;
       const userRes = await queryable.query<{ id: string; is_active: boolean }>(
-        `SELECT id, is_active FROM users WHERE id = $1 FOR UPDATE`,
+        `SELECT id, is_active FROM users WHERE id = $1 AND role <> 'ADMIN' FOR UPDATE`,
         [userId],
       );
       if (userRes.rows.length === 0 || userRes.rows[0].is_active === false) {
@@ -434,7 +437,7 @@ export class AuthService {
     }>(
       `SELECT id, is_active, password_hash
          FROM users
-        WHERE id = $1`,
+        WHERE id = $1 AND role <> 'ADMIN'`,
       [userId],
     );
 
@@ -474,7 +477,7 @@ export class AuthService {
       const updated = await queryable.query(
         `UPDATE users
             SET password_hash = $2, updated_at = NOW()
-          WHERE id = $1 AND password_hash = $3 AND is_active = TRUE
+          WHERE id = $1 AND password_hash = $3 AND is_active = TRUE AND role <> 'ADMIN'
           RETURNING id`,
         [userId, nextHash, user.password_hash],
       );

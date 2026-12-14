@@ -53,6 +53,20 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
     jest.clearAllMocks();
   });
 
+  it("keeps Admin email out of login and password recovery", async () => {
+    const admin = { role: "ADMIN", email: "owner@example.org", is_active: true };
+    mockDbService.query.mockResolvedValueOnce({ rows: [admin] }).mockResolvedValueOnce({ rows: [admin] });
+    await expect(service.forgotPassword({ email: admin.email })).resolves.toEqual({ accepted: true });
+    expect(mockMailService.sendPasswordResetEmail).not.toHaveBeenCalled();
+    await expect(service.login({ email: admin.email, password: "unused" })).rejects.toThrow(UnauthorizedException);
+    expect(mockDbService.query).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses an ambiguous administrator name", async () => {
+    mockDbService.query.mockResolvedValueOnce({ rows: [{ role: "ADMIN" }, { role: "ADMIN" }] });
+    await expect(service.login({ email: "admin", password: "unused" })).rejects.toThrow(UnauthorizedException);
+  });
+
   describe("register (A1, A5, A7)", () => {
     it("registers LECTURER as PENDING with department, BCrypt 12 rounds, and 8h session sid", async () => {
       const dto: RegisterDto = {

@@ -434,7 +434,7 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       // 4. Admin logs in, filters PENDING lecturers on /admin/users, and verifies lecturer
       const adminLogin = await api()
         .post("/api/v1/auth/login")
-        .send({ email: adminEmail, password: adminPassword })
+        .send({ email: "admin", password: adminPassword })
         .expect(200);
       const adminToken = adminLogin.body.data.accessToken;
 
@@ -1085,7 +1085,7 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       // 6. Admin locks the OAuth-linked user -> active OAuth session revoked (401) AND new OAuth sign-in blocked (401)
       const adminLogin = await api()
         .post("/api/v1/auth/login")
-        .send({ email: adminEmail, password: adminPassword })
+        .send({ email: "admin", password: adminPassword })
         .expect(200);
       const adminToken = adminLogin.body.data.accessToken;
 

@@ -605,6 +605,7 @@ export class AdminService {
     if (actorId === targetId) {
       throw conflict("You cannot change your own role", "CANNOT_CHANGE_OWN_ROLE");
     }
+    if (role === "ADMIN") throw conflict("Use the server CLI to provision an administrator", "ADMIN_CLI_ONLY");
     const target = await this.inUserTransaction(targetId, async (client, user) => {
       if (user.role === role) return { user, changed: false };
       if (user.role === "ADMIN" && user.is_active) await this.assertAnotherActiveAdmin(client, targetId);

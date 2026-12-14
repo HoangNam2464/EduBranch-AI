@@ -625,7 +625,7 @@ export function ProfileEditPage() {
           <AccountCard profile={profile} onEdit={() => setIsEditOpen(true)} />
         </div>
         <aside className="min-w-0 lg:col-span-5">
-          <SecurityCard />
+          {profile.role !== "ADMIN" && <SecurityCard />}
         </aside>
       </div>
 

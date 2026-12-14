@@ -19,7 +19,7 @@ import showcaseImage from "@/pages/auth/assets/showcase-admin.webp";
 
 /**
  * 10.1 · Admin · Đăng nhập quản trị (Figma page EduBranch AI – Screens, node 536:9029).
- * Same split layout as 00.3. "Sign in form" 562 wide, column gap 20: heading · email · password
+ * Same split layout as 00.3. "Sign in form" 562 wide, column gap 20: heading · username · password
  * · session options · primary action (button, then the account switch 32 below) · an empty
  * "Alternative sign in" block (gap 20 + padding-top 44 + 44 tall, content hidden in Figma) = pb 108.
  */
@@ -32,7 +32,7 @@ export function AdminLoginPage() {
   const login = useAuthStore((s) => s.login);
   const submittingRef = useRef(false);
 
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -40,8 +40,8 @@ export function AdminLoginPage() {
 
   const handleAdminLogin = async (e: FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) {
-      setError(t("g1.errors.emailRequired"));
+    if (username.trim().toLowerCase() !== "admin") {
+      setError(t("g1.errors.notAdmin"));
       return;
     }
     if (!password) {
@@ -53,7 +53,7 @@ export function AdminLoginPage() {
     setError(null);
 
     try {
-      const result = await authService.login({ email: email.trim(), password, rememberMe });
+      const result = await authService.login({ email: "admin", password, rememberMe });
       // This entry point is for administrators only: never keep a session for another role.
       if (result.user.role !== "ADMIN") {
         submittingRef.current = false;
@@ -64,7 +64,7 @@ export function AdminLoginPage() {
       navigate(PATHS.ADMIN.DASHBOARD, { replace: true });
     } catch (err) {
       submittingRef.current = false;
-      setError(authErrorMessage(err, t, "login"));
+      setError(authErrorMessage(err, t, "admin"));
     } finally {
       setLoading(false);
     }
@@ -94,14 +94,14 @@ export function AdminLoginPage() {
         )}
 
         <AuthTextField
-          id="admin-email"
-          label={t("g1.form.email")}
-          type="email"
+          id="admin-username"
+          label={t("g1.landing.footer.account")}
+          type="text"
           autoComplete="username"
           required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder={t("g1.admin.emailPlaceholder")}
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="admin"
         />
         <AuthPasswordField
           id="admin-password"
