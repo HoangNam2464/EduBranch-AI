@@ -1,0 +1,19 @@
+name: Deploy production
+on:
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: "Choose develop as the branch and supply the approved full SHA"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  wrong-ref:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse release from main
+        run: |
+          echo "::error::Run this workflow on develop with an approved SHA"
+          exit 1
