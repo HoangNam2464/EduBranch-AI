@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { PublicButton } from "@/components/ds/PublicButton";
-import { LanguageSwitcher } from "@/components/ds/LanguageSwitcher";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
 /**
@@ -114,7 +113,6 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
           </nav>
         )}
         <div aria-hidden="true" className="flex-1" />
-        <LanguageSwitcher className="shrink-0" />
         {links.length > 0 && (
           <div
             className="order-last @min-[1024px]:hidden"
