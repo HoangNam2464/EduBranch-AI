@@ -345,6 +345,9 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         assert.equal(calls[0].data.rememberMe, true);
         assert.equal(calls[1].data.studentCode, "2721120001");
         assert.equal(calls[3].data.locale, "en");
+        await authService.loginAdmin({ username: "admin", password: "test-only", rememberMe: false });
+        assert.equal(calls[calls.length - 1].url, "/auth/admin/login");
+        assert.equal(calls[calls.length - 1].data.username, "admin");
       } finally {
         apiClient.post = origPost;
         apiClient.get = origGet;
@@ -671,6 +674,8 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         fileURLToPath(new URL("../landing/LandingPage.tsx", import.meta.url)),
         "utf8",
       );
+      const publicNav = readFileSync(fileURLToPath(new URL("../../components/ds/PublicNav.tsx", import.meta.url)), "utf8");
+      assert.match(publicNav, /<LanguageSwitcher/);
       assert.doesNotMatch(landingSrc, /to:\s*"#"/);
     });
   });

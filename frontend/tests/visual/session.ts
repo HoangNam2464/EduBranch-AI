@@ -28,7 +28,7 @@ export async function backendReachable(): Promise<boolean> {
 }
 
 export function credentialsFor(role: Exclude<ScreenRole, null>): { email: string; password: string } | null {
-  const email = process.env[`VISUAL_${role}_EMAIL`];
+  const email = role === "ADMIN" ? "admin" : process.env[`VISUAL_${role}_EMAIL`];
   const password = process.env[`VISUAL_${role}_PASSWORD`];
   return email && password ? { email, password } : null;
 }
@@ -41,10 +41,10 @@ export async function signIn(role: Exclude<ScreenRole, null>): Promise<string> {
   if (!creds) throw new Error(`Missing VISUAL_${role}_EMAIL / VISUAL_${role}_PASSWORD`);
   let res: Response;
   for (let attempt = 0; ; attempt++) {
-    res = await fetch(`${API_URL}/auth/login`, {
+    res = await fetch(`${API_URL}/auth/${role === "ADMIN" ? "admin/login" : "login"}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(creds),
+      body: JSON.stringify(role === "ADMIN" ? { username: "admin", password: creds.password } : creds),
     });
     if (res.status !== 429 || attempt >= 6) break;
     const wait = Number(res.headers.get("retry-after")) || 15;

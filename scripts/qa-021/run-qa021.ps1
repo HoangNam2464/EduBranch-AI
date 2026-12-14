@@ -113,7 +113,12 @@ function Assert-QaStatus([string]$Name,$Response,[int]$Expected) { Assert-Qa "$N
 function Assert-QaObject([string]$Name,$Value) { Assert-Qa "$Name object" ($null -ne $Value -and $Value -isnot [string] -and $Value -isnot [array]) }
 function Connect-QaAccount($Manifest,[string]$Role) {
   $key=($Role -creplace '([a-z])([A-Z])','$1_$2').ToUpperInvariant()
-  $r=Invoke-QaApi "login-$Role" POST '/auth/login' '' @{email=$Manifest.accounts.$Role.email;password=(Get-QaEnv "QA_${key}_PASSWORD")}
+  $password=Get-QaEnv "QA_${key}_PASSWORD"
+  if ($Role -eq 'admin') {
+    $r=Invoke-QaApi "login-$Role" POST '/auth/admin/login' '' @{username='admin';password=$password}
+  } else {
+    $r=Invoke-QaApi "login-$Role" POST '/auth/login' '' @{email=$Manifest.accounts.$Role.email;password=$password}
+  }
   Assert-QaStatus "login-$Role" $r 200
   Assert-Qa "login-$Role identity" ($r.Json.data.user.id -eq $Manifest.accounts.$Role.id)
   Assert-Qa "login-$Role token usable" ($r.Json.data.accessToken -is [string] -and $r.Json.data.accessToken -match '^[^.]+\.[^.]+\.[^.]+$')

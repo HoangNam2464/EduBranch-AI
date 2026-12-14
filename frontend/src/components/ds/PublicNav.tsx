@@ -1,3 +1,4 @@
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -157,9 +158,11 @@ export function PublicNav({ brandName, homeTo, links, secondaryAction, primaryAc
                   {link.label}
                 </NavAnchor>
               ))}
+              <LanguageSwitcher className="mx-2 my-1 w-fit @min-[640px]:hidden" />
             </nav>
           </div>
         )}
+        <LanguageSwitcher className="hidden @min-[640px]:flex" />
         {(secondaryAction || primaryAction) && (
           <>
             <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line @min-[640px]:block" />

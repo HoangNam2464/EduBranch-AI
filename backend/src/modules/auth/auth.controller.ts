@@ -16,7 +16,7 @@ import type { Request } from "express";
 import { AuthService } from "./auth.service";
 import { OAuthService } from "./oauth.service";
 import { RegisterDto } from "./dto/register.dto";
-import { LoginDto } from "./dto/login.dto";
+import { AdminLoginDto, LoginDto } from "./dto/login.dto";
 import {
   ChangePasswordDto,
   ForgotPasswordDto,
@@ -93,6 +93,16 @@ export class AuthController {
       status: "SUCCESS",
       data: result,
     };
+  }
+
+  @Public()
+  @UseGuards(RateLimiterGuard)
+  @RateLimit()
+  @Post("admin/login")
+  @HttpCode(HttpStatus.OK)
+  async loginAdmin(@Body() dto: AdminLoginDto, @Req() req?: Request) {
+    const data = await this.authService.loginAdmin(dto, req && this.extractClientMeta(req));
+    return { status: "SUCCESS", data };
   }
 
   @Post("logout")

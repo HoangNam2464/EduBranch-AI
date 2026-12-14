@@ -14,7 +14,7 @@ import { DatabaseService } from "../../common/database/database.service";
 import { AuditService } from "../../common/audit/audit.service";
 import { MailService } from "../../common/mail/mail.service";
 import { RegisterDto } from "./dto/register.dto";
-import { LoginDto } from "./dto/login.dto";
+import { AdminLoginDto, LoginDto } from "./dto/login.dto";
 import {
   ChangePasswordDto,
   ForgotPasswordDto,
@@ -158,20 +158,33 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, meta?: SessionClientMeta): Promise<AuthResponse> {
-    const identifier = dto.email.trim().toLowerCase();
+    return this.passwordLogin(dto.email.trim().toLowerCase(), dto, false, meta);
+  }
+
+  async loginAdmin(dto: AdminLoginDto, meta?: SessionClientMeta): Promise<AuthResponse> {
+    return this.passwordLogin(dto.username, dto, true, meta);
+  }
+
+  private async passwordLogin(
+    identifier: string,
+    dto: LoginDto | AdminLoginDto,
+    admin: boolean,
+    meta?: SessionClientMeta,
+  ): Promise<AuthResponse> {
     const result = await this.db.query<UserAuthRow>(
       `SELECT id, COALESCE(demo_login, email) AS email, password_hash, full_name, role, is_active,
               student_code, department, lecturer_verification_status
          FROM users
-        WHERE ($1 = 'admin' AND role = 'ADMIN')
-           OR (role <> 'ADMIN' AND demo_login IS NULL AND email = $1)
-           OR (role <> 'ADMIN' AND demo_login = $1
-               AND NOT EXISTS (SELECT 1 FROM users real_user WHERE real_user.email = $1))
+        WHERE ($2 AND $1 = 'admin' AND role = 'ADMIN')
+           OR (NOT $2 AND role IN ('STUDENT', 'LECTURER') AND (
+                 (demo_login IS NULL AND email = $1)
+                 OR (demo_login = $1 AND NOT EXISTS (SELECT 1 FROM users real_user WHERE real_user.email = $1))
+               ))
         LIMIT 2`,
-      [identifier],
+      [identifier, admin],
     );
 
-    if (result.rows.length !== 1 || (result.rows[0].role === "ADMIN") !== (identifier === "admin")) {
+    if (result.rows.length !== 1 || (result.rows[0].role === "ADMIN") !== admin) {
       await this.audit?.record({
         type: "LOGIN_FAILED",
         outcome: "WARNING",

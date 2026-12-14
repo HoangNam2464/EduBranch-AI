@@ -53,7 +53,7 @@ export function AdminLoginPage() {
     setError(null);
 
     try {
-      const result = await authService.login({ email: "admin", password, rememberMe });
+      const result = await authService.loginAdmin({ username: "admin", password, rememberMe });
       // This entry point is for administrators only: never keep a session for another role.
       if (result.user.role !== "ADMIN") {
         submittingRef.current = false;
