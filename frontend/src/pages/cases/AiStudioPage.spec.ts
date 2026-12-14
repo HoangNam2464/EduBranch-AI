@@ -277,7 +277,7 @@ describe("CasesPage family grouping & versioning deduplication (Wave 2B / 03.1)"
 
     const allTab = filterCaseFamiliesByTab(families, "ALL");
     assert.equal(allTab.length, 2);
-    assert.equal(allTab.find((r) => r.family.groupId === "grp-1")?.displayCase.id, "c-v5");
+    assert.equal(allTab.find((r) => r.family.groupId === "grp-1")?.displayCase.id, "c-v6");
 
     const pubTab = filterCaseFamiliesByTab(families, "PUBLISHED");
     assert.equal(pubTab.length, 1);

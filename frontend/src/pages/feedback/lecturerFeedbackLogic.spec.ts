@@ -4,6 +4,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import {
   countPendingSubmissions,
   filterSubmissions,
+  groupStudentSubmissions,
   formatSubmissionDate,
   getFeedbackQueueNavigation,
   getHttpStatus,
@@ -459,4 +460,12 @@ describe("lecturerFeedbackLogic (FE-019)", () => {
       assert.equal(getFeedbackQueueNavigation(nav, "other-lec"), null);
     });
   });
+});
+
+it("keeps the latest submission per student and preserves earlier attempts across cases", () => {
+  const first = { ...mockSubmissions[0], submittedAt: "2026-01-01" };
+  const other = { ...first, studentId: "other", targetId: "b", submittedAt: "2026-01-02" };
+  const latest = { ...first, targetId: "c", caseId: "another", submittedAt: "2026-01-03" };
+  assert.deepEqual(groupStudentSubmissions([latest, other, first], "NEWEST"), [[latest, first], [other]]);
+  assert.deepEqual(groupStudentSubmissions([first, other, latest], "OLDEST"), [[other], [latest, first]]);
 });

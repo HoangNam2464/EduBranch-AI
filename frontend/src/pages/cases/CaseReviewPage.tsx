@@ -15,6 +15,7 @@
  * backend rejects loops, orphan nodes and option counts outside 2–4. The case status does
  * not change on save. Options link to existing nodes.
  */
+import { courseLabel as formatCourseLabel } from "@/pages/courses/courseLabel";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -241,7 +242,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
   const headerCourseName = (course && course.id === saved?.courseId ? course.name : undefined) ?? saved?.courseName;
   const headerCourseCode = (course && course.id === saved?.courseId ? course.code : undefined) ?? saved?.courseCode;
   const courseCrumbLabel = headerCourseName
-    ? `${headerCourseCode ? `${headerCourseCode} · ` : ""}${headerCourseName}`
+    ? formatCourseLabel(headerCourseName, headerCourseCode)
     : t("shell.titles.cases");
 
   useShellHeader(
@@ -684,21 +685,19 @@ function CaseEditor({ caseId }: { caseId: string }) {
         </ToastRegion>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {topNotice ? (
+      <div className="flex min-w-0 flex-col gap-3">
+        {topNotice && (
           <NoticeBanner
             tone={topNoticeTone}
             compact
-            className="min-w-0 flex-1"
+            className="w-full min-w-0"
           >
             {topNotice}
           </NoticeBanner>
-        ) : (
-          <span />
         )}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2.5">
           {versions.length > 1 && (
-            <div className="relative flex h-10 items-center rounded-eb-md border border-line-strong bg-surface">
+            <div className="relative flex h-10 min-w-0 max-w-full items-center rounded-eb-md border border-line-strong bg-surface">
               <select
                 aria-label={t("caseReview.versioning.switcherLabel")}
                 value={saved.id}
@@ -708,7 +707,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                   requestSwitchVersion(targetId);
                 }}
                 className={cx(
-                  "h-full cursor-pointer appearance-none rounded-eb-md bg-transparent pr-8 pl-3 text-[13px] leading-5 text-ink disabled:cursor-not-allowed",
+                  "h-full w-full min-w-0 cursor-pointer truncate appearance-none rounded-eb-md bg-transparent pr-8 pl-3 text-[13px] leading-5 text-ink disabled:cursor-not-allowed",
                   FOCUS_RING,
                 )}
               >

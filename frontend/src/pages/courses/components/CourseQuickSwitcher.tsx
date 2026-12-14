@@ -148,9 +148,9 @@ export function CourseQuickSwitcher({
         )}
       >
         <BookOpen aria-hidden="true" size={15} strokeWidth={1.85} className="shrink-0 text-primary" />
-        {displayCode && (
+        {displayCode && displayCode.toUpperCase() !== displayName.toUpperCase() && (
           <span className="shrink-0 rounded-eb-sm bg-selected px-1.5 py-0.5 text-[11.5px] leading-4 font-semibold whitespace-nowrap text-link">
-            {displayCode}
+            {displayCode.toUpperCase()}
           </span>
         )}
         <span
@@ -160,7 +160,7 @@ export function CourseQuickSwitcher({
           )}
           title={displayName}
         >
-          {displayName}
+          {displayCode.toUpperCase() === displayName.toUpperCase() ? displayCode.toUpperCase() : displayName}
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -234,13 +234,13 @@ export function CourseQuickSwitcher({
                       )}
                     >
                       <span className="flex min-w-0 flex-1 items-center gap-2">
-                        {item.courseCode && (
+                        {item.courseCode && item.courseCode.toUpperCase() !== item.name.toUpperCase() && (
                           <span className="shrink-0 rounded-eb-sm bg-primary-subtle px-1.5 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap text-primary">
-                            {item.courseCode}
+                            {item.courseCode.toUpperCase()}
                           </span>
                         )}
                         <span className={cx("truncate text-[13px] leading-5", selected ? "font-semibold" : "font-medium")}>
-                          {item.name}
+                          {item.courseCode?.toUpperCase() === item.name.toUpperCase() ? item.name.toUpperCase() : item.name}
                         </span>
                         {!item.active && (
                           <StatusPill tone="neutral" size="xs">

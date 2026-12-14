@@ -117,7 +117,7 @@ function ShellFrame({ role }: { role: Role }) {
 
   const sidebar: SidebarProps = {
     nav, collapsed, compact, onToggleCollapsed: toggle, homePath: ROLE_HOME[role],
-    userName, userEmail: user?.email ?? "", initials, onSignOut: signOut,
+    showAccount: role === "ADMIN", userName, userEmail: user?.email ?? "", initials, onSignOut: signOut,
   };
 
   return (
@@ -132,7 +132,7 @@ function ShellFrame({ role }: { role: Role }) {
       {!narrow && <Sidebar {...sidebar} />}
 
       <div className="flex min-h-[calc(100vh-24px)] min-w-0 flex-1 flex-col my-2 mx-2 sm:my-3 sm:mr-3 md:ml-0 rounded-eb-xl bg-canvas pt-2">
-        <div className="flex w-full min-w-0 flex-1 flex-col px-3 sm:px-6 lg:px-8">
+        <div className={`flex w-full min-w-0 flex-1 flex-col px-3 ${role === "ADMIN" ? "sm:px-2" : "sm:px-6 lg:px-8"}`}>
           <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 px-2 py-2 sm:px-4 md:min-h-[80px] md:grid-cols-[minmax(0,1fr)_auto] md:gap-6 md:py-3">
             {narrow && (
               <div className="shrink-0 md:hidden">

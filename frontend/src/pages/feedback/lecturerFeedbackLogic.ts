@@ -189,3 +189,19 @@ export function filterSubmissions(
       return sort === "NEWEST" ? timeB - timeA : timeA - timeB;
     });
 }
+
+/** Input is already filtered and ordered by submission time. */
+export function groupStudentSubmissions(items: SubmissionReviewItem[], sort: SubmissionFilters["sort"]) {
+  const groups = new Map<string, SubmissionReviewItem[]>();
+  for (const item of items) {
+    const group = groups.get(item.studentId);
+    if (group) group.push(item);
+    else groups.set(item.studentId, [item]);
+  }
+  const rows = Array.from(groups.values());
+  if (sort === "OLDEST") {
+    for (const group of rows) group.reverse();
+    rows.sort((a, b) => Date.parse(a[0].submittedAt) - Date.parse(b[0].submittedAt));
+  }
+  return rows;
+}

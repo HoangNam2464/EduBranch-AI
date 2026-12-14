@@ -167,27 +167,31 @@ export function AdminLogsPage() {
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
       {/* 4 KPI Cards (Figma 10.9) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
         <MetricCard
-          variant="inline"
+          variant="stacked"
+          className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={Calendar}
           label={eventsWindowLabel}
           value={kpi(metrics.eventsToday)}
         />
         <MetricCard
-          variant="inline"
+          variant="stacked"
+          className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={LogIn}
           label={t("g6.logs.kpi.loginCount")}
           value={kpi(metrics.loginCount)}
         />
         <MetricCard
-          variant="inline"
+          variant="stacked"
+          className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={UserRound}
           label={t("g6.logs.kpi.aiGenerationsCount")}
           value={kpi(metrics.aiGenerationsCount)}
         />
         <MetricCard
-          variant="inline"
+          variant="stacked"
+          className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={AlertTriangle}
           label={t("g6.logs.kpi.errorsCount")}
           value={kpi(metrics.errorsCount)}

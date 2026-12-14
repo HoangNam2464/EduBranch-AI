@@ -4,6 +4,7 @@
  * Courses support soft-archive (`PATCH /courses/:id/archive`) and restore (`PATCH /courses/:id/restore`)
  * for the owning lecturer.
  */
+import { courseLabel } from "@/pages/courses/courseLabel";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -56,7 +57,7 @@ type StatusFilter = "all" | "active" | "inactive";
 const PAGE_SIZES = [10, 20, 50];
 
 export function courseDisplayLabel(course: { name: string; courseCode?: string }): string {
-  return course.courseCode ? `${course.courseCode} · ${course.name}` : course.name;
+  return courseLabel(course.name, course.courseCode);
 }
 
 function cardNote(
@@ -211,7 +212,7 @@ export function CourseFormDialog({
 }
 
 export function CoursesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
@@ -452,11 +453,15 @@ export function CoursesPage() {
             return (
               <li key={course.id} className="group relative">
                 <CourseCard
-                  title={course.name}
-                  code={course.courseCode ?? ""}
+                  title={course.name.trim().toUpperCase()}
+                  code={course.courseCode?.trim().toUpperCase() === course.name.trim().toUpperCase()
+                    ? ""
+                    : course.courseCode?.toUpperCase() ?? ""}
                   statusLabel={t(course.active ? "g2.courses.statusActive" : "g2.courses.statusInactive")}
                   statusTone={course.active ? "success" : "neutral"}
-                  instructorName={lecturerName}
+                  instructorName={Number.isFinite(Date.parse(course.createdAt))
+                    ? `${lecturerName} · ${t("g4.dashboard.createdOn", { date: new Date(course.createdAt).toLocaleDateString(i18n.language) })}`
+                    : lecturerName}
                   instructorInitials={lecturerInitials}
                   thumbnailIcon={visual.icon}
                   thumbnailIconStrokeWidth={visual.stroke}

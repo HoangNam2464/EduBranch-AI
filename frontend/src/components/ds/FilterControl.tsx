@@ -38,8 +38,9 @@ const VARIANTS: Record<FilterControlVariant, { select: string; icon: string; siz
 export function FilterControl({ label, options, variant = "default", className, ref, ...selectProps }: FilterControlProps) {
   const v = VARIANTS[variant];
   return (
-    <span className={cx("relative inline-flex h-8 max-w-full shrink-0", className)}>
+    <span className={cx("relative inline-flex h-8 min-w-0 max-w-full", className)}>
       <select
+        title={options.find((option) => option.value === selectProps.value)?.label}
         {...selectProps}
         ref={ref}
         aria-label={label}

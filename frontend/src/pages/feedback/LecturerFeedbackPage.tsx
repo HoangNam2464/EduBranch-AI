@@ -51,6 +51,7 @@ import {
 import {
   countPendingSubmissions,
   filterSubmissions,
+  groupStudentSubmissions,
   getFeedbackQueueNavigation,
   getHttpStatus,
   mapErrorToI18nKey,
@@ -452,13 +453,18 @@ function LecturerFeedbackQueue({
     });
   }, [caseScopedSubmissions, search, effectiveCourse, learningMode, status, sort]);
 
-  // Pagination calculation
-  const pageCount = Math.max(1, Math.ceil(filteredSubmissions.length / pageSize));
+  const [expandedStudent, setExpandedStudent] = useState<string | null>(null);
+  const students = useMemo(
+    () => groupStudentSubmissions(filteredSubmissions, sort),
+    [filteredSubmissions, sort],
+  );
+  const pageCount = Math.max(1, Math.ceil(students.length / pageSize));
   const visiblePage = Math.min(page, pageCount);
-  const paginatedSubmissions = useMemo(() => {
-    const start = (visiblePage - 1) * pageSize;
-    return filteredSubmissions.slice(start, start + pageSize);
-  }, [filteredSubmissions, visiblePage, pageSize]);
+  const start = (visiblePage - 1) * pageSize;
+  const pageStudents = students.slice(start, start + pageSize);
+  const paginatedSubmissions = pageStudents.flatMap((group) =>
+    group[0].studentId === expandedStudent ? group : [group[0]],
+  );
 
   const selectedId = selectedItem?.targetId;
   useLayoutEffect(() => {
@@ -471,7 +477,7 @@ function LecturerFeedbackQueue({
     const rowIndex = target ? paginatedSubmissions.findIndex(
       (item) => item.targetType === target.targetType && item.targetId === target.targetId,
     ) : -1;
-    const reviewAction = queueTable.current?.querySelector("tbody")?.rows[rowIndex]?.querySelector("button");
+    const reviewAction = queueTable.current?.querySelector("tbody")?.rows[rowIndex]?.querySelector<HTMLButtonElement>("td:last-child button");
     (reviewAction ?? statusFilter.current)?.focus();
   };
 
@@ -656,8 +662,8 @@ function LecturerFeedbackQueue({
         />
 
         {/* Toolbar with Search and Filters */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid min-w-0 gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             {!fixedCourseId && (
               <CourseQuickSwitcher
                 courseId={effectiveCourse === "ALL" ? "" : effectiveCourse}
@@ -687,7 +693,9 @@ function LecturerFeedbackQueue({
               className="w-full sm:w-[260px]"
             />
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className={routeCaseId
+            ? "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3"
+            : "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]"}>
             {!routeCaseId && (
               <FilterControl
                 label={t("g4.queue.caseFilter")}
@@ -1346,16 +1354,19 @@ function LecturerFeedbackQueue({
           <div key="queue" ref={queueTable} className="flex flex-1 flex-col gap-4">
             <SubmissionReviewList
               items={paginatedSubmissions}
+              historyCounts={new Map(pageStudents.map((group) => [group[0], group.length]))}
+              expandedStudent={expandedStudent}
+              onToggleHistory={(id) => setExpandedStudent(id === expandedStudent ? null : id)}
               onSelectItem={handleSelectItem}
               isLoading={isLoading}
               compact={false}
             />
             {!isLoading && filteredSubmissions.length > 0 && (
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <ResultCount
                   leadingLabel={t("g4.queue.pagination.showing")}
-                  trailingLabel={t("g4.queue.pagination.ofTotal", { count: filteredSubmissions.length })}
-                  shownCount={paginatedSubmissions.length}
+                  trailingLabel={t("g4.queue.pagination.ofTotal", { count: students.length })}
+                  shownCount={pageStudents.length}
                   pageSize={pageSize}
                   pageSizeOptions={[10, 20, 50]}
                   onPageSizeChange={(size) => {
@@ -1365,6 +1376,7 @@ function LecturerFeedbackQueue({
                   pageSizeLabel={t("g4.queue.pagination.pageSize")}
                 />
                 <Pagination
+                  className="shrink-0"
                   page={visiblePage}
                   pageCount={pageCount}
                   onPageChange={setPage}

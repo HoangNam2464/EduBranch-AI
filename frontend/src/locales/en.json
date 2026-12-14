@@ -1193,7 +1193,7 @@
     },
     "generation": {
       "title": "Generating a draft case",
-      "description": "The AI is building the situation from the materials you selected. This usually takes 5–15 seconds.",
+      "description": "The AI is building the situation from the materials you selected. This can take a few seconds to several minutes.",
       "stepRetrieve": "Retrieving relevant excerpts from the selection ({{count}})",
       "stepRetrieveNone": "Retrieving relevant excerpts from the course’s valid source materials",
       "stepCompose": "Composing the situation and its decision points",
@@ -1446,6 +1446,9 @@
       "createCase": "New case",
       "moreCases": "+{{count}} other cases",
       "pendingTitle": "Submissions awaiting your feedback",
+      "dueSummary": "Cases due this month matching the filters · {{count}}",
+      "openFeedback": "View submissions and give feedback",
+      "createdOn": "Created {{date}}",
       "pendingEmpty": "No submissions are waiting for your feedback.",
       "todoTitle": "To do",
       "todoEmpty": "No case is waiting for your review.",
@@ -1488,6 +1491,8 @@
       }
     },
     "queue": {
+      "expandHistory": "Show all {{count}} submissions",
+      "collapseHistory": "Collapse",
       "metrics": {
         "total": "Submitted attempts",
         "pending": "Awaiting feedback",
@@ -1546,8 +1551,8 @@
       },
       "pagination": {
         "showing": "Showing",
-        "ofTotal": "of {{count}} submissions",
-        "pageSize": "Submissions per page",
+        "ofTotal": "of {{count}} students",
+        "pageSize": "Students per page",
         "nav": "Submissions pagination",
         "previous": "Previous page",
         "next": "Next page",
@@ -1993,6 +1998,7 @@
       "notCompletedTitle": "You cannot reflect yet",
       "notCompletedDescription": "Reflection opens only after the attempt reaches its outcome.",
       "yourReflection": "Your reflection *",
+      "finish": "Finish and exit",
       "yourReflectionPlain": "Your reflection",
       "hint": "Hint: which decision mattered most and why? What would you change if you did it again? Which course knowledge helped you?",
       "placeholder": "Write your reflection on this attempt...",

@@ -1,3 +1,6 @@
+import { ThumbnailIcon } from "@/components/ds/courseParts";
+import { THUMBNAIL_TONES } from "@/components/ds/courseTones";
+import { courseVisual } from "@/pages/courses/courseInsights";
 import { useAdminSearch } from "./useAdminSearch";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -120,6 +123,8 @@ export function AdminCoursesPage() {
     return result;
   }, [courses, search, statusFilter]);
 
+  const selectedCover = courseVisual(Math.max(0, filteredCourses.findIndex((course) => course.id === selectedCourse?.id)));
+
   function adminCourseLabel(course: AdminCourseItem): string {
     return course.courseCode ? `${course.courseCode} · ${course.name}` : course.name;
   }
@@ -236,7 +241,8 @@ export function AdminCoursesPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line-soft">
-                    {filteredCourses.map((c) => {
+                    {filteredCourses.map((c, index) => {
+                      const cover = courseVisual(index);
                       const isSelected = selectedCourse?.id === c.id;
                       const isArchived = c.status === "ARCHIVED";
                       const actionLabel = isArchived
@@ -259,34 +265,39 @@ export function AdminCoursesPage() {
                                 setSelectedCourse(c);
                               }}
                               className={cx(
-                                "flex w-full min-w-0 cursor-pointer flex-col gap-1 text-left",
+                                "flex w-full min-w-0 cursor-pointer items-center gap-3 text-left",
                                 FOCUS_RING,
                               )}
                             >
-                              <span className="flex min-w-0 items-center gap-2">
-                                {c.courseCode ? (
-                                  <StatusPill tone="info" size="xs" weight="medium">
-                                    {c.courseCode}
-                                  </StatusPill>
-                                ) : (
-                                  <span className="shrink-0 text-[12px] font-normal text-ink-secondary">
-                                    {t("g6.courses.noCode")}
-                                  </span>
-                                )}
-                                <span className="min-w-0 @xl/list:truncate @max-xl/list:wrap-anywhere font-medium text-ink" title={c.name}>
-                                  {c.name}
-                                </span>
+                              <span className={cx("grid h-16 w-24 shrink-0 place-items-center rounded-eb-md max-sm:h-12 max-sm:w-14", THUMBNAIL_TONES[cover.tone].box)}>
+                                <ThumbnailIcon icon={cover.icon} size={30} strokeWidth={cover.stroke} tone={cover.tone} />
                               </span>
-                              <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-ink-secondary">
-                                <span className="truncate">{c.lecturerName}</span>
-                                {c.errorCount && c.errorCount > 0 ? (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="font-medium whitespace-nowrap text-error-text">
-                                      {t("g6.courses.stats.indexingError", { count: c.errorCount })}
+                              <span className="flex min-w-0 flex-col gap-2">
+                                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                  {c.courseCode ? (
+                                    <StatusPill tone="info" size="xs" weight="medium">
+                                      {c.courseCode}
+                                    </StatusPill>
+                                  ) : (
+                                    <span className="shrink-0 text-[12px] font-normal text-ink-secondary">
+                                      {t("g6.courses.noCode")}
                                     </span>
-                                  </>
-                                ) : null}
+                                  )}
+                                  <span className="min-w-0 @xl/list:truncate @max-xl/list:wrap-anywhere font-medium text-ink" title={c.name}>
+                                    {c.name}
+                                  </span>
+                                </span>
+                                <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-ink-secondary">
+                                  <span className="truncate">{c.lecturerName}</span>
+                                  {c.errorCount && c.errorCount > 0 ? (
+                                    <>
+                                      <span aria-hidden="true">·</span>
+                                      <span className="font-medium whitespace-nowrap text-error-text">
+                                        {t("g6.courses.stats.indexingError", { count: c.errorCount })}
+                                      </span>
+                                    </>
+                                  ) : null}
+                                </span>
                               </span>
                             </button>
                           </td>
@@ -377,6 +388,9 @@ export function AdminCoursesPage() {
         {/* Right Contextual Detail Panel */}
         {selectedCourse && (
           <aside className="flex w-full shrink-0 flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card xl:w-[324px] 2xl:w-[360px]">
+            <div className="grid h-36 place-items-center rounded-eb-lg bg-primary text-ink-inverse">
+              <ThumbnailIcon icon={selectedCover.icon} size={64} strokeWidth={selectedCover.stroke} tone="primary" />
+            </div>
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">

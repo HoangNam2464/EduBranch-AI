@@ -493,15 +493,13 @@ export function HeaderActions({
                             >
                               <span
                                 className={cx(
-                                  "text-[13px] leading-5 wrap-anywhere",
+                                  "line-clamp-2 text-[13px] leading-5 wrap-anywhere",
                                   isUnread ? "font-semibold text-ink" : "font-normal text-ink-secondary",
                                 )}
+                                title={item.title}
                               >
                                 {item.title}
                               </span>
-                              <p className="text-[12px] leading-4 wrap-anywhere text-ink-secondary">
-                                {item.body}
-                              </p>
                               <span className="flex items-center gap-1.5 text-[12px] leading-4 tabular-nums text-ink-secondary">
                                 {isUnread ? (
                                   <span className="font-medium text-link">{t("shell.notificationTray.unreadBadge")}</span>
