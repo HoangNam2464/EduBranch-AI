@@ -42,6 +42,7 @@ COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY migrations ./migrations
+COPY scripts/admin.cjs ./scripts/admin.cjs
 
 # Security hardening: run application as unprivileged node user
 USER node

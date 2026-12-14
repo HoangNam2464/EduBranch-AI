@@ -511,7 +511,6 @@
     "admin": {
       "title": "Administrator sign-in",
       "subtitle": "For administrator accounts only",
-      "emailPlaceholder": "admin@duytan.edu.vn",
       "notAdmin": "Not an administrator?",
       "backToLogin": "Go to the main sign-in page"
     },

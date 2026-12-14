@@ -134,8 +134,8 @@ export class UpdateUserStatusDto {
 }
 
 export class UpdateUserRoleDto {
-  @IsIn(["STUDENT", "LECTURER", "ADMIN"])
-  role!: "STUDENT" | "LECTURER" | "ADMIN";
+  @IsIn(["STUDENT", "LECTURER"])
+  role!: "STUDENT" | "LECTURER";
 }
 
 export class UpdateLecturerVerificationDto {

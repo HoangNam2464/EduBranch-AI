@@ -41,6 +41,11 @@ describe("AdminService — status and role (BE-032)", () => {
     });
   });
 
+  it("requires CLI provisioning for Admin", async () => {
+    const { service } = make(target("STUDENT"));
+    await expect(service.setUserRole("a-1", "t-1", "ADMIN")).rejects.toBeInstanceOf(ConflictException);
+  });
+
   it("locks admin rows in id order before the target row (no deadlock between two admins)", async () => {
     const { service, client } = make(target("STUDENT"));
     await service.setUserStatus("a-1", "t-1", "LOCKED");

@@ -988,7 +988,6 @@
 | `g1.register.loginLink` | Đăng nhập ngay | Sign in now | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.admin.title` | Đăng nhập quản trị | Administrator sign-in | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.admin.subtitle` | Chỉ dành cho tài khoản quản trị viên | For administrator accounts only | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.admin.emailPlaceholder` | admin@duytan.edu.vn | admin@duytan.edu.vn | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.admin.notAdmin` | Không phải quản trị viên? | Not an administrator? | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.admin.backToLogin` | Về trang đăng nhập chung | Go to the main sign-in page | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.errors.emailRequired` | Địa chỉ email không được để trống. | Email address is required. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |

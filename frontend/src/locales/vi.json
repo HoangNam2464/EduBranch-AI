@@ -511,7 +511,6 @@
     "admin": {
       "title": "Đăng nhập quản trị",
       "subtitle": "Chỉ dành cho tài khoản quản trị viên",
-      "emailPlaceholder": "admin@duytan.edu.vn",
       "notAdmin": "Không phải quản trị viên?",
       "backToLogin": "Về trang đăng nhập chung"
     },
