@@ -1,5 +1,7 @@
 import {
   Controller,
+  Query,
+  Delete,
   Post,
   Get,
   Put,
@@ -89,12 +91,43 @@ export class CaseController {
     };
   }
 
+  @Roles("LECTURER")
+  @Patch("cases/:id/archive")
+  async archiveCase(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: { id: string },
+  ) {
+    const data = await this.caseService.manageFamily(id, user.id, "archive");
+    return { status: "SUCCESS", data };
+  }
+
+  @Roles("LECTURER")
+  @Patch("cases/:id/restore")
+  async restoreCase(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: { id: string },
+  ) {
+    const data = await this.caseService.manageFamily(id, user.id, "restore");
+    return { status: "SUCCESS", data };
+  }
+
+  @Roles("LECTURER")
+  @Delete("cases/:id")
+  async deleteCase(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: { id: string },
+  ) {
+    const data = await this.caseService.manageFamily(id, user.id, "delete");
+    return { status: "SUCCESS", data };
+  }
+
   @Get("courses/:courseId/cases")
   async getCasesByCourse(
     @Param("courseId", ParseUUIDPipe) courseId: string,
     @CurrentUser() user: { id: string; role: string },
+    @Query("archived") archived?: string,
   ) {
-    const cases = await this.caseService.getCasesByCourse(courseId, user);
+    const cases = await this.caseService.getCasesByCourse(courseId, user, archived === "true");
     return {
       status: "SUCCESS",
       data: cases,

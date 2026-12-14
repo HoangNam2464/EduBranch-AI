@@ -34,6 +34,8 @@ export interface CourseCardProps {
   title: string;
   /** Course code shown in the pill next to the title, e.g. "CS402". */
   code: string;
+  academicYear?: string;
+  createdOn?: string;
   statusLabel: string;
   statusTone?: StatusPillTone;
   instructorName: string;
@@ -61,6 +63,8 @@ export interface CourseCardProps {
 export function CourseCard({
   title,
   code,
+  academicYear,
+  createdOn,
   statusLabel,
   statusTone = "success",
   instructorName,
@@ -122,7 +126,7 @@ export function CourseCard({
 
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2 pr-9">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="flex min-w-0 flex-1 basis-44 flex-wrap items-center gap-2">
             {code && (
               <StatusPill tone="info" size="xs">
                 {code}
@@ -132,13 +136,17 @@ export function CourseCard({
               {titleNode}
             </Title>
           </div>
+          {academicYear && <StatusPill tone="info" size="xs">{academicYear}</StatusPill>}
           <StatusPill tone={statusTone} size="xs">
             {statusLabel}
           </StatusPill>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-          <InstructorLine name={instructorName} initials={instructorInitials} />
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <InstructorLine name={instructorName} initials={instructorInitials} />
+            {createdOn && <span className="text-xs text-ink-secondary">{createdOn}</span>}
+          </div>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[12px] leading-4">
             {documentsLabel && (
               <span className="flex items-center gap-1.5 whitespace-nowrap tabular-nums text-ink-secondary">

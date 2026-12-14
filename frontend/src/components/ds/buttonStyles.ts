@@ -20,7 +20,7 @@ const ENABLED: Record<ButtonVariant, string> = {
     "cursor-pointer bg-primary-subtle text-ink shadow-[inset_0_0_0_1px_rgb(42_78_127/0.12)] hover:shadow-[inset_0_0_0_1px_var(--color-primary)] active:bg-primary-subtle-hover",
   ghost: "cursor-pointer bg-transparent text-link hover:bg-canvas active:bg-surface-hover",
   danger:
-    "cursor-pointer bg-error text-ink-inverse shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(176_24_24/0.18)] hover:bg-danger active:bg-danger-hover",
+    "cursor-pointer bg-danger text-ink-inverse shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(176_24_24/0.18)] hover:bg-danger-hover active:brightness-95",
 };
 
 const DISABLED: Record<ButtonVariant, string> = {

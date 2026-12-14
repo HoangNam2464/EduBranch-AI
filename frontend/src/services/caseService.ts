@@ -64,8 +64,14 @@ export interface UpdateCaseNodeRequest {
 }
 
 export const caseService = {
-  async getCasesByCourse(courseId: string): Promise<Case[]> {
-    const res = await apiClient.get<Envelope<CaseRow[]>>(`/courses/${courseId}/cases`);
+  async manageFamily(caseId: string, action: "archive" | "restore" | "delete") {
+    if (action === "delete") await apiClient.delete(`/cases/${caseId}`);
+    else await apiClient.patch(`/cases/${caseId}/${action}`);
+    invalidateLecturerCourseCases();
+  },
+
+  async getCasesByCourse(courseId: string, archived = false): Promise<Case[]> {
+    const res = await apiClient.get<Envelope<CaseRow[]>>(`/courses/${courseId}/cases${archived ? "?archived=true" : ""}`);
     return res.data.data.map(toCase);
   },
 
@@ -74,8 +80,8 @@ export const caseService = {
    * so the lists of the lecturer's courses are fetched in parallel and merged
    * (newest update first, as each course list is).
    */
-  async getCasesByCourses(courseIds: string[]): Promise<Case[]> {
-    const lists = await Promise.all(courseIds.map((id) => caseService.getCasesByCourse(id)));
+  async getCasesByCourses(courseIds: string[], archived = false): Promise<Case[]> {
+    const lists = await Promise.all(courseIds.map((id) => caseService.getCasesByCourse(id, archived)));
     return lists.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   },
 

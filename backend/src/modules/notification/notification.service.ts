@@ -243,7 +243,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
                   co.course_code
              FROM cases ca
              JOIN courses co ON co.id = ca.course_id
-            WHERE ca.status = 'PUBLISHED'
+            WHERE ca.status = 'PUBLISHED' AND ca.archived_at IS NULL
               AND co.is_active = TRUE
             ORDER BY COALESCE(ca.case_group_id, ca.id), ca.version DESC
          ),

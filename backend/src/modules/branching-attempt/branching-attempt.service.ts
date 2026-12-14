@@ -77,7 +77,7 @@ export class BranchingAttemptService {
                 due_at, late_policy,
                 (due_at IS NOT NULL AND NOW() > due_at) AS is_past_due
            FROM cases
-          WHERE id = $1
+          WHERE id = $1 AND archived_at IS NULL
           FOR UPDATE`,
         [caseId],
       );

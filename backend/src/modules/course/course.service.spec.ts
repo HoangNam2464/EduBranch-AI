@@ -69,6 +69,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
           "Experiential case study course",
           "LAW-301",
           "lecturer-uuid-1",
+          null,
         ],
       );
       expect(result).toEqual(mockCourse);
@@ -98,7 +99,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
 
       expect(mockDbService.query).toHaveBeenCalledWith(
         expect.stringContaining("INSERT INTO courses"),
-        [expect.any(String), "Basic Economics", null, "ECN-101", "lecturer-uuid-1"],
+        [expect.any(String), "Basic Economics", null, "ECN-101", "lecturer-uuid-1", null],
       );
 
       await expect(

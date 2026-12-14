@@ -111,7 +111,7 @@ export class ReviewStudyService {
         `SELECT id, status, learning_mode, due_at, late_policy,
                 (due_at IS NOT NULL AND NOW() > due_at) AS is_past_due
            FROM cases
-          WHERE case_group_id = $1
+          WHERE case_group_id = $1 AND archived_at IS NULL
           ORDER BY id ASC
           FOR UPDATE`,
         [caseGroupId],

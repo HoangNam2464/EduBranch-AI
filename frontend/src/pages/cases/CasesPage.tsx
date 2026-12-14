@@ -2,7 +2,7 @@ import { courseLabel } from "@/pages/courses/courseLabel";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ClipboardList, Database, FileText, FlaskConical, GitBranch, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, Trash2, BookOpen, ClipboardList, Database, FileText, FlaskConical, GitBranch, Plus } from "lucide-react";
 import { isAxiosError } from "axios";
 import {
   Button,
@@ -122,6 +122,13 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   const manualCourseSelectId = useId();
 
   const [courses, setCourses] = useState<Course[]>([]);
+  const [archived, setArchived] = useState(false);
+  const [pendingAction, setPendingAction] = useState<{
+    item: Case; selected: Case; course: string; count: number; action: "delete" | "archive" | "restore";
+  } | null>(null);
+  const [managing, setManaging] = useState(false);
+  const [managementError, setManagementError] = useState(false);
+  const loadSequence = useRef(0);
   const [cases, setCases] = useState<Case[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -166,18 +173,35 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   }, []);
 
   const load = useCallback(async () => {
+    const request = ++loadSequence.current;
     setLoading(true);
     setLoadError(false);
     try {
       const myCourses = await courseService.getMyCourses();
+      const rows = await caseService.getCasesByCourses(myCourses.map((c) => c.id), archived);
+      if (request !== loadSequence.current) return;
       setCourses(myCourses);
-      setCases(await caseService.getCasesByCourses(myCourses.map((c) => c.id)));
+      setCases(rows);
     } catch {
-      setLoadError(true);
+      if (request === loadSequence.current) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (request === loadSequence.current) setLoading(false);
     }
-  }, []);
+  }, [archived]);
+
+  async function confirmManagement() {
+    if (!pendingAction || managing) return;
+    setManaging(true);
+    try {
+      await caseService.manageFamily(pendingAction.item.id, pendingAction.action);
+    } catch {
+      setManagementError(true);
+    } finally {
+      setPendingAction(null);
+      await load();
+      setManaging(false);
+    }
+  }
 
   useEffect(() => {
     void load();
@@ -251,7 +275,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   const courseOptions = useMemo(
     () => [
       { value: "", label: t("g3.list.allCourses") },
-      ...courses.map((c) => ({ value: c.id, label: courseLabel(c.name, c.courseCode) })),
+      ...courses.map((c) => ({ value: c.id, label: courseLabel(c.name, c.courseCode, c.academicYear) })),
     ],
     [courses, t],
   );
@@ -410,6 +434,8 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
         action={{ label: t("g3.list.goToCourses"), to: PATHS.LECTURER.COURSES }}
       />
     );
+  } else if (archived && scopedFamilies.length === 0) {
+    library = <EmptyState framed={false} icon={Archive} title={t("g3.retention.empty")} />;
   } else if (scopedFamilies.length === 0) {
     library = (
       <EmptyState
@@ -444,7 +470,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
               </th>
               <th className="w-[206px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
               <th className="w-[112px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
-              <th className="w-[164px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
+              <th className="w-[190px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
                 {t("g6.users.columns.action")}
               </th>
             </tr>
@@ -452,9 +478,14 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
           <tbody className="@max-[900px]/cases:block divide-y divide-line-soft">
             {pageItems.map(({ family, displayCase: item }) => {
               const isBranching = item.learningMode === "BRANCHING_STUDY";
-              const editable = isEditable(item.status);
+              const editable = !archived && isEditable(item.status);
+              const latest = family.allVersions[0];
+              const action = archived ? "restore" : family.allVersions.some((v) => v.hasStudentActivity !== false)
+                ? "archive" : "delete";
+              const ActionIcon = archived ? ArchiveRestore : action === "delete" ? Trash2 : Archive;
+              const actionLabel = t(`g3.retention.${action}`);
               const courseObj = courseById.get(item.courseId);
-              const rowCourse = courseObj ? courseLabel(courseObj.name, courseObj.courseCode) : "";
+              const rowCourse = courseObj ? courseLabel(courseObj.name, courseObj.courseCode, courseObj.academicYear) : "";
               const alternate = item.status === "PUBLISHED" ? family.latestDraft
                 : family.primary.status === "PUBLISHED" ? family.primary : undefined;
               const reviewPath = buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: item.id });
@@ -527,7 +558,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                       <Button variant="secondary" size="sm" to={reviewPath}>
                         {editable ? t("g3.list.edit") : t("g3.list.view")}
                       </Button>
-                      <Link
+                      {!archived && <Link
                         to={rubricPath}
                         aria-label={t("caseReview.openRubric")}
                         title={t("caseReview.openRubric")}
@@ -537,7 +568,23 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                         )}
                       >
                         <ClipboardList size={15} aria-hidden="true" />
-                      </Link>
+                      </Link>}
+                      <button
+                        type="button"
+                        title={actionLabel}
+                        aria-label={`${actionLabel} · ${latest.title}`}
+                        disabled={managing}
+                        className={cx(
+                          "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-eb-md border border-line hover:bg-surface-hover",
+                          action === "delete" ? "text-error-text" : "text-link", FOCUS_RING,
+                        )}
+                        onClick={() => {
+                          setManagementError(false);
+                          setPendingAction({ item: latest, selected: item, course: rowCourse, count: family.allVersions.length, action });
+                        }}
+                      >
+                        <ActionIcon size={16} aria-hidden="true" />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -643,42 +690,60 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
       >
         <SectionHeading
           id="g3-library"
-          title={routeCourseId ? t("g2.courses.details.cases") : t("g3.list.library")}
+          title={archived ? t("g3.retention.archived") : routeCourseId ? t("g2.courses.details.cases") : t("g3.list.library")}
           count={!loading && !loadError ? visible.length : undefined}
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              {!routeCourseId && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leadingIcon={FlaskConical}
-                  iconStrokeWidth={1.7}
-                  to={PATHS.LECTURER.RUBRIC}
-                >
-                  {t("nav.admin.rubric")}
-                </Button>
-              )}
-              {courses.length > 0 && (!selectedCourse || selectedCourse.active) && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leadingIcon={FileText}
-                  iconStrokeWidth={1.7}
-                  onClick={openManualDialog}
-                >
-                  {t("g3.studio.manualProgress")}
-                </Button>
-              )}
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
-                leadingIcon={Plus}
-                iconStrokeWidth={1.7}
-                disabled={Boolean(selectedCourse && !selectedCourse.active)}
-                onClick={toStudio}
+                leadingIcon={archived ? ArchiveRestore : Archive}
+                disabled={loading || managing}
+                onClick={() => {
+                  setArchived(!archived);
+                  setSearch("");
+                  setCases([]);
+                  setStatus("ALL");
+                  setManagementError(false);
+                  setPage(1);
+                }}
               >
-                {t("g3.list.create")}
+                {t(archived ? "g3.retention.active" : "g3.retention.archived")}
               </Button>
+              {!archived && (<>
+                {!routeCourseId && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leadingIcon={FlaskConical}
+                    iconStrokeWidth={1.7}
+                    to={PATHS.LECTURER.RUBRIC}
+                  >
+                    {t("nav.admin.rubric")}
+                  </Button>
+                )}
+                {courses.length > 0 && (!selectedCourse || selectedCourse.active) && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leadingIcon={FileText}
+                    iconStrokeWidth={1.7}
+                    onClick={openManualDialog}
+                  >
+                    {t("g3.studio.manualProgress")}
+                  </Button>
+                )}
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leadingIcon={Plus}
+                  iconStrokeWidth={1.7}
+                  disabled={Boolean(selectedCourse && !selectedCourse.active)}
+                  onClick={toStudio}
+                >
+                  {t("g3.list.create")}
+                </Button>
+              </>)}
             </div>
           }
         />
@@ -724,7 +789,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 rounded-eb-md bg-selected/70 px-3.5 py-2 text-[13px]">
+        {!archived && <div className="flex flex-wrap items-center gap-2.5 rounded-eb-md bg-selected/70 px-3.5 py-2 text-[13px]">
           <Database aria-hidden="true" size={15} absoluteStrokeWidth strokeWidth={2} className="shrink-0 text-note-info" />
           <p className="min-w-0 flex-1 leading-5 text-ink">{notice}</p>
           {selectedCourse && (
@@ -735,8 +800,9 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
               {t("g3.list.manageMaterials")}
             </Link>
           )}
-        </div>
+        </div>}
 
+        {managementError && <p role="alert" className="text-sm text-error-text">{t("g3.retention.failed")}</p>}
         {library}
 
         {!loading && !loadError && visible.length > pageSize && (
@@ -768,6 +834,31 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
         )}
       </section>
 
+      {pendingAction && (
+        <Dialog
+          open
+          type={pendingAction.action === "delete" ? "destructive" : "confirm"}
+          title={t(`g3.retention.${pendingAction.action}`)}
+          description={t(`g3.retention.${pendingAction.action}Hint`, { count: pendingAction.count })}
+          cancelLabel={t("g2.common.cancel")}
+          confirmLabel={t(`g3.retention.${pendingAction.action}`)}
+          confirmDisabled={managing}
+          onClose={() => !managing && setPendingAction(null)}
+          onConfirm={() => void confirmManagement()}
+        >
+          <div className="space-y-1 wrap-anywhere">
+            <p className="text-sm text-ink-secondary">{pendingAction.course}</p>
+            <p className="font-medium text-ink">
+              {t("g3.list.versionBadge", { version: pendingAction.selected.version ?? 1 })} · {pendingAction.selected.title}
+            </p>
+            {pendingAction.selected.id !== pendingAction.item.id && (
+              <p className="text-sm text-ink-secondary">
+                {t("g3.list.versionBadge", { version: pendingAction.item.version })} · {pendingAction.item.title}
+              </p>
+            )}
+          </div>
+        </Dialog>
+      )}
       <Dialog
         open={manualOpen}
         onClose={() => !creatingManual && setManualOpen(false)}

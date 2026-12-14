@@ -53,7 +53,8 @@ Enables university lecturers to organize their teaching domains by establishing 
 ---
 
 ## 6. Inputs
-- Course creation: `name` (string, required), `courseCode` (string, optional), `description` (text, optional).
+- Course creation requires `name` and `courseCode`. The description is optional.
+- Course creation and editing accept `academicYear`, the integer starting year (1900–9998). For example, 2026 displays as 2026–2027. Omit it on update to keep the existing year or send null to clear it. Course responses expose `academic_year`. Older courses remain unassigned until edited.
 - Material upload: `file` (binary, required), `courseId` (UUID, path parameter).
 
 ---

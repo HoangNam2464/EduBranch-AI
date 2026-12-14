@@ -345,7 +345,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
 
   // ── Ready ──
   const status = saved.status;
-  const editable = isEditable(status);
+  const editable = !saved.archivedAt && isEditable(status);
   const fieldsDisabled = !editable || pending;
   const order = orderNodes(draft.nodes, draft.rootNodeId);
   const update = buildCaseScalarUpdate(saved, draft);
@@ -660,7 +660,9 @@ function CaseEditor({ caseId }: { caseId: string }) {
 
   let topNotice: string | null = null;
   let topNoticeTone: NoticeTone = "info";
-  if (status === "PUBLISHED" && latestPublishedVer > currentVersion) {
+  if (saved.archivedAt) {
+    topNotice = t("g3.retention.archived");
+  } else if (status === "PUBLISHED" && latestPublishedVer > currentVersion) {
     topNotice = t("caseReview.versioning.supersededNotice", {
       version: currentVersion,
       latest: latestPublishedVer,
@@ -780,7 +782,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
       </div>
 
       {/* ══ 03.6 sticky above-the-fold governance bar & 03.7 publish dialog ══ */}
-      <CaseGovernanceBar
+      {!saved.archivedAt && <CaseGovernanceBar
         className="sticky top-2 z-20 shadow-eb-card"
         status={status}
         version={currentVersion}
@@ -800,7 +802,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
         onCopyLink={handleCopyLink}
         onCreateNewVersion={() => handleCreateNewVersion()}
         onOpenDraftVersion={(draftId) => requestSwitchVersion(draftId)}
-      />
+      />}
 
       {/* Dirty-state version switch confirmation guard */}
       <Dialog

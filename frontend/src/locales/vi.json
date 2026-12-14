@@ -874,6 +874,8 @@
     }
   },
   "g2": {
+    "academicYear": "Năm học",
+    "noYear": "Chưa chọn năm học",
     "common": {
       "cancel": "Hủy bỏ",
       "close": "Đóng",
@@ -1134,6 +1136,18 @@
     }
   },
   "g3": {
+    "retention": {
+      "empty": "Chưa có Case Study nào được lưu trữ",
+      "active": "Case đang dùng",
+      "archived": "Case đã lưu trữ",
+      "archive": "Lưu trữ Case Study",
+      "restore": "Khôi phục Case Study",
+      "delete": "Xóa Case Study",
+      "deleteHint": "Bạn sẽ xóa vĩnh viễn toàn bộ phiên bản ({{count}}) và nội dung liên quan. Thao tác này không thể hoàn tác.",
+      "archiveHint": "Tất cả phiên bản ({{count}}) sẽ ngừng nhận lượt làm mới. Sinh viên vẫn có thể hoàn thành bài đang làm và xem lại bài cũ.",
+      "restoreHint": "Khôi phục tất cả phiên bản ({{count}}) về trạng thái trước khi lưu trữ. Sinh viên sẽ thấy lại bản đã xuất bản.",
+      "failed": "Không thể thực hiện thao tác. Danh sách đã được tải lại. Case có lượt làm chỉ có thể lưu trữ."
+    },
     "status": {
       "DRAFT": "Bản nháp",
       "REVIEWED": "Đã rà soát",

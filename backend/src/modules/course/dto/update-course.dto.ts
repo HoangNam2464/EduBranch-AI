@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsInt, Min, Max, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 
 export class UpdateCourseDto {
   @IsOptional()
@@ -19,4 +19,11 @@ export class UpdateCourseDto {
   @IsNotEmpty({ message: "Course code is required" })
   @MaxLength(32, { message: "Course code must be at most 32 characters" })
   courseCode!: string;
+
+  /** Starting year of the academic year, e.g. 2026 for 2026–2027. */
+  @IsOptional()
+  @IsInt()
+  @Min(1900)
+  @Max(9998)
+  academicYear?: number | null;
 }

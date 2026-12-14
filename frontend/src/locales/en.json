@@ -874,6 +874,8 @@
     }
   },
   "g2": {
+    "academicYear": "Academic year",
+    "noYear": "No academic year selected",
     "common": {
       "cancel": "Cancel",
       "close": "Close",
@@ -1134,6 +1136,18 @@
     }
   },
   "g3": {
+    "retention": {
+      "empty": "No archived case studies",
+      "active": "Active cases",
+      "archived": "Archived cases",
+      "archive": "Archive case study",
+      "restore": "Restore case study",
+      "delete": "Delete case study",
+      "deleteHint": "This permanently deletes all versions ({{count}}) and related content. You cannot undo this action.",
+      "archiveHint": "All versions ({{count}}) will stop accepting new attempts. Students can finish work in progress and revisit earlier submissions.",
+      "restoreHint": "Restore all versions ({{count}}) to their previous state. Published content will be visible to students again.",
+      "failed": "Action failed. The list has been refreshed. Cases with student activity can only be archived."
+    },
     "status": {
       "DRAFT": "Draft",
       "REVIEWED": "Reviewed",
