@@ -33,6 +33,7 @@ export interface CaseRow {
   version?: number;
   versions_count?: number | string | null;
   versionsCount?: number | null;
+  archived_at?: string | null;
   has_student_activity?: boolean | null;
   latest_published_version?: number | null;
   unpublished_draft_case_id?: string | null;
@@ -118,6 +119,7 @@ export function toCase(row: CaseRow): Case {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+  if (row.archived_at) mapped.archivedAt = row.archived_at;
   if (row.case_group_id !== undefined) mapped.caseGroupId = opt(row.case_group_id);
   if (row.parent_case_id !== undefined) mapped.parentCaseId = opt(row.parent_case_id);
   if (row.has_student_activity !== undefined && row.has_student_activity !== null) {

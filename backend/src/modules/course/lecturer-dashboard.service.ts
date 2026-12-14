@@ -37,7 +37,7 @@ export class LecturerDashboardService {
            SELECT DISTINCT ON (case_group_id)
                   id, status, learning_mode
              FROM cases
-            WHERE course_id IN (${ownCourses})
+            WHERE archived_at IS NULL AND course_id IN (${ownCourses})
             ORDER BY case_group_id, (status = 'PUBLISHED') DESC, version DESC
          )
          SELECT COUNT(*)                                                  AS total,
@@ -49,7 +49,7 @@ export class LecturerDashboardService {
                 COUNT(*) FILTER (WHERE learning_mode = 'REVIEW_STUDY')    AS review,
                 (SELECT COUNT(*)
                    FROM cases raw_c
-                  WHERE raw_c.course_id IN (${ownCourses})
+                  WHERE raw_c.archived_at IS NULL AND raw_c.course_id IN (${ownCourses})
                     AND raw_c.status <> 'PUBLISHED')                      AS drafts_in_progress
            FROM family_cases`,
         params,

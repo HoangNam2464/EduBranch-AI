@@ -4,6 +4,7 @@
  * Real data: GET /student/courses returns enrolled courses for the authenticated student.
  * Joining: POST /courses/enroll with { inviteCode }.
  */
+import { academicYearLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -80,7 +81,7 @@ export function StudentCoursesPage() {
     const q = query.trim().toLowerCase();
     if (!q) return courses;
     return courses.filter((c) => {
-      const hay = `${c.name} ${c.courseCode ?? ""} ${c.lecturerName ?? ""}`.toLowerCase();
+      const hay = `${c.name} ${academicYearLabel(c.academicYear)} ${c.courseCode ?? ""} ${c.lecturerName ?? ""}`.toLowerCase();
       return hay.includes(q);
     });
   }, [courses, query]);
@@ -294,7 +295,7 @@ export function StudentCoursesPage() {
                     <div className="flex flex-col gap-1.5">
                       <h3 className="line-clamp-2 text-[15px] leading-5 font-medium text-ink" title={course.name}>
                         <Link to={detailPath} className={cx("rounded-sm hover:text-link", FOCUS_RING)}>
-                          {course.name}
+                          {course.name}{course.academicYear && ` · ${academicYearLabel(course.academicYear)}`}
                         </Link>
                       </h3>
                       {course.lecturerName && (

@@ -380,7 +380,7 @@ function OverviewStage({
         <Card className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>{t("g5.player.historyTitle", { count: attempts.length })}</CardTitle>
-            {attempts.length > 0 && !inProgress && (
+            {!caseData.archivedAt && attempts.length > 0 && !inProgress && (
               <Button
                 size="sm"
                 leadingIcon={RotateCcw}
@@ -393,6 +393,7 @@ function OverviewStage({
           </div>
 
           <div className="flex flex-col gap-3">
+            {caseData.archivedAt && <NoticeBanner tone="info" compact>{t("g3.retention.archived")}</NoticeBanner>}
             {deadlineClosed && (
               <NoticeBanner tone="warning" compact title={t("g5.deadline.closedTitle")}>
                 {dueAt ? t("g5.deadline.closedBody", { dueAt: formatAttemptTime(dueAt) }) : undefined}
@@ -410,7 +411,7 @@ function OverviewStage({
                 title={t("g5.player.firstTitle")}
                 description={t("g5.player.firstDescription")}
                 action={
-                  <Button size="sm" leadingIcon={ArrowRight} disabled={starting || deadlineClosed} onClick={start}>
+                  <Button size="sm" leadingIcon={ArrowRight} disabled={starting || deadlineClosed || !!caseData.archivedAt} onClick={start}>
                     {t("g5.player.startFirst")}
                   </Button>
                 }
@@ -482,7 +483,7 @@ function OverviewStage({
                       <div className="flex shrink-0 items-center gap-2">
                         {!summary.completed ? (
                           <>
-                            {!capReached && !deadlineClosed && (
+                            {!caseData.archivedAt && !capReached && !deadlineClosed && (
                               <Button
                                 variant="secondary"
                                 size="sm"

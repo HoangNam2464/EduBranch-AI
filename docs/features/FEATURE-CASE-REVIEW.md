@@ -79,6 +79,14 @@ Enforces the mandatory **Human-in-the-Loop** governance gate in EduBranch AI. En
 
 ---
 
+### Retaining Case Study history
+
+The lecturer who owns an active course manages all versions of a case together. Use the latest version ID for these operations under `/api/v1`.
+
+- `DELETE /cases/:id` permanently removes an unused case family. A Branching attempt, including one still in progress, or a Review submission on any version blocks deletion with HTTP 409.
+- `PATCH /cases/:id/archive` removes the family from active lists and stops new attempts, submissions and deadline reminders. Existing work and feedback remain accessible. Students can finish attempts already started.
+- `GET /courses/:courseId/cases?archived=true` lists archived versions for the owning lecturer. `PATCH /cases/:id/restore` restores the family without changing publication states or deadlines.
+
 ## 9. Permissions
 - Role `LECTURER`: Full edit, approval, and publication rights on cases within owned courses.
 - Role `STUDENT`: Read-only access strictly restricted to cases where `status = 'PUBLISHED'`.

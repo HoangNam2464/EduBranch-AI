@@ -1,3 +1,4 @@
+import { academicYearLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -13,6 +14,7 @@ export type CourseSwitcherTab = "overview" | "materials" | "cases" | "feedback" 
 export interface CourseQuickSwitcherProps {
   courseId: string;
   courseCode?: string | null;
+  academicYear?: number | null;
   courseName?: string | null;
   courses?: Course[];
   onSelectCourse?: (nextCourseId: string) => void;
@@ -161,6 +163,7 @@ export function CourseQuickSwitcher({
           title={displayName}
         >
           {displayCode.toUpperCase() === displayName.toUpperCase() ? displayCode.toUpperCase() : displayName}
+          {activeCourse?.academicYear && ` · ${academicYearLabel(activeCourse.academicYear)}`}
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -241,6 +244,7 @@ export function CourseQuickSwitcher({
                         )}
                         <span className={cx("truncate text-[13px] leading-5", selected ? "font-semibold" : "font-medium")}>
                           {item.courseCode?.toUpperCase() === item.name.toUpperCase() ? item.name.toUpperCase() : item.name}
+                          {item.academicYear && ` · ${academicYearLabel(item.academicYear)}`}
                         </span>
                         {!item.active && (
                           <StatusPill tone="neutral" size="xs">

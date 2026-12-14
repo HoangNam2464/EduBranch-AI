@@ -1,0 +1,3 @@
+ALTER TABLE courses ADD COLUMN academic_year SMALLINT
+  CHECK (academic_year BETWEEN 1900 AND 9998);
+ALTER TABLE cases ADD COLUMN archived_at TIMESTAMPTZ;

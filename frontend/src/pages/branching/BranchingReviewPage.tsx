@@ -662,13 +662,15 @@ function ReviewContent({
                     <Button variant="secondary" to={courseLink}>
                       {t("g5.reflection.finish")}
                     </Button>
-                    <Button
-                      leadingIcon={RotateCcw}
-                      onClick={() => setRetryDialogOpen(true)}
-                      disabled={startingRetry || retryDisabled}
-                    >
-                      {t("g5.reflection.newAttempt")}
-                    </Button>
+                    {!caseData.archivedAt && (
+                      <Button
+                        leadingIcon={RotateCcw}
+                        onClick={() => setRetryDialogOpen(true)}
+                        disabled={startingRetry || retryDisabled}
+                      >
+                        {t("g5.reflection.newAttempt")}
+                      </Button>
+                    )}
                   </div>
                 </div>
                 <ActionError message={retryError} />

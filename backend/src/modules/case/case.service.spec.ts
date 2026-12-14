@@ -1161,7 +1161,7 @@ describe('CaseService', () => {
         new ForbiddenException('Students can only access PUBLISHED cases'),
       );
       expect(mockDbService.query.mock.calls[0][0]).toContain("c.status = 'PUBLISHED'");
-      expect(mockDbService.query.mock.calls[0][1]).toEqual(['case-1']);
+      expect(mockDbService.query.mock.calls[0][1]).toEqual(['case-1', 'student-1']);
     });
 
     it('H1: returns 404 NotFoundException when case does not exist for student', async () => {

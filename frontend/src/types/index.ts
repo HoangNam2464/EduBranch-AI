@@ -160,6 +160,7 @@ export function resolveDepartmentLabel(
 // Course
 // ============================================================================
 export interface Course {
+  academicYear?: number | null;
   id: string;
   name: string;
   description?: string;
@@ -300,6 +301,7 @@ export interface Case {
   version?: number;
   versionsCount?: number;
   /** True when >= 1 branching attempt or review submission exists on this version. */
+  archivedAt?: string;
   hasStudentActivity?: boolean;
   /** Highest PUBLISHED version number in this caseGroupId (lecturer/admin detail view). */
   latestPublishedVersion?: number;

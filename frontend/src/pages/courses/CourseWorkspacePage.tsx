@@ -1,3 +1,4 @@
+import { academicYearLabel } from "@/pages/courses/courseLabel";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -700,7 +701,7 @@ export function CourseWorkspacePage() {
                       </StatusPill>
                     </div>
                     <h2 id="workspace-overview-heading" className="text-[20px] leading-7 font-semibold text-ink">
-                      {course.name}
+                      {course.name}{course.academicYear && ` · ${academicYearLabel(course.academicYear)}`}
                     </h2>
                   </div>
                 </div>

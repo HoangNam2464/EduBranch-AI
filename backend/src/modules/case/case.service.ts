@@ -73,6 +73,58 @@ export class CaseService {
     @Optional() private readonly audit?: AuditService,
   ) {}
 
+  async manageFamily(caseId: string, lecturerId: string, action: "archive" | "restore" | "delete") {
+    const client = await this.db.getClient();
+    try {
+      await client.query("BEGIN");
+      const target = await client.query(
+        `SELECT c.case_group_id, c.course_id, co.lecturer_id, co.is_active
+           FROM cases c JOIN courses co ON co.id = c.course_id
+          WHERE c.id = $1 FOR SHARE OF co`,
+        [caseId],
+      );
+      const row = target.rows[0];
+      if (!row) throw new NotFoundException("Case not found");
+      if (row.lecturer_id !== lecturerId) throw new ForbiddenException();
+      if (!row.is_active) throw new ConflictException("Course is archived");
+
+      // Match the lock order used by version creation and Review Study. Re-read
+      // after waiting so a new version or a concurrent first attempt cannot be lost.
+      const group = [row.case_group_id];
+      const locked = await client.query(
+        "SELECT id FROM cases WHERE case_group_id = $1 ORDER BY id FOR UPDATE", group,
+      );
+      const current = await client.query(
+        `SELECT v.id, v.course_id, v.archived_at,
+                EXISTS (SELECT 1 FROM branching_attempts a WHERE a.case_id = v.id)
+             OR EXISTS (SELECT 1 FROM review_study_submissions s WHERE s.case_id = v.id) AS started
+           FROM cases v WHERE v.case_group_id = $1 ORDER BY version DESC`, group,
+      );
+      if (locked.rowCount !== current.rowCount || current.rows[0]?.id !== caseId ||
+          current.rows.some((v) => v.course_id !== row.course_id || !!v.archived_at !== (action === "restore"))) {
+        throw new ConflictException("Case changed. Refresh the case library.");
+      }
+      if (action === "delete") {
+        if (current.rows.some((v) => v.started)) {
+          throw new ConflictException("CASE_HAS_STUDENT_ACTIVITY");
+        }
+        await client.query("DELETE FROM cases WHERE case_group_id = $1", group);
+      } else {
+        await client.query(
+          "UPDATE cases SET archived_at = CASE WHEN $2 THEN NOW() ELSE NULL END WHERE case_group_id = $1",
+          [row.case_group_id, action === "archive"],
+        );
+      }
+      await client.query("COMMIT");
+      return { id: caseId, action, versions: current.rowCount };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   /**
    * D-07 -> A: Lecturer creates a manual REVIEW_STUDY draft without seed/fixture data.
    * Starts in DRAFT with root_node_id = NULL and zero decision tree rows.
@@ -690,8 +742,11 @@ export class CaseService {
                 co.course_code AS course_code
          FROM cases c
          JOIN courses co ON c.course_id = co.id
-         WHERE c.id = $1 AND c.status = 'PUBLISHED'`,
-        [caseId],
+         WHERE c.id = $1 AND c.status = 'PUBLISHED'
+           AND (c.archived_at IS NULL
+             OR EXISTS (SELECT 1 FROM branching_attempts a WHERE a.case_id = c.id AND a.student_id = $2)
+             OR EXISTS (SELECT 1 FROM review_study_submissions s WHERE s.case_id = c.id AND s.student_id = $2))`,
+        [caseId, userId],
       );
     } else if (role === "LECTURER") {
       caseRes = await this.db.query(
@@ -774,6 +829,7 @@ export class CaseService {
         course_name: caseData.course_name ?? null,
         course_code: caseData.course_code ?? null,
         status: caseData.status,
+        ...(caseData.archived_at && { archived_at: caseData.archived_at }),
         ...(caseData.version !== undefined && caseData.version !== null
           ? { version: Number(caseData.version) }
           : {}),
@@ -837,7 +893,8 @@ export class CaseService {
     };
   }
 
-  async getCasesByCourse(courseId: string, user?: { id?: string; role?: string }) {
+  async getCasesByCourse(courseId: string, user?: { id?: string; role?: string }, archived = false) {
+    if (archived && user?.role !== "LECTURER") throw new ForbiddenException();
     const role = user?.role;
     const userId = user?.id;
     if (role !== "ADMIN" && role !== "LECTURER" && role !== "STUDENT") {
@@ -877,10 +934,16 @@ export class CaseService {
       }
       const res = await this.db.query(
         `SELECT c.*,
-                ${CASE_VERSIONS_COUNT_SQL}
+                ${CASE_VERSIONS_COUNT_SQL},
+                EXISTS (
+                  SELECT 1 FROM cases v WHERE v.case_group_id = c.case_group_id
+                  AND (EXISTS (SELECT 1 FROM branching_attempts a WHERE a.case_id = v.id)
+                    OR EXISTS (SELECT 1 FROM review_study_submissions s WHERE s.case_id = v.id))
+                ) AS has_student_activity
            FROM cases c
            JOIN courses co ON co.id = c.course_id
           WHERE c.course_id = $1 AND co.lecturer_id = $2
+            AND c.archived_at IS ${archived ? "NOT NULL" : "NULL"}
           ORDER BY c.updated_at DESC`,
         [courseId, userId],
       );
@@ -953,7 +1016,7 @@ export class CaseService {
                 c.created_at, c.updated_at
            FROM cases c
            JOIN course_enrollments ce ON ce.course_id = c.course_id AND ce.student_id = $2
-          WHERE c.course_id = $1 AND c.status = 'PUBLISHED'
+          WHERE c.course_id = $1 AND c.status = 'PUBLISHED' AND c.archived_at IS NULL
           ORDER BY c.case_group_id,
                    (EXISTS (SELECT 1 FROM branching_attempts ba WHERE ba.case_id = c.id AND ba.student_id = $2)
                     OR EXISTS (SELECT 1 FROM review_study_submissions rss WHERE rss.case_id = c.id AND rss.student_id = $2)) DESC,
@@ -1034,7 +1097,7 @@ export class CaseService {
                 co.is_active
            FROM cases c
            JOIN courses co ON co.id = c.course_id
-          WHERE c.case_group_id = $1
+          WHERE c.case_group_id = $1 AND c.archived_at IS NULL
           ORDER BY c.id ASC
           FOR UPDATE OF c`,
         [groupId],
@@ -1367,7 +1430,7 @@ export class CaseService {
           `SELECT c.status, c.learning_mode, co.is_active
            FROM cases c
            JOIN courses co ON c.course_id = co.id
-           WHERE c.id = $1
+           WHERE c.id = $1 AND c.archived_at IS NULL
            FOR UPDATE OF c`,
           [caseId],
         );
@@ -1429,7 +1492,11 @@ export class CaseService {
           }
         }
         params.push(caseId);
-        await client.query(`UPDATE cases SET ${updates.join(", ")}, updated_at = NOW() WHERE id = $${i}`, params);
+        const result = await client.query(
+          `UPDATE cases SET ${updates.join(", ")}, updated_at = NOW() WHERE id = $${i} AND archived_at IS NULL`,
+          params,
+        );
+        if (result.rowCount === 0) throw new ConflictException("Case unavailable");
       }
 
       if (learningMode !== "REVIEW_STUDY" && dto.nodes && Array.isArray(dto.nodes)) {
@@ -1531,7 +1598,7 @@ export class CaseService {
         `SELECT c.status, c.learning_mode, c.root_node_id, co.lecturer_id, co.is_active
          FROM cases c
          JOIN courses co ON co.id = c.course_id
-         WHERE c.id = $1
+         WHERE c.id = $1 AND c.archived_at IS NULL
          FOR UPDATE OF c`,
         [caseId],
       );
@@ -1726,7 +1793,7 @@ export class CaseService {
         const lockedGroup = await client.query(
           `SELECT id, status, version, learning_mode, root_node_id, context_text, problem_text
              FROM cases
-            WHERE case_group_id = $1
+            WHERE case_group_id = $1 AND archived_at IS NULL
             ORDER BY id ASC
             FOR UPDATE`,
           [groupId],
@@ -1767,7 +1834,7 @@ export class CaseService {
         }
       } else {
         const locked = await client.query(
-          "SELECT status, learning_mode, root_node_id, context_text, problem_text FROM cases WHERE id = $1 FOR UPDATE",
+          "SELECT status, learning_mode, root_node_id, context_text, problem_text FROM cases WHERE id = $1 AND archived_at IS NULL FOR UPDATE",
           [caseId],
         );
         if (locked.rows.length === 0) throw new NotFoundException(`Case ${caseId} not found`);

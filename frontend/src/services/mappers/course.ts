@@ -11,6 +11,7 @@ export interface CourseRow {
   name: string;
   description: string | null;
   course_code: string | null;
+  academic_year?: number | null;
   lecturer_id: string;
   lecturer_name?: string | null;
   lecturerName?: string | null;
@@ -78,6 +79,7 @@ export function toCourse(row: CourseRow): EnrolledCourse {
     name: row.name,
     description: row.description ?? undefined,
     courseCode: row.course_code ?? undefined,
+    ...(row.academic_year != null && { academicYear: row.academic_year }),
     lecturerId: row.lecturer_id,
     active: row.active ?? row.is_active ?? false,
     inviteCode: row.invite_code ?? undefined,

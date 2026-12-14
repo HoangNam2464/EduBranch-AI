@@ -21,12 +21,14 @@ export interface CreateCourseRequest {
   name: string;
   description?: string;
   courseCode: string;
+  academicYear?: number | null;
 }
 
 export interface UpdateCourseRequest {
   name?: string;
   description?: string;
   courseCode: string;
+  academicYear?: number | null;
 }
 
 export type CourseFormValidationIssue = "nameRequired" | "codeRequired" | "codeMaxLength";

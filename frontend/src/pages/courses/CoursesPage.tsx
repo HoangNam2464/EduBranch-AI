@@ -4,7 +4,7 @@
  * Courses support soft-archive (`PATCH /courses/:id/archive`) and restore (`PATCH /courses/:id/restore`)
  * for the owning lecturer.
  */
-import { courseLabel } from "@/pages/courses/courseLabel";
+import { academicYearLabel, courseLabel } from "@/pages/courses/courseLabel";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -86,6 +86,8 @@ export function CourseFormDialog({
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(course?.name ?? "");
+  const [year, setYear] = useState(course?.academicYear ?? null);
+  const lastYear = Math.max(new Date().getFullYear() + 5, year ?? 0);
   const [code, setCode] = useState(course?.courseCode ?? "");
   const [description, setDescription] = useState(course?.description ?? "");
   const [errors, setErrors] = useState<{ name?: string; code?: string; form?: string }>({});
@@ -115,11 +117,13 @@ export function CourseFormDialog({
           ? await courseService.updateCourse(course.id, {
               name: validation.payload.name,
               courseCode: validation.payload.courseCode,
+              academicYear: year,
               description: description.trim(),
             })
           : await courseService.createCourse({
               name: validation.payload.name,
               courseCode: validation.payload.courseCode,
+              academicYear: year,
               description: validation.payload.description,
             });
       onSaved(saved);
@@ -141,6 +145,7 @@ export function CourseFormDialog({
 
   return (
     <Dialog
+      balancedActions
       open={open}
       onClose={onClose}
       width={560}
@@ -193,6 +198,19 @@ export function CourseFormDialog({
           maxLength={32}
           required
         />
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+          {t("g2.academicYear")}
+          <select
+            className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary"
+            value={year ?? ""}
+            onChange={(event) => setYear(Number(event.target.value) || null)}
+          >
+            <option value="">{t("g2.noYear")}</option>
+            {Array.from({ length: lastYear - 1899 }, (_, index) => lastYear - index).map((start) => (
+              <option key={start} value={start}>{academicYearLabel(start)}</option>
+            ))}
+          </select>
+        </label>
         <Field
           multiline
           label={t("g2.courses.createDialog.about")}
@@ -321,7 +339,7 @@ export function CoursesPage() {
       courses.filter(
         (c) =>
           (status === "all" || (status === "active") === c.active) &&
-          (!keyword || c.name.toLowerCase().includes(keyword) || (c.courseCode ?? "").toLowerCase().includes(keyword)),
+          (!keyword || academicYearLabel(c.academicYear).includes(keyword.replace("-", "–")) || c.name.toLowerCase().includes(keyword) || (c.courseCode ?? "").toLowerCase().includes(keyword)),
       ),
     [courses, status, keyword],
   );
@@ -459,9 +477,11 @@ export function CoursesPage() {
                     : course.courseCode?.toUpperCase() ?? ""}
                   statusLabel={t(course.active ? "g2.courses.statusActive" : "g2.courses.statusInactive")}
                   statusTone={course.active ? "success" : "neutral"}
-                  instructorName={Number.isFinite(Date.parse(course.createdAt))
-                    ? `${lecturerName} · ${t("g4.dashboard.createdOn", { date: new Date(course.createdAt).toLocaleDateString(i18n.language) })}`
-                    : lecturerName}
+                  academicYear={academicYearLabel(course.academicYear)}
+                  instructorName={lecturerName}
+                  createdOn={!course.academicYear && Number.isFinite(Date.parse(course.createdAt))
+                    ? t("g4.dashboard.createdOn", { date: new Date(course.createdAt).toLocaleDateString(i18n.language) })
+                    : undefined}
                   instructorInitials={lecturerInitials}
                   thumbnailIcon={visual.icon}
                   thumbnailIconStrokeWidth={visual.stroke}
@@ -580,6 +600,7 @@ export function CoursesPage() {
         <div className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
           <SectionHeading
             id="course-list-title"
+            className="max-sm:[&>button]:h-10 max-sm:[&>button]:w-full"
             title={t("g2.courses.listTitle")}
             count={!loading && !loadError ? filtered.length : undefined}
             actions={
@@ -588,7 +609,7 @@ export function CoursesPage() {
               </Button>
             }
           />
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 max-sm:[&>*]:w-full">
             <SearchField
               className="w-full sm:w-72"
               label={t("g2.courses.searchLabel")}
@@ -649,6 +670,7 @@ export function CoursesPage() {
       )}
 
       <Dialog
+        balancedActions
         open={toArchive !== null}
         onClose={closeArchive}
         type="destructive"
@@ -686,6 +708,7 @@ export function CoursesPage() {
       </Dialog>
 
       <Dialog
+        balancedActions
         open={toRestore !== null}
         onClose={closeRestore}
         title={toRestore ? t("g2.courses.restoreDialog.title", { name: courseDisplayLabel(toRestore) }) : ""}
