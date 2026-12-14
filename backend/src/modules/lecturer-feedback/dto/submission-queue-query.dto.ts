@@ -2,7 +2,7 @@ import { IsOptional, IsUUID } from "class-validator";
 
 /**
  * Query parameters for GET /api/v1/lecturer-feedback/submissions (E7).
- * FR-13: optional courseId and caseId filters.
+ * optional courseId and caseId filters.
  */
 export class SubmissionQueueQueryDto {
   @IsOptional()

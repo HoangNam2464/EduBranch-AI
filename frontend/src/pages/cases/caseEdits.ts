@@ -33,7 +33,7 @@ export function changedNodes(saved: CaseDetail, draft: CaseDetail, order: CaseNo
   });
 }
 
-/** Body of PUT /cases/:id/nodes/:nodeId (BE-017). New options are sent without an id. */
+/** Body of PUT /cases/:id/nodes/:nodeId. New options are sent without an id. */
 export function toNodeRequest(node: CaseNode): UpdateCaseNodeRequest {
   return {
     situation: node.situation,

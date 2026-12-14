@@ -2,7 +2,7 @@ import { useAdminSearch } from "./useAdminSearch";
 /**
  * Admin · Nhật ký hệ thống — Figma page EduBranch AI – Screens, frame 10.9 (536:7923).
  *
- * Real data integration with BE-032 (`adminService.getSystemLogs`).
+ * Data source (`adminService.getSystemLogs`).
  * 4 KPI metric cards, filters by search/eventType/timeRange, straight column alignment,
  * log detail dialog, loading/empty/error states, and pagination.
  */

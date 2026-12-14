@@ -1,5 +1,5 @@
 /**
- * Shared feedback states — Figma page EduBranch AI – Screens, frames 01.1–01.8 (Jira FE-025).
+ * Shared feedback states — Figma page EduBranch AI – Screens, frames 01.1–01.8.
  * Strings live under the `states` namespace key in `locales/vi.json` and `locales/en.json`.
  */
 export { StateButton, SupportEmailLink } from "@/components/feedback/StateButton";

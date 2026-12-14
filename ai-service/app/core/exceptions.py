@@ -38,7 +38,7 @@ class RetrievalException(Exception):
 
 
 class EmbeddingModelMismatchError(RetrievalException):
-    """Raised when course/material chunks exist only under a different embedding_model (Spec 020 T3)."""
+    """Raised when course/material chunks exist only under a different embedding_model."""
 
 
 class DatabaseException(Exception):
@@ -50,15 +50,15 @@ class CaseGenerationException(Exception):
 
 
 class GenerationTimeoutError(CaseGenerationException):
-    """Raised when provider call or overall generation times out (AC-4, AC-8)."""
+    """Raised when provider call or overall generation times out."""
 
 
 class GenerationRetryExhaustedError(CaseGenerationException):
-    """Raised when transient retry attempts are exhausted without success (AC-5, AC-8)."""
+    """Raised when transient retry attempts are exhausted without success."""
 
 
 class GenerationValidationError(CaseGenerationException):
-    """Raised when generated output repeatedly fails schema or graph validation (AC-3, AC-8)."""
+    """Raised when generated output repeatedly fails schema or graph validation."""
 
 
 class InsufficientGroundingContextError(CaseGenerationException):
@@ -74,7 +74,7 @@ class GenerationProviderUnavailableError(CaseGenerationException):
 
 
 class NonRetryableProviderError(CaseGenerationException):
-    """Raised when a non-recoverable 4xx or fatal provider error occurs (AC-7)."""
+    """Raised when a non-recoverable 4xx or fatal provider error occurs."""
 
 
 class ChallengeSupportException(Exception):

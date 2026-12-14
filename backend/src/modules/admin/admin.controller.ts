@@ -16,17 +16,17 @@ import {
 } from "./dto/admin-query.dto";
 
 /**
- * Admin portal API (BE-032, spec 007 US3; OPD-015 -> B). Every route is ADMIN only (AC-A1).
+ * Admin portal API. Every route is ADMIN only.
  *
  * GET   /api/v1/admin/overview            10.2
  * GET   /api/v1/admin/users               10.3
  * PATCH /api/v1/admin/users/:id/status    10.4 lock / unlock
- * PATCH /api/v1/admin/users/:id/role      role change (PO 2026-11-21)
+ * PATCH /api/v1/admin/users/:id/role      role change
  * GET   /api/v1/admin/courses             10.5
- * PATCH /api/v1/admin/courses/:courseId/archive 10.5 soft-archive (Spec 022 B5)
- * PATCH /api/v1/admin/courses/:courseId/restore 10.5 restore (Spec 022 B6)
+ * PATCH /api/v1/admin/courses/:courseId/archive 10.5 soft-archive
+ * PATCH /api/v1/admin/courses/:courseId/restore 10.5 restore
  * GET   /api/v1/admin/cases               10.6
- * GET   /api/v1/admin/ai-service          10.7 (read-only, OPD-013)
+ * GET   /api/v1/admin/ai-service          10.7 (read-only)
  * GET   /api/v1/admin/logs                10.9
  * GET   /api/v1/admin/settings            10.10
  * PUT   /api/v1/admin/settings            10.10

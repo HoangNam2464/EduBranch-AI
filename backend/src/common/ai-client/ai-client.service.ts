@@ -152,7 +152,7 @@ export class AiClientService {
         signal: controller.signal,
       });
 
-      // QA-007 & Spec 020 T4: upstream 504 -> 504 GatewayTimeoutException;
+      // upstream 504 -> 504 GatewayTimeoutException;
       // upstream 422 -> sanitized 422 UnprocessableEntityException; other non-OK -> 502 BadGatewayException.
       if (!response.ok) {
         const errText = await response.text();

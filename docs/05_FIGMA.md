@@ -34,7 +34,7 @@
 | DES-012 Làm lại | 05.8, 05.9, 05.10 |
 | DES-013 Review Study | 06.1, 06.2 |
 | DES-014 Phản hồi giảng viên | 04.1, 04.2, 04.2b, 06.3 |
-| DES-015 AI Challenge Support | 05.5, 05.6 (OPD-005 còn HOLD) |
+| DES-015 AI Challenge Support | 05.5, 05.6 (HOLD về hình ảnh, điều hướng theo [PO-01 và PO-08](mvp-scope/MVP-FIGMA-REGISTER.md)) |
 
 Ngoài 15 task DES, page `EduBranch AI – Screens` còn các màn thuộc MVP chưa có task riêng trong baseline 84 task: `04.3` thống kê *(đã xác nhận thuộc MVP, bỏ `(LATER)` theo PO `2026-11-25`)*, `07.1–07.8` (Dashboard giảng viên `D-05`, Bàn học / Khóa học của tôi / Tham gia lớp `OPD-001 → A`, AI Studio `OPD-006`, Rubric `OPD-011 → A`), `08` (quên & đặt lại mật khẩu UI MVP — PO 2026-11-25), `09.1–09.2` hồ sơ, và `10.1–10.10` Admin (`OPD-015 → B`). *(Riêng `D-04`, `OPD-010`, `D4-13` vẫn giữ `OPEN PO DECISION`.)*
 

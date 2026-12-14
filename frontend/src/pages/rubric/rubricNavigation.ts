@@ -1,5 +1,5 @@
 /**
- * Navigation targets of the case-quality rubric screens (FE-029, PO decisions D3a/D3c, Figma 10.8 header).
+ * Navigation targets of the case-quality rubric screens.
  * Pure so it runs under the Node test runner.
  */
 import { PATHS, buildPath } from "../../routes/paths.ts";

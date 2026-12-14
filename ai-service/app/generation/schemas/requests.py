@@ -1,5 +1,5 @@
 """
-EduBranch AI — Case Generation API Request/Response & Review Study Output Schemas (Spec 020).
+EduBranch AI — Case Generation API Request/Response & Review Study Output Schemas.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ _SCORE_FRACTION_RE = re.compile(r"(?<![\d.,])\b(\d{1,3}(?:[.,]\d+)?)\s*/\s*(10|1
 def assert_pedagogical_non_grading_and_non_solution(text: str, field_name: str) -> str:
     """
     Validate that AI-generated Review Study text contains neither pre-written
-    student solutions/model answers nor grading scores/rubrics (FND §6.1, FR-002).
+    student solutions/model answers nor grading scores/rubrics.
     """
     normalized = unicodedata.normalize("NFC", text or "").strip()
     if not normalized:
@@ -87,7 +87,7 @@ def assert_pedagogical_non_grading_and_non_solution(text: str, field_name: str) 
 
 class ReviewCaseGenerationOutput(BaseModel):
     """
-    Strict Pydantic v2 schema for AI-generated REVIEW_STUDY drafts (Spec 020 / FR-001, FR-002).
+    Strict Pydantic v2 schema for AI-generated REVIEW_STUDY drafts.
     """
 
     title: str = Field(..., min_length=5, max_length=500)

@@ -1,5 +1,5 @@
 /**
- * EduBranch AI — Admin Overview Mapper (BE-032 / FE-031).
+ * EduBranch AI — Admin Overview Mapper.
  * Maps backend GET /admin/overview payload to frontend domain model.
  */
 

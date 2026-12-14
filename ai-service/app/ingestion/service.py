@@ -1,5 +1,5 @@
 """
-EduBranch AI — Ingestion Service (Spec 020 / T2, T3, T4, AI-A06).
+EduBranch AI — Ingestion Service.
 
 Orchestrates the full document ingestion pipeline:
   1. Download document bytes from MinIO off the event loop (asyncio.to_thread)
@@ -200,7 +200,7 @@ class StaleIngestionError(Exception):
 
 async def _mark_failed(conn: asyncpg.Connection, material_id: str, error: str) -> None:
     """
-    QA-005 (PO Direction Option 1, 2026-11-28): teaching_materials.chunk_count tracks current rows
+    teaching_materials.chunk_count tracks current rows
     in document_chunks. Remove any chunks from an earlier ingest, reset chunk_count = 0, and record
     the FAILED status + error in one transaction.
     """

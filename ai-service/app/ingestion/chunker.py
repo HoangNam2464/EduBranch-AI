@@ -1,5 +1,5 @@
 """
-EduBranch AI — Document Chunker (Spec 020 / T2, DEC-03, AI-A03).
+EduBranch AI — Document Chunker.
 
 Splits parsed document text into overlapping 600-token chunks (100-token overlap)
 using LangChain RecursiveCharacterTextSplitter with a model-appropriate deterministic
@@ -33,7 +33,7 @@ class DocumentChunker:
     """
     Splits document text into overlapping chunks using LangChain RecursiveCharacterTextSplitter.
 
-    Defaults (Spec 020 / OPT-D T2):
+    Defaults:
       - chunk_size: 600 tokens
       - chunk_overlap: 100 tokens
       - use_tokens: True (model-aware token counter)

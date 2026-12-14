@@ -1,7 +1,7 @@
 /**
  * EduBranch AI — SubmissionReviewList Component
  * Displays the list of student submissions across Branching Study and Review Study
- * for lecturer inspection and qualitative review (AC-1, AC-2, Figma 04.1 / 05.3).
+ * for lecturer inspection and qualitative review.
  */
 
 import { useTranslation } from "react-i18next";

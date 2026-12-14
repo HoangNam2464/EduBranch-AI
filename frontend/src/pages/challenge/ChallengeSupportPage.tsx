@@ -1,7 +1,7 @@
 /**
- * EduBranch AI — AI Reasoning / Challenge Support (Dedicated Challenge Page).
+ * Socratic support for the lesson dialog and direct session links.
  *
- * NON-NEGOTIABLE (feature-challenge-support.md, FND §6.1): Socratic counter-questions only,
+ * Socratic counter-questions only,
  * 1–2 rounds hard cap, the AI never grades, scores or judges correctness.
  *
  * Gateway Integration:

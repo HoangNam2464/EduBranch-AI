@@ -1,7 +1,7 @@
 /**
  * RubricWorkspace — Shared view for case-quality rubric (Figma 07.8 lecturer & 10.8 admin).
  *
- * Rules & PO decisions:
+ * Evaluation scope:
  *  - D3a: without a caseId, render no scoring form; show guidance linking to the cases list + full-width saved list.
  *  - D3b: saved list always loads GET /evaluation/rubrics (without caseId); edit/delete only on own evaluations;
  *         editing an evaluation for another case navigates to that case's rubric route.

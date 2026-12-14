@@ -44,7 +44,7 @@ export class LecturerFeedbackController {
   }
 
   /**
-   * C8: POST /api/v1/lecturer-feedback/suggest
+   * POST /api/v1/lecturer-feedback/suggest
    * LECTURER role. Generate qualitative AI draft feedback (Zero AI Grading; never auto-saved).
    */
   @Roles("LECTURER")

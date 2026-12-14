@@ -10,11 +10,10 @@
  * Route: /lecturer/cases/:caseId/review
  *
  * Data: GET /cases/:id (lecturer projection with nodes + options). PUT /cases/:id saves the case
- * title/description; PUT /cases/:id/nodes/:nodeId (BE-017, FE-009/FE-010) saves each changed node —
+ * title/description; PUT /cases/:id/nodes/:nodeId saves each changed node —
  * situation, options (add / remove / text / consequence) and the next node of each option — and the
- * backend rejects loops, orphan nodes and option counts outside 2–4 (FND §5). The case status does
- * not change on save (PO 2026-11-19). Creating new nodes has no API yet (PO 2026-11-19: relink to
- * existing nodes only). Fields the backend cannot store keep their Figma slot, read-only, with a hint.
+ * backend rejects loops, orphan nodes and option counts outside 2–4. The case status does
+ * not change on save. Options link to existing nodes.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -406,7 +405,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
     const savedIds = new Set<string>();
     try {
       if (body) latest = await caseService.updateCase(caseId, body);
-      // One request per changed node; the backend checks the tree after each one (FND §5). A node
+      // One request per changed node; the backend checks the tree after each one. A node
       // rejected only because another changed node is not saved yet (e.g. a target still orphaned)
       // is retried after the others, until a pass saves nothing more.
       let remaining = toSave;
@@ -1535,7 +1534,7 @@ function OptionCollapsed({
   );
 }
 
-/** Icon/trash-2 (16, stroke 1.511) — removes the option from the draft; saved with the node (BE-017). */
+/** Icon/trash-2 (16, stroke 1.511) — removes the option from the draft; saved with the node. */
 function DeleteIcon({ label, disabled, onDelete }: { label: string; disabled: boolean; onDelete: () => void }) {
   return (
     <button

@@ -1,16 +1,7 @@
-"""
-EduBranch AI — Case Generator Service [BE-015 / Spec 020].
+"""Generate grounded branching trees or open questions from retrieved course excerpts.
 
-Core responsibilities:
-  1. Retrieve course-scoped & embedding_model-isolated context from pgvector document_chunks.
-  2. Ground prompt with untrusted <sources> boundary & anti-prompt-injection guardrails.
-  3. Support both BRANCHING_STUDY (Terminal A DAG) and REVIEW_STUDY (open analytical case,
-     Zero AI Grading, zero sample solutions).
-  4. Enforce monotonic 45.0s total generation deadline (38.0s per-attempt cap) so AI always
-     terminates cleanly before the 65s Backend Gateway timeout while allowing valid 11s-35s
-     Gemini 3.5 Flash calls to succeed on attempt 1 (T4 / AI-A02 / F-QG2-04).
-  5. Delegate idempotency persistence exclusively to PostgreSQL case_generation_requests on
-     Backend Gateway (T1 / FND §3 — zero in-memory RAM IdempotencyManager).
+The generation budget bounds retries inside the gateway timeout. The gateway
+owns persistent idempotency through PostgreSQL case_generation_requests.
 """
 
 from __future__ import annotations
@@ -323,7 +314,7 @@ Reference Course Materials:
         )
 
         # 1. RAG retrieval strictly isolated to course_id, selected material_ids, and active embedding_model,
-        # bounded inside the monotonic 45.0s generation budget (F-QG2-07).
+        # bounded inside the monotonic 45.0s generation budget.
         query = request.topic_hint if request.topic_hint else "University experiential case study"
         material_ids_str = [str(m) for m in request.material_ids]
         retrieval_budget = deadline - time.monotonic()

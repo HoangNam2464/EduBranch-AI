@@ -1,7 +1,6 @@
 import {
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { DatabaseService } from "../../common/database/database.service";
@@ -75,16 +74,15 @@ export interface CaseStatisticsDto {
 
 @Injectable()
 export class StatisticsService {
-  private readonly logger = new Logger(StatisticsService.name);
 
   constructor(private readonly db: DatabaseService) {}
 
   /**
    * E8: GET /cases/:caseId/statistics
-   * FR-14..18: Read-only statistics for a specific case.
+   * Read-only statistics for a specific case.
    * LECTURER role (course owner only).
    * Aggregates completion rates, decision points, outcomes, attempt distributions, and learning flow.
-   * FR-18: Zero student-identifying data.
+   * Zero student-identifying data.
    * Handles division by zero gracefully.
    */
   async getCaseStatistics(caseId: string, lecturerId: string): Promise<CaseStatisticsDto> {

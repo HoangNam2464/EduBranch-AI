@@ -7,7 +7,7 @@ function normalizeIp(ip: string | undefined | null): string {
 }
 
 /**
- * Resolves trusted proxy peer IPs for Express `trust proxy` configuration (`BE-A06` / `F-02`).
+ * Resolves trusted proxy peer IPs for Express `trust proxy` configuration.
  * - When `TRUST_PROXY !== "true"`: `trust proxy` remains disabled; all forwarding headers are ignored.
  * - When `TRUST_PROXY === "true"` and `TRUSTED_PROXY_HOST` / `TRUSTED_PROXY_IPS` are configured:
  *   only immediate peer connections (`hopIndex === 0`) matching a resolved trusted proxy IP may

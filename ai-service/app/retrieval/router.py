@@ -1,5 +1,5 @@
 """
-EduBranch AI — Retrieval Router [BE-012].
+EduBranch AI — Retrieval Router.
 
 Exposes internal retrieval endpoint:
   POST /internal/v1/retrieval/query
@@ -7,14 +7,9 @@ Exposes internal retrieval endpoint:
 Called by the NestJS Backend Gateway or internal Generation services.
 Enforces:
   - Internal API key authentication (X-Internal-API-Key)
-  - Strict course-level tenant isolation (AC-2)
-  - Cosine similarity vector retrieval (AC-1)
-  - <sources>...</sources> boundary wrapping for LLM grounding (AC-3)
-
-Traceability:
-  - Master Task ID: EBA-215
-  - Jira Key: BE-012
-  - Sprint: Sprint 2 (Material & RAG)
+  - Strict course-level tenant isolation
+  - Cosine similarity vector retrieval
+  - <sources>...</sources> boundary wrapping for LLM grounding
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -88,7 +83,7 @@ async def query_chunks(
     _: str = Depends(verify_internal_api_key),
 ) -> RetrievalResponse:
     """
-    AC-1, AC-2, AC-3: RAG retrieval: embed query → pgvector cosine search → return top-K chunks.
+    RAG retrieval: embed query → pgvector cosine search → return top-K chunks.
     """
     logger.info(
         "retrieval_request_received",

@@ -1,5 +1,5 @@
 """
-EduBranch AI — Case Generation Router [BE-015 / Spec 020].
+EduBranch AI — Case Generation Router.
 
 Exposes internal generation endpoint:
   POST /internal/v1/generation/generate-case

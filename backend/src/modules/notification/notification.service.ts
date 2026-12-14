@@ -81,7 +81,7 @@ function formatDueAtForLocale(dueAt: Date, locale: "vi" | "en"): string {
 }
 
 /**
- * NotificationService (Spec 025 / ADR-003 §2.4):
+ * NotificationService:
  * 1. User-scoped In-App Bell notifications (`listForUser`, `markRead`, `markAllRead`).
  * 2. Deduplicated `24H` & `2H` deadline reminder scheduler using `OnModuleInit`/`OnModuleDestroy`
  *    + `pg_try_advisory_lock(2026025001)` + `notification_deliveries` UNIQUE ledger.

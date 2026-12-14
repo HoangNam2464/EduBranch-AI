@@ -72,7 +72,7 @@ export class ReviewStudyService {
 
   /**
    * E1: POST /cases/:caseId/review-study/submit
-   * FR-01..05: Student submits initial Review Study response.
+   * Student submits initial Review Study response.
    * R-INV01: Case must be PUBLISHED (otherwise 404).
    * Case must have learning_mode = 'REVIEW_STUDY' (otherwise 400).
    * 23505 UQ violation -> 409 Conflict.
@@ -93,7 +93,7 @@ export class ReviewStudyService {
     try {
       await client.query("BEGIN");
 
-      // ReviewStudy D5 -> A + Spec 023 C6 (F-QG2-01 deadlock-free lock order):
+      // Lock order shared with case versioning:
       // 1) Read immutable case_group_id WITHOUT row locks so concurrent v1/v2 callers never invert lock order.
       // 2) Lock ALL rows in case_group_id in strictly ascending id ASC order, then validate target caseId.
       // 3) Run a fresh READ COMMITTED statement snapshot after FOR UPDATE completes to enforce 1 submission
@@ -250,7 +250,7 @@ export class ReviewStudyService {
 
   /**
    * E2: GET /cases/:caseId/review-study/submissions/me
-   * FR-06: Student retrieves own submission for case.
+   * Student retrieves own submission for case.
    * R-INV01: Case must be PUBLISHED (otherwise 404).
    * Distinguishes SUBMISSION_NOT_FOUND error code for frontend form toggling.
    */
@@ -285,7 +285,7 @@ export class ReviewStudyService {
 
   /**
    * E3: GET /review-study/submissions/:submissionId
-   * FR-06: Submission detail by ID. Accessible to author (STUDENT, with R-INV01)
+   * Submission detail by ID. Accessible to author (STUDENT, with R-INV01)
    * or course owner (LECTURER, even if case is DRAFT).
    */
   async getById(
@@ -329,7 +329,7 @@ export class ReviewStudyService {
 
   /**
    * E4: POST /review-study/submissions/:submissionId/reflection
-   * FR-03, FR-07: Student submits reflection for REVIEWED submission.
+   * Student submits reflection for REVIEWED submission.
    * Single conditional UPDATE protects against race conditions.
    */
   async submitReflection(
@@ -393,7 +393,7 @@ export class ReviewStudyService {
 
   /**
    * E5: GET /review-study/submissions/:submissionId/feedback
-   * FR-08: Student retrieves lecturer feedback on own submission.
+   * Student retrieves lecturer feedback on own submission.
    * R-INV01: Case must be PUBLISHED.
    * Returns { feedback: LecturerFeedbackDto | null }.
    */

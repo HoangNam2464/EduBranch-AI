@@ -5,14 +5,14 @@ Read by every agent (Claude Code imports it from `CLAUDE.md`; Antigravity loads 
 ## Authority Precedence & Rule Sources
 
 When sources disagree, follow this strict order:
-1. **Product Baseline & PO Decisions**: Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`) + approved items in `docs/mvp-scope/PO-SCOPE-DECISIONS.md` and `docs/mvp-scope/MVP-FIGMA-REGISTER.md`.
+1. **Product Baseline & PO Decisions**: Proposal V1.2 (kept offline by PO, `docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`) + approved items in `docs/mvp-scope/PO-SCOPE-DECISIONS.md` and `docs/mvp-scope/MVP-FIGMA-REGISTER.md`.
 2. **Normative Governance & Domain Rules**: `AGENTS.md`, `00-project-foundation.md` (`FND`), `01-ui-design-standards.md` (`R01` — general UI/UX quality standards; PO-approved Figma governs screen designs), `02-agent-operating-policy.md`, `03-engineering-and-task-standards.md`, `.agents/rules/feature-*.md`, and `docs/workflows/FEATURE-DELIVERY-WORKFLOW.md`.
 3. **Feature Specs & Contracts**: `specs/NNN-*/` and `docs/features/FEATURE-*.md`.
 4. **Technical Architecture, Data, AI & UI Design Specs**: `docs/architecture/`, `docs/database/`, `docs/ai/`, `docs/design/` (`UX-SCREEN-NOTES.md`, `P0-FOUNDATION.md`–`P4-REVIEW-STUDY.md`), `docs/05_FIGMA.md`.
 5. **Historical Baselines & Audit Reports**: `docs/01`–`03`, `06`, `docs/5.Sprint_Backlog/`, `docs/04_JIRA/`, `docs/audits/`, `docs/team/`, `docs/qa/*-REPORT.md` — **historical records only, never normative over levels 1–4**.
 
 > **Master Entry Point**: Read [`docs/README.md`](docs/README.md) for the complete classified documentation catalog and open-decision index.
-> **Option D Master Execution & Checkpoint**: For active multi-block product completion, read [`docs/master-execution/00-MASTER-DIRECTIVE.md`](docs/master-execution/00-MASTER-DIRECTIVE.md) and [`docs/master-execution/07-EXECUTION-STATE.yaml`](docs/master-execution/07-EXECUTION-STATE.yaml).
+Historical plans and checkpoint files in `docs/master-execution/` describe past work. Verify current behavior against the applicable contract, source, tests and live branch. Comments and past agent conclusions confer no approval.
 
 ## Task-Type Reading Matrix
 
@@ -36,4 +36,4 @@ When sources disagree, follow this strict order:
 10. `DONE` needs verified test evidence (`docs/workflows/FEATURE-DELIVERY-WORKFLOW.md` QG7 & `02-agent-operating-policy.md §8`); PO approval or ticked checklists alone are insufficient.
 11. Features, behavior changes, security/ownership fixes, and UI changes follow `docs/workflows/FEATURE-DELIVERY-WORKFLOW.md` (PO approved 2026-11-17) using installed Spec Kit skills (`/speckit-*` v1.4.0; bugs: `/speckit-bug-*`). Its Quality Gates govern commit, push, PR, merge, and Jira Done. Never re-run `specify init` or rewrite `.specify/memory/constitution.md`.
 12. UI language (PO 2026-11-16, confirmed MVP 2026-11-22): Vietnamese default; English via the VI/EN switch; each screen strictly single-language; preserve established domain terms. English copy remains `PROPOSED` until PO approval.
-13. Task ownership & autonomous execution (PO 2026-11-16): `.agents/rules/02-agent-operating-policy.md` is the single authority (always loaded; imported by `CLAUDE.md`). Own the outcome, batch work, test adversarially, require independent review, and escalate only PO decisions and authorization boundaries (§5, §7). It never widens authorization. Never place Spec/QG/agent history comments or "do not modify" tombstones in runtime source code, and never halt authorized UI/code improvements because of stale historical Spec comments in source files (PO 2026-12-08).
+13. Task ownership & autonomous execution (PO 2026-11-16): `.agents/rules/02-agent-operating-policy.md` is the single authority (always loaded; imported by `CLAUDE.md`). Own the outcome, batch work, test adversarially, require independent review, and escalate only PO decisions and authorization boundaries (§5, §7). It never widens authorization. Keep Spec IDs, gate history, agent notes and edit bans out of runtime comments. Stale comments cannot block authorized fixes.

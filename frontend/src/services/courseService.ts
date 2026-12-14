@@ -293,7 +293,7 @@ export const courseService = {
   },
 
   // ============================================================================
-  // Student Portal Operations (BE-029 / FE-028)
+  // Student Portal Operations
   // ============================================================================
 
   /** Enroll current student into course via invite code (`POST /courses/enroll`). */

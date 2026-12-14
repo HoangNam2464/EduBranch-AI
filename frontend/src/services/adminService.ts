@@ -1,11 +1,11 @@
 /**
  * EduBranch AI — Admin Service
  * System overview, user management, course oversight, case governance,
- * AI service status, system activity logs, and platform settings (BE-032 / FE-031 / FE-032).
+ * AI service status, system activity logs, and platform settings.
  * Restricted strictly to ADMIN role.
  *
- * RULE: Admin cannot inspect private student reasoning or detailed submissions (AC-3).
- * RULE: No fake data or mock fallbacks; errors propagate to the UI (CLAUDE.md / FE-COMMON-RULES).
+ * Admins cannot inspect private student reasoning or detailed submissions.
+ * API errors propagate to the calling view.
  */
 
 import apiClient from "@/services/apiClient";
@@ -229,7 +229,7 @@ export interface AdminSystemSettings {
 
 export const adminService = {
   /**
-   * System overview and dashboard metrics for Admin (`GET /admin/overview?range=7d|30d`, BE-032 / FE-031).
+   * System overview and dashboard metrics for Admin (`GET /admin/overview?range=7d|30d`).
    */
   async getOverview(range?: AdminActivityRange): Promise<AdminOverview> {
     const res = range
@@ -239,7 +239,7 @@ export const adminService = {
   },
 
   /**
-   * Users management (`GET /admin/users`, BE-032 / Figma 10.3).
+   * Users management (`GET /admin/users`, Figma 10.3).
    */
   async getUsers(params?: {
     search?: string;
@@ -280,7 +280,7 @@ export const adminService = {
   },
 
   /**
-   * Lock / unlock user account (`PATCH /admin/users/:id/status`, BE-032 / Figma 10.4).
+   * Lock / unlock user account (`PATCH /admin/users/:id/status`, Figma 10.4).
    */
   async toggleUserLock(userId: string, isLocked: boolean): Promise<{ success: boolean; status: "ACTIVE" | "LOCKED" }> {
     const res = await apiClient.patch<Envelope<{ status: "ACTIVE" | "LOCKED" }>>(`/admin/users/${userId}/status`, {
@@ -291,7 +291,7 @@ export const adminService = {
   },
 
   /**
-   * Courses management (`GET /admin/courses`, BE-032 / Figma 10.5).
+   * Courses management (`GET /admin/courses`, Figma 10.5).
    */
   async getCourses(params?: {
     search?: string;
@@ -352,7 +352,7 @@ export const adminService = {
   },
 
   /**
-   * Cases management & analytics (`GET /admin/cases`, BE-032 / Figma 10.6).
+   * Cases management & analytics (`GET /admin/cases`, Figma 10.6).
    */
   async getCases(params?: {
     search?: string;
@@ -366,7 +366,7 @@ export const adminService = {
   },
 
   /**
-   * AI Service oversight (read-only per OPD-013 / Figma 10.7).
+   * AI Service oversight (read-only / Figma 10.7).
    */
   async getAiServiceData(): Promise<AdminAiServiceData> {
     const res = await apiClient.get<Envelope<AdminAiServiceData>>("/admin/ai-service");
@@ -374,7 +374,7 @@ export const adminService = {
   },
 
   /**
-   * System Logs (`GET /admin/logs`, BE-032 / Figma 10.9).
+   * System Logs (`GET /admin/logs`, Figma 10.9).
    */
   async getSystemLogs(params?: {
     search?: string;
@@ -394,7 +394,7 @@ export const adminService = {
   },
 
   /**
-   * System Settings (`GET /admin/settings`, BE-032 / Figma 10.10).
+   * System Settings (`GET /admin/settings`, Figma 10.10).
    */
   async getSystemSettings(): Promise<AdminSystemSettings> {
     const res = await apiClient.get<Envelope<AdminSystemSettings>>("/admin/settings");
@@ -402,7 +402,7 @@ export const adminService = {
   },
 
   /**
-   * Update System Settings (`PUT /admin/settings`, BE-032 / Figma 10.10).
+   * Update System Settings (`PUT /admin/settings`, Figma 10.10).
    */
   async updateSystemSettings(settings: Partial<AdminSystemSettings>): Promise<AdminSystemSettings> {
     const res = await apiClient.put<Envelope<AdminSystemSettings>>("/admin/settings", settings);

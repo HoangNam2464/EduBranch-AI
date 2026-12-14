@@ -533,7 +533,7 @@ export interface LecturerFeedback {
 }
 
 // ============================================================================
-// Rubric & Case Quality Evaluation (Research Boundary, OPD-011 / BE-033)
+// Rubric & Case Quality Evaluation (Research export)
 // ============================================================================
 export interface RubricCriterionItem {
   id?: string;

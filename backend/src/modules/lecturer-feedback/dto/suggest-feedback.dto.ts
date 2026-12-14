@@ -1,7 +1,7 @@
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
 
 /**
- * SuggestFeedbackDto — Body for POST /api/v1/lecturer-feedback/suggest (Spec 024 / C8).
+ * SuggestFeedbackDto — Body for POST /api/v1/lecturer-feedback/suggest.
  * Exactly one of branchingAttemptId or reviewSubmissionId must be provided (XOR).
  * Generates a qualitative draft ONLY; never writes to lecturer_feedback.
  */

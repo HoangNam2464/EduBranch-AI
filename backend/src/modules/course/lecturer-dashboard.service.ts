@@ -7,10 +7,10 @@ const toInt = (v: unknown) => {
 };
 
 /**
- * Lecturer dashboard aggregates (BE-030, spec 007 US2), limited to courses the
+ * Lecturer dashboard aggregates, limited to courses the
  * lecturer owns. Every count is its own aggregate (FILTER / sub-query), never a
- * count over a multi-table JOIN, so attempts and feedback rows cannot inflate it (AC-D3).
- * No scores, ranks or pass/fail; students appear by name only (AC-D5).
+ * count over a multi-table JOIN, so attempts and feedback rows cannot inflate it.
+ * No scores, ranks or pass/fail; students appear by name only.
  */
 @Injectable()
 export class LecturerDashboardService {

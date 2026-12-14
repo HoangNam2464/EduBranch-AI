@@ -1,5 +1,5 @@
 """
-EduBranch AI — Shared PostgreSQL asyncpg Connection Pool (Spec 020 / AI-A06).
+EduBranch AI — Shared PostgreSQL asyncpg Connection Pool.
 
 Manages a shared asyncpg.Pool with pgvector codec initialization across FastAPI
 lifespan startup/shutdown AND standalone pytest event loops, cleanly handling

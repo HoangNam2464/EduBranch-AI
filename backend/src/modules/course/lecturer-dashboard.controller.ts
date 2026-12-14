@@ -4,7 +4,7 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { LecturerDashboardService } from "./lecturer-dashboard.service";
 
 /**
- * GET /api/v1/lecturer/dashboard?courseId= — aggregates for 07.1 (BE-030, spec 007 US2). LECTURER only.
+ * GET /api/v1/lecturer/dashboard?courseId= — aggregates for 07.1. LECTURER only.
  */
 @Roles("LECTURER")
 @Controller("lecturer")

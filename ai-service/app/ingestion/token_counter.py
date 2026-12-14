@@ -1,5 +1,5 @@
 """
-EduBranch AI — Model-Appropriate Deterministic Token Counter (Spec 020 / T2, AI-A03).
+EduBranch AI — Model-Appropriate Deterministic Token Counter.
 
 Provides offline, sub-millisecond, deterministic token counting calibrated per provider:
   - OpenAI ('openai' / 'text-embedding-3-small'): exact tiktoken cl100k_base BPE count.

@@ -1,5 +1,5 @@
 /**
- * AiStudioPage — Giảng viên · AI Studio (3-step wizard, OPD-006)
+ * AiStudioPage — Giảng viên · AI Studio (3-step wizard)
  * - 07.6 Bước 1 Khóa học và chế độ [483:16515]
  * - 07.5 Bước 2 Chủ đề và tài liệu [483:16602]
  * - 07.7 Bước 3 Xác nhận cấu hình [483:16702]

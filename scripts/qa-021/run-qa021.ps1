@@ -1,6 +1,5 @@
 <#
-QA-021 recovery of member d0ab9ff (Nguyen Duc Anh, 2026-11-29).
-Historical evidence remains under docs/qa/evidence/QA-021. New results are separate.
+Enrollment and profile checks with per-run evidence.
 PowerShell 7 + Node + backend pg dependency; explicit isolated fixture only.
 Dot-source -LibraryOnly to reuse guard/transport/assertions in QA-022 and cleanup.
 #>

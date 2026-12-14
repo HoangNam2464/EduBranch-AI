@@ -81,7 +81,7 @@ async def health():
         "service": settings.app_name,
         "version": settings.app_version,
         "provider": settings.ai_provider,
-        # Model name only (no key), read by the Gateway admin screen 10.7 (spec 007 AC-A8).
+        # Model name only (no key), read by the Gateway admin screen 10.7.
         "model": settings.gemini_model if settings.ai_provider == "gemini" else settings.openai_model,
         "caseGenerationModel": case_generation_model,
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -92,22 +92,22 @@ async def health():
 # Route registration
 # ==============================================================================
 
-# Flow 1: Material Ingestion & RAG — IMPLEMENTED
+# Material Ingestion & RAG
 from app.ingestion.router import router as ingestion_router
 from app.retrieval.router import router as retrieval_router
 
 app.include_router(ingestion_router, prefix="/internal/v1/ingestion", tags=["Ingestion"])
 app.include_router(retrieval_router, prefix="/internal/v1/retrieval", tags=["Retrieval"])
 
-# Flow 2: Case Generation — IMPLEMENTED
+# Case Generation
 from app.generation.router import router as generation_router
 app.include_router(generation_router, prefix="/internal/v1/generation", tags=["Generation"])
 
-# Flow 3: AI Reasoning / Challenge Support — IMPLEMENTED
+# AI Reasoning / Challenge Support
 from app.challenge_support.router import router as challenge_support_router
 app.include_router(challenge_support_router, prefix="/internal/v1/challenge-support", tags=["Challenge Support"])
 
-# Flow 4: Qualitative Lecturer Feedback Assist (Spec 024 / C8 — Zero AI Grading)
+# Qualitative Lecturer Feedback Assist
 from app.feedback_assist.router import router as feedback_assist_router
 app.include_router(feedback_assist_router, prefix="/internal/v1/feedback-assist", tags=["Feedback Assist"])
 

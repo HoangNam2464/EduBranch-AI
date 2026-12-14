@@ -1,6 +1,6 @@
 /**
  * EduBranch AI — Rubric Service
- * Case quality rubric (BE-033 / OPD-011 / FR-EVAL-01), backend contract
+ * Case quality rubric, backend contract
  * `specs/007-mvp-completion-backend/contracts/api.md` §4.
  *
  *   GET    /evaluation/rubrics?caseId=   list (lecturer: own courses; admin: all)

@@ -20,7 +20,7 @@ import { AUDIT_EVENT_TYPES } from "../../../common/audit/audit.types";
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
 
-/** Shared paging (spec 007 contract: page >= 1, size 1..100, default 20). */
+/** Pagination starts at page 1 with 1–100 items per page (default 20). */
 export class PageQueryDto {
   @IsOptional()
   @Type(() => Number)
@@ -152,7 +152,7 @@ export class UpdateLecturerVerificationDto {
 /** Absent is allowed; an explicit null is validated (and rejected), unlike @IsOptional(). */
 const present = (_o: object, v: unknown) => v !== undefined;
 
-/** PUT /admin/settings — only the five platform-information fields are editable (AC-A11). */
+/** PUT /admin/settings — only the five platform-information fields are editable. */
 export class UpdateSettingsDto {
   @ValidateIf(present)
   @Transform(trim)

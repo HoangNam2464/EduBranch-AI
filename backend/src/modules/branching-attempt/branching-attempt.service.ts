@@ -106,7 +106,7 @@ export class BranchingAttemptService {
       const root = await this.assertCoherentNode(client, caseData.root_node_id, caseId);
       if (root.is_terminal) throw new BadRequestException("A branching root must be a decision node");
 
-      // Determine attempt number and enforce optional retry ceiling (Spec 024 / C4) under case row lock
+      // Determine attempt number and enforce optional retry ceiling under case row lock
       const prevAttemptsRes = await client.query(
         "SELECT COUNT(*)::int AS total_count, COALESCE(MAX(attempt_number), 0) as max_num FROM branching_attempts WHERE case_id = $1 AND student_id = $2",
         [caseId, effectiveStudentId],
@@ -208,7 +208,7 @@ export class BranchingAttemptService {
       throw new ForbiddenException("You do not have permission to view this attempt");
     }
 
-    // INV-01 (D5, PO 2026-11-27): a student sees an attempt only while its case is PUBLISHED. A case with
+    // a student sees an attempt only while its case is PUBLISHED. A case with
     // attempts cannot leave PUBLISHED (CaseService.updateCaseStatus), so this only guards older data.
     if (!isLecturer && attempt.case_status !== "PUBLISHED") {
       throw new ForbiddenException(UNPUBLISHED_CASE_MESSAGE);
@@ -534,7 +534,7 @@ export class BranchingAttemptService {
         throw new BadRequestException("Retrospective reasoning is available only after the attempt is completed");
       }
 
-      // BE-A09 (Spec 024): Reasoning is immutable once post-journey reflection is SUBMITTED
+      // Reasoning is immutable once post-journey reflection is SUBMITTED
       if (attemptRes.rows[0].reflection_status === "SUBMITTED") {
         throw new ConflictException({
           statusCode: 409,
@@ -625,7 +625,7 @@ export class BranchingAttemptService {
         throw new BadRequestException("Reflection has already been submitted and cannot be overwritten");
       }
 
-      // C3 (Spec 024): Require non-empty trimmed reasoning on every traversed pivotal decision node
+      // Require non-empty trimmed reasoning on every traversed pivotal decision node
       const missingPivotalIds: string[] = Array.isArray(attempt.missing_pivotal_node_ids)
         ? attempt.missing_pivotal_node_ids
         : [];

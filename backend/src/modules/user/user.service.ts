@@ -33,8 +33,8 @@ export class UserService {
   }
 
   /**
-   * Updates the signed-in user's own profile (BE-031 + Spec 021 A5).
-   * The user id always comes from the verified token, never from the request body (AC-P4).
+   * Updates the signed-in user's own profile.
+   * The user id always comes from the verified token, never from the request body.
    */
   async updateProfile(userId: string, dto: UpdateProfileDto) {
     if (

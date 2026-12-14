@@ -14,7 +14,7 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { NotificationService } from "./notification.service";
 
 /**
- * In-App Notification Tray API (Spec 025 / OPT-D #9, E5).
+ * In-App Notification Tray API.
  * Strictly isolated to the authenticated principal (`req.user.id`).
  */
 @UseGuards(JwtAuthGuard)

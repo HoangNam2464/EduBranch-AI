@@ -3,7 +3,7 @@ import { useAdminSearch } from "./useAdminSearch";
  * Admin · Quản lý người dùng — Figma page EduBranch AI – Screens, frames 10.3 (533:7204) and 10.4 (534:7373, lock dialog).
  *
  * Includes Lecturer verification filter (`PENDING` / `VERIFIED` / `REJECTED`),
- * localized department/studentCode subtitles, and Admin Verify / Reject confirmation actions (`OPD-008`).
+ * localized department/studentCode subtitles, and Admin Verify / Reject confirmation actions.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -70,7 +70,7 @@ export function AdminUsersPage() {
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // Rule F2: KPI cards show "—" until real metrics arrive, and again after a failed load — never a placeholder 0.
+  // KPI cards show "—" until real metrics arrive, and again after a failed load — never a placeholder 0.
   const [metricsReady, setMetricsReady] = useState(false);
   const kpi = (value: number) => (metricsReady && !loadError ? value : "—");
   const [reloadToken, setReloadToken] = useState(0);

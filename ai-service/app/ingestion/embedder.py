@@ -1,15 +1,10 @@
 """
-EduBranch AI — Document Embedder Service [BE-010].
+EduBranch AI — Document Embedder Service.
 
 Generates vector embeddings for document chunks using the LLM Provider Abstraction:
-  - Supports Google Gemini gemini-embedding-001 (requested at 768-dim) and OpenAI text-embedding-3-small (1536-dim) (AC-1)
-  - Interacts exclusively through BaseLLMProvider / get_provider() (AC-2)
-  - Handles batching to optimize generation latency and prevent rate limits (AC-3)
-
-Traceability:
-  - Master Task ID: EBA-213
-  - Jira Key: EBA-23
-  - Sprint: Sprint 2 (Material & RAG)
+  - Supports Google Gemini gemini-embedding-001 (requested at 768-dim) and OpenAI text-embedding-3-small (1536-dim)
+  - Interacts exclusively through BaseLLMProvider / get_provider()
+  - Handles batching to optimize generation latency and prevent rate limits
 """
 
 from typing import Any, Sequence
@@ -61,7 +56,7 @@ class DocumentEmbedder:
         batch_size: int | None = None,
     ) -> list[list[float]]:
         """
-        AC-1, AC-2, AC-3: Generate vector embeddings for a list of document chunks.
+        Generate vector embeddings for a list of document chunks.
 
         Args:
             chunks: List of chunk text strings, DocumentChunk objects, or objects with .text.
@@ -106,7 +101,7 @@ class DocumentEmbedder:
                 end_idx = min(start_idx + eff_batch_size, total_chunks)
                 batch_texts = texts[start_idx:end_idx]
 
-                # AC-2: Call through Provider Abstraction
+                # Call through Provider Abstraction
                 batch_embeddings = await self.provider.generate_embeddings_batch(batch_texts)
 
                 if len(batch_embeddings) != len(batch_texts):
@@ -114,7 +109,7 @@ class DocumentEmbedder:
                         f"Batch embedding count mismatch: expected {len(batch_texts)}, got {len(batch_embeddings)}"
                     )
 
-                # AC-1: Dimension validation
+                # Dimension validation
                 for idx, emb in enumerate(batch_embeddings):
                     if len(emb) != self._expected_dim:
                         raise EmbeddingException(

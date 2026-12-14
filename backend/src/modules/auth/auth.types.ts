@@ -12,7 +12,7 @@ export interface JwtPayload {
   sub: string;       // user UUID
   email: string;
   role: Role;
-  sid?: string;      // auth_sessions.id (Spec 021 A7 stateful revocation)
+  sid?: string;      // auth_sessions.id for session revocation
   iat?: number;
   exp?: number;
 }

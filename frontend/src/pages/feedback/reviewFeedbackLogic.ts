@@ -4,7 +4,7 @@ import type { LecturerFeedback, ReflectionStatus, SubmissionStatus } from "@/typ
 /**
  * Evaluates whether student can compose and submit a post-feedback reflection.
  *
- * Rules (FE-020 Fix 3):
+ * Rules:
  * 1. submissionStatus MUST be "REVIEWED".
  * 2. reflectionStatus MUST NOT be "SUBMITTED" (cannot re-reflect once completed).
  * 3. feedback MUST be loaded successfully and be non-null.

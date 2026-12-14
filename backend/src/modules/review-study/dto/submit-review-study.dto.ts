@@ -3,8 +3,8 @@ import { IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 
 /**
  * Body of POST /api/v1/cases/:caseId/review-study/submit (E1).
- * FR-04: proposedSolution and reasoningText min 10 chars. studentAnalysis is optional.
- * FR-05: max 3000 chars. R-TRIM: text trimmed before length validation.
+ * proposedSolution and reasoningText min 10 chars. studentAnalysis is optional.
+ * max 3000 chars. R-TRIM: text trimmed before length validation.
  */
 export class SubmitReviewStudyDto {
   @IsOptional()

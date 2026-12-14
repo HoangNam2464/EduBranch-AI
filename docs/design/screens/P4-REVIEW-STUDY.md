@@ -24,7 +24,7 @@ Single-column reading + writing flow (`65–75ch` readable measure per `R01 §3.
 
 ### Actions
 - Save draft (local/server draft before final submit per Figma `06.1`) or Submit (`"Nộp bài"`) → creates the single `review_study_submissions` row for this `(student, case)` pair (`submission_status = SUBMITTED`).
-- Optional: open Challenge Support on the submitted `proposed_solution`/`reasoning_text` (`P2-STUDENT-CORE.md §3`, targeting `review_submission_id` instead of `reasoning_id`; modal vs page `OPD-005` open).
+- Optional: open Challenge Support on the submitted `proposed_solution`/`reasoning_text` (`P2-STUDENT-CORE.md §3`, targeting `review_submission_id` instead of `reasoning_id`; in-lesson dialog per [MVP register](../../mvp-scope/MVP-FIGMA-REGISTER.md)).
 
 ### States
 - **Submitted / Awaiting Feedback (`06.2`)**: read-only view of the submitted analysis, attached metrics stacked vertically, and status indicator — **no retry/resubmit affordance** (`FEATURE-REVIEW-STUDY.md §3`). *(Figma check note: `MVP-FIGMA-REGISTER` line 124 flags verifying the waiting status badge copy on `06.2` vs `"Đã có phản hồi"` instance name).*

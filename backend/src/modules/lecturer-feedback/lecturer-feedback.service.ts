@@ -4,7 +4,6 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
   Optional,
 } from "@nestjs/common";
@@ -94,7 +93,6 @@ export interface SubmissionQueueItemDto {
 
 @Injectable()
 export class LecturerFeedbackService {
-  private readonly logger = new Logger(LecturerFeedbackService.name);
 
   constructor(
     private readonly db: DatabaseService,
@@ -102,7 +100,7 @@ export class LecturerFeedbackService {
   ) {}
 
   /**
-   * C8 (Spec 024 / ADR-003 §2.3): POST /lecturer-feedback/suggest
+   * POST /lecturer-feedback/suggest
    * Generates a qualitative AI draft comment for a completed Branching Attempt or Review Study submission
    * in a course owned by the Lecturer.
    * CRITICAL INVARIANT: Zero AI Grading & ZERO writes to `lecturer_feedback`.
@@ -256,7 +254,7 @@ export class LecturerFeedbackService {
 
   /**
    * E6: POST /lecturer-feedback
-   * FR-09..12, FR-20: Lecturer leaves qualitative feedback for a student attempt or submission.
+   * FR-09..12, Lecturer leaves qualitative feedback for a student attempt or submission.
    * C2-A: Max 1 feedback per target. Second attempt -> 409 Conflict.
    * Transactional with FOR UPDATE row-locking on target.
    * For Review Study SUBMITTED -> transitions submission_status to REVIEWED.
@@ -361,7 +359,7 @@ export class LecturerFeedbackService {
 
         createdRow = insertRes.rows[0];
 
-        // FR-11: Transition SUBMITTED -> REVIEWED
+        // Transition SUBMITTED -> REVIEWED
         await client.query(
           `UPDATE review_study_submissions
            SET submission_status = 'REVIEWED', updated_at = NOW()
@@ -388,7 +386,7 @@ export class LecturerFeedbackService {
 
   /**
    * E7: GET /lecturer-feedback/submissions?courseId&caseId
-   * FR-13: Submissions queue for courses owned by lecturer.
+   * Submissions queue for courses owned by lecturer.
    * Includes Review Study submissions and completed Branching Study attempts.
    * C3-A: Branching Study items include ordered steps without consequence.
    */

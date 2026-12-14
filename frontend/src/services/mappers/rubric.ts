@@ -1,5 +1,5 @@
 /**
- * Pure domain mappers and predicates for the case quality rubric (BE-033 / OPD-011 / FR-EVAL-01).
+ * Pure domain mappers and predicates for the case quality rubric.
  * Three fixed criteria on a 1–5 scale; this rates the case, never a student.
  * Dependency-free so it runs under the Node test runner.
  */
@@ -53,7 +53,7 @@ export function toRubricScores(criteria: Array<{ id?: string; score?: number | n
   return scores;
 }
 
-/** Wire format of an evaluation from `/evaluation/rubrics` (BE-033). */
+/** Wire format of an evaluation from `/evaluation/rubrics`. */
 export interface RubricRow {
   id: string;
   caseId: string;

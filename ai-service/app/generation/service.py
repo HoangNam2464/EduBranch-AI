@@ -1,5 +1,5 @@
 """
-EduBranch AI — Case Generation Service Layer [BE-015 / Spec 020].
+EduBranch AI — Case Generation Service Layer.
 
 Dispatches grounded BRANCHING_STUDY and REVIEW_STUDY generation requests
 through CaseGenerator with monotonic <= 45.0s budget, schema/DAG/Zero-Grading

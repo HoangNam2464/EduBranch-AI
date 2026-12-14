@@ -36,7 +36,7 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Shared transactional SMTP service (ADR-003 §2.4, Spec 021 & Spec 025).
+ * Shared transactional SMTP service (ADR-003 §2.4).
  * Never logs raw security tokens or credentials.
  */
 @Injectable()

@@ -5,7 +5,7 @@ Authoritative rules: **FND §7**, [`docs/workflows/FEATURE-DELIVERY-WORKFLOW.md`
 ## Before Starting a Task
 1. Inspect `git status`, active branch, `git rev-parse HEAD`; preserve any unrelated uncommitted/untracked files (policy §7).
 2. Check `git fetch origin develop && git log --oneline HEAD..origin/develop`; branch from fresh `develop` reusing `feature/<domain>` (`-backend` for backend/AI), `fix/<name>`, or `docs/<topic>` — never task IDs or numbered Spec Kit branches.
-3. Confirm Jira key, Group ID, and active `specs/NNN-*` directory; check open PRs via `mcp__github__list_pull_requests` to avoid file collisions.
+3. Confirm Jira key, Group ID, and active `specs/NNN-*` directory; check open PRs to avoid file collisions.
 
 ## Before Committing & Opening a PR
 - Stay inside task scope; stage explicitly (`git add -- <path>`, `git add -f -- <path>` only for tracked files under gitignored `.claude/` or `.agents/skills/`).

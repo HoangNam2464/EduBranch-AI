@@ -1,5 +1,5 @@
 """
-EduBranch AI — Qualitative Lecturer Feedback Draft Service (Spec 024 / C8, ADR-003 §2.3).
+EduBranch AI — Qualitative Lecturer Feedback Draft Service.
 
 GOVERNANCE RULES (mandatory — enforced here):
   - Generates a qualitative academic draft ONLY; never persists anything to PostgreSQL.

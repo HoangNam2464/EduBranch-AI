@@ -54,7 +54,7 @@ function extractStatsActivityCount(stats: CaseStatisticsDto | null | undefined):
 }
 
 /**
- * 04.3 & 05.5 Thống kê luồng học tập — Figma page EduBranch AI – Screens, node 483:15369 & Frame 05.5 (FE-022, EBA-417).
+ * 04.3 & 05.5 Thống kê luồng học tập — Figma page EduBranch AI – Screens, node 483:15369 & Frame 05.5.
  *
  * Rules:
  * - Read-only statistics aggregation (contract 002 §C E8).

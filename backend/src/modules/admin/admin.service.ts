@@ -66,8 +66,8 @@ function readPackageVersion(): string | null {
 }
 
 /**
- * Admin read models and account actions (BE-032, spec 007 US3).
- * Never reads reasoning, submissions, reflections or Challenge Support messages (AC-A12).
+ * Admin read models and account actions.
+ * Never reads reasoning, submissions, reflections or Challenge Support messages.
  */
 @Injectable()
 export class AdminService {
@@ -558,7 +558,7 @@ export class AdminService {
 
   /**
    * Total for a paged list: read from `COUNT(*) OVER ()` on the page, or, when the page is
-   * past the end (no rows), from a separate count over the same FROM/WHERE (QG2 M3).
+   * past the end (no rows), from a separate count over the same FROM/WHERE.
    */
   private async pageTotal(rows: { total?: unknown }[], fromWhere: string, params: unknown[]) {
     if (rows.length) return toInt(rows[0].total);
@@ -566,7 +566,7 @@ export class AdminService {
     return toInt(res.rows[0].total);
   }
 
-  /** AC-A4: lock / unlock; never the caller, never the last active admin. */
+  /** lock / unlock; never the caller, never the last active admin. */
   async setUserStatus(actorId: string, targetId: string, status: "ACTIVE" | "LOCKED") {
     if (actorId && actorId === targetId && status === "LOCKED") {
       throw conflict("Cannot lock your own active admin account", "SELF_LOCK_FORBIDDEN");
@@ -600,7 +600,7 @@ export class AdminService {
     return { id: targetId, status };
   }
 
-  /** AC-A13 (PO 2026-11-21): change role; never the caller's own, never demote the last active admin. */
+  /** change role; never the caller's own, never demote the last active admin. */
   async setUserRole(actorId: string, targetId: string, role: "STUDENT" | "LECTURER" | "ADMIN") {
     if (actorId === targetId) {
       throw conflict("You cannot change your own role", "CANNOT_CHANGE_OWN_ROLE");
@@ -635,7 +635,7 @@ export class AdminService {
     return { id: targetId, role };
   }
 
-  /** Spec 021 A1 / Contract §3: verify or reject a LECTURER account on 10.3. */
+  /** verify or reject a LECTURER account on 10.3. */
   async setLecturerVerification(
     actorId: string,
     targetId: string,
@@ -719,7 +719,7 @@ export class AdminService {
   }
 
   // ---------------------------------------------------------------------------
-  // 10.5 Courses (list + soft-archive / restore — Spec 022 OPT-D B1, B5, B6)
+  // 10.5 Courses (list + soft-archive / restore)
   // ---------------------------------------------------------------------------
   async listCourses(q: AdminCoursesQueryDto) {
     const { page, size, offset } = pageParams(q.page, q.size);
@@ -780,7 +780,7 @@ export class AdminService {
     };
   }
 
-  /** Spec 022 B5 / Contract §1.3: soft-archive a course and record COURSE_ARCHIVED in audit_events. */
+  /** soft-archive a course and record COURSE_ARCHIVED in audit_events. */
   async archiveCourse(actorId: string, courseId: string) {
     const existing = await this.db.query(
       "SELECT id, name, course_code, is_active FROM courses WHERE id = $1",
@@ -823,7 +823,7 @@ export class AdminService {
     };
   }
 
-  /** Spec 022 B6 / Contract §1.3: restore an archived course and record COURSE_RESTORED in audit_events. */
+  /** restore an archived course and record COURSE_RESTORED in audit_events. */
   async restoreCourse(actorId: string, courseId: string) {
     const existing = await this.db.query(
       "SELECT id, name, course_code, is_active FROM courses WHERE id = $1",
@@ -1005,7 +1005,7 @@ export class AdminService {
   }
 
   // ---------------------------------------------------------------------------
-  // 10.7 AI service (read-only, OPD-013)
+  // 10.7 AI service (read-only)
   // ---------------------------------------------------------------------------
   async getAiService() {
     const [health, metrics, ready, generations, indexing] = await Promise.all([
@@ -1239,7 +1239,7 @@ export class AdminService {
       ...values,
       limits: {
         fileFormats: "PDF, DOCX",
-        // Dynamic limit matching MaterialService + Multer (MAX_UPLOAD_SIZE_MB, default 50 MB; Spec 019 F-01/F-07).
+        // Dynamic limit matching MaterialService + Multer (MAX_UPLOAD_SIZE_MB, default 50 MB).
         maxFileSize: `${resolveMaxUploadMb()} MB`,
         registration: "OPEN_LECTURER_STUDENT",
         version: this.version,

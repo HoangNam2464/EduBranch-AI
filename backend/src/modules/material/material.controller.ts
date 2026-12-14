@@ -34,7 +34,7 @@ export function decodeMaterialFilename(name: string): string {
 /**
  * Converts Multer stream-cutoff PayloadTooLargeException (LIMIT_FILE_SIZE) into
  * the canonical HTTP 400 Bad Request contract ("File exceeds maximum allowed size (50MB)")
- * required by QA-003 AC-2 while aborting oversized streams immediately at the boundary (BE-A03).
+ * while aborting oversized streams at the upload boundary.
  */
 @Catch(PayloadTooLargeException)
 export class MulterFileSizeExceptionFilter implements ExceptionFilter {

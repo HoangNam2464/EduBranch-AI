@@ -1,5 +1,5 @@
 """
-EduBranch AI — OpenAI LLM Provider Implementation (Spec 020 / T3, AI-A01).
+EduBranch AI — OpenAI LLM Provider Implementation.
 
 Implements BaseLLMProvider using the OpenAI SDK as a controlled fallback:
   - Enforces 768-dimensional embeddings (dimensions=768 on text-embedding-3-small)

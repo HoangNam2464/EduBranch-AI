@@ -125,7 +125,7 @@ export function getHttpStatus(err: unknown): number | undefined {
 }
 
 /**
- * Client-side filter and sort logic for FE-019 AC-2.
+ * Client-side filter and sort logic for lecturer feedback.
  */
 export function filterSubmissions(
   submissions: SubmissionReviewItem[],

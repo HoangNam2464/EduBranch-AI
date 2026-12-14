@@ -1,6 +1,6 @@
 /**
- * `GET /lecturer/dashboard` (BE-030) → the 07.1 dashboard model.
- * Every count comes from the backend aggregate; nothing is estimated in the browser (FE-027 AC-1).
+ * `GET /lecturer/dashboard` → the 07.1 dashboard model.
+ * Every count comes from the backend aggregate; nothing is estimated in the browser.
  * A missing or malformed number becomes 0 and a missing list becomes empty — never invented data.
  */
 

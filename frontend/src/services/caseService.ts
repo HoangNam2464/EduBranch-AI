@@ -7,7 +7,7 @@
  *   GET   /courses/:courseId/cases      LECTURER | STUDENT (students: PUBLISHED only)
  *   GET   /cases/:id                    lecturer: full tree · student: published metadata
  *   PUT   /cases/:id                    LECTURER owner, DRAFT/REVIEWED only
- *   PUT   /cases/:id/nodes/:nodeId      LECTURER owner, DRAFT/REVIEWED only; tree checked (BE-017)
+ *   PUT   /cases/:id/nodes/:nodeId      LECTURER owner, DRAFT/REVIEWED only; tree checked
  *   PATCH /cases/:id/status             LECTURER owner, DRAFT→REVIEWED→APPROVED→PUBLISHED (+ back to DRAFT)
  */
 
@@ -54,7 +54,7 @@ export interface UpdateCaseRequest {
 }
 
 /**
- * Body of `PUT /cases/:id/nodes/:nodeId` (BE-017): the node's situation, pivotal flag, and its full option list.
+ * Body of `PUT /cases/:id/nodes/:nodeId`: the node's situation, pivotal flag, and its full option list.
  * An option with `id` is kept, one without is created, a missing one is deleted. No options = ending node.
  */
 export interface UpdateCaseNodeRequest {

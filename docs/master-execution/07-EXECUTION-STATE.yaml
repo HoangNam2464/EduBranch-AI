@@ -1,5 +1,5 @@
 # EDUBRANCH MASTER EXECUTION — MACHINE & AGENT CHECKPOINT STATE
-# Single source of truth for session resumption across models/agents.
+# HISTORICAL snapshot. Branch, approvals and deployment state require fresh verification.
 # Includes Post-Spec-027 4-Phase Sequence: Final Four Jira Tasks -> System Cleanup -> Clean Baseline -> Product Experience (2026-12-07).
 
 schema_version: "2.2"

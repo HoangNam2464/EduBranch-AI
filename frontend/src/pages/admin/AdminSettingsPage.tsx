@@ -1,7 +1,7 @@
 /**
  * Admin · Cài đặt hệ thống — Figma page EduBranch AI – Screens, frame 10.10 (536:8783).
  *
- * Real data integration with BE-032 (`adminService.getSystemSettings`, `adminService.updateSystemSettings`).
+ * Data source (`adminService.getSystemSettings`, `adminService.updateSystemSettings`).
  * Platform metadata, login banner notice, support email, system limit configurations,
  * and confirmation dialog upon saving changes.
  */

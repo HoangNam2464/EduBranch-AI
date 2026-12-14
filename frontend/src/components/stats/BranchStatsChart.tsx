@@ -1,7 +1,7 @@
 /**
- * EduBranch AI — BranchStatsChart Component (Deliverable FE-022, AC-2, Figma 05.5)
+ * EduBranch AI — BranchStatsChart Component (Figma 05.5)
  * Visualizes student branch selection distribution across decision nodes
- * using lightweight CSS inline percentage bars (strictly no heavy chart libraries).
+ * using lightweight CSS inline percentage bars.
  *
  * Rules (feature-statistics.md & GLOBAL-DESIGN-SYSTEM.md §2.9):
  * - Monoline bars (h-2 rounded-full) in brand navy #2A4E7F / layered opacities.

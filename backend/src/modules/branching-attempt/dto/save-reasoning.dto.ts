@@ -2,7 +2,7 @@ import { Transform } from "class-transformer";
 import { IsString, IsUUID, MaxLength, MinLength } from "class-validator";
 
 /**
- * SaveReasoningDto — Retrospective reasoning capture in Journey Review (Spec 024 / C3, D6).
+ * SaveReasoningDto — Retrospective reasoning capture in Journey Review.
  * Valid when non-empty after trim() (`length >= 1`) and at most 2000 characters.
  */
 export class SaveReasoningDto {

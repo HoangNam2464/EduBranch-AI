@@ -205,7 +205,6 @@ export class MigrationRunner {
     let destroyClient = false;
     const applied: string[] = [];
     const skipped: string[] = [];
-    // Selective port from PR #103 (EBA-115, Co-authored-by: Nguyen Duc Anh):
     // Prevent unhandled 'error' events on checked-out PoolClient from crashing Node.js mid-migration.
     const onClientError = (err: Error) => {
       destroyClient = true;

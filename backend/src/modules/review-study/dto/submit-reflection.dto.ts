@@ -3,7 +3,7 @@ import { IsString, MaxLength, MinLength } from "class-validator";
 
 /**
  * Body of POST /api/v1/review-study/submissions/:submissionId/reflection (E4).
- * FR-05, FR-07: reflectionText min 10 / max 3000 chars. R-TRIM: text trimmed.
+ * reflectionText min 10 / max 3000 chars. R-TRIM: text trimmed.
  */
 export class SubmitReflectionDto {
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))

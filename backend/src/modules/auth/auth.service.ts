@@ -199,7 +199,7 @@ export class AuthService {
       throw new UnauthorizedException("Invalid email or password");
     }
 
-    // Locked accounts get the same generic message: the lock state is not disclosed (AC-A5).
+    // Locked accounts get the same generic message: the lock state is not disclosed.
     if (user.is_active === false) {
       await this.audit?.record({
         type: "LOGIN_FAILED",
@@ -313,7 +313,7 @@ export class AuthService {
       [email],
     );
 
-    // Anti-enumeration: identical 200 response for unknown or locked accounts (US2 AC-1).
+    // Anti-enumeration: identical 200 response for unknown or locked accounts.
     if (res.rows.length === 0 || res.rows[0].is_active === false) {
       return { accepted: true };
     }

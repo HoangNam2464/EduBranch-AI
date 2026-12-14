@@ -18,7 +18,7 @@ API_KEY_HEADER = APIKeyHeader(name="X-Internal-API-Key", auto_error=False)
 
 def verify_internal_api_key(api_key: str = Security(API_KEY_HEADER)) -> str:
     """
-    Dependency: validates the internal API key using constant-time digest comparison (BE-A04).
+    Dependency: validates the internal API key using constant-time digest comparison.
     Raise 403 if key is missing or invalid.
     """
     expected = (settings.ai_service_api_key or "").encode("utf-8")

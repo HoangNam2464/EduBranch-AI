@@ -1,9 +1,5 @@
 # EduBranch-AI — Documentation Hub & Governance Catalog
 
-> **RCV-02 update 2026-11-30:** Terminal A implementation and verification are in [spec016](../specs/016-explicit-terminal-consistency/record.md), isolated worktree baseline1c7f735. Original candidates/authors and historical statuses below are preserved; recovery work is separate. No merged/release/JiraDone claim. Scope remains18approvedtasks, no migration/automaticrepair/unrelatedPR103hunks.
->
-> **RCV-01 update 2026-12-01:** Grounded AI Case Generation (`DEC-01 → A`, PO approved G6/G7 `2026-12-01`) implementation and verification record are in [`specs/014-grounded-generation/record.md`](../specs/014-grounded-generation/record.md) (branch `fix/grounded-generation-rebased`, base `6b007685`). Selective-ports Nguyễn Đức Anh's `908df48` / `e9dc9a6` ([`RAG-GEMINI-ARCHITECTURE-AUDIT.md`](qa/RAG-GEMINI-ARCHITECTURE-AUDIT.md), historical snapshot) and [`BE-015-REPORT.md`](qa/BE-015-REPORT.md); preserves Terminal A (`PR #109`) and keeps `DEC-02` / `DEC-03` `OPEN`. No merged/release/Jira Done claim prior to QG5–QG7.
-
 > - **Document Class**: `[DOCUMENTATION HUB]` (Master Documentation Index & Governance Router)
 
 > - **Single Entry Point** for all project rules, product scope, architecture, design specs, feature specifications, operations guides, and historical baselines.
@@ -68,7 +64,7 @@ Every document under this repository belongs to one of six strictly separated au
 - [`docs/PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) — Executive summary, core value proposition, live `develop` implementation matrix
 - [`docs/DOCUMENTATION-HANDOFF.md`](DOCUMENTATION-HANDOFF.md) — Verified technical & business handoff baseline (`06/12/2026` @ `33d9aea`) + [`docs/master-execution/09-WORD-EXCEL-HANDOFF-2026-12-06.md`](master-execution/09-WORD-EXCEL-HANDOFF-2026-12-06.md) (quick-copy quantitative Word & Excel tables)
 - [`docs/mvp-scope/PO-SCOPE-DECISIONS.md`](mvp-scope/PO-SCOPE-DECISIONS.md) — **Canonical PO Decision & Open-Question Ledger** (separates Decided vs `OPEN PO DECISION`, including `OPT-D` & Batch Clarify `Spec 021–025`)
-- [`docs/master-execution/00-MASTER-DIRECTIVE.md`](master-execution/00-MASTER-DIRECTIVE.md) — **Master Execution Suite (`00`–`09`, [`12-SYSTEM-CLEANUP-AND-PRODUCT-EXPERIENCE-ROADMAP.md`](master-execution/12-SYSTEM-CLEANUP-AND-PRODUCT-EXPERIENCE-ROADMAP.md), [`13-PRODUCT-EXPERIENCE-BACKLOG.md`](master-execution/13-PRODUCT-EXPERIENCE-BACKLOG.md) + [`07-EXECUTION-STATE.yaml`](master-execution/07-EXECUTION-STATE.yaml) + [`OPTION-D-MASTER-PLAN.md`](master-execution/OPTION-D-MASTER-PLAN.md))**: sustainable 6-Block orchestration, post-Spec-027 4-Phase Cleanup & Product Experience sequence, Browser First Acceptance matrix & reconciled completion register
+- [Historical execution records](master-execution/00-MASTER-DIRECTIVE.md) and [release handoff](master-execution/08-RELEASE-HANDOFF.md). Confirm current branch and deployment state separately.
 - [`docs/qa/PO-OPEN-DECISIONS-2026-11-28.md`](qa/PO-OPEN-DECISIONS-2026-11-28.md) — Open technical/product decision summary (`DEC-01` zero-material case generation, `BE-009` chunk unit/size) awaiting PO
 - [`docs/mvp-scope/MVP-FIGMA-REGISTER.md`](mvp-scope/MVP-FIGMA-REGISTER.md) — Frame-level MVP / HOLD / Phase 2 classification register
 - [`docs/requirements/REQUIREMENT-TRACEABILITY.md`](requirements/REQUIREMENT-TRACEABILITY.md) — 30 Proposal requirements mapped to specs & implementation status

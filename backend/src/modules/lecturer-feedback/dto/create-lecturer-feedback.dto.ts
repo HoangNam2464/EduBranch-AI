@@ -30,8 +30,8 @@ export class IsOneTargetXorConstraint implements ValidatorConstraintInterface {
 
 /**
  * Body of POST /api/v1/lecturer-feedback (E6).
- * FR-10: exactly one target (branchingAttemptId XOR reviewSubmissionId).
- * FR-05: feedbackText min 10 / max 3000 chars.
+ * exactly one target (branchingAttemptId XOR reviewSubmissionId).
+ * feedbackText min 10 / max 3000 chars.
  */
 export class CreateLecturerFeedbackDto {
   @IsOptional()

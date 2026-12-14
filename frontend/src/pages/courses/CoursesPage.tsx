@@ -2,7 +2,7 @@
  * CoursesPage — Giảng viên · Quản lý khóa học
  * Clicking any course card/title navigates directly to the 5-Tab Course Workspace (`/lecturer/courses/:courseId`).
  * Courses support soft-archive (`PATCH /courses/:id/archive`) and restore (`PATCH /courses/:id/restore`)
- * for the owning lecturer (`OPD-014`).
+ * for the owning lecturer.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";

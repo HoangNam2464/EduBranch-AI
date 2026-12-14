@@ -1,10 +1,6 @@
 import { AUDIT_EVENT_TYPES, type AuditEventType } from "../../common/audit/audit.types";
 
-/**
- * Pure helpers for the admin module (spec 007). No I/O, unit-tested in admin-format.spec.ts.
- * Bilingual VI/EN event & login-reason search helpers selectively ported from PR #103
- * (EBA-114, Co-authored-by: Nguyen Duc Anh).
- */
+/** Search labels in both supported languages, independently of the active locale. */
 
 const EVENT_SEARCH_LABELS: Record<AuditEventType, string[]> = {
   LOGIN_SUCCEEDED: ["đăng nhập thành công", "sign-in succeeded", "sign in succeeded", "signed in"],
@@ -29,7 +25,7 @@ const LOGIN_REASON_SEARCH_LABELS: Record<string, string[]> = {
   ACCOUNT_LOCKED: ["tài khoản đang bị khóa", "account is locked", "account locked"],
 };
 
-/** Audit event types whose Vietnamese or English label contains `search` (case-insensitive, EBA-114). */
+/** Audit event types whose Vietnamese or English label contains `search` (case-insensitive). */
 export function matchingAuditEventTypes(search: string): AuditEventType[] {
   const needle = (search ?? "").trim().toLowerCase();
   if (!needle) return [];
@@ -38,7 +34,7 @@ export function matchingAuditEventTypes(search: string): AuditEventType[] {
   );
 }
 
-/** Login failure reason codes whose Vietnamese or English label contains `search` (case-insensitive, EBA-114). */
+/** Login failure reason codes whose Vietnamese or English label contains `search` (case-insensitive). */
 export function matchingLoginFailureReasons(search: string): string[] {
   const needle = (search ?? "").trim().toLowerCase();
   if (!needle) return [];

@@ -1,4 +1,4 @@
-/** Event types stored in `audit_events` (migration V7 + V11 + V12; spec 007 AC-A9, AC-A13, Spec 021 A1, Spec 022 B5/B6). */
+/** Event types stored in `audit_events` (migration V7 + V11 + V12). */
 export const AUDIT_EVENT_TYPES = [
   "LOGIN_SUCCEEDED",
   "LOGIN_FAILED",

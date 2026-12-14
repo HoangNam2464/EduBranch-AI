@@ -1,7 +1,7 @@
 /**
  * Branching Study · Phase 1 (Experience) — Figma 05.1 (case intro), 05.2 (decision point), 05.3 (journey ended).
  *
- * Rules (feature-branching-attempt.md, FND §6.2): only PUBLISHED BRANCHING_STUDY cases; the student
+ * Only PUBLISHED BRANCHING_STUDY cases; the student
  * picks an option and moves on — no reasoning form and no consequence text mid-flow; consequences
  * and reasoning belong to Journey Review (05.4). No ReactFlow on student screens.
  */

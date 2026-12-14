@@ -196,7 +196,7 @@ export class CaseService {
       throw new ForbiddenException("Only lecturers can generate cases");
     }
 
-    // Verify course exists (404 if missing) and belongs to this lecturer (403 if non-owner — F-QG2-01)
+    // Verify course exists (404 if missing) and belongs to this lecturer (403 if non-owner)
     const courseRes = await this.db.query(
       "SELECT id, lecturer_id, is_active FROM courses WHERE id = $1",
       [courseId],
@@ -208,12 +208,12 @@ export class CaseService {
     if (courseRow.lecturer_id !== undefined && courseRow.lecturer_id !== lecturerId) {
       throw new ForbiddenException("You do not own this course");
     }
-    // C1-B / OPD-014: no new cases in an archived course
+    // no new cases in an archived course
     if (courseRow.is_active === false) {
       throw new ConflictException("Course is archived");
     }
 
-    // DEC-01 -> A: verify >= 1 teaching material exists, belongs to this course,
+    // verify >= 1 teaching material exists, belongs to this course,
     // is COMPLETED, and has non-blank indexed chunks in PostgreSQL before calling AI Service.
     const uniqueMaterialIds = Array.from(
       new Set((dto.materialIds ?? []).map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean)),
@@ -274,7 +274,7 @@ export class CaseService {
       numNodes: learningMode === "REVIEW_STUDY" ? null : (dto.numNodes ?? null),
     });
 
-    // Phase A (Spec 020 T1): Persistent PostgreSQL case_generation_requests coordination
+    // Persistent PostgreSQL case_generation_requests coordination
     const claim = await this.claimOrReplayGenerationRequest({
       lecturerId,
       courseId,
@@ -287,7 +287,7 @@ export class CaseService {
     }
     const requestRecordId = claim.requestId;
 
-    // Phase B: Call AI Service to generate case draft
+    // Call AI Service to generate case draft
     const startedAt = Date.now();
     let aiResponse: any;
     try {
@@ -305,7 +305,7 @@ export class CaseService {
       throw err;
     }
 
-    // Phase C: Atomic Persistence of DRAFT case + COMPLETED case_generation_requests row
+    // Atomic Persistence of DRAFT case + COMPLETED case_generation_requests row
     const client = await this.db.getClient();
     try {
       await client.query("BEGIN");
@@ -333,7 +333,7 @@ export class CaseService {
         }
       }
 
-      // DEC-01 -> A: never persist a generated DRAFT without verified non-empty source_chunks
+      // never persist a generated DRAFT without verified non-empty source_chunks
       // belonging to the requested course and selected COMPLETED materials.
       const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       const rawSourceChunks: unknown[] = Array.isArray(aiResponse?.source_chunks)
@@ -762,7 +762,7 @@ export class CaseService {
     if (role === "STUDENT") {
       // P0-SEC-02: Never leak decision tree, options, or consequences to students
       // Students play through /branching-attempts endpoints step-by-step.
-      // UI-DC-01, C4 (Spec 024) & E4/E6 (Spec 025): include course_name, course_code, max_attempts, due_at/dueAt, and late_policy/latePolicy for PUBLISHED cases.
+      // Include course_name, course_code, max_attempts, due_at/dueAt, and late_policy/latePolicy for PUBLISHED cases.
       const dueIso = caseData.due_at ? new Date(caseData.due_at).toISOString() : null;
       const resolvedLatePolicy =
         caseData.late_policy === "CLOSE_AFTER_DEADLINE" ? "CLOSE_AFTER_DEADLINE" : "ALLOW_LATE_WITH_TAG";
@@ -979,7 +979,7 @@ export class CaseService {
   }
 
   /**
-   * Spec 023 (OPT-D #10, D1–D4): Deep-clone a PUBLISHED case into a new DRAFT version
+   * Deep-clone a PUBLISHED case into a new DRAFT version
    * (`version = MAX(version) + 1`) sharing `case_group_id` with `parent_case_id = sourceCaseId`.
    * Rejects with 409 UNPUBLISHED_VERSION_EXISTS if any row in `case_group_id` is not PUBLISHED.
    */
@@ -989,7 +989,7 @@ export class CaseService {
     try {
       await client.query("BEGIN");
 
-      // Spec 023 F-QG2-01 deadlock-free lock order:
+      // Lock order shared with other version writers:
       // 1) Read immutable case_group_id & ownership WITHOUT row locks so concurrent v1/v2 callers never invert lock order.
       // 2) Lock ALL rows in case_group_id in strictly ascending c.id ASC order, then validate sourceCaseId.
       // 3) Run a fresh READ COMMITTED statement snapshot after FOR UPDATE completes so any sibling draft inserted
@@ -1201,7 +1201,7 @@ export class CaseService {
   }
 
   /**
-   * Spec 023 (D4): Return version history for a case's `case_group_id` ordered by `version DESC`,
+   * Return version history for a case's `case_group_id` ordered by `version DESC`,
    * including per-version student activity counts (owning LECTURER or ADMIN only).
    */
   async listCaseVersions(caseId: string, user?: { id?: string; role?: string }) {
@@ -1511,10 +1511,10 @@ export class CaseService {
   }
 
   /**
-   * BE-017 / FE-009: `PUT /cases/:id/nodes/:nodeId` saves one node — its situation and its
+   * `PUT /cases/:id/nodes/:nodeId` saves one node — its situation and its
    * options (text, consequence, next node). Options with an `id` are updated in place, new
-   * ones are inserted, missing ones are deleted. The whole tree is checked (FND §5) before
-   * anything is written. The case status does not change (BE-017 AC-3, PO 2026-11-19);
+   * ones are inserted, missing ones are deleted. The whole tree is checked before
+   * anything is written. The case status does not change;
    * editing is allowed in DRAFT and REVIEWED only, like `PUT /cases/:id`.
    */
   async updateCaseNode(caseId: string, nodeId: string, lecturerId: string, dto: UpdateCaseNodeDto) {
@@ -1540,7 +1540,7 @@ export class CaseService {
       if (caseRow.lecturer_id !== lecturerId) {
         throw new ForbiddenException("You can only edit cases in your own courses");
       }
-      // C1-B / OPD-014: an archived course is read-only, as for case generation
+      // an archived course is read-only, as for case generation
       if (caseRow.is_active === false) throw new ConflictException("Course is archived");
       if (caseRow.status === "APPROVED" || caseRow.status === "PUBLISHED") {
         throw new ForbiddenException("Cannot edit an APPROVED or PUBLISHED case directly. Revert to DRAFT first.");
@@ -1708,7 +1708,7 @@ export class CaseService {
       }
     }
 
-    // D5 (PO 2026-11-27): a PUBLISHED case that already has a student attempt can no longer go back to
+    // D5: a PUBLISHED case that already has a student attempt can no longer go back to
     // DRAFT, so attempts always run on published content (INV-01). The case row is locked FOR UPDATE, the
     // same lock startAttempt takes, so "start attempt" and "revert to DRAFT" are serialized: either the
     // attempt commits first and the revert sees it (409), or the revert commits first and the attempt sees
@@ -1720,7 +1720,6 @@ export class CaseService {
       await client.query("BEGIN");
       let snapshot: any;
       if (isPublishedRevert) {
-        // Spec 023 F-QG2-01 & F-QG2-02:
         // Lock ALL rows in case_group_id in strictly ascending id ASC order (matching createCaseVersion and
         // ReviewStudyService.submit), then re-query case_group_id in a fresh post-lock statement snapshot so
         // reverting v1 to DRAFT is rejected with 409 whenever a sibling unpublished draft or newer version exists.
@@ -1846,7 +1845,7 @@ export class CaseService {
     return { id: caseId, status: newStatus };
   }
 
-  /** Spec 007 AC-A9: a failed generation is logged with its duration; never with material text. */
+  /** A failed generation is logged with its duration; never with material text. */
   private async recordGenerationFailure(lecturerId: string, courseId: string, startedAt: number, err: unknown) {
     const status = (err as { status?: number; getStatus?: () => number })?.getStatus?.() ?? (err as any)?.status;
     await this.audit?.record({

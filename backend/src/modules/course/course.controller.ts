@@ -29,8 +29,8 @@ import { Roles } from "../auth/decorators/roles.decorator";
  * POST   /api/v1/courses/enroll        — Enroll in course using invite code (Student)
  * GET    /api/v1/courses/:courseId     — Get course details
  * PUT    /api/v1/courses/:courseId     — Update course (Lecturer)
- * PATCH  /api/v1/courses/:courseId/archive — Archive course (Lecturer, soft, C1-B / OPD-014)
- * PATCH  /api/v1/courses/:courseId/restore — Restore archived course (Lecturer, Spec 022 B6)
+ * PATCH  /api/v1/courses/:courseId/archive — Archive course (Lecturer, soft)
+ * PATCH  /api/v1/courses/:courseId/restore — Restore archived course (Lecturer)
  * GET    /api/v1/courses/:courseId/invite-code — Get or generate invite code (Lecturer)
  * POST   /api/v1/courses/:courseId/invite-code — Rotate invite code (Lecturer)
  * DELETE /api/v1/courses/:courseId/invite-code — Disable invite code (Lecturer)

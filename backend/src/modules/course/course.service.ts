@@ -89,7 +89,7 @@ export class CourseService {
     return result.rows;
   }
 
-  async getCourseById(courseId: string, requesterId?: string) {
+  async getCourseById(courseId: string) {
     const result = await this.db.query(
       `SELECT id, name, description, course_code, lecturer_id, is_active AS active, is_active, created_at, updated_at
        FROM courses
@@ -237,7 +237,7 @@ export class CourseService {
   }
 
   /**
-   * Soft-archive a course (C1-B, PO decision 2026-11-16; OPD-014 / Spec 022 B2).
+   * Soft-archive a course.
    */
   async archiveCourse(courseId: string, lecturerId: string) {
     const course = await this.getCourseById(courseId);
@@ -260,7 +260,7 @@ export class CourseService {
   }
 
   /**
-   * Restore a soft-archived course back to active (Spec 022 OPT-D B5, B6).
+   * Restore a soft-archived course back to active.
    */
   async restoreCourse(courseId: string, lecturerId: string) {
     const course = await this.getCourseById(courseId);
@@ -358,7 +358,7 @@ export class CourseService {
   }
 
   // ==============================================================================
-  // Student Enrollment (BE-029)
+  // Student Enrollment
   // ==============================================================================
 
   async enrollStudentByInviteCode(studentId: string, inviteCode: string) {
@@ -597,9 +597,8 @@ export class CourseService {
       [studentId],
     );
 
-    // BE-A01 & Q19-1 -> B (PO confirmed 2026-12-06) + PX-A activeCases lineage deduplication:
     // Query student's own in-progress branching attempts directly across active courses and PUBLISHED cases
-    // (including direct-link PUBLISHED cases per OPD-001 -> A) without joining course_enrollments,
+    // (including direct-link PUBLISHED cases) without joining course_enrollments,
     // deduplicating so at most 1 in-progress attempt per cs.case_group_id is returned.
     const attemptsRes = await this.db.query(
       `SELECT active.id, active.case_id, active.attempt_number, active.current_node_id,

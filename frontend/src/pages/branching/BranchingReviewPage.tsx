@@ -1,12 +1,4 @@
-/**
- * Branching Study · Unified Phase 2 & Phase 3 Workspace (`Journey Review & Reflection`).
- *
- * Consequences of each chosen option are revealed only here, after the attempt is completed.
- * Consolidates full Case Study context, inline Attempt Switcher, retrospective reasoning,
- * instant in-place Socratic Challenge (`ChallengeDialog`), Lecturer Qualitative Feedback,
- * and Phase 3 Post-Journey Reflection & Retry into one focused academic workspace.
- * No ReactFlow tree is shown on student screens.
- */
+/** Journey review reveals consequences after completion and collects retrospective reasoning and reflection. */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -219,7 +211,7 @@ function ReviewContent({
     [attemptsList],
   );
 
-  // Phase 3 Reflection & Retry state
+  // Reflection and retry state
   const [reflectionText, setReflectionText] = useState("");
   const [submittingReflection, setSubmittingReflection] = useState(false);
   const [reflectionError, setReflectionError] = useState<string | null>(null);
@@ -538,7 +530,7 @@ function ReviewContent({
             </Card>
           )}
 
-          {/* Phase 2: Journey Timeline & Retrospective Reasoning */}
+          {/* Journey timeline and retrospective reasoning */}
           <Card className="min-w-0 gap-4">
             <CardTitle>{t("g5.review.detailsTitle")}</CardTitle>
             <div className="flex flex-col gap-2.5">
@@ -616,7 +608,7 @@ function ReviewContent({
             </div>
           </Card>
 
-          {/* Phase 3: Embedded Post-Journey Reflection & Retry */}
+          {/* Reflection and retry */}
           <Card className="gap-4">
             <div id="reflection" className="scroll-mt-6 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">

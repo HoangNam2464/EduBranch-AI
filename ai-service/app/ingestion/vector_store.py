@@ -1,5 +1,5 @@
 """
-EduBranch AI — Document Chunks Persistence & HNSW Vector Store [OPS-003 / Spec 020].
+EduBranch AI — Document Chunks Persistence & HNSW Vector Store.
 
 Implements persistence and indexing for document text chunks and vector embeddings:
   - Batch insertion into PostgreSQL `document_chunks` with `token_count` and `embedding_model`

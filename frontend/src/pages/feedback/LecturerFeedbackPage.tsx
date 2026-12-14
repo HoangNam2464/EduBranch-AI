@@ -102,9 +102,9 @@ class WorkspaceFocus extends Component<WorkspaceFocusProps, object, HTMLElement 
  * 04.1 Hàng đợi Review và phản hồi lập luận & 05.3 Lecturer Student Submissions & Qualitative Feedback Workspace
  * Figma page EduBranch AI – Screens, node 483:14976 & Frame 05.3.
  *
- * AC-1: Display student submissions from both Review Study and completed Branching Study attempts.
- * AC-2: Client-side filtering by course, status with pending count, and sorting.
- * AC-3: Qualitative feedback composer for lecturers (min 10 chars, strictly no AI grading / scores),
+ * Display student submissions from both Review Study and completed Branching Study attempts.
+ * Client-side filtering by course, status with pending count, and sorting.
+ * Qualitative feedback composer for lecturers (min 10 chars, strictly no AI grading / scores),
  *       saving feedback, transitioning Review Study status to REVIEWED.
  */
 export interface LecturerFeedbackPageProps {
@@ -441,7 +441,7 @@ function LecturerFeedbackQueue({
     ];
   }, [pendingCount, t]);
 
-  // Filtered and sorted submissions (AC-2)
+  // Filtered and sorted submissions
   const filteredSubmissions = useMemo(() => {
     return filterSubmissions(caseScopedSubmissions, {
       search,
@@ -515,7 +515,7 @@ function LecturerFeedbackQueue({
     setSelectedItem(null);
   };
 
-  // Submit qualitative feedback (AC-3, E6 — supports both BRANCHING_STUDY and REVIEW_STUDY inline)
+  // Submit qualitative feedback
   const handleSubmitFeedback = async () => {
     if (!selectedItem || selectedItem.existingFeedback || writeLocked.current || isLoading) return;
     const target = selectedItem;
@@ -1199,7 +1199,7 @@ function LecturerFeedbackQueue({
                 )}
               </div>
 
-              {/* Qualitative Feedback Composer (AC-3, Frame 05.3, Fix 4: C2-A) */}
+              {/* Qualitative Feedback Composer */}
               <div className="flex flex-col gap-3.5 rounded-eb-lg border border-line bg-surface-muted/50 p-5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
