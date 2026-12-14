@@ -11,6 +11,8 @@
    - Response `201`: `{ accessToken, tokenType, expiresIn: 28800, user: { id, email, fullName, role, studentCode, department, lecturerVerificationStatus } }` (`'PENDING'` cho `LECTURER` mới, `'NOT_APPLICABLE'` cho `STUDENT`).
 2. **`POST /api/v1/auth/login`**:
    - Body: `{ email, password, rememberMe?: boolean }` (`rememberMe = false` → `expiresIn: 28800`; `rememberMe = true` → `expiresIn: 2592000`).
+   - Chỉ nhận email Student và Lecturer. Từ chối tài khoản Admin.
+   - Admin dùng riêng **`POST /api/v1/auth/admin/login`** với `{ username: "admin", password, rememberMe?: boolean }`. Cùng giới hạn tần suất và thời hạn phiên như đăng nhập bằng email.
 3. **`POST /api/v1/auth/logout`** *(Protected JWT)*:
    - Thu hồi `auth_sessions` hiện tại (`revoked_at = NOW()`), trả `200 { status: "SUCCESS" }`.
 4. **`POST /api/v1/auth/forgot-password`** *(Public + Rate Limited)*:

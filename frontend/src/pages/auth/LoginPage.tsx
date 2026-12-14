@@ -55,6 +55,10 @@ export function LoginPage() {
       setError(t("g1.errors.emailRequired"));
       return;
     }
+    if (!email.includes("@")) {
+      setError(t("g1.errors.emailInvalid"));
+      return;
+    }
     if (!password) {
       setError(t("g1.errors.passwordRequired"));
       return;
@@ -71,6 +75,11 @@ export function LoginPage() {
         password,
         rememberMe,
       });
+      if (result.user.role === "ADMIN") {
+        submittingRef.current = false;
+        setError(t("g1.errors.invalidCredentials"));
+        return;
+      }
       login(result.user, result.accessToken, { rememberMe });
 
       if (

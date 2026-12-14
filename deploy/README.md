@@ -32,8 +32,9 @@ The current production host is `edubranchai.id.vn` at `160.250.181.121`. The act
 
 ## Administrator access
 
-Sign in at `/admin/login` with username `admin`. The login API keeps its existing
-`email` field and accepts the literal `admin` for the single administrator.
+Sign in at `/admin/login` with username `admin`. The administrator endpoint
+`POST /api/v1/auth/admin/login` takes `username`, `password` and optional `rememberMe`.
+`POST /api/v1/auth/login` accepts Student and Lecturer email logins only.
 The contact email is private to account management. Web registration, promotion
 to Admin, OAuth and password changes or recovery through the web are unavailable
 for this role. Use an interactive terminal on the server.

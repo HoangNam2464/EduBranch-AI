@@ -26,6 +26,11 @@ export const authService = {
     return res.data.data;
   },
 
+  async loginAdmin(data: { username: "admin"; password: string; rememberMe: boolean }): Promise<AuthResponse> {
+    const res = await apiClient.post<Envelope<AuthResponse>>("/auth/admin/login", data);
+    return res.data.data;
+  },
+
   async register(data: RegisterRequest): Promise<AuthResponse> {
     const res = await apiClient.post<Envelope<AuthResponse>>("/auth/register", data);
     return res.data.data;

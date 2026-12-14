@@ -62,9 +62,23 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
     expect(mockDbService.query).toHaveBeenCalledTimes(2);
   });
 
+  it.each(["STUDENT", "LECTURER"])("rejects %s on admin login before issuing a session", async (role) => {
+    mockDbService.query.mockResolvedValueOnce({ rows: [{ role }] });
+    await expect(service.loginAdmin({ username: "admin", password: "unused" })).rejects.toThrow(UnauthorizedException);
+    expect(mockDbService.query).toHaveBeenCalledWith(expect.any(String), ["admin", true]);
+    expect(mockJwtService.sign).not.toHaveBeenCalled();
+  });
+
+  it("rejects the admin identifier on the public login route", async () => {
+    mockDbService.query.mockResolvedValueOnce({ rows: [{ role: "ADMIN" }] });
+    await expect(service.login({ email: "admin", password: "unused" })).rejects.toThrow(UnauthorizedException);
+    expect(mockDbService.query).toHaveBeenCalledWith(expect.any(String), ["admin", false]);
+    expect(mockJwtService.sign).not.toHaveBeenCalled();
+  });
+
   it("refuses an ambiguous administrator name", async () => {
     mockDbService.query.mockResolvedValueOnce({ rows: [{ role: "ADMIN" }, { role: "ADMIN" }] });
-    await expect(service.login({ email: "admin", password: "unused" })).rejects.toThrow(UnauthorizedException);
+    await expect(service.loginAdmin({ username: "admin", password: "unused" })).rejects.toThrow(UnauthorizedException);
   });
 
   describe("register (A1, A5, A7)", () => {

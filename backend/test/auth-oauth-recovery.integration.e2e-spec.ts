@@ -309,6 +309,19 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
 
   const api = () => request(app.getHttpServer());
 
+  itDb("separates administrator and email logins before issuing sessions", async () => {
+    const login = () => api().post("/api/v1/auth/login");
+    const admin = () => api().post("/api/v1/auth/admin/login");
+    await login().send({ email: "admin", password: adminPassword }).expect(400);
+    await login().send({ email: adminEmail, password: adminPassword }).expect(401);
+    await admin().send({ username: adminEmail, password: adminPassword }).expect(400);
+    await admin().send({ email: "admin", password: adminPassword }).expect(400);
+    const sessions = await pool.query("SELECT id FROM auth_sessions WHERE user_id = $1", [adminId]);
+    expect(sessions.rows).toHaveLength(0);
+    const response = await admin().send({ username: "admin", password: adminPassword }).expect(200);
+    expect(response.body.data.user.role).toBe("ADMIN");
+  });
+
   itDb("keeps named demo logins separate from real email identities and recovery", async () => {
     const id = randomUUID();
     const slug = "course" + id.replace(/[^a-f]/g, "");
@@ -461,8 +474,8 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
 
       // 4. Admin logs in, filters PENDING lecturers on /admin/users, and verifies lecturer
       const adminLogin = await api()
-        .post("/api/v1/auth/login")
-        .send({ email: "admin", password: adminPassword })
+        .post("/api/v1/auth/admin/login")
+        .send({ username: "admin", password: adminPassword })
         .expect(200);
       const adminToken = adminLogin.body.data.accessToken;
 
@@ -1112,8 +1125,8 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
 
       // 6. Admin locks the OAuth-linked user -> active OAuth session revoked (401) AND new OAuth sign-in blocked (401)
       const adminLogin = await api()
-        .post("/api/v1/auth/login")
-        .send({ email: "admin", password: adminPassword })
+        .post("/api/v1/auth/admin/login")
+        .send({ username: "admin", password: adminPassword })
         .expect(200);
       const adminToken = adminLogin.body.data.accessToken;
 
