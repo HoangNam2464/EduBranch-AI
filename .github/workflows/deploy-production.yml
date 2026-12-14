@@ -11,14 +11,14 @@ on:
     inputs:
       commit_sha:
         description: "Commit SHA from develop to deploy (use an older SHA to roll back application code)"
-        required: false
+        required: true
         type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: edubranch-production-deploy
+  group: ${{ github.event_name == 'workflow_dispatch' && 'edubranch-production-deploy' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -47,7 +47,7 @@ jobs:
 
   target:
     name: Resolve develop deployment commit
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.target.outputs.sha }}
@@ -62,10 +62,9 @@ jobs:
         shell: bash
         env:
           INPUT_SHA: ${{ inputs.commit_sha }}
-          EVENT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          target="${INPUT_SHA:-$EVENT_SHA}"
+          target="$INPUT_SHA"
           if [[ ! "$target" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::Deployment commit must be a full 40-character SHA"
             exit 1
@@ -95,10 +94,21 @@ jobs:
       - validate
       - target
       - required-ci
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - name: Require the approved production SHA
+        shell: bash
+        env:
+          APPROVED_SHA: ${{ vars.PRODUCTION_APPROVED_SHA }}
+          TARGET_SHA: ${{ needs.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$APPROVED_SHA" || "$APPROVED_SHA" != "$TARGET_SHA" ]]; then
+            echo "::error::Missing or mismatched production approval"
+            exit 1
+          fi
       - name: Configure pinned SSH access
         shell: bash
         env:

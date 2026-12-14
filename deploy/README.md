@@ -1,17 +1,19 @@
-# VPS continuous deployment
+# Manual VPS deployment
 
-Merges to `develop` start `.github/workflows/deploy-production.yml`. The workflow runs the backend, AI Service and frontend gates against the exact deployment commit before opening the restricted SSH connection. `workflow_dispatch` on `develop` can redeploy a full SHA in the branch history when it passes the same checks and contains the release configuration.
+Pull requests and pushes to `develop` only validate the deployment configuration. They cannot start a release. The manual workflow must also be registered on the default branch (`main`) for GitHub to expose Run workflow. If it is missing, publish a dispatch-only entry at the same workflow path on `main` through a separately reviewed PR before release. Keep the same required string input `commit_sha` and no deployment job on `main`.
+
+After UAT, verify a restorable database and object storage backup and check the installed runner and last-good migration baseline. Obtain release approval for the full SHA. A release manager sets the protected `production` environment variable `PRODUCTION_APPROVED_SHA` to that SHA. Run **Deploy production** manually on `develop` with that exact `commit_sha`. The workflow checks ancestry, release files, all three CI suites and the approved SHA before SSH. Clear the variable after the run, including failures, to prevent replay. Rollback requires a new approval for the older SHA and compatible migrations.
 
 ## GitHub configuration
 
-In **Settings → Secrets and variables → Actions**, create:
+In **Settings â†’ Secrets and variables â†’ Actions**, create:
 
-- Repository variable `DEPLOY_HOST` = `160.250.181.121`
-- Repository variable `DEPLOY_USER` = `root` (the deploy key is restricted to the server-side deploy command)
-- Repository secret `DEPLOY_PRIVATE_KEY` = the private key generated only for GitHub Actions
-- Repository secret `DEPLOY_KNOWN_HOSTS` = the verified SSH host-key line for the VPS
+- Environment variable `DEPLOY_HOST` = `160.250.181.121`
+- Environment variable `DEPLOY_USER` = `root` (the deploy key is restricted to the server-side deploy command)
+- Environment secret `DEPLOY_PRIVATE_KEY` = the private key generated only for GitHub Actions
+- Environment secret `DEPLOY_KNOWN_HOSTS` = the verified SSH host-key line for the VPS
 
-The private key must never be committed, pasted into an issue/chat, or printed in CI logs. The `production` Actions environment may be configured with required reviewers if releases should wait for a human approval. Protect `develop` with pull requests and require the backend, frontend, and AI service CI checks before merge; do not give the deploy workflow write permissions to the repository.
+The private key must never be committed, pasted into an issue/chat, or printed in CI logs. Restrict the `production` environment to `develop` and configure required reviewers where available. Keep the approval variable scoped to that environment. Protect `develop` with pull requests and require the backend, frontend, and AI service CI checks before merge; do not give the deploy workflow write permissions to the repository.
 
 ## One-time VPS setup
 
