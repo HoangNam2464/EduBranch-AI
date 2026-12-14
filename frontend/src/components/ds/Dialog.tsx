@@ -36,6 +36,7 @@ export interface DialogProps {
   cancelLabel?: ReactNode;
   /** Replaces the whole actions row. */
   actions?: ReactNode;
+  balancedActions?: boolean;
   /** Panel width in px (default 480). */
   width?: number;
   /** Element to focus on open (default: first focusable element in the panel). */
@@ -60,6 +61,7 @@ export function Dialog({
   confirmDisabled,
   cancelLabel,
   actions,
+  balancedActions = false,
   width = 480,
   initialFocusRef,
   closeOnScrim = true,
@@ -151,7 +153,16 @@ export function Dialog({
         <DialogContent titleId={titleId} descId={descId} title={title} description={description}>
           {children}
         </DialogContent>
-        {actionRow && <div className="flex items-start justify-end gap-3 pt-4">{actionRow}</div>}
+        {actionRow && (
+          <div className={cx(
+            "gap-3 pt-4",
+            balancedActions
+              ? "grid grid-cols-2 [&>button]:h-auto [&>button]:min-h-10 [&>button]:min-w-0 [&>button]:px-2 [&>button]:py-2 [&>button]:whitespace-normal"
+              : "flex items-start justify-end",
+          )}>
+            {actionRow}
+          </div>
+        )}
       </motion.div>
     </div>,
     document.body,

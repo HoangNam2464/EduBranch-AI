@@ -145,6 +145,7 @@ export function CourseFormDialog({
 
   return (
     <Dialog
+      balancedActions
       open={open}
       onClose={onClose}
       width={560}
@@ -599,6 +600,7 @@ export function CoursesPage() {
         <div className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
           <SectionHeading
             id="course-list-title"
+            className="max-sm:[&>button]:h-10 max-sm:[&>button]:w-full"
             title={t("g2.courses.listTitle")}
             count={!loading && !loadError ? filtered.length : undefined}
             actions={
@@ -607,7 +609,7 @@ export function CoursesPage() {
               </Button>
             }
           />
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 max-sm:[&>*]:w-full">
             <SearchField
               className="w-full sm:w-72"
               label={t("g2.courses.searchLabel")}
@@ -668,6 +670,7 @@ export function CoursesPage() {
       )}
 
       <Dialog
+        balancedActions
         open={toArchive !== null}
         onClose={closeArchive}
         type="destructive"
@@ -705,6 +708,7 @@ export function CoursesPage() {
       </Dialog>
 
       <Dialog
+        balancedActions
         open={toRestore !== null}
         onClose={closeRestore}
         title={toRestore ? t("g2.courses.restoreDialog.title", { name: courseDisplayLabel(toRestore) }) : ""}

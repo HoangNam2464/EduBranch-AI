@@ -214,18 +214,18 @@
 | `g1.register.customDepartmentPlaceholder` | Ví dụ: Viện Nghiên cứu & Phát triển Công nghệ cao | e.g. Institute of Advanced Technology Research | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
 | `g1.register.departmentOther` | Đơn vị hoặc Khoa khác | Other Faculty / Department... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-71-FIX |
 | `g5.reviewStudy.oneSubmissionNote` | Lưu ý quan trọng: Chế độ Review Study chỉ cho phép nộp bài một lần duy nhất và không thể chỉnh sửa sau khi gửi. | Review Study permits exactly one submission per case. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-025 spec 006 |
-| `g2.academicYear` | Năm học | Academic year | PROPOSED | — | — | Course year and case retention |
-| `g2.noYear` | Chưa chọn năm học | No academic year selected | PROPOSED | — | — | Course year and case retention |
-| `g3.retention.empty` | Chưa có Case Study nào được lưu trữ | No archived case studies | PROPOSED | — | — | Course year and case retention |
-| `g3.retention.active` | Case đang dùng | Active cases | PROPOSED | — | — | Course year and case retention |
-| `g3.retention.archived` | Case đã lưu trữ | Archived cases | PROPOSED | — | — | Course year and case retention |
-| `g3.retention.archive` | Lưu trữ Case Study | Archive case study | PROPOSED | — | — | Course year and case retention |
-| `g3.retention.restore` | Khôi phục Case Study | Restore case study | PROPOSED | — | — | Course year and case retention |
-| `g3.retention.delete` | Xóa Case Study | Delete case study | PROPOSED | — | — | Course year and case retention |
-| `g3.retention.deleteHint` | Bạn sẽ xóa vĩnh viễn toàn bộ phiên bản ({{count}}) và nội dung liên quan. Thao tác này không thể hoàn tác. | This permanently deletes all versions ({{count}}) and related content. You cannot undo this action. | PROPOSED | — | — | Course year and case retention |
-| `g3.retention.archiveHint` | Tất cả phiên bản ({{count}}) sẽ ngừng nhận lượt làm mới. Sinh viên vẫn có thể hoàn thành bài đang làm và xem lại bài cũ. | All versions ({{count}}) will stop accepting new attempts. Students can finish work in progress and revisit earlier submissions. | PROPOSED | — | — | Course year and case retention |
-| `g3.retention.restoreHint` | Khôi phục tất cả phiên bản ({{count}}) về trạng thái trước khi lưu trữ. Sinh viên sẽ thấy lại bản đã xuất bản. | Restore all versions ({{count}}) to their previous state. Published content will be visible to students again. | PROPOSED | — | — | Course year and case retention |
-| `g3.retention.failed` | Không thể thực hiện thao tác. Danh sách đã được tải lại. Case có lượt làm chỉ có thể lưu trữ. | Action failed. The list has been refreshed. Cases with student activity can only be archived. | PROPOSED | — | — | Course year and case retention |
+| `g2.academicYear` | Năm học | Academic year | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g2.noYear` | Chưa chọn năm học | No academic year selected | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g3.retention.empty` | Chưa có Case Study nào được lưu trữ | No archived case studies | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g3.retention.active` | Case đang dùng | Active cases | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g3.retention.archived` | Case đã lưu trữ | Archived cases | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g3.retention.archive` | Lưu trữ Case Study | Archive case study | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g3.retention.restore` | Khôi phục Case Study | Restore case study | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g3.retention.delete` | Xóa Case Study | Delete case study | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g3.retention.deleteHint` | Bạn sẽ xóa vĩnh viễn toàn bộ phiên bản ({{count}}) và nội dung liên quan. Thao tác này không thể hoàn tác. | This permanently deletes all versions ({{count}}) and related content. You cannot undo this action. | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g3.retention.archiveHint` | Tất cả phiên bản ({{count}}) sẽ ngừng nhận lượt làm mới. Sinh viên vẫn có thể hoàn thành bài đang làm và xem lại bài cũ. | All versions ({{count}}) will stop accepting new attempts. Students can finish work in progress and revisit earlier submissions. | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g3.retention.restoreHint` | Khôi phục tất cả phiên bản ({{count}}) về trạng thái trước khi lưu trữ. Sinh viên sẽ thấy lại bản đã xuất bản. | Restore all versions ({{count}}) to their previous state. Published content will be visible to students again. | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
+| `g3.retention.failed` | Không thể thực hiện thao tác. Danh sách đã được tải lại. Case có lượt làm chỉ có thể lưu trữ. | Action failed. The list has been refreshed. Cases with student activity can only be archived. | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #135 |
 | `g2.common.error` | Lỗi | Error | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-026 PR #72 |
 | `g2.courses.details.retry` | Thử lại | Retry | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-026 PR #72 |
 | `g2.courses.details.statAttempts` | Lượt làm bài | Attempts | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-026 PR #72 |

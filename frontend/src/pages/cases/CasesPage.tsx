@@ -555,7 +555,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                   </td>
                   <td className="@max-[900px]/cases:ml-auto px-3 py-2.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center justify-end gap-1.5">
-                      <Button variant="secondary" size="sm" to={reviewPath}>
+                      <Button variant="secondary" size="sm" className="w-20" to={reviewPath}>
                         {editable ? t("g3.list.edit") : t("g3.list.view")}
                       </Button>
                       {!archived && <Link
@@ -690,10 +690,15 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
       >
         <SectionHeading
           id="g3-library"
+          className="[&>div:first-child]:basis-40"
           title={archived ? t("g3.retention.archived") : routeCourseId ? t("g2.courses.details.cases") : t("g3.list.library")}
           count={!loading && !loadError ? visible.length : undefined}
           actions={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={cx(
+              "grid max-w-full auto-rows-fr gap-2 [&>*]:h-auto [&>*]:min-h-8 [&>*]:min-w-0 [&>*]:whitespace-normal [&>*]:text-center max-sm:[&>*]:min-h-12 max-sm:[&>*]:px-2 max-sm:[&>*>svg]:shrink-0",
+              archived ? "grid-cols-1" : "w-full grid-cols-2 sm:w-auto xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none",
+              !archived && routeCourseId && "max-xl:[&>*:last-child]:col-span-2",
+            )}>
               <Button
                 variant="secondary"
                 size="sm"
@@ -749,9 +754,10 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
         />
 
         <div className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5 max-sm:w-full max-sm:[&>*]:w-full">
             {!routeCourseId && (
               <CourseQuickSwitcher
+                className="max-sm:[&>button]:w-full"
                 courseId={courseFilter}
                 courseCode={selectedCourse?.courseCode}
                 courseName={selectedCourse?.name}
@@ -836,6 +842,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
 
       {pendingAction && (
         <Dialog
+          balancedActions
           open
           type={pendingAction.action === "delete" ? "destructive" : "confirm"}
           title={t(`g3.retention.${pendingAction.action}`)}
@@ -860,6 +867,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
         </Dialog>
       )}
       <Dialog
+        balancedActions
         open={manualOpen}
         onClose={() => !creatingManual && setManualOpen(false)}
         width={600}
