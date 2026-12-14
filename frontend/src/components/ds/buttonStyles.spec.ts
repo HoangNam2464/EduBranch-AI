@@ -117,7 +117,7 @@ describe("OptionCard & NoticeBanner visual standardization", () => {
     assert.match(html, />Thao tác này không thể hoàn tác\.<\/div>/);
   });
 
-  it("keeps the public login and registration actions without a language switch", () => {
+  it("keeps landing login and registration actions alongside both language choices", () => {
     const html = renderToStaticMarkup(
       createElement(
         MemoryRouter,
@@ -130,7 +130,9 @@ describe("OptionCard & NoticeBanner visual standardization", () => {
         }),
       ),
     );
-    assert.doesNotMatch(html, />(VI|EN)<|aria-label="(Ngôn ngữ|Language)"/);
+    assert.match(html, />VI</);
+    assert.match(html, />EN</);
+    assert.match(html, /aria-pressed="true"/);
     assert.match(html, /href="\/login"/);
     assert.match(html, /href="\/register"/);
     assert.match(html, /min-w-slot-action-secondary/);
