@@ -77,7 +77,7 @@ export function buildRoleNavCommands(
   if (role === "LECTURER") {
     const L = PATHS.LECTURER;
     return [
-      { id: "nav-lec-dashboard", group: "nav", title: t("nav.admin.dashboard"), to: L.DASHBOARD, shellIcon: "layout-dashboard" },
+      { id: "nav-lec-dashboard", group: "nav", title: t("shell.titles.lecturerDashboard"), to: L.DASHBOARD, shellIcon: "layout-dashboard" },
       { id: "nav-lec-courses", group: "nav", title: t("shell.titles.courses"), to: L.COURSES, shellIcon: "book-open" },
       { id: "nav-lec-studio", group: "nav", title: t("shell.titles.aiStudio"), to: L.AI_STUDIO, shellIcon: "cpu" },
       { id: "nav-lec-cases", group: "nav", title: t("shell.titles.cases"), to: L.CASES, shellIcon: "git-branch" },

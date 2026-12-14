@@ -24,6 +24,7 @@ export interface SidebarProps {
   compact: boolean;
   onToggleCollapsed: () => void;
   homePath: string;
+  showAccount?: boolean;
   userName?: string;
   userEmail?: string;
   initials?: string;
@@ -95,6 +96,10 @@ export function Sidebar({
   compact,
   onToggleCollapsed,
   homePath,
+  showAccount,
+  userName,
+  userEmail,
+  initials,
   onSignOut,
   onNavigate,
 }: SidebarProps) {
@@ -216,6 +221,17 @@ export function Sidebar({
               <ChevronLeft size={16} strokeWidth={1.71} aria-hidden="true" className="shrink-0" />
               {t("shell.collapse")}
             </button>
+          )}
+          {showAccount && userName && (
+            <div className="flex items-center gap-3 px-2 py-2">
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-eb-md bg-selected text-sm font-medium text-primary">
+                {initials}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-ink" title={userName}>{userName}</p>
+                <p className="truncate text-xs text-ink-secondary" title={userEmail}>{userEmail}</p>
+              </div>
+            </div>
           )}
           <button
             type="button"

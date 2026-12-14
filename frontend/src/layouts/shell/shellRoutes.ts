@@ -67,7 +67,7 @@ function lecturerNav({ pathname }: ShellLocation): ShellNav {
     items: [
       {
         id: "dashboard",
-        labelKey: "nav.admin.dashboard",
+        labelKey: "shell.titles.lecturerDashboard",
         icon: "layout-dashboard",
         to: L.DASHBOARD,
         active: pathname === L.ROOT || startsWithPath(pathname, L.DASHBOARD),
@@ -156,8 +156,8 @@ export function resolveShellNav(role: Role, location: ShellLocation, navContext:
 
 /** [pattern, title key] — first match wins; patterns are matched exactly. */
 const TITLE_TABLE: Array<[string, string]> = [
-  [PATHS.LECTURER.ROOT, "nav.admin.dashboard"],
-  [PATHS.LECTURER.DASHBOARD, "nav.admin.dashboard"],
+  [PATHS.LECTURER.ROOT, "shell.titles.lecturerDashboard"],
+  [PATHS.LECTURER.DASHBOARD, "shell.titles.lecturerDashboard"],
   [PATHS.LECTURER.COURSES, "shell.titles.courses"],
   [PATHS.LECTURER.COURSE_DETAIL, "shell.titles.courseDetail"],
   [PATHS.LECTURER.COURSE_MATERIALS, "shell.titles.courseDetail"],

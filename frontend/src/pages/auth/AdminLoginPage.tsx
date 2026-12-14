@@ -84,8 +84,8 @@ export function AdminLoginPage() {
   }
 
   return (
-    <AuthSplitLayout showcaseImage={showcaseImage} compactShowcase>
-      <form onSubmit={handleAdminLogin} noValidate className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5 pb-6 sm:pb-8">
+    <AuthSplitLayout showFormBrand showcaseImage={showcaseImage}>
+      <form onSubmit={handleAdminLogin} noValidate className="flex w-full max-w-[562px] flex-col gap-5 pt-4 pb-3">
         <AuthFormHeading title={t("g1.admin.title")} subtitle={t("g1.admin.subtitle")} />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}

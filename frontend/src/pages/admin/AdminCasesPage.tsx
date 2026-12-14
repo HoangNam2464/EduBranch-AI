@@ -384,125 +384,88 @@ export function AdminCasesPage() {
             description={t("g6.cases.emptyFilteredDescription")}
           />
         ) : (
-          <div className="@container/list overflow-x-auto rounded-eb-md">
-            <table className="w-full table-fixed text-left text-[13.5px]">
-              <thead className="@max-5xl/list:sr-only bg-surface-muted text-[12px] font-semibold text-ink-secondary">
-                <tr>
-                  <th className="rounded-l-eb-md px-3 py-2.5 whitespace-normal">{t("g4.queue.columns.case")}</th>
-                  <th className="w-[136px] px-2.5 py-2.5 whitespace-nowrap">{t("shell.roles.lecturer")}</th>
-                  <th className="w-[136px] px-2.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.mode")}</th>
-                  <th className="w-[104px] px-2.5 py-2.5 whitespace-nowrap">
-                    {t("caseReview.review.structureLabel").replace(/:$/, "")}
-                  </th>
-                  <th className="w-[148px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
-                  <th className="w-[96px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
-                  <th className="w-[216px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
-                    {t("g6.users.columns.action")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line-soft">
-                {filteredCases.map((c) => {
-                  const isBranching = c.learningMode === "BRANCHING_STUDY";
-                  const statusLabel =
-                    c.status === "PUBLISHED"
-                      ? t("g6.cases.status.published")
-                      : c.status === "APPROVED"
-                        ? t("g6.cases.status.approved")
-                        : c.status === "REVIEWED"
-                          ? t("g6.cases.status.reviewed")
-                          : t("g6.cases.status.draft");
+          <ul className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filteredCases.map((c) => {
+              const isBranching = c.learningMode === "BRANCHING_STUDY";
+              const statusLabel =
+                c.status === "PUBLISHED"
+                  ? t("g6.cases.status.published")
+                  : c.status === "APPROVED"
+                    ? t("g6.cases.status.approved")
+                    : c.status === "REVIEWED"
+                      ? t("g6.cases.status.reviewed")
+                      : t("g6.cases.status.draft");
 
-                  return (
-                    <tr key={c.id} className="transition-colors hover:bg-surface-hover @max-5xl/list:grid @max-5xl/list:grid-cols-[minmax(0,1fr)_auto] @max-5xl/list:items-center @max-5xl/list:gap-2 @max-5xl/list:py-4 @max-5xl/list:[&>td]:min-w-0 @max-5xl/list:[&>td]:p-0">
-                      <td className="px-3 py-2.5 @max-5xl/list:col-span-2">
-                        <div className="flex min-w-0 items-start gap-2.5">
-                          <span
-                            className={cx(
-                              "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-eb-md",
-                              isBranching ? "bg-selected text-link" : "bg-mode-review-bg text-note-info",
-                            )}
-                          >
-                            {isBranching ? (
-                              <GitBranch size={15} strokeWidth={1.7} aria-hidden="true" />
-                            ) : (
-                              <FileText size={15} strokeWidth={1.7} aria-hidden="true" />
-                            )}
-                          </span>
-                          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
-                              className={cx("cursor-pointer wrap-anywhere text-left font-medium text-ink hover:text-primary", FOCUS_RING)}
-                              title={c.title}
-                            >
-                              {c.title}
-                            </button>
-                            <span className="truncate text-[12px] text-ink-secondary">
-                              {c.courseCode ? `${c.courseCode} · ${c.courseName}` : c.courseName}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-2.5 py-2.5 text-[13px] text-ink">
-                        <span className="block @max-5xl/list:wrap-anywhere @5xl/list:truncate" title={c.lecturerName || undefined}>
-                          {c.lecturerName || "—"}
-                        </span>
-                      </td>
-                      <td className="px-2.5 py-2.5 whitespace-nowrap">
-                        <LearningModeBadge mode={isBranching ? "branching" : "review"}>
-                          {isBranching ? t("g6.cases.card.branchingMode") : t("g6.cases.card.reviewMode")}
-                        </LearningModeBadge>
-                      </td>
-                      <td className="px-2.5 py-2.5 text-[12.5px] whitespace-normal tabular-nums text-ink-secondary">
-                        {isBranching
-                          ? t("g6.cases.card.nodesCount", { count: c.nodesCount ?? 0 })
-                          : t("g3.list.noTree")}
-                      </td>
-                      <td className="px-2.5 py-2.5 whitespace-nowrap">
-                        <div className="inline-flex flex-wrap items-center gap-1.5 max-sm:flex-col max-sm:items-start">
-                          <CaseStatusBadge status={c.status.toLowerCase() as CaseBadgeStatus}>
-                            {statusLabel}
-                          </CaseStatusBadge>
-                          {c.hasDraftVersion && c.status === "PUBLISHED" && (
-                            <StatusPill tone="neutral" size="xs">
-                              +{t("g6.cases.status.draft")}
-                            </StatusPill>
-                          )}
-                          {c.isAiDraft && (
-                            <AiOriginBadge type="draft">{t("g6.cases.card.aiDraft")}</AiOriginBadge>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-2.5 py-2.5 text-[12.5px] whitespace-nowrap tabular-nums text-ink-secondary @max-5xl/list:col-span-2">
-                        {shownDay(c.updatedAt)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right whitespace-nowrap @max-5xl/list:col-span-2 @max-5xl/list:text-left">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5 @max-5xl/list:justify-start">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            leadingIcon={Eye}
-                            onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
-                          >
-                            {t("g6.cases.card.viewAction")}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            leadingIcon={ClipboardList}
-                            to={buildPath(PATHS.ADMIN.CASE_RUBRIC, { caseId: c.id })}
-                          >
-                            {t("caseReview.openRubric")}
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+              return (
+                <li key={c.id} className="flex min-w-0 flex-col gap-3 rounded-eb-lg bg-canvas p-3">
+                  <div className={cx(
+                    "relative grid min-h-36 place-items-center rounded-eb-md",
+                    isBranching ? "bg-selected text-link" : "bg-mode-review-bg text-mode-review-text",
+                  )}>
+                    <div className="absolute inset-x-2 top-2 flex flex-wrap gap-1">
+                      <CaseStatusBadge status={c.status.toLowerCase() as CaseBadgeStatus}>
+                        {statusLabel}
+                      </CaseStatusBadge>
+                      {c.hasDraftVersion && c.status === "PUBLISHED" && (
+                        <StatusPill tone="neutral" size="xs">
+                          +{t("g6.cases.status.draft")}
+                        </StatusPill>
+                      )}
+                      {c.isAiDraft && (
+                        <AiOriginBadge type="draft">{t("g6.cases.card.aiDraft")}</AiOriginBadge>
+                      )}
+                    </div>
+                    {isBranching ? <GitBranch size={40} strokeWidth={1.4} aria-hidden="true" /> : <FileText size={40} strokeWidth={1.4} aria-hidden="true" />}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <LearningModeBadge mode={isBranching ? "branching" : "review"}>
+                      {isBranching ? t("g6.cases.card.branchingMode") : t("g6.cases.card.reviewMode")}
+                    </LearningModeBadge>
+                    <span className="text-xs tabular-nums text-ink-secondary">
+                      {isBranching
+                        ? t("g6.cases.card.nodesCount", { count: c.nodesCount ?? 0 })
+                        : t("g3.list.noTree")}
+                    </span>
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
+                      className={cx("cursor-pointer wrap-anywhere text-left font-medium text-ink hover:text-primary", FOCUS_RING)}
+                      title={c.title}
+                    >
+                      {c.title}
+                    </button>
+                    <span className="line-clamp-2 text-xs text-ink-secondary wrap-anywhere">
+                      {c.courseCode ? `${c.courseCode} · ${c.courseName}` : c.courseName}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-secondary">
+                    <span className="truncate">{c.lecturerName || "—"}</span>
+                    <span>{shownDay(c.updatedAt)}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1 border-t border-line pt-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leadingIcon={ClipboardList}
+                      to={buildPath(PATHS.ADMIN.CASE_RUBRIC, { caseId: c.id })}
+                    >
+                      {t("caseReview.openRubric")}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leadingIcon={Eye}
+                      onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
+                    >
+                      {t("g6.cases.card.viewAction")}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
 
         {total > pageSize && (

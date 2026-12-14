@@ -294,29 +294,29 @@ export function AdminUsersPage() {
       {/* KPI Cards (Figma 10.3) */}
       <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
         <MetricCard
-          variant="inline"
-          className="max-sm:flex-col-reverse max-sm:items-start max-sm:gap-1 max-sm:px-3 max-sm:[&>:first-child]:hidden"
+          variant="stacked"
+          className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={Users}
           label={t("g6.users.kpi.totalUsers")}
           value={kpi(metrics.totalUsers)}
         />
         <MetricCard
-          variant="inline"
-          className="max-sm:flex-col-reverse max-sm:items-start max-sm:gap-1 max-sm:px-3 max-sm:[&>:first-child]:hidden"
+          variant="stacked"
+          className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={GraduationCap}
           label={t("g6.users.kpi.lecturers")}
           value={kpi(metrics.lecturers)}
         />
         <MetricCard
-          variant="inline"
-          className="max-sm:flex-col-reverse max-sm:items-start max-sm:gap-1 max-sm:px-3 max-sm:[&>:first-child]:hidden"
+          variant="stacked"
+          className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={UserCheck}
           label={t("g6.users.kpi.students")}
           value={kpi(metrics.students)}
         />
         <MetricCard
-          variant="inline"
-          className="max-sm:flex-col-reverse max-sm:items-start max-sm:gap-1 max-sm:px-3 max-sm:[&>:first-child]:hidden"
+          variant="stacked"
+          className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={Lock}
           label={t("g6.users.kpi.lockedUsers")}
           value={kpi(metrics.lockedUsers)}
@@ -423,7 +423,7 @@ export function AdminUsersPage() {
                   <th className="px-3 py-3 xl:px-4">{t("g6.users.columns.role")}</th>
                   <th className="hidden px-3 py-3 xl:px-4 text-right whitespace-nowrap @5xl/list:table-cell">{t("g6.users.columns.attempts")}</th>
                   <th className="px-3 py-3 xl:px-4 whitespace-nowrap">{t("g6.users.columns.status")}</th>
-                  <th className="rounded-r-eb-md py-3 pr-4 pl-3 text-right whitespace-nowrap">{t("g6.users.columns.action")}</th>
+                  <th className="w-px rounded-r-eb-md py-3 pr-4 pl-3 text-center whitespace-nowrap">{t("g6.users.columns.action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft">
@@ -561,53 +561,29 @@ export function AdminUsersPage() {
                         className="py-3.5 pr-4 pl-3 text-right @max-5xl/list:col-span-2 @max-5xl/list:p-0 @max-5xl/list:text-left"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5 @max-5xl/list:justify-start @max-5xl/list:[&>button]:min-h-9">
+                        <div className="grid max-w-72 grid-cols-2 gap-1.5 @5xl/list:ml-auto @5xl/list:w-60 [&>button]:min-h-9 [&>button]:leading-4 @5xl/list:[&>button]:min-h-8">
                           <button
                             type="button"
                             onClick={() => setDetailUserId(user.id)}
                             aria-label={`${t("g3.list.view")}: ${user.name}`}
                             className={cx(
-                              "inline-flex cursor-pointer items-center gap-1 rounded-eb-sm border border-line bg-canvas px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-ink transition-colors hover:bg-surface-hover",
+                              "inline-flex cursor-pointer items-center justify-center gap-1 rounded-eb-sm border border-line bg-canvas px-2.5 py-1 text-[12.5px] font-medium text-ink transition-colors hover:bg-surface-hover",
                               FOCUS_RING,
                             )}
                           >
                             <Eye aria-hidden="true" size={13} />
                             <span>{t("g3.list.view")}</span>
                           </button>
-                          {user.role === "LECTURER" &&
-                            (verStatus === "PENDING" || verStatus === "REJECTED") && (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenDialog(user, "VERIFY_LECTURER")}
-                                className={cx(
-                                  "cursor-pointer rounded-eb-sm border border-primary bg-primary px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-ink-inverse transition-opacity hover:opacity-90",
-                                  FOCUS_RING,
-                                )}
-                              >
-                                {t("g6.users.action.verifyLecturer")}
-                              </button>
-                            )}
-                          {user.role === "LECTURER" && verStatus === "PENDING" && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenDialog(user, "REJECT_LECTURER")}
-                              className={cx(
-                                "cursor-pointer rounded-eb-sm border border-line px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-error transition-colors hover:bg-error-bg/50",
-                                FOCUS_RING,
-                              )}
-                            >
-                              {t("g6.users.action.rejectLecturer")}
-                            </button>
-                          )}
                           <button
                             type="button"
+                            aria-label={`${isLocked ? t("g6.users.action.unlock") : t("g6.users.action.lock")}: ${user.name}`}
                             disabled={isSelf}
                             aria-disabled={isSelf || undefined}
                             onClick={() =>
                               handleOpenDialog(user, isLocked ? "UNLOCK" : "LOCK")
                             }
                             className={cx(
-                              "rounded-eb-sm border px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap transition-colors",
+                              "rounded-eb-sm border px-2.5 py-1 text-[12.5px] font-medium transition-colors",
                               FOCUS_RING,
                               isSelf
                                 ? "cursor-not-allowed border-line text-ink-muted opacity-45"
@@ -618,6 +594,33 @@ export function AdminUsersPage() {
                           >
                             {isLocked ? t("g6.users.action.unlock") : t("g6.users.action.lock")}
                           </button>
+                          {user.role === "LECTURER" &&
+                            (verStatus === "PENDING" || verStatus === "REJECTED") && (
+                              <button
+                                type="button"
+                                aria-label={`${t("g6.users.action.verifyLecturer")}: ${user.name}`}
+                                onClick={() => handleOpenDialog(user, "VERIFY_LECTURER")}
+                                className={cx(
+                                  "cursor-pointer rounded-eb-sm border border-primary bg-primary px-2.5 py-1 text-[12.5px] font-medium text-ink-inverse transition-opacity hover:opacity-90",
+                                  FOCUS_RING,
+                                )}
+                              >
+                                {t("g6.users.action.verifyLecturer")}
+                              </button>
+                            )}
+                          {user.role === "LECTURER" && verStatus === "PENDING" && (
+                            <button
+                              type="button"
+                              aria-label={`${t("g6.users.action.rejectLecturer")}: ${user.name}`}
+                              onClick={() => handleOpenDialog(user, "REJECT_LECTURER")}
+                              className={cx(
+                                "cursor-pointer rounded-eb-sm border border-line px-2.5 py-1 text-[12.5px] font-medium text-error transition-colors hover:bg-error-bg/50",
+                                FOCUS_RING,
+                              )}
+                            >
+                              {t("g6.users.action.rejectLecturer")}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

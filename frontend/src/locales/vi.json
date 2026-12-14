@@ -19,7 +19,7 @@
       "joinClass": "Tham gia lớp học"
     },
     "admin": {
-      "dashboard": "Dashboard",
+      "dashboard": "Bảng điều khiển",
       "users": "Người dùng",
       "courses": "Khóa học",
       "cases": "Case Study",
@@ -117,7 +117,7 @@
       "journeyReview": "Journey Review",
       "reflection": "Phản tư & đúc kết",
       "reviewStudy": "Review Study",
-      "adminDashboard": "Dashboard",
+      "adminDashboard": "Bảng điều khiển",
       "adminUsers": "Quản lý người dùng",
       "adminCourses": "Khóa học toàn hệ thống",
       "adminCases": "Case Study toàn hệ thống",
