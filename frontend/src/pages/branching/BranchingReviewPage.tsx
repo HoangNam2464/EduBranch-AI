@@ -1,4 +1,5 @@
 /** Journey review reveals consequences after completion and collects retrospective reasoning and reflection. */
+import { courseLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -352,9 +353,7 @@ function ReviewContent({
                 to={courseLink}
                 className={cx("truncate font-medium text-ink-secondary hover:text-link hover:underline", FOCUS_RING)}
               >
-                {course?.courseCode
-                  ? `${course.courseCode} · ${course.name}`
-                  : course?.name || t("shell.titles.myCourses")}
+                {course ? courseLabel(course.name, course.courseCode) : t("shell.titles.myCourses")}
               </Link>
               <LearningModeBadge mode="branching">{t("g5.common.modeBranching")}</LearningModeBadge>
               <StatusPill tone="neutral" size="xs">{t("g5.common.notGraded")}</StatusPill>
@@ -659,13 +658,18 @@ function ReviewContent({
                         ? t("g5.deadline.closedTitle")
                         : t("g5.reflection.noScoreBody")}
                   </p>
-                  <Button
-                    leadingIcon={RotateCcw}
-                    onClick={() => setRetryDialogOpen(true)}
-                    disabled={startingRetry || retryDisabled}
-                  >
-                    {t("g5.reflection.newAttempt")}
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="secondary" to={courseLink}>
+                      {t("g5.reflection.finish")}
+                    </Button>
+                    <Button
+                      leadingIcon={RotateCcw}
+                      onClick={() => setRetryDialogOpen(true)}
+                      disabled={startingRetry || retryDisabled}
+                    >
+                      {t("g5.reflection.newAttempt")}
+                    </Button>
+                  </div>
                 </div>
                 <ActionError message={retryError} />
               </div>

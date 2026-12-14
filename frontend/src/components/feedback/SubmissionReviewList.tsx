@@ -4,6 +4,7 @@
  * for lecturer inspection and qualitative review.
  */
 
+import { courseLabel } from "@/pages/courses/courseLabel";
 import { useTranslation } from "react-i18next";
 import {
   FileCheck2,
@@ -27,6 +28,9 @@ export interface SubmissionReviewListProps {
   onSelectItem: (item: SubmissionReviewItem) => void;
   isLoading?: boolean;
   compact?: boolean;
+  historyCounts?: ReadonlyMap<SubmissionReviewItem, number>;
+  expandedStudent?: string | null;
+  onToggleHistory?: (studentId: string) => void;
 }
 
 export function SubmissionReviewList({
@@ -35,6 +39,9 @@ export function SubmissionReviewList({
   onSelectItem,
   isLoading = false,
   compact = false,
+  historyCounts,
+  expandedStudent,
+  onToggleHistory,
 }: SubmissionReviewListProps) {
   const { t } = useTranslation();
 
@@ -199,9 +206,7 @@ export function SubmissionReviewList({
             const formattedDate = formatSubmissionDate(item.submittedAt);
             const queueStatus = getSubmissionQueueStatus(item);
             const modeText = isReviewStudy ? t("g4.queue.modes.review") : t("g4.queue.modes.branching");
-            const subLine = item.courseCode
-              ? `${modeText} · ${item.courseCode} · ${item.courseName}`
-              : `${modeText} · ${item.courseName}`;
+            const subLine = `${modeText} · ${courseLabel(item.courseName, item.courseCode)}`;
             const verAttemptText = formatAttemptAndVersion(item);
 
             return (
@@ -216,7 +221,7 @@ export function SubmissionReviewList({
                 )}
               >
                 {/* 1. Student */}
-                <td className="pl-4">
+                <td className="py-2 pr-3 pl-4">
                   <div className="flex items-center gap-2.5">
                     <Avatar initials={initialsOf(item.studentName)} size="sm" />
                     <div className="min-w-0">
@@ -227,6 +232,21 @@ export function SubmissionReviewList({
                         <p className="truncate text-[12px] leading-4 text-ink-secondary">
                           {item.studentEmail}
                         </p>
+                      )}
+                      {onToggleHistory && (historyCounts?.get(item) ?? 0) > 1 && (
+                        <button
+                          type="button"
+                          aria-expanded={expandedStudent === item.studentId}
+                          className="min-h-6 rounded text-left text-[12px] font-medium text-link hover:underline focus-visible:outline-2"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onToggleHistory(item.studentId);
+                          }}
+                        >
+                          {expandedStudent === item.studentId
+                            ? t("g4.queue.collapseHistory")
+                            : t("g4.queue.expandHistory", { count: historyCounts?.get(item) })}
+                        </button>
                       )}
                     </div>
                   </div>

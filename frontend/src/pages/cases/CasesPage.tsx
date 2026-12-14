@@ -1,3 +1,4 @@
+import { courseLabel } from "@/pages/courses/courseLabel";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -73,7 +74,7 @@ export function filterCaseFamiliesByTab(
   tab: CasesStatusTab,
 ): VisibleCaseFamilyItem[] {
   if (tab === "ALL") {
-    return families.map((family) => ({ family, displayCase: family.primary }));
+    return families.map((family) => ({ family, displayCase: family.allVersions[0] ?? family.primary }));
   }
   if (tab === "PUBLISHED") {
     return families
@@ -250,7 +251,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   const courseOptions = useMemo(
     () => [
       { value: "", label: t("g3.list.allCourses") },
-      ...courses.map((c) => ({ value: c.id, label: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name })),
+      ...courses.map((c) => ({ value: c.id, label: courseLabel(c.name, c.courseCode) })),
     ],
     [courses, t],
   );
@@ -433,41 +434,35 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   } else {
     library = (
       <div id="g3-case-grid" role="tabpanel" className="@container/cases overflow-x-auto rounded-eb-md">
-        <table className="w-full @max-[820px]/cases:block @min-[820px]/cases:table-fixed text-left text-[13.5px]">
-          <thead className="@max-[820px]/cases:sr-only bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+        <table className="w-full @max-[900px]/cases:block @min-[900px]/cases:table-fixed text-left text-[13.5px]">
+          <thead className="@max-[900px]/cases:sr-only bg-surface-muted text-[12px] font-semibold text-ink-secondary">
             <tr>
               <th className="rounded-l-eb-md px-3 py-2.5 whitespace-nowrap">{t("g4.queue.columns.case")}</th>
               <th className="w-[144px] px-2.5 py-2.5 whitespace-nowrap">{t("g4.queue.columns.mode")}</th>
               <th className="w-[112px] px-2.5 py-2.5 whitespace-nowrap">
                 {t("caseReview.review.structureLabel").replace(/:$/, "")}
               </th>
-              <th className="w-[188px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
-              <th className="w-[96px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
+              <th className="w-[206px] px-3 py-2.5 whitespace-nowrap">{t("g6.users.columns.status")}</th>
+              <th className="w-[112px] px-2.5 py-2.5 whitespace-nowrap">{t("g6.logs.columns.time")}</th>
               <th className="w-[164px] rounded-r-eb-md px-3 py-2.5 text-right whitespace-nowrap">
                 {t("g6.users.columns.action")}
               </th>
             </tr>
           </thead>
-          <tbody className="@max-[820px]/cases:block divide-y divide-line-soft">
+          <tbody className="@max-[900px]/cases:block divide-y divide-line-soft">
             {pageItems.map(({ family, displayCase: item }) => {
               const isBranching = item.learningMode === "BRANCHING_STUDY";
               const editable = isEditable(item.status);
               const courseObj = courseById.get(item.courseId);
-              const courseLabel = courseObj
-                ? courseObj.courseCode
-                  ? `${courseObj.courseCode} · ${courseObj.name}`
-                  : courseObj.name
-                : "";
-              const siblingDraft =
-                item.status === "PUBLISHED" && family.latestDraft && family.latestDraft.id !== item.id
-                  ? family.latestDraft
-                  : undefined;
+              const rowCourse = courseObj ? courseLabel(courseObj.name, courseObj.courseCode) : "";
+              const alternate = item.status === "PUBLISHED" ? family.latestDraft
+                : family.primary.status === "PUBLISHED" ? family.primary : undefined;
               const reviewPath = buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: item.id });
               const rubricPath = buildPath(PATHS.LECTURER.CASE_RUBRIC, { caseId: item.id });
 
               return (
-                <tr key={item.id} className="@max-[820px]/cases:flex @max-[820px]/cases:flex-wrap @max-[820px]/cases:items-center @max-[820px]/cases:gap-y-1.5 @max-[820px]/cases:py-4 @max-[820px]/cases:[&>td]:p-1 transition-colors hover:bg-surface-hover">
-                  <td className="@max-[820px]/cases:w-full @max-[820px]/cases:min-w-0 px-3 py-2.5">
+                <tr key={item.id} className="@max-[900px]/cases:flex @max-[900px]/cases:flex-wrap @max-[900px]/cases:items-center @max-[900px]/cases:gap-y-1.5 @max-[900px]/cases:py-4 @max-[900px]/cases:[&>td]:p-1 transition-colors hover:bg-surface-hover">
+                  <td className="@max-[900px]/cases:w-full @max-[900px]/cases:min-w-0 px-3 py-2.5">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <span
                         className={cx(
@@ -484,12 +479,12 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <Link
                           to={reviewPath}
-                          className={cx("@max-[820px]/cases:break-words @min-[820px]/cases:truncate font-medium text-ink hover:text-primary", FOCUS_RING)}
+                          className={cx("@max-[900px]/cases:break-words @min-[900px]/cases:truncate font-medium text-ink hover:text-primary", FOCUS_RING)}
                           title={item.title}
                         >
                           {item.title}
                         </Link>
-                        <span className="@max-[820px]/cases:break-words @min-[820px]/cases:truncate text-[12px] text-ink-secondary">{courseLabel}</span>
+                        <span className="@max-[900px]/cases:break-words @min-[900px]/cases:truncate text-[12px] text-ink-secondary">{rowCourse}</span>
                       </div>
                     </div>
                   </td>
@@ -505,19 +500,20 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                         : "—"
                       : t("g3.list.noTree")}
                   </td>
-                  <td className="px-2.5 py-2.5 whitespace-nowrap">
-                    <div className="inline-flex @max-[820px]/cases:flex-wrap items-center gap-1.5">
+                  <td className="min-w-0 max-w-full px-2.5 py-2.5">
+                    <div className="flex flex-col items-start gap-1.5">
                       <CaseStatusBadge status={item.status.toLowerCase() as CaseBadgeStatus}>
-                        {t(`g3.status.${item.status}`)}
+                        {alternate && t("g3.list.versionBadge", { version: item.version })}
+                        {alternate && " · "}{t(`g3.status.${item.status}`)}
                       </CaseStatusBadge>
-                      {siblingDraft && (
+                      {alternate && (
                         <Link
-                          to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: siblingDraft.id })}
-                          title={t("caseReview.bar.openDraftVersion")}
+                          to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: alternate.id })}
+                          title={alternate.title}
                           className={cx("rounded-full", FOCUS_RING)}
                         >
                           <StatusPill tone="info" size="xs">
-                            +{t(`g3.status.${siblingDraft.status}`)}
+                            {t("g3.list.versionBadge", { version: alternate.version })} · {t(`g3.status.${alternate.status}`)}
                           </StatusPill>
                         </Link>
                       )}
@@ -526,7 +522,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                   <td className="px-2.5 py-2.5 text-[12.5px] whitespace-nowrap tabular-nums text-ink-secondary">
                     {formatDay(item.updatedAt)}
                   </td>
-                  <td className="@max-[820px]/cases:ml-auto px-3 py-2.5 text-right whitespace-nowrap">
+                  <td className="@max-[900px]/cases:ml-auto px-3 py-2.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center justify-end gap-1.5">
                       <Button variant="secondary" size="sm" to={reviewPath}>
                         {editable ? t("g3.list.edit") : t("g3.list.view")}
@@ -719,7 +715,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
               items={tabItems}
               value={status}
               panelId="g3-case-grid"
-              className="max-w-full overflow-x-auto"
+              className="h-auto max-w-full flex-wrap gap-y-1"
               onChange={(v) => {
                 setStatus(v as CasesStatusTab);
                 setPage(1);

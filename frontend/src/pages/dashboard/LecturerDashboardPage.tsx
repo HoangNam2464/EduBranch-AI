@@ -1,3 +1,4 @@
+import { courseLabel } from "@/pages/courses/courseLabel";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -11,10 +12,9 @@ import {
   Plus,
   SquarePen,
 } from "lucide-react";
-import { Avatar, Button, FilterControl, MetricCard, SectionHeading, StatusTabs, cx } from "@/components/ds";
-import { ErrorState, SkeletonLine, SkeletonRegion, formatDateTime, isValidDate } from "@/components/feedback";
+import { Button, FilterControl, MetricCard, SectionHeading, StatusTabs, cx } from "@/components/ds";
+import { ErrorState, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
-import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { addMonths, buildMonthWeeks, startOfMonth } from "@/pages/profile/components/calendar";
 import { MonthStepper } from "@/pages/profile/components/MonthStepper";
 import {
@@ -141,11 +141,9 @@ function TodoList({ todos }: { todos: LecturerTodo[] }) {
 
 function PendingReviews({
   dash,
-  courseCodeById,
   onRetry,
 }: {
   dash: LoadState<LecturerDashboard>;
-  courseCodeById?: ReadonlyMap<string, string>;
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
@@ -169,73 +167,18 @@ function PendingReviews({
       </div>
     );
   }
-  const items = dash.data.pendingItems;
-  if (items.length === 0) return <NoteRow>{t("g4.dashboard.pendingEmpty")}</NoteRow>;
+  if (!dash.data.pendingReviews) return <NoteRow>{t("g4.dashboard.pendingEmpty")}</NoteRow>;
   return (
-    <ul className="flex flex-col gap-2">
-      {items.map((item) => {
-        const at = new Date(item.submittedAt);
-        const displayCaseTitle = formatPendingReviewCaseTitle(item.caseTitle, item.caseVersion);
-        const resolvedCourseCode =
-          item.courseCode ?? (item.courseId ? courseCodeById?.get(item.courseId) : undefined);
-        const versionTag =
-          item.caseVersion && item.caseVersion > 1
-            ? t("g3.list.versionBadge", { version: item.caseVersion })
-            : "";
-        const attemptTag =
-          item.targetType === "BRANCHING_STUDY" && item.attemptNumber
-            ? t("g5.common.attemptN", { n: item.attemptNumber })
-            : t("g4.queue.modes.review");
-        const metaTags = [versionTag, attemptTag].filter(Boolean).join(" · ");
-        const contextBadge = resolvedCourseCode || versionTag || attemptTag;
-        const feedbackHref = withQuery(PATHS.LECTURER.FEEDBACK, {
-          ...(item.caseId ? { caseId: item.caseId } : {}),
-          submissionId: item.submissionId,
-        });
-        return (
-          <li key={item.submissionId}>
-            <Link
-              to={feedbackHref}
-              className={cx(
-                "group flex items-center justify-between gap-3 rounded-eb-lg bg-canvas px-3.5 py-3 transition-colors hover:bg-surface-hover",
-                LINK_FOCUS,
-              )}
-            >
-              <Avatar initials={initialsOf(item.studentName) || "—"} size="sm" />
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <div className="flex min-w-0 items-center gap-2">
-                  <p
-                    className="truncate text-[14px] leading-5 font-medium text-ink transition-colors group-hover:text-primary"
-                    title={item.studentName}
-                  >
-                    {item.studentName || "—"}
-                  </p>
-                  <span className="shrink-0 rounded-eb-sm bg-primary-subtle px-1.5 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap tabular-nums text-primary">
-                    {contextBadge}
-                  </span>
-                </div>
-                <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] leading-4 text-ink-secondary">
-                  <span className="max-w-[260px] truncate" title={displayCaseTitle}>
-                    {displayCaseTitle}
-                  </span>
-                  {metaTags && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="shrink-0 font-medium whitespace-nowrap tabular-nums">{metaTags}</span>
-                    </>
-                  )}
-                  <span aria-hidden="true">·</span>
-                  <span className="shrink-0 whitespace-nowrap tabular-nums">
-                    {isValidDate(at) ? formatDateTime(at) : "—"}
-                  </span>
-                </p>
-              </div>
-              <ChevronRight size={16} className="shrink-0 text-ink-muted transition-colors group-hover:text-primary" />
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <Link
+      to={PATHS.LECTURER.FEEDBACK}
+      className={cx(
+        "flex items-center justify-between gap-3 rounded-eb-lg bg-canvas px-3.5 py-3 text-sm text-link hover:bg-surface-hover",
+        LINK_FOCUS,
+      )}
+    >
+      {t("g4.dashboard.openFeedback")}
+      <ChevronRight size={16} className="shrink-0" />
+    </Link>
   );
 }
 
@@ -245,9 +188,17 @@ function MonthView({ month, today, cases }: { month: Date; today: Date; cases: C
   const weekdays = t("g4.calendar.weekdays", { returnObjects: true }) as string[];
 
   const casesByDay = useMemo(() => groupCasesByDay(cases), [cases]);
+  const deadlines = weeks.flat().flatMap((day) => day.inMonth ? casesByDay.get(day.key) ?? [] : []);
+  const dueCount = deadlines.length;
 
   return (
     <div className="min-w-0 flex-1 rounded-eb-lg bg-canvas px-2 pb-2">
+      <p role="status" className="px-2 pt-3 text-[13px] text-ink-secondary">
+        {t("g4.dashboard.dueSummary", { count: dueCount })}
+        {dueCount > 0 && (
+          <span className="block lg:hidden">B · {t("g4.common.branching")} / R · {t("g4.common.review")}</span>
+        )}
+      </p>
       <table
         className="w-full table-fixed border-separate border-spacing-0"
         aria-label={t("g4.calendar.monthTitle", { month: month.getMonth() + 1, year: month.getFullYear() })}
@@ -290,20 +241,23 @@ function MonthView({ month, today, cases }: { month: Date; today: Date; cases: C
                     {dayCases.length > 0 && (
                       <div className="flex flex-col gap-1 overflow-hidden">
                         {dayCases.slice(0, 2).map((c) => {
-                          const pillTitle = c.title;
+                          const mode = c.learningMode === "BRANCHING_STUDY" ? t("g4.common.branching") : t("g4.common.review");
+                          const pillTitle = `${mode} · ${c.title}`;
                           return (
                             <Link
                               key={c.id}
                               to={resolveCalendarCasePath(c)}
                               className={cx(
-                                "group flex flex-col gap-0.5 truncate rounded px-2 py-1 text-[12px] leading-tight font-medium transition-colors duration-150",
+                                "group flex min-h-6 flex-col justify-center gap-0.5 truncate rounded px-0.5 py-1 text-center lg:px-2 lg:text-left text-[12px] leading-tight font-medium transition-colors duration-150",
                                 c.status === "PUBLISHED"
                                   ? "bg-primary text-white hover:bg-primary-hover"
                                   : "bg-accent text-white hover:bg-accent/90",
                               )}
                               title={`${pillTitle} (${t(`g3.status.${c.status}`)})`}
                             >
-                              <span className="truncate">{pillTitle}</span>
+                              <span aria-hidden="true" className="lg:hidden">{mode.slice(0, 1)}</span>
+                              <span className="max-lg:sr-only lg:truncate lg:font-semibold">{mode}</span>
+                              <span className="max-lg:sr-only lg:truncate">{c.title}</span>
                             </Link>
                           );
                         })}
@@ -321,6 +275,20 @@ function MonthView({ month, today, cases }: { month: Date; today: Date; cases: C
           ))}
         </tbody>
       </table>
+      {dueCount > 0 && (
+        <ul className="divide-y divide-line-soft lg:hidden">
+          {deadlines.map((item) => (
+            <li key={item.id}>
+              <Link to={resolveCalendarCasePath(item)} className={cx("block py-2 text-sm text-link", LINK_FOCUS)}>
+                <span className="block text-[12px] text-ink-secondary">
+                  {new Date(item.dueAt!).getDate()} · {t(item.learningMode === "BRANCHING_STUDY" ? "g4.common.branching" : "g4.common.review")}
+                </span>
+                <span className="line-clamp-2 wrap-anywhere">{item.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -337,16 +305,6 @@ export function LecturerDashboardPage() {
   const [course, setCourse] = useState("ALL");
 
   const ready = state.status === "ready" ? state.data : null;
-  const courseCodeById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const entry of ready ?? []) {
-      if (entry.course.courseCode) {
-        map.set(entry.course.id, entry.course.courseCode);
-      }
-    }
-    return map;
-  }, [ready]);
-
   // Deduplicated cases filtered by selected course and learning mode for the calendar
   const filteredCases = useMemo(() => {
     if (!ready) return [];
@@ -417,7 +375,7 @@ export function LecturerDashboardPage() {
       {/* 2. Actionable Queues Grid (PendingReviews + TodoList side-by-side) */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <QueueCard title={t("g4.dashboard.pendingTitle")} count={dash ? dash.pendingReviews : undefined}>
-          <PendingReviews dash={dashState} courseCodeById={courseCodeById} onRetry={retryDash} />
+          <PendingReviews dash={dashState} onRetry={retryDash} />
         </QueueCard>
         <QueueCard title={t("g4.dashboard.todoTitle")} count={ready ? sumLecturerTodoItems(todos) : undefined}>
           {ready ? (
@@ -470,7 +428,9 @@ export function LecturerDashboardPage() {
                   <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center rounded-eb-sm bg-primary-subtle px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-primary">
-                        {c.courseCode ?? t("g4.dashboard.courseSectionFallback")}
+                        {c.courseCode?.toUpperCase() === c.name.trim().toUpperCase()
+                          ? t("g4.dashboard.courseSectionFallback")
+                          : c.courseCode?.toUpperCase() ?? t("g4.dashboard.courseSectionFallback")}
                       </span>
                       <span className="flex items-center gap-1.5 text-[12px] whitespace-nowrap text-ink-secondary">
                         <span className={cx("size-2 rounded-full", c.active ? "bg-success" : "bg-ink-muted")} />
@@ -485,7 +445,7 @@ export function LecturerDashboardPage() {
                           LINK_FOCUS,
                         )}
                       >
-                        {c.name}
+                        {c.name.toUpperCase()}
                       </Link>
                       {c.description && (
                         <p className="mt-1 line-clamp-2 max-w-[68ch] text-[13px] leading-5 text-ink-secondary">
@@ -603,7 +563,7 @@ export function LecturerDashboardPage() {
                 { value: "ALL", label: t("g4.dashboard.filter") },
                 ...(ready ?? []).map(({ course: c }) => ({
                   value: c.id,
-                  label: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
+                  label: courseLabel(c.name, c.courseCode),
                 })),
               ]}
             />
