@@ -60,7 +60,7 @@ The platform includes embedded **AI Reasoning & Challenge Support** (1–2 round
 > - ✅ **Frontend (`frontend/`)**: React 19 + TypeScript 6 + TailwindCSS v4 SPA with local `@fontsource/plus-jakarta-sans` + `@fontsource/inter` typography (`Spec 026`), Light-only academic palette (`#2A4E7F` / `#00A5F5`), `2,329/2,329` PO-approved `VI/EN` localization keys (`0` release errors/warnings), responsive `390px–1920px` layouts, global `ErrorBoundary` (`/500`), and ReactFlow tree editor.
 > - ✅ **Backend Gateway (`backend/`)**: Sequential SQL migrations `V1`–`V15` (`24` domain tables + `schema_migrations`), stateful JWT + `auth_sessions` (`8h`/`30d` Remember Me & instant lock revocation), Lecturer Admin Verification Gate (`V11`), OIDC OAuth & SHA-256 Password Recovery, Course Archive/Restore (`V12`), Immutable Case Versioning `v1 → v2` (`V13`), Pivotal Decision Nodes & Attempt Caps (`V14`), and Case Deadlines + `24H`/`2H` Deduplicated In-App/Email Reminders (`V15`) across all **14/14** domain modules.
 > - ✅ **AI Service (`ai-service/`)**: Internal FastAPI microservice (`X-Internal-API-Key`) using `google-generativeai` (`gemini-3.5-flash` + `gemini-embedding-001` `768d`) and `openai` fallback via `providers/factory.py`, supporting PDF/DOCX ingestion, course-scoped `pgvector` HNSW retrieval with `<sources>` isolation, grounded `BRANCHING_STUDY` & `REVIEW_STUDY` generation (`V10` DB idempotency), 2-round Socratic Challenge Support, and Zero-Grading Lecturer Feedback Draft Suggest.
-> - ⏳ **Honest External & Human Gates**: Live Cloud OAuth consent (`Google`/`Microsoft` production Client ID/Secret), Cloud `OPENAI_API_KEY` fallback verification, and Production SMTP relay remain gated on deployment credentials (verified locally via Local OIDC & Mailpit); **Human UAT (`QA-017` / `EBA-82`)** remains `PENDING HUMAN EXECUTION` by **Ngọc Đức** and real university lecturers/students ([`docs/qa/HUMAN-UAT-READINESS-PACK.md`](docs/qa/HUMAN-UAT-READINESS-PACK.md)).
+> - ⏳ **Honest External & Human Gates**: Verify OAuth providers and transactional email in the target environment. **Human UAT (`QA-017` / `EBA-82`)** remains `PENDING HUMAN EXECUTION` by **Ngọc Đức** and real university lecturers/students ([`docs/qa/HUMAN-UAT-READINESS-PACK.md`](docs/qa/HUMAN-UAT-READINESS-PACK.md)).
 >
 > See [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) for full implementation details, and [`docs/README.md`](docs/README.md) as the single master entry point for all rules, architecture, design specs, and QA verification reports.
 
@@ -226,31 +226,23 @@ EduBranch-AI/
 | **Python** | 3.12+ | For FastAPI AI Service |
 | **Docker & Compose** | Latest | For PostgreSQL, Redis, and MinIO |
 
-### Step 1: Environment Setup
+### Local Docker Compose
+
+For the containerized stack, install Docker with Compose and use one root [.env.example](.env.example). Copy it to `.env` once (`Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` on Linux/macOS). Preserve existing local settings on upgrades. Replace sample passwords and generate separate random values for `JWT_SECRET` and `AI_SERVICE_API_KEY`. Set `GEMINI_API_KEY` for real AI calls. OAuth can stay blank.
 
 ```bash
-# 1. Copy the master environment template
-cp .env.example .env
-
-# 2. Copy service-specific templates
-cp backend/.env.example backend/.env
-cp ai-service/.env.example ai-service/.env
-cp frontend/.env.example frontend/.env
+docker compose -f docker-compose.yml -f docker-compose.dev.yml config --quiet
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml ps
 ```
 
-> 🔒 **Security Notice:** Never commit `.env` files or API credentials to Git. Fill in dummy keys for local development or export your own OpenAI/Gemini keys locally.
+Open [the app](http://localhost:5173), [gateway health](http://localhost:8080/api/v1/health) and [Mailpit](http://localhost:8025). The gateway calls `http://ai-service:8000` and delivers test mail to `mailpit:1025`. Keep this stack on a private development machine. Compose interpolates only mapped variables. Restarting a container alone does not load new environment values.
 
-### Step 2: Start Infrastructure (Postgres, Redis, MinIO)
+### Running services directly
 
-```bash
-# Launch PostgreSQL (5432), Redis (6379), and MinIO (9000/9001)
-docker compose up -d
+Start only dependencies with `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis minio mailpit`. Use each service's existing template for a direct run. Match database, storage, Redis and internal AI credentials across services. Set the backend's `AI_SERVICE_BASE_URL=http://localhost:8000` and `SMTP_HOST=localhost`. For Vite use `VITE_API_BASE_URL=http://localhost:8080/api/v1`. All Vite variables are public.
 
-# Verify all containers are healthy
-docker compose ps
-```
-
-### Step 3: Start Backend Gateway
+#### Backend Gateway
 
 ```bash
 cd backend
@@ -261,7 +253,7 @@ npm run start:dev
 # Health check: GET http://localhost:8080/api/v1/health
 ```
 
-### Step 4: Start AI Service
+#### AI Service
 
 ```bash
 cd ai-service
@@ -275,7 +267,7 @@ uvicorn app.main:app --reload --port 8000
 # Health check: GET http://localhost:8000/health
 ```
 
-### Step 5: Start Frontend
+#### Frontend
 
 ```bash
 cd frontend
@@ -286,6 +278,21 @@ npm run dev
 ```
 
 ---
+
+## Production configuration and release
+
+1. Edit `/opt/edubranch-ai/.env` on the VPS as an administrator (root owner, mode `0600`). Preserve the existing database and storage settings. Set `NODE_ENV` and `APP_ENV` to `production`, disable debug, and set both `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS` to `https://edubranchai.id.vn`. Serve HTTPS via Caddy. Keep the internal AI URL and relative API path from the Compose template.
+2. Use the Gmail example in section 4 of the template. Map the former `MAIL_USERNAME` to `SMTP_USER` and the App Password to `SMTP_PASS`. Set `MAIL_FROM` to `"EduBranch AI <sender@example.com>"` with the verified address. Use `smtp.gmail.com`, port `465` and `SMTP_SECURE=true`. Omit the dev overlay. Check receipt and one-time links with a controlled account after release.
+3. Configure Gemini in the VPS environment only. Keep both provider settings on `gemini`, use a project without billing and leave the alternative provider key blank. Check quota before a live request. Keep application secrets out of GitHub and container build arguments.
+4. Follow the [deployment runbook](deploy/README.md). In GitHub Environment `production`, use variables `DEPLOY_HOST` and `DEPLOY_USER` (restricted account `edubranch-deploy`) and secrets `DEPLOY_PRIVATE_KEY` and `DEPLOY_KNOWN_HOSTS`. Verify the default branch has the manual workflow entry. Before release verify backups of PostgreSQL, object storage and configuration, migration compatibility and rollback images. The first release may require manual recovery.
+5. After approval set `PRODUCTION_APPROVED_SHA` to the full reviewed commit, dispatch **Deploy production** on `develop` with that same SHA, obtain environment review and clear the approval variable after the run even on failure. Verify HTTPS, gateway health and sign-in. If readiness fails, check migration compatibility before reverting. Never reset production volumes.
+
+### Optional OAuth providers
+
+Register the exact Web redirect URI `https://edubranchai.id.vn/auth/oauth/callback` for each provider and set its corresponding redirect variable. Use the local callback in the template for a separate development client. The backend exchanges authorization codes. Keep each ID and secret pair empty until configured.
+
+- **Google** — In [Google Auth Platform](https://console.cloud.google.com/auth/clients) check the project's branding, audience and authorized domains. Create a dedicated **Web application** client if the project fits EduBranch AI. Add the redirect URI and save `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the VPS. Existing clients for other apps can remain unchanged. See [Google's Web flow](https://developers.google.com/identity/protocols/oauth2/web-server).
+- **Microsoft** — In [Microsoft Entra](https://entra.microsoft.com/) open **App registrations → New registration**. Choose work/school and personal accounts for `MICROSOFT_TENANT_ID=common`, or the directory ID for single-tenant access. Select **Web** and add the redirect URI. Save the Application (client) ID as `MICROSOFT_CLIENT_ID`. Under **Certificates & secrets → Client secrets**, create a secret and copy its **Value** into `MICROSOFT_CLIENT_SECRET`. Record its expiration for rotation. See [registration](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) and [credentials](https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-credentials).
 
 ## 🔒 Git Safety & Secret Protection
 

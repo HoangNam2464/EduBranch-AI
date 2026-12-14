@@ -7,8 +7,13 @@
 # ------------------------------------------------------------------------------
 .env
 .env.*
+*.env
+*.env.*
 !.env.example
-!.env.example.*
+client_secret*.json
+id_rsa
+id_ed25519
+*.ppk
 *.pem
 *.key
 *.crt
