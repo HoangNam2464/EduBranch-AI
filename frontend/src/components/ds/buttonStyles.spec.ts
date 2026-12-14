@@ -117,7 +117,7 @@ describe("OptionCard & NoticeBanner visual standardization", () => {
     assert.match(html, />Thao tác này không thể hoàn tác\.<\/div>/);
   });
 
-  it("locks PublicNav auth action button minimum widths so switching VI <-> EN causes zero LanguageSwitcher shift", () => {
+  it("keeps the public login and registration actions without a language switch", () => {
     const html = renderToStaticMarkup(
       createElement(
         MemoryRouter,
@@ -130,6 +130,9 @@ describe("OptionCard & NoticeBanner visual standardization", () => {
         }),
       ),
     );
+    assert.doesNotMatch(html, />(VI|EN)<|aria-label="(Ngôn ngữ|Language)"/);
+    assert.match(html, /href="\/login"/);
+    assert.match(html, /href="\/register"/);
     assert.match(html, /min-w-slot-action-secondary/);
     assert.match(html, /min-w-slot-action-secondary-sm/);
     assert.match(html, /min-w-slot-action-primary/);
