@@ -1,4 +1,4 @@
-import { academicYearLabel, courseLabel } from "@/pages/courses/courseLabel";
+import { offeringLabel, courseLabel } from "@/pages/courses/courseLabel";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -445,7 +445,7 @@ export function LecturerDashboardPage() {
                           LINK_FOCUS,
                         )}
                       >
-                        {c.name.toUpperCase()}{c.academicYear && ` · ${academicYearLabel(c.academicYear)}`}
+                        {c.name.toUpperCase()}{c.academicYear && ` · ${offeringLabel(c)}`}
                       </Link>
                       {c.description && (
                         <p className="mt-1 line-clamp-2 max-w-[68ch] text-[13px] leading-5 text-ink-secondary">
@@ -563,7 +563,7 @@ export function LecturerDashboardPage() {
                 { value: "ALL", label: t("g4.dashboard.filter") },
                 ...(ready ?? []).map(({ course: c }) => ({
                   value: c.id,
-                  label: courseLabel(c.name, c.courseCode, c.academicYear),
+                  label: courseLabel(c.name, c.courseCode, c),
                 })),
               ]}
             />

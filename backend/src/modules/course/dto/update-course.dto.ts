@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsInt, Min, Max, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { Matches, IsInt, Min, Max, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 
 export class UpdateCourseDto {
   @IsOptional()
@@ -26,4 +26,15 @@ export class UpdateCourseDto {
   @Min(1900)
   @Max(9998)
   academicYear?: number | null;
+
+  @IsOptional()
+  @Transform(({ value }) => typeof value === "string" ? value.trim().toUpperCase() : value)
+  @Matches(/^[A-Z0-9][A-Z0-9._-]{0,31}$/)
+  sectionCode?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(3)
+  semester?: number | null;
 }

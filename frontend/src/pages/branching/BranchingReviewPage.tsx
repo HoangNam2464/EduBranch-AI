@@ -353,7 +353,7 @@ function ReviewContent({
                 to={courseLink}
                 className={cx("truncate font-medium text-ink-secondary hover:text-link hover:underline", FOCUS_RING)}
               >
-                {course ? courseLabel(course.name, course.courseCode) : t("shell.titles.myCourses")}
+                {course ? courseLabel(course.name, course.courseCode, course) : t("shell.titles.myCourses")}
               </Link>
               <LearningModeBadge mode="branching">{t("g5.common.modeBranching")}</LearningModeBadge>
               <StatusPill tone="neutral" size="xs">{t("g5.common.notGraded")}</StatusPill>

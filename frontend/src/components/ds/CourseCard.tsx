@@ -87,7 +87,7 @@ export function CourseCard({
   let titleNode = <>{title}</>;
   if (to !== undefined) {
     titleNode = (
-      <Link to={to} className={cx(stretch, "cursor-pointer")} aria-current={selected ? "true" : undefined}>
+      <Link to={to} aria-label={[title, academicYear].filter(Boolean).join(" · ")} className={cx(stretch, "cursor-pointer")} aria-current={selected ? "true" : undefined}>
         {title}
       </Link>
     );
@@ -136,7 +136,7 @@ export function CourseCard({
               {titleNode}
             </Title>
           </div>
-          {academicYear && <StatusPill tone="info" size="xs">{academicYear}</StatusPill>}
+          {academicYear && <span className="min-w-0 break-words text-xs font-medium text-link">{academicYear}</span>}
           <StatusPill tone={statusTone} size="xs">
             {statusLabel}
           </StatusPill>

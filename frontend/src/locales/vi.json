@@ -874,6 +874,16 @@
     }
   },
   "g2": {
+    "sectionCode": "Mã lớp học phần",
+    "semester": "Học kỳ",
+    "sectionLabel": "Lớp {{code}}",
+    "termLabel": "HK{{number}}",
+    "summer": "Hè",
+    "selectTerm": "Chọn học kỳ",
+    "requireOffering": "Nhập mã lớp, chọn học kỳ và năm học.",
+    "invalidSection": "Mã lớp dài tối đa 32 ký tự, bắt đầu bằng chữ hoặc số và chỉ dùng A–Z, 0–9, dấu chấm, gạch dưới hoặc gạch ngang.",
+    "duplicateOffering": "Lớp này đã tồn tại trong cùng học kỳ và năm học.",
+    "openOffering": "Mở lớp hiện có",
     "academicYear": "Năm học",
     "noYear": "Chưa chọn năm học",
     "common": {

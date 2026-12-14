@@ -275,7 +275,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   const courseOptions = useMemo(
     () => [
       { value: "", label: t("g3.list.allCourses") },
-      ...courses.map((c) => ({ value: c.id, label: courseLabel(c.name, c.courseCode, c.academicYear) })),
+      ...courses.map((c) => ({ value: c.id, label: courseLabel(c.name, c.courseCode, c) })),
     ],
     [courses, t],
   );
@@ -485,7 +485,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
               const ActionIcon = archived ? ArchiveRestore : action === "delete" ? Trash2 : Archive;
               const actionLabel = t(`g3.retention.${action}`);
               const courseObj = courseById.get(item.courseId);
-              const rowCourse = courseObj ? courseLabel(courseObj.name, courseObj.courseCode, courseObj.academicYear) : "";
+              const rowCourse = courseObj ? courseLabel(courseObj.name, courseObj.courseCode, courseObj) : "";
               const alternate = item.status === "PUBLISHED" ? family.latestDraft
                 : family.primary.status === "PUBLISHED" ? family.primary : undefined;
               const reviewPath = buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: item.id });

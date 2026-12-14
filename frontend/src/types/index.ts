@@ -161,6 +161,8 @@ export function resolveDepartmentLabel(
 // ============================================================================
 export interface Course {
   academicYear?: number | null;
+  sectionCode?: string | null;
+  semester?: number | null;
   id: string;
   name: string;
   description?: string;

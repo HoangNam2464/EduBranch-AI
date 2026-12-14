@@ -8,6 +8,8 @@
 
 1. **`POST /api/v1/courses` & `PUT /api/v1/courses/:courseId`** (`@Roles('LECTURER')`):
    - `courseCode`: bắt buộc chuỗi khác rỗng sau khi `trim()` (`1..32` ký tự; trả `400 Bad Request` nếu thiếu hoặc toàn khoảng trắng).
+   - V20 bổ sung `sectionCode` (1–32 ký tự, viết hoa, bắt đầu bằng chữ hoặc số, cho phép thêm dấu chấm, gạch dưới và gạch ngang), `semester` (1, 2, 3 tương ứng HK1, HK2, hè) và dùng `academicYear` của V19 (năm bắt đầu). API đọc trả `section_code`, `semester`, `academic_year`. Lớp cũ có thể thiếu cả mã lớp và học kỳ. Khi có một trong hai trường này, lớp phải có đủ cả ba.
+   - Khi tạo, sửa hoặc khôi phục, hai lớp đang hoạt động không được trùng giảng viên, mã học phần (bỏ khoảng trắng và không phân biệt hoa thường), mã lớp, học kỳ và năm học. Các giá trị thiếu tương ứng được xem là bằng nhau. Trả HTTP 409 với `code=COURSE_OFFERING_EXISTS` khi trùng.
    - Nếu khóa học đang lưu trữ (`is_active = false`), `PUT /api/v1/courses/:courseId` trả `409 Conflict` (`COURSE_ARCHIVED_READ_ONLY`).
    - Các API đọc (`GET /courses`, `GET /courses/:id`, `GET /student/courses`, `GET /admin/courses`) giữ tương thích ngược `courseCode: string | null` cho dữ liệu lịch sử `course_code IS NULL` (tuyệt đối không tự sinh mã giả).
 2. **`PATCH /api/v1/courses/:courseId/archive` & `PATCH /api/v1/courses/:courseId/restore`** (`@Roles('LECTURER')`, chủ sở hữu khóa học):

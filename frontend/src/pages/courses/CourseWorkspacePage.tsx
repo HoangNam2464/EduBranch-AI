@@ -1,4 +1,5 @@
-import { academicYearLabel } from "@/pages/courses/courseLabel";
+import { isAxiosError } from "axios";
+import { offeringLabel } from "@/pages/courses/courseLabel";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -588,8 +589,9 @@ export function CourseWorkspacePage() {
         title: t("g2.courses.restoreDialog.successTitle"),
         message: t("g2.courses.restoreDialog.successMessage", { label: courseDisplayLabel(updated) }),
       });
-    } catch {
-      if (mountedRef.current) setRestoreError(t("g2.courses.restoreDialog.failed"));
+    } catch (error) {
+      if (mountedRef.current) setRestoreError(t(isAxiosError(error) && error.response?.data?.code === "COURSE_OFFERING_EXISTS"
+        ? "g2.duplicateOffering" : "g2.courses.restoreDialog.failed"));
     } finally {
       if (mountedRef.current) setRestoring(false);
     }
@@ -701,7 +703,7 @@ export function CourseWorkspacePage() {
                       </StatusPill>
                     </div>
                     <h2 id="workspace-overview-heading" className="text-[20px] leading-7 font-semibold text-ink">
-                      {course.name}{course.academicYear && ` · ${academicYearLabel(course.academicYear)}`}
+                      {course.name}{offeringLabel(course) && ` · ${offeringLabel(course)}`}
                     </h2>
                   </div>
                 </div>

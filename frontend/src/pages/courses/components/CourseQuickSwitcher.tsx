@@ -1,4 +1,4 @@
-import { academicYearLabel } from "@/pages/courses/courseLabel";
+import { offeringLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -160,10 +160,10 @@ export function CourseQuickSwitcher({
             "max-w-[200px] truncate text-[13px] leading-5 font-medium sm:max-w-[280px]",
             !courseId && !allowAllCourses ? "text-ink-secondary" : "text-ink",
           )}
-          title={displayName}
+          title={[displayName, offeringLabel(activeCourse)].filter(Boolean).join(" · ")}
         >
+          {offeringLabel(activeCourse) && `${offeringLabel(activeCourse)} · `}
           {displayCode.toUpperCase() === displayName.toUpperCase() ? displayCode.toUpperCase() : displayName}
-          {activeCourse?.academicYear && ` · ${academicYearLabel(activeCourse.academicYear)}`}
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -242,9 +242,9 @@ export function CourseQuickSwitcher({
                             {item.courseCode.toUpperCase()}
                           </span>
                         )}
-                        <span className={cx("truncate text-[13px] leading-5", selected ? "font-semibold" : "font-medium")}>
-                          {item.courseCode?.toUpperCase() === item.name.toUpperCase() ? item.name.toUpperCase() : item.name}
-                          {item.academicYear && ` · ${academicYearLabel(item.academicYear)}`}
+                        <span className={cx("min-w-0 text-[13px] leading-5", selected ? "font-semibold" : "font-medium")}>
+                          <span className="block truncate">{item.courseCode?.toUpperCase() === item.name.toUpperCase() ? item.name.toUpperCase() : item.name}</span>
+                          {offeringLabel(item) && <span className="block whitespace-normal break-words text-xs">{offeringLabel(item)}</span>}
                         </span>
                         {!item.active && (
                           <StatusPill tone="neutral" size="xs">

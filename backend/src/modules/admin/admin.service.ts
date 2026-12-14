@@ -1,3 +1,4 @@
+import { handleOfferingConflict } from "../course/course-conflict";
 import {
   ConflictException,
   Injectable,
@@ -841,7 +842,7 @@ export class AdminService {
           WHERE id = $1 AND is_active = FALSE
         RETURNING id, name, course_code`,
         [courseId],
-      );
+      ).catch(handleOfferingConflict);
       if (updated.rows.length > 0) {
         const row = updated.rows[0];
         await this.audit.record({

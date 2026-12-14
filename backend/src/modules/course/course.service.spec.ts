@@ -38,6 +38,17 @@ describe("CourseService (EBA-107 / BE-003)", () => {
   });
 
   describe("createCourse (AC 1 & AC 2: no fallback mocks)", () => {
+    it("reports a section conflict without masking unrelated database errors", async () => {
+      const dto = { name: "Law", courseCode: "LAW", sectionCode: "A", semester: 1, academicYear: 2026 };
+      mockDbService.query.mockRejectedValueOnce({ code: "23505", constraint: "courses_active_offering_uq" });
+      await expect(service.createCourse("owner", dto)).rejects.toMatchObject({
+        response: { statusCode: 409, code: "COURSE_OFFERING_EXISTS" },
+      });
+      const unrelated = { code: "23505", constraint: "courses_pkey" };
+      mockDbService.query.mockRejectedValueOnce(unrelated);
+      await expect(service.createCourse("owner", dto)).rejects.toBe(unrelated);
+    });
+
     it("should insert course with lecturer_id and return created record", async () => {
       const dto: CreateCourseDto = {
         name: "Corporate Law in Practice",
@@ -70,6 +81,8 @@ describe("CourseService (EBA-107 / BE-003)", () => {
           "LAW-301",
           "lecturer-uuid-1",
           null,
+          null,
+          null,
         ],
       );
       expect(result).toEqual(mockCourse);
@@ -99,7 +112,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
 
       expect(mockDbService.query).toHaveBeenCalledWith(
         expect.stringContaining("INSERT INTO courses"),
-        [expect.any(String), "Basic Economics", null, "ECN-101", "lecturer-uuid-1", null],
+        [expect.any(String), "Basic Economics", null, "ECN-101", "lecturer-uuid-1", null, null, null],
       );
 
       await expect(

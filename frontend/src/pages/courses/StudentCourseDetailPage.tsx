@@ -1,3 +1,4 @@
+import { offeringLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -180,6 +181,7 @@ function StudentCourseWorkspace({ courseId }: { courseId: string }) {
               <h2 className="text-[19px] leading-7 font-semibold tracking-[-0.015em] text-ink">
                 {course.name}
               </h2>
+              {offeringLabel(course) && <p className="text-sm text-ink-secondary">{offeringLabel(course)}</p>}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] leading-5 text-ink-secondary">
                 {course.lecturerName && (
                   <span className="inline-flex items-center gap-1.5">

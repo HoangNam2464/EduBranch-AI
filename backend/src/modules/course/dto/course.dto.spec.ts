@@ -92,3 +92,19 @@ describe("CreateCourseDto & UpdateCourseDto (Spec 022 B1 — mandatory trimmed c
     });
   });
 });
+
+describe.each([CreateCourseDto, UpdateCourseDto])("course section validation", (Dto) => {
+  const base = { name: "Course", courseCode: "IS 301", academicYear: 2026 };
+  it("normalizes the section while preserving separators", async () => {
+    const dto = plainToInstance(Dto, { ...base, sectionCode: " a-01 ", semester: 3 });
+    expect(await validate(dto)).toHaveLength(0);
+    expect(dto.sectionCode).toBe("A-01");
+  });
+
+  it("rejects invalid codes and semesters", async () => {
+    const dto = plainToInstance(Dto, { ...base, sectionCode: "A 01", semester: 4 });
+    expect((await validate(dto)).map((e) => e.property)).toEqual(
+      expect.arrayContaining(["sectionCode", "semester"]),
+    );
+  });
+});

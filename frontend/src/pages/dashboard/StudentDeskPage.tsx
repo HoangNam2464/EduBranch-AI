@@ -1,3 +1,4 @@
+import { courseLabel, offeringLabel } from "@/pages/courses/courseLabel";
 /**
  * Student desk ("Bàn học" — Figma 07.2).
  *
@@ -201,8 +202,8 @@ export function StudentDeskPage() {
             { id: null as string | null, label: t("g3.list.allCourses"), title: t("g3.list.allCourses"), to: PATHS.STUDENT.ROOT },
             ...data.enrolledCourses.map((c) => ({
               id: c.id,
-              label: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
-              title: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
+              label: courseLabel(c.name, c.courseCode, c),
+              title: courseLabel(c.name, c.courseCode, c),
               to: withQuery(PATHS.STUDENT.ROOT, { courseId: c.id }),
             })),
           ].map((pill) => {
@@ -375,6 +376,7 @@ export function StudentDeskPage() {
                           <span className="truncate text-[14px] leading-5 font-medium text-ink">
                             {c.name}
                           </span>
+                          {offeringLabel(c) && <span className="break-words text-xs text-ink-secondary">{offeringLabel(c)}</span>}
                           {c.lecturerName && (
                             <span className="truncate text-[12px] leading-4 text-ink-secondary">
                               {c.lecturerName}

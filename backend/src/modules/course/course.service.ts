@@ -1,3 +1,4 @@
+import { handleOfferingConflict } from "./course-conflict";
 import {
   Injectable,
   NotFoundException,
@@ -22,7 +23,7 @@ export function generateInviteCode(length = 8): string {
 }
 
 const LECTURER_COURSE_ENRICHED_SELECT = `
-  courses.id, courses.name, courses.description, courses.course_code, courses.academic_year, courses.lecturer_id,
+  courses.id, courses.name, courses.description, courses.course_code, courses.academic_year, courses.section_code, courses.semester, courses.lecturer_id,
   courses.is_active AS active, courses.is_active, courses.created_at, courses.updated_at,
   (SELECT COUNT(*)::int FROM course_enrollments ce WHERE ce.course_id = courses.id) AS enrolled_count,
   (SELECT COUNT(*)::int FROM teaching_materials tm WHERE tm.course_id = courses.id) AS materials_count,
@@ -66,11 +67,12 @@ export class CourseService {
     }
     const courseId = randomUUID();
     const result = await this.db.query(
-      `INSERT INTO courses (id, name, description, course_code, lecturer_id, academic_year)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, name, description, course_code, academic_year, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
-      [courseId, dto.name.trim(), dto.description ?? null, trimmedCode, lecturerId, dto.academicYear ?? null],
-    );
+      `INSERT INTO courses (id, name, description, course_code, lecturer_id, academic_year, section_code, semester)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
+      [courseId, dto.name.trim(), dto.description ?? null, trimmedCode, lecturerId, dto.academicYear ?? null,
+        dto.sectionCode ?? null, dto.semester ?? null],
+    ).catch(handleOfferingConflict);
     this.logger.log(`Course created: ${courseId} by lecturer ${lecturerId}`);
     return result.rows[0];
   }
@@ -91,7 +93,7 @@ export class CourseService {
 
   async getCourseById(courseId: string) {
     const result = await this.db.query(
-      `SELECT id, name, description, course_code, academic_year, lecturer_id, is_active AS active, is_active, created_at, updated_at
+      `SELECT id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, created_at, updated_at
        FROM courses
        WHERE id = $1`,
       [courseId],
@@ -143,7 +145,7 @@ export class CourseService {
     }
 
     const result = await this.db.query(
-      `SELECT c.id, c.name, c.description, c.course_code, c.academic_year,
+      `SELECT c.id, c.name, c.description, c.course_code, c.academic_year, c.section_code, c.semester,
               c.is_active AS active, c.is_active, c.created_at, c.updated_at,
               ce.enrolled_at,
               (SELECT u.full_name FROM users u WHERE u.id = c.lecturer_id) AS lecturer_name,
@@ -214,6 +216,14 @@ export class CourseService {
       updates.push(`description = $${i++}`);
       params.push(dto.description);
     }
+    if (dto.sectionCode !== undefined) {
+      updates.push(`section_code = $${i++}`);
+      params.push(dto.sectionCode);
+    }
+    if (dto.semester !== undefined) {
+      updates.push(`semester = $${i++}`);
+      params.push(dto.semester);
+    }
     if (dto.academicYear !== undefined) {
       updates.push(`academic_year = $${i++}`);
       params.push(dto.academicYear);
@@ -234,9 +244,9 @@ export class CourseService {
 
     const result = await this.db.query(
       `UPDATE courses SET ${updates.join(", ")} WHERE id = $${i}
-       RETURNING id, name, description, course_code, academic_year, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
+       RETURNING id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
       params,
-    );
+    ).catch(handleOfferingConflict);
     return result.rows[0];
   }
 
@@ -256,7 +266,7 @@ export class CourseService {
 
     const result = await this.db.query(
       `UPDATE courses SET is_active = FALSE, updated_at = NOW() WHERE id = $1
-       RETURNING id, name, description, course_code, academic_year, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
+       RETURNING id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
       [courseId],
     );
     this.logger.log(`Course archived: ${courseId} by lecturer ${lecturerId}`);
@@ -279,9 +289,9 @@ export class CourseService {
 
     const result = await this.db.query(
       `UPDATE courses SET is_active = TRUE, updated_at = NOW() WHERE id = $1
-       RETURNING id, name, description, course_code, academic_year, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
+       RETURNING id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
       [courseId],
-    );
+    ).catch(handleOfferingConflict);
     this.logger.log(`Course restored: ${courseId} by lecturer ${lecturerId}`);
     return result.rows[0];
   }
@@ -372,7 +382,7 @@ export class CourseService {
     }
 
     const courseRes = await this.db.query(
-      `SELECT id, name, description, course_code, academic_year, lecturer_id, is_active AS active, is_active, invite_code, invite_code_active, created_at, updated_at
+      `SELECT id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, invite_code, invite_code_active, created_at, updated_at
        FROM courses
        WHERE invite_code = $1`,
       [trimmed],
@@ -420,6 +430,8 @@ export class CourseService {
       description: course.description,
       course_code: course.course_code,
       academic_year: course.academic_year,
+      section_code: course.section_code,
+      semester: course.semester,
       lecturer_id: course.lecturer_id,
       active: course.active,
       is_active: course.is_active,
@@ -506,7 +518,7 @@ export class CourseService {
 
   async getStudentEnrolledCourses(studentId: string) {
     const result = await this.db.query(
-      `SELECT c.id, c.name, c.description, c.course_code, c.academic_year, c.lecturer_id, c.is_active AS active, c.is_active, c.created_at, c.updated_at, ce.enrolled_at,
+      `SELECT c.id, c.name, c.description, c.course_code, c.academic_year, c.section_code, c.semester, c.lecturer_id, c.is_active AS active, c.is_active, c.created_at, c.updated_at, ce.enrolled_at,
               (SELECT u.full_name FROM users u WHERE u.id = c.lecturer_id) AS lecturer_name,
               (SELECT COUNT(*)::int
                  FROM (

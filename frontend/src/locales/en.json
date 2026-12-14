@@ -874,6 +874,16 @@
     }
   },
   "g2": {
+    "sectionCode": "Section code",
+    "semester": "Semester",
+    "sectionLabel": "Section {{code}}",
+    "termLabel": "Term {{number}}",
+    "summer": "Summer",
+    "selectTerm": "Select semester",
+    "requireOffering": "Enter a section code and select a semester and academic year.",
+    "invalidSection": "Use up to 32 characters starting with a letter or digit. Allowed characters are A–Z, 0–9, dots, underscores and hyphens.",
+    "duplicateOffering": "This section already exists for this semester and academic year.",
+    "openOffering": "Open existing section",
     "academicYear": "Academic year",
     "noYear": "No academic year selected",
     "common": {

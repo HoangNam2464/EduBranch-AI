@@ -22,6 +22,8 @@ export interface CreateCourseRequest {
   description?: string;
   courseCode: string;
   academicYear?: number | null;
+  sectionCode?: string | null;
+  semester?: number | null;
 }
 
 export interface UpdateCourseRequest {
@@ -29,6 +31,8 @@ export interface UpdateCourseRequest {
   description?: string;
   courseCode: string;
   academicYear?: number | null;
+  sectionCode?: string | null;
+  semester?: number | null;
 }
 
 export type CourseFormValidationIssue = "nameRequired" | "codeRequired" | "codeMaxLength";
