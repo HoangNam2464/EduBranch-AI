@@ -66,7 +66,14 @@ describe('CaseController', () => {
       const result = await controller.getCasesByCourse('c1', user);
 
       expect(result).toEqual({ status: 'SUCCESS', data: [] });
-      expect(mockCaseService.getCasesByCourse).toHaveBeenCalledWith('c1', user);
+      expect(mockCaseService.getCasesByCourse).toHaveBeenCalledWith('c1', user, false);
+    });
+
+    it('requests the archived list only when explicitly selected', async () => {
+      mockCaseService.getCasesByCourse.mockResolvedValue([]);
+      const lecturer = { id: 'lecturer-1', role: 'LECTURER' };
+      await controller.getCasesByCourse('c1', lecturer, 'true');
+      expect(mockCaseService.getCasesByCourse).toHaveBeenCalledWith('c1', lecturer, true);
     });
   });
 
