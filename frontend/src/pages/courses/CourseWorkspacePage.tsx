@@ -87,9 +87,17 @@ function InPlaceInviteCodeCard({
   courseActive: boolean;
   onErrorToast: (msg: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [code, setCode] = useState<string | null>(null);
-  const [isActive, setIsActive] = useState<boolean>(true);
+  const [isActive, setIsActive] = useState<boolean>(false);
+  const [hours, setHours] = useState(2);
+  const [expires, setExpires] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    if (!expires || !isActive) return;
+    const timer = window.setTimeout(() => { setIsActive(false); setExpired(true); }, Math.max(0, Date.parse(expires) - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [expires, isActive]);
   const [loading, setLoading] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
@@ -101,6 +109,8 @@ function InPlaceInviteCodeCard({
       .getInviteCode(courseId)
       .then((res) => {
         if (!cancelled) {
+          setExpired(!!res.expiresAt && !res.isActive && Date.parse(res.expiresAt) <= Date.now());
+          setExpires(res.expiresAt ?? null);
           setCode(res.inviteCode);
           setIsActive(res.isActive);
         }
@@ -130,7 +140,9 @@ function InPlaceInviteCodeCard({
   async function executeRotate() {
     setActionLoading(true);
     try {
-      const res = await courseService.rotateInviteCode(courseId);
+      const res = await courseService.rotateInviteCode(courseId, hours);
+      setExpired(false);
+      setExpires(res.expiresAt ?? null);
       setCode(res.inviteCode);
       setIsActive(res.isActive);
       setConfirmRotateOpen(false);
@@ -145,6 +157,8 @@ function InPlaceInviteCodeCard({
     setActionLoading(true);
     try {
       const res = await courseService.disableInviteCode(courseId);
+      setExpired(false);
+      setExpires(res.expiresAt ?? null);
       setCode(res.inviteCode);
       setIsActive(res.isActive);
     } catch {
@@ -171,7 +185,7 @@ function InPlaceInviteCodeCard({
           </div>
           {code && (
             <StatusPill tone={isActive ? "success" : "warning"} size="xs">
-              {isActive ? t("g2.courses.statusActive") : t("g2.courses.details.codeDisabled")}
+              {isActive ? t("g6.users.status.active") : t(expired ? "g2.inviteExpired" : "g2.courses.details.codeDisabled")}
             </StatusPill>
           )}
         </div>
@@ -180,6 +194,20 @@ function InPlaceInviteCodeCard({
           {t("g2.courses.details.inviteCodeHelp")}
         </p>
 
+        {expires && isActive && (
+          <p className="text-sm font-medium text-ink" aria-live="polite">
+            {t("g2.inviteUntil", { time: new Date(expires).toLocaleString(i18n.language === "vi" ? "vi-VN" : "en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) })}
+          </p>
+        )}
+        {courseActive && !loading && (
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+            {t("g2.inviteDuration")}
+            <select value={hours} onChange={e => setHours(Number(e.target.value))} disabled={actionLoading}
+              className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary">
+              {[1, 2, 48, 72].map(value => <option value={value} key={value}>{t(`g2.hour${value}`)}</option>)}
+            </select>
+          </label>
+        )}
         {loading ? (
           <div className="h-12 animate-pulse rounded-eb-lg bg-canvas" />
         ) : (
@@ -266,7 +294,7 @@ function InPlaceInviteCodeCard({
         open={confirmRotateOpen}
         onClose={() => !actionLoading && setConfirmRotateOpen(false)}
         title={t("g2.courses.details.rotateCode")}
-        description={t("g2.courses.details.inviteCodeHelp")}
+        description={t("g2.inviteDuration") + " · " + t(`g2.hour${hours}`)}
         cancelLabel={t("g2.common.cancel")}
         confirmLabel={t("g2.courses.details.rotateCode")}
         onConfirm={() => void executeRotate()}
@@ -830,7 +858,6 @@ export function CourseWorkspacePage() {
           </section>
 
           <InPlaceInviteCodeCard
-            key={course.id}
             courseId={course.id}
             courseActive={course.active}
             onErrorToast={handleErrorToast}
