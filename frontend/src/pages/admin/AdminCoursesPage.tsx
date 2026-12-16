@@ -1,3 +1,5 @@
+import { isAxiosError } from "axios";
+import { courseService, type Subject } from "@/services/courseService";
 import { ThumbnailIcon } from "@/components/ds/courseParts";
 import { THUMBNAIL_TONES } from "@/components/ds/courseTones";
 import { courseVisual } from "@/pages/courses/courseInsights";
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   Button,
+  Field,
   Dialog,
   FilterControl,
   FOCUS_RING,
@@ -31,6 +34,74 @@ import { EmptyState, ErrorState, SkeletonRegion } from "@/components/feedback";
 import { adminService, type AdminCourseItem } from "@/services/adminService";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
 import { PATHS, withQuery } from "@/routes/paths";
+
+function SubjectCatalog() {
+  const { t } = useTranslation();
+  const [items, setItems] = useState<Subject[]>([]);
+  const [selected, setSelected] = useState("");
+  const [pending, setPending] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [message, setMessage] = useState("");
+  const [item, setItem] = useState<Subject>({ code: "", name: "", active: true });
+
+  useEffect(() => {
+    let active = true;
+    courseService.subjects().then(list => { if (active) { setItems(list); setReady(true); } })
+      .catch(() => { if (active) setMessage("g2.subjectFailure"); });
+    return () => { active = false; };
+  }, []);
+
+  const duplicate = !selected && items.some(s => s.code === item.code);
+  async function save() {
+    if (!ready || pending || duplicate) return;
+    setPending(true);
+    setMessage("");
+    try {
+      const saved = await courseService.saveSubject(item);
+      setItems(prev => [...prev.filter(s => s.code !== saved.code), saved].sort((a,b) => a.code.localeCompare(b.code)));
+      setSelected(saved.code);
+      setItem(saved);
+      setMessage("g2.subjectSaved");
+    } catch {
+      setMessage("g2.subjectFailure");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <details className="min-w-0 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+      <summary className={`cursor-pointer font-semibold text-ink ${FOCUS_RING}`}>{t("g2.subjects")}{ready && <span className="ml-2 text-sm font-normal text-ink-secondary">({items.length})</span>}</summary>
+      <form onSubmit={e => { e.preventDefault(); void save(); }} className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
+        <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink sm:col-span-2">
+          {t("g2.pickSubject")}
+          <select className="h-11 min-w-0 w-full truncate rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary"
+            value={selected} disabled={!ready || pending} onChange={e => {
+              setSelected(e.target.value);
+              setMessage("");
+              setItem(items.find(s => s.code === e.target.value) ?? { code: "", name: "", active: true });
+            }}>
+            <option value="">{t("g2.subjectNew")}</option>
+            {items.map(s => <option value={s.code} key={s.code}>{s.code} · {s.name}</option>)}
+          </select>
+        </label>
+        <Field label={t("g2.courses.createDialog.code")} value={item.code} maxLength={32}
+          required disabled={!!selected || pending} pattern="[A-Z0-9][A-Z0-9._\-]{0,31}"
+          error={duplicate ? t("g2.pickSubject") : undefined}
+          onChange={e => setItem({ ...item, code: e.target.value.trim().toUpperCase() })} />
+        <Field label={t("g2.subjectName")} value={item.name} minLength={2} maxLength={200}
+          required disabled={pending} onChange={e => setItem({ ...item, name: e.target.value })} />
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input type="checkbox" checked={item.active} disabled={pending}
+            onChange={e => setItem({ ...item, active: e.target.checked })} />
+          {t("g2.subjectActive")}
+        </label>
+        <Button type="submit" disabled={!ready || pending || duplicate}>{t("g2.subjectSave")}</Button>
+        {message && <p role="status" className="text-sm text-ink sm:col-span-2">{t(message)}</p>}
+      </form>
+    </details>
+  );
+}
 
 export function AdminCoursesPage() {
   const { t } = useTranslation();
@@ -61,6 +132,7 @@ export function AdminCoursesPage() {
     mode: "archive" | "restore";
     course: AdminCourseItem;
   } | null>(null);
+  const [conflictId, setConflictId] = useState<string>();
   const [actionSaving, setActionSaving] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
 
@@ -128,7 +200,7 @@ export function AdminCoursesPage() {
   const selectedCover = courseVisual(Math.max(0, filteredCourses.findIndex((course) => course.id === selectedCourse?.id)));
 
   function adminCourseLabel(course: AdminCourseItem): string {
-    return course.courseCode ? `${course.courseCode} · ${course.name}` : course.name;
+    return course.courseCode && course.courseCode.trim().toUpperCase() !== course.name.trim().toUpperCase() ? `${course.courseCode} · ${course.name}` : course.name;
   }
 
   async function executeCourseAction() {
@@ -156,7 +228,11 @@ export function AdminCoursesPage() {
         ),
       });
       setReloadToken((k) => k + 1);
-    } catch {
+    } catch (err) {
+      if (mode === "restore" && isAxiosError(err) && err.response?.data?.code === "COURSE_OFFERING_EXISTS") {
+        setConflictId(course.id);
+        return;
+      }
       setToast({
         type: "error",
         title: t("g6.courses.toast.actionError"),
@@ -168,6 +244,7 @@ export function AdminCoursesPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
+      <SubjectCatalog />
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <section
           aria-labelledby="admin-courses-heading"
@@ -523,7 +600,7 @@ export function AdminCoursesPage() {
       <Dialog
         open={confirmAction !== null}
         onClose={() => {
-          if (!actionSaving) setConfirmAction(null);
+          if (!actionSaving) { setConfirmAction(null); setConflictId(undefined); }
         }}
         type={confirmAction?.mode === "archive" ? "destructive" : undefined}
         title={
@@ -560,8 +637,10 @@ export function AdminCoursesPage() {
             : undefined
         }
         onConfirm={() => void executeCourseAction()}
-        confirmDisabled={actionSaving}
-      />
+        confirmDisabled={actionSaving || !!conflictId}
+      >
+        {conflictId && <p role="alert" className="mt-3 text-sm text-error-text">{t("g2.duplicateOffering")}</p>}
+      </Dialog>
 
       {toast && (
         <ToastRegion>
