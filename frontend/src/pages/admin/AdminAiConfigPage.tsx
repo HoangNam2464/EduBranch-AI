@@ -100,35 +100,40 @@ export function AdminAiConfigPage() {
     <div className="flex flex-1 flex-col gap-5 pb-6">
       <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-5">
-          <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
+          <div className="flex flex-col gap-2 md:flex-row">
+            <div className="min-w-0 flex-1 rounded-eb-lg bg-surface shadow-eb-card">
+              <p className="px-4 pt-3 text-sm font-medium text-link">{t("g6.logs.filterTime.thirtyDays")}</p>
+              <div className="grid grid-cols-3">
             <MetricCard
-              variant="stacked"
-              className="justify-between px-3! [&>div]:gap-2 max-sm:gap-2 max-sm:py-3"
+              variant="summary"
+
               icon={Cpu}
-              label={`${t("g6.aiService.kpi.totalGenerated")} (${t("g6.logs.filterTime.thirtyDays")})`}
+              label={t("g6.aiService.kpi.totalGenerated")}
               value={aiData.metrics.totalGenerated}
             />
             <MetricCard
-              variant="stacked"
-              className="justify-between px-3! [&>div]:gap-2 max-sm:gap-2 max-sm:py-3"
+              variant="summary"
+
               icon={AlertTriangle}
-              label={`${t("g6.logs.events.CASE_GENERATION_FAILED")} (${t("g6.logs.filterTime.thirtyDays")})`}
+              label={t("g6.logs.events.CASE_GENERATION_FAILED")}
               value={aiData.metrics.failedTotal ?? 0}
             />
             <MetricCard
-              variant="stacked"
-              className="justify-between px-3! [&>div]:gap-2 max-sm:gap-2 max-sm:py-3"
+              variant="summary"
+
               icon={Clock}
-              label={`${t("g6.aiService.kpi.avgDuration")} (${t("g6.logs.filterTime.thirtyDays")})`}
+              label={t("g6.aiService.kpi.avgDuration")}
               value={
                 aiData.metrics.totalGenerated > 0
                   ? t("g6.aiService.kpi.avgDurationValue", { seconds: aiData.metrics.avgDurationSeconds })
                   : "—"
               }
             />
-            <MetricCard
-              variant="stacked"
-              className="justify-between px-3! [&>div]:gap-2 max-sm:gap-2 max-sm:py-3"
+              </div>
+            </div>
+            <MetricCard className="rounded-eb-lg bg-surface shadow-eb-card md:w-1/4"
+              variant="summary"
+
               icon={FileCheck2}
               label={t("g6.aiService.kpi.readyMaterials")}
               value={aiData.metrics.readyMaterials}
@@ -183,10 +188,10 @@ export function AdminAiConfigPage() {
                             </td>
                             <td className="px-3.5 py-2.5">
                               <div className="flex min-w-0 flex-col gap-0.5">
-                                <span className="truncate font-medium text-ink" title={gen.caseTitle}>
+                                <span className="wrap-anywhere font-medium text-ink" title={gen.caseTitle}>
                                   {gen.caseTitle || t("g6.logs.events.CASE_GENERATION_FAILED")}
                                 </span>
-                                <span className="truncate text-[12px] text-ink-secondary">
+                                <span className="wrap-anywhere text-[12px] text-ink-secondary">
                                   {[gen.courseCode, gen.lecturerName].filter(Boolean).join(" · ") || "—"}
                                 </span>
                               </div>
@@ -268,7 +273,7 @@ export function AdminAiConfigPage() {
 
                         return (
                           <tr key={idxItem.id} className="transition-colors hover:bg-surface-hover max-md:grid max-md:grid-cols-1 max-md:gap-1.5 max-md:py-3 max-md:[&>td]:p-0 max-md:[&>td]:text-left">
-                            <td className="truncate px-3.5 py-2.5 font-medium text-ink" title={idxItem.filename}>
+                            <td className="wrap-anywhere px-3.5 py-2.5 font-medium text-ink" title={idxItem.filename}>
                               {idxItem.filename}
                             </td>
                             <td className="px-3.5 py-2.5 whitespace-nowrap">
@@ -280,7 +285,7 @@ export function AdminAiConfigPage() {
                                 "—"
                               )}
                             </td>
-                            <td className="truncate px-3.5 py-2.5 text-ink-secondary">
+                            <td className="wrap-anywhere px-3.5 py-2.5 text-ink-secondary">
                               {isCompleted
                                 ? t("g6.aiService.idx.completed", { count: idxItem.chunksCount ?? 0 })
                                 : isPending

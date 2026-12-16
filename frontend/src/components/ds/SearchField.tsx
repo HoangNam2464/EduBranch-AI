@@ -13,7 +13,7 @@ export function SearchField({ label, className, ref, ...inputProps }: SearchFiel
     <div
       className={cx(
         "flex h-8 w-[200px] shrink-0 items-center justify-between gap-2 rounded-eb-md border border-line-strong bg-surface px-3 transition-[border-color,box-shadow] duration-200",
-        "focus-within:border-accent focus-within:shadow-eb-focus",
+        "focus-within:border-focus focus-within:shadow-eb-focus",
         className,
       )}
     >
@@ -22,7 +22,7 @@ export function SearchField({ label, className, ref, ...inputProps }: SearchFiel
         ref={ref}
         type="search"
         aria-label={label}
-        className="min-w-0 flex-1 appearance-none bg-transparent p-0 text-[12px] leading-4 text-ink outline-none placeholder:text-ink-secondary [&::-webkit-search-cancel-button]:hidden"
+        className="min-w-0 flex-1 appearance-none bg-transparent p-0 text-[16px] sm:text-[13px] leading-4 text-ink outline-none placeholder:text-ink-secondary [&::-webkit-search-cancel-button]:hidden"
       />
       <Search aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.6} className="shrink-0 text-ink-secondary" />
     </div>

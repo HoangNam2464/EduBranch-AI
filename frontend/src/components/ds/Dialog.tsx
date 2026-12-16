@@ -115,7 +115,7 @@ export function Dialog({
     ) : null);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4">
       <div aria-hidden="true" className="fixed inset-0 bg-ink/45 backdrop-blur-[2px]" onClick={closeOnScrim ? onClose : undefined} />
       <motion.div
         ref={panelRef}
@@ -128,7 +128,7 @@ export function Dialog({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         style={{ width }}
-        className={cx("relative flex max-w-full flex-col gap-2 rounded-eb-xl bg-surface p-6 shadow-eb-dialog outline-none", className)}
+        className={cx("relative my-auto flex max-w-full flex-col gap-2 rounded-eb-xl bg-surface p-6 shadow-eb-dialog outline-none", className)}
       >
         <DialogContent titleId={titleId} descId={descId} title={title} description={description}>
           {children}
@@ -138,7 +138,7 @@ export function Dialog({
             "gap-3 pt-4",
             balancedActions
               ? "grid grid-cols-2 [&>button]:h-auto [&>button]:min-h-10 [&>button]:min-w-0 [&>button]:px-2 [&>button]:py-2 [&>button]:whitespace-normal"
-              : "flex items-start justify-end",
+              : "flex flex-wrap items-stretch justify-end",
           )}>
             {actionRow}
           </div>
@@ -164,11 +164,11 @@ function DialogContent({
 }) {
   return (
     <>
-      <h2 id={titleId} className="text-[20px] leading-7 font-semibold tracking-[-0.015em] text-ink">
+      <h2 id={titleId} className="wrap-anywhere text-[20px] leading-7 font-semibold tracking-[-0.015em] text-ink">
         {title}
       </h2>
       {description && (
-        <p id={descId} className="text-[14px] leading-5 font-normal text-ink-secondary">
+        <p id={descId} className="wrap-anywhere text-[14px] leading-5 font-normal text-ink-secondary">
           {description}
         </p>
       )}
@@ -191,7 +191,7 @@ export function DialogPanelPreview({
   return (
     <div style={{ width }} className="flex flex-col gap-2 rounded-eb-xl bg-surface p-6 shadow-eb-dialog">
       <DialogContent title={title} description={description} />
-      {actions && <div className="flex items-start justify-end gap-3 pt-4">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-stretch justify-end gap-3 pt-4">{actions}</div>}
     </div>
   );
 }

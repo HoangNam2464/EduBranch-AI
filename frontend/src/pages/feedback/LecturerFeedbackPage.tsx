@@ -1,3 +1,4 @@
+import { UnsavedChangesGuard } from "@/components/feedback/UnsavedChangesGuard";
 import { useElapsedSeconds } from "@/lib/useElapsedSeconds";
 import { Component, createRef, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -182,6 +183,18 @@ function LecturerFeedbackQueue({
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
   const [contextExpanded, setContextExpanded] = useState(true);
   const [feedbackText, setFeedbackText] = useState("");
+  const [drafts, setDrafts] = useState(() => new Map<string, string>());
+  const draftKey = (item: SubmissionReviewItem) => item.targetType + ":" + item.targetId;
+
+  function updateDraft(item: SubmissionReviewItem, value: string) {
+    setDrafts(previous => {
+      const next = new Map(previous);
+      if (value.trim()) next.set(draftKey(item), value);
+      else next.delete(draftKey(item));
+      return next;
+    });
+    setFeedbackText(value);
+  }
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
@@ -316,7 +329,7 @@ function LecturerFeedbackQueue({
   if (linkedItem) {
     setOpenedSubmission(linkedItem.targetId);
     setSelectedItem(linkedItem);
-    setFeedbackText(linkedItem.existingFeedback?.feedbackText || "");
+    setFeedbackText(linkedItem.existingFeedback?.feedbackText ?? drafts.get(draftKey(linkedItem)) ?? "");
     setValidationError(null);
     setSubmitSuccessMessage(null);
     setSubmitErrorMessage(null);
@@ -440,6 +453,10 @@ function LecturerFeedbackQueue({
     group[0].studentId === expandedStudent ? group : [group[0]],
   );
 
+  const activeTarget = useRef("");
+  useLayoutEffect(() => {
+    activeTarget.current = selectedItem ? draftKey(selectedItem) : "";
+  }, [selectedItem]);
   const selectedId = selectedItem?.targetId;
   useLayoutEffect(() => {
     if (selectedId) inspectorHeading.current?.focus();
@@ -477,7 +494,7 @@ function LecturerFeedbackQueue({
     if (!selectedItem) inspectorOpener.current = item.targetId;
     setSelectedItem(item);
     setExpandedSteps({});
-    setFeedbackText(item.existingFeedback?.feedbackText || "");
+    setFeedbackText(item.existingFeedback?.feedbackText ?? drafts.get(draftKey(item)) ?? "");
     setValidationError(null);
     setSubmitSuccessMessage(null);
     setSubmitErrorMessage(null);
@@ -533,7 +550,7 @@ function LecturerFeedbackQueue({
           setSelectedItem(updatedItem);
           setSubmissions((items) => items.map((item) => (matchesTarget(item) ? updatedItem : item)));
           setSubmitSuccessMessage(t("g4.queue.inspector.feedbackSuccess"));
-          setFeedbackText("");
+          updateDraft(target, "");
         }
       } catch (error) {
         if (!isActive()) return;
@@ -581,11 +598,13 @@ function LecturerFeedbackQueue({
         locale,
       });
       if (!isActive()) return;
-      setFeedbackText(draft.suggestedText);
+      if (activeTarget.current !== draftKey(target)) return;
+      updateDraft(target, draft.suggestedText);
       setSuggestMessage(t("g4.aiSuggest.draftReady"));
       queueMicrotask(() => feedbackInput.current?.focus());
     } catch (error) {
       if (!isActive()) return;
+      if (activeTarget.current !== draftKey(target)) return;
       const status = getHttpStatus(error);
       const errKey =
         status === 504
@@ -610,12 +629,13 @@ function LecturerFeedbackQueue({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((m) => (
+      <UnsavedChangesGuard dirty={drafts.size > 0} title={t("shell.titles.feedbackQueue") + " · " + t("g6.settings.actions.cancel") + "?"} />
+      <div className={cx("grid grid-cols-3 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card", !routeCaseId && "sm:grid-cols-4 [&>*:last-child]:max-sm:hidden")}>
+        {metrics.slice(0, routeCaseId ? 3 : 4).map((m) => (
           <MetricCard
             key={m.label}
-            variant="inline"
-            icon={m.icon}
+            variant="summary"
+          icon={m.icon}
             iconStrokeWidth={m.stroke}
             label={m.label}
             value={m.value}
@@ -625,11 +645,11 @@ function LecturerFeedbackQueue({
 
       <WorkspaceFocus label={t("g4.queue.listLabel")} restoreFocus={restoreWorkspaceFocus}>
         <SectionHeading
-          title={t("shell.titles.feedbackQueue")}
+          title={t("g4.queue.listLabel")}
           count={!isLoading && !fetchErrorKey ? filteredSubmissions.length : undefined}
         />
 
-        <div className="grid min-w-0 gap-3">
+        <div className="grid min-w-0 gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             {!fixedCourseId && (
               <CourseQuickSwitcher
@@ -661,8 +681,8 @@ function LecturerFeedbackQueue({
             />
           </div>
           <div className={routeCaseId
-            ? "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3"
-            : "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]"}>
+            ? "grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3"
+            : "grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]"}>
             {!routeCaseId && (
               <FilterControl
                 label={t("g4.queue.caseFilter")}
@@ -755,14 +775,14 @@ function LecturerFeedbackQueue({
               </div>
             </div>
 
-            <div className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-eb-lg border border-line bg-surface p-4 sm:p-5">
-              <div className="flex items-start justify-between border-b border-line pb-4">
-                <div className="flex flex-col gap-1.5">
+            <div className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface sm:px-4">
+              <div className="flex flex-col items-start justify-between gap-3 border-b border-line pb-4 sm:flex-row">
+                <div className="flex min-w-0 flex-col gap-1.5 wrap-anywhere">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-selected text-link">
                       <User size={18} />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h2
                         ref={inspectorHeading}
                         tabIndex={-1}
@@ -827,7 +847,7 @@ function LecturerFeedbackQueue({
                   leadingIcon={X}
                   aria-disabled={isSubmitting || undefined}
                   onClick={closeInspector}
-                  className="shrink-0 whitespace-nowrap text-ink-secondary hover:text-ink aria-disabled:cursor-not-allowed aria-disabled:text-ink-muted aria-disabled:hover:bg-transparent"
+                  className="shrink-0 max-w-full whitespace-normal text-ink-secondary hover:text-ink aria-disabled:cursor-not-allowed aria-disabled:text-ink-muted aria-disabled:hover:bg-transparent"
                   aria-label={t("g4.queue.inspector.close")}
                 >
                   {t("g4.queue.inspector.close")}
@@ -1167,7 +1187,7 @@ function LecturerFeedbackQueue({
                     </h3>
                   </div>
                   {selectedItem.feedbackStatus === "REVIEWED" && (
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-selected px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-selected px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-normal text-link">
                       {t("g4.queue.badges.reviewed")}
                     </span>
                   )}
@@ -1202,7 +1222,7 @@ function LecturerFeedbackQueue({
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-eb-md bg-canvas px-3 py-2.5">
                       <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <AiOriginBadge type="assisted" className="shrink-0 whitespace-nowrap">
+                        <AiOriginBadge type="assisted" className="max-w-full whitespace-normal">
                           {t("g5.common.aiAssisted")}
                         </AiOriginBadge>
                         <span className="text-[12px] leading-4 text-ink-secondary">
@@ -1242,7 +1262,7 @@ function LecturerFeedbackQueue({
                       value={feedbackText}
                       disabled={isSuggesting}
                       onChange={(e) => {
-                        setFeedbackText(e.target.value);
+                        updateDraft(selectedItem, e.target.value);
                         if (validationError) setValidationError(null);
                       }}
                       helper={`${feedbackText.length} / ${FEEDBACK_MAX_LENGTH}`}

@@ -15,8 +15,6 @@ export interface CreateCourseRequest {
   description?: string;
   courseCode: string;
   academicYear?: number | null;
-  sectionCode?: string | null;
-  semester?: number | null;
 }
 
 export interface UpdateCourseRequest {
@@ -24,8 +22,6 @@ export interface UpdateCourseRequest {
   description?: string;
   courseCode: string;
   academicYear?: number | null;
-  sectionCode?: string | null;
-  semester?: number | null;
 }
 
 export type CourseFormValidationIssue = "nameRequired" | "codeRequired" | "codeMaxLength";
@@ -217,10 +213,7 @@ interface StudentDashboardRow {
   };
 }
 
-export interface Subject { code: string; name: string; active: boolean }
-
 export interface InviteCodeResult {
-  expiresAt?: string | null;
   inviteCode: string | null;
   isActive: boolean;
 }
@@ -228,14 +221,6 @@ export interface InviteCodeResult {
 type Envelope<T> = { status: string; data: T };
 
 export const courseService = {
-  async subjects(): Promise<Subject[]> {
-    return (await apiClient.get<Envelope<Subject[]>>("/courses/subjects")).data.data;
-  },
-
-  async saveSubject(subject: Subject): Promise<Subject> {
-    return (await apiClient.put<Envelope<Subject>>("/courses/subjects", subject)).data.data;
-  },
-
   async getMyCourses(options?: { includeArchived?: boolean }): Promise<Course[]> {
     const res = options?.includeArchived
       ? await apiClient.get<Envelope<CourseRow[]>>("/courses", {
@@ -363,8 +348,8 @@ export const courseService = {
     return res.data.data;
   },
 
-  async rotateInviteCode(courseId: string, hours = 2): Promise<InviteCodeResult> {
-    const res = await apiClient.post<Envelope<InviteCodeResult>>(`/courses/${courseId}/invite-code`, { hours });
+  async rotateInviteCode(courseId: string): Promise<InviteCodeResult> {
+    const res = await apiClient.post<Envelope<InviteCodeResult>>(`/courses/${courseId}/invite-code`);
     return res.data.data;
   },
 

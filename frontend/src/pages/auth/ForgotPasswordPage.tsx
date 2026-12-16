@@ -39,6 +39,7 @@ export function ForgotPasswordPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     const trimmed = email.trim();
     if (!trimmed) {
       setError(t("g1.errors.emailRequired"));
@@ -81,7 +82,7 @@ export function ForgotPasswordPage() {
             </h1>
           </div>
 
-          <p className="text-[14px] leading-6 text-ink-secondary">
+          <p role="status" className="wrap-anywhere text-[14px] leading-6 text-ink-secondary">
             {t("authRecovery.forgot.sentDescription", { email: submittedEmail })}
           </p>
 

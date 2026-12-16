@@ -53,7 +53,8 @@ export function BranchStatsChart({
 
   return (
     <div
-      className="flex flex-col gap-5 overflow-y-auto pr-1"
+      tabIndex={0}
+      className="flex flex-col gap-5 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-focus"
       role="region"
       aria-label={t("g4.stats.branchChart.title")}
     >
@@ -65,7 +66,7 @@ export function BranchStatsChart({
         return (
           <div
             key={point.nodeId || point.nodeIndex}
-            className="flex flex-col gap-3 rounded-eb-lg border border-line bg-canvas/40 p-4"
+            className="flex flex-col gap-3 border-b border-line pb-4"
           >
             <div className="flex flex-col items-start gap-2 border-b border-line pb-2 sm:flex-row sm:justify-between sm:gap-3">
               <div className="flex min-w-0 max-w-full items-start gap-2">
@@ -76,7 +77,7 @@ export function BranchStatsChart({
                   className="min-w-0 text-[13px] leading-6 font-medium break-words text-ink"
                   title={point.situation}
                 >
-                  {pointHeading}
+                  {t("g5.common.decisionPoint", { n: point.nodeIndex + 1 })}
                 </h4>
               </div>
               <span className="shrink-0 rounded-full border border-line bg-surface px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-ink-secondary">
@@ -84,6 +85,20 @@ export function BranchStatsChart({
               </span>
             </div>
 
+            <p className="wrap-anywhere text-sm leading-5 text-ink-secondary">{point.situation}</p>
+            <details>
+              <summary className="cursor-pointer py-2 text-sm font-medium text-link focus-visible:outline-2 focus-visible:outline-focus">{t("g6.dashboard.viewDetails")}</summary>
+              <table className="w-full table-fixed text-sm">
+                <caption className="sr-only">{pointHeading}</caption>
+                <tbody>{options.map((opt, index) => (
+                  <tr key={opt.optionId || index} className="border-b border-line">
+                    <th scope="row" className="w-1/2 py-2 text-left font-medium wrap-anywhere">{opt.optionText}</th>
+                    <td className="text-right tabular-nums">{opt.count}</td>
+                    <td className="text-right tabular-nums">{Math.round(opt.percentage)}%</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </details>
             <div className="flex flex-col gap-3 pt-1">
               {options.map((opt, optIdx) => {
                 const isFocal = opt.percentage === maxPercent && maxPercent > 0;

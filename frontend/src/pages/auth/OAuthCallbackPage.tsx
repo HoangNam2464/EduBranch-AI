@@ -431,11 +431,9 @@ export function OAuthCallbackPage() {
               title={t("g1.oauth.errorTitle")}
               subtitle={error ?? t("g1.errors.generic")}
             />
-            <Link to={PATHS.AUTH.LOGIN} className="w-full">
-              <Button variant="primary" size="md" className="w-full">
-                {t("authRecovery.backToLogin")}
-              </Button>
-            </Link>
+            <Button to={PATHS.AUTH.LOGIN} variant="primary" size="md" className="w-full">
+              {t("authRecovery.backToLogin")}
+            </Button>
           </div>
         )}
       </div>

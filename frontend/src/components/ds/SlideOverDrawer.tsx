@@ -1,5 +1,5 @@
 import {
-  useEffect,
+  useLayoutEffect,
   useId,
   useRef,
   useState,
@@ -58,7 +58,6 @@ export function SlideOverDrawer({
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   const preset = open ? defaultExpanded : null;
@@ -68,18 +67,21 @@ export function SlideOverDrawer({
     setExpanded(defaultExpanded);
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
-    openerRef.current = document.activeElement as HTMLElement | null;
+    const opener = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const frame = window.requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
-    });
+    (closeBtnRef.current ?? panelRef.current)?.focus({ preventScroll: true });
     return () => {
-      window.cancelAnimationFrame(frame);
       document.body.style.overflow = prevOverflow;
-      openerRef.current?.focus?.();
+      // Wait until React has restored selection and committed the closing panel.
+      queueMicrotask(() => {
+        if (document.activeElement === document.body || panel?.contains(document.activeElement)) {
+          opener?.focus?.({ preventScroll: true });
+        }
+      });
     };
   }, [open]);
 
@@ -144,13 +146,13 @@ export function SlideOverDrawer({
               activeWidth,
             )}
           >
-            <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line-soft bg-surface px-6 py-4">
+            <header className="flex max-h-[40dvh] shrink-0 overflow-y-auto items-start justify-between gap-4 border-b border-line-soft bg-surface px-6 py-4">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 {headerBadges && <div className="flex flex-wrap items-center gap-2">{headerBadges}</div>}
-                <h2 id={titleId} className="truncate text-[17px] leading-6 font-semibold text-ink">
+                <h2 id={titleId} className="wrap-anywhere text-[17px] leading-6 font-semibold text-ink">
                   {title}
                 </h2>
-                {subtitle && <div className="text-[13px] leading-5 text-ink-secondary">{subtitle}</div>}
+                {subtitle && <div className="wrap-anywhere text-[13px] leading-5 text-ink-secondary">{subtitle}</div>}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {headerActions}

@@ -89,15 +89,7 @@ function InPlaceInviteCodeCard({
 }) {
   const { t } = useTranslation();
   const [code, setCode] = useState<string | null>(null);
-  const [isActive, setIsActive] = useState<boolean>(false);
-  const [hours, setHours] = useState(2);
-  const [expires, setExpires] = useState<string | null>(null);
-  const [expired, setExpired] = useState(false);
-  useEffect(() => {
-    if (!expires || !isActive) return;
-    const timer = window.setTimeout(() => { setIsActive(false); setExpired(true); }, Math.max(0, Date.parse(expires) - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [expires, isActive]);
+  const [isActive, setIsActive] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
@@ -109,8 +101,6 @@ function InPlaceInviteCodeCard({
       .getInviteCode(courseId)
       .then((res) => {
         if (!cancelled) {
-          setExpired(!!res.expiresAt && !res.isActive && Date.parse(res.expiresAt) <= Date.now());
-          setExpires(res.expiresAt ?? null);
           setCode(res.inviteCode);
           setIsActive(res.isActive);
         }
@@ -140,9 +130,7 @@ function InPlaceInviteCodeCard({
   async function executeRotate() {
     setActionLoading(true);
     try {
-      const res = await courseService.rotateInviteCode(courseId, hours);
-      setExpired(false);
-      setExpires(res.expiresAt ?? null);
+      const res = await courseService.rotateInviteCode(courseId);
       setCode(res.inviteCode);
       setIsActive(res.isActive);
       setConfirmRotateOpen(false);
@@ -157,8 +145,6 @@ function InPlaceInviteCodeCard({
     setActionLoading(true);
     try {
       const res = await courseService.disableInviteCode(courseId);
-      setExpired(false);
-      setExpires(res.expiresAt ?? null);
       setCode(res.inviteCode);
       setIsActive(res.isActive);
     } catch {
@@ -185,7 +171,7 @@ function InPlaceInviteCodeCard({
           </div>
           {code && (
             <StatusPill tone={isActive ? "success" : "warning"} size="xs">
-              {isActive ? t("g2.courses.statusActive") : t(expired ? "g2.inviteExpired" : "g2.courses.details.codeDisabled")}
+              {isActive ? t("g2.courses.statusActive") : t("g2.courses.details.codeDisabled")}
             </StatusPill>
           )}
         </div>
@@ -194,20 +180,6 @@ function InPlaceInviteCodeCard({
           {t("g2.courses.details.inviteCodeHelp")}
         </p>
 
-        {expires && isActive && (
-          <p className="text-sm font-medium text-ink" aria-live="polite">
-            {t("g2.inviteUntil", { time: new Date(expires).toLocaleString() })}
-          </p>
-        )}
-        {courseActive && !loading && (
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
-            {t("g2.inviteDuration")}
-            <select value={hours} onChange={e => setHours(Number(e.target.value))} disabled={actionLoading}
-              className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary">
-              {[1, 2, 48, 72].map(value => <option value={value} key={value}>{t(`g2.hour${value}`)}</option>)}
-            </select>
-          </label>
-        )}
         {loading ? (
           <div className="h-12 animate-pulse rounded-eb-lg bg-canvas" />
         ) : (
@@ -411,9 +383,9 @@ function EnrolledStudentsTableCard({
           onClear={() => setSearch("")}
         />
       ) : (
-        <div className="overflow-x-auto rounded-eb-md">
-          <table className="w-full min-w-[780px] table-fixed text-left text-[13.5px]">
-            <thead className="bg-surface-muted text-[12px] font-semibold text-ink-secondary">
+        <div className="@container/roster rounded-eb-md">
+          <table className="w-full table-fixed text-left text-[13.5px]">
+            <thead className="@max-[950px]/roster:sr-only bg-surface-muted text-[12px] font-semibold text-ink-secondary">
               <tr>
                 <th className="rounded-l-eb-md px-3.5 py-2.5 whitespace-nowrap">
                   {t("g4.queue.columns.student")}
@@ -444,35 +416,40 @@ function EnrolledStudentsTableCard({
                 const deptLabel = resolveDepartmentLabel(student.department, t);
 
                 return (
-                  <tr key={student.studentId} className="transition-colors hover:bg-surface-hover">
+                  <tr key={student.studentId} className="transition-colors hover:bg-surface-hover @max-[950px]/roster:flex @max-[950px]/roster:flex-wrap @max-[950px]/roster:gap-x-3 @max-[950px]/roster:gap-y-1 @max-[950px]/roster:py-2.5 @max-[950px]/roster:[&>td:first-child]:w-full @max-[950px]/roster:[&>td]:text-xs @max-[950px]/roster:[&>td]:gap-1 @max-[950px]/roster:[&>td]:min-w-0 @max-[950px]/roster:[&>td]:p-0">
                     <td className="px-3.5 py-3">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Avatar initials={initialsOf(student.fullName) || "—"} size="sm" />
                         <div className="flex min-w-0 flex-col">
-                          <span className="truncate font-medium text-ink" title={student.fullName}>
+                          <span className="wrap-anywhere font-medium text-ink" title={student.fullName}>
                             {student.fullName}
                           </span>
-                          <span className="truncate text-[12px] leading-4 text-ink-secondary" title={student.email}>
+                          <span className="wrap-anywhere text-[12px] leading-4 text-ink-secondary" title={student.email}>
                             {student.email}
                           </span>
                         </div>
                       </div>
                     </td>
-                    <td className="px-2.5 py-3 text-[13px] whitespace-nowrap tabular-nums text-ink">
+                    <td className="flex items-baseline justify-between gap-3 wrap-anywhere text-right @min-[950px]/roster:table-cell px-2.5 py-3 text-[13px] tabular-nums text-ink">
+                      <span aria-hidden="true" className="text-left text-ink-secondary @min-[950px]/roster:hidden">{t("g4.profile.studentCode")}</span>
                       {student.studentCode || "—"}
                     </td>
-                    <td className="px-2.5 py-3 text-[13px] text-ink-secondary">
-                      <span className="block truncate" title={deptLabel || undefined}>
+                    <td className="flex items-baseline justify-between gap-3 wrap-anywhere text-right @min-[950px]/roster:table-cell px-2.5 py-3 text-[13px] text-ink-secondary">
+                      <span aria-hidden="true" className="text-left text-ink-secondary @min-[950px]/roster:hidden">{t("g4.profile.department")}</span>
+                      <span className="block wrap-anywhere" title={deptLabel || undefined}>
                         {deptLabel || "—"}
                       </span>
                     </td>
-                    <td className="px-2.5 py-3 text-right font-medium whitespace-nowrap tabular-nums text-ink">
+                    <td className="flex items-baseline justify-between gap-3 wrap-anywhere text-right @min-[950px]/roster:table-cell px-2.5 py-3 font-medium tabular-nums text-ink">
+                      <span aria-hidden="true" className="text-left text-ink-secondary @min-[950px]/roster:hidden">{t("g5.common.completed")}</span>
                       {student.completedCasesCount}
                     </td>
-                    <td className="px-2.5 py-3 text-right whitespace-nowrap tabular-nums text-ink-secondary">
+                    <td className="flex items-baseline justify-between gap-3 wrap-anywhere text-right @min-[950px]/roster:table-cell px-2.5 py-3 tabular-nums text-ink-secondary">
+                      <span aria-hidden="true" className="text-left text-ink-secondary @min-[950px]/roster:hidden">{t("g2.courses.details.statAttempts")}</span>
                       {student.totalAttemptsCount}
                     </td>
-                    <td className="px-3.5 py-3 text-right text-[12.5px] whitespace-nowrap tabular-nums text-ink-secondary">
+                    <td className="flex items-baseline justify-between gap-3 wrap-anywhere text-right @min-[950px]/roster:table-cell px-3.5 py-3 text-[12.5px] tabular-nums text-ink-secondary">
+                      <span aria-hidden="true" className="text-left text-ink-secondary @min-[950px]/roster:hidden">{t("g4.profile.joined")}</span>
                       {formattedEnrolled}
                     </td>
                   </tr>
@@ -715,10 +692,10 @@ export function CourseWorkspacePage() {
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <section
             aria-labelledby="workspace-overview-heading"
-            className="flex flex-col justify-between gap-5 rounded-eb-xl bg-surface p-6 shadow-eb-card"
+            className="flex flex-col justify-between gap-3 rounded-eb-xl bg-surface p-4 shadow-eb-card"
           >
             <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex flex-col items-start justify-between gap-3 xl:flex-row xl:flex-wrap">
                 <div className="flex min-w-0 flex-1 items-start gap-3.5">
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-eb-lg bg-primary text-ink-inverse">
                     <Icon aria-hidden="true" size={24} strokeWidth={visual.stroke} />
@@ -730,7 +707,7 @@ export function CourseWorkspacePage() {
                         {t(course.active ? "g2.courses.statusActive" : "g2.courses.statusInactive")}
                       </StatusPill>
                     </div>
-                    <h2 id="workspace-overview-heading" className="text-[20px] leading-7 font-semibold text-ink">
+                    <h2 id="workspace-overview-heading" className="sr-only">
                       {course.name}{offeringLabel(course) && ` · ${offeringLabel(course)}`}
                     </h2>
                   </div>
@@ -853,6 +830,7 @@ export function CourseWorkspacePage() {
           </section>
 
           <InPlaceInviteCodeCard
+            key={course.id}
             courseId={course.id}
             courseActive={course.active}
             onErrorToast={handleErrorToast}
@@ -894,10 +872,10 @@ export function CourseWorkspacePage() {
                       )}
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-[13.5px] leading-5 font-medium text-ink">
+                      <span className="wrap-anywhere text-[13.5px] leading-5 font-medium text-ink">
                         {att.label}
                       </span>
-                      <span className="truncate text-[12px] leading-4 text-ink-secondary">
+                      <span className="wrap-anywhere text-[12px] leading-4 text-ink-secondary">
                         {att.meta}
                       </span>
                     </div>

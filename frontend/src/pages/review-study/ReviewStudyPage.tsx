@@ -145,8 +145,8 @@ function AnswerCard({
           placeholder={placeholder}
           aria-describedby={`${id}-count ${error ? `${id}-error` : ""}`}
           aria-invalid={Boolean(error)}
-          className={`min-h-[112px] w-full resize-y rounded-eb-md border px-4 py-3 text-[15px] leading-6 text-ink outline-none transition-colors placeholder:text-ink-secondary focus:shadow-eb-focus disabled:bg-surface-muted disabled:text-ink-secondary ${
-            error ? "border-error focus:border-error" : "border-line-strong bg-surface focus:border-accent"
+          className={`min-h-[112px] w-full resize-y rounded-eb-md border px-4 py-3 text-[16px] leading-6 text-ink outline-none transition-colors placeholder:text-ink-secondary focus:shadow-eb-focus disabled:bg-surface-muted disabled:text-ink-secondary ${
+            error ? "border-error focus:border-error" : "border-line-strong bg-surface focus:border-focus"
           }`}
         />
         <div className="flex items-center justify-between">
@@ -270,6 +270,18 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
   const [mobileTab, setMobileTab] = useState<"prompt" | "workspace">(() =>
     initialSubmission !== null || wantsFeedbackFocus ? "workspace" : "prompt",
   );
+
+  const tabsId = useId();
+  const readingPositions = useRef({ prompt: 0, workspace: 0 });
+  function switchTab(next: typeof mobileTab) {
+    if (next === mobileTab) return;
+    readingPositions.current[mobileTab] = window.scrollY;
+    setMobileTab(next);
+    requestAnimationFrame(() => {
+      document.getElementById(`${tabsId}-${next}`)?.focus({ preventScroll: true });
+      window.scrollTo({ top: readingPositions.current[next], behavior: "instant" });
+    });
+  }
 
   const [saved] = useState(() => initialSubmission === null && userId
     ? readReviewDraft(userId, caseData.id, caseVersion) : null);
@@ -548,7 +560,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
       <div
         role="tablist"
         aria-label={caseData.title}
-        className="flex items-stretch gap-1 rounded-eb-xl bg-surface p-1.5 shadow-eb-card lg:hidden"
+        className="sticky top-0 z-10 flex items-stretch gap-1 rounded-eb-xl bg-surface p-1.5 shadow-eb-card lg:hidden"
       >
         {(
           [
@@ -566,9 +578,18 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setMobileTab(tab.id)}
+              id={`${tabsId}-${tab.id}`}
+              aria-controls={`${tabsId}-${tab.id}-panel`}
+              tabIndex={active ? 0 : -1}
+              onClick={() => switchTab(tab.id)}
+              onKeyDown={event => {
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                event.preventDefault();
+                switchTab(event.key === "Home" ? "prompt" : event.key === "End" ? "workspace"
+                  : active && tab.id === "prompt" ? "workspace" : "prompt");
+              }}
               className={cx(
-                "relative flex min-h-9 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-eb-md px-2 py-1.5 text-center text-[13px] leading-4 font-medium transition-colors",
+                "relative flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-eb-md px-2 py-1.5 text-center text-[13px] leading-4 font-medium transition-colors",
                 active ? "text-ink-inverse" : "text-ink-secondary hover:bg-canvas hover:text-ink",
                 FOCUS_RING,
               )}
@@ -589,6 +610,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start">
         <aside
+          id={`${tabsId}-prompt-panel`}
           aria-label={t("g5.reviewStudy.contextTitle")}
           className={cx(
             "min-w-0 flex-col gap-4 lg:sticky lg:top-4 lg:col-span-5 lg:flex lg:max-h-[calc(100vh-116px)] lg:overflow-y-auto lg:[scrollbar-width:thin]",
@@ -609,17 +631,17 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.015em] text-ink">
+              <h2 className="sr-only">
                 {caseData.title}
               </h2>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] leading-4 text-ink-secondary">
                 {course && (
                   <Link
                     to={courseDetailPath ?? PATHS.STUDENT.COURSES}
-                    className={cx("inline-flex items-center gap-1.5 font-medium hover:text-link hover:underline", FOCUS_RING)}
+                    className={cx("inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium hover:text-link hover:underline", FOCUS_RING)}
                   >
                     <BookOpen size={13} className="shrink-0 text-link" aria-hidden="true" />
-                    <span className="truncate">{course.name}</span>
+                    <span className="wrap-anywhere">{course.name}</span>
                   </Link>
                 )}
                 {course?.lecturerName && (
@@ -670,7 +692,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                 size="sm"
                 trailingIcon={ArrowRight}
                 className="w-full"
-                onClick={() => setMobileTab("workspace")}
+                onClick={() => switchTab("workspace")}
               >
                 {isSubmitted ? t("g5.feedback.title") : t("nav.studentReview.work")}
               </Button>
@@ -679,6 +701,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
         </aside>
 
         <div
+          id={`${tabsId}-workspace-panel`}
           className={cx(
             "min-w-0 flex-col gap-5 lg:col-span-7 lg:flex",
             mobileTab === "workspace" ? "flex" : "hidden",
@@ -951,7 +974,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                 error={showValidation && shortReasoning ? t("g5.reviewStudy.validation.reasoningMin") : undefined}
               />
 
-              <Card className="flex-row flex-wrap items-center justify-between gap-4">
+              <Card className="flex-row flex-wrap items-center justify-between gap-4 max-sm:[&>p]:order-first max-sm:[&>p]:basis-full">
                 <BarButton
                   variant="outline"
                   onClick={() => navigate(courseDetailPath ?? PATHS.STUDENT.COURSES)}

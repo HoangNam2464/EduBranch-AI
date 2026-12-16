@@ -79,11 +79,11 @@ export function CourseWorkflowBar({
   return (
     <div
       className={cx(
-        "flex flex-wrap items-center justify-between gap-3 rounded-eb-xl bg-surface px-4 py-2.5 shadow-eb-card",
+        "flex flex-wrap items-center justify-between gap-2 rounded-eb-lg bg-surface p-3",
         className,
       )}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full">
         <Link
           to={PATHS.LECTURER.COURSES}
           className={cx(
@@ -98,6 +98,7 @@ export function CourseWorkflowBar({
         <span aria-hidden="true" className="hidden h-4 w-px shrink-0 bg-line sm:block" />
 
         <CourseQuickSwitcher
+          className={courseCode && courseName && courseCode.toUpperCase() !== courseName.toUpperCase() ? "max-sm:[&>button>span[title]]:sr-only" : undefined}
           courseId={courseId}
           courseCode={courseCode}
           courseName={courseName}
@@ -108,7 +109,7 @@ export function CourseWorkflowBar({
 
       <nav
         aria-label={t("shell.breadcrumb")}
-        className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-eb-md bg-canvas p-1"
+        className="inline-flex max-w-full flex-wrap items-center gap-1"
       >
         {tabs.map((tab) => {
           const active = tab.id === activeTab;

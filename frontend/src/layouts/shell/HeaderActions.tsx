@@ -271,7 +271,7 @@ export function HeaderActions({
 
       <button
         type="button"
-        aria-label={t("shell.searchLabel")}
+        aria-description={t("shell.searchLabel")}
         aria-haspopup="dialog"
         aria-expanded={paletteOpen}
         onClick={() => {
@@ -534,9 +534,10 @@ export function HeaderActions({
 
       <span data-shell="divider" className="hidden h-7 w-px shrink-0 bg-line sm:block" aria-hidden="true" />
 
-      <Link to={profilePath} className={`flex h-10 shrink-0 items-center gap-2.5 rounded-[10px] ${FOCUS}`} aria-label={t("shell.account")}>
+      <Link to={profilePath} className={`flex h-10 shrink-0 items-center gap-2.5 rounded-[10px] ${FOCUS}`} aria-description={t("shell.account")}>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm leading-5 font-medium text-ink-inverse">
           {initials}
+          <span className="sr-only xl:hidden">{userName} · {t("shell.account")}</span>
         </span>
         <span className="hidden min-w-slot-identity max-w-[160px] flex-col gap-0.5 xl:flex">
           <span className="truncate text-sm leading-5 font-medium text-ink">{userName}</span>

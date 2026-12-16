@@ -150,13 +150,14 @@ function ShellFrame({ role }: { role: Role }) {
                     <ol className="flex flex-wrap items-center gap-1.5 text-[12px] leading-4">
                       {headerExtras.crumbs.map((crumb, index) => {
                         const last = index === headerExtras.crumbs!.length - 1;
+                        if (last && crumb.label === title) return null;
                         return (
-                          <li key={`${index}-${crumb.label}`} className="flex min-w-0 items-center gap-2 md:shrink-0">
+                          <li key={`${index}-${crumb.label}`} className="flex min-w-0 items-center gap-1.5">
                             {index > 0 && <ChevronRight size={10} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ink-muted" />}
                             {crumb.to && !last ? (
                               <Link
                                 to={crumb.to}
-                                className={`wrap-anywhere rounded-eb-sm text-ink-secondary hover:text-ink hover:underline md:whitespace-nowrap ${HEADER_FOCUS}`}
+                                className={`inline-flex min-h-7 min-w-6 items-center wrap-anywhere rounded-eb-sm text-ink-secondary hover:text-ink hover:underline ${HEADER_FOCUS}`}
                               >
                                 {crumb.label}
                               </Link>

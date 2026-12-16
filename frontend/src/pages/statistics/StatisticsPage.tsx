@@ -543,13 +543,18 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
             className="min-h-[320px]"
           >
             {b.outcomes && b.outcomes.length > 0 ? (
-              <div className="flex flex-col gap-3 overflow-y-auto py-2">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label={t("g4.stats.panels.outcomes")}
+                className="flex flex-col gap-3 overflow-y-auto py-2 focus-visible:outline-2 focus-visible:outline-focus"
+              >
                 {b.outcomes.map((outcome, idx) => (
                   <div key={outcome.nodeId || idx} className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2 text-[12px]">
                       <div className="flex min-w-0 items-center gap-1.5">
                         <Flag size={13} className="shrink-0 text-primary" />
-                        <span className="truncate font-medium text-ink" title={outcome.situation}>
+                        <span className="wrap-anywhere font-medium text-ink" title={outcome.situation}>
                           {outcome.situation}
                         </span>
                       </div>
@@ -616,7 +621,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-5">
       <div className="flex min-w-0 flex-1 flex-col gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-eb-lg bg-surface p-3">
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
             {!fixedCourseId && (
               <CourseQuickSwitcher

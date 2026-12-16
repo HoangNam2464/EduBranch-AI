@@ -22,11 +22,7 @@ export function LifecycleSection() {
   return (
     <section className="w-full py-10 transition-colors duration-300 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-        <div className="relative flex flex-col gap-10 overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#23426D_0%,var(--color-primary)_54%,#1D5F9A_100%)] p-6 shadow-[0_18px_40px_-14px_rgb(27_50_83/0.24)] sm:gap-12 sm:p-10 lg:p-12">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-accent/18 blur-3xl" />
-            <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
-          </div>
+        <div className="relative flex flex-col gap-10 overflow-hidden rounded-eb-xl bg-primary p-6 sm:gap-12 sm:p-10 lg:p-12">
           <div className="relative z-10 flex max-w-3xl flex-col gap-4">
             <h2 className={cx(DISPLAY_FONT, "text-[24px] leading-[34px] font-medium tracking-[-0.01em] whitespace-pre-line text-ink-inverse sm:text-[28px] sm:leading-[38px]")}>
               {t("g1.landing.lifecycle.title")}
@@ -96,7 +92,7 @@ function StateCard({ index, copy, total, published }: { index: number; copy: Sta
             className={published ? "text-primary" : "text-ink-inverse"}
           />
         </span>
-        <span className={cx("text-[12px] leading-4", published ? "text-ink-secondary" : "text-white/60")}>
+        <span className={cx("text-[12px] leading-4", published ? "text-ink-secondary" : "text-white/90")}>
           {index + 1}/{total}
         </span>
       </div>
@@ -106,7 +102,7 @@ function StateCard({ index, copy, total, published }: { index: number; copy: Sta
           {copy.name}
         </span>
       </p>
-      <p className={cx("text-[14px] leading-5", published ? "text-ink-secondary" : "text-white/75")}>
+      <p className={cx("text-[14px] leading-5", published ? "text-ink-secondary" : "text-white/90")}>
         {copy.desc}
       </p>
       <span

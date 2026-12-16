@@ -214,21 +214,21 @@ function StudentCourseWorkspace({ courseId, initialQuery }: { courseId: string; 
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card [&>*]:border-line-soft">
         <MetricCard
-          variant="inline"
+          variant="summary"
           icon={GitBranch}
           label={t("g5.desk.stats.publishedCases")}
           value={publishedCount}
         />
         <MetricCard
-          variant="inline"
+          variant="summary"
           icon={CircleCheck}
           label={t("g5.common.completed")}
           value={completedCount}
         />
         <MetricCard
-          variant="inline"
+          variant="summary"
           icon={MessageSquareText}
           label={t("g5.history.feedbackBadge")}
           value={feedbackCount}
@@ -267,9 +267,24 @@ function StudentCourseWorkspace({ courseId, initialQuery }: { courseId: string; 
           />
         ) : (
           <div className="flex flex-col divide-y divide-line-soft">
-            {filteredCases.map((cs) => (
-              <CourseCaseRow key={cs.id} cs={cs} />
-            ))}
+            {(["active", "new", "completed"] as const).map(group => {
+              const items = filteredCases.filter(cs => {
+                const state = cs.learningMode !== "REVIEW_STUDY" && cs.activeAttemptId ? "active"
+                  : cs.isCompletedByStudent || cs.hasLecturerFeedback ? "completed" : "new";
+                return state === group;
+              });
+              if (!items.length) return null;
+              return (
+                <section key={group} className="py-3 first:pt-0">
+                  <h3 className="mb-2 text-sm font-semibold text-ink-secondary">
+                    {t(group==="active" ? "g5.common.inProgress" : group==="completed" ? "g5.common.completed" : "g5.desk.stats.publishedCases")} · {items.length}
+                  </h3>
+                  <div className="divide-y divide-line-soft">
+                    {items.map(cs => <CourseCaseRow key={cs.id} cs={cs} />)}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         )}
       </Card>
@@ -310,13 +325,13 @@ function CourseCaseRow({ cs }: { cs: Case }) {
         : undefined;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0 sm:flex-nowrap">
+    <div className="flex flex-col items-start gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to={destination}
             className={cx(
-              "min-w-0 text-[15.5px] leading-6 font-semibold text-ink hover:text-link",
+              "min-w-0 wrap-anywhere text-[15.5px] leading-6 font-semibold text-ink hover:text-link",
               FOCUS_RING,
             )}
           >

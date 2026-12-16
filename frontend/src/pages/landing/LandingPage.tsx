@@ -7,10 +7,7 @@ import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
 import { HeroSection } from "@/pages/landing/sections/HeroSection";
 import { HowItWorksSection } from "@/pages/landing/sections/HowItWorksSection";
 import { LearningModesSection } from "@/pages/landing/sections/LearningModesSection";
-import { LifecycleSection } from "@/pages/landing/sections/LifecycleSection";
-import { RolesSection } from "@/pages/landing/sections/RolesSection";
 import { FaqSection } from "@/pages/landing/sections/FaqSection";
-import { CtaSection } from "@/pages/landing/sections/CtaSection";
 
 type AnchorKey = keyof typeof LANDING_ANCHORS;
 
@@ -68,7 +65,7 @@ export function LandingPage() {
       : null;
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[linear-gradient(180deg,var(--color-landing-bg)_0%,var(--color-landing-band)_38%,var(--color-surface-soft)_72%,var(--color-landing-bg)_100%)]">
+    <div className="min-h-screen w-full overflow-x-clip bg-surface-soft">
       <PublicNav
         className="sticky top-0 z-40"
         ariaLabel={t("g1.landing.nav.ariaLabel")}
@@ -92,10 +89,7 @@ export function LandingPage() {
         <HeroSection />
         <HowItWorksSection />
         <LearningModesSection />
-        <LifecycleSection />
-        <RolesSection />
         <FaqSection />
-        <CtaSection />
       </main>
       <PublicFooter
         brandName={t("g1.brand")}

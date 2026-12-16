@@ -28,7 +28,7 @@ export function BarButton({
       type="button"
       {...rest}
       className={cx(
-        "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-eb-md px-4 text-[14px] leading-5 font-normal disabled:cursor-not-allowed",
+        "inline-flex min-h-11 max-w-full wrap-anywhere py-2 cursor-pointer items-center justify-center rounded-eb-md px-4 text-[14px] leading-5 font-normal disabled:cursor-not-allowed",
         variant === "outline" && "border border-surface-hover bg-surface text-ink hover:bg-canvas",
         variant === "soft" && "bg-selected text-link hover:bg-primary-subtle-hover",
         variant === "primary" && "bg-primary text-ink-inverse hover:bg-primary-hover disabled:bg-primary-disabled",

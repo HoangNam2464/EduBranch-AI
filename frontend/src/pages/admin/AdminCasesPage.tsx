@@ -4,7 +4,6 @@ import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ClipboardList,
-  Eye,
   FileText,
   GitBranch,
   X,
@@ -65,9 +64,14 @@ export function AdminCasesPage() {
 
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const query = useAdminSearch(search);
-  const [statusTab, setStatusTab] = useState<string>("ALL");
+  const readStatus = () => {
+    const value = searchParams.get("status") ?? "ALL";
+    return ["DRAFT","REVIEWED","APPROVED","PUBLISHED"].includes(value) ? value : "ALL";
+  };
+  const readPage = () => Math.max(1, Math.min(100000, Math.trunc(Number(searchParams.get("page"))) || 1));
+  const [statusTab, setStatusTab] = useState(readStatus);
   const [courseFilter, setCourseFilter] = useState<string>(initialCourseId);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(readPage);
   const [previewCase, setPreviewCase] = useState<{ id: string; lecturerName?: string } | null>(null);
   const pageSize = 10;
 
@@ -78,7 +82,8 @@ export function AdminCasesPage() {
     const paramQuery = searchParams.get("q") ?? "";
     setCourseFilter(paramCourse);
     setSearch(paramQuery);
-    setCurrentPage(1);
+    setStatusTab(readStatus());
+    setCurrentPage(readPage());
   }
 
   useEffect(() => {
@@ -107,9 +112,17 @@ export function AdminCasesPage() {
     if (currentQ) {
       nextParams.q = currentQ;
     }
+    if (statusTab !== "ALL") nextParams.status = statusTab;
     setSearchParams(nextParams, { replace: true });
   };
 
+  const saveListPosition = (page: number, status: string, text: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (text) next.set("q", text); else next.delete("q");
+    if (status !== "ALL") next.set("status", status); else next.delete("status");
+    if (page > 1) next.set("page", String(page)); else next.delete("page");
+    setSearchParams(next, {replace: true, preventScrollReset: true});
+  };
   const reload = useCallback(() => {
     setLoading(true);
     setLoadError(null);
@@ -209,6 +222,174 @@ export function AdminCasesPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
+      <section
+        aria-labelledby="admin-cases-library"
+        className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+      >
+        <SectionHeading
+          id="admin-cases-library"
+          title={t("g6.cases.library")}
+          count={!loading && !loadError ? total : undefined}
+        />
+
+        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
+          <SearchField
+            className="w-full sm:w-[240px]"
+            label={t("g6.cases.searchPlaceholder")}
+            placeholder={t("g6.cases.searchPlaceholder")}
+            value={search}
+            onChange={(e) => {
+              saveListPosition(1, statusTab, e.target.value);
+            }}
+          />
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
+            <StatusTabs
+              label={t("g6.cases.library")}
+              items={statusTabItems}
+              value={statusTab}
+              className="max-w-full h-auto! flex-wrap gap-y-1"
+              onChange={(val) => {
+                saveListPosition(1, val, search);
+              }}
+            />
+            <FilterControl
+              variant="dense"
+              label={t("g3.list.courseFilter")}
+              value={courseFilter}
+              options={courseFilterOptions}
+              className="max-w-[240px]"
+              onChange={(e) => handleCourseFilterChange(e.target.value)}
+            />
+            {courseFilter !== "ALL" && (
+              <button
+                type="button"
+                onClick={() => handleCourseFilterChange("ALL")}
+                aria-label={t("g3.list.allCourses")}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-selected px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-primary hover:opacity-90"
+              >
+                <span className="max-w-[180px] truncate">{activeCourseLabel}</span>
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {loading ? (
+          <SkeletonRegion label={t("g6.cases.loading")} className="flex flex-col gap-2.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-12 w-full rounded-eb-md bg-canvas" />
+            ))}
+          </SkeletonRegion>
+        ) : loadError ? (
+          <ErrorState framed={false} title={t("g6.cases.loadErrorTitle")} description={t(loadError)} onRetry={reload} />
+        ) : filteredCases.length === 0 ? (
+          <EmptyState
+            framed={false}
+            icon={GitBranch}
+            title={t("g6.cases.emptyFilteredTitle")}
+            description={t("g6.cases.emptyFilteredDescription")}
+          />
+        ) : (
+          <ul className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filteredCases.map((c) => {
+              const isBranching = c.learningMode === "BRANCHING_STUDY";
+              const statusLabel =
+                c.status === "PUBLISHED"
+                  ? t("g6.cases.status.published")
+                  : c.status === "APPROVED"
+                    ? t("g6.cases.status.approved")
+                    : c.status === "REVIEWED"
+                      ? t("g6.cases.status.reviewed")
+                      : t("g6.cases.status.draft");
+
+              return (
+                <li key={c.id} className="flex min-w-0 flex-col gap-2 rounded-eb-lg border border-line-soft p-3">
+                  <div className={cx(
+                    "flex flex-row-reverse items-center justify-end gap-2",
+                    isBranching ? "text-link" : "text-mode-review-text",
+                  )}>
+                    <div className="flex flex-wrap gap-1">
+                      <CaseStatusBadge status={c.status.toLowerCase() as CaseBadgeStatus}>
+                        {statusLabel}
+                      </CaseStatusBadge>
+                      {c.hasDraftVersion && c.status === "PUBLISHED" && (
+                        <StatusPill tone="neutral" size="xs">
+                          +{t("g6.cases.status.draft")}
+                        </StatusPill>
+                      )}
+                      {c.isAiDraft && (
+                        <AiOriginBadge type="draft">{t("g6.cases.card.aiDraft")}</AiOriginBadge>
+                      )}
+                    </div>
+                    {isBranching ? <GitBranch className="shrink-0" size={18} strokeWidth={1.75} aria-hidden="true" /> : <FileText className="shrink-0" size={18} strokeWidth={1.75} aria-hidden="true" />}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <LearningModeBadge mode={isBranching ? "branching" : "review"}>
+                      {isBranching ? t("g6.cases.card.branchingMode") : t("g6.cases.card.reviewMode")}
+                    </LearningModeBadge>
+                    <span className="text-xs tabular-nums text-ink-secondary">
+                      {isBranching
+                        ? t("g6.cases.card.nodesCount", { count: c.nodesCount ?? 0 })
+                        : t("g3.list.noTree")}
+                    </span>
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
+                      className={cx("min-h-8 cursor-pointer wrap-anywhere text-left font-semibold text-link hover:underline", FOCUS_RING)}
+                      title={c.title}
+                    >
+                      {c.title}
+                      {c.version != null && <span className="ml-2 text-xs text-ink-secondary">{t("g3.list.versionBadge",{version:c.version})}</span>}
+                    </button>
+                    <span className="text-xs text-ink-secondary wrap-anywhere">
+                      {c.courseCode ? `${c.courseCode} · ${c.courseName}` : c.courseName}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-secondary">
+                    <span className="wrap-anywhere">{c.lecturerName || "—"}</span>
+                    <span>{shownDay(c.updatedAt)}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1 border-t border-line pt-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leadingIcon={ClipboardList}
+                      to={buildPath(PATHS.ADMIN.CASE_RUBRIC, { caseId: c.id })}
+                    >
+                      {t("caseReview.openRubric")}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {total > pageSize && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-[13px] tabular-nums text-ink-secondary">
+            <span>
+              {t("g6.cases.pagination.showing", {
+                shown: filteredCases.length,
+                total,
+              })}
+            </span>
+            <Pagination
+              page={currentPage}
+              pageCount={Math.max(1, Math.ceil(total / pageSize))}
+              onPageChange={n => saveListPosition(n, statusTab, search)}
+              labels={{
+                nav: t("g3.list.pagination"),
+                previous: t("g6.cases.pagination.prev"),
+                next: t("g6.cases.pagination.next"),
+                page: (n) => t("g3.list.page", { page: n }),
+              }}
+            />
+          </div>
+        )}
+      </section>
+
       <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
         <AdminPanel
           title={t("g6.cases.byStatus")}
@@ -311,183 +492,6 @@ export function AdminCasesPage() {
           </div>
         </AdminPanel>
       </div>
-
-      <section
-        aria-labelledby="admin-cases-library"
-        className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
-      >
-        <SectionHeading
-          id="admin-cases-library"
-          title={t("g6.cases.library")}
-          count={!loading && !loadError ? total : undefined}
-        />
-
-        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
-          <SearchField
-            className="w-full sm:w-[240px]"
-            label={t("g6.cases.searchPlaceholder")}
-            placeholder={t("g6.cases.searchPlaceholder")}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setCurrentPage(1);
-            }}
-          />
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
-            <StatusTabs
-              label={t("g6.cases.library")}
-              items={statusTabItems}
-              value={statusTab}
-              className="max-w-full h-auto! flex-wrap gap-y-1"
-              onChange={(val) => {
-                setStatusTab(val);
-                setCurrentPage(1);
-              }}
-            />
-            <FilterControl
-              variant="dense"
-              label={t("g3.list.courseFilter")}
-              value={courseFilter}
-              options={courseFilterOptions}
-              className="max-w-[240px]"
-              onChange={(e) => handleCourseFilterChange(e.target.value)}
-            />
-            {courseFilter !== "ALL" && (
-              <button
-                type="button"
-                onClick={() => handleCourseFilterChange("ALL")}
-                aria-label={t("g3.list.allCourses")}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-selected px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-primary hover:opacity-90"
-              >
-                <span className="max-w-[180px] truncate">{activeCourseLabel}</span>
-                <X size={13} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {loading ? (
-          <SkeletonRegion label={t("g6.cases.loading")} className="flex flex-col gap-2.5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-12 w-full rounded-eb-md bg-canvas" />
-            ))}
-          </SkeletonRegion>
-        ) : loadError ? (
-          <ErrorState framed={false} title={t("g6.cases.loadErrorTitle")} description={t(loadError)} onRetry={reload} />
-        ) : filteredCases.length === 0 ? (
-          <EmptyState
-            framed={false}
-            icon={GitBranch}
-            title={t("g6.cases.emptyFilteredTitle")}
-            description={t("g6.cases.emptyFilteredDescription")}
-          />
-        ) : (
-          <ul className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredCases.map((c) => {
-              const isBranching = c.learningMode === "BRANCHING_STUDY";
-              const statusLabel =
-                c.status === "PUBLISHED"
-                  ? t("g6.cases.status.published")
-                  : c.status === "APPROVED"
-                    ? t("g6.cases.status.approved")
-                    : c.status === "REVIEWED"
-                      ? t("g6.cases.status.reviewed")
-                      : t("g6.cases.status.draft");
-
-              return (
-                <li key={c.id} className="flex min-w-0 flex-col gap-3 rounded-eb-lg bg-canvas p-3">
-                  <div className={cx(
-                    "relative grid min-h-36 place-items-center rounded-eb-md",
-                    isBranching ? "bg-selected text-link" : "bg-mode-review-bg text-mode-review-text",
-                  )}>
-                    <div className="absolute inset-x-2 top-2 flex flex-wrap gap-1">
-                      <CaseStatusBadge status={c.status.toLowerCase() as CaseBadgeStatus}>
-                        {statusLabel}
-                      </CaseStatusBadge>
-                      {c.hasDraftVersion && c.status === "PUBLISHED" && (
-                        <StatusPill tone="neutral" size="xs">
-                          +{t("g6.cases.status.draft")}
-                        </StatusPill>
-                      )}
-                      {c.isAiDraft && (
-                        <AiOriginBadge type="draft">{t("g6.cases.card.aiDraft")}</AiOriginBadge>
-                      )}
-                    </div>
-                    {isBranching ? <GitBranch size={40} strokeWidth={1.4} aria-hidden="true" /> : <FileText size={40} strokeWidth={1.4} aria-hidden="true" />}
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-1">
-                    <LearningModeBadge mode={isBranching ? "branching" : "review"}>
-                      {isBranching ? t("g6.cases.card.branchingMode") : t("g6.cases.card.reviewMode")}
-                    </LearningModeBadge>
-                    <span className="text-xs tabular-nums text-ink-secondary">
-                      {isBranching
-                        ? t("g6.cases.card.nodesCount", { count: c.nodesCount ?? 0 })
-                        : t("g3.list.noTree")}
-                    </span>
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
-                      className={cx("cursor-pointer wrap-anywhere text-left font-medium text-ink hover:text-primary", FOCUS_RING)}
-                      title={c.title}
-                    >
-                      {c.title}
-                    </button>
-                    <span className="line-clamp-2 text-xs text-ink-secondary wrap-anywhere">
-                      {c.courseCode ? `${c.courseCode} · ${c.courseName}` : c.courseName}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-secondary">
-                    <span className="truncate">{c.lecturerName || "—"}</span>
-                    <span>{shownDay(c.updatedAt)}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-1 border-t border-line pt-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      leadingIcon={ClipboardList}
-                      to={buildPath(PATHS.ADMIN.CASE_RUBRIC, { caseId: c.id })}
-                    >
-                      {t("caseReview.openRubric")}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      leadingIcon={Eye}
-                      onClick={() => setPreviewCase({ id: c.id, lecturerName: c.lecturerName })}
-                    >
-                      {t("g6.cases.card.viewAction")}
-                    </Button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {total > pageSize && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-[13px] tabular-nums text-ink-secondary">
-            <span>
-              {t("g6.cases.pagination.showing", {
-                shown: filteredCases.length,
-                total,
-              })}
-            </span>
-            <Pagination
-              page={currentPage}
-              pageCount={Math.max(1, Math.ceil(total / pageSize))}
-              onPageChange={setCurrentPage}
-              labels={{
-                nav: t("g3.list.pagination"),
-                previous: t("g6.cases.pagination.prev"),
-                next: t("g6.cases.pagination.next"),
-                page: (n) => t("g3.list.page", { page: n }),
-              }}
-            />
-          </div>
-        )}
-      </section>
 
       <AdminCasePreviewDrawer
         open={previewCase !== null}

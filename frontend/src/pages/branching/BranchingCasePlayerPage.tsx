@@ -177,12 +177,12 @@ function BranchingWorkspacePhaseBar({
     : null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-xl bg-surface px-4 py-3 shadow-eb-card">
-      <div className="flex min-w-0 items-center gap-2 text-[13px] leading-5">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+      <div className="hidden min-w-0 items-center gap-2 text-[13px] leading-5 lg:flex">
         <BookOpen size={15} className="shrink-0 text-link" aria-hidden="true" />
         <Link
           to={courseLink}
-          className={cx("truncate font-medium text-ink-secondary hover:text-link hover:underline", FOCUS_RING)}
+          className={cx("wrap-anywhere font-medium text-ink-secondary hover:text-link hover:underline", FOCUS_RING)}
         >
           {course?.courseCode
             ? `${course.courseCode} · ${course.name}`
@@ -314,7 +314,7 @@ function OverviewStage({
       <div className="flex w-full min-w-0 flex-col gap-5 lg:w-[min(33%,379px)] lg:shrink-0">
         <Card className="gap-4">
           <CaseCover badge={t("g5.common.modeBranching")} icon={GitBranch} strokeWidth={1.5} />
-          <h2 className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">{caseData.title}</h2>
+          <h2 className="sr-only">{caseData.title}</h2>
           <div className="flex flex-wrap items-center gap-2">
             {deadlineClosed ? (
               <StatusPill tone="warning">{t("g5.deadline.closedTitle")}</StatusPill>
@@ -414,7 +414,7 @@ function OverviewStage({
                       key={summary.id}
                       className="flex flex-wrap items-center justify-between gap-3 py-3.5 sm:flex-nowrap"
                     >
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:basis-full">
                         <span
                           className={cx(
                             "flex size-9 shrink-0 items-center justify-center rounded-eb-md text-[13px] leading-4 font-semibold tabular-nums",
@@ -465,7 +465,7 @@ function OverviewStage({
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex max-w-full flex-wrap items-center gap-2">
                         {!summary.completed ? (
                           <>
                             {!caseData.archivedAt && !capReached && !deadlineClosed && (
@@ -629,14 +629,14 @@ function DecisionStage({
         <Card className="gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill tone="info">{t("g5.common.attemptN", { n: attempt.attemptNumber })}</StatusPill>
-            <StatusPill tone="info">{t("g5.common.decisionPoint", { n: pointNumber })}</StatusPill>
+
             <StatusPill tone="neutral">{t("g5.common.modeBranching")}</StatusPill>
             {attempt.isLate && <StatusPill tone="warning">{t("g5.deadline.lateBadge")}</StatusPill>}
           </div>
           <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.01em] text-ink">{ctx.caseData.title}</h2>
-          <div className="flex flex-col gap-3 rounded-eb-lg bg-surface-soft p-4 text-[15px] leading-6">
+          <div className="flex flex-col gap-1 text-[15px] leading-6">
             <h3 className="text-[13px] leading-5 font-medium text-ink-secondary">{t("g5.player.situation")}</h3>
-            <p id="decision-context" className={cx("max-w-[72ch] whitespace-pre-line text-ink", longContext && !moreContext && "line-clamp-10")}>
+            <p id="decision-context" className={cx("max-w-[72ch] whitespace-pre-line wrap-anywhere text-ink", longContext && !moreContext && "line-clamp-10")}>
               {node.situation}
             </p>
             {longContext && (
@@ -680,7 +680,7 @@ function DecisionStage({
                           <span className="text-[12px] leading-4 font-semibold text-link">
                             {t("g5.common.decisionPoint", { n: idx + 1 })}
                           </span>
-                          <p className="line-clamp-3 whitespace-pre-line text-ink-secondary">{step.situation}</p>
+                          <p className="line-clamp-3 whitespace-pre-line wrap-anywhere text-ink-secondary">{step.situation}</p>
                           <div className="flex items-start gap-2 rounded-eb-sm bg-selected/70 px-2.5 py-1.5 text-ink">
                             {chosenKey && (
                               <span className="shrink-0 font-semibold text-primary">{`${chosenKey}.`}</span>
@@ -808,7 +808,7 @@ function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: Att
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             <span className="text-[12px] leading-4 font-medium tracking-normal text-link uppercase">{t("g5.player.outcomeLabel")}</span>
-            <p className="max-w-[72ch] text-[15px] leading-6 whitespace-pre-line text-ink-secondary">{attempt.outcome?.situation ?? "—"}</p>
+            <p className="max-w-[72ch] text-[15px] leading-6 whitespace-pre-line wrap-anywhere text-ink-secondary">{attempt.outcome?.situation ?? "—"}</p>
             <div className="mt-auto flex flex-wrap gap-3">
               <Fact label={t("g5.player.decisionCount")} value={t("g5.common.stepsCount", { count: attempt.steps.length })} />
               <Fact label={t("g5.player.attemptLabel")} value={t("g5.common.attemptN", { n: attempt.attemptNumber })} />

@@ -206,7 +206,7 @@ function AlertTriageStrip({
             <div
               key={alert.id}
               className={cx(
-                "inline-flex flex-wrap items-center gap-1.5 rounded-full px-3 py-1",
+                "flex w-full items-center justify-between gap-2 rounded-eb-md px-2 lg:w-auto",
                 isUnacked ? "bg-warning-bg/75" : "bg-canvas",
               )}
             >
@@ -227,7 +227,7 @@ function AlertTriageStrip({
                 aria-label={`${isUnacked ? t("g1.landing.how.demo.done") : t("g2.common.retry")}: ${label}`}
                 title={isUnacked ? t("g1.landing.how.demo.done") : t("g2.common.retry")}
                 className={cx(
-                  "inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors",
+                  "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-eb-md transition-colors",
                   isUnacked
                     ? "bg-surface text-primary hover:bg-selected"
                     : "text-ink-secondary hover:bg-surface hover:text-ink",
@@ -296,12 +296,12 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
       aria-label={t("shell.titles.adminDashboard")}
       className="grid min-w-0 grid-cols-2 items-stretch overflow-hidden rounded-eb-xl bg-surface shadow-eb-card xl:grid-cols-4"
     >
-      <div className="flex min-w-0 flex-col gap-2 border-line-soft p-3 even:border-l max-xl:nth-[n+3]:border-t sm:p-5 xl:not-first:border-l">
+      <div className="flex min-w-0 flex-col gap-1 border-line-soft p-3 even:border-l max-xl:nth-[n+3]:border-t sm:p-5 xl:not-first:border-l">
         <span className="text-[13px] leading-5 font-medium text-ink-secondary">
           {t("g6.dashboard.kpi.users")}
         </span>
-        <div className="flex flex-col items-start gap-2">
-          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+        <div className="flex flex-col items-start gap-1">
+          <span className="text-[24px] leading-7 font-semibold tabular-nums text-ink">
             <AnimatedCount value={kpis.totalUsers} />
           </span>
           <StatusPill tone="info" size="xs" icon={TrendingUp}>
@@ -323,12 +323,12 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
         </span>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-2 border-line-soft p-3 even:border-l max-xl:nth-[n+3]:border-t sm:p-5 xl:not-first:border-l">
+      <div className="flex min-w-0 flex-col gap-1 border-line-soft p-3 even:border-l max-xl:nth-[n+3]:border-t sm:p-5 xl:not-first:border-l">
         <span className="text-[13px] leading-5 font-medium text-ink-secondary">
           {t("g6.dashboard.kpi.openCourses")}
         </span>
-        <div className="flex flex-col items-start gap-2">
-          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+        <div className="flex flex-col items-start gap-1">
+          <span className="text-[24px] leading-7 font-semibold tabular-nums text-ink">
             <AnimatedCount value={kpis.openCourses} />
           </span>
           <StatusPill tone="info" size="xs" icon={TrendingUp}>
@@ -343,12 +343,12 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
         </span>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-2 border-line-soft p-3 even:border-l max-xl:nth-[n+3]:border-t sm:p-5 xl:not-first:border-l">
+      <div className="flex min-w-0 flex-col gap-1 border-line-soft p-3 even:border-l max-xl:nth-[n+3]:border-t sm:p-5 xl:not-first:border-l">
         <span className="text-[13px] leading-5 font-medium text-ink-secondary">
           {t("g6.dashboard.kpi.publishedCases")}
         </span>
-        <div className="flex flex-col items-start gap-2">
-          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+        <div className="flex flex-col items-start gap-1">
+          <span className="text-[24px] leading-7 font-semibold tabular-nums text-ink">
             <AnimatedCount value={kpis.publishedCases} />
           </span>
           <StatusPill tone="success" size="xs" icon={TrendingUp}>
@@ -361,12 +361,12 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
         </span>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-2 border-line-soft p-3 even:border-l max-xl:nth-[n+3]:border-t sm:p-5 xl:not-first:border-l">
+      <div className="flex min-w-0 flex-col gap-1 border-line-soft p-3 even:border-l max-xl:nth-[n+3]:border-t sm:p-5 xl:not-first:border-l">
         <span className="text-[13px] leading-5 font-medium text-ink-secondary">
           {t("g6.dashboard.kpi.aiGenerations")}
         </span>
-        <div className="flex flex-col items-start gap-2">
-          <span className="text-[28px] leading-9 font-semibold tabular-nums text-ink">
+        <div className="flex flex-col items-start gap-1">
+          <span className="text-[24px] leading-7 font-semibold tabular-nums text-ink">
             <AnimatedCount value={kpis.aiCaseGenerations} />
           </span>
           {kpis.aiCaseFailures > 0 ? (
@@ -381,7 +381,7 @@ function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
             </StatusPill>
           )}
         </div>
-        <span className="truncate text-[12px] leading-4 tabular-nums text-ink-secondary">
+        <span className="wrap-anywhere text-[12px] leading-4 tabular-nums text-ink-secondary">
           {[aiBreakdown.provider, aiBreakdown.model, t("g6.logs.filterTime.thirtyDays")]
             .filter(Boolean)
             .join(" · ")}
@@ -612,7 +612,7 @@ export function AdminDashboardPage() {
                   {casesByCourse.slice(0, 3).map((course) => (
                     <li key={`${course.courseCode}-${course.courseName}`} className="flex flex-col gap-1">
                       <div className="flex items-center justify-between gap-2 text-[12px]">
-                        <span className="truncate font-medium text-ink" title={`${course.courseCode} · ${course.courseName}`}>
+                        <span className="wrap-anywhere font-medium text-ink" title={`${course.courseCode} · ${course.courseName}`}>
                           {course.courseCode ? `${course.courseCode} · ${course.courseName}` : course.courseName}
                         </span>
                         <span className="shrink-0 font-semibold tabular-nums text-ink">{course.totalCount}</span>
@@ -687,7 +687,7 @@ export function AdminDashboardPage() {
                   {(aiBreakdown.provider || aiBreakdown.model) && (
                     <div className="flex items-center justify-between gap-2 py-1.5">
                       <dt className="text-ink-secondary">{t("g6.aiService.config.modelLabel")}</dt>
-                      <dd className="truncate font-medium text-ink">
+                      <dd className="wrap-anywhere font-medium text-ink">
                         {[aiBreakdown.provider, aiBreakdown.model].filter(Boolean).join(" · ")}
                       </dd>
                     </div>
@@ -838,7 +838,7 @@ export function AdminDashboardPage() {
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-2 py-1.5">
-                  <dt className="truncate text-ink-secondary">
+                  <dt className="wrap-anywhere text-ink-secondary">
                     {t("g2.materials.statusFailed")}
                     {materialBreakdown.failedCourseCodes.length > 0
                       ? ` (${materialBreakdown.failedCourseCodes.join(", ")})`
@@ -911,7 +911,7 @@ export function AdminDashboardPage() {
                           <td className="px-3.5 py-2.5 font-medium whitespace-nowrap text-ink">
                             {eventLabel(t, log.description)}
                           </td>
-                          <td className="@5xl/list:max-w-[460px] @5xl/list:truncate px-3.5 py-2.5 text-ink-secondary">
+                          <td className="@5xl/list:max-w-[460px] @5xl/list:wrap-anywhere px-3.5 py-2.5 text-ink-secondary">
                             {eventMetaLabel(t, log.meta) || "—"}
                           </td>
                           <td className="px-3.5 py-2.5 text-right whitespace-nowrap">

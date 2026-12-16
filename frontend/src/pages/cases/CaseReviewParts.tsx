@@ -278,7 +278,7 @@ export function DecisionTreeCanvas({
           onClick={resetFit}
           aria-pressed={zoomMode === "fit"}
           lang="en"
-          aria-label={`Fit (${Math.round(effectiveScale * 100)}%)`}
+          aria-label={`${Math.round(effectiveScale * 100)}% · Fit`}
           className={cx(
             "inline-flex h-7 cursor-pointer items-center gap-1 rounded-eb-sm border px-2 text-[11.5px] leading-4 font-medium whitespace-nowrap tabular-nums transition-colors",
             zoomMode === "fit"
@@ -368,7 +368,6 @@ export function DecisionTreeCanvas({
                   type="button"
                   onClick={() => onSelect(node.id)}
                   aria-pressed={selected}
-                  aria-label={nodeLabel(node)}
                   aria-description={paths.length ? paths.join(". ") : undefined}
                   title={displaySituation}
                   style={{ left: p.left, top: p.top, width: NODE_WIDTH }}

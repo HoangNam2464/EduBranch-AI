@@ -64,7 +64,7 @@ export function OptionCard({
   const body = (
     <span
       className={cx(
-        "min-w-0 flex-1 whitespace-normal break-words text-ink",
+        "min-w-0 flex-1 whitespace-pre-line wrap-anywhere text-ink",
         compact ? "text-[12.5px] leading-[18px]" : "text-[15px] leading-[22px]",
         active ? "font-medium" : "font-normal",
       )}

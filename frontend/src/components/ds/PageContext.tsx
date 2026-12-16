@@ -13,7 +13,7 @@ export interface PageContextProps {
 export function PageContext({ title, breadcrumb, breadcrumbLabel, titleAs: Title = "h1", className }: PageContextProps) {
   return (
     <div className={cx("flex min-w-0 flex-col gap-0.5", className)}>
-      <Title className="truncate text-[22px] leading-7 font-semibold tracking-[-0.015em] text-ink">{title}</Title>
+      <Title className="wrap-anywhere text-[22px] leading-7 font-semibold tracking-[-0.015em] text-ink">{title}</Title>
       <Breadcrumb label={breadcrumbLabel} items={breadcrumb} />
     </div>
   );

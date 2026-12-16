@@ -524,6 +524,9 @@ function CaseEditor({ caseId }: { caseId: string }) {
   }
   function selectNode(nodeId: string) {
     setSelectedNodeId(nodeId);
+    if (window.matchMedia?.("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => document.getElementById(`${uid}-node-editor`)?.focus());
+    }
     setExpandedOptionId(nodeById.get(nodeId)?.options[0]?.id ?? null);
   }
 
@@ -622,7 +625,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
             {topNotice}
           </NoticeBanner>
         )}
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2.5">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end max-sm:[&>*]:w-full">
           {versions.length > 1 && (
             <div className="relative flex h-10 min-w-0 max-w-full items-center rounded-eb-md border border-line-strong bg-surface">
               <select
@@ -823,6 +826,14 @@ function CaseEditor({ caseId }: { caseId: string }) {
                 </EditorCard>
               ) : (
                 <>
+                  <button
+                    id={`${uid}-node-editor`}
+                    type="button"
+                    className="min-h-11 scroll-mt-24 self-start text-sm font-medium text-link underline lg:hidden"
+                    onClick={() => document.getElementById(`${uid}-tree`)?.focus()}
+                  >
+                    {t("caseReview.branching.treeTitle")} · {nodeTag(selectedNode)}
+                  </button>
                   <SituationCard
                     node={selectedNode}
                     tag={nodeTag(selectedNode)}
@@ -910,7 +921,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
             <div className="flex min-w-0 flex-col gap-5 lg:w-[45%] lg:shrink-0 xl:w-[46%] xl:max-w-[560px]">
               <EditorCard className="gap-[23px]" labelledBy={`${uid}-tree`}>
                 <div className="flex items-center gap-2">
-                  <h2 id={`${uid}-tree`} className={cx(CARD_TITLE, "min-w-0 flex-1")}>
+                  <h2 id={`${uid}-tree`} tabIndex={-1} className={cx(CARD_TITLE, "scroll-mt-24 min-w-0 flex-1")}>
                     {t("caseReview.branching.treeTitle")}
                   </h2>
                   <span className={CAPTION}>{t("caseReview.branching.nodeCount", { count: tree.nodeCount })}</span>
@@ -1433,7 +1444,7 @@ function OptionCollapsed({
         type="button"
         onClick={onExpand}
         aria-expanded={false}
-        aria-label={`${expandLabel}: ${text}`}
+        aria-description={expandLabel}
         className={cx("flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-eb-sm text-left", FOCUS_RING)}
       >
         <span className="flex size-7 shrink-0 items-center justify-center rounded-eb-md bg-canvas text-[13px] leading-4 font-semibold text-primary">

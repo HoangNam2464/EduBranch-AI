@@ -132,12 +132,12 @@ function MaterialRow({
               onClick={material.hasPreview ? onView : onInspect}
               title={material.originalFilename}
               aria-label={material.hasPreview ? material.originalFilename : t("g2.materials.openSources", { name: material.originalFilename })}
-              className={cx("cursor-pointer text-left text-[14px] leading-5 font-medium text-ink [overflow-wrap:anywhere] hover:text-link sm:truncate", FOCUS_RING)}
+              className={cx("cursor-pointer text-left text-[14px] leading-5 font-medium text-ink wrap-anywhere hover:text-link", FOCUS_RING)}
             >
               {material.originalFilename}
             </button>
             <span
-              className={cx("text-[12px] leading-4 sm:truncate", status === "FAILED" ? "text-error-text" : "text-ink-secondary")}
+              className={cx("text-[12px] leading-4 wrap-anywhere", status === "FAILED" ? "text-error-text" : "text-ink-secondary")}
             >
               {meta}
             </span>
@@ -436,7 +436,7 @@ function UploadDialog({
                     )}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate text-[14px] leading-5 font-medium text-ink">{q.file.name}</span>
+                    <span className="wrap-anywhere text-[14px] leading-5 font-medium text-ink">{q.file.name}</span>
                     <span className={cx("text-[12px] leading-4", failed ? "text-danger-hover" : "text-ink-secondary")}>{line}</span>
                     {q.error === "invalidFileRejected" && (
                       <span className="text-[12px] leading-4 text-ink-secondary">
@@ -738,7 +738,7 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
 
         <section className="flex flex-col gap-1 rounded-eb-xl bg-surface p-5 shadow-eb-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[16px] leading-6 font-medium text-ink">{t("g2.materials.uploadedTitle", { count: s.documents })}</h2>
+            <h2 className="sr-only">{t("g2.materials.uploadedTitle", { count: s.documents })}</h2>
             {s.documents > 0 && (
               <span className="flex items-center gap-2">
                 <span className="text-[12px] leading-4 whitespace-nowrap text-ink-secondary">{t("g2.materials.indexedSummary", { ready: s.ready, total: s.documents })}</span>
@@ -749,7 +749,7 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
             )}
           </div>
           {insights.materials.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 py-2">
+            <div className="grid grid-cols-1 items-center gap-2 py-2 sm:flex sm:flex-wrap">
               <FilterControl
                 label={t("g2.materials.filterStatus")}
                 value={statusFilter}

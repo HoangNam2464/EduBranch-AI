@@ -101,7 +101,7 @@ function SubmissionVisual() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <p className="flex items-center gap-2 text-[12px] leading-4 text-ink-secondary">
-          <span className="size-2 shrink-0 rounded-full bg-accent motion-safe:animate-pulse" />
+          <span className="size-2 shrink-0 rounded-full bg-accent" />
           <span>{t("g1.landing.modes.review.sent")}</span>
         </p>
         <span className="text-[12px] font-medium text-primary">

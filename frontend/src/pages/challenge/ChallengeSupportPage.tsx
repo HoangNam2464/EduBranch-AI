@@ -245,6 +245,7 @@ function OpenChallengeDialog({
         <Button
           size="md"
           onClick={() => void handleSendReply()}
+          aria-busy={sending}
           disabled={!replyText.trim() || sending || completing}
         >
           {sending ? (
@@ -911,6 +912,7 @@ function ChallengeSessionPage({ caseId, sessionId }: { caseId: string; sessionId
               </BarButton>
               <BarButton
                 variant="primary"
+                aria-busy={sending}
                 disabled={!replyText.trim() || sending || completing}
                 onClick={() => void handleSendReply()}
               >

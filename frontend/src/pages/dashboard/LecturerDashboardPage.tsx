@@ -101,10 +101,10 @@ function TodoList({ todos }: { todos: LecturerTodo[] }) {
                   {desc.lead}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <p className="truncate text-[14px] leading-5 font-medium text-ink transition-colors group-hover:text-primary">
+                  <p className="wrap-anywhere text-[14px] leading-5 font-medium text-ink transition-colors group-hover:text-primary">
                     {desc.title}
                   </p>
-                  <p className="truncate text-[12px] leading-4 text-ink-secondary">{desc.meta}</p>
+                  <p className="wrap-anywhere text-[12px] leading-4 text-ink-secondary">{desc.meta}</p>
                 </div>
               </div>
               <ChevronRight size={16} className="shrink-0 text-ink-muted transition-colors group-hover:text-primary" />
@@ -324,7 +324,6 @@ export function LecturerDashboardPage() {
       label: t("g4.dashboard.metrics.drafts"),
       value: metricValue(dash ? (dash.draftsInProgress ?? dash.draftCases) : null),
     },
-    { icon: FileText, stroke: 1.7, label: t("g4.dashboard.metrics.pending"), value: metricValue(dash ? dash.pendingReviews : null) },
   ];
 
   return (
@@ -334,24 +333,11 @@ export function LecturerDashboardPage() {
       transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
       className="flex flex-col gap-5"
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((m) => (
-          <MetricCard
-            key={m.label}
-            variant="inline"
-            icon={m.icon}
-            iconStrokeWidth={m.stroke}
-            label={m.label}
-            value={m.value}
-          />
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+      <div className={cx("grid grid-cols-1 items-start gap-3", (!ready || todos.length > 0) && "lg:grid-cols-2")}>
         <QueueCard title={t("g4.dashboard.pendingTitle")} count={dash ? dash.pendingReviews : undefined}>
           <PendingReviews dash={dashState} onRetry={retryDash} />
         </QueueCard>
-        <QueueCard title={t("g4.dashboard.todoTitle")} count={ready ? sumLecturerTodoItems(todos) : undefined}>
+        {(!ready || todos.length > 0) && <QueueCard title={t("g4.dashboard.todoTitle")} count={ready ? sumLecturerTodoItems(todos) : undefined}>
           {ready ? (
             <TodoList todos={todos} />
           ) : (
@@ -360,7 +346,20 @@ export function LecturerDashboardPage() {
               <SkeletonLine width="45%" size="sm" />
             </SkeletonRegion>
           )}
-        </QueueCard>
+        </QueueCard>}
+      </div>
+
+      <div className="grid grid-cols-3 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card [&>*]:border-line-soft">
+        {metrics.map((m) => (
+          <MetricCard
+            key={m.label}
+            variant="summary"
+          icon={m.icon}
+            iconStrokeWidth={m.stroke}
+            label={m.label}
+            value={m.value}
+          />
+        ))}
       </div>
 
       <section aria-label={t("g4.dashboard.coursesSection.title")} className="flex flex-col gap-4">
@@ -414,7 +413,7 @@ export function LecturerDashboardPage() {
                       <Link
                         to={buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: c.id })}
                         className={cx(
-                          "line-clamp-1 text-[16px] leading-6 font-medium text-ink transition-colors hover:text-primary",
+                          "wrap-anywhere text-[16px] leading-6 font-medium text-ink transition-colors hover:text-primary",
                           LINK_FOCUS,
                         )}
                       >

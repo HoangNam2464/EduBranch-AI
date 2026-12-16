@@ -117,7 +117,7 @@ export function CourseQuickSwitcher({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         className={cx(
-          "inline-flex h-9 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-eb-md border px-2.5 text-left transition-colors",
+          "inline-flex min-h-9 py-1.5 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-eb-md border px-2.5 text-left transition-colors",
           open
             ? "border-primary bg-selected/70 text-ink shadow-xs"
             : "border-line bg-surface text-ink hover:border-primary/40 hover:bg-canvas",
@@ -132,7 +132,7 @@ export function CourseQuickSwitcher({
         )}
         <span
           className={cx(
-            "max-w-[200px] truncate text-[13px] leading-5 font-medium sm:max-w-[280px]",
+            "min-w-0 wrap-anywhere text-[13px] leading-5 font-medium sm:max-w-[420px]",
             !courseId && !allowAllCourses ? "text-ink-secondary" : "text-ink",
           )}
           title={[displayName, offeringLabel(activeCourse)].filter(Boolean).join(" · ")}
@@ -218,7 +218,7 @@ export function CourseQuickSwitcher({
                           </span>
                         )}
                         <span className={cx("min-w-0 text-[13px] leading-5", selected ? "font-semibold" : "font-medium")}>
-                          <span className="block truncate">{item.courseCode?.toUpperCase() === item.name.toUpperCase() ? item.name.toUpperCase() : item.name}</span>
+                          <span className="block wrap-anywhere">{item.courseCode?.toUpperCase() === item.name.toUpperCase() ? item.name.toUpperCase() : item.name}</span>
                           {offeringLabel(item) && <span className="block whitespace-normal break-words text-xs">{offeringLabel(item)}</span>}
                         </span>
                         {!item.active && (

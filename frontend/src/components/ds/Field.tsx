@@ -29,7 +29,7 @@ const CONTROL =
   "flex w-full gap-2 rounded-eb-md border px-3 transition-[box-shadow,border-color]";
 
 const VALUE =
-  "min-w-0 flex-1 appearance-none bg-transparent p-0 text-[14px] leading-5 outline-none placeholder:text-ink-secondary disabled:cursor-not-allowed";
+  "min-w-0 flex-1 appearance-none bg-transparent p-0 text-[16px] sm:text-[14px] leading-5 outline-none placeholder:text-ink-secondary disabled:cursor-not-allowed";
 
 export function Field(props: FieldProps) {
   const autoId = useId();
@@ -43,7 +43,7 @@ export function Field(props: FieldProps) {
     ? "border-line-soft bg-canvas text-ink-muted"
     : hasError
       ? "border-error bg-surface text-ink focus-within:shadow-eb-focus"
-      : "border-line-strong bg-surface text-ink focus-within:border-accent focus-within:shadow-[inset_0_0_0_0.5px_var(--color-accent),var(--shadow-eb-focus)]";
+      : "border-line-strong bg-surface text-ink focus-within:border-focus focus-within:shadow-eb-focus";
 
   const describedBy = below ? helperId : undefined;
   const icon = Icon ? (

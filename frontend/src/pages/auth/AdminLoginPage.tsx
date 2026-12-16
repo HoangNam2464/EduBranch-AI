@@ -34,8 +34,9 @@ export function AdminLoginPage() {
 
   const handleAdminLogin = async (e: FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     if (username.trim().toLowerCase() !== "admin") {
-      setError(t("g1.errors.notAdmin"));
+      setError(t("g1.errors.invalidData"));
       return;
     }
     if (!password) {
@@ -50,7 +51,7 @@ export function AdminLoginPage() {
       const result = await authService.loginAdmin({ username: "admin", password, rememberMe });
       if (result.user.role !== "ADMIN") {
         setSubmitting(false);
-        setError(t("g1.errors.notAdmin"));
+        setError(t("g1.errors.invalidData"));
         return;
       }
       login(result.user, result.accessToken, { rememberMe });
@@ -78,7 +79,7 @@ export function AdminLoginPage() {
 
   return (
     <AuthSplitLayout showFormBrand showcaseImage={showcaseImage}>
-      <form onSubmit={handleAdminLogin} noValidate className="flex w-full max-w-[562px] flex-col gap-5 pt-4 pb-3">
+      <form onSubmit={handleAdminLogin} noValidate className="flex w-full xl:max-w-[562px] max-w-[420px] sm:max-w-[440px] flex-col gap-3.5">
         <AuthFormHeading title={t("g1.admin.title")} subtitle={t("g1.admin.subtitle")} />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}

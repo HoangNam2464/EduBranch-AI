@@ -5,7 +5,7 @@ import { DISPLAY_FONT } from "@/pages/landing/landingConstants";
 
 export function SectionTitle({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <h2 className={cx(DISPLAY_FONT, "text-[40px] leading-[50px] font-semibold tracking-[-0.015em] text-ink", className)}>{children}</h2>
+    <h2 className={cx(DISPLAY_FONT, "text-balance text-[40px] leading-[50px] font-semibold tracking-[-0.015em] text-ink", className)}>{children}</h2>
   );
 }
 

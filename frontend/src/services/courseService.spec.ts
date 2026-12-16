@@ -139,8 +139,9 @@ describe("courseService (BE-029 / FE-028 API Client)", () => {
         return { data: { status: "SUCCESS", data: { inviteCode: "CODE1", isActive: true } } };
       }) as any;
 
-      apiClient.post = (async (url: string) => {
+      apiClient.post = (async (url: string, body?: unknown) => {
         assert.equal(url, "/courses/c-1/invite-code");
+        assert.equal(body, undefined, "V19 does not accept an invite duration");
         return { data: { status: "SUCCESS", data: { inviteCode: "NEWCODE2", isActive: true } } };
       }) as any;
 

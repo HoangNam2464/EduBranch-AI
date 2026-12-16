@@ -63,7 +63,7 @@ export function InfoPanel({
 }) {
   const divider = tone === "selected" ? "bg-canvas" : "bg-line-soft";
   return (
-    <dl className={cx("flex flex-col gap-3.5 rounded-eb-lg p-4", tone === "selected" ? "bg-selected" : "bg-canvas", className)}>
+    <div className={cx("flex flex-col gap-3.5 rounded-eb-lg p-4", tone === "selected" ? "bg-selected" : "bg-canvas", className)}>
       {rows.map((row, index) => (
         <Fragment key={index}>
           {index > 0 && <div aria-hidden="true" className={cx("h-px shrink-0", divider)} />}
@@ -78,16 +78,16 @@ export function InfoPanel({
           )}
         </Fragment>
       ))}
-    </dl>
+    </div>
   );
 }
 
 function InfoCell({ item, className }: { item: InfoItem; className?: string }) {
   return (
-    <div className={cx("flex min-w-0 flex-col gap-2 text-[14px] leading-5", className)}>
+    <dl className={cx("flex min-w-0 flex-col gap-2 text-[14px] leading-5", className)}>
       <dt className="text-ink-secondary">{item.label}</dt>
       <dd className="break-words text-ink">{item.value}</dd>
-    </div>
+    </dl>
   );
 }
 

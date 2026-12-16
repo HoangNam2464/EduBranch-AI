@@ -454,12 +454,12 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <Link
                           to={reviewPath}
-                          className={cx("@max-[900px]/cases:break-words @min-[900px]/cases:truncate font-medium text-ink hover:text-primary", FOCUS_RING)}
+                          className={cx("wrap-anywhere font-semibold text-link hover:underline", FOCUS_RING)}
                           title={item.title}
                         >
                           {item.title}
                         </Link>
-                        <span className="@max-[900px]/cases:break-words @min-[900px]/cases:truncate text-[12px] text-ink-secondary">{rowCourse}</span>
+                        {!routeCourseId && <span className="wrap-anywhere text-[12px] text-ink-secondary">{rowCourse}</span>}
                       </div>
                     </div>
                   </td>
@@ -499,9 +499,9 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                   </td>
                   <td className="@max-[900px]/cases:ml-auto px-3 py-2.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center justify-end gap-1.5">
-                      <Button variant="secondary" size="sm" className="w-20" to={reviewPath}>
-                        {editable ? t("g3.list.edit") : t("g3.list.view")}
-                      </Button>
+                      {editable && <Button variant="secondary" size="sm" to={reviewPath}>
+                        {t("g3.list.edit")}
+                      </Button>}
                       {!archived && <Link
                         to={rubricPath}
                         aria-label={t("caseReview.openRubric")}
@@ -617,24 +617,13 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
         </NoticeBanner>
       )}
 
-      <CaseAnalyticsStrip
-        families={allFamilies}
-        courseOptions={courseOptions}
-        courseId={effectiveCourseFilter}
-        hideCourseFilter={Boolean(routeCourseId)}
-        onCourseChange={(nextId) => {
-          setCourseFilter(nextId);
-          setPage(1);
-        }}
-      />
-
       <section
         aria-labelledby="g3-library"
         className="flex min-w-0 max-w-full flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
       >
         <SectionHeading
           id="g3-library"
-          className="[&>div:first-child]:basis-40"
+          className="max-sm:[&>div:first-child]:sr-only"
           title={archived ? t("g3.retention.archived") : routeCourseId ? t("g2.courses.details.cases") : t("g3.list.library")}
           count={!loading && !loadError ? visible.length : undefined}
           actions={
@@ -785,6 +774,17 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
           </div>
         )}
       </section>
+
+      <CaseAnalyticsStrip
+        families={allFamilies}
+        courseOptions={courseOptions}
+        courseId={effectiveCourseFilter}
+        hideCourseFilter={Boolean(routeCourseId)}
+        onCourseChange={(nextId) => {
+          setCourseFilter(nextId);
+          setPage(1);
+        }}
+      />
 
       {pendingAction && (
         <Dialog

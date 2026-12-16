@@ -26,7 +26,7 @@ export function BadgeBase({
   return (
     <span
       className={cx(
-        "inline-flex shrink-0 items-center whitespace-nowrap",
+        "inline-flex min-w-0 max-w-full items-center wrap-anywhere",
         metricsClassName ??
           cx("gap-1 rounded-full py-[3px] pr-2 text-[12px] leading-4 font-medium", Icon ? "pl-1" : "pl-2"),
         toneClassName,
