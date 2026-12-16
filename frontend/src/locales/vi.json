@@ -876,7 +876,7 @@
   "g2": {
     "unreadableFile": "Không đọc được tệp. Hãy kiểm tra mật khẩu, nội dung văn bản hoặc xuất lại tệp.",
     "retryProcessing": "Đã lưu tệp. Dịch vụ xử lý đang gián đoạn. Vui lòng thử lại.",
-    "pathRange": "Mỗi lượt đi qua {{shortest}}–{{longest}} quyết định",
+    "pathRange": "Mỗi lượt học có từ {{shortest}} đến {{longest}} bước quyết định.",
     "sourceRemoved": "Nguồn không còn khả dụng",
     "subjects": "Danh mục môn học",
     "subjectName": "Tên môn học",
