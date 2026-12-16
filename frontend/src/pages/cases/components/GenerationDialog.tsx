@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
+import { useElapsedSeconds } from "@/lib/useElapsedSeconds";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "framer-motion";
@@ -29,24 +30,16 @@ export function GenerationDialog({
   const titleId = useId();
   const descId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const elapsedSeconds = useElapsedSeconds(open);
 
   useEffect(() => {
-    if (!open) {
-      setElapsedSeconds(0);
-      return;
-    }
-    setElapsedSeconds(0);
+    if (!open) return;
     panelRef.current?.focus();
     const hasDoc = typeof document !== "undefined" && Boolean(document.body);
     const prev = hasDoc ? document.body.style.overflow : "";
     if (hasDoc) document.body.style.overflow = "hidden";
-    const timer = window.setInterval(() => {
-      setElapsedSeconds((s) => s + 1);
-    }, 1000);
     return () => {
       if (hasDoc) document.body.style.overflow = prev;
-      window.clearInterval(timer);
     };
   }, [open]);
 

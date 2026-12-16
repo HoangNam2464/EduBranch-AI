@@ -87,14 +87,16 @@ export function AdminUsersPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-  useEffect(() => {
+  const [previousParams, setPreviousParams] = useState(searchParams);
+  if (previousParams !== searchParams) {
+    setPreviousParams(searchParams);
     const parsed = parseAdminUsersSearchParams(searchParams);
     setSearch(searchParams.get("q") ?? "");
     setRoleFilter(parsed.roleFilter);
     setVerificationFilter(parsed.verificationFilter);
     setStatusFilter(parsed.statusFilter);
     setCurrentPage(1);
-  }, [searchParams]);
+  }
 
   // Dialog & User Detail Drawer State (Figma 10.4 + Lecturer Verification + User Detail Drawer)
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);

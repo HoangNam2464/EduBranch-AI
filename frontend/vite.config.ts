@@ -5,6 +5,16 @@ import { fileURLToPath } from "node:url";
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Translation edits should not invalidate the framework bundle.
+        codeSplitting: {
+          groups: [{ name: "translations", test: /[\\/]locales[\\/](vi|en)\.json$/ }],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       // fileURLToPath keeps the alias valid on Windows (URL.pathname yields "/D:/...").

@@ -231,7 +231,8 @@ async def test_live_qa015_gateway_http_dual_mode_round1_round2_and_early_complet
     base_url = cfg["QA015_GATEWAY_URL"].rstrip("/")
     headers = {"Authorization": f"Bearer {cfg['QA015_STUDENT_JWT']}"}
 
-    async with httpx.AsyncClient(timeout=45.0) as client:
+    # Match the existing browser read deadline for a single challenge turn.
+    async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=5.0)) as client:
         for mode, round_payload, skip_payload, reply_text in (
             (
                 "BRANCHING_STUDY",

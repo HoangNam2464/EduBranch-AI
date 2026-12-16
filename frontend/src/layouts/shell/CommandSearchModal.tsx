@@ -1,27 +1,18 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { matchPath, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, BookOpen, Compass, GitBranch, Search, Users, X } from "lucide-react";
 import { cx, FOCUS_RING, SPRING_OVERLAY, SPRING_PILL } from "@/components/ds";
 import { SHELL_ICONS } from "@/layouts/shell/icons";
-import type { ShellIconName } from "@/layouts/shell/shellRoutes";
+
 import { buildPath, PATHS, withQuery } from "@/routes/paths";
 import { adminService } from "@/services/adminService";
 import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import type { Role } from "@/types";
-
-export interface CommandItem {
-  id: string;
-  group: "filter" | "nav" | "courses" | "cases" | "users";
-  title: string;
-  subtitle?: string;
-  badge?: string;
-  to: string;
-  shellIcon?: ShellIconName;
-}
+import { type CommandItem, supportsInlineQueryFilter, buildRoleNavCommands } from "./CommandSearchModal.helpers";
 
 interface DynamicRecords {
   courses: CommandItem[];
@@ -36,65 +27,6 @@ export interface CommandSearchModalProps {
   userId?: string;
   placeholder: string;
   initialQuery?: string;
-}
-
-const INLINE_QUERY_PATTERNS: readonly string[] = [
-  PATHS.ADMIN.COURSES,
-  PATHS.ADMIN.CASES,
-  PATHS.ADMIN.USERS,
-  PATHS.LECTURER.COURSES,
-  PATHS.LECTURER.COURSE_DETAIL,
-  PATHS.LECTURER.CASES,
-  PATHS.LECTURER.COURSE_CASES,
-  PATHS.STUDENT.ROOT,
-  PATHS.STUDENT.DESK,
-  PATHS.STUDENT.COURSES,
-];
-
-export function supportsInlineQueryFilter(pathname: string): boolean {
-  return INLINE_QUERY_PATTERNS.some((pattern) => Boolean(matchPath({ path: pattern, end: true }, pathname)));
-}
-
-export function buildRoleNavCommands(
-  role: Role,
-  t: (key: string) => string,
-): CommandItem[] {
-  if (role === "ADMIN") {
-    const A = PATHS.ADMIN;
-    return [
-      { id: "nav-admin-dashboard", group: "nav", title: t("shell.titles.adminDashboard"), to: A.DASHBOARD, shellIcon: "layout-dashboard" },
-      { id: "nav-admin-users", group: "nav", title: t("shell.titles.adminUsers"), to: A.USERS, shellIcon: "users" },
-      { id: "nav-admin-courses", group: "nav", title: t("shell.titles.adminCourses"), to: A.COURSES, shellIcon: "book-open" },
-      { id: "nav-admin-cases", group: "nav", title: t("shell.titles.adminCases"), to: A.CASES, shellIcon: "git-branch" },
-      { id: "nav-admin-rubric", group: "nav", title: t("shell.titles.adminRubric"), to: A.RUBRIC, shellIcon: "flask-conical" },
-      { id: "nav-admin-logs", group: "nav", title: t("shell.titles.adminLogs"), to: A.LOGS, shellIcon: "file-text" },
-      { id: "nav-admin-ai", group: "nav", title: t("shell.titles.adminAiService"), to: A.AI_SERVICE, shellIcon: "cpu" },
-      { id: "nav-admin-settings", group: "nav", title: t("shell.titles.adminSettings"), to: A.SETTINGS, shellIcon: "sliders-horizontal" },
-      { id: "nav-admin-profile", group: "nav", title: t("shell.titles.profile"), to: A.PROFILE, shellIcon: "user-check" },
-    ];
-  }
-
-  if (role === "LECTURER") {
-    const L = PATHS.LECTURER;
-    return [
-      { id: "nav-lec-dashboard", group: "nav", title: t("shell.titles.lecturerDashboard"), to: L.DASHBOARD, shellIcon: "layout-dashboard" },
-      { id: "nav-lec-courses", group: "nav", title: t("shell.titles.courses"), to: L.COURSES, shellIcon: "book-open" },
-      { id: "nav-lec-studio", group: "nav", title: t("shell.titles.aiStudio"), to: L.AI_STUDIO, shellIcon: "cpu" },
-      { id: "nav-lec-cases", group: "nav", title: t("shell.titles.cases"), to: L.CASES, shellIcon: "git-branch" },
-      { id: "nav-lec-feedback", group: "nav", title: t("shell.titles.feedbackQueue"), to: L.FEEDBACK, shellIcon: "message-square" },
-      { id: "nav-lec-stats", group: "nav", title: t("shell.titles.statistics"), to: L.STATISTICS, shellIcon: "chart-column" },
-      { id: "nav-lec-rubric", group: "nav", title: t("shell.titles.rubric"), to: L.RUBRIC, shellIcon: "flask-conical" },
-      { id: "nav-lec-profile", group: "nav", title: t("shell.titles.profile"), to: L.PROFILE, shellIcon: "user-check" },
-    ];
-  }
-
-  const S = PATHS.STUDENT;
-  return [
-    { id: "nav-stu-desk", group: "nav", title: t("shell.titles.desk"), to: S.ROOT, shellIcon: "layout-dashboard" },
-    { id: "nav-stu-courses", group: "nav", title: t("shell.titles.myCourses"), to: S.COURSES, shellIcon: "book-open" },
-    { id: "nav-stu-join", group: "nav", title: t("shell.titles.joinClass"), to: withQuery(S.COURSES, { join: true }), shellIcon: "key-round" },
-    { id: "nav-stu-profile", group: "nav", title: t("shell.titles.profile"), to: S.PROFILE, shellIcon: "user-check" },
-  ];
 }
 
 const FOCUSABLE_IN_DIALOG =
@@ -122,16 +54,23 @@ export function CommandSearchModal({
 
   const [query, setQuery] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [loadingRecords, setLoadingRecords] = useState(false);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [records, setRecords] = useState<DynamicRecords>({ courses: [], cases: [], users: [] });
+
+  const preset = open ? initialQuery : null;
+  const [previousPreset, setPreviousPreset] = useState(preset);
+  if (previousPreset !== preset) {
+    setPreviousPreset(preset);
+    setQuery(initialQuery);
+    setActiveIndex(0);
+    setFailedKey(null);
+  }
 
   useEffect(() => {
     if (!open) return;
     didNavigateRef.current = false;
     openerRef.current = document.activeElement as HTMLElement | null;
-    setQuery(initialQuery);
-    setActiveIndex(0);
     const frame = window.requestAnimationFrame(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -150,12 +89,11 @@ export function CommandSearchModal({
   const adminSearch = role === "ADMIN" ? query.trim() : "";
   const cacheKey = JSON.stringify([userId, role, adminSearch, t("shell.searchLabel")]);
   const recordsCurrent = loadedKey === cacheKey;
-
+  const loadingRecords = open && !recordsCurrent && failedKey !== cacheKey;
   useEffect(() => {
     if (!open || recordsCurrent) return;
 
     let cancelled = false;
-    setLoadingRecords(true);
 
     const load = async () => {
       try {
@@ -293,8 +231,7 @@ export function CommandSearchModal({
         setLoadedKey(cacheKey);
       } catch {
         // Non-blocking: navigation destinations remain available even if record prefetch fails
-      } finally {
-        if (!cancelled) setLoadingRecords(false);
+        if (!cancelled) setFailedKey(cacheKey);
       }
     };
 

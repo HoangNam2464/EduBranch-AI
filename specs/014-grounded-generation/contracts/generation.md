@@ -10,7 +10,7 @@
 - **Request DTO (`GenerateCaseDto`, `ValidationPipe` `whitelist + forbidNonWhitelisted + transform`)**:
   - `courseId`: `string` (`@IsUUID()`, bắt buộc)
   - `materialIds`: `string[]` (`@IsArray()`, `@ArrayMinSize(1)`, `@IsUUID(undefined, { each: true })`, bắt buộc `>= 1`; server trim + loại trùng `Set`)
-  - `topicHint?`: `string` (`@IsOptional()`, `@IsString()` — không thêm giới hạn độ dài mới theo `D6`)
+  - `topicHint?`: `string` (`@IsOptional()`, `@IsString()`, `@MaxLength(500)` theo Spec 020)
   - `numNodes?`: `number` (`@IsOptional()`, `@IsInt()`, `@Min(2)`, `@Max(10)`)
   - `idempotencyKey?`: `string` (`@IsOptional()`, `@IsString()`)
 - **Success Response (`201 Created`)**: `{ status: "SUCCESS", data: CaseDetailRow }` với `data.status === "DRAFT"`, `data.learning_mode === "BRANCHING_STUDY"`, cây thỏa mãn **Terminal A** (`>= 2` nodes, explicit terminal `options: []`, `2–4` non-null options mỗi decision node), chỉ xảy ra khi AI trả về `source_chunks.length >= 1` hợp lệ.

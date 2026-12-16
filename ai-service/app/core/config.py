@@ -73,6 +73,9 @@ class Settings(BaseSettings):
 
     # OpenAI (controlled fallback — 768d text-embedding-3-small + gpt-4o-mini)
     openai_api_key: str = ""
+    # Exact reviewed excerpts and lecturer topic hashes. Empty means no third-party transfer.
+    openai_approved_chunk_sha256: str = ""
+    openai_approved_topic_sha256: str = ""
     openai_model: str = "gpt-4o-mini"
     openai_embedding_model: str = "text-embedding-3-small"
 
@@ -147,6 +150,8 @@ class Settings(BaseSettings):
     rag_chunk_overlap: int = 100
     rag_top_k: int = 5
     rag_min_similarity: float = 0.0
+    # Optional calibration for explicit case topics on gemini-embedding-001 only.
+    case_topic_min_similarity: float | None = Field(default=None, ge=0, le=1)
 
     # =========================================================================
     # End-to-End Timeout Ladder & Retry Limits
@@ -155,6 +160,7 @@ class Settings(BaseSettings):
     ai_case_gen_attempt_timeout_seconds: float = 38.0
     ai_ingestion_internal_timeout_seconds: float = 50.0
     ai_challenge_llm_timeout_seconds: float = 42.0
+    ai_challenge_total_timeout_seconds: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     ai_feedback_suggest_timeout_seconds: float = 42.0
 
     generation_timeout_seconds: float = 45.0

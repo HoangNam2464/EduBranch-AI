@@ -126,7 +126,7 @@ describe("CoursesPage (Course List, Mandatory courseCode Validation & Archive/Re
   });
 
   it("resolveCourseTabTarget preserves the active 5-tab workspace context when switching courses", async () => {
-    const { resolveCourseTabTarget } = await import("./components/CourseQuickSwitcher");
+    const { resolveCourseTabTarget } = await import("./components/CourseQuickSwitcher.helpers");
     assert.equal(resolveCourseTabTarget("cs402", "overview"), "/lecturer/courses/cs402");
     assert.equal(resolveCourseTabTarget("cs402", "materials"), "/lecturer/courses/cs402/materials");
     assert.equal(resolveCourseTabTarget("cs402", "cases"), "/lecturer/courses/cs402/cases");

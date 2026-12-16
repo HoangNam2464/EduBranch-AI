@@ -250,7 +250,8 @@ async def test_extra_embedding_failure_mid_pipeline_leaves_failed_state_and_no_c
         await _ingest(mid, key, env["course"], DOCX, _provider(fail=True))
     row, chunks = await env["state"](mid)
     assert row["processing_status"] == "FAILED"
-    assert "simulated provider outage" in row["processing_error"]
+    assert row["processing_error"] == "Embedding service unavailable"
+    assert "simulated provider outage" not in row["processing_error"]
     assert row["chunk_count"] == 0
     assert chunks == []
 

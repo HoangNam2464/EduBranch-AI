@@ -197,6 +197,7 @@ class CaseGenerationRequest(BaseModel):
     topic_hint: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("topic_hint", "topic"),
+        max_length=500,
         description="Optional topic or scenario hint from the lecturer.",
     )
     num_nodes: int = Field(

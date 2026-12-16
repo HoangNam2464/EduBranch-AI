@@ -10,7 +10,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { isAxiosError } from "axios";
+
 import { ArrowLeft, BookOpen, Check, CircleCheck, FileText, GitBranch, SquarePen } from "lucide-react";
 import { AiOriginBadge, Field, FOCUS_RING, NoticeBanner, OptionCard, cx } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
@@ -24,77 +24,9 @@ import { ConfigRow, StepRow, StudioCard, WizardActions, type StepState } from "@
 import { canAdvanceStudioStep, isMaterialReady, restoreStudioRequest, studioSourceSignature, type StudioStep } from "@/pages/cases/aiStudioValidation";
 import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
 import { RagSourceDrawer } from "@/pages/materials/components/RagSourceDrawer";
+import { type StudioMode, MANUAL_TITLE_MAX, createStudioIdempotencyKey, formatStudioCourseLabel, resolveInitialStudioCourseId, toggleAllReadyMaterials, buildStudioGenerateRequest, canCreateManualReviewCase, resolveManualCreateErrorKey } from "./AiStudio.helpers";
 
 type Step = StudioStep;
-/** Branching Study & Review Study use AI generation (DEC-01 A); Manual mode creates a REVIEW_STUDY draft (D-07 A). */
-export type StudioMode = "BRANCHING" | "REVIEW" | "MANUAL";
-export const MANUAL_TITLE_MAX = 500;
-
-export function createStudioIdempotencyKey(): string {
-  return `studio-${crypto.randomUUID()}`;
-}
-
-export function formatStudioCourseLabel(course: Pick<Course, "name" | "courseCode">): string {
-  return course.courseCode ? `${course.courseCode} · ${course.name}` : course.name;
-}
-
-export function resolveInitialStudioCourseId(
-  stateCourseId?: string | null,
-  queryCourseId?: string | null,
-): string {
-  const fromState = (stateCourseId ?? "").trim();
-  if (fromState) return fromState;
-  return (queryCourseId ?? "").trim();
-}
-
-export function toggleAllReadyMaterials(readyIds: string[], selectedReadyIds: string[]): string[] {
-  if (readyIds.length === 0) return [];
-  const allSelected = readyIds.every((id) => selectedReadyIds.includes(id));
-  return allSelected ? [] : [...readyIds];
-}
-
-export function buildStudioGenerateRequest(params: {
-  courseId: string;
-  mode: Exclude<StudioMode, "MANUAL">;
-  materialIds: string[];
-  topic: string;
-  idempotencyKey?: string;
-}): GenerateCaseRequest {
-  const trimmedTopic = params.topic.trim();
-  return {
-    courseId: params.courseId,
-    learningMode: params.mode === "REVIEW" ? "REVIEW_STUDY" : "BRANCHING_STUDY",
-    materialIds: params.materialIds,
-    topicHint: trimmedTopic || undefined,
-    idempotencyKey: params.idempotencyKey ?? createStudioIdempotencyKey(),
-  };
-}
-
-export function canCreateManualReviewCase(params: {
-  hasCourse: boolean;
-  title: string;
-  creating?: boolean;
-}): boolean {
-  const trimmed = params.title.trim();
-  return params.hasCourse && !params.creating && trimmed.length >= 1 && trimmed.length <= MANUAL_TITLE_MAX;
-}
-
-export function resolveManualCreateErrorKey(error: unknown): string {
-  if (!isAxiosError(error)) return "caseReview.errors.generic";
-  if (!error.response) return "caseReview.errors.network";
-  switch (error.response.status) {
-    case 400:
-      return "caseReview.errors.invalid";
-    case 403:
-      return "caseReview.errors.forbidden";
-    case 404:
-      return "caseReview.errors.notFound";
-    case 409:
-      return "caseReview.errors.conflict";
-    default:
-      return "caseReview.errors.generic";
-  }
-}
 
 function stepState(index: number, step: Step): StepState {
   if (index < step) return "done";
@@ -143,26 +75,32 @@ export function AiStudioPage() {
     return () => window.removeEventListener("beforeunload", warnOnReload);
   }, [hasDraft]);
 
-  async function loadCourses() {
+  const [coursesReload, setCoursesReload] = useState(0);
+  useEffect(() => {
+    let active = true;
+    courseService.getMyCourses()
+      .then((list) => { if (active) setCourses(list); })
+      .catch(() => { if (active) setLoadError(true); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [coursesReload]);
+
+  function loadCourses() {
     setLoading(true);
     setLoadError(false);
-    try {
-      setCourses(await courseService.getMyCourses());
-    } catch {
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
+    setCoursesReload((n) => n + 1);
+  }
+
+  function selectCourse(nextId: string) {
+    if (nextId === courseId) return;
+    setCourseId(nextId);
+    setSelected([]);
+    setInspectMaterialId(null);
+    setMaterials(null);
+    setMaterialsError(false);
   }
 
   useEffect(() => {
-    void loadCourses();
-  }, []);
-
-  useEffect(() => {
-    if (courseId !== restored?.courseId) setSelected([]);
-    setMaterials(null);
-    setMaterialsError(false);
     if (!courseId) return;
     let active = true;
     materialService
@@ -172,7 +110,7 @@ export function AiStudioPage() {
     return () => {
       active = false;
     };
-  }, [courseId, materialsReload, restored]);
+  }, [courseId, materialsReload]);
 
   const course = courses.find((c) => c.id === courseId);
   const readyMaterials = useMemo(() => (materials ?? []).filter(isMaterialReady), [materials]);
@@ -344,7 +282,7 @@ export function AiStudioPage() {
             courseName={course?.name}
             courses={courses}
             placeholderLabel={t("g3.studio.coursePlaceholder")}
-            onSelectCourse={(nextId) => setCourseId(nextId)}
+            onSelectCourse={selectCourse}
           />
         </div>
         <AiOriginBadge type="draft">{t("g3.studio.title")}</AiOriginBadge>
@@ -365,7 +303,7 @@ export function AiStudioPage() {
                     id={courseSelectId}
                     disabled={creatingManual}
                     value={courseId}
-                    onChange={(e) => setCourseId(e.target.value)}
+                    onChange={(e) => selectCourse(e.target.value)}
                     className={cx(
                       "min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-[14px] leading-5 outline-none",
                       courseId ? "text-ink" : "text-ink-secondary",
@@ -532,7 +470,7 @@ export function AiStudioPage() {
                   )}
                 </div>
                 {materialsError ? (
-                  <ErrorState framed={false} className="self-center" title={t("g3.studio.materialsError")} onRetry={() => setMaterialsReload((current) => current + 1)} />
+                  <ErrorState framed={false} className="self-center" title={t("g3.studio.materialsError")} onRetry={() => { setMaterialsError(false); setMaterialsReload((current) => current + 1); }} />
                 ) : materials === null ? (
                   <p role="status" className="text-sm text-ink-secondary">{t("common.loading")}</p>
                 ) : materials.length === 0 ? (

@@ -126,7 +126,7 @@ describe("MaterialService.uploadMaterial — archived course (C1-B)", () => {
     expect(failedQuery).toContain("DELETE FROM document_chunks");
     expect(failedQuery).toContain("processing_status = 'FAILED'");
     expect(failedQuery).toContain("chunk_count = 0");
-    expect(failedParams[0]).toBe("AI service unavailable");
+    expect(failedParams[0]).toBe("INGESTION_UNAVAILABLE");
     expect(typeof failedParams[1]).toBe("string");
   });
 

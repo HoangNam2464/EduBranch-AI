@@ -240,7 +240,10 @@ interface StudentDashboardRow {
   };
 }
 
+export interface Subject { code: string; name: string; active: boolean }
+
 export interface InviteCodeResult {
+  expiresAt?: string | null;
   inviteCode: string | null;
   isActive: boolean;
 }
@@ -248,6 +251,14 @@ export interface InviteCodeResult {
 type Envelope<T> = { status: string; data: T };
 
 export const courseService = {
+  async subjects(): Promise<Subject[]> {
+    return (await apiClient.get<Envelope<Subject[]>>("/courses/subjects")).data.data;
+  },
+
+  async saveSubject(subject: Subject): Promise<Subject> {
+    return (await apiClient.put<Envelope<Subject>>("/courses/subjects", subject)).data.data;
+  },
+
   /**
    * Courses owned by the signed-in lecturer (`GET /courses`, LECTURER only).
    * Defaults to active courses (`includeArchived` omitted); pass `{ includeArchived: true }`
@@ -401,8 +412,8 @@ export const courseService = {
   },
 
   /** Rotate invite code for course (`POST /courses/:courseId/invite-code`). */
-  async rotateInviteCode(courseId: string): Promise<InviteCodeResult> {
-    const res = await apiClient.post<Envelope<InviteCodeResult>>(`/courses/${courseId}/invite-code`);
+  async rotateInviteCode(courseId: string, hours = 2): Promise<InviteCodeResult> {
+    const res = await apiClient.post<Envelope<InviteCodeResult>>(`/courses/${courseId}/invite-code`, { hours });
     return res.data.data;
   },
 

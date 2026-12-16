@@ -1,3 +1,5 @@
+import { SubjectDto } from "./dto/subject.dto";
+import { RotateInviteDto } from "./dto/rotate-invite.dto";
 import {
   Controller,
   Get,
@@ -78,6 +80,18 @@ export class CourseController {
     return { status: "SUCCESS", data: course };
   }
 
+  @Roles("LECTURER", "ADMIN")
+  @Get("subjects")
+  async listSubjects(@CurrentUser() user: { role: string }) {
+    return { status: "SUCCESS", data: await this.courseService.listSubjects(user.role === "ADMIN") };
+  }
+
+  @Roles("ADMIN")
+  @Put("subjects")
+  async saveSubject(@Body() dto: SubjectDto) {
+    return { status: "SUCCESS", data: await this.courseService.saveSubject(dto) };
+  }
+
   @Get(":courseId")
   async getCourse(
     @Param("courseId", ParseUUIDPipe) courseId: string,
@@ -135,8 +149,9 @@ export class CourseController {
   async rotateInviteCode(
     @Param("courseId", ParseUUIDPipe) courseId: string,
     @CurrentUser() user: { id: string; role: string },
+    @Body() dto: RotateInviteDto = {},
   ) {
-    const data = await this.courseService.rotateInviteCode(courseId, user.id);
+    const data = await this.courseService.rotateInviteCode(courseId, user.id, dto.hours ?? 2);
     return { status: "SUCCESS", data };
   }
 

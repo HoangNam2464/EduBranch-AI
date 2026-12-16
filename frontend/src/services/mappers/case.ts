@@ -177,6 +177,8 @@ export function toCase(row: CaseRow): Case {
   if (rawGrounding && typeof rawGrounding === "object") {
     const rawChunks = Array.isArray(rawGrounding.sourceChunks) ? rawGrounding.sourceChunks : [];
     const sourceChunks: CaseGroundingChunk[] = rawChunks.map((ck) => ({
+      ...(ck.sha256 ? { sha256: ck.sha256 } : {}),
+      ...(ck.available === false ? { available: false } : {}),
       chunkId: String(ck.chunkId ?? ""),
       materialId: String(ck.materialId ?? ""),
       fileName: String(ck.fileName ?? ""),

@@ -1,15 +1,14 @@
 import { offeringLabel } from "@/pages/courses/courseLabel";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, BookOpen, Check, ChevronDown } from "lucide-react";
 import { cx, FOCUS_RING, SPRING_OVERLAY, StatusPill } from "@/components/ds";
-import { buildPath, PATHS, withQuery } from "@/routes/paths";
+import { PATHS } from "@/routes/paths";
 import { courseService } from "@/services/courseService";
 import type { Course } from "@/types";
-
-export type CourseSwitcherTab = "overview" | "materials" | "cases" | "feedback" | "statistics";
+import { type CourseSwitcherTab, resolveCourseTabTarget } from "./CourseQuickSwitcher.helpers";
 
 export interface CourseQuickSwitcherProps {
   courseId: string;
@@ -23,23 +22,6 @@ export interface CourseQuickSwitcherProps {
   allCoursesLabel?: string;
   placeholderLabel?: string;
   className?: string;
-}
-
-export function resolveCourseTabTarget(courseId: string, activeTab: CourseSwitcherTab = "overview"): string {
-  const detailPath = buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId });
-  switch (activeTab) {
-    case "materials":
-      return buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId });
-    case "cases":
-      return buildPath(PATHS.LECTURER.COURSE_CASES, { courseId });
-    case "feedback":
-      return withQuery(detailPath, { tab: "feedback" });
-    case "statistics":
-      return withQuery(detailPath, { tab: "statistics" });
-    case "overview":
-    default:
-      return detailPath;
-  }
 }
 
 export function CourseQuickSwitcher({
@@ -62,14 +44,13 @@ export function CourseQuickSwitcher({
 
   const [open, setOpen] = useState(false);
   const [fetchedCourses, setFetchedCourses] = useState<Course[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const loading = providedCourses === undefined && fetchedCourses === null;
 
   const courses = providedCourses ?? fetchedCourses ?? [];
 
   useEffect(() => {
     if (providedCourses !== undefined || fetchedCourses !== null) return;
     let cancelled = false;
-    setLoading(true);
     courseService
       .getMyCourses({ includeArchived: true })
       .then((list) => {
@@ -77,9 +58,6 @@ export function CourseQuickSwitcher({
       })
       .catch(() => {
         if (!cancelled) setFetchedCourses([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
@@ -106,10 +84,7 @@ export function CourseQuickSwitcher({
     };
   }, [open]);
 
-  const activeCourse = useMemo(
-    () => (courseId ? courses.find((c) => c.id === courseId) : undefined),
-    [courses, courseId],
-  );
+  const activeCourse = courseId ? courses.find((c) => c.id === courseId) : undefined;
 
   const displayCode = courseCode ?? activeCourse?.courseCode ?? "";
   const displayName =

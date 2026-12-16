@@ -67,7 +67,7 @@
   - `learningMode` *(optional)*: `'BRANCHING_STUDY' | 'REVIEW_STUDY'` — mặc định `'BRANCHING_STUDY'`.
   - `materialIds` *(required)*: mảng `>= 1` UUID tài liệu thuộc `courseId` ở trạng thái `COMPLETED` và có `chunk_count > 0` (`DEC-01 → A`, `T5`).
   - `topicHint` *(optional)*: chuỗi `<= 500` ký tự.
-  - `numNodes` *(optional)*: số nguyên `4..12` (chỉ áp dụng khi `learningMode = 'BRANCHING_STUDY'`; bỏ qua khi `learningMode = 'REVIEW_STUDY'`).
+  - `numNodes` *(optional)*: số nguyên `2..10` (chỉ áp dụng khi `learningMode = 'BRANCHING_STUDY'`; bỏ qua khi `learningMode = 'REVIEW_STUDY'`).
   - `idempotencyKey` *(optional, khuyến nghị gửi qua body hoặc header `Idempotency-Key`, độ dài `8..128` ký tự)*: khóa khử trùng bền vững trong `case_generation_requests`.
 - **Responses**:
   - **`201 Created`** *(hoặc `200 OK` / `201 Created` đồng nhất cấu trúc `CaseDetailRow` khi phát lại idempotent từ `case_generation_requests` đã `COMPLETED`)*:
@@ -110,19 +110,19 @@
 
 ## 4. Biến Môi trường & Bậc thang Timeout Chuẩn (`T2, T3, T4, T10`)
 
-| Biến môi trường | Dịch vụ | Giá trị Mặc định Mới (`Spec 020`) | Ý nghĩa |
+| Biến môi trường | Dịch vụ | Giá trị trong cấu hình máy chính và bản phát hành V24 | Ý nghĩa |
 |---|---|---|---|
 | `RAG_CHUNK_SIZE` | `ai-service` | `600` (tokens) | Mục tiêu độ dài đoạn trích theo đơn vị token (`T2`). |
 | `RAG_CHUNK_OVERLAP` | `ai-service` | `100` (tokens) | Độ gối đầu giữa 2 đoạn trích liền kề theo đơn vị token (`T2`). |
 | `EMBEDDING_PROVIDER` | `ai-service` | `""` *(kế thừa `LLM_PROVIDER`, cho phép ghim riêng `gemini` hoặc `openai`)* | Cho phép fallback riêng tầng sinh văn bản sang OpenAI mà vẫn giữ kho vector Gemini hiện có (`T3`). |
 | `AI_CASE_GEN_MODEL` | `ai-service` | `gemini-3.5-flash` *(hoặc `gpt-4o-mini` khi provider là `openai`)* | Chọn model chuyên biệt cho sinh Case (`T10`). |
 | `AI_CHALLENGE_MODEL` | `ai-service` | `gemini-3.5-flash` *(hoặc `gpt-4o-mini` khi provider là `openai`)* | Chọn model chuyên biệt cho phản biện Socratic (`T10`). |
-| `AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS` | `ai-service` | `45.0` | Trần tổng thời gian xử lý sinh tình huống (kể cả truy xuất RAG & retry) ở tầng AI (`T4`). |
-| `AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS` | `ai-service` | `38.0` | Trần thời gian cho mỗi một lượt gọi LLM sinh tình huống (`38.0s <= remaining_budget`, đủ chứa các lượt gọi `gemini-3.5-flash` `11s–35s` mà vẫn khóa tổng ngân sách `<= 45.0s` — `T4` / `F-QG2-04`). |
+| `AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS` | `ai-service` | `190` | Thời gian tổng cho truy xuất và sinh bài. |
+| `AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS` | `ai-service` | `180` | Giới hạn một lần gọi mô hình trong thời gian còn lại. |
 | `AI_INGESTION_INTERNAL_TIMEOUT_SECONDS` | `ai-service` | `50.0` | Trần thời gian nội bộ pipeline nạp tài liệu (`< 60s` của Gateway). |
-| `AI_CHALLENGE_LLM_TIMEOUT_SECONDS` | `ai-service` | `22.0` | Trần thời gian gọi LLM phản biện Socratic (`< 30s` của Gateway). |
-| `AI_SERVICE_TIMEOUT_MS` | `backend` | `65000` (`65s`) | Timeout của `AiClientService.generateCase` (`< 90s` của Frontend). |
-| `AI_CHALLENGE_TIMEOUT_MS` | `backend` | `30000` (`30s`) | Timeout của `AiClientService.generateChallenge` (`< 40s` của Frontend). |
+| `AI_CHALLENGE_LLM_TIMEOUT_SECONDS` | `ai-service` | `72` | Truy xuất và phản biện có tổng thời gian 78 giây mỗi vòng. |
+| `AI_SERVICE_TIMEOUT_MS` | `backend` | `200000` | Trình duyệt chờ 215 giây, Nginx chờ đọc 225 giây. |
+| `AI_CHALLENGE_TIMEOUT_MS` | `backend` | `85000` | Trình duyệt chờ phản biện 90 giây. |
 
 ---
 

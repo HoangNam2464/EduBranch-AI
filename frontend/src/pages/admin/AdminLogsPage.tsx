@@ -88,26 +88,16 @@ export function AdminLogsPage() {
 
   const [selectedLog, setSelectedLog] = useState<AdminSystemLogItem | null>(null);
 
-  useEffect(() => {
+  const [previousParams, setPreviousParams] = useState(searchParams);
+  if (previousParams !== searchParams) {
+    setPreviousParams(searchParams);
     const parsed = parseAdminLogsSearchParams(searchParams);
-    const paramQ = searchParams.get("q");
-    if (paramQ !== null) {
-      setSearch(paramQ);
-    }
-    if (
-      searchParams.has("filter") ||
-      searchParams.has("eventGroup") ||
-      searchParams.has("outcome") ||
-      searchParams.has("result") ||
-      searchParams.has("timeRange") ||
-      searchParams.has("range")
-    ) {
-      setEventFilter(parsed.eventFilter);
-      setOutcomeFilter(parsed.outcomeFilter);
-      setTimeFilter(parsed.timeFilter);
-      setCurrentPage(1);
-    }
-  }, [searchParams]);
+    setSearch(searchParams.get("q") ?? "");
+    setEventFilter(parsed.eventFilter);
+    setOutcomeFilter(parsed.outcomeFilter);
+    setTimeFilter(parsed.timeFilter);
+    setCurrentPage(1);
+  }
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -115,10 +105,16 @@ export function AdminLogsPage() {
     setReloadToken((k) => k + 1);
   }, []);
 
+  const requestKey = JSON.stringify([query, eventFilter, outcomeFilter, timeFilter, sortOrder, currentPage, reloadToken]);
+  const [previousRequest, setPreviousRequest] = useState(requestKey);
+  if (previousRequest !== requestKey) {
+    setPreviousRequest(requestKey);
+    setLoading(true);
+    setLoadError(null);
+  }
   useEffect(() => {
     if (query === null) return;
     let cancelled = false;
-    setLoading(true);
     adminService
       .getSystemLogs({
         search: query || undefined,

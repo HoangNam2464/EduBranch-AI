@@ -141,7 +141,16 @@ export class MaterialService {
         courseId,
         uploadedBy,
       ],
-    );
+    ).catch(async (error) => {
+      // Do not delete a committed object on an ambiguous database response.
+      try {
+        const stored = await this.db.query("SELECT 1 FROM teaching_materials WHERE id = $1", [materialId]);
+        if (stored.rows.length === 0) await this.minio.removeObject(objectKey);
+      } catch {
+        this.logger.warn(`Reconcile pending object for material ${materialId}`);
+      }
+      throw error;
+    });
 
     if (insertRes.rows.length === 0) {
       await this.minio.removeObject(objectKey);
@@ -177,23 +186,27 @@ export class MaterialService {
       );
       return updateRes.rows[0];
     } catch (err: any) {
-      this.logger.error(`AI processing error for material ${materialId}:`, err);
+      this.logger.error(`AI processing error for material ${materialId}`);
       // chunk_count tracks current rows in document_chunks;
       // any FAILED transition must keep chunk_count = 0 with zero leftover chunks.
       const updateRes = await this.db.query(
-        `WITH deleted AS (
-           DELETE FROM document_chunks WHERE material_id = $2
-         )
+        `WITH failed AS (
          UPDATE teaching_materials
          SET processing_status = 'FAILED',
              chunk_count = 0,
              processing_error = $1,
              updated_at = NOW()
-         WHERE id = $2
-         RETURNING *`,
-        [err.message || "AI ingestion failed", materialId],
+         WHERE id = $2 AND processing_status <> 'COMPLETED'
+         RETURNING *
+         ), deleted AS (
+           DELETE FROM document_chunks WHERE material_id IN (SELECT id FROM failed)
+         )
+         SELECT * FROM failed`,
+        [err?.message?.includes("422") ? "DOCUMENT_UNREADABLE" :
+          err?.message?.includes("timed out") ? "INGESTION_TIMEOUT" : "INGESTION_UNAVAILABLE", materialId],
       );
-      return updateRes.rows[0];
+      // FastAPI commits chunks and COMPLETED atomically. A lost HTTP response must not undo it.
+      return updateRes.rows[0] ?? await this.getMaterialById(materialId, uploadedBy);
     }
   }
 

@@ -1,3 +1,6 @@
+import { RateLimiterService } from "../src/modules/auth/rate-limiter/rate-limiter.service";
+import { ConfigService } from "@nestjs/config";
+import { DatabaseService } from "../src/common/database/database.service";
 import { Pool } from "pg";
 import * as crypto from "crypto";
 import * as fs from "fs";
@@ -85,6 +88,23 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(vectorExt.rows[0].extname).toBe("vector");
     console.log(`[Real Integration Test] pgvector extension verified: v${vectorExt.rows[0].extversion}`);
   }, 30_000);
+
+  it("shares one atomic auth window between gateway instances", async () => {
+    if (!isPostgresReachable) return;
+    await runner.run();
+    const secret = crypto.randomBytes(32).toString("hex");
+    const config = new ConfigService({ JWT_SECRET: secret });
+    const clients = [0, 1].map(() => new RateLimiterService(config, pool as unknown as DatabaseService));
+    const key = crypto.randomUUID();
+    const results = await Promise.all(Array.from({ length: 12 }, (_, i) =>
+      clients[i % 2].checkLimit(key, 3, 60000)));
+    expect(results.filter(r => r.allowed)).toHaveLength(3);
+    expect(new Set(results.map(r => r.resetTime)).size).toBe(1);
+    const digest = crypto.createHmac("sha256", secret).update("auth-window:" + key).digest("hex");
+    await pool.query("UPDATE auth_rate_windows SET expires_at = now() WHERE digest = $1", [digest]);
+    expect((await clients[1].checkLimit(key, 3, 60000)).count).toBe(1);
+    await pool.query("DELETE FROM auth_rate_windows WHERE digest = $1", [digest]);
+  });
 
   it("2. should be idempotent and skip all already applied migrations on subsequent run", async () => {
     if (!isPostgresReachable) {
@@ -898,12 +918,12 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     }
   }, 30_000);
 
-  it("11. should verify V15 adds cases.due_at & late_policy, is_late on attempts/submissions, and notifications + notification_deliveries tables (25 public base tables, Spec 025)", async () => {
+  it("11. should verify V15 adds cases.due_at & late_policy, is_late on attempts/submissions, and notifications + notification_deliveries tables (28 public base tables, Spec 025)", async () => {
     if (!isPostgresReachable) return;
 
     await runner.run();
 
-    // (a) V1..V15 recorded in schema_migrations & 25 public base tables exist
+    // (a) V1..V15 recorded in schema_migrations & 28 public base tables exist
     const migRes = await pool.query("SELECT version FROM schema_migrations");
     expect(migRes.rows.map((r) => r.version)).toEqual(
       expect.arrayContaining([
@@ -922,7 +942,10 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(tableNames).toEqual(
       expect.arrayContaining(["notifications", "notification_deliveries", "schema_migrations"]),
     );
-    expect(tableNames).toHaveLength(25);
+    expect(tableNames).toContain("auth_rate_windows");
+    expect(tableNames).toContain("subject_catalog");
+    expect(tableNames).toContain("case_source_snapshots");
+    expect(tableNames).toHaveLength(28);
 
     // (b) Verify V15 columns on cases, branching_attempts, and review_study_submissions
     const colRes = await pool.query(

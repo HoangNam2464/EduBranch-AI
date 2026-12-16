@@ -51,7 +51,8 @@ export type { ToastProps, ToastType } from "@/components/ds/Toast";
 
 export { CaseLifecycleStepper } from "@/components/ds/CaseLifecycleStepper";
 export type { CaseLifecycleStatus, CaseLifecycleStepperProps } from "@/components/ds/CaseLifecycleStepper";
-export { OptionCard, cleanOptionContent, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds/OptionCard";
+export { OptionCard } from "@/components/ds/OptionCard";
+export { cleanOptionContent, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds/OptionCard.helpers";
 export type { OptionCardProps } from "@/components/ds/OptionCard";
 
 export { SocialSignIn } from "@/components/ds/SocialSignIn";
@@ -88,4 +89,3 @@ export type { SectionHeadingProps } from "@/components/ds/SectionHeading";
 export { BackIconButton } from "@/components/ds/BackIconButton";
 export type { BackIconButtonProps } from "@/components/ds/BackIconButton";
 export { LanguageSwitcher } from "@/components/ds/LanguageSwitcher";
-

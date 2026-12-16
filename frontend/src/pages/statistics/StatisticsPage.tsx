@@ -119,12 +119,17 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
   const [statsError, setStatsError] = useState<unknown | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
-  useEffect(() => {
-    if (fixedCourseId) {
-      setSelectedCourse(fixedCourseId);
-      setUserClearedCase(false);
-    }
-  }, [fixedCourseId]);
+  const selectionKey = JSON.stringify([fixedCourseId, queryCourseId, preferredCaseId]);
+  const [previousSelection, setPreviousSelection] = useState(selectionKey);
+  if (previousSelection !== selectionKey) {
+    setPreviousSelection(selectionKey);
+    setSelectedCourse(fixedCourseId ?? (queryCourseId?.trim() || "ALL"));
+    setUserClearedCase(false);
+    setSelectedCaseId(preferredCaseId?.trim() ?? "");
+    setCaseStats(null);
+    setStatsError(null);
+    setIsLoadingStats(Boolean(preferredCaseId?.trim()));
+  }
 
   // Available courses and cases
   const courses =
@@ -163,29 +168,17 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
     return out;
   }, [filteredCases]);
 
-  useEffect(() => {
-    if (coursesState.status !== "ready" || !selectedCaseId) return;
-    const stillVisible = filteredCases.some((c) => c.id === selectedCaseId);
-    if (!stillVisible) {
-      const nextDefault = pickInitialStatisticsCaseId(filteredCases, null);
-      setSelectedCaseId(nextDefault ?? "");
+  // Resolve the selection before fetching so a previous course cannot flash on screen.
+  if (coursesState.status === "ready" && previousSelection === selectionKey && !userClearedCase &&
+      !filteredCases.some((item) => item.id === selectedCaseId)) {
+    const nextId = pickInitialStatisticsCaseId(filteredCases, preferredCaseId) ?? "";
+    if (selectedCaseId !== nextId) {
+      setSelectedCaseId(nextId);
       setCaseStats(null);
       setStatsError(null);
-      setIsLoadingStats(Boolean(nextDefault));
+      setIsLoadingStats(Boolean(nextId));
     }
-  }, [coursesState.status, filteredCases, selectedCaseId]);
-
-  // Auto-select the first PUBLISHED (or highest-version available) case when courses load
-  useEffect(() => {
-    if (coursesState.status !== "ready" || selectedCaseId || userClearedCase) return;
-    const defaultId = pickInitialStatisticsCaseId(filteredCases, preferredCaseId);
-    if (defaultId) {
-      setSelectedCaseId(defaultId);
-      setCaseStats(null);
-      setStatsError(null);
-      setIsLoadingStats(true);
-    }
-  }, [coursesState.status, filteredCases, preferredCaseId, selectedCaseId, userClearedCase]);
+  }
 
   const selectedCaseObj = useMemo(
     () => allCases.find((c) => c.id === selectedCaseId) ?? null,
@@ -200,15 +193,16 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
       .sort((a, b) => (b.version ?? 1) - (a.version ?? 1));
   }, [filteredCases, selectedCaseObj]);
 
-  const familyVersionIdsKey = familyVersions.map((v) => v.id).join(",");
+  const familyKey = JSON.stringify([selectedCaseId, reloadToken, siblingReload, familyVersions.map((c) => c.id)]);
+  const [previousFamily, setPreviousFamily] = useState(familyKey);
+  if (previousFamily !== familyKey) {
+    setPreviousFamily(familyKey);
+    setSiblingStats({});
+  }
 
   useEffect(() => {
-    if (familyVersions.length <= 1) {
-      setSiblingStats({});
-      return;
-    }
+    if (familyVersions.length <= 1) return;
     let cancelled = false;
-    setSiblingStats({});
     for (const { id } of familyVersions) {
       if (id === selectedCaseId) continue;
       void statisticsService.getCaseStatistics(id).then(
@@ -223,7 +217,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
     return () => {
       cancelled = true;
     };
-  }, [familyVersionIdsKey, familyVersions.length, selectedCaseId, reloadToken, siblingReload]);
+  }, [familyVersions, selectedCaseId, reloadToken, siblingReload]);
 
   // Handler functions update selection and state from events
   const handleCourseChange = (newCourseId: string) => {

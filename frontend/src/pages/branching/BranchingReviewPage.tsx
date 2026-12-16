@@ -1,3 +1,4 @@
+import { useClock } from "@/lib/useClock";
 /** Journey review reveals consequences after completion and collects retrospective reasoning and reflection. */
 import { courseLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useMemo, useState } from "react";
@@ -47,7 +48,7 @@ import {
   SubPanel,
 } from "@/pages/branching/components/parts";
 import { errorCode, formatAttemptTime, loadAttempt, useLoad } from "@/pages/branching/components/useStudentCase";
-import { isReflectionRetryDisabled } from "@/pages/branching/ReflectionPage";
+import { isReflectionRetryDisabled } from "@/pages/branching/Reflection.helpers";
 import { ChallengeDialog } from "@/pages/challenge/ChallengeSupportPage";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import {
@@ -60,8 +61,12 @@ import { getRememberedChallengeSessionId } from "@/services/challengeSupportServ
 import type { AttemptDetail, AttemptStep, AttemptSummary, CaseDetail, Course } from "@/types";
 
 export function BranchingReviewPage() {
-  const { t } = useTranslation();
   const { caseId = "", attemptId = "" } = useParams();
+  return <AttemptReview key={caseId + "/" + attemptId} caseId={caseId} attemptId={attemptId} />;
+}
+
+function AttemptReview({ caseId, attemptId }: { caseId: string; attemptId: string }) {
+  const { t } = useTranslation();
   const [state, reload] = useLoad(() => loadAttempt(caseId, attemptId), [caseId, attemptId]);
   const readyData = state.status === "ready" ? state.data : null;
   const courseDetailPath = readyData?.course?.id
@@ -123,6 +128,7 @@ export function BranchingReviewPage() {
 
   return (
     <ReviewContent
+      key={attempt.id + "/" + attempt.reflectionStatus}
       caseId={caseId}
       caseData={caseData}
       attempt={attempt}
@@ -179,15 +185,13 @@ function ReviewContent({
 
   // Attempt switcher & maxAttempts state
   const maxAttempts = caseData.maxAttempts ?? attempt.maxAttempts ?? null;
+  const now = useClock();
   const [attemptsList, setAttemptsList] = useState<AttemptSummary[]>([]);
   const [attemptsCount, setAttemptsCount] = useState<number>(attempt.attemptNumber);
   const [attemptsLoading, setAttemptsLoading] = useState<boolean>(true);
 
   useEffect(() => {
     let alive = true;
-    setAttemptsList([]);
-    setAttemptsCount(attempt.attemptNumber);
-    setAttemptsLoading(true);
     branchingAttemptService
       .getAttemptsByCase(caseId)
       .then((list) => {
@@ -220,13 +224,6 @@ function ReviewContent({
   const [startingRetry, setStartingRetry] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
   const [closedByServer, setClosedByServer] = useState(false);
-
-  useEffect(() => {
-    setReflectionText("");
-    setReflectionError(null);
-    setRetryError(null);
-    setChallengeStepIndex(null);
-  }, [attempt.id]);
 
   // Smoothly scroll to #reflection when arriving via ?section=reflection or #reflection
   const wantsReflectionScroll =
@@ -296,7 +293,7 @@ function ReviewContent({
   const dueAt = caseData.dueAt ?? null;
   const latePolicy = caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
   const deadlineClosed =
-    (Boolean(dueAt && Date.now() > new Date(dueAt).getTime()) && latePolicy === "CLOSE_AFTER_DEADLINE") ||
+    (Boolean(dueAt && now > new Date(dueAt).getTime()) && latePolicy === "CLOSE_AFTER_DEADLINE") ||
     closedByServer;
   const latestAttempt = sortedAttempts[sortedAttempts.length - 1];
   const capReached = maxAttempts !== null && attemptsCount >= maxAttempts;
@@ -569,6 +566,7 @@ function ReviewContent({
                     }
                   >
                     <StepBody
+                      key={JSON.stringify([step.reasoningId, reflectionLocked, step.reasoningText])}
                       attemptId={attempt.id}
                       step={step}
                       optionLetter={optionLetter}
@@ -811,11 +809,6 @@ function StepBody({
   const [text, setText] = useState(step.reasoningText ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setText(step.reasoningText ?? "");
-    setEditing(!locked && !step.reasoningText?.trim());
-  }, [locked, step.reasoningText]);
 
   const length = text.trim().length;
   const invalid = length < REASONING_MIN_LENGTH || text.length > REASONING_MAX_LENGTH;

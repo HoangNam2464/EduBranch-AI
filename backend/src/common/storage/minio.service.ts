@@ -1,6 +1,6 @@
 import { Injectable, OnModuleInit, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import * as Minio from "minio";
+import { S3Storage } from "./s3-storage";
 import { Readable } from "stream";
 import { randomUUID } from "crypto";
 import * as path from "path";
@@ -12,7 +12,7 @@ export interface UploadOptions {
 
 @Injectable()
 export class MinioService implements OnModuleInit {
-  private client: Minio.Client;
+  private client: S3Storage;
   private readonly logger = new Logger(MinioService.name);
   private bucket: string;
 
@@ -22,20 +22,14 @@ export class MinioService implements OnModuleInit {
     await this.initClient();
   }
 
-  createClient(): Minio.Client {
+  createClient(): S3Storage {
     const endPoint = this.configService.get<string>("MINIO_HOST", "localhost");
     const port = Number(this.configService.get<number>("MINIO_PORT", 9000));
     const accessKey = this.configService.get<string>("MINIO_ROOT_USER", "minioadmin");
     const secretKey = this.configService.get<string>("MINIO_ROOT_PASSWORD", "changeme_minio_password");
     const useSSL = this.configService.get<string>("MINIO_SECURE", "false") === "true";
 
-    return new Minio.Client({
-      endPoint,
-      port,
-      useSSL,
-      accessKey,
-      secretKey,
-    });
+    return new S3Storage(`${useSSL ? "https" : "http"}://${endPoint}:${port}`, accessKey, secretKey);
   }
 
   /**
@@ -159,7 +153,11 @@ export class MinioService implements OnModuleInit {
     return this.bucket;
   }
 
-  getClient(): Minio.Client {
+  onModuleDestroy() {
+    this.client?.client?.destroy();
+  }
+
+  getClient(): S3Storage {
     return this.client;
   }
 }

@@ -22,10 +22,10 @@ type Envelope<T> = { status: string; data: T };
 
 /**
  * Case Generation Timeout Hierarchy:
- * AI Service (45s total budget) < Backend Gateway (65s) < Frontend SPA (90s),
+ * Local and release: AI (190s total) < Gateway (200s) < SPA (215s) < proxy (225s),
  * ensuring upstream 422/504 responses reach the UI before Axios aborts locally.
  */
-export const CASE_GENERATION_TIMEOUT_MS = 90_000;
+export const CASE_GENERATION_TIMEOUT_MS = 215_000;
 
 export interface CreateCaseRequest {
   courseId: string;

@@ -35,6 +35,7 @@ import {
   createPgPool,
   form,
   getOrCreateTestUser,
+  createTestSubject,
   listMinioObjects,
   live,
   objectExists,
@@ -70,7 +71,7 @@ describe("QA-004 Security & Authorization Tests for Material Storage & Tenant Is
     // Create Course A for Lecturer A
     const cRes = await call("POST", "/courses", userA.token, {
       name: `QA-004 Security Course ${Date.now()}`,
-      courseCode: `SEC${Date.now() % 100000}`,
+      courseCode: await createTestSubject("SEC"),
     });
     if (cRes.status !== 201) throw new Error(`create course failed: ${cRes.status} ${cRes.text}`);
     courseA = cRes.body.data.id;
@@ -222,10 +223,11 @@ describe("QA-004 Security & Authorization Tests for Material Storage & Tenant Is
     expect(c.status).toBe(404);
   });
 
-  t("extra: Proposal V1.2 no unauthorized download endpoint exposes raw file content", async () => {
-    const r = await call("GET", `/materials/${fixturePdf.id}/download`, userB.token);
-    expect(r.status).toBe(404);
+  t("a different lecturer cannot download the original PDF", async () => {
+    const r = await call("GET", `/materials/${fixturePdf.id}/file`, userB.token);
+    expect(r.status).toBe(403);
     expect(r.text).not.toContain("%PDF");
+    expect(r.text).not.toContain(fixturePdf.stored_object_key);
   });
 
   // ---------------------------------------------------------------------------
@@ -261,7 +263,7 @@ describe("QA-004 Security & Authorization Tests for Material Storage & Tenant Is
       // Setup inside the test: course + material + case owned by Lecturer A
       const cRes = await call("POST", "/courses", userA.token, {
         name: `QA-004 Archive Test Course ${Date.now()}`,
-        courseCode: "QA004",
+        courseCode: await createTestSubject("ARC"),
       });
       expect(cRes.status).toBe(201);
       const archCourseId: string = cRes.body.data.id;

@@ -80,7 +80,7 @@ export function toCourse(row: CourseRow): EnrolledCourse {
     id: row.id,
     name: row.name,
     description: row.description ?? undefined,
-    courseCode: row.course_code ?? undefined,
+    courseCode: row.course_code?.toUpperCase() ?? undefined,
     ...(row.section_code && { sectionCode: row.section_code }),
     ...(row.semester != null && { semester: row.semester }),
     ...(row.academic_year != null && { academicYear: row.academic_year }),

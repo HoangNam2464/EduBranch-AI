@@ -35,7 +35,6 @@ import {
   ErrorState,
   NoResultsState,
   SkeletonBlock,
-  SkeletonLine,
   SkeletonRegion,
   formatDateTime,
   isValidDate,
@@ -44,7 +43,8 @@ import { initialsOf } from "@/layouts/shell/shellRoutes";
 import { useShellTitle } from "@/layouts/shell/ShellTitleContext";
 import { CasesPage } from "@/pages/cases/CasesPage";
 import { formatDay, groupCaseFamilies } from "@/pages/cases/caseUi";
-import { CourseFormDialog, courseDisplayLabel } from "@/pages/courses/CoursesPage";
+import { CourseFormDialog } from "@/pages/courses/CoursesPage";
+import { courseDisplayLabel } from "@/pages/courses/Courses.helpers";
 import {
   CourseWorkflowBar,
   type CourseWorkflowTab,
@@ -89,7 +89,15 @@ function InPlaceInviteCodeCard({
 }) {
   const { t } = useTranslation();
   const [code, setCode] = useState<string | null>(null);
-  const [isActive, setIsActive] = useState<boolean>(true);
+  const [isActive, setIsActive] = useState<boolean>(false);
+  const [hours, setHours] = useState(2);
+  const [expires, setExpires] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    if (!expires || !isActive) return;
+    const timer = window.setTimeout(() => { setIsActive(false); setExpired(true); }, Math.max(0, Date.parse(expires) - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [expires, isActive]);
   const [loading, setLoading] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
@@ -97,11 +105,12 @@ function InPlaceInviteCodeCard({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     courseService
       .getInviteCode(courseId)
       .then((res) => {
         if (!cancelled) {
+          setExpired(!!res.expiresAt && !res.isActive && Date.parse(res.expiresAt) <= Date.now());
+          setExpires(res.expiresAt ?? null);
           setCode(res.inviteCode);
           setIsActive(res.isActive);
         }
@@ -131,7 +140,9 @@ function InPlaceInviteCodeCard({
   async function executeRotate() {
     setActionLoading(true);
     try {
-      const res = await courseService.rotateInviteCode(courseId);
+      const res = await courseService.rotateInviteCode(courseId, hours);
+      setExpired(false);
+      setExpires(res.expiresAt ?? null);
       setCode(res.inviteCode);
       setIsActive(res.isActive);
       setConfirmRotateOpen(false);
@@ -146,6 +157,8 @@ function InPlaceInviteCodeCard({
     setActionLoading(true);
     try {
       const res = await courseService.disableInviteCode(courseId);
+      setExpired(false);
+      setExpires(res.expiresAt ?? null);
       setCode(res.inviteCode);
       setIsActive(res.isActive);
     } catch {
@@ -172,7 +185,7 @@ function InPlaceInviteCodeCard({
           </div>
           {code && (
             <StatusPill tone={isActive ? "success" : "warning"} size="xs">
-              {isActive ? t("g2.courses.statusActive") : t("g2.courses.details.codeDisabled")}
+              {isActive ? t("g2.courses.statusActive") : t(expired ? "g2.inviteExpired" : "g2.courses.details.codeDisabled")}
             </StatusPill>
           )}
         </div>
@@ -181,6 +194,20 @@ function InPlaceInviteCodeCard({
           {t("g2.courses.details.inviteCodeHelp")}
         </p>
 
+        {expires && isActive && (
+          <p className="text-sm font-medium text-ink" aria-live="polite">
+            {t("g2.inviteUntil", { time: new Date(expires).toLocaleString() })}
+          </p>
+        )}
+        {courseActive && !loading && (
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+            {t("g2.inviteDuration")}
+            <select value={hours} onChange={e => setHours(Number(e.target.value))} disabled={actionLoading}
+              className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary">
+              {[1, 2, 48, 72].map(value => <option value={value} key={value}>{t(`g2.hour${value}`)}</option>)}
+            </select>
+          </label>
+        )}
         {loading ? (
           <div className="h-12 animate-pulse rounded-eb-lg bg-canvas" />
         ) : (
@@ -293,14 +320,14 @@ function EnrolledStudentsTableCard({
   const [reloadTick, setReloadTick] = useState(0);
   const [search, setSearch] = useState(initialQuery);
 
-  useEffect(() => {
+  const [previousQuery, setPreviousQuery] = useState(initialQuery);
+  if (previousQuery !== initialQuery) {
+    setPreviousQuery(initialQuery);
     setSearch(initialQuery);
-  }, [initialQuery]);
+  }
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setLoadError(false);
     courseService
       .getCourseStudents(courseId)
       .then((list) => {
@@ -365,7 +392,7 @@ function EnrolledStudentsTableCard({
         <ErrorState
           framed={false}
           title={t("g6.users.loadErrorTitle")}
-          onRetry={() => setReloadTick((k) => k + 1)}
+          onRetry={() => { setLoading(true); setLoadError(false); setReloadTick((k) => k + 1); }}
         />
       ) : students.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-eb-lg bg-canvas py-10 text-center">
@@ -506,10 +533,6 @@ export function CourseWorkspacePage() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setLoadError(false);
-    setLoadErrorCode(undefined);
-    setRosterCount(null);
 
     Promise.all([
       courseService.getCourseById(courseId),
@@ -608,7 +631,13 @@ export function CourseWorkspacePage() {
   }
 
   if (loadError || !course) {
-    const retry = () => setReloadTick((k) => k + 1);
+    const retry = () => {
+      setLoading(true);
+      setLoadError(false);
+      setLoadErrorCode(undefined);
+      setRosterCount(null);
+      setReloadTick((k) => k + 1);
+    };
     return loadErrorCode === 403 ? (
       <ErrorState
         title={t("states.forbidden.title")}

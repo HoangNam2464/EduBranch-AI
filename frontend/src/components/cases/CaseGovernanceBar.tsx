@@ -14,9 +14,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { Button, CaseLifecycleStepper, Dialog, NoticeBanner, cx, FOCUS_RING } from "@/components/ds";
-import type { CaseStatus } from "@/types";
 
-export type GovernanceStatus = CaseStatus;
+import { type GovernanceStatus, computeGovernanceActionVisibility } from "./CaseGovernanceBar.helpers";
 
 /** Error of a failed request: translated summary + optional backend text. */
 export interface RequestError {
@@ -63,30 +62,6 @@ interface CaseGovernanceBarProps {
   onCreateNewVersion?: () => Promise<boolean> | boolean;
   onOpenDraftVersion?: (draftCaseId: string) => void;
   className?: string;
-}
-
-export interface GovernanceActionVisibility {
-  showSaveDraft: boolean;
-  saveDraftDisabled: boolean;
-  showSaveAndReview: boolean;
-  approveDisabled: boolean;
-  showApproveNeedsSaveHint: boolean;
-}
-
-export function computeGovernanceActionVisibility(params: {
-  status: GovernanceStatus;
-  dirty: boolean;
-  saving: boolean;
-}): GovernanceActionVisibility {
-  const { status, dirty, saving } = params;
-  const showApproveNeedsSaveHint = status === "REVIEWED" && dirty;
-  return {
-    showSaveDraft: status === "DRAFT" || status === "REVIEWED",
-    saveDraftDisabled: saving || !dirty,
-    showSaveAndReview: status === "DRAFT",
-    approveDisabled: status === "DRAFT" || saving || showApproveNeedsSaveHint,
-    showApproveNeedsSaveHint,
-  };
 }
 
 const BAR_BUTTON = cx(

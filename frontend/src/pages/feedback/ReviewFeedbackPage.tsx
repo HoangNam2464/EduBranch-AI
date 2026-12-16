@@ -7,7 +7,7 @@
  * Split-Pane workspace (`/student/cases/:caseId/review-study?section=feedback`).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
@@ -17,7 +17,8 @@ import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import { caseService } from "@/services/caseService";
 import { reviewStudyService } from "@/services/reviewStudyService";
 import { useAuthStore } from "@/stores/authStore";
-import type { Case, ReviewStudySubmission } from "@/types";
+
+import { evaluateFeedbackBinding } from "./ReviewFeedback.helpers";
 
 type GateState =
   | { status: "loading" }
@@ -25,40 +26,6 @@ type GateState =
   | { status: "notFound" }
   | { status: "error"; errorCode?: number | string }
   | { status: "ready" };
-
-export type FeedbackBindingOutcome = "ready" | "notFound" | "unauthorized";
-
-/**
- * Direct-link ownership guard:
- * Verifies that the loaded case and submission match the active URL caseId,
- * optional submissionId, REVIEW_STUDY mode, and authenticated student owner
- * before redirecting to the unified Review Study feedback section.
- */
-export function evaluateFeedbackBinding(params: {
-  routeCaseId: string;
-  routeSubmissionId?: string;
-  currentUserId?: string;
-  caseData?: Pick<Case, "id" | "learningMode"> | null;
-  submission?: Pick<ReviewStudySubmission, "id" | "caseId" | "studentId"> | null;
-}): FeedbackBindingOutcome {
-  const { routeCaseId, routeSubmissionId, currentUserId, caseData, submission } = params;
-  if (!routeCaseId || !caseData || caseData.id !== routeCaseId || caseData.learningMode !== "REVIEW_STUDY") {
-    return "notFound";
-  }
-  if (!submission) {
-    return "notFound";
-  }
-  if (!currentUserId || !submission.studentId || submission.studentId !== currentUserId) {
-    return "unauthorized";
-  }
-  if (!submission.caseId || submission.caseId !== routeCaseId || submission.caseId !== caseData.id) {
-    return "notFound";
-  }
-  if (routeSubmissionId && submission.id !== routeSubmissionId) {
-    return "notFound";
-  }
-  return "ready";
-}
 
 export function ReviewFeedbackPage() {
   const { caseId = "", submissionId } = useParams<{ caseId: string; submissionId?: string }>();
@@ -89,14 +56,14 @@ function BoundReviewFeedbackGate({
   const requestSeqRef = useRef(0);
   const activeBindingKey = `${caseId}::${submissionId ?? ""}::${currentUserId ?? ""}`;
   const activeBindingKeyRef = useRef(activeBindingKey);
-  activeBindingKeyRef.current = activeBindingKey;
+  useLayoutEffect(() => {
+    activeBindingKeyRef.current = activeBindingKey;
+  }, [activeBindingKey]);
 
   useEffect(() => {
     let alive = true;
     const requestSeq = ++requestSeqRef.current;
     const bindingKey = activeBindingKey;
-
-    setState({ status: "loading" });
 
     async function run() {
       const isStale = () =>

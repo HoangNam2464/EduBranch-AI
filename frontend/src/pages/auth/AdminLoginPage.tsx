@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/authStore";
@@ -30,7 +30,7 @@ export function AdminLoginPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const login = useAuthStore((s) => s.login);
-  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
@@ -48,7 +48,7 @@ export function AdminLoginPage() {
       setError(t("g1.errors.passwordRequired"));
       return;
     }
-    submittingRef.current = true;
+    setSubmitting(true);
     setLoading(true);
     setError(null);
 
@@ -56,21 +56,21 @@ export function AdminLoginPage() {
       const result = await authService.loginAdmin({ username: "admin", password, rememberMe });
       // This entry point is for administrators only: never keep a session for another role.
       if (result.user.role !== "ADMIN") {
-        submittingRef.current = false;
+        setSubmitting(false);
         setError(t("g1.errors.notAdmin"));
         return;
       }
       login(result.user, result.accessToken, { rememberMe });
       navigate(PATHS.ADMIN.DASHBOARD, { replace: true });
     } catch (err) {
-      submittingRef.current = false;
+      setSubmitting(false);
       setError(authErrorMessage(err, t, "admin"));
     } finally {
       setLoading(false);
     }
   };
 
-  if (isAuthenticated && user && !loading && !submittingRef.current) {
+  if (isAuthenticated && user && !loading && !submitting) {
     const isUnverifiedLecturer =
       user.role === "LECTURER" &&
       (user.lecturerVerificationStatus === "PENDING" ||

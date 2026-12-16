@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from "react";
+import { Suspense, useRef, useState, type MouseEvent } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
@@ -11,12 +11,8 @@ import { Sidebar, type SidebarProps } from "@/layouts/shell/Sidebar";
 import { HeaderActions } from "@/layouts/shell/HeaderActions";
 import { AppFooter } from "@/layouts/shell/AppFooter";
 import { useSidebarCollapsed } from "@/layouts/shell/useSidebarCollapsed";
-import {
-  ShellTitleProvider,
-  useShellHeaderExtras,
-  useShellNavContextValue,
-  useShellTitleOverride,
-} from "@/layouts/shell/ShellTitleContext";
+import { ShellTitleProvider } from "@/layouts/shell/ShellTitleProvider";
+import { useShellHeaderExtras, useShellNavContextValue, useShellTitleOverride } from "@/layouts/shell/ShellTitleContext";
 import { HEADER_BACK_BUTTON, HEADER_FOCUS, HEADER_ICON_BUTTON } from "@/layouts/shell/headerButtonStyles";
 import {
   ROLE_SEARCH_PLACEHOLDER,
@@ -198,7 +194,9 @@ function ShellFrame({ role }: { role: Role }) {
           </header>
 
           <main ref={mainContent} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col px-2 sm:px-4 focus:outline-none">
-            <Outlet />
+            <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
+              <Outlet />
+            </Suspense>
           </main>
 
           <AppFooter />

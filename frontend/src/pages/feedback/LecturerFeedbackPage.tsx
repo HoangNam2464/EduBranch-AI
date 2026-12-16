@@ -1,3 +1,4 @@
+import { useElapsedSeconds } from "@/lib/useElapsedSeconds";
 import { Component, createRef, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -150,7 +151,7 @@ function LecturerFeedbackQueue({
     const raw = new URLSearchParams(urlSearch).get("submissionId")?.trim();
     return raw || undefined;
   }, [urlSearch]);
-  const autoOpenedSubmissionRef = useRef<string | null>(null);
+  const [openedSubmission, setOpenedSubmission] = useState<string | null>(null);
   const persisted = getFeedbackQueueNavigation(navigationState, principalId);
   const previous = persisted && persisted.caseId === routeCaseId ? persisted : null;
   const { state: coursesState } = useLecturerCourseCases();
@@ -199,32 +200,25 @@ function LecturerFeedbackQueue({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
-  const [suggestElapsedSeconds, setSuggestElapsedSeconds] = useState(0);
+  const suggestElapsedSeconds = useElapsedSeconds(isSuggesting);
   const [suggestMessage, setSuggestMessage] = useState<string | null>(null);
   const [suggestErrorMessage, setSuggestErrorMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!queryCaseId || routeCaseId) return;
-    if (!fixedCourseId) setCourse(queryCourseId ?? "ALL");
-    setCaseFilter(queryCaseId);
-    setSelectedItem((item) => item?.caseId === queryCaseId ? item : null);
-    setSearch("");
-    setStatus("ALL");
-    setLearningMode("ALL");
-    setPage(1);
-  }, [queryCaseId, queryCourseId, routeCaseId, fixedCourseId]);
-
-  useEffect(() => {
-    if (!isSuggesting) {
-      setSuggestElapsedSeconds(0);
-      return;
+  const filterKey = JSON.stringify([queryCaseId, queryCourseId, routeCaseId, fixedCourseId]);
+  const [previousFilter, setPreviousFilter] = useState<string | null>(null);
+  if (previousFilter !== filterKey) {
+    setPreviousFilter(filterKey);
+    if (queryCaseId && !routeCaseId) {
+      if (!fixedCourseId) setCourse(queryCourseId ?? "ALL");
+      setCaseFilter(queryCaseId);
+      setSelectedItem((item) => item?.caseId === queryCaseId ? item : null);
+      setSearch("");
+      setStatus("ALL");
+      setLearningMode("ALL");
+      setPage(1);
     }
-    setSuggestElapsedSeconds(0);
-    const timer = window.setInterval(() => {
-      setSuggestElapsedSeconds((s) => s + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isSuggesting]);
+  }
+
   const writeLocked = useRef(false);
   const visiting = useRef(false);
   useEffect(() => {
@@ -331,21 +325,24 @@ function LecturerFeedbackQueue({
     };
   }, [effectiveCourse, routeCaseId, reloadCounter]);
 
-  useEffect(() => {
-    if (isLoading || !querySubmissionId || autoOpenedSubmissionRef.current === querySubmissionId) return;
-    if (submissions.length === 0) return;
-    const target = submissions.find((s) => s.targetId === querySubmissionId);
-    if (!target) return;
-    autoOpenedSubmissionRef.current = querySubmissionId;
-    inspectorOpener.current = target.targetId;
-    setSelectedItem(target);
-    setFeedbackText(target.existingFeedback?.feedbackText || "");
+  // A submission deep link opens once. Closing the inspector must keep it closed.
+  const linkedItem = !isLoading && querySubmissionId && querySubmissionId !== openedSubmission
+    ? submissions.find((s) => s.targetId === querySubmissionId && (effectiveCourse === "ALL" || s.courseId === effectiveCourse))
+    : undefined;
+  if (!querySubmissionId && openedSubmission) setOpenedSubmission(null);
+  if (linkedItem) {
+    setOpenedSubmission(linkedItem.targetId);
+    setSelectedItem(linkedItem);
+    setFeedbackText(linkedItem.existingFeedback?.feedbackText || "");
     setValidationError(null);
     setSubmitSuccessMessage(null);
     setSubmitErrorMessage(null);
     setSuggestMessage(null);
     setSuggestErrorMessage(null);
-  }, [isLoading, querySubmissionId, submissions]);
+  }
+  useEffect(() => {
+    if (openedSubmission && selectedItem?.targetId === openedSubmission) inspectorOpener.current = openedSubmission;
+  }, [openedSubmission, selectedItem]);
 
   // Load full CaseDetail (for REVIEW_STUDY prompt/context & BRANCHING_STUDY pivotal/options/consequence)
   // and freshest ReviewStudySubmission detail inline without leaving Master-Detail workspace.

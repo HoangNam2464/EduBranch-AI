@@ -9,13 +9,7 @@ import {
   studioSourceSignature,
   resolveGenerationErrorKey,
 } from "./aiStudioValidation";
-import {
-  buildStudioGenerateRequest,
-  canCreateManualReviewCase,
-  createStudioIdempotencyKey,
-  MANUAL_TITLE_MAX,
-  resolveManualCreateErrorKey,
-} from "./AiStudioPage";
+import { buildStudioGenerateRequest, canCreateManualReviewCase, createStudioIdempotencyKey, MANUAL_TITLE_MAX, resolveManualCreateErrorKey } from "./AiStudio.helpers";
 
 describe("aiStudioValidation (DEC-01 A source grounding)", () => {
   it("matches reordered retry sources without mutating the selection", () => {
@@ -228,7 +222,8 @@ describe("AiStudioPage Manual REVIEW_STUDY mode (D-07 A, RCV-04)", () => {
 });
 
 import { countCaseStatuses } from "./caseUi";
-import { filterCaseFamiliesByTab, groupCaseFamilies } from "./CasesPage";
+import { filterCaseFamiliesByTab } from "./Cases.helpers";
+import { groupCaseFamilies } from "./caseUi";
 import type { Case } from "@/types";
 
 describe("CasesPage family grouping & versioning deduplication (Wave 2B / 03.1)", () => {
@@ -360,7 +355,7 @@ describe("GenerationDialog truthful in-progress state (zero timer-simulated comp
   });
 
   it("preserves existing idempotencyKey on timeout or network failure retries and rotates only on parameter mismatch", async () => {
-    const { resolveRetryGenerateRequest } = await import("@/pages/cases/CasesPage");
+    const { resolveRetryGenerateRequest } = await import("@/pages/cases/Cases.helpers");
     const baseReq: GenerateCaseRequest = {
       courseId: "course-bus302",
       learningMode: "BRANCHING_STUDY",

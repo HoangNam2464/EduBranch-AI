@@ -411,7 +411,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       });
 
       const result = await service.getInviteCode("c-1", "lecturer-1");
-      expect(result).toEqual({ inviteCode: null, isActive: false });
+      expect(result).toEqual({ inviteCode: null, isActive: false, expiresAt: null });
       expect(mockDbService.query).toHaveBeenCalledTimes(1);
       expect(mockDbService.query).not.toHaveBeenCalledWith(
         expect.stringContaining("UPDATE courses SET invite_code"),
@@ -424,7 +424,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         .mockResolvedValueOnce({
           rows: [{ id: "c-1", lecturer_id: "lecturer-1", is_active: true }],
         })
-        .mockResolvedValueOnce({ rows: [] });
+        .mockResolvedValueOnce({ rows: [{ invite_expires_at: new Date() }] });
 
       const result = await service.rotateInviteCode("c-1", "lecturer-1");
       expect(result.inviteCode).toBeDefined();
@@ -437,7 +437,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
           rows: [{ id: "c-1", lecturer_id: "lecturer-1", is_active: true }],
         })
         .mockRejectedValueOnce({ code: "23505" }) // collision on 1st attempt
-        .mockResolvedValueOnce({ rows: [] }); // success on 2nd attempt
+        .mockResolvedValueOnce({ rows: [{ invite_expires_at: new Date() }] }); // success on 2nd attempt
 
       const result = await service.rotateInviteCode("c-1", "lecturer-1");
       expect(result.inviteCode).toBeDefined();
@@ -571,7 +571,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       );
       expect(mockDbService.query).toHaveBeenCalledWith(
         expect.stringContaining("ON CONFLICT (course_id, student_id) DO NOTHING"),
-        [expect.any(String), "c-1", "student-1"],
+        [expect.any(String), "c-1", "student-1", "CODE1234"],
       );
 
       // Verify safe projection does NOT contain invite_code (Fix 2)

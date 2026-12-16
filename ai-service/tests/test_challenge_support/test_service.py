@@ -205,8 +205,62 @@ async def test_infrastructure_or_timeout_fails_closed_with_503():
             },
         )
         assert res.status_code == 503
+        assert res.headers["retry-after"] == "1"
+        timeout_provider.generate_text.assert_awaited_once()
         assert res.json()["detail"]["code"] == "CHALLENGE_SERVICE_UNAVAILABLE"
         assert "secret_dsn" not in res.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("elapsed", "expected"), [(1, 72), (16, 62), (78, None)])
+async def test_round_two_shares_one_deadline_with_retrieval(monkeypatch, elapsed, expected):
+    from app.challenge_support.assistant import service
+
+    req = ChallengeRequest(
+        session_id=uuid.uuid4(), review_submission_id=uuid.uuid4(),
+        student_reasoning="We need more staff.", case_context="Hospital queues.", round_number=2,
+        previous_exchange=[
+            {"role": "CHALLENGE_SUPPORT", "content": "What trade-off would change your view of staffing?"},
+            {"role": "STUDENT", "content": "I would shorten waiting times."},
+        ],
+    )
+    provider = _autospec_provider()
+    monkeypatch.setattr(settings, "ai_challenge_total_timeout_seconds", 78)
+    monkeypatch.setenv("AI_CHALLENGE_LLM_TIMEOUT_SECONDS", "72")
+    with patch.object(service, "get_provider", return_value=provider), patch.object(service, "time") as clock:
+        clock.monotonic.side_effect = [0, elapsed, elapsed, elapsed + 1]
+        if expected is None:
+            with pytest.raises(ChallengeInfrastructureError) as error:
+                await generate_challenge_question(req)
+            assert isinstance(error.value.__cause__, TimeoutError)
+            provider.generate_text.assert_not_called()
+        else:
+            assert (await generate_challenge_question(req)).is_final_round
+            provider.generate_text.assert_awaited_once()
+            assert provider.generate_text.call_args.kwargs["timeout_seconds"] == expected
+
+
+@pytest.mark.asyncio
+async def test_retrieval_deadline_stops_before_provider(monkeypatch):
+    from app.challenge_support.assistant import service
+
+    req = ChallengeRequest(
+        session_id=uuid.uuid4(), reasoning_id=uuid.uuid4(), course_id=uuid.uuid4(),
+        student_reasoning="We need more staff.", case_context="Hospital queues.", round_number=1,
+    )
+    provider = _autospec_provider()
+    monkeypatch.setattr(settings, "ai_challenge_total_timeout_seconds", 0.02)
+    with patch.object(service, "get_provider", return_value=provider), patch.object(
+        service, "_course_has_completed_chunks", AsyncMock()
+    ) as lookup:
+        async def stall(_course_id):
+            await asyncio.Event().wait()
+
+        lookup.side_effect = stall
+        with pytest.raises(ChallengeInfrastructureError) as error:
+            await generate_challenge_question(req)
+        assert isinstance(error.value.__cause__, TimeoutError)
+        provider.generate_text.assert_not_called()
 
 
 # ---------------------------------------------------------------------------

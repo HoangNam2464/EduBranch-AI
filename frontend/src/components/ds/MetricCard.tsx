@@ -2,11 +2,7 @@ import { useId, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { AnimatedCount } from "@/components/ds/motion";
 import { cx } from "@/components/ds/shared";
-
-/** Pure decision helper for empty metric values (null, undefined, or empty string). */
-export function isEmptyMetricValue(value: ReactNode): boolean {
-  return value === null || value === undefined || value === "";
-}
+import { isEmptyMetricValue } from "./MetricCard.helpers";
 
 /**
  * Shared metric cards across Dashboard, Management, and Detail layouts:

@@ -34,6 +34,7 @@ import {
   env,
   form,
   getOrCreateTestUser,
+  createTestSubject,
   live,
   t,
   teardownQaLive,
@@ -63,7 +64,7 @@ describe("QA-005 Integration Test Suite for End-to-End Ingestion Pipeline (Uploa
 
     const cRes = await call("POST", "/courses", userA.token, {
       name: `QA-005 Ingestion Course ${Date.now()}`,
-      courseCode: `ING${Date.now() % 100000}`,
+      courseCode: await createTestSubject("ING"),
     });
     if (cRes.status !== 201) throw new Error(`create course failed: ${cRes.status} ${cRes.text}`);
     courseA = cRes.body.data.id;
@@ -202,7 +203,7 @@ describe("QA-005 Integration Test Suite for End-to-End Ingestion Pipeline (Uploa
     const finishedMat = await pollMaterialUntilDone(matId);
     expect(finishedMat.processing_status).toBe("FAILED");
     expect(finishedMat.processing_error).toBeTruthy();
-    expect(finishedMat.processing_error).toMatch(/\(422\)|Corrupted or invalid/i);
+    expect(finishedMat.processing_error).toBe("DOCUMENT_UNREADABLE");
 
     // Verify in PostgreSQL that no chunk records were stored
     const queryRes = await pool.query(

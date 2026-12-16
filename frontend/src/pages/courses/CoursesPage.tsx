@@ -4,7 +4,7 @@
  * Courses support soft-archive (`PATCH /courses/:id/archive`) and restore (`PATCH /courses/:id/restore`)
  * for the owning lecturer.
  */
-import { academicYearLabel, matchesOffering, offeringLabel, courseLabel } from "@/pages/courses/courseLabel";
+import { academicYearLabel, matchesOffering, offeringLabel } from "@/pages/courses/courseLabel";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -42,7 +42,7 @@ import {
 import { httpStatusOf } from "@/pages/statistics/useLecturerCourseCases";
 import { useAuthStore } from "@/stores/authStore";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
-import { courseService, validateCourseModalInput } from "@/services/courseService";
+import { courseService, validateCourseModalInput, type Subject } from "@/services/courseService";
 import { PATHS, buildPath } from "@/routes/paths";
 import type { Course } from "@/types";
 import {
@@ -52,13 +52,10 @@ import {
   type CourseInsights,
   type CourseSummary,
 } from "@/pages/courses/courseInsights";
+import { courseDisplayLabel } from "./Courses.helpers";
 
 type StatusFilter = "all" | "active" | "inactive";
 const PAGE_SIZES = [10, 20, 50];
-
-export function courseDisplayLabel(course: Pick<Course, "name" | "courseCode" | "sectionCode" | "semester" | "academicYear">): string {
-  return courseLabel(course.name, course.courseCode, course);
-}
 
 function cardNote(
   s: CourseSummary,
@@ -91,7 +88,20 @@ export function CourseFormDialog({
   const [duplicateId, setDuplicateId] = useState<string>();
   const [year, setYear] = useState(course?.academicYear ?? null);
   const lastYear = Math.max(new Date().getFullYear() + 5, year ?? 0);
-  const [code, setCode] = useState(course?.courseCode ?? "");
+  const [code, setCode] = useState(course?.courseCode?.toUpperCase() ?? "");
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [search, setSearch] = useState("");
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    courseService.subjects().then(items => {
+      if (active) { setSubjects(items); setCatalogFailed(false); }
+    }).catch(() => { if (active) setCatalogFailed(true); });
+    return () => { active = false; };
+  }, [open]);
+  const matches = subjects.filter(item =>
+    (item.code + " " + item.name).toLowerCase().includes(search.trim().toLowerCase()));
   const [description, setDescription] = useState(course?.description ?? "");
   const [errors, setErrors] = useState<{ name?: string; code?: string; form?: string }>({});
   const [saving, setSaving] = useState(false);
@@ -214,15 +224,24 @@ export function CourseFormDialog({
           required
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field
-            label={t("g2.courses.createDialog.code")}
-            placeholder={t("g2.courses.createDialog.codePlaceholder")}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            error={errors.code}
-            maxLength={32}
-            required
-          />
+          <div className="flex min-w-0 flex-col gap-2 sm:col-span-2">
+            <Field label={t("g2.subjectSearch")} value={search}
+              onChange={event => { setSearch(event.target.value); setCode(""); }} />
+            <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink">
+              {t("g2.courses.createDialog.code")}
+              <select value={code} required onChange={event => setCode(event.target.value)}
+                className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary">
+                <option value="">{t("g2.pickSubject")}</option>
+                {code && !matches.some(item => item.code === code) && <option value={code}>{code}</option>}
+                {matches.map(item => <option key={item.code} value={item.code}>{item.code} · {item.name}</option>)}
+              </select>
+            </label>
+            {(catalogFailed || !matches.length || errors.code) && (
+              <p role="status" className="text-sm text-error-text">
+                {catalogFailed ? t("g2.subjectFailure") : !matches.length ? t("g2.subjectUnavailable") : errors.code}
+              </p>
+            )}
+          </div>
           <Field
             label={t("g2.sectionCode")}
             placeholder="A01"
@@ -302,10 +321,12 @@ export function CoursesPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
-  useEffect(() => {
+  const [previousParams, setPreviousParams] = useState(searchParams);
+  if (previousParams !== searchParams) {
+    setPreviousParams(searchParams);
     setSearch(searchParams.get("q") ?? "");
     setPage(1);
-  }, [searchParams]);
+  }
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);

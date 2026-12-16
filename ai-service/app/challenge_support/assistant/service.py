@@ -18,6 +18,7 @@ import asyncio
 import json
 import os
 import re
+import time
 import unicodedata
 import uuid
 from dataclasses import dataclass
@@ -893,7 +894,13 @@ async def generate_challenge_question(req: ChallengeRequest) -> ChallengeRespons
 
     active, prior_question = _student_turn(req)
     provider = _resolve_challenge_provider()
-    retrieved_text = await _retrieve_course_context(req, provider)
+    started = time.monotonic()
+    budget = settings.ai_challenge_total_timeout_seconds
+    try:
+        retrieved_text = await asyncio.wait_for(_retrieve_course_context(req, provider), timeout=budget)
+    except asyncio.TimeoutError as exc:
+        raise ChallengeInfrastructureError("Course retrieval timed out") from exc
+    retrieval_ms = round((time.monotonic() - started) * 1000)
 
     # The public renderer receives neither the input strings nor a model-supplied label.
     context = _build_question_context(
@@ -933,8 +940,14 @@ async def generate_challenge_question(req: ChallengeRequest) -> ChallengeRespons
     timeout_seconds = _resolve_challenge_timeout_seconds()
 
     try:
+        if budget is not None:
+            timeout_seconds = min(timeout_seconds, budget - (time.monotonic() - started))
+            if timeout_seconds <= 0:
+                raise asyncio.TimeoutError
         logger.info(
             "challenge_question_generating",
+            retrieval_ms=retrieval_ms,
+            timeout_seconds=timeout_seconds,
             session_id=str(req.session_id),
             round_number=req.round_number,
             provider=settings.ai_provider,
@@ -969,6 +982,7 @@ async def generate_challenge_question(req: ChallengeRequest) -> ChallengeRespons
 
     logger.info(
         "challenge_question_generated",
+        elapsed_ms=round((time.monotonic() - started) * 1000),
         session_id=str(req.session_id),
         round_number=req.round_number,
         is_final_round=is_final,

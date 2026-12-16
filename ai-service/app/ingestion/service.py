@@ -296,7 +296,7 @@ async def ingest_document(
             conn,
             material_id,
             "PROCESSING",
-            allowed_statuses=("PENDING", "PROCESSING", "COMPLETED"),
+            allowed_statuses=("PENDING", "COMPLETED"),
         )
         if isinstance(start_result, str) and start_result.strip().upper() == "UPDATE 0":
             raise StaleIngestionError(
@@ -320,6 +320,13 @@ async def ingest_document(
         logger.warning("ingestion_stale_aborted", material_id=material_id, reason=error_msg)
         if conn:
             async with conn.transaction():
+                # A duplicate caller cannot delete another worker's successful index.
+                locked = await conn.execute(
+                    "SELECT id FROM teaching_materials WHERE id = $1 AND processing_status = 'FAILED' FOR UPDATE",
+                    uuid.UUID(material_id),
+                )
+                if locked == "SELECT 0":
+                    raise
                 await _delete_existing_chunks(conn, material_id)
                 await conn.execute(
                     "UPDATE teaching_materials SET chunk_count = 0, updated_at = NOW() "
@@ -343,14 +350,14 @@ async def ingest_document(
         raise
 
     except EmbeddingException as e:
-        error_msg = str(e)
+        error_msg = "Embedding service unavailable"
         logger.error("ingestion_embedding_error", material_id=material_id, error=error_msg)
         if conn:
             await _mark_failed(conn, material_id, error_msg)
         raise
 
     except Exception as e:
-        error_msg = f"Ingestion pipeline error: {e}"
+        error_msg = "Ingestion pipeline error"
         logger.error("ingestion_error", material_id=material_id, error=error_msg)
         if conn:
             await _mark_failed(conn, material_id, error_msg)

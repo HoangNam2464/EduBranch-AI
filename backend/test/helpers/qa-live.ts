@@ -10,9 +10,10 @@
  * Opt-in: All live suites run only when QA_LIVE=1.
  */
 import * as fs from "fs";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import * as path from "path";
-import * as Minio from "minio";
+import { S3Storage } from "../../src/common/storage/s3-storage";
+import { paginateListObjectsV2 } from "@aws-sdk/client-s3";
 import { Pool } from "pg";
 
 export const API = process.env.QA_API_URL || "http://localhost:8080/api/v1";
@@ -50,13 +51,7 @@ export const BUCKET = env("MINIO_BUCKET_MATERIALS", "edubranch-materials");
 export const MINIO_BASE = `${env("MINIO_SECURE") === "true" ? "https" : "http"}://${env("MINIO_HOST", "localhost")}:${env("MINIO_PORT", "9000")}`;
 export const AI_SERVICE_BASE_URL = env("AI_SERVICE_BASE_URL", "http://localhost:8000");
 
-export const minio = new Minio.Client({
-  endPoint: env("MINIO_HOST", "localhost"),
-  port: Number(env("MINIO_PORT", "9000")),
-  useSSL: env("MINIO_SECURE") === "true",
-  accessKey: env("MINIO_ROOT_USER"),
-  secretKey: env("MINIO_ROOT_PASSWORD"),
-});
+export const minio = new S3Storage(MINIO_BASE, env("MINIO_ROOT_USER"), env("MINIO_ROOT_PASSWORD"));
 
 /**
  * Checks whether an object exists in MinIO.
@@ -83,15 +78,11 @@ export async function objectExists(key: string): Promise<boolean> {
  * Lists all MinIO objects matching an optional prefix (L1).
  */
 export async function listMinioObjects(prefix = ""): Promise<string[]> {
-  return new Promise((resolve, reject) => {
-    const stream = minio.listObjectsV2(BUCKET, prefix, true);
-    const objects: string[] = [];
-    stream.on("data", (obj) => {
-      if (obj.name) objects.push(obj.name);
-    });
-    stream.on("error", (err) => reject(err));
-    stream.on("end", () => resolve(objects));
-  });
+  const objects: string[] = [];
+  for await (const page of paginateListObjectsV2({ client: minio.client }, { Bucket: BUCKET, Prefix: prefix })) {
+    for (const item of page.Contents ?? []) if (item.Key) objects.push(item.Key);
+  }
+  return objects;
 }
 
 export type Res = { status: number; body: any; text: string; headers: Headers };
@@ -317,14 +308,7 @@ export async function closeAllPgPools(): Promise<void> {
  * Closes MinIO client HTTP transport agent so no keep-alive socket handles remain (Review run 2 Item 3).
  */
 export function closeMinioClient(): void {
-  try {
-    const agent = (minio as any).transportAgent;
-    if (agent && typeof agent.destroy === "function") {
-      agent.destroy();
-    }
-  } catch {
-    // ignore
-  }
+  minio.client.destroy();
 }
 
 /**
@@ -333,6 +317,14 @@ export function closeMinioClient(): void {
  * guaranteeing clean process exit with zero open handles.
  */
 export async function teardownQaLive(): Promise<void> {
+  if (testSubjects.length) {
+    const pool = createPgPool();
+    try {
+      await pool.query("DELETE FROM subject_catalog WHERE code = ANY($1::text[]) AND NOT EXISTS (SELECT 1 FROM courses WHERE course_code = subject_catalog.code)", [testSubjects]);
+    } finally {
+      await pool.end();
+    }
+  }
   await closeAllPgPools();
   closeMinioClient();
 }
@@ -360,6 +352,21 @@ export async function cleanupDatabaseEntities(courseIds: string[], userIds: stri
   } catch (err: any) {
     // eslint-disable-next-line no-console
     console.warn(`[qa-live cleanup] database cleanup warning: ${err?.message}`);
+  } finally {
+    await pool.end();
+  }
+}
+
+
+// V23 requires an active catalog entry before the lecturer can open a course.
+const testSubjects: string[] = [];
+export async function createTestSubject(prefix: string): Promise<string> {
+  const code = prefix + randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+  const pool = createPgPool();
+  try {
+    await pool.query("INSERT INTO subject_catalog(code,name) VALUES($1,$2)", [code, "QA " + code]);
+    testSubjects.push(code);
+    return code;
   } finally {
     await pool.end();
   }

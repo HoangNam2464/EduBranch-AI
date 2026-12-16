@@ -71,13 +71,15 @@ export function AdminCasesPage() {
   const [previewCase, setPreviewCase] = useState<{ id: string; lecturerName?: string } | null>(null);
   const pageSize = 10;
 
-  useEffect(() => {
+  const [previousParams, setPreviousParams] = useState(searchParams);
+  if (previousParams !== searchParams) {
+    setPreviousParams(searchParams);
     const paramCourse = searchParams.get("courseId")?.trim() || "ALL";
     const paramQuery = searchParams.get("q") ?? "";
     setCourseFilter(paramCourse);
     setSearch(paramQuery);
     setCurrentPage(1);
-  }, [searchParams]);
+  }
 
   useEffect(() => {
     let cancelled = false;

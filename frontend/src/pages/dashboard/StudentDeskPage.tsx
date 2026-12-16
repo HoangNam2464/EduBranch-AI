@@ -1,3 +1,4 @@
+import { useClock } from "@/lib/useClock";
 import { courseLabel, offeringLabel } from "@/pages/courses/courseLabel";
 /**
  * Student desk ("Bàn học" — Figma 07.2).
@@ -47,6 +48,7 @@ import {
 } from "@/services/courseService";
 
 export function StudentDeskPage() {
+  const now = useClock();
   const { t } = useTranslation();
   const reduced = useReducedMotion() ?? false;
   const [searchParams] = useSearchParams();
@@ -247,7 +249,7 @@ export function StudentDeskPage() {
               <div className="flex flex-col divide-y divide-line-soft">
                 {filteredActiveCases.map((attempt) => {
                   const dueAt = attempt.due_at ?? attempt.dueAt ?? null;
-                  const isOverdue = Boolean(dueAt && new Date(dueAt).getTime() < Date.now());
+                  const isOverdue = Boolean(dueAt && new Date(dueAt).getTime() < now);
                   const resumePath = withQuery(
                     buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: attempt.case_id }),
                     { resume: 1 },
@@ -423,6 +425,7 @@ export function StudentDeskPage() {
 }
 
 function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
+  const now = useClock();
   const { t } = useTranslation();
   const mode = (cs.learning_mode ?? cs.learningMode ?? "BRANCHING_STUDY").toUpperCase();
   const isReview = mode === "REVIEW_STUDY";
@@ -433,7 +436,7 @@ function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
   const feedbackAttemptId = cs.latest_feedback_attempt_id ?? cs.latestFeedbackAttemptId ?? null;
   const attemptId = hasFeedback ? (feedbackAttemptId ?? completedAttemptId) : completedAttemptId;
   const submissionId = cs.review_submission_id ?? cs.reviewSubmissionId ?? null;
-  const isOverdue = Boolean(dueAt && !isCompleted && new Date(dueAt).getTime() < Date.now());
+  const isOverdue = Boolean(dueAt && !isCompleted && new Date(dueAt).getTime() < now);
 
   const destination = isCompleted || hasFeedback
     ? resolveStudentDeskAssignmentPath(cs)
@@ -530,7 +533,8 @@ function MonthCalendar({
   activeAttempts: StudentDashboardAttempt[];
 }) {
   const { t, i18n } = useTranslation();
-  const today = new Date();
+  const now = useClock();
+  const today = new Date(now);
   const [view, setView] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const year = view.getFullYear();
@@ -549,7 +553,6 @@ function MonthCalendar({
   const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1);
 
   const deadlineItems = useMemo<CalendarDeadlineItem[]>(() => {
-    const now = Date.now();
     const seenCaseIds = new Set<string>();
     const items: CalendarDeadlineItem[] = [];
 
@@ -598,7 +601,7 @@ function MonthCalendar({
     }
 
     return items.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
-  }, [cases, activeAttempts]);
+  }, [cases, activeAttempts, now]);
 
   const byDateKey = useMemo(() => {
     const map = new Map<string, CalendarDeadlineItem[]>();

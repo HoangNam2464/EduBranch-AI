@@ -1,15 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-  REPLY_MAX,
-  ChallengeDialog,
-  ChallengeSupportPage,
-  evaluateChallengePageState,
-  formatChallengeElapsedLabel,
-  getChallengeErrorMessage,
-  resolveChallengeBackTarget,
-  shouldShowCompletedRound2Banner,
-} from "./ChallengeSupportPage";
+import { REPLY_MAX, ChallengeDialog, ChallengeSupportPage } from "./ChallengeSupportPage";
+import { evaluateChallengePageState, formatChallengeElapsedLabel, getChallengeErrorMessage, resolveChallengeBackTarget, shouldShowCompletedRound2Banner } from "./ChallengeSupport.helpers";
 import type { ChallengeSession } from "@/services/mappers/challengeSupport";
 
 function makeSession(overrides: Partial<ChallengeSession> = {}): ChallengeSession {

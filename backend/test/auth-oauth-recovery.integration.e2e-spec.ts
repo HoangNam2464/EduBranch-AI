@@ -165,6 +165,7 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
     if (!reachable) return;
 
     await new MigrationRunner(pool).run();
+    await pool.query("INSERT INTO subject_catalog(code, name) VALUES ('LAW309', 'Test LAW309'), ('FIN401', 'Test FIN401') ON CONFLICT DO NOTHING");
 
     // 1. Start in-process SMTP capture server
     smtp = await startSmtpCaptureServer();

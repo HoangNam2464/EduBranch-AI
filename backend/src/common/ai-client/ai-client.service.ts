@@ -97,9 +97,9 @@ export class AiClientService {
       });
 
       if (!response.ok) {
-        const errText = await response.text();
-        this.logger.error(`AI Service ingestion failed (${response.status}): ${errText}`);
-        throw new Error(`AI Service error (${response.status}): ${errText}`);
+        await response.body?.cancel();
+        this.logger.error(`AI Service ingestion failed (${response.status})`);
+        throw new Error(`AI Service error (${response.status})`);
       }
 
       const data = (await response.json()) as ProcessIngestionResult;
@@ -156,7 +156,7 @@ export class AiClientService {
       // upstream 422 -> sanitized 422 UnprocessableEntityException; other non-OK -> 502 BadGatewayException.
       if (!response.ok) {
         const errText = await response.text();
-        this.logger.error(`AI Service generation failed (${response.status}): ${errText}`);
+        this.logger.error(`AI Service generation failed (${response.status})`);
         if (response.status === 504) {
           throw new GatewayTimeoutException("The AI service did not answer in time");
         }
@@ -264,9 +264,9 @@ export class AiClientService {
     });
 
     if (!response.ok) {
-      const errText = await response.text();
-      this.logger.error(`AI Service retrieval failed (${response.status}): ${errText}`);
-      throw new Error(`AI Service retrieval error (${response.status}): ${errText}`);
+      await response.body?.cancel();
+      this.logger.error(`AI Service retrieval failed (${response.status})`);
+      throw new Error(`AI Service retrieval error (${response.status})`);
     }
 
     return response.json();
@@ -326,8 +326,8 @@ export class AiClientService {
       });
 
       if (!response.ok) {
-        const errText = await response.text();
-        this.logger.error(`AI Service feedback suggest failed (${response.status}): ${errText}`);
+        await response.body?.cancel();
+        this.logger.error(`AI Service feedback suggest failed (${response.status})`);
         if (response.status === 504) {
           throw new GatewayTimeoutException("The AI feedback assistant did not answer in time");
         }
@@ -420,7 +420,7 @@ export class AiClientService {
 
           if (status === 504) {
             this.logger.warn(
-              `AI Service challenge support returned HTTP 504 (attempt ${attempt}/${maxRetries + 1}): ${errText}`,
+              `AI Service challenge support returned HTTP 504 (attempt ${attempt}/${maxRetries + 1})`,
             );
             throw new GatewayTimeoutException(
               `AI Service challenge support timed out after ${challengeTimeoutMs}ms`,
@@ -429,7 +429,7 @@ export class AiClientService {
 
           if (this.isChallengePolicyRejection(status, errText)) {
             this.logger.error(
-              `AI Service challenge support rejected output by policy (HTTP ${status}): ${errText}`,
+              `AI Service challenge support rejected output by policy (HTTP ${status})`,
             );
             throw new Error(`AI Service non-transient error (${status}): CHALLENGE_OUTPUT_REJECTED`);
           }
@@ -444,18 +444,18 @@ export class AiClientService {
           // 5xx status codes are transient, eligible for retry within remaining monotonic budget
           if (status >= 500 && status < 600) {
             this.logger.warn(
-              `AI Service challenge support failed with transient HTTP ${status} (attempt ${attempt}/${maxRetries + 1}): ${errText}`,
+              `AI Service challenge support failed with transient HTTP ${status} (attempt ${attempt}/${maxRetries + 1})`,
             );
-            lastError = new Error(`AI Service transient error (${status}): ${errText}`);
+            lastError = new Error(`AI Service transient error (${status})`);
             if (attempt <= maxRetries) {
               continue;
             }
           } else {
             // 4xx status codes are client errors, do not retry
             this.logger.error(
-              `AI Service challenge support failed with non-transient HTTP ${status}: ${errText}`,
+              `AI Service challenge support failed with non-transient HTTP ${status}`,
             );
-            throw new Error(`AI Service non-transient error (${status}): ${errText}`);
+            throw new Error(`AI Service non-transient error (${status})`);
           }
         } else {
           const raw = await response.json();

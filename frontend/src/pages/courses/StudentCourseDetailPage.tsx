@@ -1,5 +1,6 @@
+import { useClock } from "@/lib/useClock";
 import { offeringLabel } from "@/pages/courses/courseLabel";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -40,12 +41,13 @@ import type { Case } from "@/types";
 
 export function StudentCourseDetailPage() {
   const { courseId = "" } = useParams();
-  return <StudentCourseWorkspace key={courseId} courseId={courseId} />;
+  const [searchParams] = useSearchParams();
+  const query = searchParams.get("q") ?? "";
+  return <StudentCourseWorkspace key={JSON.stringify([courseId, query])} courseId={courseId} initialQuery={query} />;
 }
 
-function StudentCourseWorkspace({ courseId }: { courseId: string }) {
+function StudentCourseWorkspace({ courseId, initialQuery }: { courseId: string; initialQuery: string }) {
   const { t, i18n } = useTranslation();
-  const [searchParams] = useSearchParams();
   const [state, reload] = useLoad(async () => {
     const [course, cases] = await Promise.all([
       courseService.getCourseById(courseId) as Promise<EnrolledCourse>,
@@ -53,11 +55,7 @@ function StudentCourseWorkspace({ courseId }: { courseId: string }) {
     ]);
     return { course, cases };
   }, [courseId]);
-  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-
-  useEffect(() => {
-    setQuery(searchParams.get("q") ?? "");
-  }, [searchParams]);
+  const [query, setQuery] = useState(initialQuery);
 
   const readyCourse = state.status === "ready" ? state.data.course : null;
   const readyCases = useMemo(() => (state.status === "ready" ? state.data.cases : []), [state]);
@@ -283,13 +281,14 @@ function StudentCourseWorkspace({ courseId }: { courseId: string }) {
 }
 
 function CourseCaseRow({ cs }: { cs: Case }) {
+  const now = useClock();
   const { t } = useTranslation();
   const isReview = cs.learningMode === "REVIEW_STUDY";
   const dueAt = cs.dueAt ?? null;
   const isCompleted = Boolean(cs.isCompletedByStudent);
   const hasFeedback = Boolean(cs.hasLecturerFeedback);
   const hasActiveAttempt = !isReview && Boolean(cs.activeAttemptId);
-  const isOverdue = Boolean(dueAt && !isCompleted && new Date(dueAt).getTime() < Date.now());
+  const isOverdue = Boolean(dueAt && !isCompleted && new Date(dueAt).getTime() < now);
 
   const destination = hasActiveAttempt
     ? withQuery(buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: cs.id }), { resume: 1 })

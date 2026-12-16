@@ -29,6 +29,7 @@ describe("Case retention and academic year", () => {
     await admin.query(`CREATE DATABASE ${name}`);
     created = true;
     await new MigrationRunner(pool).run();
+    await pool.query("INSERT INTO subject_catalog(code, name) VALUES ('LAW', 'Test LAW') ON CONFLICT DO NOTHING");
     await pool.query(`INSERT INTO users (id,email,password_hash,full_name,role) VALUES
       ($1,'l@example.test','unused','Lecturer','LECTURER'), ($2,'s@example.test','unused','Student','STUDENT')`,
       [owner, student]);

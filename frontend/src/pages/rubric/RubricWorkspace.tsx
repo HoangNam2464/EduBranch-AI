@@ -176,7 +176,6 @@ function RubricWorkspaceContent({
   useEffect(() => {
     if (caseId) return;
     let cancelled = false;
-    setLoadingPicker(true);
     const loadPicker = async () => {
       if (role === "ADMIN") {
         const res = await adminService.getCases({ size: 50 });

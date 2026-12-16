@@ -16,7 +16,8 @@ import {
 } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { stripDuplicateOutcomePrefix } from "@/pages/cases/caseEdits";
-import { DecisionTreeCanvas, orderNodes } from "@/pages/cases/CaseReviewParts";
+import { DecisionTreeCanvas } from "@/pages/cases/CaseReviewParts";
+import { orderNodes } from "@/pages/cases/CaseReviewParts.helpers";
 import { analyzeTree } from "@/pages/cases/caseTree";
 import { formatDay } from "@/pages/cases/caseUi";
 import { buildPath, PATHS } from "@/routes/paths";
@@ -44,18 +45,26 @@ export function AdminCasePreviewDrawer({
 }: AdminCasePreviewDrawerProps) {
   const { t } = useTranslation();
   const [caseData, setCaseData] = useState<CaseDetail | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(open && caseId));
   const [errorCode, setErrorCode] = useState<number | undefined>(undefined);
   const [hasError, setHasError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
+  const target = open ? caseId : null;
+  const [previousTarget, setPreviousTarget] = useState(target);
+  if (previousTarget !== target) {
+    setPreviousTarget(target);
+    setCaseData(null);
+    setSelectedNodeId(null);
+    setLoading(Boolean(target));
+    setHasError(false);
+    setErrorCode(undefined);
+  }
+
   useEffect(() => {
     if (!open || !caseId) return;
     let cancelled = false;
-    setLoading(true);
-    setHasError(false);
-    setErrorCode(undefined);
 
     caseService
       .getCaseById(caseId)
@@ -137,7 +146,7 @@ export function AdminCasePreviewDrawer({
         title={t(`caseReview.load.${kind}Title`)}
         description={t(`caseReview.load.${kind}Description`)}
         errorCode={errorCode}
-        onRetry={kind === "error" ? () => setReloadTick((k) => k + 1) : undefined}
+        onRetry={kind === "error" ? () => { setLoading(true); setHasError(false); setReloadTick((k) => k + 1); } : undefined}
       />
     );
   } else if (!caseData) {

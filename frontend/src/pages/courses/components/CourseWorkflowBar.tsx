@@ -13,11 +13,8 @@ import {
 import { cx, FOCUS_RING, SPRING_PILL } from "@/components/ds";
 import { PATHS } from "@/routes/paths";
 import type { Course } from "@/types";
-import {
-  CourseQuickSwitcher,
-  resolveCourseTabTarget,
-  type CourseSwitcherTab,
-} from "@/pages/courses/components/CourseQuickSwitcher";
+import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
+import { resolveCourseTabTarget, type CourseSwitcherTab } from "@/pages/courses/components/CourseQuickSwitcher.helpers";
 
 export type CourseWorkflowTab = CourseSwitcherTab;
 

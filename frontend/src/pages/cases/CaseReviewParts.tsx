@@ -20,6 +20,7 @@ import { optionAnchorX } from "./caseTree";
 import type { CaseNode } from "@/types";
 import { cx, FOCUS_RING } from "@/components/ds";
 import { stripDuplicateOutcomePrefix } from "@/pages/cases/caseEdits";
+import { computeTreeFitScale } from "./CaseReviewParts.helpers";
 
 // ── Card ────────────────────────────────────────────────────────────────────
 
@@ -68,31 +69,6 @@ export function Row({ icon, children, className }: { icon?: ReactNode; children:
 
 // ── Tree order / numbering ──────────────────────────────────────────────────
 
-/**
- * Nodes in breadth-first order from the root, following option order, then any node
- * the root does not reach (in API order).
- */
-export function orderNodes(nodes: CaseNode[], rootId?: string): CaseNode[] {
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const seen = new Set<string>();
-  const order: CaseNode[] = [];
-  const queue: string[] = rootId && byId.has(rootId) ? [rootId] : [];
-  if (rootId) seen.add(rootId);
-  while (queue.length > 0) {
-    const node = byId.get(queue.shift()!)!;
-    order.push(node);
-    for (const option of node.options) {
-      const next = option.nextNodeId;
-      if (next && byId.has(next) && !seen.has(next)) {
-        seen.add(next);
-        queue.push(next);
-      }
-    }
-  }
-  for (const node of nodes) if (!seen.has(node.id)) order.push(node);
-  return order;
-}
-
 // ── Decision tree canvas ────────────────────────────────────────────────────
 
 const CANVAS_WIDTH = 438;
@@ -104,18 +80,6 @@ const DEFAULT_NODE_HEIGHT = 78;
 
 function rowTop(depth: number): number {
   return depth === 0 ? 16 : 150 + (depth - 1) * 140;
-}
-
-export function computeTreeFitScale(availableWidth: number, contentWidth: number): number {
-  if (
-    !Number.isFinite(availableWidth) ||
-    availableWidth <= 0 ||
-    !Number.isFinite(contentWidth) ||
-    contentWidth <= 0
-  ) {
-    return 1;
-  }
-  return Math.max(0.35, Math.min(1, Number((availableWidth / contentWidth).toFixed(4))));
 }
 
 export interface TreeCanvasProps {
@@ -169,10 +133,18 @@ export function DecisionTreeCanvas({
 
   // Edges start at the real bottom of each card (1 or 2 text lines, 1px or 2px border).
   useLayoutEffect(() => {
-    const next: Record<string, number> = {};
-    refs.current.forEach((el, id) => (next[id] = el.offsetHeight));
-    setHeights((prev) => (Object.keys(next).every((k) => prev[k] === next[k]) && Object.keys(prev).length === Object.keys(next).length ? prev : next));
-  });
+    const measureCards = () => {
+      const next: Record<string, number> = {};
+      refs.current.forEach((el, id) => (next[id] = el.offsetHeight));
+      setHeights((prev) => Object.keys(prev).length === Object.keys(next).length &&
+        Object.keys(next).every((id) => prev[id] === next[id]) ? prev : next);
+    };
+    measureCards();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measureCards);
+    refs.current.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [order, availableWidth]);
 
   useEffect(() => {
     const el = viewportRef.current;

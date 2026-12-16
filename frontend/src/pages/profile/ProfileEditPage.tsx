@@ -75,15 +75,6 @@ function ChangePasswordDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setError(null);
-      setSaving(false);
-    }
-  }, [open]);
 
   const handleSubmit = async () => {
     if (!currentPassword || !newPassword) {
@@ -230,11 +221,13 @@ function SecurityCard() {
         </div>
       </Card>
 
-      <ChangePasswordDialog
-        open={changePasswordOpen}
-        onClose={() => setChangePasswordOpen(false)}
-        onSuccess={signInAgain}
-      />
+      {changePasswordOpen && (
+        <ChangePasswordDialog
+          open={changePasswordOpen}
+          onClose={() => setChangePasswordOpen(false)}
+          onSuccess={signInAgain}
+        />
+      )}
     </>
   );
 }
@@ -294,16 +287,6 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setFullName(profile.fullName);
-      setStudentCode(profile.studentCode ?? "");
-      const nextDept = initialDepartmentSelection(profile.department);
-      setDepartmentKey(nextDept.selectValue);
-      setCustomDepartment(nextDept.customValue);
-      setError(null);
-    }
-  }, [open, profile]);
 
   const handleSave = async () => {
     const trimmed = fullName.trim();
@@ -590,11 +573,6 @@ export function ProfileEditPage() {
   const [currentProfile, setCurrentProfile] = useState<UserProfile | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
 
-  useEffect(() => {
-    if (state.status === "ready") {
-      setCurrentProfile(state.data);
-    }
-  }, [state]);
 
   if (state.status === "loading" && !currentProfile) {
     return (
@@ -629,12 +607,14 @@ export function ProfileEditPage() {
         </aside>
       </div>
 
-      <EditProfileDialog
-        open={isEditOpen}
-        onClose={() => setIsEditOpen(false)}
-        profile={profile}
-        onProfileUpdated={(updated) => setCurrentProfile(updated)}
-      />
+      {isEditOpen && (
+        <EditProfileDialog
+          open={isEditOpen}
+          onClose={() => setIsEditOpen(false)}
+          profile={profile}
+          onProfileUpdated={(updated) => setCurrentProfile(updated)}
+        />
+      )}
     </>
   );
 }

@@ -30,6 +30,7 @@ import { useLecturerDashboard } from "./useLecturerDashboard";
 import type { LecturerDashboard } from "@/services/mappers/lecturerDashboard";
 import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion";
 import type { Case } from "@/types";
+import { resolveCalendarCasePath, sumLecturerTodoItems } from "./LecturerDashboard.helpers";
 
 /*
  * 07.1 Bảng điều khiển (giảng viên) — Figma page EduBranch AI – Screens, node 483:16309.
@@ -44,20 +45,6 @@ import type { Case } from "@/types";
 const MONTH_VIEW_MIN_WEEKS = 5;
 
 const LINK_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
-
-export function formatPendingReviewCaseTitle(caseTitle: string, _caseVersion?: number): string {
-  void _caseVersion;
-  const base = (caseTitle ?? "").trim();
-  return base || "—";
-}
-
-export function resolveCalendarCasePath(caseItem: Pick<Case, "id">): string {
-  return buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: caseItem.id });
-}
-
-export function sumLecturerTodoItems(todos: LecturerTodo[]): number {
-  return todos.reduce((sum, todo) => sum + (todo.kind === "materialFailed" ? 1 : todo.count), 0);
-}
 
 function QueueCard({
   title,

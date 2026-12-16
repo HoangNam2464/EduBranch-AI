@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.core.exceptions import (
     ProviderCooldownError,
+    ProviderRateLimitError,
     EmbeddingModelMismatchError,
     GenerationProviderUnavailableError,
     GenerationRetryExhaustedError,
@@ -30,6 +31,7 @@ from app.core.exceptions import (
     ProviderConfigurationError,
 )
 from app.core.logging import logger
+from app.generation.grounding import select_sources
 from app.generation.schemas.decision_tree import (
     CASE_GENERATION_JSON_SCHEMA,
     CaseGenerationOutput,
@@ -42,7 +44,7 @@ from app.generation.schemas.requests import (
     CaseGenerationResponse,
     ReviewCaseGenerationOutput,
 )
-from app.providers.factory import get_provider
+from app.providers.factory import approved_case_fallback, get_provider
 from app.retrieval.service import build_rag_context, retrieve_chunks
 
 _MIN_RETRY_REMAINING_SECONDS = 4.0
@@ -84,6 +86,21 @@ def _validate_case_text(payload: dict[str, Any], source_text: str = "") -> None:
                     embedded_letters += 1
                     if embedded_letters >= 2:
                         raise GenerationValidationError("Generated case failed text integrity checks")
+
+
+def validate_ten_decisions(nodes: list) -> None:
+    """The ten-question studio preset counts decisions across the DAG, not outcomes."""
+    decisions = [node for node in nodes if node.options]
+    if len(decisions) != 10:
+        raise ValueError(f"Expected 10 decision points, got {len(decisions)}. Exclude terminals.")
+    seen = []
+    for node in decisions:
+        words = set(re.findall(r"\w+", node.situation.casefold()))
+        if any(len(words & prior) >= 0.85 * len(words | prior) for prior in seen):
+            raise ValueError("Repeated decision situation. Use distinct evidence and trade-offs.")
+        seen.append(words)
+        if len({opt.next_node_index for opt in node.options}) < 2:
+            raise ValueError("Each decision must branch to two or more different destinations.")
 
 
 def classify_provider_error(exc: Exception) -> str:
@@ -276,8 +293,9 @@ Learning Mode: REVIEW_STUDY (Open Analytical Case — No Decision Tree, No Sampl
         prompt = f"""Topic / Learning Objective: {query}
 Tree Size:
 - A decision point is a node with options. A terminal outcome is a separate node with no options.
-- If the lecturer specifies the number of decision points or terminal outcomes in the topic, match each specified count exactly as long as the graph remains valid.
-- If the topic does not specify a decision-point count, use approximately {num_nodes} decision points.
+- Use exactly {num_nodes} decision points in the whole graph, plus 2 or 3 distinct terminal outcomes. Use zero-based array indices and forward edges only.
+- Give each decision two plausible actions with different next nodes. Let branches reconverge where appropriate. Keep each situation under 55 words and each consequence under 28 words.
+- At every step add a new concrete observation or constraint from the source. Test a different reasoning skill or trade-off. Do not repeat questions, swap synonyms or reveal the preferred action.
 - Before returning the JSON, count both kinds of nodes and check any counts requested by the lecturer.
 
 Reference Course Materials:
@@ -314,8 +332,13 @@ Reference Course Materials:
         )
 
         # 1. RAG retrieval strictly isolated to course_id, selected material_ids, and active embedding_model,
-        # bounded inside the monotonic 45.0s generation budget.
+        # bounded inside the configured monotonic generation budget.
         query = request.topic_hint if request.topic_hint else "University experiential case study"
+        calibrated = (
+            settings.case_topic_min_similarity is not None
+            and bool(request.topic_hint and request.topic_hint.strip())
+            and settings.effective_embedding_model_name == "gemini-embedding-001"
+        )
         material_ids_str = [str(m) for m in request.material_ids]
         retrieval_budget = deadline - time.monotonic()
         if retrieval_budget <= 0:
@@ -329,7 +352,7 @@ Reference Course Materials:
                     query=query,
                     course_id=str(request.course_id),
                     material_ids=material_ids_str,
-                    top_k=settings.rag_top_k,
+                    top_k=settings.rag_top_k * (3 if calibrated else 1),
                 ),
                 timeout=retrieval_budget,
             )
@@ -357,11 +380,10 @@ Reference Course Materials:
             ) from e
 
         min_sim = settings.rag_min_similarity
-        chunks = [
-            chunk
-            for chunk in chunks
-            if chunk.text and chunk.text.strip() and chunk.similarity >= min_sim
-        ]
+        chunks = select_sources(
+            chunks, query, settings.rag_top_k, min_sim,
+            settings.case_topic_min_similarity if calibrated else None,
+        )
         if not chunks:
             logger.warning(
                 "generation_stopped_without_source_chunks",
@@ -427,10 +449,13 @@ Reference Course Materials:
             "Set source_supports_topic to true only when the case can answer the requested topic using these excerpts."
         )
 
+        # Use per-request citation aliases when switching providers. Never send stored IDs.
+        citation_aliases = {cid: str(uuid.uuid4()) for cid in source_chunk_ids}
         validation_feedback: list[str] = []
         last_exception: Optional[Exception] = None
         min_retry_window = min(_MIN_RETRY_REMAINING_SECONDS, self._total_timeout * 0.15)
 
+        last_attempt = self._max_attempts
         for attempt in range(1, self._max_attempts + 1):
             remaining = deadline - time.monotonic()
             if remaining <= 0 or (attempt > 1 and remaining < min_retry_window):
@@ -458,15 +483,45 @@ Reference Course Materials:
                     remaining_budget=round(remaining, 3),
                 )
 
-                raw_output = await asyncio.wait_for(
-                    provider.generate_structured(
-                        prompt=prompt,
-                        schema=target_schema,
-                        timeout_seconds=call_timeout,
-                        system_prompt=system_prompt,
-                    ),
-                    timeout=call_timeout,
-                )
+                async def call_model(timeout: float):
+                    outbound = prompt
+                    switching = active_provider_name == "openai" and settings.ai_provider == "gemini"
+                    if switching:
+                        for chunk in chunks:
+                            outbound = outbound.replace(chunk.material_id, "reviewed")
+                        for cid, alias in citation_aliases.items():
+                            outbound = outbound.replace(cid, alias)
+                    result = await asyncio.wait_for(
+                        provider.generate_structured(
+                            prompt=outbound, schema=target_schema, timeout_seconds=timeout,
+                            system_prompt=system_prompt,
+                        ),
+                        timeout=timeout,
+                    )
+                    if switching and isinstance(result, dict) and isinstance(result.get("source_chunks"), list):
+                        original = {v: k for k, v in citation_aliases.items()}
+                        result["source_chunks"] = [original.get(str(cid), "") for cid in result["source_chunks"]]
+                    return result
+
+                try:
+                    raw_output = await call_model(call_timeout)
+                except ProviderRateLimitError:
+                    # No provider error text, student work, previous model responses or raw files.
+                    if active_provider_name != "gemini" or validation_feedback:
+                        raise
+                    alternate = approved_case_fallback(query, [chunk.text for chunk in chunks])
+                    if alternate is None:
+                        raise
+                    remaining = min(self._attempt_timeout, deadline - time.monotonic())
+                    if remaining < min_retry_window:
+                        raise GenerationTimeoutError("No time left for alternate provider")
+                    provider = alternate
+                    # Never spend a second fallback call on a retry or invalid tree.
+                    last_attempt = attempt
+                    active_provider_name = "openai"
+                    active_model_name = alternate.model_name
+                    logger.info("case_provider_switched", provider="openai", model=active_model_name)
+                    raw_output = await call_model(remaining)
 
                 source_supports_topic = raw_output.get("source_supports_topic") if isinstance(raw_output, dict) else None
                 if source_supports_topic is False:
@@ -509,6 +564,8 @@ Reference Course Materials:
                     )
 
                 case_output = CaseGenerationOutput(**raw_output)
+                if request.num_nodes == 10:
+                    validate_ten_decisions(case_output.nodes)
                 validate_decision_tree_graph(
                     nodes=case_output.nodes,
                     root_node_index=case_output.root_node_index,
@@ -551,7 +608,7 @@ Reference Course Materials:
                 )
                 delay = self._retry_base_delay * (2 ** (attempt - 1))
                 after_delay_remaining = (deadline - time.monotonic()) - delay
-                if attempt >= self._max_attempts or after_delay_remaining < min_retry_window:
+                if attempt >= last_attempt or after_delay_remaining < min_retry_window:
                     raise GenerationTimeoutError(
                         f"AI provider request timed out after {attempt} attempts "
                         f"(budget={self._total_timeout}s, attempt_cap={self._attempt_timeout}s)."
@@ -570,7 +627,7 @@ Reference Course Materials:
                 )
                 delay = self._retry_base_delay * (2 ** (attempt - 1))
                 after_delay_remaining = (deadline - time.monotonic()) - delay
-                if attempt >= self._max_attempts:
+                if attempt >= last_attempt:
                     raise GenerationValidationError(
                         f"Case generation output failed graph/schema invariants after {attempt} attempts: {err_detail}"
                     ) from e
@@ -604,7 +661,7 @@ Reference Course Materials:
                     if delay + min_retry_window > deadline - time.monotonic():
                         raise GenerationRetryExhaustedError("Provider cooldown exceeds generation deadline") from e
                 after_delay_remaining = (deadline - time.monotonic()) - delay
-                if attempt >= self._max_attempts:
+                if attempt >= last_attempt:
                     raise GenerationRetryExhaustedError(
                         f"AI generation transient retries exhausted after {attempt} attempts"
                     ) from e

@@ -1,3 +1,4 @@
+import { SubjectDto } from "./dto/subject.dto";
 import { handleOfferingConflict } from "./course-conflict";
 import {
   Injectable,
@@ -60,19 +61,37 @@ export class CourseService {
 
   constructor(private readonly db: DatabaseService) {}
 
+  async listSubjects(includeInactive: boolean) {
+    return (await this.db.query(
+      "SELECT code, name, active FROM subject_catalog WHERE active OR $1 ORDER BY code",
+      [includeInactive],
+    )).rows;
+  }
+
+  async saveSubject(dto: SubjectDto) {
+    const result = await this.db.query(
+      `INSERT INTO subject_catalog(code, name, active) VALUES ($1, $2, $3)
+       ON CONFLICT (code) DO UPDATE SET name = excluded.name, active = excluded.active
+       RETURNING code, name, active`,
+      [dto.code, dto.name, dto.active],
+    );
+    return result.rows[0];
+  }
+
   async createCourse(lecturerId: string, dto: CreateCourseDto) {
-    const trimmedCode = (dto.courseCode ?? "").trim();
+    const trimmedCode = (dto.courseCode ?? "").trim().toUpperCase();
     if (!trimmedCode) {
       throw new BadRequestException("Course code is required");
     }
     const courseId = randomUUID();
     const result = await this.db.query(
       `INSERT INTO courses (id, name, description, course_code, lecturer_id, academic_year, section_code, semester)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       SELECT $1, $2, $3, $4::varchar, $5, $6, $7, $8 FROM subject_catalog WHERE code = $4 AND active
        RETURNING id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
       [courseId, dto.name.trim(), dto.description ?? null, trimmedCode, lecturerId, dto.academicYear ?? null,
         dto.sectionCode ?? null, dto.semester ?? null],
     ).catch(handleOfferingConflict);
+    if (!result.rows.length) throw new BadRequestException("Select an active subject");
     this.logger.log(`Course created: ${courseId} by lecturer ${lecturerId}`);
     return result.rows[0];
   }
@@ -228,11 +247,14 @@ export class CourseService {
       updates.push(`academic_year = $${i++}`);
       params.push(dto.academicYear);
     }
+    let subjectCheck = "";
     if (dto.courseCode !== undefined) {
-      const trimmedCode = dto.courseCode.trim();
+      const trimmedCode = dto.courseCode.trim().toUpperCase();
       if (!trimmedCode) {
         throw new BadRequestException("Course code is required");
       }
+      subjectCheck = ` AND (upper(btrim(course_code)) = $${i}::varchar OR
+        EXISTS (SELECT 1 FROM subject_catalog WHERE code = $${i} AND active))`;
       updates.push(`course_code = $${i++}`);
       params.push(trimmedCode);
     }
@@ -243,10 +265,11 @@ export class CourseService {
     params.push(courseId);
 
     const result = await this.db.query(
-      `UPDATE courses SET ${updates.join(", ")} WHERE id = $${i}
+      `UPDATE courses SET ${updates.join(", ")} WHERE id = $${i}${subjectCheck}
        RETURNING id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
       params,
     ).catch(handleOfferingConflict);
+    if (!result.rows.length) throw new BadRequestException("Select an active subject");
     return result.rows[0];
   }
 
@@ -302,7 +325,9 @@ export class CourseService {
 
   async getInviteCode(courseId: string, lecturerId: string) {
     const result = await this.db.query(
-      `SELECT lecturer_id, invite_code, invite_code_active FROM courses WHERE id = $1`,
+      `SELECT lecturer_id, invite_code, invite_expires_at,
+              (invite_code_active AND invite_expires_at > clock_timestamp()) IS TRUE AS invite_code_active
+         FROM courses WHERE id = $1`,
       [courseId],
     );
     if (result.rows.length === 0) {
@@ -315,7 +340,8 @@ export class CourseService {
 
     return {
       inviteCode: course.invite_code || null,
-      isActive: course.invite_code ? course.invite_code_active !== false : false,
+      isActive: Boolean(course.invite_code && course.invite_code_active),
+      expiresAt: course.invite_code ? course.invite_expires_at : null,
     };
   }
 
@@ -323,7 +349,8 @@ export class CourseService {
     return this.getInviteCode(courseId, lecturerId);
   }
 
-  async rotateInviteCode(courseId: string, lecturerId: string) {
+  async rotateInviteCode(courseId: string, lecturerId: string, hours = 2) {
+    if (![1, 2, 48, 72].includes(hours)) throw new BadRequestException("Invalid invite duration");
     const course = await this.getCourseById(courseId);
     if (course.lecturer_id !== lecturerId) {
       throw new ForbiddenException("You can only rotate invite codes for your own courses");
@@ -336,12 +363,16 @@ export class CourseService {
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       const newCode = generateInviteCode();
       try {
-        await this.db.query(
-          `UPDATE courses SET invite_code = $1, invite_code_active = TRUE, updated_at = NOW() WHERE id = $2`,
-          [newCode, courseId],
+        const rotated = await this.db.query(
+          `UPDATE courses SET invite_code = $1, invite_code_active = TRUE, updated_at = NOW(),
+             invite_expires_at = clock_timestamp() + $3::int * interval '1 hour'
+           WHERE id = $2 AND lecturer_id = $4 AND is_active
+           RETURNING invite_expires_at`,
+          [newCode, courseId, hours, lecturerId],
         );
+        if (!rotated.rows.length) throw new ConflictException("Course is archived");
         this.logger.log(`Invite code rotated for course ${courseId}`);
-        return { inviteCode: newCode, isActive: true };
+        return { inviteCode: newCode, isActive: true, expiresAt: rotated.rows[0].invite_expires_at };
       } catch (err: any) {
         if (err?.code === "23505" && attempt < maxRetries - 1) {
           continue;
@@ -382,7 +413,7 @@ export class CourseService {
     }
 
     const courseRes = await this.db.query(
-      `SELECT id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, invite_code, invite_code_active, created_at, updated_at
+      `SELECT id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, invite_code, (invite_code_active AND invite_expires_at > clock_timestamp()) IS TRUE AS invite_code_active, created_at, updated_at
        FROM courses
        WHERE invite_code = $1`,
       [trimmed],
@@ -407,10 +438,13 @@ export class CourseService {
     try {
       insertRes = await this.db.query(
         `INSERT INTO course_enrollments (id, course_id, student_id, enrolled_at)
-         VALUES ($1, $2, $3, NOW())
+         SELECT $1, id, $3, NOW() FROM courses
+         WHERE id = $2 AND invite_code = $4 AND is_active AND invite_code_active
+           AND invite_expires_at > clock_timestamp()
+         FOR UPDATE
          ON CONFLICT (course_id, student_id) DO NOTHING
          RETURNING id`,
-        [enrollmentId, course.id, studentId],
+        [enrollmentId, course.id, studentId, trimmed],
       );
     } catch (err: any) {
       if (err?.code === "23505") {
@@ -432,7 +466,6 @@ export class CourseService {
       academic_year: course.academic_year,
       section_code: course.section_code,
       semester: course.semester,
-      lecturer_id: course.lecturer_id,
       active: course.active,
       is_active: course.is_active,
       created_at: course.created_at,

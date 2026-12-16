@@ -31,7 +31,7 @@ export class RateLimiterGuard implements CanActivate {
     return req?.ip || req?.socket?.remoteAddress || req?.connection?.remoteAddress || "127.0.0.1";
   }
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const handler = context.getHandler();
     const clazz = context.getClass();
     const targets = [handler, clazz].filter(
@@ -48,10 +48,10 @@ export class RateLimiterGuard implements CanActivate {
     const res = http.getResponse();
 
     const clientIp = this.resolveClientIp(req);
-    const path = req?.path || req?.url || "endpoint";
+    const path = req?.route?.path || req?.path || "endpoint";
     const ipTrackerKey = `ratelimit:ip:${clientIp}:${path}`;
 
-    const ipResult = this.rateLimiterService.checkLimit(
+    const ipResult = await this.rateLimiterService.checkLimit(
       ipTrackerKey,
       options?.limit,
       options?.ttlMs,
@@ -62,7 +62,7 @@ export class RateLimiterGuard implements CanActivate {
     if (typeof rawEmail === "string" && rawEmail.trim().length > 0) {
       const normalizedEmail = rawEmail.trim().toLowerCase();
       const acctTrackerKey = `ratelimit:acct:${normalizedEmail}:${path}`;
-      const acctResult = this.rateLimiterService.checkLimit(
+      const acctResult = await this.rateLimiterService.checkLimit(
         acctTrackerKey,
         options?.limit,
         options?.ttlMs,

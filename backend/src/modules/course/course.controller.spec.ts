@@ -260,7 +260,7 @@ describe("CourseController", () => {
         role: "LECTURER",
       });
 
-      expect(mockCourseService.rotateInviteCode).toHaveBeenCalledWith("c-1", "lecturer-1");
+      expect(mockCourseService.rotateInviteCode).toHaveBeenCalledWith("c-1", "lecturer-1", 2);
       expect(response).toEqual({
         status: "SUCCESS",
         data: { inviteCode: "NEWCODE1", isActive: true },

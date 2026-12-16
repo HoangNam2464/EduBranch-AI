@@ -38,6 +38,7 @@ import {
   cleanupDatabaseEntities,
   form,
   getOrCreateTestUser,
+  createTestSubject,
   listMinioObjects,
   live,
   objectExists,
@@ -63,7 +64,7 @@ describe("QA-003 Material Upload Validation, File Types & Size Bounds", () => {
 
     const c = await call("POST", "/courses", userA.token, {
       name: `QA-003 Course ${Date.now()}`,
-      courseCode: `UPL${Date.now() % 100000}`,
+      courseCode: await createTestSubject("UPL"),
     });
     if (c.status !== 201) throw new Error(`Failed to create test course: ${c.status} ${c.text}`);
     courseA = c.body.data.id;
@@ -260,7 +261,7 @@ describe("QA-003 Material Upload Validation, File Types & Size Bounds", () => {
 
       // Verify that failure was recorded with clear network connection error and not reported as success
       expect(mat.processing_status).toBe("FAILED");
-      expect(mat.processing_error).toMatch(/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EHOSTUNREACH|UND_ERR_CONNECT/i);
+      expect(mat.processing_error).toBe("INGESTION_UNAVAILABLE");
       expect(mat.chunk_count ?? 0).toBe(0);
     }
   );

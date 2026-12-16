@@ -61,10 +61,12 @@ export function SlideOverDrawer({
   const openerRef = useRef<HTMLElement | null>(null);
   const [expanded, setExpanded] = useState(defaultExpanded);
 
-  useEffect(() => {
-    if (!open) return;
+  const preset = open ? defaultExpanded : null;
+  const [previousPreset, setPreviousPreset] = useState(preset);
+  if (previousPreset !== preset) {
+    setPreviousPreset(preset);
     setExpanded(defaultExpanded);
-  }, [open, defaultExpanded]);
+  }
 
   useEffect(() => {
     if (!open) return;

@@ -1,3 +1,4 @@
+import { useClock } from "@/lib/useClock";
 /**
  * Branching Study · Phase 1 (Experience) — Figma 05.1 (case intro), 05.2 (decision point), 05.3 (journey ended).
  *
@@ -68,19 +69,18 @@ function isDeadlineClosedError(error: unknown): boolean {
 }
 
 export function BranchingCasePlayerPage() {
-  const { t } = useTranslation();
   const { caseId = "" } = useParams();
+  return <CasePlayer key={caseId} caseId={caseId} />;
+}
+
+function CasePlayer({ caseId }: { caseId: string }) {
+  const now = useClock();
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const shouldResume = searchParams.get("resume") === "1";
   const [state, reload] = useLoad(() => loadCaseAttempts(caseId), [caseId]);
   const [stage, setStage] = useState<Stage | null>(null);
   const [closedByServer, setClosedByServer] = useState(false);
-
-  // A different case resets the flow to its introduction (or ?resume=1 active node).
-  useEffect(() => {
-    setStage(null);
-    setClosedByServer(false);
-  }, [caseId]);
 
   const readyCtx = state.status === "ready" ? state.data : null;
   const courseDetailPath = readyCtx?.course?.id
@@ -120,7 +120,7 @@ export function BranchingCasePlayerPage() {
 
   const dueAt = ctx.caseData.dueAt ?? null;
   const latePolicy = ctx.caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
-  const isPastDue = Boolean(dueAt && Date.now() > new Date(dueAt).getTime());
+  const isPastDue = Boolean(dueAt && now > new Date(dueAt).getTime());
   const deadlineClosed = (isPastDue && latePolicy === "CLOSE_AFTER_DEADLINE") || closedByServer;
   const inProgressSummary = ctx.attempts.find((a) => !a.completed);
   const inProgressDetail = inProgressSummary ? ctx.details[inProgressSummary.id] : undefined;

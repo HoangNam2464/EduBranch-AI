@@ -252,6 +252,8 @@ export type CaseStatus = "DRAFT" | "REVIEWED" | "APPROVED" | "PUBLISHED";
 export type LatePolicy = "ALLOW_LATE_WITH_TAG" | "CLOSE_AFTER_DEADLINE";
 
 export interface CaseGroundingChunk {
+  sha256?: string;
+  available?: boolean;
   chunkId: string;
   materialId: string;
   fileName: string;

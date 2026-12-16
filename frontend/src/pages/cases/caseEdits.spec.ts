@@ -12,7 +12,7 @@ import {
   withDerivedTerminal,
 } from "./caseEdits";
 import { analyzeTree, numberOutcomes, optionAnchorX } from "./caseTree";
-import { computeTreeFitScale, orderNodes } from "./CaseReviewParts";
+import { computeTreeFitScale, orderNodes } from "./CaseReviewParts.helpers";
 import type { CaseDetail, CaseNode } from "@/types";
 
 const node = (id: string, options: Array<{ id: string; next?: string; text?: string }> = []): CaseNode => ({
@@ -172,8 +172,8 @@ it("tracks & serializes Spec 025 dueAt and latePolicy changes and converts datet
   });
 });
 
-import { computeGovernanceActionVisibility } from "@/components/cases/CaseGovernanceBar";
-import { resolveSourcesCardMode } from "./CaseReviewPage";
+import { computeGovernanceActionVisibility } from "@/components/cases/CaseGovernanceBar.helpers";
+import { resolveSourcesCardMode } from "./CaseReview.helpers";
 
 describe("CaseGovernanceBar & SourcesCard honest RAG grounding (Wave 2B / PX-C)", () => {
   it("renders both Save Draft and Save & Mark Reviewed in DRAFT, and only attaches approveNeedsSave on REVIEWED && dirty", () => {

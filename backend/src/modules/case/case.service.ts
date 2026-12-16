@@ -21,13 +21,34 @@ import { findTreeViolation, findGeneratedTreeViolation, findPublishedTreeViolati
 
 const CASE_VERSIONS_COUNT_SQL = `(SELECT COUNT(*)::int FROM cases cv WHERE cv.case_group_id = c.case_group_id) AS versions_count`;
 
-const CASE_GROUNDING_JSON_SQL = `(
+// V24 copies proven parent evidence at clone time. For older data an event
+// proves generation only for its own case ID, never an entire version group.
+const CASE_GROUNDING_JSON_SQL = `COALESCE((
   SELECT jsonb_build_object(
     'tracked', TRUE,
-    'materialIds', CASE
-      WHEN jsonb_typeof(ae.meta->'materialIds') = 'array' THEN ae.meta->'materialIds'
-      ELSE '[]'::jsonb
-    END,
+    'materialIds', COALESCE(jsonb_agg(DISTINCT s.material_id) FILTER (WHERE tm.id IS NOT NULL), '[]'::jsonb),
+    'sourceChunks', jsonb_agg(jsonb_build_object(
+      'chunkId', s.chunk_id, 'chunkIndex', s.chunk_index, 'pageNumber', s.page_number,
+      'materialId', tm.id, 'fileName', tm.original_filename, 'sha256', s.chunk_sha256,
+      'available', tm.id IS NOT NULL, 'chunkText', CASE WHEN tm.id IS NOT NULL THEN s.excerpt END
+    ) ORDER BY tm.original_filename, s.chunk_index),
+    'provider', max(s.provider), 'model', max(s.model), 'generatedAt', max(s.generated_at),
+    'topicHint', (SELECT ae.meta->>'topicHint' FROM audit_events ae WHERE ae.event_type = 'CASE_GENERATED'
+      AND ae.target_id IN (c.id, c.parent_case_id) ORDER BY ae.created_at DESC LIMIT 1)
+  )
+  FROM case_source_snapshots s LEFT JOIN teaching_materials tm
+    ON tm.id=s.material_id AND tm.course_id=c.course_id
+  WHERE s.case_id=c.id HAVING count(*) > 0
+), (
+  SELECT jsonb_build_object(
+    'tracked', TRUE,
+    'materialIds', COALESCE((
+      SELECT jsonb_agg(tm.id ORDER BY tm.id)
+      FROM teaching_materials tm
+      WHERE tm.course_id = c.course_id
+        AND jsonb_typeof(ae.meta->'materialIds') = 'array'
+        AND (ae.meta->'materialIds') ? tm.id::text
+    ), '[]'::jsonb),
     'sourceChunks', COALESCE(
       (
         SELECT jsonb_agg(
@@ -42,7 +63,7 @@ const CASE_GROUNDING_JSON_SQL = `(
           ORDER BY tm.original_filename, dc.chunk_index
         )
         FROM document_chunks dc
-        JOIN teaching_materials tm ON tm.id = dc.material_id
+        JOIN teaching_materials tm ON tm.id = dc.material_id AND tm.course_id = c.course_id
         WHERE dc.course_id = c.course_id
           AND dc.id::text = ANY(ARRAY(SELECT jsonb_array_elements_text(ae.meta->'sourceChunkIds')))
       ),
@@ -55,13 +76,11 @@ const CASE_GROUNDING_JSON_SQL = `(
   )
   FROM audit_events ae
   WHERE ae.event_type = 'CASE_GENERATED'
-    AND ae.target_id IN (
-      SELECT c_fam.id FROM cases c_fam WHERE c_fam.case_group_id = c.case_group_id
-    )
+    AND ae.target_id = c.id
     AND jsonb_typeof(ae.meta->'sourceChunkIds') = 'array'
   ORDER BY ae.created_at DESC
   LIMIT 1
-) AS grounding_json`;
+)) AS grounding_json`;
 
 @Injectable()
 export class CaseService {
@@ -420,7 +439,7 @@ export class CaseService {
            AND dc.material_id = ANY($3::uuid[])
            AND tm.processing_status = 'COMPLETED'
            AND dc.chunk_text IS NOT NULL
-           AND btrim(dc.chunk_text) <> ''`,
+           AND btrim(dc.chunk_text) <> '' FOR SHARE OF dc, tm`,
         [uniqueSourceChunkIds, courseId, uniqueMaterialIds],
       );
       if ((verifiedChunksRes.rows ?? []).length !== uniqueSourceChunkIds.length) {
@@ -495,6 +514,14 @@ export class CaseService {
         await client.query(`UPDATE cases SET root_node_id = $1 WHERE id = $2`, [rootNodeId, caseId]);
       }
 
+      await client.query(
+        `INSERT INTO case_source_snapshots
+           (case_id, chunk_id, material_id, chunk_index, page_number, chunk_sha256, excerpt, provider, model)
+         SELECT $1, dc.id, dc.material_id, dc.chunk_index, dc.page_number,
+           encode(sha256(convert_to(dc.chunk_text, 'UTF8')), 'hex'), dc.chunk_text, $3, $4
+         FROM document_chunks dc WHERE dc.id = ANY($2::uuid[]) AND dc.course_id = $5`,
+        [caseId, uniqueSourceChunkIds, aiResponse.provider ?? null, aiResponse.model ?? null, courseId],
+      );
       await client.query(
         `UPDATE case_generation_requests
             SET status = 'COMPLETED',
@@ -619,11 +646,12 @@ export class CaseService {
                 status,
                 case_id,
                 (expires_at <= NOW()) AS is_expired,
-                (updated_at <= NOW() - INTERVAL '90 seconds') AS is_stale
+                (updated_at <= NOW() - GREATEST(90, $3::int + 15) * INTERVAL '1 second') AS is_stale
            FROM case_generation_requests
           WHERE lecturer_id = $1 AND idempotency_key = $2
           FOR UPDATE`,
-        [params.lecturerId, params.idempotencyKey],
+        [params.lecturerId, params.idempotencyKey,
+          Math.ceil((Number(process.env.AI_SERVICE_TIMEOUT_MS) || 65000) / 1000)],
       );
 
       if ((existingRes?.rows ?? []).length === 0) {

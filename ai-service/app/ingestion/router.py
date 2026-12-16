@@ -85,19 +85,19 @@ async def process_document(
         )
 
     except DocumentParsingException as e:
-        logger.error("ingestion_parse_failure", material_id=body.material_id, error=str(e))
+        logger.error("ingestion_parse_failure", material_id=body.material_id, error=type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(e),
         )
     except EmbeddingException as e:
-        logger.error("ingestion_embedding_failure", material_id=body.material_id, error=str(e))
+        logger.error("ingestion_embedding_failure", material_id=body.material_id, error=type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Embedding generation failed: {e}",
+            detail="Embedding generation failed",
         )
     except Exception as e:
-        logger.error("ingestion_unexpected_error", material_id=body.material_id, error=str(e))
+        logger.error("ingestion_unexpected_error", material_id=body.material_id, error=type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Internal ingestion error",

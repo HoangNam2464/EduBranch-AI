@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Info, LoaderCircle, Mail, ShieldAlert } from "lucide-react";
@@ -63,14 +63,24 @@ export function OAuthCallbackPage() {
   const login = useAuthStore((s) => s.login);
   const startedRef = useRef(false);
 
-  const storedCtx = readStoredOAuthContext();
+  const [storedCtx] = useState(readStoredOAuthContext);
   const [rememberMe] = useState<boolean>(Boolean(storedCtx.rememberMe));
   const [returnUrl] = useState<string | null>(storedCtx.returnUrl ?? null);
+  const [decision] = useState(() => validateOAuthBrowserCallback({
+    oauthError: searchParams.get("error"),
+    linkToken: searchParams.get("linkToken"),
+    code: searchParams.get("code"),
+    state: searchParams.get("state"),
+    providerParam: searchParams.get("provider"),
+    storedContext: storedCtx,
+  }));
 
   const [step, setStep] = useState<"VERIFYING" | "ONBOARDING" | "LINK_VERIFY" | "ERROR">(
-    "VERIFYING",
+    decision.kind === "ERROR" ? "ERROR" : "VERIFYING",
   );
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    decision.kind === "ERROR" ? t(decision.errorKey) : null,
+  );
 
   // Onboarding state
   const [onboardingToken, setOnboardingToken] = useState("");
@@ -90,7 +100,7 @@ export function OAuthCallbackPage() {
   const [linkPassword, setLinkPassword] = useState("");
   const [emailLinkSent, setEmailLinkSent] = useState(false);
 
-  const finishAuthenticated = (res: AuthResponse) => {
+  const finishAuthenticated = useCallback((res: AuthResponse) => {
     clearStoredOAuthContext();
     login(res.user, res.accessToken, { rememberMe });
     if (
@@ -102,27 +112,16 @@ export function OAuthCallbackPage() {
       return;
     }
     navigate(resolveSafeReturnUrl(returnUrl, res.user.role), { replace: true });
-  };
+  }, [login, navigate, rememberMe, returnUrl]);
 
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
 
-    const decision = validateOAuthBrowserCallback({
-      oauthError: searchParams.get("error"),
-      linkToken: searchParams.get("linkToken"),
-      code: searchParams.get("code"),
-      state: searchParams.get("state"),
-      providerParam: searchParams.get("provider"),
-      storedContext: storedCtx,
-    });
-
     if (decision.kind === "ERROR") {
       if (decision.clearStoredContext) {
         clearStoredOAuthContext();
       }
-      setError(t(decision.errorKey));
-      setStep("ERROR");
       return;
     }
 
@@ -186,7 +185,7 @@ export function OAuthCallbackPage() {
         }
         setStep("ERROR");
       });
-  });
+  }, [decision, finishAuthenticated, rememberMe, t]);
 
   const handleOnboardingSubmit = async (e: FormEvent) => {
     e.preventDefault();

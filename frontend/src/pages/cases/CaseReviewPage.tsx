@@ -36,17 +36,7 @@ import {
 import { caseService } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
-import type {
-  CaseDetail,
-  CaseGrounding,
-  CaseGroundingChunk,
-  CaseNode,
-  CaseOption,
-  CaseStatus,
-  CaseVersionSummary,
-  LatePolicy,
-  TeachingMaterial,
-} from "@/types";
+import type { CaseDetail, CaseGrounding, CaseNode, CaseOption, CaseStatus, CaseVersionSummary, LatePolicy, TeachingMaterial } from "@/types";
 import { CaseGovernanceBar, type PublishSummary, type RequestError } from "@/components/cases/CaseGovernanceBar";
 import {
   Button,
@@ -81,18 +71,9 @@ import {
   toNodeRequest,
   withDerivedTerminal,
 } from "@/pages/cases/caseEdits";
-import {
-  CAPTION,
-  CARD_TITLE,
-  DecisionTreeCanvas,
-  EDITOR_BOX,
-  EditorCard,
-  FIELD_BOX,
-  FIELD_LABEL,
-  Row,
-  RowList,
-  orderNodes,
-} from "@/pages/cases/CaseReviewParts";
+import { CAPTION, CARD_TITLE, DecisionTreeCanvas, EDITOR_BOX, EditorCard, FIELD_BOX, FIELD_LABEL, Row, RowList } from "@/pages/cases/CaseReviewParts";
+import { orderNodes } from "@/pages/cases/CaseReviewParts.helpers";
+import { resolveSourcesCardMode } from "./CaseReview.helpers";
 
 /** VARCHAR(500) of cases.title. */
 const TITLE_MAX = 500;
@@ -173,22 +154,6 @@ function findInvalid(
     if (noNext) return { kind: "nextRequired", nodeId: n.id, optionId: noNext.id };
   }
   return null;
-}
-
-export type SourcesCardResolution =
-  | { mode: "tracked"; sourceChunks: CaseGroundingChunk[] }
-  | { mode: "untracked" };
-
-/**
- * Resolves RAG grounding display mode for `SourcesCard`:
- * - Tracked AI case (`grounding.tracked && sourceChunks.length > 0`) -> render exact cited chunks
- * - Manual or legacy untracked case -> NEVER fabricate chunk citations; list course materials only
- */
-export function resolveSourcesCardMode(grounding?: CaseGrounding | null): SourcesCardResolution {
-  if (grounding?.tracked && Array.isArray(grounding.sourceChunks) && grounding.sourceChunks.length > 0) {
-    return { mode: "tracked", sourceChunks: grounding.sourceChunks };
-  }
-  return { mode: "untracked" };
 }
 
 export function CaseReviewPage() {
@@ -1048,6 +1013,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
                       <span>{t("caseReview.branching.nodeCount", { count: tree.nodeCount })}</span>
                       <span>{t("caseReview.branching.situationCount", { count: tree.situations })}</span>
                       <span>{t("caseReview.branching.outcomeCount", { count: tree.outcomes })}</span>
+                      {tree.pathRange && <span>{t("g2.pathRange", { ...tree.pathRange })}</span>}
                     </span>
                   </Row>
                   <Row
@@ -1723,7 +1689,9 @@ function SourcesCard({
           ))}
         </RowList>
         <div className="flex min-w-0 flex-col gap-2.5">
-          {resolution.sourceChunks.map((chunk) => (
+          {resolution.sourceChunks.map((chunk) => chunk.available === false ? (
+            <p key={chunk.chunkId} className="text-sm text-ink-secondary">{t("g2.sourceRemoved")}</p>
+          ) : (
             <button
               key={chunk.chunkId}
               type="button"
@@ -1750,6 +1718,9 @@ function SourcesCard({
               <p className="line-clamp-4 text-[12px] leading-4 wrap-anywhere text-ink">
                 {chunk.chunkText}
               </p>
+              {chunk.sha256 && <span className="font-mono text-xs text-ink-secondary" title={chunk.sha256}>
+                SHA-256 · {chunk.sha256.slice(0, 12)}
+              </span>}
             </button>
           ))}
         </div>

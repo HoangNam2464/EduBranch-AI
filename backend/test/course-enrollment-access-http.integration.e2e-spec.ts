@@ -108,6 +108,7 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
 
     pool = new Pool({ ...base, database: DB_NAME, max: 10 });
     await new MigrationRunner(pool).run();
+    await pool.query("INSERT INTO subject_catalog(code, name) VALUES ('LAW204', 'Test LAW204'), ('HIS101', 'Test HIS101'), ('PR302', 'Test PR302') ON CONFLICT DO NOTHING");
 
     const db = { query: (t: string, p?: any[]) => pool!.query(t, p), getClient: () => pool!.connect() };
     const moduleRef = await Test.createTestingModule({
@@ -246,7 +247,7 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
       enrolled_at: expect.any(String),
     });
     expect(Object.keys(res.body.data).sort()).toEqual(
-      ["id", "name", "description", "course_code", "academic_year", "active", "is_active", "created_at", "updated_at", "enrolled_at", "lecturer_name", "published_cases_count", "completed_cases_count"].sort(),
+      ["id", "name", "description", "course_code", "academic_year", "semester", "section_code", "active", "is_active", "created_at", "updated_at", "enrolled_at", "lecturer_name", "published_cases_count", "completed_cases_count"].sort(),
     );
   });
 

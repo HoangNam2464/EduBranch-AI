@@ -82,16 +82,17 @@ export function useLecturerCourseCases({ withMaterials = false }: { withMaterial
   });
   const [attempt, setAttempt] = useState(0);
 
+  const scope = JSON.stringify([userId, subKey]);
+  const [previousScope, setPreviousScope] = useState(scope);
+  if (previousScope !== scope) {
+    setPreviousScope(scope);
+    setAttempt(0);
+    const cached = getFreshCache(userId, subKey);
+    setState(cached ? { status: "ready", data: cached } : { status: "loading" });
+  }
+
   useEffect(() => {
     let cancelled = false;
-
-    const cached = getFreshCache(userId, subKey);
-    if (cached && attempt === 0) {
-      setState({ status: "ready", data: cached });
-    } else {
-      setState({ status: "loading" });
-    }
-
     (async () => {
       try {
         const courses = await courseService.getMyCourses();
@@ -105,9 +106,8 @@ export function useLecturerCourseCases({ withMaterials = false }: { withMaterial
           }),
         );
 
-        setLecturerCourseCasesCache(userId, subKey, data);
-
         if (!cancelled) {
+          setLecturerCourseCasesCache(userId, subKey, data);
           setState({ status: "ready", data });
         }
       } catch (error) {

@@ -28,7 +28,7 @@ import {
   type LecturerTodo,
 } from "@/pages/statistics/useLecturerCourseCases";
 import { groupCasesByDay } from "./calendarGrouping";
-import { formatPendingReviewCaseTitle, sumLecturerTodoItems } from "./LecturerDashboardPage";
+import { formatPendingReviewCaseTitle, sumLecturerTodoItems } from "./LecturerDashboard.helpers";
 import type { Case, Course, TeachingMaterial } from "@/types";
 
 describe("LecturerDashboardPage unit tests (real imports)", () => {

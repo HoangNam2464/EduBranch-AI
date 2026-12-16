@@ -30,12 +30,12 @@ describe("RateLimiterService (EBA-106 AC 4, 5, 6)", () => {
     service.reset();
   });
 
-  it("should be defined", () => {
+  it("should be defined", async () => {
     expect(service).toBeDefined();
   });
 
-  it("should allow initial valid request under limit and return correct remaining count", () => {
-    const res = service.checkLimit("user-ip-1");
+  it("should allow initial valid request under limit and return correct remaining count", async () => {
+    const res = await service.checkLimit("user-ip-1");
 
     expect(res.allowed).toBe(true);
     expect(res.count).toBe(1);
@@ -44,10 +44,10 @@ describe("RateLimiterService (EBA-106 AC 4, 5, 6)", () => {
     expect(res.resetTime).toBeGreaterThan(Date.now());
   });
 
-  it("should allow sequential requests up to the maximum limit", () => {
-    const res1 = service.checkLimit("user-ip-2");
-    const res2 = service.checkLimit("user-ip-2");
-    const res3 = service.checkLimit("user-ip-2");
+  it("should allow sequential requests up to the maximum limit", async () => {
+    const res1 = await service.checkLimit("user-ip-2");
+    const res2 = await service.checkLimit("user-ip-2");
+    const res3 = await service.checkLimit("user-ip-2");
 
     expect(res1.allowed).toBe(true);
     expect(res1.remaining).toBe(2);
@@ -59,66 +59,66 @@ describe("RateLimiterService (EBA-106 AC 4, 5, 6)", () => {
     expect(res3.remaining).toBe(0);
   });
 
-  it("should reject requests exceeding the configured limit with allowed = false", () => {
+  it("should reject requests exceeding the configured limit with allowed = false", async () => {
     // 3 allowed calls
-    service.checkLimit("user-ip-3");
-    service.checkLimit("user-ip-3");
-    service.checkLimit("user-ip-3");
+    await service.checkLimit("user-ip-3");
+    await service.checkLimit("user-ip-3");
+    await service.checkLimit("user-ip-3");
 
     // 4th call exceeds limit
-    const resExceeded = service.checkLimit("user-ip-3");
+    const resExceeded = await service.checkLimit("user-ip-3");
 
     expect(resExceeded.allowed).toBe(false);
     expect(resExceeded.count).toBe(3);
     expect(resExceeded.remaining).toBe(0);
   });
 
-  it("should reset the window and allow requests again after TTL expires", () => {
+  it("should reset the window and allow requests again after TTL expires", async () => {
     let fakeNow = 1000000;
     jest.spyOn(Date, "now").mockImplementation(() => fakeNow);
 
     // Consume all 3 tokens at fakeNow
-    service.checkLimit("user-ip-4", 3, 1000);
-    service.checkLimit("user-ip-4", 3, 1000);
-    service.checkLimit("user-ip-4", 3, 1000);
+    await service.checkLimit("user-ip-4", 3, 1000);
+    await service.checkLimit("user-ip-4", 3, 1000);
+    await service.checkLimit("user-ip-4", 3, 1000);
 
-    const blocked = service.checkLimit("user-ip-4", 3, 1000);
+    const blocked = await service.checkLimit("user-ip-4", 3, 1000);
     expect(blocked.allowed).toBe(false);
 
     // Advance time past the 1000ms TTL window
     fakeNow += 1001;
 
     // Next request should start a fresh window
-    const freshRequest = service.checkLimit("user-ip-4", 3, 1000);
+    const freshRequest = await service.checkLimit("user-ip-4", 3, 1000);
     expect(freshRequest.allowed).toBe(true);
     expect(freshRequest.count).toBe(1);
     expect(freshRequest.remaining).toBe(2);
   });
 
-  it("should reset counters immediately upon manual reset()", () => {
-    service.checkLimit("user-ip-5");
-    service.checkLimit("user-ip-5");
-    service.checkLimit("user-ip-5");
+  it("should reset counters immediately upon manual reset()", async () => {
+    await service.checkLimit("user-ip-5");
+    await service.checkLimit("user-ip-5");
+    await service.checkLimit("user-ip-5");
 
-    expect(service.checkLimit("user-ip-5").allowed).toBe(false);
+    expect((await service.checkLimit("user-ip-5")).allowed).toBe(false);
 
     // Manual reset for key
     service.reset("user-ip-5");
 
-    const afterReset = service.checkLimit("user-ip-5");
+    const afterReset = await service.checkLimit("user-ip-5");
     expect(afterReset.allowed).toBe(true);
     expect(afterReset.count).toBe(1);
   });
 
-  it("should isolate rate limits across different client keys", () => {
+  it("should isolate rate limits across different client keys", async () => {
     // Exhaust user A
-    service.checkLimit("ip-A");
-    service.checkLimit("ip-A");
-    service.checkLimit("ip-A");
-    expect(service.checkLimit("ip-A").allowed).toBe(false);
+    await service.checkLimit("ip-A");
+    await service.checkLimit("ip-A");
+    await service.checkLimit("ip-A");
+    expect((await service.checkLimit("ip-A")).allowed).toBe(false);
 
     // User B is fresh and unrestricted
-    const userB = service.checkLimit("ip-B");
+    const userB = await service.checkLimit("ip-B");
     expect(userB.allowed).toBe(true);
     expect(userB.remaining).toBe(2);
   });

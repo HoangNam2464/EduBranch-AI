@@ -206,7 +206,7 @@ for (const language of ["vi", "en"] as const) {
       await nextBtn.click();
       await expect(page.getByText(manifest.courses.mixed.readyFilename)).toBeVisible();
       await expect(nextBtn).toBeDisabled();
-      await page.getByText(manifest.courses.mixed.readyFilename).click();
+      await page.getByRole("checkbox", { name: manifest.courses.mixed.readyFilename }).check();
       await expect(nextBtn).toBeEnabled();
       await assertNoHorizontalOverflow(page, `${prefix}-07.5-ready`);
       await saveShot(page, info, `${prefix}-07.5-ready.png`);
@@ -266,7 +266,7 @@ for (const language of ["vi", "en"] as const) {
       await courseSelect2.selectOption(manifest.courses.mixed.id);
       await page.getByRole("button", { name: t("g3.studio.next"), exact: true }).click();
       await page.locator("textarea").first().fill(`Grounded case (${language}-${width}-r${manifest.round})`);
-      await page.getByText(manifest.courses.mixed.readyFilename).click();
+      await page.getByRole("checkbox", { name: manifest.courses.mixed.readyFilename }).check();
       await page.getByRole("button", { name: t("g3.studio.next"), exact: true }).click();
 
       const genRespPromise = page.waitForResponse(

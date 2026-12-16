@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect } from "react";
 
 /** One breadcrumb step under the header title; the last step is the current page (no link). */
 export interface ShellCrumb {
@@ -28,18 +28,7 @@ interface ShellTitleState {
   setNavContext: (navContext: ShellNavContext) => void;
 }
 
-const ShellTitleContext = createContext<ShellTitleState | null>(null);
-
-export function ShellTitleProvider({ children }: { children: ReactNode }) {
-  const [override, setOverride] = useState<string | null>(null);
-  const [extras, setExtras] = useState<ShellHeaderExtras | null>(null);
-  const [navContext, setNavContext] = useState<ShellNavContext>({});
-  return (
-    <ShellTitleContext.Provider value={{ override, setOverride, extras, setExtras, navContext, setNavContext }}>
-      {children}
-    </ShellTitleContext.Provider>
-  );
-}
+export const ShellTitleContext = createContext<ShellTitleState | null>(null);
 
 export function useShellTitleOverride(): string | null {
   return useContext(ShellTitleContext)?.override ?? null;

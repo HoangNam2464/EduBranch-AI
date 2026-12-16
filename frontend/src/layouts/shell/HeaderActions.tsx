@@ -5,7 +5,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, Bell, Check, CheckCheck, ExternalLink, Search } from "lucide-react";
 import { cx, FOCUS_RING, LanguageSwitcher, SPRING_OVERLAY, SPRING_PILL } from "@/components/ds";
 import { formatDateTime, isValidDate } from "@/components/feedback/stateFormat";
-import { CommandSearchModal, supportsInlineQueryFilter } from "@/layouts/shell/CommandSearchModal";
+import { CommandSearchModal } from "@/layouts/shell/CommandSearchModal";
+import { supportsInlineQueryFilter } from "@/layouts/shell/CommandSearchModal.helpers";
 import { HEADER_FOCUS, HEADER_ICON_BUTTON } from "@/layouts/shell/headerButtonStyles";
 import { PATHS } from "@/routes/paths";
 import { ADMIN_ALERTS_UPDATED_EVENT, adminService } from "@/services/adminService";
@@ -32,22 +33,6 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
 function formatNotificationTimestamp(iso: string): string {
   const parsed = new Date(iso);
   return isValidDate(parsed) ? formatDateTime(parsed) : iso;
-}
-
-export function formatAdminAlertLabel(
-  alert: Pick<AdminAlertState, "type" | "count" | "courseCodes">,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-): string {
-  const base =
-    alert.type === "pending_lecturer"
-      ? `${t("g6.users.filterVerification.pending")} (${alert.count})`
-      : alert.type === "ai_generation_failure"
-        ? t("g6.dashboard.kpi.aiErrors", { count: alert.count })
-        : t(`g6.dashboard.alerts.${alert.type}`, { count: alert.count });
-  if (alert.courseCodes && alert.courseCodes.length > 0) {
-    return `${base} (${alert.courseCodes.join(", ")})`;
-  }
-  return base;
 }
 
 export function HeaderActions({
@@ -98,43 +83,47 @@ export function HeaderActions({
   const urlQuery = supportsInlineQueryFilter(location.pathname) ? rawUrlQuery : "";
 
   const refreshNotifications = useCallback(
-    async (showSpinner = false) => {
+    (showSpinner = false, signal?: AbortSignal) => {
       if (!canPollNotifications) return;
       const request = ++notificationRequest.current;
-      setTrayLoading(showSpinner);
-      setTrayError(false);
-      try {
-        const [notifData, adminOverview] = await Promise.all([
-          notificationService.getNotifications(),
-          isAdmin ? adminService.getOverview("7d").catch(() => null) : Promise.resolve(null),
-        ]);
-        if (request !== notificationRequest.current) return;
+      return Promise.all([
+        notificationService.getNotifications(),
+        isAdmin ? adminService.getOverview("7d").catch(() => null) : Promise.resolve(null),
+      ]).then(([notifData, adminOverview]) => {
+        if (signal?.aborted || request !== notificationRequest.current) return;
+        setTrayError(false);
         setNotifications(notifData.items);
         setLiveUnreadCount(notifData.unreadCount);
-        if (adminOverview) {
-          setAdminAlerts(adminOverview.alertStates);
-        } else if (!isAdmin) {
-          setAdminAlerts([]);
-        }
-      } catch {
+        if (adminOverview) setAdminAlerts(adminOverview.alertStates);
+        else if (!isAdmin) setAdminAlerts([]);
+      }).catch(() => {
         if (showSpinner && request === notificationRequest.current) setTrayError(true);
-      } finally {
-        if (request === notificationRequest.current) setTrayLoading(false);
-      }
+      }).finally(() => {
+        if (!signal?.aborted && request === notificationRequest.current) setTrayLoading(false);
+      });
     },
     [canPollNotifications, isAdmin],
   );
 
+  const recipient = canPollNotifications ? authUser?.id : null;
+  const [previousRecipient, setPreviousRecipient] = useState(recipient);
+  if (recipient !== previousRecipient) {
+    setPreviousRecipient(recipient);
+    setNotifications([]);
+    setAdminAlerts([]);
+    setLiveUnreadCount(null);
+    setTrayLoading(false);
+    setTrayError(false);
+    setBellOpen(false);
+    setPendingItemIds({});
+  }
+
   useEffect(() => {
-    if (!canPollNotifications) {
-      notificationRequest.current++;
-      setNotifications([]);
-      setAdminAlerts([]);
-      setLiveUnreadCount(null);
-      return;
-    }
-    void refreshNotifications(false);
-  }, [canPollNotifications, location.pathname, refreshNotifications]);
+    if (!recipient) return;
+    const controller = new AbortController();
+    void refreshNotifications(false, controller.signal);
+    return () => controller.abort();
+  }, [recipient, location.pathname, refreshNotifications]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -202,6 +191,8 @@ export function HeaderActions({
       setReadFailed(false);
       setPaletteOpen(false);
       setTrayTab(notifUnreadCount > 0 ? "UNREAD" : "ALL");
+      setTrayLoading(notifications.length === 0);
+      setTrayError(false);
       void refreshNotifications(notifications.length === 0);
     }
   }

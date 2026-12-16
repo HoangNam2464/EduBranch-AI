@@ -5,7 +5,7 @@
 | Actor/request | Expected |
 |---|---|
 | Student unenrolled GET `/api/v1/courses/:courseId` có thật dù có published case | 403 |
-| Student enrolled GET course | 200 safe projection, không lecturer/invite fields |
+| Student enrolled GET course | 200 safe projection, có semester và section_code (nullable) cùng lecturer_name, không có lecturer_id hoặc thông tin mã mời |
 | Course không tồn tại | 404 giữ contract hiện hành |
 | Lecturer owner / foreign, Admin | owner200 / foreign403; Admin200 theo quyền hiện hành |
 | Student unenrolled GET course cases | 403 |

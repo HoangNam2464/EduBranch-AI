@@ -435,13 +435,14 @@ export function InteractiveRoleDonutChart({
 
   const computed = useMemo(() => {
     const sum = segments.reduce((s, item) => s + item.count, 0);
+    const arcs = [];
     let offset = 0;
-    return segments.map((seg) => {
+    for (const seg of segments) {
       const len = sum > 0 ? (seg.count / sum) * circumference : 0;
-      const currentOffset = offset;
+      arcs.push({ ...seg, len, offset });
       offset += len;
-      return { ...seg, len, offset: currentOffset };
-    });
+    }
+    return arcs;
   }, [segments, circumference]);
 
   const activeSeg = computed.find((s) => s.id === hoveredId) ?? null;
