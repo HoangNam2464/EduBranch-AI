@@ -17,12 +17,6 @@ import {
 } from "@/pages/auth/components/AuthLayout";
 import showcaseImage from "@/pages/auth/assets/showcase-admin.webp";
 
-/**
- * 10.1 · Admin · Đăng nhập quản trị (Figma page EduBranch AI – Screens, node 536:9029).
- * Same split layout as 00.3. "Sign in form" 562 wide, column gap 20: heading · username · password
- * · session options · primary action (button, then the account switch 32 below) · an empty
- * "Alternative sign in" block (gap 20 + padding-top 44 + 44 tall, content hidden in Figma) = pb 108.
- */
 export function AdminLoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -54,7 +48,6 @@ export function AdminLoginPage() {
 
     try {
       const result = await authService.loginAdmin({ username: "admin", password, rememberMe });
-      // This entry point is for administrators only: never keep a session for another role.
       if (result.user.role !== "ADMIN") {
         setSubmitting(false);
         setError(t("g1.errors.notAdmin"));

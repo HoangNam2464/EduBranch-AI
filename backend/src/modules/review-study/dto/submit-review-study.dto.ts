@@ -1,11 +1,6 @@
 import { Transform } from "class-transformer";
 import { IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 
-/**
- * Body of POST /api/v1/cases/:caseId/review-study/submit (E1).
- * proposedSolution and reasoningText min 10 chars. studentAnalysis is optional.
- * max 3000 chars. R-TRIM: text trimmed before length validation.
- */
 export class SubmitReviewStudyDto {
   @IsOptional()
   @Transform(({ value }) => {

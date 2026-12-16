@@ -14,11 +14,6 @@ export interface GenerationDialogProps {
   topicHint?: string;
 }
 
-/*
- * Modal displayed while POST /cases/generate is in flight.
- * Renders a single truthful in-progress state with a real elapsed-seconds counter
- * and the submitted request context (zero timer-simulated stage completions).
- */
 export function GenerationDialog({
   open,
   materialCount,

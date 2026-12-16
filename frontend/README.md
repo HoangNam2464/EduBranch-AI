@@ -61,8 +61,13 @@ frontend/src/
 ```bash
 npm install
 cp .env.example .env.local
-npm run dev      # Frontend at http://localhost:5173
-npm run lint     # oxlint
-npm test         # Node test runner (npx tsx --test)
-npm run build    # TypeScript check + Vite production build
+npm run dev
+```
+
+Open http://localhost:5173.
+
+```bash
+npm run lint
+npm test
+npm run build
 ```

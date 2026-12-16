@@ -1,7 +1,3 @@
-/**
- * AdminRubricPage — Admin · Nghiên cứu & Rubric (Figma 10.8).
- * Routes: /admin/rubric/:caseId and /admin/rubric (no case selected).
- */
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { AdminCasePreviewDrawer } from "@/pages/admin/components/AdminCasePreviewDrawer";

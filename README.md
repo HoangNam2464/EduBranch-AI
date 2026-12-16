@@ -249,23 +249,31 @@ cd backend
 npm install
 npm run build
 npm run start:dev
-# Backend Gateway runs at: http://localhost:8080
-# Health check: GET http://localhost:8080/api/v1/health
 ```
+
+Backend Gateway runs at http://localhost:8080
+
+Health check `GET http://localhost:8080/api/v1/health`.
 
 #### AI Service
 
 ```bash
 cd ai-service
 python -m venv .venv
-# Activate virtual environment:
-# Linux/macOS: source .venv/bin/activate
-# Windows:     .venv\Scripts\activate
+```
+
+On Linux/macOS, run `source .venv/bin/activate`.
+
+On Windows, run `.venv\Scripts\activate`.
+
+```bash
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
-# AI Service runs at: http://localhost:8000 (Internal Only)
-# Health check: GET http://localhost:8000/health
 ```
+
+AI Service runs at http://localhost:8000 (Internal Only)
+
+Health check `GET http://localhost:8000/health`.
 
 #### Frontend
 
@@ -274,8 +282,9 @@ cd frontend
 npm install
 npm run build
 npm run dev
-# Frontend runs at: http://localhost:5173
 ```
+
+Frontend runs at http://localhost:5173
 
 ---
 
@@ -319,14 +328,23 @@ The root `.gitignore` ignores all local environment files, caches, build artifac
 
 Each tier includes independent verification commands:
 
+Backend Gateway (NestJS, Jest)
+
 ```bash
-# Backend Gateway (NestJS, Jest)
-cd backend && npm run build && npm test && npm run test:e2e   # e2e needs Postgres
+cd backend && npm run build && npm test && npm run test:e2e
+```
 
-# AI Service (FastAPI & Pydantic Schemas)
+The end-to-end tests require PostgreSQL.
+
+AI Service (FastAPI & Pydantic Schemas)
+
+```bash
 cd ai-service && pytest
+```
 
-# Frontend (React 19; Node test runner via tsx, oxlint)
+Frontend (React 19; Node test runner via tsx, oxlint)
+
+```bash
 cd frontend && npm run lint && npm test && npm run build
 ```
 

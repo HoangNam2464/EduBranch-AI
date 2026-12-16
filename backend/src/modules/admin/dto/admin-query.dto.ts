@@ -20,7 +20,6 @@ import { AUDIT_EVENT_TYPES } from "../../../common/audit/audit.types";
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
 
-/** Pagination starts at page 1 with 1–100 items per page (default 20). */
 export class PageQueryDto {
   @IsOptional()
   @Type(() => Number)
@@ -55,7 +54,6 @@ export class AdminUsersQueryDto extends PageQueryDto {
   @IsIn(["PENDING", "VERIFIED", "REJECTED", "NOT_APPLICABLE"])
   verificationStatus?: "PENDING" | "VERIFIED" | "REJECTED" | "NOT_APPLICABLE";
 
-  /** Accepted for FE compatibility; ordering is fixed to newest first. */
   @IsOptional()
   @IsString()
   @MaxLength(30)
@@ -94,7 +92,6 @@ export class AdminOverviewQueryDto {
 export const LOG_TIME_RANGES = ["today", "24h", "7d", "30d", "all"] as const;
 export const LOG_ORDERS = ["newest", "oldest"] as const;
 
-/** `eventType=A` or `eventType=A,B` (or the parameter repeated) → ["A", "B"]; empty → undefined. */
 const toEventTypeList = ({ value }: { value: unknown }) => {
   if (value === undefined || value === null || value === "") return undefined;
   const list = (Array.isArray(value) ? value : [value])
@@ -105,7 +102,6 @@ const toEventTypeList = ({ value }: { value: unknown }) => {
 };
 
 export class AdminLogsQueryDto extends PageQueryDto {
-  /** One or more audit event types; a filter group such as "sign-in" sends LOGIN_SUCCEEDED,LOGIN_FAILED. */
   @IsOptional()
   @Transform(toEventTypeList)
   @IsArray()
@@ -122,7 +118,6 @@ export class AdminLogsQueryDto extends PageQueryDto {
   @IsIn(LOG_TIME_RANGES)
   timeRange?: (typeof LOG_TIME_RANGES)[number];
 
-  /** Newest first by default. Applied in SQL so every page follows the same order. */
   @IsOptional()
   @IsIn(LOG_ORDERS)
   order?: (typeof LOG_ORDERS)[number];
@@ -149,10 +144,8 @@ export class UpdateLecturerVerificationDto {
   note?: string;
 }
 
-/** Absent is allowed; an explicit null is validated (and rejected), unlike @IsOptional(). */
 const present = (_o: object, v: unknown) => v !== undefined;
 
-/** PUT /admin/settings — only the five platform-information fields are editable. */
 export class UpdateSettingsDto {
   @ValidateIf(present)
   @Transform(trim)
@@ -173,7 +166,6 @@ export class UpdateSettingsDto {
   @MaxLength(500)
   loginNotice?: string;
 
-  /** Empty string clears the address. */
   @ValidateIf(present)
   @Transform(trim)
   @IsString()

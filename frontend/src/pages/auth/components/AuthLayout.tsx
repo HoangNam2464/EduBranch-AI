@@ -6,20 +6,6 @@ import { LogoMark } from "@/components/brand/LogoMark";
 import { PATHS } from "@/routes/paths";
 import { cx, FOCUS_RING } from "@/components/ds";
 
-/**
- * Building blocks shared by the auth frames on Figma page EduBranch AI – Screens
- * (00.3 Đăng nhập, 00.4/00.5 Đăng ký, 10.1 Đăng nhập quản trị).
- *
- * Frame 1440x1024: row, padding 20 84 20 20, gap 84, items centred.
- *  - "Product showcase" 690 fixed x fill height, radius 20, clips, padding-top 64,
- *    linear gradient #2B4F80 → #1474C6 → #00A6F6 (Figma transform → CSS 101deg, stops 0 / 43.5 / 87%).
- *    Brand (logo 26 + Roboto Regular 22/28 white, gap 8) · 64 · title Medium 28/36 (560 wide)
- *    · 16 · subtitle Regular 16/24. The device mockup ("Product preview", 690x734 at y 250,
- *    top 12% faded by a mask) is a static illustration exported from the frame.
- *  - Form column fills (562), content centred vertically.
- * The auth inputs/buttons are detached frames in Figma (h44, Roboto 15/22) — not
- * `Forms/Field` (h40, 14/20) or `Actions/Button` (h40, Medium 14/20) — hence local pieces.
- */
 const SHOWCASE_GRADIENT = "bg-[linear-gradient(108deg,#274876_0%,#1969B5_48%,#138FD8_95%)]";
 
 export function AuthSplitLayout({
@@ -63,7 +49,6 @@ export function AuthSplitLayout({
               : cx("h-[680px] justify-between text-ink-inverse", !showFormBrand && "xl:h-[720px]", SHOWCASE_GRADIENT),
           )}
         >
-          {/* Top text block: logo + title + subtitle */}
           <div className="flex flex-col items-center pt-3 text-center">
             <Link
               to={PATHS.HOME}
@@ -81,7 +66,6 @@ export function AuthSplitLayout({
             </p>
           </div>
 
-          {/* Full device mockups container: scaled to fit completely with all bottom details visible */}
           <div className={cx("relative flex w-full justify-center overflow-hidden", compactShowcase ? "rounded-eb-lg bg-surface/75 p-3" : "mt-4 flex-1 items-end pb-1")}>
             <img
               src={showcaseImage}
@@ -125,7 +109,6 @@ export function AuthSplitLayout({
   );
 }
 
-/** "Form heading": centred title + subtitle. */
 export function AuthFormHeading({
   title,
   subtitle,
@@ -162,7 +145,6 @@ const CONTROL =
 const VALUE =
   "h-[22px] min-w-0 flex-1 appearance-none bg-transparent p-0 text-[15px] leading-[22px] font-normal text-ink outline-none placeholder:text-ink-secondary";
 
-/** Label Regular 14/20 · gap 6 · input h44, 1px #D1D9E8, radius 8, padding 0 14, value 15/22 + fixed-height error slot. */
 export function AuthTextField({ label, className, id, error, ...rest }: AuthInputProps) {
   const autoId = useId();
   const inputId = id ?? `auth-${autoId}`;
@@ -208,7 +190,6 @@ export type AuthSelectProps = {
   error?: string;
 };
 
-/** Searchable dropdown for auth forms with generous 16px left padding, search filter, and categorized groups. */
 export function AuthSelectField({
   label,
   className,
@@ -239,7 +220,6 @@ export function AuthSelectField({
 
   const selectedOption = normalizedOptions.find((opt) => opt.value === value);
 
-  // Close on outside click
   useEffect(() => {
     if (!open) return;
     const handleOutsideClick = (e: MouseEvent) => {
@@ -252,14 +232,12 @@ export function AuthSelectField({
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, [open]);
 
-  // Focus search input when dropdown opens
   useEffect(() => {
     if (open) {
       searchInputRef.current?.focus();
     }
   }, [open]);
 
-  // Filter options based on query
   const filtered = query.trim()
     ? normalizedOptions.filter(
         (opt) =>
@@ -412,7 +390,6 @@ export function AuthSelectField({
   );
 }
 
-/** Same field with the 18px `Icon/eye` (stroke 1.7, #696A70) toggle at the end. */
 export function AuthPasswordField({ label, className, id, error, ...rest }: Omit<AuthInputProps, "type">) {
   const { t } = useTranslation();
   const autoId = useId();
@@ -451,7 +428,6 @@ export function AuthPasswordField({ label, className, id, error, ...rest }: Omit
   );
 }
 
-/** "Remember me": 18px checkbox (#F3F6FC, 1px #D1D9E8, radius 4), gap 10, label Regular 15/22. */
 export function AuthCheckbox({ label, checked, onChange }: { label: ReactNode; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <label className="flex cursor-pointer items-center gap-2.5 select-none">
@@ -478,7 +454,6 @@ export function AuthCheckbox({ label, checked, onChange }: { label: ReactNode; c
   );
 }
 
-/** "Primary action": padding-top 16; button h44 #2A4E7F radius 8, label Regular 15/22 white. */
 export function AuthSubmitButton({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
   return (
     <div className="flex w-full flex-col pt-2">
@@ -497,7 +472,6 @@ export function AuthSubmitButton({ children, disabled }: { children: ReactNode; 
   );
 }
 
-/** "Account switch": Regular 15/22 #696A70 prompt + Medium #2A4E7F link, centred. */
 export function AuthAccountSwitch({ prompt, linkLabel, to, from }: { prompt: ReactNode; linkLabel: ReactNode; to: string; from?: string | null }) {
   return (
     <p className="w-full text-center text-[15px] leading-[22px] font-normal whitespace-pre-wrap text-ink-secondary">

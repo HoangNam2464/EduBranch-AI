@@ -5,7 +5,6 @@ import {
 import { Upload } from "@aws-sdk/lib-storage";
 import { Readable } from "node:stream";
 
-/** S3 protocol against the configured MinIO endpoint only. */
 export class S3Storage {
   readonly client: S3Client;
 

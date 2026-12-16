@@ -20,11 +20,6 @@ import { LecturerDashboardService } from "../src/modules/course/lecturer-dashboa
 import { EvaluationController } from "../src/modules/evaluation/evaluation.controller";
 import { EvaluationService } from "../src/modules/evaluation/evaluation.service";
 
-/**
- * Spec 007 HTTP layer: role matrix (401/403), validation (400) and error mapping
- * for every new route (BE-030, BE-031, BE-032, BE-033). Services are mocked; SQL
- * behaviour is covered by mvp-completion.integration.e2e-spec.ts on a real database.
- */
 describe("Spec 007 MVP completion API — HTTP layer", () => {
   let app: INestApplication;
   const SECRET = "spec007-supertest-jwt-secret-at-least-32-chars";
@@ -112,9 +107,6 @@ describe("Spec 007 MVP completion API — HTTP layer", () => {
     return r.body ? req.send(r.body) : req;
   };
 
-  // ---------------------------------------------------------------------------
-  // Role matrix (AC-A1, AC-D6, AC-R3, AC-P5)
-  // ---------------------------------------------------------------------------
   const adminRoutes: Route[] = [
     { method: "get", path: "/admin/overview" },
     { method: "get", path: "/admin/users" },
@@ -167,9 +159,6 @@ describe("Spec 007 MVP completion API — HTTP layer", () => {
     it("400 for a malformed courseId", () => call({ method: "get", path: "/lecturer/dashboard?courseId=abc" }, lecturer).expect(400));
   });
 
-  // ---------------------------------------------------------------------------
-  // BE-031 profile (AC-P2..P5)
-  // ---------------------------------------------------------------------------
   describe("PATCH /users/me", () => {
     const patch = (body: object, auth = student) =>
       request(app.getHttpServer()).patch("/api/v1/users/me").set("Authorization", auth).send(body);
@@ -201,9 +190,6 @@ describe("Spec 007 MVP completion API — HTTP layer", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // BE-032 validation and error mapping
-  // ---------------------------------------------------------------------------
   describe("admin validation", () => {
     it.each([
       `/admin/users?size=0`,
@@ -251,9 +237,6 @@ describe("Spec 007 MVP completion API — HTTP layer", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // BE-033 validation and CSV response
-  // ---------------------------------------------------------------------------
   describe("evaluation validation", () => {
     const post = (body: object) => call({ method: "post", path: "/evaluation/rubrics", body }, lecturer);
     const ok = { caseId: uuid, realismScore: 4, difficultyScore: 3, alignmentScore: 5 };

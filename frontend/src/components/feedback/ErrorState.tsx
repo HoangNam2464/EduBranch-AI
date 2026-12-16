@@ -9,31 +9,16 @@ import {
 } from "@/components/feedback/StateButton";
 import { formatClockTime, isValidDate } from "@/components/feedback/stateFormat";
 
-/**
- * 01.3 — load error inside a list area.
- * Card tone "error": icon box #FFE5E5, Icon/circle-alert 20 stroke 1.5 #D11F1F,
- * Secondary SM "Thử lại" with Icon/rotate-ccw (stroke 1.7, #202124).
- * Below the card (no gap): Roboto Regular 12/16 #909198 line
- * "Mã lỗi 503 · 09:42 — nếu lỗi lặp lại, gửi mã này tới " + support mailbox
- * in Roboto Medium 12/16 #2A4E7F.
- */
 export interface ErrorStateProps {
-  /** Defaults to `states.error.title`. */
   title?: ReactNode;
-  /** Defaults to `states.error.description`. */
   description?: ReactNode;
-  /** Shows the "Thử lại" button when provided. */
   onRetry?: () => void;
-  /** Custom primary/secondary recovery action (e.g. "Về Bàn học" on 403/404). */
   action?: StateAction;
   actionVariant?: StateButtonVariant;
-  /** HTTP status or error code shown in the help line (line hidden when absent). */
   errorCode?: string | number;
-  /** When the error happened; shown as HH:mm next to the code. */
   occurredAt?: Date;
   icon?: LucideIcon;
   iconStrokeWidth?: number;
-  /** Wrap the card in the "List state" panel (default true). */
   framed?: boolean;
   className?: string;
 }

@@ -158,8 +158,6 @@ class _ChallengeIntent(BaseModel):
     language: TurnLanguage
 
 
-# Recognition is limited to discourse roles and quantity syntax. No text from
-# a recognized sentence becomes a renderable label.
 _SEGMENT_BOUNDARY = re.compile(r"[\r\n]+|(?<=[.!?])\s+|;\s*")
 _GATEWAY_FIELD = re.compile(r"^(?:Analysis|Proposed Solution|Reasoning):\s*", re.IGNORECASE)
 _VI_WORDS = frozenset(
@@ -180,8 +178,6 @@ _LOCALE_PHRASES = {
     "vi": re.compile(r"\b(?:uu tien|lua chon|de xuat|can xem|nen dung|em se|toi chon|chung toi|"
                      r"hang (?:ngay|tuan|thang))\b"),
 }
-# Common unaccented Vietnamese syllable structure. Its negative signal is used
-# only for multiword ASCII phrases and never for a lone word or personal name.
 _VI_SYLLABLE = re.compile(
     r"(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnpqrstvx])?"
     r"[aeiouy]{1,3}(?:ch|ng|nh|[cmnpt])?"
@@ -222,7 +218,6 @@ _ACKNOWLEDGEMENT = re.compile(
     r"(?:yes|no|ok(?:ay)?|sure|same|agreed|i agree|yes i would|not sure|not yet|"
     r"vang|da|co|khong|dong y|chua|chua ro|nhu tren|em dong y)"
 )
-# Keep these lexical acknowledgements selectable so their language can be classified.
 _CONTEXTUAL_ACKNOWLEDGEMENT = re.compile(r"i see|understood")
 _NAME_COMPONENT = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
 _CUES = (
@@ -244,7 +239,6 @@ _MAX_FOCUSES = 8
 _MAX_VALUE_LENGTH = 24
 
 
-# The templates, evidence probes and attributions are application-owned.
 _QUESTIONS = {
     "en": {
         "evidence": "What evidence would you use to test {focus}?",
@@ -489,7 +483,6 @@ def _fold_vietnamese(text: str) -> str:
 
 def _language_signal(text: str) -> Language | None:
     """Infer legacy session language when no rendered question frame is recognized."""
-    # Gateway's field names are fixed English text, independent of the student.
     words = _LEXICAL_WORD.findall(" ".join(_GATEWAY_FIELD.sub("", line) for line in text.splitlines()))
     folded = " ".join(_fold_vietnamese(word) for word in words)
     vocabulary = set(folded.split())
@@ -513,7 +506,6 @@ def _language_signal(text: str) -> Language | None:
 
 def _prior_question_frame(question: str) -> tuple[Language | None, Intent | None, FocusContext | None]:
     normalized = unicodedata.normalize("NFC", question).strip().lower()
-    # Open sessions can contain a question rendered by an older template.
     if normalized.startswith(("following up on the earlier question", "tiếp nối câu hỏi trước")):
         _, _, normalized = normalized.partition(", ")
     if normalized.startswith("nếu làm theo"):
@@ -534,7 +526,6 @@ def _student_turn(req: ChallengeRequest) -> tuple[str, str]:
     if req.round_number == 1:
         return req.student_reasoning, ""
 
-    # Gateway sends the persisted first question followed by the student's current reply.
     history = req.previous_exchange
     if (
         len(history) < 2
@@ -546,7 +537,6 @@ def _student_turn(req: ChallengeRequest) -> tuple[str, str]:
     reply = history[-1].get("content")
     if not isinstance(prior_question, str) or not prior_question.strip():
         raise ChallengeOutputRejectedError("Round two requires the previous question")
-    # Match SendReplyDto's character count and the Gateway's JavaScript trim.
     if not isinstance(reply, str) or not reply.strip(_REPLY_TRIM) or (
         len(reply) - len(_PRESENTATION_SEQUENCE.findall(reply)) > _MAX_REPLY_LENGTH
     ):
@@ -591,7 +581,6 @@ def _focus_kind(folded: str, action: str, has_stance: bool, follow_up: bool) -> 
 def _student_focuses(turn: str, follow_up: bool) -> tuple[_StudentFocus, ...]:
     if follow_up and (figure := _figure(turn, only=True)):
         return (_StudentFocus(None, "previous", figure=figure),)
-    # A period after an abbreviation is not a new reasoning segment.
     protected = _ABBREVIATION_RE.sub(lambda match: match[0].replace(".", "\u2024"), turn)
     segments = (segment.replace("\u2024", ".").strip() for segment in _SEGMENT_BOUNDARY.split(protected))
     focuses: list[_StudentFocus] = []
@@ -611,8 +600,6 @@ def _student_focuses(turn: str, follow_up: bool) -> tuple[_StudentFocus, ...]:
 
 
 def _previous_focus_for(text: str) -> Literal["acknowledgement", "name"] | None:
-    # Carry-over is an exception for a whole short reply. A missing action or
-    # assertion cue is insufficient evidence that the turn lacks a new point.
     reply = unicodedata.normalize("NFC", text.rstrip(" .!?"))
     if _CONTEXTUAL_ACKNOWLEDGEMENT.fullmatch(_fold_vietnamese(reply)):
         return "acknowledgement"
@@ -631,8 +618,6 @@ def _build_question_context(
     has_course_sources: bool = False,
 ) -> _QuestionContext:
     prior_language, prior_intent, prior_context = _prior_question_frame(prior_question)
-    # The earlier question comes from the Gateway transcript. Only a controlled
-    # limited-evidence template can carry the constraint into the next turn.
     prior_limited_evidence_intent = None
     for direction, templates in _LIMITED_EVIDENCE_QUESTIONS.items():
         for language, template in templates.items():
@@ -676,7 +661,6 @@ def _parse_intent(raw_output: str) -> _ChallengeIntent:
         raise ChallengeOutputRejectedError("Invalid intent payload")
     text = raw_output.strip()
     fence = chr(96) * 3
-    # Some providers wrap a JSON response in a single Markdown code fence.
     text = text.replace("\r\n", "\n")
     if text.startswith(f"{fence}json\n") and text.endswith(f"\n{fence}"):
         text = text[len(fence) + 5: -len(fence) - 1]
@@ -709,7 +693,6 @@ def _render_intent(intent: _ChallengeIntent, context: _QuestionContext) -> str:
     if context.has_language_content and intent.language != "AMBIGUOUS":
         language = "vi" if intent.language == "VI" else "en"
 
-    # A numeric or acknowledgement focus cannot assert evidence or a new claim.
     semantic_context = intent.context if focus.segment is not None else "other"
     repeats_context = semantic_context == context.prior_context
     position = ""
@@ -719,8 +702,6 @@ def _render_intent(intent: _ChallengeIntent, context: _QuestionContext) -> str:
 
     kind = _FOLLOW_UP_INTENTS[intent.intent] if intent.intent == context.prior_intent else intent.intent
     restricted_access = intent.evidence_access in _RESTRICTED_EVIDENCE_ACCESS
-    # The earlier question can supply a direction only for a carry-over focus.
-    # A current focus has its own context, even when the model echoes a prior limit.
     if (
         (restricted_access and semantic_context in _ACCESS_SENSITIVE_CONTEXTS)
         or (focus.segment is None and context.prior_limited_evidence_intent is not None)
@@ -732,8 +713,6 @@ def _render_intent(intent: _ChallengeIntent, context: _QuestionContext) -> str:
     elif semantic_context == "provided_evidence":
         template = _EVIDENCE_FOLLOW_UP_QUESTIONS if repeats_context else _EVIDENCE_QUESTIONS
     elif semantic_context == "planned_evidence":
-        # Access is a model classification. It cannot establish which source a
-        # restriction applies to, so keep the selected plan and ask conditionally.
         if restricted_access:
             template = _PLANNED_EVIDENCE_ACCESS_FOLLOW_UP if repeats_context else _PLANNED_EVIDENCE_ACCESS_QUESTIONS
         else:
@@ -902,7 +881,6 @@ async def generate_challenge_question(req: ChallengeRequest) -> ChallengeRespons
         raise ChallengeInfrastructureError("Course retrieval timed out") from exc
     retrieval_ms = round((time.monotonic() - started) * 1000)
 
-    # The public renderer receives neither the input strings nor a model-supplied label.
     context = _build_question_context(
         active,
         req.student_reasoning,
@@ -915,7 +893,6 @@ async def generate_challenge_question(req: ChallengeRequest) -> ChallengeRespons
     history_block = ""
     if req.previous_exchange and req.round_number == 2:
         history_lines: list[str] = []
-        # The latest reply is sent only in the dedicated current-turn block.
         for msg in req.previous_exchange[:-1]:
             role = sanitize_untrusted_tags(str(msg.get("role", "unknown")).upper())
             content = sanitize_untrusted_tags(str(msg.get("content", "")).strip())

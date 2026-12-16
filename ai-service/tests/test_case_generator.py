@@ -263,8 +263,6 @@ async def test_monotonic_total_budget_caps_cumulative_retries_under_budget(sampl
 
     mock_provider.generate_structured = slow_call
 
-    # Total budget 0.14s, per-attempt cap 0.08s -> Attempt 1 takes 0.08s, Attempt 2 gets clamped to ~0.05s,
-    # Attempt 3 is prevented because remaining monotonic budget is exhausted!
     generator = CaseGenerator(
         provider=mock_provider,
         total_timeout_seconds=0.14,
@@ -446,7 +444,6 @@ def test_default_attempt_timeout_allows_35s_live_calls_while_total_budget_stays_
     """F-QG2-04: Default attempt timeout is 38.0s (>= 35.0s) inside a 45.0s total monotonic budget."""
     from app.core.config import Settings, settings
 
-    # Test declared defaults independently of the host's deployment overrides.
     for field in ("ai_case_gen_total_timeout_seconds", "ai_case_gen_attempt_timeout_seconds"):
         monkeypatch.setattr(settings, field, Settings.model_fields[field].default)
     gen = CaseGenerator()

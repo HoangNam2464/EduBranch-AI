@@ -1,13 +1,11 @@
 import { PATHS, buildPath } from "@/routes/paths";
 import type { ChallengeSession } from "@/services/mappers/challengeSupport";
 
-/** Formats an honest elapsed-seconds status label (`1s, 2s...`, zero fake percentage bar). */
 export function formatChallengeElapsedLabel(baseLabel: string, elapsedSeconds: number): string {
   const secs = Math.max(1, Math.floor(elapsedSeconds));
   return `${baseLabel} (${secs}s)`;
 }
 
-/** Maps API error status/code to localized user-friendly message. */
 export function getChallengeErrorMessage(err: any, t: (key: string) => string): string {
   const status = err?.response?.status;
   const code = err?.response?.data?.code;
@@ -35,7 +33,6 @@ export function getChallengeErrorMessage(err: any, t: (key: string) => string): 
   return t("g5.challenge.errors.generic");
 }
 
-/** Verifies that the fetched challenge session belongs to the active URL caseId before rendering. */
 export function evaluateChallengePageState(
   session: ChallengeSession | null,
   routeCaseId: string,
@@ -46,7 +43,6 @@ export function evaluateChallengePageState(
   return session.caseId === routeCaseId ? "ready" : "notFound";
 }
 
-/** Resolves mode-aware return destination and L10N-B button label. */
 export function resolveChallengeBackTarget(
   session: ChallengeSession | null,
   routeCaseId: string,
@@ -71,7 +67,6 @@ export function resolveChallengeBackTarget(
   };
 }
 
-/** Round 2 completion banner/footer must appear ONLY when currentRound >= 2 (not on Round 1 skip). */
 export function shouldShowCompletedRound2Banner(
   session: Pick<ChallengeSession, "isCompleted" | "currentRound">,
 ): boolean {

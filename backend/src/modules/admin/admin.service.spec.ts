@@ -1,7 +1,6 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { AdminService } from "./admin.service";
 
-/** Spec 007 AC-A4 / AC-A13: account status and role changes. */
 describe("AdminService — status and role (BE-032)", () => {
   function make(targetRows: any[], otherAdmins: any[] = [{ id: "a-2" }]) {
     const client = {
@@ -125,7 +124,6 @@ describe("AdminService — status and role (BE-032)", () => {
     );
   });
 
-  // Selective port from PR #103 (EBA-114, Co-authored-by: Nguyen Duc Anh) + wildcard escaping check
   describe("listLogs translated event search (EBA-114)", () => {
     function makeLogDb() {
       const db = {
@@ -454,7 +452,6 @@ describe("AdminService — status and role (BE-032)", () => {
         count: 2,
       });
 
-      // listUsers includes pendingLecturers in metrics
       const dbUsers = {
         query: jest
           .fn()
@@ -470,7 +467,6 @@ describe("AdminService — status and role (BE-032)", () => {
       expect(usersRes.metrics.pendingLecturers).toBe(2);
       expect(usersRes.pendingLecturers).toBe(2);
 
-      // listCases exposes caseGroupId, version, versionsCount, hasDraftVersion and deduplicates by case_group_id
       const dbCases = {
         query: jest
           .fn()
@@ -650,14 +646,12 @@ describe("AdminService — status and role (BE-032)", () => {
       expect(afterReload.alertStates.find((a) => a.id === "indexing_failure")?.acknowledgedAt).toBe(ackStamp);
       expect(afterReload.alertStates.find((a) => a.id === "ai_generation_failure")?.acknowledgedAt).toBeNull();
 
-      // When a new material fails (count 5 -> 6), fingerprint changes and alert re-escalates automatically
       failedMaterialsCount = "6";
       const afterNewFailure = await svc.getOverview("7d", "admin-1");
       expect(afterNewFailure.alertStates.find((a) => a.id === "indexing_failure")?.acknowledgedAt).toBeNull();
     });
 
     it("enforces Wave 3 server-side log outcome filter, timeRange-synced log metrics, sanitized log details, deduplicated daily published_cases, AI failure telemetry, and course studentsCount", async () => {
-      // 1. listLogs with outcome = WARNING and timeRange = 30d filters in SQL BEFORE LIMIT/OFFSET and syncs metrics window
       const logDb = {
         query: jest.fn(async (sql: string, _params?: unknown[]) => {
           if (sql.includes("COUNT(*) FILTER")) {
@@ -712,7 +706,6 @@ describe("AdminService — status and role (BE-032)", () => {
       expect(logRes.logs[0].details).not.toContain("sk-live");
       expect(logRes.logs[0].details).not.toBe(logRes.logs[0].eventMeta);
 
-      // 2. getAiService returns failedTotal, timeoutCount, sanitized human-readable provider/model, and generation note
       const aiDb = {
         query: jest
           .fn()
@@ -754,7 +747,6 @@ describe("AdminService — status and role (BE-032)", () => {
       expect(aiData.recentGenerations[0].status).toBe("TIMEOUT");
       expect(aiData.recentGenerations[0].note).toBe("HTTP_504");
 
-      // 3. listCourses maps students_count -> studentsCount
       const coursesDb = {
         query: jest.fn().mockResolvedValueOnce({
           rows: [

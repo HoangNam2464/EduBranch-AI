@@ -1,13 +1,11 @@
 import { CaseService } from "./case.service";
 
-/** Spec 007 AC-A9: case generation and status changes are written to the activity log. */
 describe("CaseService — activity log (BE-032)", () => {
   const owner = "lect-1";
   const audit = { record: jest.fn().mockResolvedValue(undefined) };
 
   beforeEach(() => audit.record.mockClear());
 
-  /** Ownership read via db.query; the status write runs in a transaction that locks the case row (D5). */
   const statusDb = (row: { status: string }) => {
     const client = {
       query: jest.fn(async (sql: string) => (sql.includes("FOR UPDATE") ? { rows: [{ status: row.status }] } : { rows: [] })),

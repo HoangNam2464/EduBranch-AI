@@ -2,18 +2,13 @@ import type { MouseEvent, ReactNode } from "react";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
 export interface OptionCardProps {
-  /** Letter in the key box, e.g. "A", "B", "C", "D". */
   optionKey: ReactNode;
   children?: ReactNode;
   selected?: boolean;
-  /** Confirmed/committed choice state (e.g. Journey Review or Decision Studio preview), using primary brand color only. */
   confirmed?: boolean;
   disabled?: boolean;
-  /** Size preset: "md" for full decision/form choices, "sm" for compact inline previews. */
   size?: "md" | "sm";
-  /** Renders a non-interactive container when false (default true). */
   interactive?: boolean;
-  /** Optional trailing metadata chip or indicator. */
   trailing?: ReactNode;
   tabIndex?: number;
   onSelect?: (event: MouseEvent<HTMLButtonElement>) => void;

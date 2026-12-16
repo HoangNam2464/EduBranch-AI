@@ -3,10 +3,6 @@ import { Navigate, useParams } from "react-router-dom";
 import { FOCUS_RING, cx } from "@/components/ds";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
 
-/**
- * Compatible deep-link redirect: Phase 3 Reflection & Retry now lives directly
- * inside the unified `BranchingReviewPage` workspace (`#reflection`).
- */
 export function ReflectionPage() {
   const { caseId = "", attemptId = "" } = useParams();
   if (!caseId || !attemptId) {
@@ -22,9 +18,6 @@ export function ReflectionPage() {
   );
 }
 
-/**
- * Shared action-bar button primitive used across Student Challenge / Review flows.
- */
 export function BarButton({
   variant,
   children,

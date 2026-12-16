@@ -39,7 +39,6 @@ describe("ProfileEditPage & FE-030 Acceptance Criteria", () => {
 
       await userService.getMyProfile();
       assert.equal(requestedEndpoint, "/users/me");
-      // Guarantee no other user ID can be injected into the path
       assert.equal(requestedEndpoint.includes("/users/other"), false);
     } finally {
       apiClient.get = originalGet;

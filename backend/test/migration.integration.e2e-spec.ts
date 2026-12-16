@@ -12,17 +12,6 @@ import {
 } from "../src/common/database/migration-runner";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
-/**
- * PostgreSQL Real Integration Test Suite
- *
- * NOTE: This test suite executes against a real PostgreSQL 16 container with pgvector extension.
- * It provides empirical evidence for:
- * 1. Ordered execution of all migrations (V1 to V4)
- * 2. pgvector extension initialization & verification on PostgreSQL 16
- * 3. Idempotency on repeated execution (all applied migrations skipped)
- * 4. Multi-instance concurrency mutual exclusion using PostgreSQL Advisory Lock (0x45445542, 0x52414e43)
- * 5. Tampered migration checksum mismatch detection on real database
- */
 describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integration)", () => {
   let pool: Pool;
   let runner: MigrationRunner;
@@ -66,11 +55,9 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     console.log(`[Real Integration Test] Migration run result:`, result);
     expect(result.applied.length + result.skipped.length).toBeGreaterThanOrEqual(4);
 
-    // Verify schema_migrations table contents
     const rows = await pool.query("SELECT version, name, checksum, applied_at FROM schema_migrations ORDER BY version ASC");
     expect(rows.rows.length).toBeGreaterThanOrEqual(4);
 
-    // Verify V1 to V4 are recorded with 64-char hex SHA-256 checksums
     const versions = rows.rows.map((r) => r.version);
     expect(versions).toContain("V1");
     expect(versions).toContain("V2");
@@ -82,7 +69,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       expect(row.applied_at).toBeDefined();
     }
 
-    // Verify pgvector extension is present in PostgreSQL
     const vectorExt = await pool.query("SELECT extname, extversion FROM pg_extension WHERE extname = 'vector'");
     expect(vectorExt.rows.length).toBe(1);
     expect(vectorExt.rows[0].extname).toBe("vector");
@@ -127,40 +113,34 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       return;
     }
 
-    // Acquire two independent connections representing two separate backend instances
     const instanceA = await pool.connect();
     const instanceB = await pool.connect();
 
     try {
-      // Instance A acquires advisory lock with the fixed key pair
       const lockA = await instanceA.query("SELECT pg_try_advisory_lock($1, $2)", [
         MIGRATION_LOCK_ID_1,
         MIGRATION_LOCK_ID_2,
       ]);
       expect(lockA.rows[0].pg_try_advisory_lock).toBe(true);
 
-      // Instance B attempts to acquire the same advisory lock simultaneously -> MUST BE BLOCKED / RETURN FALSE
       const lockB = await instanceB.query("SELECT pg_try_advisory_lock($1, $2)", [
         MIGRATION_LOCK_ID_1,
         MIGRATION_LOCK_ID_2,
       ]);
       expect(lockB.rows[0].pg_try_advisory_lock).toBe(false);
 
-      // Instance A finishes migration and releases the advisory lock
       const unlockA = await instanceA.query("SELECT pg_advisory_unlock($1, $2)", [
         MIGRATION_LOCK_ID_1,
         MIGRATION_LOCK_ID_2,
       ]);
       expect(unlockA.rows[0].pg_advisory_unlock).toBe(true);
 
-      // Instance B now attempts to acquire the lock -> MUST SUCCEED
       const lockBAfterRelease = await instanceB.query("SELECT pg_try_advisory_lock($1, $2)", [
         MIGRATION_LOCK_ID_1,
         MIGRATION_LOCK_ID_2,
       ]);
       expect(lockBAfterRelease.rows[0].pg_try_advisory_lock).toBe(true);
 
-      // Instance B releases lock
       const unlockB = await instanceB.query("SELECT pg_advisory_unlock($1, $2)", [
         MIGRATION_LOCK_ID_1,
         MIGRATION_LOCK_ID_2,
@@ -178,23 +158,18 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       return;
     }
 
-    // Read original checksum for V1
     const originalRes = await pool.query("SELECT checksum FROM schema_migrations WHERE version = 'V1'");
     const originalChecksum = originalRes.rows[0].checksum;
 
-    // Tamper with V1 checksum in real database
     const tamperedChecksum = "a".repeat(64);
     await pool.query("UPDATE schema_migrations SET checksum = $1 WHERE version = 'V1'", [tamperedChecksum]);
 
     try {
-      // Runner MUST detect the mismatch and throw an error immediately
       await expect(runner.run()).rejects.toThrow(/Migration checksum mismatch for V1/);
     } finally {
-      // Restore valid original checksum
       await pool.query("UPDATE schema_migrations SET checksum = $1 WHERE version = 'V1'", [originalChecksum]);
     }
 
-    // Verify recovery after restoring valid checksum
     const recoveryRun = await runner.run();
     expect(recoveryRun.skipped).toContain("V1");
   }, 30_000);
@@ -204,12 +179,10 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
 
     await runner.run();
 
-    // (a) V1..V9 recorded in schema_migrations
     const migRes = await pool.query("SELECT version FROM schema_migrations ORDER BY version ASC");
     const versions = migRes.rows.map((r) => r.version);
     expect(versions).toEqual(expect.arrayContaining(["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9"]));
 
-    // (b) 0 forbidden V1 skeleton tables remain
     const legacyRes = await pool.query(
       `SELECT table_name
          FROM information_schema.tables
@@ -219,7 +192,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     );
     expect(legacyRes.rows).toEqual([]);
 
-    // (c) Physical UNIQUE partial indexes exist on lecturer_feedback and enforce 23505
     const idxRes = await pool.query(
       `SELECT indexname, indexdef
          FROM pg_indexes
@@ -294,7 +266,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       await pool.query(`DELETE FROM users WHERE id IN ($1, $2)`, [lectId, stuId]);
     }
 
-    // (d) Negative guard test on isolated scratch DB: V9 MUST abort & rollback when any legacy table has rows
     const guardDb = `edubranch_v9_guard_it_${process.pid}`;
     const adminPool = new Pool({ ...dbConfig, database: "postgres" });
     let guardPool: Pool | undefined;
@@ -310,7 +281,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       for (const m of allMigs.filter((x) => Number(x.version.slice(1)) < 9)) {
         await guardPool.query(fs.readFileSync(m.filepath, "utf8"));
       }
-      // Seed 1 row into legacy simulation_sessions
       const gUser = crypto.randomUUID();
       const gCourse = crypto.randomUUID();
       const gCase = crypto.randomUUID();
@@ -329,7 +299,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       const v9Sql = fs.readFileSync(v9File.filepath, "utf8");
       await expect(guardPool.query(v9Sql)).rejects.toThrow(/V9 legacy cleanup aborted.*simulation_sessions/i);
 
-      // Verify rollback preserved simulation_sessions and its row intact!
       const stillThere = await guardPool.query(`SELECT COUNT(*)::int AS cnt FROM simulation_sessions`);
       expect(stillThere.rows[0].cnt).toBe(1);
     } finally {
@@ -344,14 +313,12 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
 
     await runner.run();
 
-    // (a) V1..V10 recorded in schema_migrations
     const migRes = await pool.query("SELECT version FROM schema_migrations");
     const versions = migRes.rows.map((r) => r.version);
     expect(versions).toEqual(
       expect.arrayContaining(["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"]),
     );
 
-    // (b) Table inventory includes case_generation_requests & schema_migrations (19 in V10, 23 with V11)
     const tablesRes = await pool.query(
       `SELECT table_name
          FROM information_schema.tables
@@ -363,7 +330,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(tableNames).toContain("schema_migrations");
     expect(tableNames.length).toBeGreaterThanOrEqual(19);
 
-    // (c) Verify document_chunks.embedding_model, composite index, AND HNSW index (F-QG2-08)
     const chunkColsRes = await pool.query(
       `SELECT column_name, is_nullable, column_default
          FROM information_schema.columns
@@ -386,7 +352,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(chunkIdxMap.has("idx_document_chunks_embedding")).toBe(true);
     expect(chunkIdxMap.get("idx_document_chunks_embedding")).toMatch(/USING hnsw/i);
 
-    // (d) Verify case_generation_requests constraints & indexes on real PostgreSQL 16
     const cgrIdxRes = await pool.query(
       `SELECT indexname
          FROM pg_indexes
@@ -414,7 +379,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         [courseId, lectId],
       );
 
-      // Reject invalid learning_mode and status via SQL CHECK constraints (23514)
       await expect(
         pool.query(
           `INSERT INTO case_generation_requests (lecturer_id, course_id, idempotency_key, learning_mode, request_fingerprint, status)
@@ -431,7 +395,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         ),
       ).rejects.toMatchObject({ code: "23514" });
 
-      // Valid insert + UNIQUE (lecturer_id, idempotency_key) enforcement
       await pool.query(
         `INSERT INTO case_generation_requests (lecturer_id, course_id, idempotency_key, learning_mode, request_fingerprint, status)
          VALUES ($1, $2, 'valid-key-0001', 'REVIEW_STUDY', 'fp1', 'IN_PROGRESS')`,
@@ -450,7 +413,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       await pool.query(`DELETE FROM users WHERE id = $1`, [lectId]);
     }
 
-    // (e) Genuine pre-V10 upgrade backfill verification on isolated scratch DB (V1..V9 -> seed legacy chunk -> V10)
     const backfillDb = `edubranch_v10_backfill_it_${process.pid}`;
     const adminPool = new Pool({ ...dbConfig, database: "postgres" });
     let bfPool: Pool | undefined;
@@ -467,12 +429,11 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         await bfPool.query(fs.readFileSync(m.filepath, "utf8"));
       }
 
-      // Seed a legacy pre-V10 chunk (before token_count and embedding_model columns exist!)
       const bfUser = crypto.randomUUID();
       const bfCourse = crypto.randomUUID();
       const bfMat = crypto.randomUUID();
       const bfChunk = crypto.randomUUID();
-      const legacyText44Chars = "A".repeat(44); // CEIL(44 / 4.0) = 11 tokens
+      const legacyText44Chars = "A".repeat(44);
 
       await bfPool.query(
         `INSERT INTO users (id, email, password_hash, full_name, role) VALUES ($1, 'bf@test.local', 'h', 'BF', 'LECTURER')`,
@@ -490,7 +451,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         [bfChunk, bfMat, bfCourse, legacyText44Chars],
       );
 
-      // Apply V10 migration SQL onto the V1..V9 database
       const v10File = allMigs.find((x) => x.version === "V10")!;
       await bfPool.query(fs.readFileSync(v10File.filepath, "utf8"));
 
@@ -531,7 +491,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       ]),
     );
 
-    // 22 business tables + schema_migrations = 23 public base tables
     const tablesRes = await pool.query(
       `SELECT table_name
          FROM information_schema.tables
@@ -550,7 +509,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     );
     expect(tableNames.length).toBeGreaterThanOrEqual(23);
 
-    // Verify users columns from V11
     const userColsRes = await pool.query(
       `SELECT column_name, is_nullable
          FROM information_schema.columns
@@ -571,7 +529,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(userCols.get("department")).toBe("YES");
     expect(userCols.get("lecturer_verification_status")).toBe("NO");
 
-    // Verify genuine pre-V11 upgrade backfill on isolated scratch DB (V1..V10 -> seed users -> apply V11)
     const v11Db = `edubranch_v11_backfill_it_${process.pid}`;
     const adminPool = new Pool({ ...dbConfig, database: "postgres" });
     let bfPool: Pool | undefined;
@@ -611,7 +568,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       expect(byId.get(preLectId)?.lecturer_verified_at).not.toBeNull();
       expect(byId.get(preStuId)?.lecturer_verification_status).toBe("NOT_APPLICABLE");
 
-      // Also verify widened audit_events accepts LECTURER_VERIFIED & LECTURER_REJECTED
       await bfPool.query(
         `INSERT INTO audit_events (event_type, outcome, target_id, meta)
          VALUES ('LECTURER_VERIFIED', 'SUCCESS', $1, '{}'::jsonb),
@@ -648,7 +604,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       ]),
     );
 
-    // courses.course_code MUST remain nullable in SQL so historical NULL rows need no fake code (Spec 022 B1)
     const courseColRes = await pool.query(
       `SELECT is_nullable
          FROM information_schema.columns
@@ -658,7 +613,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     );
     expect(courseColRes.rows[0]?.is_nullable).toBe("YES");
 
-    // audit_events accepts COURSE_ARCHIVED & COURSE_RESTORED and rejects unknown event types (23514)
     const archivedEvtId = crypto.randomUUID();
     const restoredEvtId = crypto.randomUUID();
     const targetCourseId = crypto.randomUUID();
@@ -706,7 +660,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       ]),
     );
 
-    // (a) Verify cases.case_group_id (NOT NULL) & cases.parent_case_id (nullable)
     const colsRes = await pool.query(
       `SELECT column_name, is_nullable, data_type
          FROM information_schema.columns
@@ -720,7 +673,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(colMap.get("parent_case_id")?.is_nullable).toBe("YES");
     expect(colMap.get("parent_case_id")?.data_type).toBe("uuid");
 
-    // (b) Verify uq_cases_group_version and idx_cases_course_group_status indexes
     const idxRes = await pool.query(
       `SELECT indexname
          FROM pg_indexes
@@ -730,8 +682,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       expect.arrayContaining(["uq_cases_group_version", "idx_cases_course_group_status"]),
     );
 
-    // (c) Verify trigger auto-fills case_group_id = id, uq_cases_group_version blocks duplicate (23505),
-    //     and strict 4-state status CHECK rejects any 5th status (23514)
     const lectId = crypto.randomUUID();
     const courseId = crypto.randomUUID();
     const caseV1 = crypto.randomUUID();
@@ -747,7 +697,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         [courseId, lectId],
       );
 
-      // Omitting case_group_id must default cleanly to id via trg_cases_default_case_group_id
       const insV1 = await pool.query(
         `INSERT INTO cases (id, title, course_id, created_by, status, learning_mode, version)
          VALUES ($1, 'V13 Auto Group', $2, $3, 'DRAFT', 'BRANCHING_STUDY', 1)
@@ -760,7 +709,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         parent_case_id: null,
       });
 
-      // Duplicate (case_group_id, version) must fail with 23505
       await expect(
         pool.query(
           `INSERT INTO cases (id, case_group_id, parent_case_id, title, course_id, created_by, status, learning_mode, version)
@@ -769,7 +717,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         ),
       ).rejects.toMatchObject({ code: "23505" });
 
-      // Any 5th status (e.g. SUPERSEDED or ARCHIVED) must fail with 23514
       await expect(
         pool.query(
           `INSERT INTO cases (id, title, course_id, created_by, status, learning_mode, version)
@@ -783,7 +730,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       await pool.query(`DELETE FROM users WHERE id = $1`, [lectId]);
     }
 
-    // (d) Genuine pre-V13 upgrade backfill verification on isolated scratch DB (V1..V12 -> seed case -> apply V13)
     const v13Db = `edubranch_v13_backfill_it_${process.pid}`;
     const adminPool = new Pool({ ...dbConfig, database: "postgres" });
     let bfPool: Pool | undefined;
@@ -844,7 +790,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
 
     await runner.run();
 
-    // (a) V1..V14 recorded in schema_migrations
     const migRes = await pool.query("SELECT version FROM schema_migrations");
     const versions = migRes.rows.map((r) => r.version);
     expect(versions).toEqual(
@@ -854,7 +799,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
       ]),
     );
 
-    // (b) Column metadata on case_nodes.is_pivotal & cases.max_attempts
     const colRes = await pool.query(
       `SELECT table_name, column_name, data_type, is_nullable, column_default
          FROM information_schema.columns
@@ -870,7 +814,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(colMap.get("cases.max_attempts")?.data_type).toBe("integer");
     expect(colMap.get("cases.max_attempts")?.is_nullable).toBe("YES");
 
-    // (c) Enforce chk_cases_max_attempts_positive (rejects 0 and -1 with 23514; allows NULL and >= 1)
     const lectId = crypto.randomUUID();
     const courseId = crypto.randomUUID();
     const validCaseId = crypto.randomUUID();
@@ -923,7 +866,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
 
     await runner.run();
 
-    // (a) V1..V15 recorded in schema_migrations & 28 public base tables exist
     const migRes = await pool.query("SELECT version FROM schema_migrations");
     expect(migRes.rows.map((r) => r.version)).toEqual(
       expect.arrayContaining([
@@ -947,7 +889,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(tableNames).toContain("case_source_snapshots");
     expect(tableNames).toHaveLength(28);
 
-    // (b) Verify V15 columns on cases, branching_attempts, and review_study_submissions
     const colRes = await pool.query(
       `SELECT table_name, column_name, data_type, is_nullable, column_default
          FROM information_schema.columns
@@ -966,7 +907,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(colMap.get("review_study_submissions.is_late")?.data_type).toBe("boolean");
     expect(colMap.get("review_study_submissions.is_late")?.is_nullable).toBe("NO");
 
-    // (c) Enforce chk_cases_late_policy (23514) and uq_notification_delivery_once (23505)
     const lectId = crypto.randomUUID();
     const stuId = crypto.randomUUID();
     const courseId = crypto.randomUUID();
@@ -1072,7 +1012,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         [nodeId, caseId],
       );
 
-      // (a) Reject negative option_index (23514)
       await expect(
         pool.query(
           `INSERT INTO case_options (id, node_id, option_text, consequence, option_index)
@@ -1081,7 +1020,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         ),
       ).rejects.toMatchObject({ code: "23514" });
 
-      // (b) Permit multiple NULL historical rows on the same node
       const histA = crypto.randomUUID();
       const histB = crypto.randomUUID();
       await pool.query(
@@ -1091,7 +1029,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         [histA, histB, nodeId],
       );
 
-      // (c) Permit in-transaction multi-row swap without transient 23505
       const opt0 = crypto.randomUUID();
       const opt1 = crypto.randomUUID();
       await pool.query(
@@ -1126,7 +1063,6 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
         { id: opt0, option_index: 1 },
       ]);
 
-      // (d) Reject duplicate non-null (node_id, option_index) at transaction commit (23505)
       await expect(
         pool.query(
           `INSERT INTO case_options (id, node_id, option_text, consequence, option_index)

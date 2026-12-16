@@ -10,12 +10,6 @@ import {
   ValidateNested,
 } from "class-validator";
 
-/**
- * One option of a node in `PUT /cases/:id/nodes/:nodeId`.
- * `id` keeps an existing option (and the student reasoning that points at it); an option
- * without `id` is created. FND §5: every option of a non-terminal node leads to a node of
- * the same case, so `nextNodeId` is required.
- */
 export class UpdateCaseNodeOptionDto {
   @IsOptional()
   @IsUUID()
@@ -33,7 +27,6 @@ export class UpdateCaseNodeOptionDto {
   nextNodeId!: string;
 }
 
-/** Body of `PUT /cases/:id/nodes/:nodeId`. An empty `options` array makes the node terminal. */
 export class UpdateCaseNodeDto {
   @IsString()
   @IsNotEmpty({ message: "Situation is required" })

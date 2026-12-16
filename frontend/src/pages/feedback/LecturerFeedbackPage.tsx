@@ -74,7 +74,6 @@ class WorkspaceFocus extends Component<WorkspaceFocusProps, object, HTMLElement 
   private readonly workspace = createRef<HTMLElement>();
 
   getSnapshotBeforeUpdate() {
-    // Capture focus before React removes or disables the active control.
     const active = document.activeElement;
     return active instanceof HTMLElement && this.workspace.current?.contains(active) ? active : null;
   }
@@ -100,15 +99,6 @@ class WorkspaceFocus extends Component<WorkspaceFocusProps, object, HTMLElement 
   }
 }
 
-/**
- * 04.1 Hàng đợi Review và phản hồi lập luận & 05.3 Lecturer Student Submissions & Qualitative Feedback Workspace
- * Figma page EduBranch AI – Screens, node 483:14976 & Frame 05.3.
- *
- * Display student submissions from both Review Study and completed Branching Study attempts.
- * Client-side filtering by course, status with pending count, and sorting.
- * Qualitative feedback composer for lecturers (min 10 chars, strictly no AI grading / scores),
- *       saving feedback, transitioning Review Study status to REVIEWED.
- */
 export interface LecturerFeedbackPageProps {
   fixedCourseId?: string;
 }
@@ -169,15 +159,12 @@ function LecturerFeedbackQueue({
   const feedbackSubmit = useRef<HTMLButtonElement>(null);
   const suggestButton = useRef<HTMLButtonElement>(null);
 
-
-  // Data states
   const [submissions, setSubmissions] = useState<SubmissionReviewItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [fetchErrorKey, setFetchErrorKey] = useState<string | null>(null);
   const [fetchErrorCode, setFetchErrorCode] = useState<number | undefined>(undefined);
   const [reloadCounter, setReloadCounter] = useState(0);
 
-  // Filter states
   const [search, setSearch] = useState(previous?.filters.search ?? "");
   const [course, setCourse] = useState(fixedCourseId ?? queryCourseId ?? previous?.filters.course ?? "ALL");
   const effectiveCourse = fixedCourseId ?? course;
@@ -186,11 +173,9 @@ function LecturerFeedbackQueue({
   const [learningMode, setLearningMode] = useState<"ALL" | "BRANCHING_STUDY" | "REVIEW_STUDY">(previous?.filters.learningMode ?? "ALL");
   const [sort, setSort] = useState<"NEWEST" | "OLDEST">(previous?.filters.sort ?? "NEWEST");
 
-  // Pagination states
   const [page, setPage] = useState(previous?.page ?? 1);
   const [pageSize, setPageSize] = useState(previous?.pageSize ?? 10);
 
-  // Selection, inline detail cache & Feedback composer states
   const [selectedItem, setSelectedItem] = useState<SubmissionReviewItem | null>(null);
   const [caseDetailsById, setCaseDetailsById] = useState<Record<string, CaseDetail>>({});
   const [reviewDetailsById, setReviewDetailsById] = useState<Record<string, ReviewStudySubmission>>({});
@@ -290,7 +275,6 @@ function LecturerFeedbackQueue({
     return caseGroupByCaseId.get(caseFilter) ?? caseFilter;
   }, [caseFilter, caseGroupByCaseId]);
 
-  // Fetch submissions queue
   useEffect(() => {
     let isMounted = true;
 
@@ -325,7 +309,6 @@ function LecturerFeedbackQueue({
     };
   }, [effectiveCourse, routeCaseId, reloadCounter]);
 
-  // A submission deep link opens once. Closing the inspector must keep it closed.
   const linkedItem = !isLoading && querySubmissionId && querySubmissionId !== openedSubmission
     ? submissions.find((s) => s.targetId === querySubmissionId && (effectiveCourse === "ALL" || s.courseId === effectiveCourse))
     : undefined;
@@ -344,8 +327,6 @@ function LecturerFeedbackQueue({
     if (openedSubmission && selectedItem?.targetId === openedSubmission) inspectorOpener.current = openedSubmission;
   }, [openedSubmission, selectedItem]);
 
-  // Load full CaseDetail (for REVIEW_STUDY prompt/context & BRANCHING_STUDY pivotal/options/consequence)
-  // and freshest ReviewStudySubmission detail inline without leaving Master-Detail workspace.
   useEffect(() => {
     if (!selectedItem) return;
     let cancelled = false;
@@ -394,7 +375,6 @@ function LecturerFeedbackQueue({
     });
   }, [submissions, routeCaseId, selectedCaseFilterValue, caseFilter, caseGroupByCaseId]);
 
-  // Compute metrics dynamically from loaded submissions
   const unknown = t("g4.common.unknownValue");
   const metrics = useMemo(() => {
     const hasData = caseScopedSubmissions.length > 0;
@@ -423,10 +403,8 @@ function LecturerFeedbackQueue({
     ];
   }, [caseScopedSubmissions, isLoading, unknown, t, caseGroupByCaseId]);
 
-  // Pending count from loaded items for status filter label
   const pendingCount = useMemo(() => countPendingSubmissions(caseScopedSubmissions), [caseScopedSubmissions]);
 
-  // Dynamic status options showing pending count from loaded items
   const statusOptions = useMemo(() => {
     return [
       {
@@ -439,7 +417,6 @@ function LecturerFeedbackQueue({
     ];
   }, [pendingCount, t]);
 
-  // Filtered and sorted submissions
   const filteredSubmissions = useMemo(() => {
     return filterSubmissions(caseScopedSubmissions, {
       search,
@@ -479,7 +456,6 @@ function LecturerFeedbackQueue({
   };
 
   const restoreWorkspaceFocus = (previousFocus: HTMLElement) => {
-    // The committed view determines where keyboard navigation can resume.
     const composer =
       (previousFocus === feedbackSubmit.current && feedbackSubmit.current?.disabled) ||
       (previousFocus === suggestButton.current && suggestButton.current?.disabled)
@@ -496,7 +472,6 @@ function LecturerFeedbackQueue({
     else returnTarget.current = null;
   });
 
-  // Select item for inline Master-Detail inspection & feedback (both REVIEW_STUDY and BRANCHING_STUDY)
   const handleSelectItem = (item: SubmissionReviewItem) => {
     if (writeLocked.current) return;
     if (!selectedItem) inspectorOpener.current = item.targetId;
@@ -518,7 +493,6 @@ function LecturerFeedbackQueue({
     setSelectedItem(null);
   };
 
-  // Submit qualitative feedback
   const handleSubmitFeedback = async () => {
     if (!selectedItem || selectedItem.existingFeedback || writeLocked.current || isLoading) return;
     const target = selectedItem;
@@ -586,7 +560,6 @@ function LecturerFeedbackQueue({
     }
   };
 
-  // Suggest qualitative AI draft without auto-saving
   const handleSuggestFeedback = async () => {
     if (!selectedItem || selectedItem.existingFeedback || writeLocked.current || isSuggesting || isSubmitting) return;
     const target = selectedItem;
@@ -637,7 +610,6 @@ function LecturerFeedbackQueue({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* 4 Metric Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((m) => (
           <MetricCard
@@ -651,14 +623,12 @@ function LecturerFeedbackQueue({
         ))}
       </div>
 
-      {/* Main Workspace */}
       <WorkspaceFocus label={t("g4.queue.listLabel")} restoreFocus={restoreWorkspaceFocus}>
         <SectionHeading
           title={t("shell.titles.feedbackQueue")}
           count={!isLoading && !fetchErrorKey ? filteredSubmissions.length : undefined}
         />
 
-        {/* Toolbar with Search and Filters */}
         <div className="grid min-w-0 gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             {!fixedCourseId && (
@@ -748,7 +718,6 @@ function LecturerFeedbackQueue({
         </div>
 
         <div role="status" className="sr-only">{queueStatusMessage}</div>
-        {/* Keep the Retry button mounted while its request is pending. */}
         {fetchErrorKey ? (
           <div
             key="error"
@@ -769,7 +738,6 @@ function LecturerFeedbackQueue({
           </div>
         ) : selectedItem ? (
           <div key="inspector" className="flex flex-1 gap-5 overflow-hidden">
-            {/* Master List (360px left column) */}
             <div className="hidden w-[320px] shrink-0 flex-col overflow-hidden rounded-eb-lg border border-line bg-canvas/40 xl:flex 2xl:w-[360px]">
               <div className="flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5">
                 <span className="text-[12px] font-medium text-ink-secondary">
@@ -787,9 +755,7 @@ function LecturerFeedbackQueue({
               </div>
             </div>
 
-            {/* Submission Inspection & Feedback Composer (Right column) */}
             <div className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-eb-lg border border-line bg-surface p-4 sm:p-5">
-              {/* Header */}
               <div className="flex items-start justify-between border-b border-line pb-4">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center gap-2.5">
@@ -868,7 +834,6 @@ function LecturerFeedbackQueue({
                 </Button>
               </div>
 
-              {/* Student Work Section */}
               <div className="flex flex-col gap-4 py-5">
                 <h3 className="text-[14px] font-medium text-ink">
                   {t("g4.queue.inspector.submissionDetails")}
@@ -931,7 +896,6 @@ function LecturerFeedbackQueue({
                           </div>
                         )}
 
-                        {/* 1. Situation Analysis */}
                         <div className="flex flex-col gap-1.5">
                           <span className="text-[12px] font-medium text-ink-secondary">
                             {t("g4.queue.inspector.analysisTitle")}
@@ -947,7 +911,6 @@ function LecturerFeedbackQueue({
                           </div>
                         </div>
 
-                        {/* 2. Proposed Solution */}
                         <div className="flex flex-col gap-1.5">
                           <span className="text-[12px] font-medium text-ink-secondary">
                             {t("g4.queue.inspector.solutionTitle")}
@@ -961,7 +924,6 @@ function LecturerFeedbackQueue({
                           </div>
                         </div>
 
-                        {/* 3. Supporting Reasoning */}
                         <div className="flex flex-col gap-1.5">
                           <span className="text-[12px] font-medium text-ink-secondary">
                             {t("g4.queue.inspector.reasoningTitle")}
@@ -975,7 +937,6 @@ function LecturerFeedbackQueue({
                           </div>
                         </div>
 
-                        {/* 4. Post-Activity Reflection */}
                         <div className="flex flex-col gap-1.5">
                           <span className="text-[12px] font-medium text-ink-secondary">
                             {t("g4.queue.inspector.reflectionTitle")}
@@ -995,7 +956,6 @@ function LecturerFeedbackQueue({
                   })()
                 ) : (
                   <div className="flex flex-col gap-4">
-                    {/* Journey Details */}
                     <div className="flex flex-col gap-1.5">
                       <span className="text-[12px] font-medium text-ink-secondary">
                         {t("g4.queue.inspector.journeyTitle")}
@@ -1021,7 +981,6 @@ function LecturerFeedbackQueue({
                       </div>
                     </div>
 
-                    {/* Journey Steps in Order with Pivotal Indicator & Expandable Options/Consequences */}
                     <div className="flex flex-col gap-3">
                       {selectedItem.steps && selectedItem.steps.length > 0 ? (
                         selectedItem.steps.map((step, idx) => {
@@ -1086,7 +1045,6 @@ function LecturerFeedbackQueue({
                                 )}
                               </div>
 
-                              {/* Situation */}
                               <div className="text-[13.5px] leading-5 text-ink">
                                 <span className="font-medium text-ink-secondary">
                                   {t("g4.queue.inspector.situation")}:{" "}
@@ -1094,7 +1052,6 @@ function LecturerFeedbackQueue({
                                 <span>{step.situation}</span>
                               </div>
 
-                              {/* Chosen Option */}
                               <div className="flex flex-col gap-1.5">
                                 <span className="text-[12px] font-medium text-ink-secondary">
                                   {t("g4.queue.inspector.selectedOption")}
@@ -1110,7 +1067,6 @@ function LecturerFeedbackQueue({
                                 )}
                               </div>
 
-                              {/* Selected Consequence (always shown calmly when available, plus full alternative options when expanded) */}
                               {matchedOption?.consequence && (
                                 <div className="rounded-eb-md border border-line-soft bg-surface px-3 py-2 text-[12.5px] leading-5 text-ink-secondary">
                                   <span className="font-semibold text-ink">
@@ -1162,7 +1118,6 @@ function LecturerFeedbackQueue({
                                 </div>
                               )}
 
-                              {/* Retrospective Reasoning */}
                               <div className="flex flex-col gap-1 pt-1">
                                 <span className="text-[12px] font-medium text-ink-secondary">
                                   {t("g4.queue.inspector.stepReasoningTitle")}
@@ -1187,7 +1142,6 @@ function LecturerFeedbackQueue({
                       )}
                     </div>
 
-                    {/* Post-Journey Reflection */}
                     <div className="flex flex-col gap-1.5">
                       <span className="text-[12px] font-medium text-ink-secondary">
                         {t("g4.queue.inspector.reflectionTitle")}
@@ -1204,7 +1158,6 @@ function LecturerFeedbackQueue({
                 )}
               </div>
 
-              {/* Qualitative Feedback Composer */}
               <div className="flex flex-col gap-3.5 rounded-eb-lg border border-line bg-surface-muted/50 p-5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -1224,7 +1177,6 @@ function LecturerFeedbackQueue({
                   {t("g4.queue.inspector.composerNotice")}
                 </p>
 
-                {/* When existingFeedback is present, show read-only card and hide composer */}
                 {selectedItem.existingFeedback ? (
                   <div className="flex flex-col gap-2 rounded-eb-md border border-line bg-surface p-4 text-[13px] leading-5">
                     <div className="flex items-center justify-between">
@@ -1281,7 +1233,6 @@ function LecturerFeedbackQueue({
                       </p>
                     )}
 
-                    {/* Feedback Input Field */}
                     <Field
                       ref={feedbackInput}
                       multiline
@@ -1299,7 +1250,6 @@ function LecturerFeedbackQueue({
                       maxLength={FEEDBACK_MAX_LENGTH}
                     />
 
-                    {/* Calm Qualitative & One-Send Notice + Submit Button */}
                     <NoticeBanner tone="info" compact>
                       {t("g4.detail.oneSendNotice")}
                     </NoticeBanner>
@@ -1347,7 +1297,6 @@ function LecturerFeedbackQueue({
             </div>
           </div>
         ) : (
-          /* Full Table View (Figma 04.1) */
           <div key="queue" ref={queueTable} className="flex flex-1 flex-col gap-4">
             <SubmissionReviewList
               items={paginatedSubmissions}

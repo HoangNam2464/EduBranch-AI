@@ -238,7 +238,6 @@ export function AdminCoursesPage() {
     <div className="flex flex-1 flex-col gap-5 pb-6">
       <SubjectCatalog />
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-        {/* Left Master Data Table */}
         <section
           aria-labelledby="admin-courses-heading"
           className="flex min-w-0 flex-1 flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
@@ -456,7 +455,6 @@ export function AdminCoursesPage() {
           )}
         </section>
 
-        {/* Right Contextual Detail Panel */}
         {selectedCourse && (
           <aside className="flex w-full shrink-0 flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card xl:w-[324px] 2xl:w-[360px]">
             <div className="grid h-36 place-items-center rounded-eb-lg bg-primary text-ink-inverse">

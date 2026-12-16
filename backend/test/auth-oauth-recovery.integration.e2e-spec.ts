@@ -29,10 +29,6 @@ interface CapturedEmail {
   rawData: string;
 }
 
-/**
- * Minimal RFC-5321 TCP SMTP capture server so Nodemailer executes real TCP/SMTP
- * delivery in E2E tests without external network dependencies.
- */
 function startSmtpCaptureServer(): Promise<{
   port: number;
   messages: CapturedEmail[];
@@ -167,10 +163,8 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
     await new MigrationRunner(pool).run();
     await pool.query("INSERT INTO subject_catalog(code, name) VALUES ('LAW309', 'Test LAW309'), ('FIN401', 'Test FIN401') ON CONFLICT DO NOTHING");
 
-    // 1. Start in-process SMTP capture server
     smtp = await startSmtpCaptureServer();
 
-    // 2. Start in-process RS256 OIDC + JWKS server for Google & Microsoft
     const pair = await generateKeyPair("RS256");
     privateKey = pair.privateKey;
     const publicJwk = await exportJWK(pair.publicKey);
@@ -231,7 +225,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
     process.env.MICROSOFT_OIDC_TOKEN_URL = `${oidcBaseUrl}/token`;
     process.env.MICROSOFT_OIDC_JWKS_URI = `${oidcBaseUrl}/jwks`;
 
-    // Seed an active ADMIN user for lecturer verification & lock tests
     const adminHash = await bcrypt.hash(adminPassword, 4);
     await pool.query(
       `INSERT INTO users (id, email, password_hash, full_name, role, is_active)
@@ -376,7 +369,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
   itDb(
     "US3 (A1, A5): self-registered LECTURER starts PENDING and is blocked 403 LECTURER_NOT_VERIFIED until ADMIN verifies on 10.3; STUDENT persists studentCode",
     async () => {
-      // 1. Missing studentCode / department rejected 400
       await api()
         .post("/api/v1/auth/register")
         .send({
@@ -397,7 +389,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         })
         .expect(400);
 
-      // 2. Register STUDENT with studentCode -> persisted on /users/me and editable via PATCH /users/me
       const stuEmail = `stu.a5.${randomUUID().slice(0, 8)}@vku.udn.vn`;
       const stuReg = await api()
         .post("/api/v1/auth/register")
@@ -427,7 +418,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       expect(stuPatched.body.data.studentCode).toBe("29211148457");
       expect(stuPatched.body.data.department).toBe("computerScience");
 
-      // 3. Register LECTURER with department -> starts PENDING, blocked 403 on POST /courses
       const lecEmail = `lec.a1.${randomUUID().slice(0, 8)}@vku.udn.vn`;
       const lecReg = await api()
         .post("/api/v1/auth/register")
@@ -445,14 +435,12 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       expect(lecReg.body.data.user.lecturerVerificationStatus).toBe("PENDING");
       expect(lecReg.body.data.user.department).toBe("softwareSecurity");
 
-      // GET /auth/me works so pending screen can poll status
       const mePending = await api()
         .get("/api/v1/auth/me")
         .set("Authorization", `Bearer ${lecToken}`)
         .expect(200);
       expect(mePending.body.data.lecturerVerificationStatus).toBe("PENDING");
 
-      // Business endpoint POST /courses (@Roles) AND GET /courses/:courseId (no @Roles) both blocked 403 LECTURER_NOT_VERIFIED (F-QG2-01)
       const blockedCourse = await api()
         .post("/api/v1/courses")
         .set("Authorization", `Bearer ${lecToken}`)
@@ -466,14 +454,12 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         .expect(403);
       expect(blockedNonRolesCourse.body.code).toBe("LECTURER_NOT_VERIFIED");
 
-      // Student cannot call admin lecturer-verification endpoint (403)
       await api()
         .patch(`/api/v1/admin/users/${lecId}/lecturer-verification`)
         .set("Authorization", `Bearer ${stuReg.body.data.accessToken}`)
         .send({ status: "VERIFIED" })
         .expect(403);
 
-      // 4. Admin logs in, filters PENDING lecturers on /admin/users, and verifies lecturer
       const adminLogin = await api()
         .post("/api/v1/auth/admin/login")
         .send({ username: "admin", password: adminPassword })
@@ -499,7 +485,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       );
       expect(auditCheck.rows).toHaveLength(1);
 
-      // 5. Same lecturer token now passes RolesGuard immediately, enforces mandatory courseCode (Spec 022 B1), and creates & reads a course (201 / 200)
       await api()
         .post("/api/v1/courses")
         .set("Authorization", `Bearer ${lecToken}`)
@@ -521,7 +506,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         .set("Authorization", `Bearer ${lecToken}`)
         .expect(200);
 
-      // 6. Admin rejects lecturer -> non-@Roles GET /courses/:id immediately blocked 403 LECTURER_NOT_VERIFIED while /auth/me & /auth/logout stay 200 (F-QG2-01)
       await api()
         .patch(`/api/v1/admin/users/${lecId}/lecturer-verification`)
         .set("Authorization", `Bearer ${adminToken}`)
@@ -564,7 +548,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       const userId = reg.body.data.user.id;
       createdUserIds.push(userId);
 
-      // 1. Remember Me = false (28800s) vs true (2592000s)
       const shortLogin = await api()
         .post("/api/v1/auth/login")
         .send({ email, password: "InitialPassword123!", rememberMe: false })
@@ -577,7 +560,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         .expect(200);
       expect(longLogin.body.data.expiresIn).toBe(2592000);
 
-      // 2. Logout revokes shortLogin token immediately while longLogin remains active until password reset
       await api()
         .post("/api/v1/auth/logout")
         .set("Authorization", `Bearer ${shortLogin.body.data.accessToken}`)
@@ -593,7 +575,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         .set("Authorization", `Bearer ${longLogin.body.data.accessToken}`)
         .expect(200);
 
-      // 3. Forgot password anti-enumeration: unknown email returns 200 accepted:true with 0 emails sent
       const beforeMailCount = smtp.messages.length;
       const unknownForgot = await api()
         .post("/api/v1/auth/forgot-password")
@@ -602,7 +583,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       expect(unknownForgot.body).toEqual({ status: "SUCCESS", data: { accepted: true } });
       expect(smtp.messages.length).toBe(beforeMailCount);
 
-      // 4. Forgot password for real active user delivers reset link via SMTP and stores only SHA-256 hash
       const realForgot = await api()
         .post("/api/v1/auth/forgot-password")
         .send({ email, locale: "vi" })
@@ -627,7 +607,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       );
       expect(storedReset.rows[0].token_hash).not.toBe(rawToken);
 
-      // 5. Reset password consumes token, revokes longLogin session (401), rejects token replay (400), and allows new login
       await api()
         .post("/api/v1/auth/reset-password")
         .send({ token: rawToken, newPassword: "UpdatedStrongPassword456!" })
@@ -659,7 +638,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
   itDb(
     "US1 (#4, #5, A2–A4): Google & Microsoft OIDC exchange, new-user onboarding, and anti-hijacking email collision verification (password + email link)",
     async () => {
-      // 1. Missing Client ID -> 503 OAUTH_PROVIDER_NOT_CONFIGURED
       const prevGoogleId = process.env.GOOGLE_CLIENT_ID;
       process.env.GOOGLE_CLIENT_ID = "";
       try {
@@ -684,7 +662,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         return { state: res.body.data.state as string, nonce };
       };
 
-      // 1b. OAuth Login CSRF & OIDC nonce defenses (F-QG2-02): missing state -> 400, missing nonce in ID token -> 401
       await api()
         .post("/api/v1/auth/oauth/google/exchange")
         .send({
@@ -713,7 +690,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         })
         .expect(401);
 
-      // 2. Microsoft OIDC ('common' personal MSA tenant) new user -> ONBOARDING_REQUIRED -> complete-onboarding -> AUTHENTICATED
       const msaTid = "9188040d-6c67-4c5b-b112-36a304b66dad";
       const msAuthInit1 = await authorizeWithNonce(
         "microsoft",
@@ -784,7 +760,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         .expect(409);
       expect(duplicateRegistration.body.code).toBe("STUDENT_CODE_TAKEN");
 
-      // Subsequent Microsoft login for same (provider, sub) -> straight AUTHENTICATED
       const msAuthInit2 = await authorizeWithNonce("microsoft");
       const msIdToken2 = await issueProviderIdToken(
         {
@@ -809,7 +784,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       expect(msExchange2.body.data.outcome).toBe("AUTHENTICATED");
       expect(msExchange2.body.data.user.id).toBe(msOnboard.body.data.user.id);
 
-      // 3. Anti-Hijacking (A4): Create password account, then collide via Google AND Microsoft!
       const collideEmail = `collide.${randomUUID().slice(0, 8)}@vku.udn.vn`;
       const collideReg = await api()
         .post("/api/v1/auth/register")
@@ -824,7 +798,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       const collideUserId = collideReg.body.data.user.id;
       createdUserIds.push(collideUserId);
 
-      // (a) Google collision -> LINK_VERIFICATION_REQUIRED (0 auto-merged rows!) -> verify via password
       const gCollideState = await authorizeWithNonce("google");
       const googleCollideToken = await issueProviderIdToken(
         {
@@ -856,7 +829,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       );
       expect(preLinks.rows[0].n).toBe(0);
 
-      // Wrong password rejected 401
       await api()
         .post("/api/v1/auth/oauth/verify-link-password")
         .send({
@@ -865,7 +837,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         })
         .expect(401);
 
-      // Correct owner password links GOOGLE and issues session
       const gLinked = await api()
         .post("/api/v1/auth/oauth/verify-link-password")
         .send({
@@ -876,7 +847,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       expect(gLinked.body.data.outcome).toBe("AUTHENTICATED");
       expect(gLinked.body.data.user.id).toBe(collideUserId);
 
-      // (b) Microsoft collision on same account -> verify ownership via single-use SMTP email link!
       const orgTid = "22222222-2222-4222-8222-222222222222";
       const msCollideState = await authorizeWithNonce("microsoft");
       const msCollideToken = await issueProviderIdToken(
@@ -923,7 +893,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       expect(msLinked.body.data.outcome).toBe("AUTHENTICATED");
       expect(msLinked.body.data.user.id).toBe(collideUserId);
 
-      // Replaying single-use email link token fails 400 TOKEN_EXPIRED_OR_USED
       const linkReplay = await api()
         .post("/api/v1/auth/oauth/confirm-link-email")
         .send({ token: rawLinkToken })
@@ -953,7 +922,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         return { state: res.body.data.state as string, nonce };
       };
 
-      // 1. State tampered, wrong provider state, or idToken without state -> rejected 400 (EBA-105 AC2)
       const gInit = await authorizeWithNonce("google", "?roleHint=LECTURER&rememberMe=false");
       await api()
         .post("/api/v1/auth/oauth/google/exchange")
@@ -988,7 +956,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         .send({ idToken: rawBypassToken })
         .expect(400);
 
-      // 2. Provider error (invalid/expired authorization code -> invalid_grant) returns structured 401 without leaking secrets or stack trace (EBA-101 AC4, EBA-105 AC4)
       const providerErrRes = await api()
         .post("/api/v1/auth/oauth/google/exchange")
         .send({
@@ -1004,8 +971,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       expect(errJson).not.toContain("ms-e2e-secret");
       expect(errJson).not.toContain("at OAuthService");
 
-      // 3. OAuth NEVER grants ADMIN role:
-      //    (a) Existing ADMIN email collision via Google -> 403 Forbidden
       const adminCollideInit = await authorizeWithNonce("google");
       const adminCollideToken = await issueProviderIdToken(
         {
@@ -1028,7 +993,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         })
         .expect(403);
 
-      //    (b) New OAuth user onboarding attempting role="ADMIN" -> 400 validation failure
       const gLecInit = await authorizeWithNonce("google", "?roleHint=LECTURER&rememberMe=false");
       const gLecEmail = `oauth.lec.${randomUUID().slice(0, 8)}@vku.udn.vn`;
       const gLecSub = `g-lec-sub-${randomUUID()}`;
@@ -1063,7 +1027,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         })
         .expect(400);
 
-      // 4. Complete onboarding as LECTURER -> starts PENDING (8h session = 28800s), blocked 403 LECTURER_NOT_VERIFIED until Admin verifies
       const gLecOnboard = await api()
         .post("/api/v1/auth/oauth/complete-onboarding")
         .send({
@@ -1088,7 +1051,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
         .expect(403);
       expect(blockedBeforeVerify.body.code).toBe("LECTURER_NOT_VERIFIED");
 
-      // 5. Logout revokes OAuth JWT immediately (401), then re-login via Google OAuth works cleanly
       await api()
         .post("/api/v1/auth/logout")
         .set("Authorization", `Bearer ${gLecJwt1}`)
@@ -1124,7 +1086,6 @@ describe("Spec 021 — Auth, Google/Microsoft OIDC, Password Recovery, Remember 
       expect(gLecRelogin.body.data.expiresIn).toBe(2592000);
       const gLecJwt2 = gLecRelogin.body.data.accessToken;
 
-      // 6. Admin locks the OAuth-linked user -> active OAuth session revoked (401) AND new OAuth sign-in blocked (401)
       const adminLogin = await api()
         .post("/api/v1/auth/admin/login")
         .send({ username: "admin", password: adminPassword })

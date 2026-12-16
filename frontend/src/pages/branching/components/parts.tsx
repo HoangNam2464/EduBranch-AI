@@ -2,13 +2,6 @@ import { Fragment, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, Flag, type LucideIcon } from "lucide-react";
 import { cx, FOCUS_RING } from "@/components/ds";
 
-/*
- * Page-08 building blocks of the student case screens (05.1–05.9, 06.1).
- * Values are measured on the Figma frames; the DS has no shared twin for them
- * (they only occur on G5 screens).
- */
-
-/** White card: radius 18, padding 20. */
 export function Card({
   children,
   className,
@@ -29,7 +22,6 @@ export function Card({
   );
 }
 
-/** Card / section title: SemiBold 16/24 -1% #202124. */
 export function CardTitle({ children, id, className }: { children: ReactNode; id?: string; className?: string }) {
   return (
     <h2 id={id} className={cx("text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink", className)}>
@@ -38,7 +30,6 @@ export function CardTitle({ children, id, className }: { children: ReactNode; id
   );
 }
 
-/** Compact academic case mode header (replaces oversized 204px decorative placeholder block). */
 export function CaseCover({ badge, icon: Icon, strokeWidth }: { badge: string; icon: LucideIcon; strokeWidth: number }) {
   return (
     <div className="flex items-center gap-3 rounded-eb-lg bg-primary-subtle px-3.5 py-2.5">
@@ -52,7 +43,6 @@ export function CaseCover({ badge, icon: Icon, strokeWidth }: { badge: string; i
   );
 }
 
-/** Instructor row of the case cover card: 24px avatar #00A5F5 radius 6 + name 14/20 #696A70. */
 export function TagRow({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2">{children}</div>;
 }
@@ -62,12 +52,6 @@ export interface InfoItem {
   value: ReactNode;
 }
 
-/**
- * Label/value panel (05.1 "Course statistics" / "Feature details"):
- * radius 13, padding 16, gap 16; label 14/20 #696A70, value 14/20 #202124, gap 8;
- * rows separated by a 1px divider. `columns` puts the first row's items side by side
- * with a vertical divider (05.2 / 05.4).
- */
 export function InfoPanel({
   rows,
   tone = "canvas",
@@ -107,7 +91,6 @@ function InfoCell({ item, className }: { item: InfoItem; className?: string }) {
   );
 }
 
-/** Text panel: flat `bg-canvas` inset, radius 12, padding 16, comfortable reading measure. */
 export function TextPanel({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2.5 rounded-eb-lg bg-canvas p-4 text-[14px] leading-6">
@@ -117,10 +100,6 @@ export function TextPanel({ title, children }: { title: ReactNode; children: Rea
   );
 }
 
-/**
- * "Section duration" pill of an accordion heading (05.1/05.2/05.4): padding 3/9, gap 6,
- * radius 16, icon 10px, label 12/16. Expanded sections use #DFEDF9/#2A4E7F, collapsed #F3F6FC/#696A70.
- */
 export function SectionPill({
   icon: Icon,
   strokeWidth,
@@ -145,12 +124,6 @@ export function SectionPill({
   );
 }
 
-/**
- * Accordion section (05.1 "Expanded / Collapsed curriculum section", 05.2, 05.4).
- *  - Expanded: #F3F6FC, 1px #DFEDF9 stroke, radius 12, padding 16, gap 16; chevron-up 18 (stroke 1.5, #202124).
- *  - Collapsed: height 56, padding 0 16, gap 18, same stroke, no fill; chevron-down 18 (stroke 1.7, #4B5563).
- * Heading text Roboto Regular 16/24.
- */
 export function AccordionSection({
   title,
   meta,
@@ -208,7 +181,6 @@ export function AccordionSection({
   );
 }
 
-/** White sub panel of an expanded section: radius 8, padding 8, heading 12/16 #696A70 + divider. */
 export function SubPanel({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={cx("flex min-w-0 flex-col rounded-eb-md bg-surface p-2", className)}>
@@ -219,10 +191,6 @@ export function SubPanel({ title, children, className }: { title: ReactNode; chi
   );
 }
 
-/**
- * "Lesson row" (05.1 progress, 05.2 options): padding 10/12, gap 12, radius 8, icon 12,
- * title 12/16 #202124, trailing meta 10px #909198. `active` = #F3F6FC (05.1) or #DFEDF9 (05.2) + 1px #DFEDF9 stroke.
- */
 export function LessonRow({
   icon: Icon,
   strokeWidth,
@@ -255,10 +223,6 @@ export function LessonRow({
   );
 }
 
-/**
- * "List row" (05.3): #F3F6FC, radius 12, padding 12/14, gap 12; icon tile 36 #DFEDF9 radius 8;
- * title Medium 14/20, optional subtitle 12/16 #696A70, trailing element.
- */
 export function ListRow({
   tile,
   title,
@@ -282,13 +246,6 @@ export function ListRow({
   );
 }
 
-/**
- * "Path #n" (05.3 / 05.9): the options chosen in one attempt.
- * Row #F3F6FC radius 10 padding 12 gap 8, wraps. Number box 32 radius 8 (#2A4E7F white text, or
- * #DFEDF9 #2A4E7F when in progress). Step chip white radius 6 padding 5/10/5/6 gap 6 with a 20px
- * index box #DFEDF9 radius 4; chevron-right 14 (stroke 1.33) between chips. Outcome chip: 1px #D1D9E8
- * stroke, flag 14 (stroke 1.94), Medium 14/20. Trailing status Medium 12/16.
- */
 export function JourneyPath({
   number,
   steps,
@@ -349,7 +306,6 @@ export function JourneyPath({
   );
 }
 
-/** Page actions bar: white surface card, radius 18, padding 20, space-between, centred note 12/16 #696A70. */
 export function ActionBar({ start, note, end }: { start: ReactNode; note?: ReactNode; end?: ReactNode }) {
   return (
     <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card">
@@ -360,7 +316,6 @@ export function ActionBar({ start, note, end }: { start: ReactNode; note?: React
   );
 }
 
-/** Key-value summary rows separated by hairline dividers. */
 export function KeyValueList({ rows }: { rows: Array<{ label: ReactNode; value: ReactNode }> }) {
   return (
     <ul className="flex flex-col divide-y divide-line-soft">

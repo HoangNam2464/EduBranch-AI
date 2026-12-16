@@ -8,7 +8,7 @@ export interface RateLimitResult {
   count: number;
   limit: number;
   remaining: number;
-  resetTime: number; // Unix timestamp in ms when the window resets
+  resetTime: number;
 }
 
 export interface RateLimitRecord {
@@ -26,10 +26,6 @@ export class RateLimiterService {
     @Optional() private readonly db?: DatabaseService,
   ) {}
 
-  /**
-   * Check whether the request under the specified key is within rate limits.
-   * Increments hit counter if allowed.
-   */
   async checkLimit(key: string, customLimit?: number, customTtlMs?: number): Promise<RateLimitResult> {
     const defaultLimit = Number(
       this.configService.get<number>("AUTH_RATE_LIMIT_MAX_REQUESTS") ?? 5,
@@ -69,11 +65,9 @@ export class RateLimiterService {
         throw new ServiceUnavailableException("Authentication temporarily unavailable");
       }
     }
-    // Only standalone tests construct this service without DatabaseModule.
     const now = Date.now();
     const existing = this.records.get(key);
 
-    // If no existing record or current window has expired, start a new window
     if (!existing || now >= existing.resetTime) {
       const resetTime = now + ttlMs;
       const newRecord: RateLimitRecord = {
@@ -91,7 +85,6 @@ export class RateLimiterService {
       };
     }
 
-    // Window is currently active
     if (existing.count < limit) {
       existing.count += 1;
       return {
@@ -103,8 +96,6 @@ export class RateLimiterService {
       };
     }
 
-    // Limit exceeded
-
     return {
       allowed: false,
       count: existing.count,
@@ -114,10 +105,6 @@ export class RateLimiterService {
     };
   }
 
-  /**
-   * Resets rate limiting state for a specific key, or all keys if omitted.
-   * Useful for testing and administrative resets.
-   */
   reset(key?: string): void {
     if (key) {
       this.records.delete(key);
@@ -126,9 +113,6 @@ export class RateLimiterService {
     }
   }
 
-  /**
-   * Inspect current record for a key (if valid and unexpired).
-   */
   getRecord(key: string): RateLimitRecord | undefined {
     const record = this.records.get(key);
     if (!record) return undefined;

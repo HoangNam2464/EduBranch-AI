@@ -1,11 +1,4 @@
 import { useClock } from "@/lib/useClock";
-/**
- * Branching Study · Phase 1 (Experience) — Figma 05.1 (case intro), 05.2 (decision point), 05.3 (journey ended).
- *
- * Only PUBLISHED BRANCHING_STUDY cases; the student
- * picks an option and moves on — no reasoning form and no consequence text mid-flow; consequences
- * and reasoning belong to Journey Review (05.4). No ReactFlow on student screens.
- */
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -222,8 +215,6 @@ function BranchingWorkspacePhaseBar({
   );
 }
 
-/* ───────────────────────── shared states ───────────────────────── */
-
 function PlayerSkeleton() {
   const { t } = useTranslation();
   return (
@@ -243,7 +234,6 @@ function PlayerSkeleton() {
   );
 }
 
-/** 403 = forbidden access / attempt ownership mismatch; 404 = unknown case; anything else = load error. */
 export function PlayerError({ code, at, onRetry }: { code?: number | string; at: Date; onRetry: () => void }) {
   const { t } = useTranslation();
   if (code === 403 || code === 404) {
@@ -261,7 +251,6 @@ export function PlayerError({ code, at, onRetry }: { code?: number | string; at:
   return <ErrorState onRetry={onRetry} errorCode={code} occurredAt={at} />;
 }
 
-/** Inline error under an action (start attempt, choose option, …). */
 export function ActionError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
@@ -270,8 +259,6 @@ export function ActionError({ message }: { message: string | null }) {
     </p>
   );
 }
-
-/* ───────────────────────── 05.1 · introduction ───────────────────────── */
 
 function OverviewStage({
   ctx,
@@ -324,7 +311,6 @@ function OverviewStage({
 
   return (
     <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
-      {/* Course information · 379 */}
       <div className="flex w-full min-w-0 flex-col gap-5 lg:w-[min(33%,379px)] lg:shrink-0">
         <Card className="gap-4">
           <CaseCover badge={t("g5.common.modeBranching")} icon={GitBranch} strokeWidth={1.5} />
@@ -375,7 +361,6 @@ function OverviewStage({
         </Card>
       </div>
 
-      {/* Learning content · Compact Attempt History & 3-Phase Overview */}
       <div className="w-full min-w-0 flex-1 space-y-5">
         <Card className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -570,8 +555,6 @@ function StartPanel({ title, description, action }: { title: string; description
   );
 }
 
-/* ───────────────────────── 05.2 · decision point ───────────────────────── */
-
 function DecisionStage({
   ctx,
   attempt,
@@ -599,7 +582,6 @@ function DecisionStage({
   const radioGroupRef = useRef<HTMLDivElement>(null);
   const savingRef = useRef(false);
 
-  // The new decision is a new radio group. Keep keyboard focus in the journey.
   useEffect(() => {
     radioGroupRef.current?.querySelector<HTMLButtonElement>('button[role="radio"]')?.focus();
   }, []);
@@ -793,8 +775,6 @@ function DecisionStage({
     </motion.div>
   );
 }
-
-/* ───────────────────────── 05.3 · journey ended ───────────────────────── */
 
 function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: AttemptDetail }) {
   const { t } = useTranslation();

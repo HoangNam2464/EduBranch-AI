@@ -25,16 +25,12 @@ def select_sources(
     ]
     if topic_min is None:
         return eligible[:limit]
-    # Check the strongest evidence before re-ranking. Do not discard supporting
-    # context just because it scores below the threshold for the whole topic.
     if not eligible or eligible[0].similarity < topic_min:
         return []
     selected = eligible[:limit]
     if limit < 2 or len(eligible) <= limit:
         return selected
 
-    # Keep the strongest semantic hits. Reserve at most the last slot for a
-    # close alternative that matches more distinct adjacent words in the query.
     terms = _phrases(query)
     nearby = [c for c in eligible if c.similarity >= topic_min]
     if len(terms) >= 2 and len(nearby) > limit:

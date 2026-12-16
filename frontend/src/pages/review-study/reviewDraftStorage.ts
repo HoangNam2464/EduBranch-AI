@@ -16,7 +16,6 @@ function resolveStorages(custom?: Storage | null): Storage[] {
       (typeof globalThis !== "undefined" ? (globalThis as { localStorage?: Storage }).localStorage : undefined);
     if (local) list.push(local);
   } catch {
-    // ignore storage access errors
   }
   try {
     const session =
@@ -24,7 +23,6 @@ function resolveStorages(custom?: Storage | null): Storage[] {
       (typeof globalThis !== "undefined" ? (globalThis as { sessionStorage?: Storage }).sessionStorage : undefined);
     if (session && !list.includes(session)) list.push(session);
   } catch {
-    // ignore storage access errors
   }
   return list;
 }
@@ -64,7 +62,6 @@ export function readReviewDraft(
         updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString(),
       };
     } catch {
-      // ignore malformed JSON or storage errors
     }
   }
   return null;
@@ -101,7 +98,6 @@ export function writeReviewDraft(
       target.setItem(key, serialized);
       return;
     } catch {
-      // fall through to backup storage if quota/access fails
     }
   }
 }
@@ -118,7 +114,6 @@ export function removeReviewDraft(
     try {
       target.removeItem(key);
     } catch {
-      // ignore storage errors
     }
   }
 }
@@ -140,7 +135,6 @@ export function purgeAllReviewDrafts(customStorages?: Array<Storage | null | und
         storage.removeItem(k);
       }
     } catch {
-      // ignore storage access errors
     }
   }
 }

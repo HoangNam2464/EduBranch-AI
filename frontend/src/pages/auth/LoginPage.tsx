@@ -21,10 +21,6 @@ import {
 } from "@/pages/auth/components/AuthLayout";
 import showcaseImage from "@/pages/auth/assets/showcase-login.webp";
 
-/**
- * Sign-in page (`00.3`) with Remember Me session persistence,
- * Google & Microsoft OIDC sign-in, and unverified Lecturer pending redirect.
- */
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -129,7 +125,6 @@ export function LoginPage() {
             }),
           );
         } catch {
-          // ignore storage quota errors
         }
         window.location.assign(res.authorizationUrl);
       }

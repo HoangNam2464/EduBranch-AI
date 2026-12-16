@@ -67,7 +67,6 @@ export function parseNumericMetric(raw: ReactNode): ParsedNumericMetric | null {
     if (!match) return null;
     const [, sign, intPart, fracPart, suffix] = match;
     const grouped = intPart.includes(",");
-    // Avoid misparsing vi-VN dot-thousands strings like "1.050" (3 digits after dot without comma grouping).
     if (fracPart && !grouped && fracPart.length === 3 && !suffix) {
       return null;
     }

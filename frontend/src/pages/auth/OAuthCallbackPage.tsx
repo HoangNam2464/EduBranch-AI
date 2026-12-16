@@ -45,17 +45,9 @@ function clearStoredOAuthContext(): void {
   try {
     window.sessionStorage?.removeItem("edubranch-oauth-context");
   } catch {
-    // ignore storage access errors
   }
 }
 
-/**
- * `/auth/oauth/callback` — Handles Google & Microsoft OIDC callback outcomes:
- *   1. Direct `AUTHENTICATED` session establishment
- *   2. `ONBOARDING_REQUIRED` (role choice + `studentCode` / localized `department`)
- *   3. `LINK_VERIFICATION_REQUIRED` (anti-hijacking ownership check via password or one-time email link)
- *   4. Single-use email link confirmation (`?linkToken=...`)
- */
 export function OAuthCallbackPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -82,7 +74,6 @@ export function OAuthCallbackPage() {
     decision.kind === "ERROR" ? t(decision.errorKey) : null,
   );
 
-  // Onboarding state
   const [onboardingToken, setOnboardingToken] = useState("");
   const [role, setRole] = useState<RegisterRole>(storedCtx.roleHint ?? "STUDENT");
   const [fullName, setFullName] = useState("");
@@ -92,7 +83,6 @@ export function OAuthCallbackPage() {
   const [customDepartment, setCustomDepartment] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Link verification state
   const [linkTicket, setLinkTicket] = useState("");
   const [maskedEmail, setMaskedEmail] = useState("");
   const [linkProviderLabel, setLinkProviderLabel] = useState("Google");
@@ -138,7 +128,6 @@ export function OAuthCallbackPage() {
     }
 
     const { provider, code, state } = decision;
-    // Consume expectedState immediately before exchange to prevent same-tab callback replay
     clearStoredOAuthContext();
 
     const redirectUri =

@@ -436,7 +436,6 @@ describe("ReviewFeedbackPage & reviewStudyService (FE-020 Contract Alignment)", 
         }),
         "ready",
       );
-      // Fallback E2 without explicit submissionId in URL still binds caseId/owner
       assert.equal(
         evaluateFeedbackBinding({
           routeCaseId: "case-A",

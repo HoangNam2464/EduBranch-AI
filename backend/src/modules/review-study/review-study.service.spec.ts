@@ -47,12 +47,12 @@ describe("ReviewStudyService", () => {
 
     it("should successfully submit review study response with trimmed studentAnalysis", async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] }) // Step 1: 0-lock lookup
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
-        }) // Step 2: ORDER BY id ASC FOR UPDATE across case_group_id
-        .mockResolvedValueOnce({ rows: [] }) // Step 3: C6 cross-version submission check
+        })
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -71,7 +71,7 @@ describe("ReviewStudyService", () => {
             },
           ],
         })
-        .mockResolvedValueOnce({}); // COMMIT
+        .mockResolvedValueOnce({});
 
       const result = await service.submit(caseId, studentId, {
         studentAnalysis: "  Detailed analysis here  ",
@@ -98,14 +98,13 @@ describe("ReviewStudyService", () => {
       expect(mockClient.query).toHaveBeenCalledWith("COMMIT");
       expect(mockClient.release).toHaveBeenCalled();
 
-      // Verify parameters sent to DB query (check studentAnalysis was trimmed)
       const insertCallArgs = mockClient.query.mock.calls[4][1];
       expect(insertCallArgs[3]).toBe("Detailed analysis here");
     });
 
     it("should store studentAnalysis as NULL when empty or whitespace only", async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
@@ -129,7 +128,7 @@ describe("ReviewStudyService", () => {
             },
           ],
         })
-        .mockResolvedValueOnce({}); // COMMIT
+        .mockResolvedValueOnce({});
 
       await service.submit(caseId, studentId, {
         studentAnalysis: "    ",
@@ -146,7 +145,7 @@ describe("ReviewStudyService", () => {
       const v2CaseId = "11111111-1111-4111-8111-111111111102";
 
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ rows: [{ id: v2CaseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [
@@ -157,7 +156,7 @@ describe("ReviewStudyService", () => {
         .mockResolvedValueOnce({
           rows: [{ id: "sub-v1-existing", case_id: v1CaseId }],
         })
-        .mockResolvedValueOnce({}); // ROLLBACK
+        .mockResolvedValueOnce({});
 
       try {
         await service.submit(v2CaseId, studentId, {
@@ -184,9 +183,9 @@ describe("ReviewStudyService", () => {
 
     it("should throw NotFoundException if case does not exist or is not PUBLISHED (R-INV01)", async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [] }) // 0-lock lookup empty
-        .mockResolvedValueOnce({}); // ROLLBACK
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({});
 
       await expect(
         service.submit(caseId, studentId, {
@@ -198,10 +197,10 @@ describe("ReviewStudyService", () => {
       expect(mockClient.release).toHaveBeenCalled();
 
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({ rows: [{ id: caseId, status: "DRAFT", learning_mode: "REVIEW_STUDY" }] })
-        .mockResolvedValueOnce({}); // ROLLBACK
+        .mockResolvedValueOnce({});
 
       await expect(
         service.submit(caseId, studentId, {
@@ -213,12 +212,12 @@ describe("ReviewStudyService", () => {
 
     it("should throw BadRequestException if case learning_mode is not REVIEW_STUDY", async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "BRANCHING_STUDY" }],
         })
-        .mockResolvedValueOnce({}); // ROLLBACK
+        .mockResolvedValueOnce({});
 
       await expect(
         service.submit(caseId, studentId, {
@@ -231,14 +230,14 @@ describe("ReviewStudyService", () => {
 
     it("should throw ConflictException on 23505 unique constraint violation (FR-02)", async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
         .mockResolvedValueOnce({ rows: [] })
         .mockRejectedValueOnce({ code: "23505" })
-        .mockResolvedValueOnce({}); // ROLLBACK
+        .mockResolvedValueOnce({});
 
       await expect(
         service.submit(caseId, studentId, {
@@ -251,14 +250,14 @@ describe("ReviewStudyService", () => {
 
     it("should throw BadRequestException on 23514 check constraint error", async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
         .mockResolvedValueOnce({ rows: [] })
         .mockRejectedValueOnce({ code: "23514" })
-        .mockResolvedValueOnce({}); // ROLLBACK
+        .mockResolvedValueOnce({});
 
       await expect(
         service.submit(caseId, studentId, {
@@ -271,14 +270,14 @@ describe("ReviewStudyService", () => {
 
     it("should rethrow unexpected DB errors", async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [{ id: caseId, status: "PUBLISHED", learning_mode: "REVIEW_STUDY" }],
         })
         .mockResolvedValueOnce({ rows: [] })
         .mockRejectedValueOnce(new Error("DB connection lost"))
-        .mockResolvedValueOnce({}); // ROLLBACK
+        .mockResolvedValueOnce({});
 
       await expect(
         service.submit(caseId, studentId, {
@@ -509,8 +508,8 @@ describe("ReviewStudyService", () => {
     describe("race conditions / failure inspection", () => {
       it("should throw NotFoundException if submission does not exist", async () => {
         mockDbService.query
-          .mockResolvedValueOnce({ rows: [] }) // UPDATE returned 0 rows
-          .mockResolvedValueOnce({ rows: [] }); // inspection lookup
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({ rows: [] });
 
         await expect(
           service.submitReflection(subId, studentId, {
@@ -678,7 +677,7 @@ describe("ReviewStudyService", () => {
 
     it("rejects late Review Study submit with 403 DEADLINE_CLOSED when late_policy === CLOSE_AFTER_DEADLINE", async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [
@@ -692,8 +691,8 @@ describe("ReviewStudyService", () => {
             },
           ],
         })
-        .mockResolvedValueOnce({ rows: [] }) // no existing submission
-        .mockResolvedValueOnce({}); // ROLLBACK
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({});
 
       await expect(
         service.submit(caseId, studentId, {
@@ -711,7 +710,7 @@ describe("ReviewStudyService", () => {
 
     it("accepts late Review Study submit with isLate === true when late_policy === ALLOW_LATE_WITH_TAG", async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ rows: [{ id: caseId, case_group_id: groupId }] })
         .mockResolvedValueOnce({
           rows: [
@@ -745,7 +744,7 @@ describe("ReviewStudyService", () => {
             },
           ],
         })
-        .mockResolvedValueOnce({}); // COMMIT
+        .mockResolvedValueOnce({});
 
       const sub = await service.submit(caseId, studentId, {
         proposedSolution: "Late proposed solution",

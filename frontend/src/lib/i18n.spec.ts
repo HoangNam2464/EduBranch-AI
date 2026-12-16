@@ -9,7 +9,6 @@ describe("i18n (Language Configuration & Document Lang Sync)", () => {
   });
 
   it("safely handles non-browser environments without document", () => {
-    // Should not throw ReferenceError when document is not present
     assert.doesNotThrow(() => {
       syncDocumentLanguage("en");
       syncDocumentLanguage(null);
@@ -29,11 +28,9 @@ describe("i18n (Language Configuration & Document Lang Sync)", () => {
       syncDocumentLanguage("vi");
       assert.equal(fakeHtml.lang, "vi");
 
-      // Fallback on empty/null/undefined
       syncDocumentLanguage(null);
       assert.equal(fakeHtml.lang, "vi");
 
-      // Also verify i18n languageChanged listener syncs
       i18n.emit("languageChanged", "en");
       assert.equal(fakeHtml.lang, "en");
 

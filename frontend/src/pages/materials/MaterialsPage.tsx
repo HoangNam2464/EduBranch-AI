@@ -1,13 +1,3 @@
-/**
- * MaterialsPage — Giảng viên · Chi tiết khóa học — Tài liệu môn học
- * (Figma page EduBranch AI – Screens: 02.4 page, 02.5 upload dialog, 02.6 delete dialog).
- * Route: /lecturer/courses/:courseId/materials
- *
- * Real data only: GET /courses/:id, GET /courses/:id/materials, GET /courses/:id/cases,
- * POST /courses/:id/materials (upload + synchronous AI ingestion), DELETE /materials/:id.
- * FAILED rows offer re-upload with automatic replacement cleanup upon COMPLETED upload, and
- * HTTP 400 upload errors show dedicated file-format and 50 MB guidance.
- */
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -48,8 +38,6 @@ import { formatFileSize, loadCourseInsights, summarize, type CourseInsights } fr
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const LOW_EXTRACTED_CHARS_THRESHOLD = 400;
-
-// ── 02.4 uploaded material row ───────────────────────────────────────────────
 
 function MaterialRow({
   material,
@@ -220,8 +208,6 @@ function MaterialRow({
   );
 }
 
-// ── 02.5 upload dialog ───────────────────────────────────────────────────────
-
 interface QueuedFile {
   key: string;
   file: File;
@@ -280,7 +266,6 @@ function UploadDialog({
   courseId: string;
   onClose: () => void;
   onUploaded: () => Promise<boolean>;
-  /** FAILED material record being replaced via re-upload. */
   reuploadTarget?: ReuploadTarget | null;
   onDeferReplaceCleanup?: (newMaterialId: string, oldFailedId: string) => void;
   onResult?: (result: {
@@ -491,8 +476,6 @@ function UploadDialog({
     </Dialog>
   );
 }
-
-// ── Page ─────────────────────────────────────────────────────────────────────
 
 function MaterialsShellTitleSync({ title }: { title?: string }) {
   useShellTitle(title);

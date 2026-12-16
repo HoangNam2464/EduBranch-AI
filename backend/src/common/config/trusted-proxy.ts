@@ -6,14 +6,6 @@ function normalizeIp(ip: string | undefined | null): string {
   return trimmed.startsWith("::ffff:") ? trimmed.slice(7) : trimmed;
 }
 
-/**
- * Resolves trusted proxy peer IPs for Express `trust proxy` configuration.
- * - When `TRUST_PROXY !== "true"`: `trust proxy` remains disabled; all forwarding headers are ignored.
- * - When `TRUST_PROXY === "true"` and `TRUSTED_PROXY_HOST` / `TRUSTED_PROXY_IPS` are configured:
- *   only immediate peer connections (`hopIndex === 0`) matching a resolved trusted proxy IP may
- *   contribute one X-Forwarded-For hop; direct callers hitting Backend port `:8080` cannot spoof headers.
- * - When `TRUST_PROXY === "true"` without host/IP filter: uses single-hop trust (`1`, rightmost hop).
- */
 export class TrustedProxyResolver {
   private readonly host: string;
   private readonly staticIps: Set<string>;
@@ -49,7 +41,6 @@ export class TrustedProxyResolver {
         if (ip) this.resolvedIps.add(ip);
       }
     } catch {
-      // Proxy container may still be starting; keep prior cache and retry on timer/startup hook.
     } finally {
       this.refreshing = false;
     }

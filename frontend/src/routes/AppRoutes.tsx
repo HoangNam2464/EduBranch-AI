@@ -1,10 +1,3 @@
-/**
- * EduBranch AI — Application route tree.
- *
- * Paths come from routes/paths.ts only. Each role area is wrapped by the
- * shared PrivateRoute guard and its own layout.
- */
-
 import { lazy, useEffect, useSyncExternalStore } from "react";
 import { createBrowserRouter, RouterProvider, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -31,7 +24,6 @@ import { OAuthCallbackPage } from "@/pages/auth/OAuthCallbackPage";
 import { LecturerPendingVerificationPage } from "@/pages/auth/LecturerPendingVerificationPage";
 import { AdminLoginPage } from "@/pages/auth/AdminLoginPage";
 
-// Keep the public login path independent of role-specific workspaces.
 const ProfileEditPage = lazy(() => import("@/pages/profile/ProfileEditPage").then(m => ({ default: m.ProfileEditPage })));
 const LecturerDashboardPage = lazy(() => import("@/pages/dashboard/LecturerDashboardPage").then(m => ({ default: m.LecturerDashboardPage })));
 const StudentDeskPage = lazy(() => import("@/pages/dashboard/StudentDeskPage").then(m => ({ default: m.StudentDeskPage })));
@@ -66,7 +58,6 @@ const AdminRubricPage = lazy(() => import("@/pages/admin/AdminRubricPage").then(
 
 const { LECTURER: L, STUDENT: S, ADMIN: A, AUTH } = PATHS;
 
-// Reset pending requests and dialog state when switching courses.
 function CourseSection({ page: Page }: { page: typeof MaterialsPage | typeof CasesPage | typeof CourseWorkspacePage }) {
   const { courseId } = useParams();
   return <Page key={courseId} />;
@@ -180,7 +171,6 @@ const router = createBrowserRouter([
       { path: A.PROFILE, element: <ProfileEditPage /> },
     ],
   },
-  // Full-page status screens: no sidebar, header or footer (Figma 01.4 / 01.5 / 01.7).
   { path: L.FORBIDDEN, element: <ForbiddenPage />, errorElement: <RouteErrorPage /> },
   { path: S.FORBIDDEN, element: <ForbiddenPage />, errorElement: <RouteErrorPage /> },
   { path: A.FORBIDDEN, element: <ForbiddenPage />, errorElement: <RouteErrorPage /> },

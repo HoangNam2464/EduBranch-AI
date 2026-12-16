@@ -17,7 +17,6 @@ describe('MigrationRunner Hardened', () => {
   beforeEach(() => {
     runner = new MigrationRunner(mockPool);
     jest.clearAllMocks();
-    // Drop queued mockResolvedValueOnce values a previous (rejected) run left unused.
     mockClient.query.mockReset();
   });
 
@@ -88,18 +87,18 @@ describe('MigrationRunner Hardened', () => {
     const runWithStoredV1 = async (storedChecksum: string) => {
       const migrations = runner.discoverMigrations(runner.getMigrationsDirectory());
       mockClient.query
-        .mockResolvedValueOnce({}) // pg_advisory_lock
-        .mockResolvedValueOnce({}) // CREATE TABLE IF NOT EXISTS
-        .mockResolvedValueOnce({}) // ALTER TABLE
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ rows: [{ version: 'V1', name: 'init_schema', checksum: storedChecksum }] });
       for (let i = 1; i < migrations.length; i++) {
         mockClient.query
-          .mockResolvedValueOnce({}) // BEGIN
-          .mockResolvedValueOnce({}) // SQL execution
-          .mockResolvedValueOnce({}) // INSERT schema_migrations
-          .mockResolvedValueOnce({}); // COMMIT
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({});
       }
-      mockClient.query.mockResolvedValueOnce({}); // unlock
+      mockClient.query.mockResolvedValueOnce({});
       return { migrations, result: runner.run() };
     };
 
@@ -135,14 +134,13 @@ describe('MigrationRunner Hardened', () => {
 
     it('should reject corrupted or malformed checksum format in database', async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // pg_advisory_lock
-        .mockResolvedValueOnce({}) // CREATE TABLE IF NOT EXISTS
-        .mockResolvedValueOnce({}) // ALTER TABLE
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
-          // V1 applied with corrupted non-hex checksum
           rows: [{ version: 'V1', name: 'init_schema', checksum: '   ' }],
         })
-        .mockResolvedValueOnce({}); // unlock
+        .mockResolvedValueOnce({});
 
       await expect(runner.run()).rejects.toThrow(/Corrupted migration metadata for V1/);
       expect(mockClient.release).toHaveBeenCalledWith(true);
@@ -150,14 +148,13 @@ describe('MigrationRunner Hardened', () => {
 
     it('should detect checksum mismatch and halt execution immediately', async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // pg_advisory_lock
-        .mockResolvedValueOnce({}) // CREATE TABLE IF NOT EXISTS
-        .mockResolvedValueOnce({}) // ALTER TABLE
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
-          // V1 already applied but with WRONG valid-hex checksum
           rows: [{ version: 'V1', name: 'init_schema', checksum: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' }],
         })
-        .mockResolvedValueOnce({}); // unlock in finally
+        .mockResolvedValueOnce({});
 
       await expect(runner.run()).rejects.toThrow('Migration checksum mismatch for V1');
       expect(mockClient.release).toHaveBeenCalledWith(true);
@@ -168,24 +165,22 @@ describe('MigrationRunner Hardened', () => {
       const migrations = runner.discoverMigrations(dir);
 
       mockClient.query
-        .mockResolvedValueOnce({}) // pg_advisory_lock
-        .mockResolvedValueOnce({}) // CREATE TABLE IF NOT EXISTS
-        .mockResolvedValueOnce({}) // ALTER TABLE
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
-          // V1 already applied with NULL checksum (legacy)
           rows: [{ version: 'V1', name: 'init_schema', checksum: null }],
         });
 
-      // Mock remaining migrations
       for (let i = 1; i < migrations.length; i++) {
         mockClient.query
-          .mockResolvedValueOnce({}) // BEGIN
-          .mockResolvedValueOnce({}) // SQL execution
-          .mockResolvedValueOnce({}) // INSERT schema_migrations
-          .mockResolvedValueOnce({}); // COMMIT
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({});
       }
 
-      mockClient.query.mockResolvedValueOnce({}); // unlock
+      mockClient.query.mockResolvedValueOnce({});
 
       const result = await runner.run();
       expect(result.skipped).toContain('V1');
@@ -195,14 +190,13 @@ describe('MigrationRunner Hardened', () => {
   describe('Integrity & Edge cases', () => {
     it('should detect when applied migration recorded in DB is missing from disk', async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // pg_advisory_lock
-        .mockResolvedValueOnce({}) // CREATE TABLE IF NOT EXISTS
-        .mockResolvedValueOnce({}) // ALTER TABLE
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
-          // Database says V99 was applied, but V99 is not in migrations dir
           rows: [{ version: 'V99', name: 'ghost_migration', checksum: 'a'.repeat(64) }],
         })
-        .mockResolvedValueOnce({}); // unlock
+        .mockResolvedValueOnce({});
 
       await expect(runner.run()).rejects.toThrow(/Migration V99 is recorded as applied in database, but its corresponding SQL file is missing/);
       expect(mockClient.release).toHaveBeenCalledWith(true);
@@ -222,14 +216,14 @@ describe('MigrationRunner Hardened', () => {
 
     it('should preserve original error even if ROLLBACK fails, and destroy client', async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // pg_advisory_lock
-        .mockResolvedValueOnce({}) // CREATE TABLE IF NOT EXISTS
-        .mockResolvedValueOnce({}) // ALTER TABLE
-        .mockResolvedValueOnce({ rows: [] }) // no applied versions
-        .mockResolvedValueOnce({}) // BEGIN
-        .mockRejectedValueOnce(new Error('Root SQL Syntax Failure')) // SQL execution fails
-        .mockRejectedValueOnce(new Error('Rollback network disconnect error')) // ROLLBACK also fails!
-        .mockResolvedValueOnce({}); // unlock in finally
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({})
+        .mockRejectedValueOnce(new Error('Root SQL Syntax Failure'))
+        .mockRejectedValueOnce(new Error('Rollback network disconnect error'))
+        .mockResolvedValueOnce({});
 
       await expect(runner.run()).rejects.toThrow(/Root SQL Syntax Failure/);
       expect(mockClient.release).toHaveBeenCalledWith(true);
@@ -240,20 +234,19 @@ describe('MigrationRunner Hardened', () => {
       const migrations = runner.discoverMigrations(dir);
 
       mockClient.query
-        .mockResolvedValueOnce({}) // pg_advisory_lock
-        .mockResolvedValueOnce({}) // CREATE TABLE IF NOT EXISTS
-        .mockResolvedValueOnce({}) // ALTER TABLE
-        .mockResolvedValueOnce({ rows: [] }); // getAppliedMigrations: none applied
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] });
 
       for (let i = 0; i < migrations.length; i++) {
         mockClient.query
-          .mockResolvedValueOnce({}) // BEGIN
-          .mockResolvedValueOnce({}) // SQL execution
-          .mockResolvedValueOnce({}) // INSERT schema_migrations
-          .mockResolvedValueOnce({}); // COMMIT
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({});
       }
 
-      // Unlock fails!
       mockClient.query.mockRejectedValueOnce(new Error('Database lock manager socket dead'));
 
       await runner.run();
@@ -274,20 +267,20 @@ describe('MigrationRunner Hardened', () => {
       const migrations = runner.discoverMigrations(dir);
 
       mockClient.query
-        .mockResolvedValueOnce({}) // pg_advisory_lock
-        .mockResolvedValueOnce({}) // CREATE TABLE IF NOT EXISTS
-        .mockResolvedValueOnce({}) // ALTER TABLE
-        .mockResolvedValueOnce({ rows: [] }); // getAppliedMigrations
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] });
 
       for (let i = 0; i < migrations.length; i++) {
         mockClient.query
-          .mockResolvedValueOnce({}) // BEGIN
-          .mockResolvedValueOnce({}) // SQL execution
-          .mockResolvedValueOnce({}) // INSERT schema_migrations
-          .mockResolvedValueOnce({}); // COMMIT
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({})
+          .mockResolvedValueOnce({});
       }
 
-      mockClient.query.mockResolvedValueOnce({}); // pg_advisory_unlock
+      mockClient.query.mockResolvedValueOnce({});
 
       await runner.run();
 
@@ -305,14 +298,14 @@ describe('MigrationRunner Hardened', () => {
 
     it('should release advisory lock even when migration execution encounters an error', async () => {
       mockClient.query
-        .mockResolvedValueOnce({}) // pg_advisory_lock
-        .mockResolvedValueOnce({}) // CREATE TABLE IF NOT EXISTS
-        .mockResolvedValueOnce({}) // ALTER TABLE
-        .mockResolvedValueOnce({ rows: [] }) // getAppliedMigrations
-        .mockResolvedValueOnce({}) // BEGIN
-        .mockRejectedValueOnce(new Error('Syntax error in migration SQL file')) // SQL execution fails
-        .mockResolvedValueOnce({}) // ROLLBACK
-        .mockResolvedValueOnce({}); // pg_advisory_unlock in finally
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({})
+        .mockRejectedValueOnce(new Error('Syntax error in migration SQL file'))
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({});
 
       await expect(runner.run()).rejects.toThrow('Syntax error in migration SQL file');
 
@@ -324,7 +317,6 @@ describe('MigrationRunner Hardened', () => {
     });
   });
 
-  // Selective port from PR #103 (EBA-115, Co-authored-by: Nguyen Duc Anh)
   describe('Checked-out client error listener (EBA-115)', () => {
     it('attaches an error listener during run, detaches it cleanly, and destroys client if error fires', async () => {
       const listeners = new Map<string, Array<(err: Error) => void>>();
@@ -350,17 +342,16 @@ describe('MigrationRunner Hardened', () => {
       const dir = emitterRunner.getMigrationsDirectory();
       const migrations = emitterRunner.discoverMigrations(dir);
       emitterClient.query
-        .mockResolvedValueOnce({}) // lock
-        .mockResolvedValueOnce({}) // CREATE TABLE
-        .mockResolvedValueOnce({}) // ALTER TABLE
-        .mockResolvedValueOnce({ rows: [] }); // applied
-      // Fail after emitting a connection error mid-run
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] });
       emitterClient.query.mockImplementationOnce(async () => {
         emitterClient.emit('error', new Error('terminating connection due to administrator command'));
         throw new Error('Connection terminated unexpectedly');
       });
-      emitterClient.query.mockResolvedValueOnce({}); // ROLLBACK
-      emitterClient.query.mockResolvedValueOnce({}); // unlock
+      emitterClient.query.mockResolvedValueOnce({});
+      emitterClient.query.mockResolvedValueOnce({});
 
       await expect(emitterRunner.run()).rejects.toThrow(/Connection terminated unexpectedly/);
       expect(migrations.length).toBeGreaterThan(0);

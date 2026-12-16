@@ -48,10 +48,10 @@ describe('BranchingAttemptService', () => {
     });
 
     it('should throw NotFoundException if case does not exist and roll back', async () => {
-      mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'student-1' }] }); // resolveStudent
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'student-1' }] });
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [] }); // case lookup FOR UPDATE
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] });
 
       await expect(service.startAttempt('non-existent-case', 'student-1')).rejects.toThrow(
         NotFoundException,
@@ -61,9 +61,9 @@ describe('BranchingAttemptService', () => {
     });
 
     it('should throw ForbiddenException if case is not PUBLISHED and roll back', async () => {
-      mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'student-1' }] }); // resolveStudent
+      mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'student-1' }] });
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'case-1', status: 'DRAFT', learning_mode: 'BRANCHING_STUDY', root_node_id: 'n-1' }],
         });
@@ -77,8 +77,7 @@ describe('BranchingAttemptService', () => {
 
     it('should lock case FOR UPDATE, create attempt inside transaction and commit', async () => {
       mockDbService.query
-        .mockResolvedValueOnce({ rows: [{ id: 'student-1' }] }) // resolveStudent
-        // getAttempt queries:
+        .mockResolvedValueOnce({ rows: [{ id: 'student-1' }] })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -95,19 +94,19 @@ describe('BranchingAttemptService', () => {
             },
           ],
         })
-        .mockResolvedValueOnce({ rows: [] }) // steps
-        .mockResolvedValueOnce({ rows: [{ id: 'n-1', situation: 'Situation 1', is_terminal: false, node_index: 0 }] }) // current node
-        .mockResolvedValueOnce({ rows: [{ id: 'opt-1', text: 'Option A' }] }); // current node options
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ id: 'n-1', situation: 'Situation 1', is_terminal: false, node_index: 0 }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'opt-1', text: 'Option A' }] });
 
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'case-1', status: 'PUBLISHED', learning_mode: 'BRANCHING_STUDY', root_node_id: 'n-1' }],
-        }) // SELECT ... FOR UPDATE
-        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] }) // coherent root
-        .mockResolvedValueOnce({ rows: [{ max_num: '1' }] }) // MAX(attempt_number)
-        .mockResolvedValueOnce({ rows: [] }) // INSERT
-        .mockResolvedValueOnce({}); // COMMIT
+        })
+        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] })
+        .mockResolvedValueOnce({ rows: [{ max_num: '1' }] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({});
 
       const result = await service.startAttempt('case-1', 'student-1');
       expect(result).toBeDefined();
@@ -126,11 +125,11 @@ describe('BranchingAttemptService', () => {
     it('maps 23505 on uq_branching_attempt_number to 409 ConflictException with ROLLBACK', async () => {
       mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'student-1' }] });
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'case-1', status: 'PUBLISHED', learning_mode: 'BRANCHING_STUDY', root_node_id: 'n-1' }],
         })
-        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] }) // coherent root
+        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] })
         .mockResolvedValueOnce({ rows: [{ max_num: '0' }] })
         .mockRejectedValueOnce({ code: '23505', constraint: 'uq_branching_attempt_number' });
 
@@ -163,7 +162,7 @@ describe('BranchingAttemptService', () => {
               current_node_id: 'n-2',
             },
           ],
-        }) // attempt
+        })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -176,13 +175,13 @@ describe('BranchingAttemptService', () => {
               situation: 'Situation 1',
             },
           ],
-        }) // steps
+        })
         .mockResolvedValueOnce({
           rows: [{ id: 'n-2', situation: 'Sit 2', is_terminal: false, node_index: 1 }],
-        }) // current node
+        })
         .mockResolvedValueOnce({
           rows: [{ id: 'opt-2', text: 'Option 2' }],
-        }); // options
+        });
 
       const result = await service.getAttempt('att-1', 'student-1');
       expect(result.steps[0].consequence).toBeUndefined();
@@ -202,7 +201,7 @@ describe('BranchingAttemptService', () => {
               outcome_node_id: 'n-3',
             },
           ],
-        }) // attempt
+        })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -215,13 +214,13 @@ describe('BranchingAttemptService', () => {
               situation: 'Situation 1',
             },
           ],
-        }) // steps
+        })
         .mockResolvedValueOnce({
           rows: [{ id: 'opt-alt', text: 'Alternative Option' }],
-        }) // otherOptions in review phase
+        })
         .mockResolvedValueOnce({
           rows: [{ id: 'n-3', situation: 'Outcome Sit', is_terminal: true }],
-        }); // outcomeNode
+        });
 
       const result = await service.getAttempt('att-1', 'student-1');
       expect(result.steps[0].consequence).toBe('Revealed consequence');
@@ -232,10 +231,10 @@ describe('BranchingAttemptService', () => {
   describe('chooseOption (P0-DATA-04 with FOR UPDATE transaction)', () => {
     it('should throw ForbiddenException if student does not own attempt', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'att-1', student_id: 'owner-student', is_completed: false }],
-        }); // FOR UPDATE
+        });
 
       await expect(
         service.chooseOption('att-1', 'intruder-student', { nodeId: 'n-1', selectedOptionId: 'opt-1' }),
@@ -246,11 +245,11 @@ describe('BranchingAttemptService', () => {
 
     it('should throw BadRequestException if attempt is already completed', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'att-1', student_id: 'student-1', is_completed: true }],
-        }) // FOR UPDATE
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // INV-01: case FOR SHARE;
+        })
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] })
 
       await expect(
         service.chooseOption('att-1', 'student-1', { nodeId: 'n-1', selectedOptionId: 'opt-1' }),
@@ -261,11 +260,11 @@ describe('BranchingAttemptService', () => {
 
     it('should throw BadRequestException if submitted nodeId does not match current_node_id', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'att-1', student_id: 'student-1', is_completed: false, current_node_id: 'n-2' }],
-        }) // FOR UPDATE
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // INV-01: case FOR SHARE;
+        })
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] })
 
       await expect(
         service.chooseOption('att-1', 'student-1', { nodeId: 'n-wrong', selectedOptionId: 'opt-1' }),
@@ -276,21 +275,20 @@ describe('BranchingAttemptService', () => {
 
     it('should execute FOR UPDATE transaction and advance node', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'att-1', student_id: 'student-1', current_node_id: 'n-1', is_completed: false }],
-        }) // SELECT ... FOR UPDATE
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // INV-01: case FOR SHARE
-        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] }) // coherent current
+        })
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] })
+        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] })
         .mockResolvedValueOnce({
           rows: [{ id: 'opt-1', option_text: 'Choice A', consequence: 'Cons A', next_node_id: 'n-2' }],
-        }) // option check
-        .mockResolvedValueOnce({}) // INSERT student_reasoning
-        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] }) // next node terminal check
-        .mockResolvedValueOnce({}) // UPDATE attempt current_node_id
-        .mockResolvedValueOnce({}); // COMMIT
+        })
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] })
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({});
 
-      // getAttempt mock calls:
       mockDbService.query
         .mockResolvedValueOnce({
           rows: [{ id: 'att-1', student_id: 'student-1', case_status: 'PUBLISHED', current_node_id: 'n-2', is_completed: false }],
@@ -315,17 +313,17 @@ describe('BranchingAttemptService', () => {
 
     it('H: rejects cross-case or missing next_node_id with 400 and rolls back', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'att-1', case_id: 'case-1', student_id: 'student-1', current_node_id: 'n-1', is_completed: false }],
         })
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // INV-01: case FOR SHARE
-        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] }) // coherent current
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] })
+        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] })
         .mockResolvedValueOnce({
           rows: [{ id: 'opt-1', option_text: 'Choice A', consequence: 'Cons A', next_node_id: 'n-other-case' }],
         })
-        .mockResolvedValueOnce({}) // INSERT student_reasoning
-        .mockResolvedValueOnce({ rows: [] }); // next node not in attempt's case
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] });
 
       await expect(
         service.chooseOption('att-1', 'student-1', { nodeId: 'n-1', selectedOptionId: 'opt-1' }),
@@ -340,18 +338,18 @@ describe('BranchingAttemptService', () => {
 
     it('H: rejects null target without a fake outcome and rolls back', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'att-1', case_id: 'case-1', student_id: 'student-1', current_node_id: 'n-1', is_completed: false }],
         })
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // INV-01: case FOR SHARE
-        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] }) // coherent current
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] })
+        .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] })
         .mockResolvedValueOnce({
           rows: [{ id: 'opt-null', option_text: 'End here', consequence: 'Terminal path', next_node_id: null }],
         })
-        .mockResolvedValueOnce({}) // INSERT student_reasoning
-        .mockResolvedValueOnce({}) // UPDATE branching_attempts
-        .mockResolvedValueOnce({}); // COMMIT
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({});
 
       mockDbService.query
         .mockResolvedValueOnce({
@@ -370,10 +368,10 @@ describe('BranchingAttemptService', () => {
   describe('saveRetrospectiveReasoning (I)', () => {
     it('should throw ForbiddenException if student does not own attempt', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ student_id: 'owner-student', is_completed: true }],
-        }); // FOR UPDATE
+        });
 
       await expect(
         service.saveRetrospectiveReasoning('att-1', 'intruder-student', { nodeId: 'n-1', reasoningText: 'My reasoning' }),
@@ -384,11 +382,11 @@ describe('BranchingAttemptService', () => {
 
     it('I: rejects retrospective reasoning with 400 when attempt is not completed', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ student_id: 'student-1', is_completed: false }],
-        }) // FOR UPDATE
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // INV-01: case FOR SHARE;
+        })
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] })
 
       await expect(
         service.saveRetrospectiveReasoning('att-1', 'student-1', { nodeId: 'n-1', reasoningText: 'My reasoning' }),
@@ -400,16 +398,16 @@ describe('BranchingAttemptService', () => {
 
     it('should save retrospective reasoning inside transaction', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ student_id: 'student-1', is_completed: true }],
-        }) // FOR UPDATE
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // INV-01: case FOR SHARE
+        })
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] })
         .mockResolvedValueOnce({
           rows: [{ id: 'reasoning-1' }],
-        }) // check reasoning exists
-        .mockResolvedValueOnce({}) // UPDATE student_reasoning
-        .mockResolvedValueOnce({}); // COMMIT
+        })
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({});
 
       const res = await service.saveRetrospectiveReasoning('att-1', 'student-1', {
         nodeId: 'n-1',
@@ -424,11 +422,11 @@ describe('BranchingAttemptService', () => {
   describe('submitReflection', () => {
     it('should throw BadRequestException if attempt is not completed', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ student_id: 'student-1', is_completed: false, reflection_status: 'NOT_STARTED' }],
         })
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // INV-01: case FOR SHARE;
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] })
 
       await expect(
         service.submitReflection('att-1', 'student-1', { reflectionText: 'Reflection text' }),
@@ -439,11 +437,11 @@ describe('BranchingAttemptService', () => {
 
     it('should throw BadRequestException if reflection is already submitted', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ student_id: 'student-1', is_completed: true, reflection_status: 'SUBMITTED' }],
         })
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // INV-01: case FOR SHARE;
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] })
 
       await expect(
         service.submitReflection('att-1', 'student-1', { reflectionText: 'New overwrite' }),
@@ -454,13 +452,13 @@ describe('BranchingAttemptService', () => {
 
     it('should successfully submit reflection and commit transaction', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ student_id: 'student-1', is_completed: true, reflection_status: 'NOT_STARTED' }],
         })
-        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] }) // INV-01: case FOR SHARE
-        .mockResolvedValueOnce({}) // UPDATE reflection
-        .mockResolvedValueOnce({}); // COMMIT
+        .mockResolvedValueOnce({ rows: [{ status: 'PUBLISHED' }] })
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({});
 
       const res = await service.submitReflection('att-1', 'student-1', {
         reflectionText: 'Deep retrospective insights',
@@ -471,7 +469,6 @@ describe('BranchingAttemptService', () => {
     });
   });
   describe('INV-01 for existing attempts (D5, PO 2026-11-27)', () => {
-    // A case with attempts cannot leave PUBLISHED (CaseService); these guard older data and any future path.
     const notPublished = { rows: [{ status: 'DRAFT' }] };
 
     it('getAttempt: the owner student gets 403 when the case is not PUBLISHED', async () => {
@@ -481,7 +478,7 @@ describe('BranchingAttemptService', () => {
       await expect(service.getAttempt('att-1', 'student-1')).rejects.toThrow(
         new ForbiddenException('This case is not published'),
       );
-      expect(mockDbService.query).toHaveBeenCalledTimes(1); // no steps or node text read
+      expect(mockDbService.query).toHaveBeenCalledTimes(1);
     });
 
     it('getAttempt: ownership is checked before the case status (no status leak to other students)', async () => {
@@ -496,13 +493,13 @@ describe('BranchingAttemptService', () => {
     it('getAttempt: the lecturer view is not blocked by the student-only rule', async () => {
       mockDbService.query
         .mockResolvedValueOnce({ rows: [{ id: 'att-1', student_id: 's', case_status: 'DRAFT', is_completed: true }] })
-        .mockResolvedValueOnce({ rows: [] }); // steps
+        .mockResolvedValueOnce({ rows: [] });
       await expect(service.getAttempt('att-1', undefined, true)).resolves.toMatchObject({ id: 'att-1' });
     });
 
     it('chooseOption: 403 and ROLLBACK when the case is not PUBLISHED; the case row is read FOR SHARE', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'att-1', case_id: 'case-1', student_id: 'student-1', current_node_id: 'n-1', is_completed: false }],
         })
@@ -545,7 +542,7 @@ describe('BranchingAttemptService', () => {
 
     it('getAttemptsByCase: lists attempts only of a PUBLISHED case', async () => {
       mockDbService.query
-        .mockResolvedValueOnce({ rows: [{ id: 'student-1' }] }) // resolveStudent
+        .mockResolvedValueOnce({ rows: [{ id: 'student-1' }] })
         .mockResolvedValueOnce({ rows: [] });
       await service.getAttemptsByCase('case-1', 'student-1');
       expect(mockDbService.query).toHaveBeenLastCalledWith(
@@ -559,7 +556,7 @@ describe('BranchingAttemptService', () => {
     it('C4: startAttempt rejects with 409 MAX_ATTEMPTS_REACHED when total_count >= max_attempts', async () => {
       mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'student-1' }] });
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [
             {
@@ -589,7 +586,7 @@ describe('BranchingAttemptService', () => {
 
     it('BE-A09: saveRetrospectiveReasoning rejects with 409 REASONING_LOCKED_AFTER_REFLECTION after reflection SUBMITTED', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [
             {
@@ -619,7 +616,7 @@ describe('BranchingAttemptService', () => {
 
     it('C3: submitReflection rejects with 400 PIVOTAL_REASONING_REQUIRED when a pivotal step has empty reasoning', async () => {
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [
             {
@@ -682,7 +679,7 @@ describe('BranchingAttemptService', () => {
             },
           ],
         })
-        .mockResolvedValueOnce({ rows: [] }) // otherOptions
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [{ id: 'n-end', situation: 'Outcome', is_terminal: true }] });
 
       const res = await service.getAttempt('att-1', 'student-1');
@@ -703,7 +700,7 @@ describe('BranchingAttemptService', () => {
     it('rejects startAttempt, chooseOption, and submitReflection with 403 DEADLINE_CLOSED when past due under CLOSE_AFTER_DEADLINE', async () => {
       mockDbService.query.mockResolvedValueOnce({ rows: [{ id: 'student-1' }] });
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [
             {
@@ -729,7 +726,7 @@ describe('BranchingAttemptService', () => {
 
       mockDbClient.query.mockReset();
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [{ id: 'att-1', student_id: 'student-1', case_id: 'case-1', is_completed: false, current_node_id: 'n-1' }],
         })
@@ -745,7 +742,7 @@ describe('BranchingAttemptService', () => {
 
       mockDbClient.query.mockReset();
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [
             {
@@ -793,7 +790,7 @@ describe('BranchingAttemptService', () => {
         .mockResolvedValueOnce({ rows: [{ id: 'opt-1', text: 'Opt A' }] });
 
       mockDbClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [
             {
@@ -809,8 +806,8 @@ describe('BranchingAttemptService', () => {
         })
         .mockResolvedValueOnce({ rows: [{ is_terminal: false, option_count: 2 }] })
         .mockResolvedValueOnce({ rows: [{ total_count: 0, max_num: '0' }] })
-        .mockResolvedValueOnce({ rows: [] }) // INSERT
-        .mockResolvedValueOnce({}); // COMMIT
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({});
 
       const started = await service.startAttempt('case-1', 'student-1');
       expect(started.isLate).toBe(true);

@@ -154,7 +154,6 @@ export function AdminCasePreviewDrawer({
   } else if (caseData.learningMode === "REVIEW_STUDY") {
     body = (
       <div className="flex flex-col gap-5">
-        {/* Metadata card */}
         <div className="grid grid-cols-1 gap-3 rounded-eb-lg border border-line-soft bg-canvas p-4 sm:grid-cols-3">
           <div className="flex flex-col gap-0.5">
             <span className="text-[11.5px] leading-4 text-ink-secondary">{t("g5.common.course")}</span>
@@ -212,7 +211,6 @@ export function AdminCasePreviewDrawer({
   } else {
     body = (
       <div className="flex flex-col gap-5">
-        {/* Metadata card */}
         <div className="grid grid-cols-2 gap-3 rounded-eb-lg border border-line-soft bg-canvas p-4 sm:grid-cols-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-[11.5px] leading-4 text-ink-secondary">{t("g5.common.course")}</span>
@@ -248,7 +246,6 @@ export function AdminCasePreviewDrawer({
           </p>
         )}
 
-        {/* Read-only Decision Tree Canvas + Node Inspector */}
         {orderedNodes.length === 0 ? (
           <p className="rounded-eb-lg bg-canvas p-6 text-center text-[14px] text-ink-secondary">
             {t("g3.editor.treeEmpty")}
@@ -278,7 +275,6 @@ export function AdminCasePreviewDrawer({
               />
             </section>
 
-            {/* Read-only Node & Consequence Inspector */}
             {selectedNode && (
               <section className="flex flex-col gap-4 rounded-eb-xl border border-line-soft bg-surface p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-3">

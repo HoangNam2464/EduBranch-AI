@@ -26,7 +26,6 @@ export class ReasoningService {
     );
 
     if (res.rows.length === 0) {
-      // Classification query: checks existence without returning sensitive reasoning content
       const checkRes = await this.db.query(
         `SELECT r.id, a.student_id, c.status
          FROM student_reasoning r
@@ -47,7 +46,6 @@ export class ReasoningService {
   }
 
   async getReasoningsByAttempt(attemptId: string, studentId: string) {
-    // 1. Verify attempt ownership and published status
     const attemptRes = await this.db.query(
       `SELECT a.id, a.is_completed, a.student_id, c.status
        FROM branching_attempts a
@@ -57,7 +55,6 @@ export class ReasoningService {
     );
 
     if (attemptRes.rows.length === 0) {
-      // Classification query: checks attempt existence without returning sensitive content
       const checkAttemptRes = await this.db.query(
         `SELECT a.id, a.student_id, c.status
          FROM branching_attempts a
@@ -73,7 +70,6 @@ export class ReasoningService {
       throw new ForbiddenException("You do not have permission to view reasonings for this attempt");
     }
 
-    // 2. Fetch student reasoning list with ownership, PUBLISHED and consequence hidden if not completed
     const res = await this.db.query(
       `SELECT r.*, n.situation, o.option_text,
               CASE WHEN a.is_completed THEN o.consequence ELSE NULL END AS consequence
@@ -90,12 +86,6 @@ export class ReasoningService {
     return res.rows;
   }
 
-  /**
-   * PUT /reasoning/:id
-   * Updates retrospective student reasoning in the REVIEW phase (`is_completed = TRUE`),
-   * enforcing PUBLISHED case (`INV-01`), ownership, trimmed length `1..2000`, and
-   * strict immutability once post-journey reflection is `SUBMITTED` (`409 Conflict`).
-   */
   async updateReasoning(id: string, studentId: string, reasoningText: string) {
     const trimmed = typeof reasoningText === "string" ? reasoningText.trim() : "";
     if (trimmed.length < 1 || trimmed.length > 2000) {

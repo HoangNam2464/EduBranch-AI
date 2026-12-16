@@ -21,12 +21,9 @@ HEADERS = {"X-Internal-API-Key": settings.ai_service_api_key}
 
 FAKE_COURSE_ID = str(uuid.uuid4())
 FAKE_MATERIAL_ID = str(uuid.uuid4())
-FAKE_EMBEDDING = [0.1] * 768  # Matches the 768-dim Gemini embeddings (gemini-embedding-001)
+FAKE_EMBEDDING = [0.1] * 768
 
 
-# ===========================================================================
-# Ingestion endpoint tests
-# ===========================================================================
 class TestIngestionEndpoint:
     """Tests for POST /internal/v1/ingestion/process"""
 
@@ -47,7 +44,6 @@ class TestIngestionEndpoint:
 
     async def test_ingestion_success_docx(self):
         """Valid DOCX ingestion request should return 200 with chunk_count."""
-        # Mock at the router level so we bypass lru_cache on get_provider
         with patch(
             "app.ingestion.router.ingest_document",
             new_callable=AsyncMock,
@@ -81,9 +77,8 @@ class TestIngestionEndpoint:
             patch("app.ingestion.service._get_db_connection") as mock_conn_factory,
         ):
             mock_conn = AsyncMock()
-            mock_conn.execute = AsyncMock(return_value="DELETE 0")  # asyncpg returns a status string
+            mock_conn.execute = AsyncMock(return_value="DELETE 0")
             mock_conn.close = AsyncMock()
-            # asyncpg: transaction() is a plain call that returns an async context manager.
             tx = MagicMock()
             tx.__aenter__ = AsyncMock(return_value=None)
             tx.__aexit__ = AsyncMock(return_value=False)
@@ -106,9 +101,6 @@ class TestIngestionEndpoint:
         assert response.status_code == 422
 
 
-# ===========================================================================
-# Retrieval endpoint tests
-# ===========================================================================
 class TestRetrievalEndpoint:
     """Tests for POST /internal/v1/retrieval/query"""
 
@@ -176,7 +168,7 @@ class TestRetrievalEndpoint:
             response = await client.post(
                 "/internal/v1/retrieval/query",
                 json={
-                    "query": "",  # min_length=1 should reject this
+                    "query": "",
                     "course_id": FAKE_COURSE_ID,
                 },
                 headers=HEADERS,
@@ -201,13 +193,9 @@ class TestRetrievalEndpoint:
         data = response.json()
         assert data["total_chunks"] == 0
         assert data["chunks"] == []
-        # rag_context should be empty string (no chunks → build_rag_context returns "")
         assert data["rag_context"] == "" or data["rag_context"] is None
 
 
-# ===========================================================================
-# RAG context security test
-# ===========================================================================
 class TestRagContextSecurity:
     """Verify <sources> boundary wrapping (BR-RAG-01)."""
 

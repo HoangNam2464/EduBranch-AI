@@ -1,11 +1,3 @@
-/**
- * Building blocks of the case editor (Figma page EduBranch AI – Screens · 03.4 / 03.5), measured on the frames:
- *  - Card: bg/surface, radius 18, padding 20; title Eduva/H3 (Roboto Regular 16/24, text/primary).
- *  - Row list ("Resource file"): rows 36 high, padding 8 0, gap 8, 1px bottom border/default,
- *    16px icon + Eduva/Body 14/20; rows are 8 apart.
- *  - Decision tree canvas (03.4 "Canvas"): bg/canvas 438 wide, radius 8; 128-wide node cards,
- *    1.5px curved edges with 20px A/B labels.
- */
 import {
   useEffect,
   useLayoutEffect,
@@ -22,8 +14,6 @@ import { cx, FOCUS_RING } from "@/components/ds";
 import { stripDuplicateOutcomePrefix } from "@/pages/cases/caseEdits";
 import { computeTreeFitScale } from "./CaseReviewParts.helpers";
 
-// ── Card ────────────────────────────────────────────────────────────────────
-
 export function EditorCard({ className, children, labelledBy }: { className?: string; children: ReactNode; labelledBy?: string }) {
   return (
     <section aria-labelledby={labelledBy} className={cx("flex flex-col rounded-eb-xl bg-surface p-5 shadow-eb-card", className)}>
@@ -32,23 +22,16 @@ export function EditorCard({ className, children, labelledBy }: { className?: st
   );
 }
 
-/** Card title. */
 export const CARD_TITLE = "text-[16px] leading-6 font-semibold text-ink";
-/** Field label. */
 export const FIELD_LABEL = "text-[12px] leading-4 font-medium text-ink";
-/** Helper text (text/secondary). */
 export const CAPTION = "text-[12px] leading-4 font-normal text-ink-secondary";
 
-/** "Field box": 1px border/strong inside, radius 8, padding 12, Eduva/Body. Stroke is part of the layout box. */
 export const FIELD_BOX =
   "w-full rounded-eb-md border border-line-strong bg-surface p-3 text-[14px] leading-5 font-normal text-ink outline-none " +
   "focus-visible:border-focus focus-visible:shadow-eb-focus disabled:cursor-not-allowed disabled:text-ink-secondary read-only:cursor-default";
-/** "Course description editor": 1px border/strong, radius 8, padding 12/16 measured from the outer edge. */
 export const EDITOR_BOX =
   "w-full resize-y rounded-eb-md border border-line-strong bg-surface px-[15px] py-[11px] text-[14px] leading-5 font-normal text-ink outline-none field-sizing-content " +
   "focus-visible:border-focus focus-visible:shadow-eb-focus disabled:cursor-not-allowed disabled:resize-none disabled:text-ink-secondary read-only:resize-none";
-
-// ── Row list ────────────────────────────────────────────────────────────────
 
 export function RowList({ children, label }: { children: ReactNode; label?: string }) {
   return (
@@ -67,10 +50,6 @@ export function Row({ icon, children, className }: { icon?: ReactNode; children:
   );
 }
 
-// ── Tree order / numbering ──────────────────────────────────────────────────
-
-// ── Decision tree canvas ────────────────────────────────────────────────────
-
 const CANVAS_WIDTH = 438;
 const NODE_WIDTH = 128;
 const EDGE_PAD = 8;
@@ -83,20 +62,14 @@ function rowTop(depth: number): number {
 }
 
 export interface TreeCanvasProps {
-  /** Nodes in display order (see orderNodes). */
   order: CaseNode[];
   rootId?: string;
-  /** Depth of every node reachable from the root (analyzeTree). */
   depth: Map<string, number>;
   selectedId?: string;
-  /** Option of the selected node whose edge is highlighted. */
   activeOptionId?: string;
   onSelect: (nodeId: string) => void;
-  /** Badge text of a node ("Bắt đầu", "Điểm 2", "Kết cục"). */
   badge: (node: CaseNode) => string;
-  /** Accessible name of a node button. */
   nodeLabel: (node: CaseNode) => string;
-  /** Letter of the n-th option (A, B, …). */
   optionLetter: (index: number) => string;
   ariaLabel: string;
 }
@@ -131,7 +104,6 @@ export function DecisionTreeCanvas({
   const [manualScale, setManualScale] = useState<number>(1);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Edges start at the real bottom of each card (1 or 2 text lines, 1px or 2px border).
   useLayoutEffect(() => {
     const measureCards = () => {
       const next: Record<string, number> = {};
@@ -160,7 +132,6 @@ export function DecisionTreeCanvas({
     return () => observer.disconnect();
   }, []);
 
-  // Rows by depth; nodes the root does not reach go to one extra row below.
   const maxDepth = Math.max(-1, ...[...depth.values()]);
   const rows = new Map<number, CaseNode[]>();
   for (const node of order) {
@@ -214,11 +185,8 @@ export function DecisionTreeCanvas({
       });
     });
   }
-  // Highlighted edge drawn last so it sits above the others.
   edges.sort((a, b) => Number(a.active) - Number(b.active));
 
-  // Very wide trees still overflow at the minimum scale. Keep the start
-  // node visible on fit and preserve the point under the viewport centre on zoom.
   const zoomAnchor = useRef<number | null>(null);
   useLayoutEffect(() => {
     const el = viewportRef.current;
@@ -265,7 +233,6 @@ export function DecisionTreeCanvas({
     try {
       el.setPointerCapture(event.pointerId);
     } catch {
-      // ignore synthetic pointer events without capture
     }
   };
 
@@ -285,7 +252,6 @@ export function DecisionTreeCanvas({
     try {
       viewportRef.current?.releasePointerCapture(event.pointerId);
     } catch {
-      // ignore
     }
   };
 

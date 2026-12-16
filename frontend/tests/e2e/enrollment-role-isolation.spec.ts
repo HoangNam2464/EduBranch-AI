@@ -5,8 +5,6 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { ROLE_HOME } from "../../src/routes/paths";
 
-// Real backend only. This file deliberately ignores .env.visual.local/default baseURL.
-// Scope: QA-021/022; product authoring/translation approval are separate gates.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const require = createRequire(import.meta.url);
 type Account = { id: string; email: string };
@@ -67,7 +65,6 @@ async function call(request: APIRequestContext, m: Manifest, token: string, meth
 }
 async function preflight(request: APIRequestContext, m: Manifest) {
   await withDb(m, async () => {});
-  // A token minted for the exact seeded lecturer/admin by the orchestrator, never in artifacts.
   const c = await call(request, m, env("QA_PREFLIGHT_TOKEN"), "GET", `/courses/${m.fixture.courseId}`);
   expect(c.id).toBe(m.fixture.courseId); expect(c.course_code).toBe(m.fixture.courseCode);
 }
@@ -84,7 +81,6 @@ async function setSession(page: Page, auth: any, lang: "vi" | "en", m: Manifest)
   }, { auth, lang });
   await page.route("**/api/v1/**", async route => {
     const url = route.request().url();
-    // Abort wrong backend even for GET: never let a misconfigured frontend mutate another instance.
     if (!url.startsWith(`${m.apiBaseUrl}/`)) { await route.abort("blockedbyclient"); throw new Error("Frontend API target differs from manifest"); }
     await route.continue();
   });
@@ -113,7 +109,7 @@ for (const width of [1024, 1280, 1440, 1920]) for (const lang of ["vi", "en"] as
     test.setTimeout(120_000);
     const m = loadManifest();
     const round = env("QA_REVIEW_ROUND"); if (!/^[1-4]$/.test(round)) throw new Error("Explicit QA_REVIEW_ROUND 1..4 required");
-    await preflight(request, m); // All mutations, including login, happen only after preflight.
+    await preflight(request, m);
     const student = await login(request, m, "student"), admin = await login(request, m, "admin"), lecturer = await login(request, m, "lecturer");
     const profile = await call(request, m, student.accessToken, "GET", "/users/me");
     const adminProfile = await call(request, m, admin.accessToken, "GET", "/users/me");
@@ -128,7 +124,6 @@ for (const width of [1024, 1280, 1440, 1920]) for (const lang of ["vi", "en"] as
     const shot = async (p: Page, name: string) => { const target=join(evidence, `${name}.png`); if(existsSync(target)) throw new Error("Screenshot exists; use fresh round/run"); await p.screenshot({ path: target, fullPage: true }); };
     const failures: unknown[] = [];
     try {
-      // Profile page applies the backend preference: set actual fixture language, not only storage.
       const studentLanguage = await call(request, m, student.accessToken, "PATCH", "/users/me", { language: lang }); expect(studentLanguage.language).toBe(lang);
       const adminLanguage = await call(request, m, admin.accessToken, "PATCH", "/users/me", { language: lang }); expect(adminLanguage.language).toBe(lang);
       await setSession(page, student, lang, m); await setSession(adminPage, admin, lang, m);
@@ -157,7 +152,6 @@ for (const width of [1024, 1280, 1440, 1920]) for (const lang of ["vi", "en"] as
       const saved = page.waitForResponse(r => r.url() === `${m.apiBaseUrl}/users/me` && r.request().method() === "PATCH");
       await edit.getByRole("button", { name: copy(lang, "g4.profile.saveChanges"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();
       const updated = await call(request, m, student.accessToken, "GET", "/users/me"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, "profile-saved");
-      // PrivateRoute renders ForbiddenPage inline for a wrong role; it does not redirect.
       await page.goto(`${m.frontendBaseUrl}/admin/users`);
       await expect(page.getByRole("heading", { level: 1, name: copy(lang, "states.forbidden.title"), exact: true })).toBeVisible();
       await expect(page.getByText(copy(lang, "states.forbidden.code"), { exact: true })).toBeVisible();
@@ -180,7 +174,6 @@ for (const width of [1024, 1280, 1440, 1920]) for (const lang of ["vi", "en"] as
     } catch (error) {
       failures.push(error);
     } finally {
-      // Exact seeded account restored even if a UI assertion, unlock, or request failed.
       const restoration = [
         async () => { await call(request, m, admin.accessToken, "PATCH", `/admin/users/${m.accounts.student.id}/status`, { status: "ACTIVE" }); },
         async () => { const restored = await call(request, m, student.accessToken, "PATCH", "/users/me", { fullName: profile.fullName, language: profile.language }); expect(restored.fullName).toBe(profile.fullName); expect(restored.language).toBe(profile.language); },

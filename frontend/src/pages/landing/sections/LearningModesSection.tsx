@@ -3,12 +3,6 @@ import { useTranslation } from "react-i18next";
 import { CardTitle, CheckList, SectionTitle } from "@/pages/landing/landingShared";
 import { LANDING_ANCHORS } from "@/pages/landing/landingConstants";
 
-/**
- * "Hai chế độ học · #hai-che-do" (499:4734): column gap 48, padding 104.
- *  - Heading (820): H2 + Regular 18/28 #696A70, gap 16
- *  - Modes row gap 64: two columns (gap 20) — 180px white visual (radius 20), H3, Regular 15/24
- *    description, points with Icon/check #00A5F5.
- */
 interface ModeCopy {
   title: string;
   desc: string;
@@ -52,7 +46,6 @@ function Mode({ copy, visual }: { copy: ModeCopy; visual: ReactNode }) {
   );
 }
 
-/** Branching Study diagram framed inside a flat canvas inset block. */
 function DecisionPathVisual() {
   const { t } = useTranslation();
   return (
@@ -65,7 +58,6 @@ function DecisionPathVisual() {
         <path d="M 300 90 C 340 90 340 50 380 50" stroke="#B8C6DA" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 6" />
         <path d="M 300 90 L 440 90" stroke="var(--color-accent)" strokeWidth="3" strokeLinecap="round" />
 
-        {/* Nodes */}
         <circle cx="60" cy="90" r="12" fill="var(--color-primary)" />
         <circle cx="180" cy="90" r="12" fill="var(--color-primary)" />
         <circle cx="300" cy="90" r="12" fill="var(--color-primary)" />
@@ -75,7 +67,6 @@ function DecisionPathVisual() {
         <circle cx="260" cy="140" r="7" fill="#D6DFEC" />
         <circle cx="380" cy="50" r="7" fill="#D6DFEC" />
 
-        {/* Node labels */}
         <text x="60" y="125" textAnchor="middle" fill="var(--color-ink-secondary)" fontSize="11" fontWeight="500">
           {t("g1.landing.modes.branching.diagram.init")}
         </text>
@@ -93,7 +84,6 @@ function DecisionPathVisual() {
   );
 }
 
-/** Review Study submission diagram framed inside a matching flat canvas inset block. */
 function SubmissionVisual() {
   const { t } = useTranslation();
   return (

@@ -14,13 +14,6 @@ import { EvaluationService } from "../src/modules/evaluation/evaluation.service"
 import { attemptBand, decisionCountBand, pseudonymFactory, wordCount, wordCountBand } from "../src/modules/evaluation/research-export";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
-/**
- * Spec 007 on a real PostgreSQL 16 database (migrations V1-V8 applied to a fresh
- * database). Covers what mocks cannot: count correctness over joins (AC-D3),
- * ownership in SQL, account lock end to end (AC-A5), last-admin guard, and that the
- * research export carries no PII (AC-R5). Skips when PostgreSQL is not reachable,
- * like migration.integration.e2e-spec.ts (CI has no database service).
- */
 describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
   const base = {
     host: process.env.POSTGRES_HOST || "localhost",
@@ -53,13 +46,9 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
     r1: randomUUID(), r2: randomUUID(), r3: randomUUID(),
     s1: randomUUID(), s2: randomUUID(),
   };
-  // L3 option C: pick ids so the expected CSV order (case, pseudonym) is the reverse of raw-id order
-  // and of insertion order. A missing sort, a time sort or a raw-id sort then fail on every run.
   const code = pseudonymFactory(JWT_SECRET);
   const before = (a: string, b: string) => a.localeCompare(b, "en") < 0;
   type Uuid = ReturnType<typeof randomUUID>;
-  // Roles come from the code order of a random triple; the triple is kept only when its raw-id order
-  // fits. That holds with a fixed chance per try (1/3 students, 2/3 evaluators), so the loop ends fast.
   const byCode = (fits: (low: Uuid, mid: Uuid, high: Uuid) => boolean): [Uuid, Uuid, Uuid] => {
     for (let i = 0; i < 1000; i++) {
       const [low, mid, high] = [randomUUID(), randomUUID(), randomUUID()].sort((a, b) => code(a).localeCompare(code(b), "en"));
@@ -68,16 +57,11 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
     throw new Error("spec 007 integration: could not pick test ids");
   };
   const between = (x: string, a: string, b: string) => (before(a, x) && before(x, b)) || (before(b, x) && before(x, a));
-  // Students, expected code order stu2 < stu3 < stu1. Raw ids: stu1 < stu2 and stu3 outside them, so
-  // raw-id order (either direction), insertion order and time order (either direction) all differ.
   [id.stu2, id.stu3, id.stu1] = byCode((s2, s3, s1) => before(s1, s2) && !between(s3, s1, s2));
-  // Evaluators, expected code order admin1 < admin2 < lect1. Creation order is lect1, admin1, admin2;
-  // raw-id order is neither the expected order nor its reverse.
   [id.admin1, id.admin2, id.lect1] = byCode(
     (a1, a2, l1) => !(before(a1, a2) && before(a2, l1)) && !(before(l1, a2) && before(a2, a1)),
   );
-  if (before(id.k1, id.k2)) [id.k1, id.k2] = [id.k2, id.k1]; // K2 (submissions, queried last) sorts first
-  // Distinctive personal data: none of it may appear in a research export.
+  if (before(id.k1, id.k2)) [id.k1, id.k2] = [id.k2, id.k1];
   const PII = {
     stu1: { name: "Pham Thi Bich Ngoc", email: "bichngoc.pham@student.edu.vn" },
     stu2: { name: "Hoang Van Quyet", email: "quyet.hoang@student.edu.vn" },
@@ -169,7 +153,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       [id.r3, id.a4, id.n4, id.o3]);
     await q(`INSERT INTO challenge_support_sessions (reasoning_id, current_round) VALUES ($1, 2)`, [id.r1]);
 
-    // Physical uniqueness per attempt enforced by V9 uq_feedback_branching_attempt (Spec 019 / T6):
     await q(`INSERT INTO lecturer_feedback (lecturer_id, branching_attempt_id, feedback_text) VALUES ($1,$2,'good')`,
       [id.lect1, id.a1]);
     await expect(
@@ -196,7 +179,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       await fn();
     });
 
-  // ---------------------------------------------------------------------------
   describe("BE-031 profile", () => {
     itDb("defaults to vi, updates only the caller, and the DB rejects other languages", async () => {
       expect((await users.getProfile(id.stu1)).language).toBe("vi");
@@ -208,7 +190,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   describe("BE-030 lecturer dashboard", () => {
     itDb("counts each item once despite multiple attempts and feedback rows (AC-D1, AC-D3)", async () => {
       const d = await dashboard.getDashboard(id.lect1);
@@ -251,7 +232,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   describe("BE-032 admin", () => {
     itDb("locking takes effect at login and on an issued token; unlocking restores both (AC-A5)", async () => {
       const issued = await auth.login({ email: PII.stu2.email, password: PASSWORD });
@@ -352,7 +332,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       expect(byName.total).toBeGreaterThan(0);
       expect(failed.metrics.loginCount).toBe(2);
 
-      // 10.9 "Đăng nhập" group: succeeded + failed, total and pages exact across both types.
       const succeeded = await admin.listLogs({ eventType: ["LOGIN_SUCCEEDED"] });
       const anyFailed = await admin.listLogs({ eventType: ["LOGIN_FAILED"] });
       const signIns = await admin.listLogs({ eventType: ["LOGIN_SUCCEEDED", "LOGIN_FAILED"], size: 1 });
@@ -366,7 +345,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       expect(new Set(allPages.map((l) => l.id)).size).toBe(signIns.total);
       expect(allPages.every((l) => l.eventTitle === "LOGIN_SUCCEEDED" || l.eventTitle === "LOGIN_FAILED")).toBe(true);
 
-      // Order is applied in SQL, so the oldest-first list is the newest-first list reversed.
       const newest = await admin.listLogs({ order: "newest", size: 100 });
       const oldest = await admin.listLogs({ order: "oldest", size: 100 });
       expect(oldest.total).toBe(newest.total);
@@ -412,7 +390,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   describe("BE-033 rubric and research export", () => {
     let rubricId: string;
 
@@ -454,18 +431,16 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
         "participant_code,course_code,case_id,learning_mode,attempt_band,completed,decision_count_band,reasoning_word_band,reflection_word_band,challenge_rounds,duration_band",
       );
       const rows = lines.slice(1).map((l) => l.split(","));
-      expect(rows).toHaveLength(5); // 3 attempts on K1 + 2 submissions on K2; nothing from lecturer 2
+      expect(rows).toHaveLength(5);
       expect(rows.every((r) => r[1] === "MKT301")).toBe(true);
 
       const a1 = rows.find((r) => r[2] === id.k1 && r[0] === code(id.stu1) && r[4] === "1")!;
       expect(a1).toBeDefined();
       expect(a1[4]).toBe("1");
       expect(a1[6]).toBe("1-2");
-      expect(a1[7]).toBe("1-25"); // 3 + 3 = 6 words -> 1-25 band
-      expect(a1[8]).toBe("1-25"); // 5 words -> 1-25 band
+      expect(a1[7]).toBe("1-25");
+      expect(a1[8]).toBe("1-25");
       expect(a1[9]).toBe("2");
-      // L3 option C + R-L3b option B: coarse duration band, no absolute time anywhere,
-      // no option/outcome node UUIDs, rows ordered solely by exported columns.
       expect(a1[10]).toBe("1-5m");
       expect(rows.filter((r) => r[5] === "false").every((r) => r[10] === "")).toBe(true);
       expect(rows.filter((r) => r[3] === "REVIEW_STUDY").every((r) => r[10] === "" && r[6] === "0")).toBe(true);
@@ -480,9 +455,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
         `${id.k1}|${code(id.stu1)}|1`,
         `${id.k1}|${code(id.stu1)}|2+`,
       ]);
-      // A third student on K1 (created last) lands between the other two by code. Completed 90 min ago,
-      // between a1 (1 h) and a2 (2 h), so no started_at/completed_at order in either direction, with
-      // NULLs first or last, gives the expected sequence.
       const extraAttempt = randomUUID();
       await pool.query(`INSERT INTO users (id, email, password_hash, full_name, role) VALUES ($1,'stu3@student.edu.vn','x','Student Three','STUDENT')`, [id.stu3]);
       await pool.query(
@@ -496,7 +468,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       expect(three.slice(1).trim().split("\r\n").slice(1).map((l) => { const r = l.split(","); return `${r[0]}|${r[4]}`; })).toEqual([
         `${code(id.stu2)}|1`, `${code(id.stu3)}|1`, `${code(id.stu1)}|1`, `${code(id.stu1)}|2+`,
       ]);
-      // A second decision on the same attempt with its own 2-round session stays within 0-2 (QG2 M2) and remains in 1-2 band.
       const extraNode = randomUUID();
       const extraReasoning = randomUUID();
       await pool.query(`INSERT INTO case_nodes (id, case_id, situation, is_terminal, node_index) VALUES ($1,$2,'s',FALSE,3)`, [extraNode, id.k1]);
@@ -511,7 +482,7 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       await pool.query(`DELETE FROM case_nodes WHERE id = $1`, [extraNode]);
       const stu1Codes = new Set(rows.filter((r) => r[0] === a1[0]).map((r) => r[0]));
       expect(stu1Codes.size).toBe(1);
-      expect(rows.filter((r) => r[0] === a1[0])).toHaveLength(3); // stu1: 2 attempts + 1 submission, same code
+      expect(rows.filter((r) => r[0] === a1[0])).toHaveLength(3);
 
       for (const value of [PII.stu1.name, PII.stu1.email, PII.stu2.name, PII.stu2.email, PII.lect1.name,
         "Pham", "bichngoc", id.stu1, id.stu2, id.lect1, id.admin1, "Giai phap", "Ly do"]) {
@@ -531,7 +502,7 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
     itDb("R-L3b option B: realistic cohort resists feedback-queue multi-field linkage while documenting outliers and cross-export stability", async () => {
       const kCohort = randomUUID();
       const kReviewCohort = randomUUID();
-      const nodes = [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()]; // 0=root, 1=mid1, 2=termA, 3=termB, 4=mid2
+      const nodes = [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()];
       const opts = [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()];
       const cohortStudents = Array.from({ length: 10 }, (_, idx) => ({
         uid: randomUUID(),
@@ -566,8 +537,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
           await pool.query(`INSERT INTO course_enrollments (course_id, student_id) VALUES ($1,$2)`, [id.c1, s.uid]);
         }
 
-        // 8 normal-band students (4 in 1-25/1-25, 4 in 26-75/26-75), every student having a UNIQUE exact
-        // (path, outcome, reasoningWords, reflectionWords) tuple in the feedback queue.
         const normalConfigs = [
           { idx: 0, rw: 8, fw: 5, dur: 90, path: [0, 2], term: 2, rounds: 0 },
           { idx: 1, rw: 12, fw: 9, dur: 140, path: [0, 3], term: 3, rounds: 1 },
@@ -600,7 +569,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
           }
         }
 
-        // Realistic retries: student 4 does attempt 2; student 5 does sequential attempts 2 and 3.
         for (const retry of [
           { uid: cohortStudents[4].uid, attNo: 2, rw: 33, fw: 31, dur: 410 },
           { uid: cohortStudents[5].uid, attNo: 2, rw: 38, fw: 36, dur: 460 },
@@ -618,7 +586,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
           );
         }
 
-        // Deliberate extreme outlier (idx 8): sole 3+ steps & 151+ word counts & 30m+ duration.
         const outAttempt = randomUUID();
         await pool.query(
           `INSERT INTO branching_attempts (id, student_id, case_id, attempt_number, is_completed, outcome_node_id, reflection_text, started_at, completed_at)
@@ -631,14 +598,13 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
           [randomUUID(), outAttempt, nodes[0], opts[0], wordsOfLen(160), randomUUID(), nodes[1], opts[2], randomUUID(), nodes[4], opts[4]],
         );
 
-        // REVIEW_STUDY cohort (students 0..5): exercises multiline/tabbed/whitespace-only SQL WORDS parity + 2-band collisions.
         const reviewSubs = [
-          { uid: cohortStudents[0].uid, ana: "\n  alpha\tbeta \r\n", sol: "gamma\ndelta", rsn: "epsilon", ref: "\t zeta \n" }, // 5 + 1 words -> 1-25, 1-25
-          { uid: cohortStudents[1].uid, ana: null, sol: wordsOfLen(6), rsn: wordsOfLen(8), ref: wordsOfLen(4) }, // 14 + 4 words -> 1-25, 1-25
-          { uid: cohortStudents[2].uid, ana: "  \n\t  ", sol: wordsOfLen(10), rsn: wordsOfLen(10), ref: wordsOfLen(12) }, // whitespace-only ana=0 -> 20 + 12 -> 1-25, 1-25
-          { uid: cohortStudents[3].uid, ana: wordsOfLen(2), sol: wordsOfLen(11), rsn: wordsOfLen(11), ref: wordsOfLen(24) }, // 24 + 24 -> 1-25, 1-25
-          { uid: cohortStudents[4].uid, ana: wordsOfLen(10), sol: wordsOfLen(10), rsn: wordsOfLen(10), ref: "  \n\t\r  " }, // 30 + 0 (whitespace-only ref -> "0"!) -> 26-75, 0
-          { uid: cohortStudents[5].uid, ana: wordsOfLen(15), sol: wordsOfLen(15), rsn: wordsOfLen(15), ref: null }, // 45 + 0 -> 26-75, 0
+          { uid: cohortStudents[0].uid, ana: "\n  alpha\tbeta \r\n", sol: "gamma\ndelta", rsn: "epsilon", ref: "\t zeta \n" },
+          { uid: cohortStudents[1].uid, ana: null, sol: wordsOfLen(6), rsn: wordsOfLen(8), ref: wordsOfLen(4) },
+          { uid: cohortStudents[2].uid, ana: "  \n\t  ", sol: wordsOfLen(10), rsn: wordsOfLen(10), ref: wordsOfLen(12) },
+          { uid: cohortStudents[3].uid, ana: wordsOfLen(2), sol: wordsOfLen(11), rsn: wordsOfLen(11), ref: wordsOfLen(24) },
+          { uid: cohortStudents[4].uid, ana: wordsOfLen(10), sol: wordsOfLen(10), rsn: wordsOfLen(10), ref: "  \n\t\r  " },
+          { uid: cohortStudents[5].uid, ana: wordsOfLen(15), sol: wordsOfLen(15), rsn: wordsOfLen(15), ref: null },
         ];
         for (const sub of reviewSubs) {
           await pool.query(
@@ -652,9 +618,8 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
         const csv1 = await evaluation.exportCsv(asUser(id.lect1, "LECTURER"), { dataset: "activity", caseId: kCohort });
         expect(csv1).not.toMatch(/\d{4}-\d{2}-\d{2}/);
         const csvRows1 = csv1.slice(1).trim().split("\r\n").slice(1).map((l) => l.split(","));
-        expect(csvRows1).toHaveLength(12); // 8 normal + 3 retry rows + 1 outlier
+        expect(csvRows1).toHaveLength(12);
 
-        // Verify all 12 queue entries had unique exact fingerprints, yet normal/retry per-row bands share pools >= 3.
         const exactQueueSigs = queue.items.map((item) => {
           const rWords = (item.steps ?? []).reduce((acc, st) => acc + wordCount(st.reasoningText), 0);
           const fWords = wordCount(item.reflectionText);
@@ -680,7 +645,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
           expect(matchingRows.length).toBe(4);
         }
 
-        // Retries (student 4 attempt 2; student 5 attempt 2 & 3) all share the same per-row 2+ band pool (3 rows).
         const retryQueueItems = queue.items.filter((i) => (i.attemptNumber ?? 1) >= 2);
         expect(retryQueueItems).toHaveLength(3);
         for (const item of retryQueueItems) {
@@ -695,13 +659,11 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
           const matchingRows = csvRows1.filter((r) => [r[4], r[6], r[7], r[8]].join("|") === sig);
           expect(matchingRows.length).toBe(3);
         }
-        // Documented residual boundary: per-student row multiplicity still distinguishes 3 attempts (stu 5) from 2 (stu 4).
         const rowCountsByCode = new Map<string, number>();
         for (const r of csvRows1) rowCountsByCode.set(r[0], (rowCountsByCode.get(r[0]) ?? 0) + 1);
         expect(rowCountsByCode.get(code(cohortStudents[5].uid))).toBe(3);
         expect(rowCountsByCode.get(code(cohortStudents[4].uid))).toBe(2);
 
-        // Documented residual boundary: a unique extreme outlier (3+ decisions, 151+ words) still matches 1-to-1.
         const outlierItem = queue.items.find((i) => i.studentName.endsWith(" 8"))!;
         const outlierMatches = csvRows1.filter(
           (r) =>
@@ -713,8 +675,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
         expect(outlierMatches).toHaveLength(1);
         expect(outlierMatches[0][10]).toBe("30m+");
 
-        // REVIEW_STUDY export + queue parity check: SQL WORDS matches JS wordCount on multiline/whitespace-only text,
-        // and each band bucket holds >= 2 rows while demonstrating low-entropy 2-band & cross-case intersection limits.
         const reviewQueue = await feedback.getQueue(id.lect1, { caseId: kReviewCohort });
         const reviewCsv = await evaluation.exportCsv(asUser(id.lect1, "LECTURER"), { dataset: "activity", caseId: kReviewCohort });
         expect(reviewCsv).not.toMatch(/\d{4}-\d{2}-\d{2}/);
@@ -723,28 +683,23 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
         expect(reviewRows.every((r) => r[4] === "1" && r[5] === "true" && r[6] === "0" && r[10] === "")).toBe(true);
         const stu0Review = reviewRows.find((r) => r[0] === code(cohortStudents[0].uid))!;
         const stu4Review = reviewRows.find((r) => r[0] === code(cohortStudents[4].uid))!;
-        expect([stu0Review[7], stu0Review[8]]).toEqual(["1-25", "1-25"]); // multiline/tabbed SQL WORDS === JS wordCount
-        expect([stu4Review[7], stu4Review[8]]).toEqual(["26-75", "0"]); // whitespace-only "\n\t\r" reflection === "0", not "1-25"
+        expect([stu0Review[7], stu0Review[8]]).toEqual(["1-25", "1-25"]);
+        expect([stu4Review[7], stu4Review[8]]).toEqual(["26-75", "0"]);
         for (const item of reviewQueue.items) {
           const rBand = wordCountBand(wordCount(item.studentAnalysis) + wordCount(item.proposedSolution) + wordCount(item.reasoningText));
           const fBand = wordCountBand(wordCount(item.reflectionText));
           const matches = reviewRows.filter((r) => r[7] === rBand && r[8] === fBand);
           expect(matches.length).toBeGreaterThanOrEqual(2);
         }
-        // Cross-case intersection example: students 0..3 are in the 1-25|1-25 REVIEW_STUDY pool AND in 1-25|1-25
-        // BRANCHING_STUDY pool (students 0..3), whereas intersection narrows students 4..5 vs 6..7 (6..7 absent from review case).
         const reviewPoolCodes = new Set(reviewRows.map((r) => r[0]));
         const b2675Codes = csvRows1.filter((r) => r[4] === "1" && r[7] === "26-75" && r[8] === "26-75").map((r) => r[0]);
         expect(b2675Codes).toHaveLength(4);
-        expect(b2675Codes.filter((c) => reviewPoolCodes.has(c))).toHaveLength(2); // cross-case presence cuts pool in half
+        expect(b2675Codes.filter((c) => reviewPoolCodes.has(c))).toHaveLength(2);
 
-        // Analytical utility: challenge_rounds (0,1,2), attempt bands (1, 2+), word bands, and duration bands remain analyzable.
         expect(new Set(csvRows1.map((r) => r[9]))).toEqual(new Set(["0", "1", "2"]));
         expect(new Set(csvRows1.map((r) => r[4]))).toEqual(new Set(["1", "2+"]));
         expect(new Set(csvRows1.map((r) => r[10]))).toEqual(new Set(["1-5m", "5-15m", "30m+"]));
 
-        // Cross-export stability (AC-R5) + known differencing trade-off:
-        // Add 1 late student (idx 9), re-export -> prior codes stay identical; delta isolates new row.
         const lateAttempt = randomUUID();
         await pool.query(
           `INSERT INTO branching_attempts (id, student_id, case_id, attempt_number, is_completed, outcome_node_id, reflection_text, started_at, completed_at)
@@ -791,7 +746,6 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       );
       const withThird = await evaluation.exportCsv(asUser(id.admin1, "ADMIN"), { dataset: "rubrics" });
       await pool.query(`DELETE FROM case_rubric_evaluations WHERE id = $1`, [extra]);
-      // L3 option C: case → evaluator code; not creation order, table order or raw id order.
       expect(withThird.slice(1).trim().split("\r\n").slice(1).map((l) => l.split(",")[3])).toEqual([
         code(id.admin1), code(id.admin2), code(id.lect1),
       ]);
@@ -804,7 +758,7 @@ describe("Spec 007 MVP completion — real PostgreSQL integration", () => {
       const rows = lines.slice(1).map((l) => l.split(","));
       expect(rows).toHaveLength(2);
       expect(rows.every((r) => /^P-[0-9a-f]{12}$/.test(r[3]))).toBe(true);
-      expect(csv).not.toMatch(/\d{4}-\d{2}-\d{2}/); // L3 option C: no created_at
+      expect(csv).not.toMatch(/\d{4}-\d{2}-\d{2}/);
       expect(rows.map((r) => `${r[0]}|${r[3]}`)).toEqual([`${id.k1}|${code(id.admin1)}`, `${id.k1}|${code(id.lect1)}`]);
       for (const value of [PII.lect1.name, "Admin One", id.lect1, id.admin1, "Thuc te"]) expect(csv).not.toContain(value);
     });

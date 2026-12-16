@@ -19,8 +19,9 @@
 ```powershell
 docker compose --env-file D:\CAPSTONE_2026\EduBranch-AI-evidence\spec-027-2026-12-07\cleanroom.env `
   -p eba-cleanroom-027 -f docker-compose.yml up -d --build
-# Exit code: 0
 ```
+
+Exit code: 0
 
 ### 2.2 Container Health Matrix
 
@@ -47,11 +48,15 @@ docker compose --env-file D:\CAPSTONE_2026\EduBranch-AI-evidence\spec-027-2026-1
 - Generated and inserted `1` live `768`-dimensional `gemini-embedding-001` chunk (`chunk_id = 88888888-8888-4888-8888-888888888801`) on `teaching_materials` (`77777777-7777-4777-8777-777777777701`).
 
 ### 3.2 Backup & Restore Commands
-```bash
-# Custom-format compressed backup inside PostgreSQL 16 container (89,973 bytes)
-pg_dump -Fc -U edubranch -d edubranch_ai -f /tmp/edubranch_backup.dump
+Custom-format compressed backup inside PostgreSQL 16 container (89,973 bytes)
 
-# Isolated restore into fresh database edubranch_restored_drill
+```bash
+pg_dump -Fc -U edubranch -d edubranch_ai -f /tmp/edubranch_backup.dump
+```
+
+Isolated restore into fresh database edubranch_restored_drill
+
+```bash
 psql -v ON_ERROR_STOP=1 -U edubranch -d postgres \
   -c "DROP DATABASE IF EXISTS edubranch_restored_drill;" \
   -c "CREATE DATABASE edubranch_restored_drill;"

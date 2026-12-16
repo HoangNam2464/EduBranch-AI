@@ -23,12 +23,6 @@ import { CaseController } from "../src/modules/case/case.controller";
 import { CaseService } from "../src/modules/case/case.service";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
-/**
- * Spec 020 — Real HTTP + PostgreSQL 16 Integration Suite:
- * - B4: GET /api/v1/materials/:id/chunks (strict owning-Lecturer RBAC, PDF vs DOCX pageCount, PENDING/FAILED empty chunks)
- * - C7: POST /api/v1/cases/generate with learningMode="REVIEW_STUDY" -> DRAFT persistence + full lifecycle -> PUBLISHED + manual non-regression
- * - T1: Persistent PostgreSQL case_generation_requests idempotency across NestJS app restart, 409 mismatch/in-progress, FAILED & stale >90s retry
- */
 describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generation Idempotency (Real HTTP + PG16)", () => {
   const base = {
     host: process.env.POSTGRES_HOST || "localhost",
@@ -168,7 +162,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
     );
     await q(`INSERT INTO course_enrollments (course_id, student_id) VALUES ($1, $2)`, [courseA, u.stuEnrolled]);
 
-    // Seed PDF material (COMPLETED, 2 chunks on pages 1 & 4), DOCX material (COMPLETED, 1 chunk with NULL page_number), PENDING & FAILED materials
     await q(
       `INSERT INTO teaching_materials (id, original_filename, stored_object_key, mime_type, size_bytes, course_id, uploaded_by, processing_status, chunk_count, processing_error)
        VALUES
@@ -233,7 +226,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
         totalTokens: 1100,
         embeddingModel: "gemini-embedding-001",
       });
-      // Must be ordered by chunk_index ASC even though chunk_index=1 was inserted before chunk_index=0
       expect(res.body.data.chunks.map((c: any) => c.chunkIndex)).toEqual([0, 1]);
       expect(res.body.data.chunks[0]).toMatchObject({
         id: chunkPdf0,
@@ -323,14 +315,11 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
       expect(created.problem_text).toContain("Ban điều hành");
       expect(aiGenCalls()).toBe(1);
 
-      // Verify zero case_nodes rows persisted
       const nodeCnt = await q(`SELECT COUNT(*)::int AS cnt FROM case_nodes WHERE case_id = $1`, [created.id]);
       expect(nodeCnt.rows[0].cnt).toBe(0);
 
-      // INV-01: enrolled student MUST get 403 while DRAFT
       await http().get(`/api/v1/cases/${created.id}`).set("Authorization", auth.stuEnrolled).expect(403);
 
-      // Lecturer transitions DRAFT -> REVIEWED -> APPROVED -> PUBLISHED
       for (const nextStatus of ["REVIEWED", "APPROVED", "PUBLISHED"]) {
         const stRes = await http()
           .patch(`/api/v1/cases/${created.id}/status`)
@@ -339,12 +328,10 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
         expect(stRes.status).toBe(200);
       }
 
-      // Enrolled student can now read PUBLISHED Review Study case
       const stuRes = await http().get(`/api/v1/cases/${created.id}`).set("Authorization", auth.stuEnrolled);
       expect(stuRes.status).toBe(200);
       expect(stuRes.body.data.learning_mode).toBe("REVIEW_STUDY");
 
-      // Manual POST /api/v1/cases non-regression (0 AI calls)
       fetchStub.mockClear();
       const manualRes = await http()
         .post("/api/v1/cases")
@@ -392,11 +379,9 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
       const originalCaseId = firstRes.body.data.id;
       expect(aiGenCalls()).toBe(1);
 
-      // Simulate full Backend Gateway process restart (destroying all RAM state)
       await app!.close();
       app = await bootstrapAppInstance();
 
-      // Replay identical request with Idempotency-Key header -> returns original case with 0 new AI calls
       const replayRes = await http()
         .post("/api/v1/cases/generate")
         .set("Authorization", auth.lectA)
@@ -414,7 +399,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
       const caseCountRes = await q(`SELECT COUNT(*)::int AS cnt FROM cases WHERE id = $1`, [originalCaseId]);
       expect(caseCountRes.rows[0].cnt).toBe(1);
 
-      // Reuse same idempotencyKey with altered topicHint -> 409 IDEMPOTENCY_PARAMETER_MISMATCH
       const mismatchRes = await http()
         .post("/api/v1/cases/generate")
         .set("Authorization", auth.lectA)
@@ -431,7 +415,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
     });
 
     itDb("enforces 409 on active IN_PROGRESS (<90s), marks FAILED on 504 timeout, and allows safe retry on FAILED and stale (>90s) IN_PROGRESS", async () => {
-      // 1. Timeout -> 504 Gateway Timeout & status = FAILED, then retry with same key succeeds!
       const retryKey = "studio-timeout-then-retry-01";
       fetchStub.mockImplementationOnce(
         (_url: string, init?: RequestInit) =>
@@ -461,7 +444,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
       );
       expect(failedRow.rows[0]).toEqual({ status: "FAILED", error_code: "HTTP_504" });
 
-      // Retry with exact same key after FAILED -> succeeds!
       const recoveredPayload = {
         title: "Recovered Review Case",
         description: "Recovered after timeout",
@@ -488,7 +470,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
       expect(retryOk.status).toBe(201);
       expect(retryOk.body.data.title).toBe("Recovered Review Case");
 
-      // 2. Active (<90s) IN_PROGRESS -> 409 GENERATION_ALREADY_IN_PROGRESS; once >90s stale -> retry succeeds!
       const inProgKey = "studio-inprog-lock-001";
       const fpRow = await q(
         `SELECT request_fingerprint FROM case_generation_requests WHERE lecturer_id = $1 AND idempotency_key = $2`,
@@ -513,7 +494,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
       expect(activeConflict.status).toBe(409);
       expect(activeConflict.body.code).toBe("GENERATION_ALREADY_IN_PROGRESS");
 
-      // Age row past 90s stale threshold -> retry resets and completes!
       await q(
         `UPDATE case_generation_requests
             SET updated_at = NOW() - INTERVAL '95 seconds'
@@ -549,7 +529,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
           [processingMaterialId, courseA, u.lectA],
         );
 
-        // 1. 400 Bad Request on empty materialIds: []
         const res400 = await http()
           .post("/api/v1/cases/generate")
           .set("Authorization", auth.lectA)
@@ -560,7 +539,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
           });
         expect(res400.status).toBe(400);
 
-        // 2. 403 Forbidden for non-owning Lecturer, Student, and Admin; 404 NotFound for missing course UUID
         for (const forbiddenToken of [auth.lectB, auth.stuEnrolled, auth.admin]) {
           const res403 = await http()
             .post("/api/v1/cases/generate")
@@ -583,7 +561,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
           });
         expect(res404.status).toBe(404);
 
-        // 3. 409 Conflict for PENDING, PROCESSING, and FAILED materials
         for (const unreadyMatId of [pendingMaterialId, processingMaterialId, failedMaterialId]) {
           const res409 = await http()
             .post("/api/v1/cases/generate")
@@ -597,7 +574,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
         }
         expect(aiGenCalls()).toBe(0);
 
-        // 4. 422 Unprocessable Entity preserving structured code (INSUFFICIENT_GROUNDING & EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED)
         fetchStub.mockImplementationOnce(async () => ({
           ok: false,
           status: 422,
@@ -639,7 +615,6 @@ describe("Spec 020: RAG Chunks Inspector, AI Review Study & Persistent Generatio
         expect(res422Model.status).toBe(422);
         expect(res422Model.body.code).toBe("EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED");
 
-        // 5. 504 Gateway Timeout on REVIEW_STUDY upstream 504
         fetchStub.mockImplementationOnce(async () => ({
           ok: false,
           status: 504,

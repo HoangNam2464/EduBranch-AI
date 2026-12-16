@@ -35,7 +35,6 @@ export function RegisterPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const login = useAuthStore((s) => s.login);
 
-  // The role lives in the URL (?role=lecturer|student) so 00.4 / 00.5 are linkable.
   const role: RegisterRole =
     searchParams.get("role")?.toUpperCase() === "LECTURER" ? "LECTURER" : "STUDENT";
 
@@ -205,7 +204,6 @@ export function RegisterPage() {
             }),
           );
         } catch {
-          // ignore storage errors
         }
         window.location.assign(res.authorizationUrl);
       }

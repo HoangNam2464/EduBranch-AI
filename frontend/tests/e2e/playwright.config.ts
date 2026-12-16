@@ -3,8 +3,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Functional end-to-end tests against the running app + local backend with QA fixtures
-// (tests/visual/seed-local.mjs writes the test accounts to .env.visual.local).
 const envFile = join(dirname(fileURLToPath(import.meta.url)), "../../.env.visual.local");
 if (existsSync(envFile)) {
   for (const line of readFileSync(envFile, "utf8").split(/\r?\n/)) {

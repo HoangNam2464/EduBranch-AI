@@ -16,10 +16,6 @@ import {
 } from "@/pages/auth/components/AuthLayout";
 import showcaseImage from "@/pages/auth/assets/showcase-recovery.webp";
 
-/**
- * Password reset page (`00.3c`): submits to `POST /api/v1/auth/reset-password`
- * with single-use token validation, expired-link recovery CTA, and full session revocation.
- */
 export function ResetPasswordPage() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();

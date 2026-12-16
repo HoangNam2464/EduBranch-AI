@@ -1,9 +1,3 @@
-/**
- * EduBranch AI — Auth Service
- * Handles login, register, stateful session logout, password recovery,
- * and Google / Microsoft OIDC flows.
- */
-
 import { isAxiosError } from "axios";
 import apiClient from "@/services/apiClient";
 import { useAuthStore } from "@/stores/authStore";
@@ -180,9 +174,6 @@ export type OAuthCallbackErrorContext =
   | "verifyPassword"
   | "linkEmail";
 
-/**
- * Maps HTTP / network errors on `/auth/oauth/callback` to registered i18n keys.
- */
 export function resolveOAuthCallbackErrorKey(
   err: unknown,
   context: OAuthCallbackErrorContext,
@@ -261,14 +252,6 @@ export type OAuthBrowserCallbackDecision =
       state: string;
     };
 
-/**
- * Validates `/auth/oauth/callback` browser query parameters against the initiating tab's
- * `sessionStorage["edubranch-oauth-context"]` (`OAUTH-01` RFC 6819 §4.4.1.8 Login-CSRF defense):
- * - User cancellation / upstream OAuth error (`?error=access_denied`) -> `g1.oauth.cancelledOrFailed`
- * - Single-use email link verification (`?linkToken=...`) -> `CONFIRM_LINK_EMAIL`
- * - Authorization Code callback (`?code=...&state=...`) -> requires exact match against
- *   `storedContext.expectedState` and `storedContext.provider` (never accepts raw `?idToken=` in URLs).
- */
 export function validateOAuthBrowserCallback(input: {
   oauthError?: string | null;
   linkToken?: string | null;

@@ -58,7 +58,6 @@ class CaseOption(BaseModel):
     )
 
 
-# Backward-compatible alias for existing imports
 OptionOutput = CaseOption
 
 
@@ -92,7 +91,6 @@ class CaseNode(BaseModel):
         return len(self.options) == 0
 
 
-# Backward-compatible alias for existing imports
 NodeOutput = CaseNode
 
 
@@ -131,7 +129,6 @@ class CaseGenerationOutput(BaseModel):
         return self
 
 
-# JSON Schema for LLM structured output (passed to provider.generate_structured)
 CASE_GENERATION_JSON_SCHEMA = CaseGenerationOutput.model_json_schema()
 
 __all__ = [

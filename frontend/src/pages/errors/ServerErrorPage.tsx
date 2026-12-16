@@ -3,9 +3,6 @@ import { ServerErrorStatusPage } from "@/components/feedback";
 import { resolvePortal } from "@/routes/guards";
 import { useAuthStore } from "@/stores/authStore";
 
-/**
- * Explicit `/500` route screen — full page, no app shell.
- */
 export function ServerErrorPage() {
   const { isAuthenticated, user } = useAuthStore();
   const portal = resolvePortal(isAuthenticated, user?.role);

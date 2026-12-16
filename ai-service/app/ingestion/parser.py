@@ -65,9 +65,6 @@ class DocumentParser:
         else:
             raise DocumentParsingException(f"Unsupported MIME type: {mime_type}")
 
-    # =========================================================================
-    # PDF
-    # =========================================================================
     def _parse_pdf(self, file_path: Path) -> str:
         try:
             with open(file_path, "rb") as f:
@@ -97,11 +94,9 @@ class DocumentParser:
         try:
             reader = PdfReader(io.BytesIO(content))
 
-            # Detect password-protected or encrypted PDF
             if reader.is_encrypted:
                 raise DocumentParsingException("Password-protected or encrypted PDF is not supported")
 
-            # Extract text from multi-page PDF
             page_texts: list[str] = []
             total_pages = len(reader.pages)
             if total_pages == 0:
@@ -124,7 +119,6 @@ class DocumentParser:
 
             combined_text = "\n\n".join(page_texts)
 
-            # Clean whitespace, control characters, and normalize UTF-8
             cleaned = self._clean_text(combined_text)
             if not cleaned.strip():
                 raise DocumentParsingException("No extractable text found in PDF (scanned or image-only PDFs require OCR)")
@@ -143,9 +137,6 @@ class DocumentParser:
         except Exception as e:
             raise DocumentParsingException(f"PDF parsing failed: {e}") from e
 
-    # =========================================================================
-    # DOCX
-    # =========================================================================
     def _parse_docx(self, file_path: Path) -> str:
         try:
             with open(file_path, "rb") as f:
@@ -171,7 +162,6 @@ class DocumentParser:
         except ImportError as e:
             raise DocumentParsingException("python-docx is not installed") from e
 
-        # Check for empty bytes
         if not content or len(content.strip()) == 0:
             raise DocumentParsingException("DOCX file is empty")
 
@@ -179,14 +169,12 @@ class DocumentParser:
             doc = Document(io.BytesIO(content))
             sections: list[str] = []
 
-            # Iterate over document body to preserve exact sequential flow of headings, paragraphs, and tables
             if hasattr(doc, "element") and hasattr(doc.element, "body") and doc.element.body is not None:
                 for child in doc.element.body:
                     if child.tag.endswith("p"):
                         p = Paragraph(child, doc)
                         text = p.text.strip()
                         if text:
-                            # Preserve heading structure if styled as heading or title
                             style_name = getattr(p.style, "name", "") or ""
                             if style_name.startswith("Heading 1") or style_name.lower() == "title":
                                 sections.append(f"# {text}")
@@ -216,7 +204,6 @@ class DocumentParser:
             combined_text = "\n\n".join(sections)
             cleaned = self._clean_text(combined_text)
 
-            # Reject documents with no extractable text
             if not cleaned.strip():
                 raise DocumentParsingException("No extractable text found in DOCX")
 
@@ -234,9 +221,6 @@ class DocumentParser:
         except Exception as e:
             raise DocumentParsingException(f"DOCX parsing failed: {e}") from e
 
-    # =========================================================================
-    # Text cleaning & UTF-8 normalization
-    # =========================================================================
     @staticmethod
     def _clean_text(text: str) -> str:
         """
@@ -250,21 +234,15 @@ class DocumentParser:
         if not text:
             return ""
 
-        # 1. Unicode NFC normalization (standardize composite/decomposed accents in Vietnamese)
         text = unicodedata.normalize("NFC", text)
 
-        # 2. Remove null bytes, BOM, zero-width chars, and non-printable control characters
-        # Preserve \n (0x0A), \r (0x0D), \t (0x09)
         text = text.replace("\ufeff", "").replace("\ufffe", "").replace("\u200b", "")
         text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
 
-        # 3. Normalize line breaks to standard \n
         text = text.replace("\r\n", "\n").replace("\r", "\n")
 
-        # 4. Collapse multiple horizontal spaces and tabs into a single space
         text = re.sub(r"[ \t]{2,}", " ", text)
 
-        # 5. Collapse excessive blank lines (more than 2 consecutive newlines to 2)
         text = re.sub(r"\n{3,}", "\n\n", text)
 
         return text.strip()

@@ -80,12 +80,6 @@ function formatDueAtForLocale(dueAt: Date, locale: "vi" | "en"): string {
   }
 }
 
-/**
- * NotificationService:
- * 1. User-scoped In-App Bell notifications (`listForUser`, `markRead`, `markAllRead`).
- * 2. Deduplicated `24H` & `2H` deadline reminder scheduler using `OnModuleInit`/`OnModuleDestroy`
- *    + `pg_try_advisory_lock(2026025001)` + `notification_deliveries` UNIQUE ledger.
- */
 @Injectable()
 export class NotificationService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(NotificationService.name);
@@ -208,11 +202,6 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  /**
-   * Scans active courses' latest PUBLISHED cases approaching `due_at` within the `24H` (`[due-24h, due-2h)`)
-   * or `2H` (`[due-2h, due)`) windows and dispatches at most 1 IN_APP notification + 1 EMAIL per
-   * `(case_id, user_id, reminder_window)` via session advisory lock + `notification_deliveries` UNIQUE ledger.
-   */
   async processDeadlineReminders(now: Date = new Date()): Promise<ReminderRunSummary> {
     const client = await this.db.getClient();
     let lockAcquired = false;
@@ -351,7 +340,6 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
             ? `Case "${cand.case_title}" (${courseTag}) is due at ${formattedDue}. Complete your work before the deadline.`
             : `Tình huống "${cand.case_title}" (${courseTag}) có hạn hoàn thành lúc ${formattedDue}. Vui lòng hoàn thành đúng thời hạn.`;
 
-        // 1. Channel IN_APP (atomic ledger + notifications row)
         try {
           await client.query("BEGIN");
           const claimInApp = await client.query(
@@ -380,7 +368,6 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
 
         if (!cand.user_email) continue;
 
-        // 2. Channel EMAIL (transactional claim -> MailService -> COMMIT; ROLLBACK on SMTP error so retry is safe)
         try {
           await client.query("BEGIN");
           const claimEmail = await client.query(

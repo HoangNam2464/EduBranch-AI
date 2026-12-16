@@ -32,16 +32,6 @@ import { usePrefersReducedMotion } from "@/pages/landing/usePrefersReducedMotion
 import type { Case } from "@/types";
 import { resolveCalendarCasePath, sumLecturerTodoItems } from "./LecturerDashboard.helpers";
 
-/*
- * 07.1 Bảng điều khiển (giảng viên) — Figma page EduBranch AI – Screens, node 483:16309.
- * Above-the-fold academic hierarchy:
- *  1. 4 KPI Metric Cards (`courses`, `publishedCases`, `draftsInProgress`, `pendingReviews`)
- *  2. Compact Quick Actions Hub (4 horizontal shortcut tiles)
- *  3. Actionable Queues Grid (`PendingReviews` + `TodoList` side-by-side in 2-col grid)
- *  4. Active Courses Portfolio (real deduplicated case counts & material readiness)
- *  5. Monthly Schedule Calendar (compact at bottom, deduplicated by `caseGroupId`)
- */
-
 const MONTH_VIEW_MIN_WEEKS = 5;
 
 const LINK_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -292,7 +282,6 @@ export function LecturerDashboardPage() {
   const [course, setCourse] = useState("ALL");
 
   const ready = state.status === "ready" ? state.data : null;
-  // Deduplicated cases filtered by selected course and learning mode for the calendar
   const filteredCases = useMemo(() => {
     if (!ready) return [];
     const rawCases = ready
@@ -345,7 +334,6 @@ export function LecturerDashboardPage() {
       transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
       className="flex flex-col gap-5"
     >
-      {/* 1. 4 KPI Metric Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((m) => (
           <MetricCard
@@ -359,7 +347,6 @@ export function LecturerDashboardPage() {
         ))}
       </div>
 
-      {/* 2. Actionable Queues Grid (PendingReviews + TodoList side-by-side) */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <QueueCard title={t("g4.dashboard.pendingTitle")} count={dash ? dash.pendingReviews : undefined}>
           <PendingReviews dash={dashState} onRetry={retryDash} />
@@ -376,7 +363,6 @@ export function LecturerDashboardPage() {
         </QueueCard>
       </div>
 
-      {/* 4. Active Courses Portfolio */}
       <section aria-label={t("g4.dashboard.coursesSection.title")} className="flex flex-col gap-4">
         <SectionHeading
           title={t("g4.dashboard.coursesSection.title")}
@@ -519,7 +505,6 @@ export function LecturerDashboardPage() {
         )}
       </section>
 
-      {/* 5. Monthly Schedule Calendar (compact at bottom, without redundant 1-option Month select) */}
       <section className="flex flex-col gap-3 rounded-eb-xl bg-surface p-5 shadow-eb-card" aria-label={t("g4.dashboard.calendarLabel")}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">

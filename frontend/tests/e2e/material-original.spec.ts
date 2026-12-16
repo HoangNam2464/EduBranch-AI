@@ -4,7 +4,6 @@ import { readFile } from "node:fs/promises";
 import vi from "../../src/locales/vi.json" with { type: "json" };
 import en from "../../src/locales/en.json" with { type: "json" };
 
-// Existing lecturer-owned COMPLETED material without preview_text, on an isolated local copy.
 const { T0_COURSE, T0_FILE, T0_SHA256, T0_LECTURER, T0_PASSWORD } = process.env;
 test.skip(!T0_COURSE || !T0_FILE || !T0_SHA256 || !T0_LECTURER || !T0_PASSWORD, "Requires local T0 fixture");
 
@@ -40,7 +39,6 @@ test("download an indexed original without a preview", async ({ page, baseURL })
         const row = page.getByRole("listitem").filter({ has: button });
         await row.screenshot({ path: test.info().outputPath(`focused-${language}-${width}.png`) });
 
-        // Simulate a broken transfer once, then download from the actual gateway.
         await page.route("**/materials/*/file", route => route.abort("failed"), { times: 1 });
         await button.press("Enter");
         await expect(page.getByText(copy.g2.materials.downloadFailed, { exact: true })).toBeVisible();

@@ -2,32 +2,16 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { StateButton, type StateAction } from "@/components/feedback/StateButton";
 
-/**
- * Full-page status layout of frames 01.4 (403), 01.5 (404) and 01.7 (500).
- * No sidebar, header, footer or logo. White page; the "Status page" block is
- * centred: 640 wide, radius 18, padding 96 top/bottom and 40 left/right, gap 16.
- *  - Icon tile 72x72, radius 18, icon 32px (tone sets fill + stroke colour)
- *  - Code: Roboto Medium 28/36 #2A4E7F
- *  - Title: Roboto Regular 20/28 #202124
- *  - Description: Roboto Regular 14/20 #696A70, 520 wide, centred
- *  - Optional meta line: Roboto Regular 12/16 #909198 (404 path, 500 incident id)
- *  - Actions row gap 12: Secondary MD then Primary MD (height 40, padding 0 16)
- *  - Optional help line: Roboto Regular 12/16 #909198 with the support mailbox
- */
 export type StatusTone = "warning" | "info" | "error";
 
 const toneStyles: Record<StatusTone, { tile: string; icon: string }> = {
-  /* 403: tile #FFF1DE, Icon/lock stroke #B86800 (no token for this shade). */
   warning: { tile: "bg-warning-bg", icon: "text-[#B86800]" },
-  /* 404: tile #DFEDF9, Icon/compass stroke #2A4E7F. */
   info: { tile: "bg-selected", icon: "text-primary" },
-  /* 500: tile #FFE5E5, Icon/circle-alert stroke #D11F1F. */
   error: { tile: "bg-error-bg", icon: "text-error-text" },
 };
 
 export interface StatusPageProps {
   icon: LucideIcon;
-  /** Icon stroke in px as measured in Figma. */
   iconStrokeWidth?: number;
   tone: StatusTone;
   code: string;

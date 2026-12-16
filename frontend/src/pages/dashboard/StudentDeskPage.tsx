@@ -1,11 +1,5 @@
 import { useClock } from "@/lib/useClock";
 import { courseLabel, offeringLabel } from "@/pages/courses/courseLabel";
-/**
- * Student desk ("Bàn học" — Figma 07.2).
- *
- * Real data: GET /student/dashboard returns enrolled courses, ongoing attempts,
- * published cases and statistics for the signed-in student.
- */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -171,7 +165,6 @@ export function StudentDeskPage() {
 
   return (
     <div className="flex flex-col gap-5 pt-2">
-      {/* Top 3-column KPI Summary Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MetricCard
           variant="inline"
@@ -193,7 +186,6 @@ export function StudentDeskPage() {
         />
       </div>
 
-      {/* Horizontal Course Filter Pill Strip */}
       {data.enrolledCourses.length > 0 && (
         <nav
           aria-label={t("g5.desk.myCoursesTitle")}
@@ -237,7 +229,6 @@ export function StudentDeskPage() {
         </nav>
       )}
 
-      {/* Primary Operational Row: 2/3 Assignments + 1/3 Schedule & Enrolled Courses Rail */}
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           {filteredActiveCases.length > 0 && (
@@ -539,7 +530,7 @@ function MonthCalendar({
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const year = view.getFullYear();
   const month = view.getMonth();
-  const first = new Date(year, month, 1).getDay(); // 0 = Sunday ("CN")
+  const first = new Date(year, month, 1).getDay();
   const cells = Array.from({ length: 42 }, (_, i) => new Date(year, month, 1 - first + i));
   const weeks = Array.from({ length: 6 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
   const weekdays = t("g5.desk.weekdays", { returnObjects: true }) as string[];

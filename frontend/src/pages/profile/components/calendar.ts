@@ -1,7 +1,3 @@
-/**
- * Month grid helpers shared by the G4 calendars (07.1 month view, 09.1 / 04.3 mini calendar).
- * Weeks start on Sunday ("CN") as in Figma page EduBranch AI – Screens. Pure functions, no data access.
- */
 export interface CalendarDay {
   date: Date;
   day: number;
@@ -22,10 +18,6 @@ function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-/**
- * Weeks of `month` padded with the trailing/leading days of the neighbour months.
- * `minWeeks` keeps a fixed height (the 07.1 month view always draws 5 rows when they fit).
- */
 export function buildMonthWeeks(month: Date, today: Date, minWeeks = 0): CalendarDay[][] {
   const first = startOfMonth(month);
   const start = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
@@ -49,7 +41,6 @@ export function buildMonthWeeks(month: Date, today: Date, minWeeks = 0): Calenda
   return weeks;
 }
 
-/** "dd/MM/yyyy" (Figma uses this format on 04.x / 09.x). */
 export function formatDate(iso: string | Date): string {
   const d = typeof iso === "string" ? new Date(iso) : iso;
   if (Number.isNaN(d.getTime())) return "";

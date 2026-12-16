@@ -2,23 +2,13 @@ import { useId } from "react";
 import { FilterControl } from "@/components/ds/FilterControl";
 import { cx } from "@/components/ds/shared";
 
-/**
- * Page-08 "Result count" (01.2, 01.3, 01.6, 01.8, 02.1, 03.1, 05.9, 10.5) — "Hiển thị [10 ▾] trên 8 khóa học".
- *  - Row: gap 8, centred. Labels Roboto Regular 14/20 #73807F (unbound fill, see --color-result-count).
- *  - Page-size picker = FilterControl default (64x32 for "10").
- * All text comes from props; `leadingLabel` / `trailingLabel` are the localized halves of the sentence.
- */
 export interface ResultCountProps {
-  /** Text before the count/picker, e.g. "Hiển thị". */
   leadingLabel: string;
-  /** Text after the count/picker, e.g. "trên 8 khóa học". */
   trailingLabel: string;
-  /** Actual number of visible rows on the current page (prevents "Showing 10 of 3"). */
   shownCount?: number;
   pageSize: number;
   pageSizeOptions: number[];
   onPageSizeChange: (pageSize: number) => void;
-  /** Accessible name of the page-size picker, e.g. "Số dòng mỗi trang". */
   pageSizeLabel: string;
   className?: string;
 }

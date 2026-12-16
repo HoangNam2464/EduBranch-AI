@@ -1,6 +1,5 @@
 import type { TeachingMaterial } from "@/types";
 
-/** accepted upload extensions and browser-reported MIME types (max size is checked separately). */
 export const ACCEPTED_EXTENSIONS = [".pdf", ".docx"];
 export const ACCEPTED_MIME_TYPES = [
   "application/pdf",
@@ -12,7 +11,6 @@ export function extensionOf(name: string): string {
   return dot === -1 ? "" : name.slice(dot).toLowerCase();
 }
 
-/** Extension and MIME type must both match; an empty MIME type (some browsers) is left to the server check. */
 export function isAcceptedFile(file: { name: string; type: string }): boolean {
   return ACCEPTED_EXTENSIONS.includes(extensionOf(file.name)) && (file.type === "" || ACCEPTED_MIME_TYPES.includes(file.type));
 }
@@ -20,7 +18,6 @@ export function isAcceptedFile(file: { name: string; type: string }): boolean {
 export type MaterialStatusFilter = "ALL" | TeachingMaterial["processingStatus"];
 export type MaterialTypeFilter = "ALL" | "PDF" | "DOCX";
 
-/** client-side filters by processing status and file type. */
 export function filterMaterials(
   materials: TeachingMaterial[],
   status: MaterialStatusFilter,

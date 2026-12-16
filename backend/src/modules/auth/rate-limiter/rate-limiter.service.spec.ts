@@ -8,7 +8,7 @@ describe("RateLimiterService (EBA-106 AC 4, 5, 6)", () => {
   const mockConfigService = {
     get: jest.fn((key: string) => {
       if (key === "AUTH_RATE_LIMIT_MAX_REQUESTS") return 3;
-      if (key === "AUTH_RATE_LIMIT_TTL_MS") return 1000; // 1 second for fast testing
+      if (key === "AUTH_RATE_LIMIT_TTL_MS") return 1000;
       return undefined;
     }),
   };
@@ -60,12 +60,10 @@ describe("RateLimiterService (EBA-106 AC 4, 5, 6)", () => {
   });
 
   it("should reject requests exceeding the configured limit with allowed = false", async () => {
-    // 3 allowed calls
     await service.checkLimit("user-ip-3");
     await service.checkLimit("user-ip-3");
     await service.checkLimit("user-ip-3");
 
-    // 4th call exceeds limit
     const resExceeded = await service.checkLimit("user-ip-3");
 
     expect(resExceeded.allowed).toBe(false);
@@ -77,7 +75,6 @@ describe("RateLimiterService (EBA-106 AC 4, 5, 6)", () => {
     let fakeNow = 1000000;
     jest.spyOn(Date, "now").mockImplementation(() => fakeNow);
 
-    // Consume all 3 tokens at fakeNow
     await service.checkLimit("user-ip-4", 3, 1000);
     await service.checkLimit("user-ip-4", 3, 1000);
     await service.checkLimit("user-ip-4", 3, 1000);
@@ -85,10 +82,8 @@ describe("RateLimiterService (EBA-106 AC 4, 5, 6)", () => {
     const blocked = await service.checkLimit("user-ip-4", 3, 1000);
     expect(blocked.allowed).toBe(false);
 
-    // Advance time past the 1000ms TTL window
     fakeNow += 1001;
 
-    // Next request should start a fresh window
     const freshRequest = await service.checkLimit("user-ip-4", 3, 1000);
     expect(freshRequest.allowed).toBe(true);
     expect(freshRequest.count).toBe(1);
@@ -102,7 +97,6 @@ describe("RateLimiterService (EBA-106 AC 4, 5, 6)", () => {
 
     expect((await service.checkLimit("user-ip-5")).allowed).toBe(false);
 
-    // Manual reset for key
     service.reset("user-ip-5");
 
     const afterReset = await service.checkLimit("user-ip-5");
@@ -111,13 +105,11 @@ describe("RateLimiterService (EBA-106 AC 4, 5, 6)", () => {
   });
 
   it("should isolate rate limits across different client keys", async () => {
-    // Exhaust user A
     await service.checkLimit("ip-A");
     await service.checkLimit("ip-A");
     await service.checkLimit("ip-A");
     expect((await service.checkLimit("ip-A")).allowed).toBe(false);
 
-    // User B is fresh and unrestricted
     const userB = await service.checkLimit("ip-B");
     expect(userB.allowed).toBe(true);
     expect(userB.remaining).toBe(2);

@@ -40,10 +40,6 @@ export function canAdvanceStudioStep(params: {
   return params.topic.trim().length > 0 && validSelectedCount >= 1;
 }
 
-/**
- * Map HTTP status and optional error code from POST /cases/generate to a strictly localized i18n key
- * so 03.3 Toast stays single-language in both VI and EN (AGENTS.md Rule 12).
- */
 export function resolveGenerationErrorKey(status: number, errorCode?: string): GenerationErrorKey {
   switch (status) {
     case 422:

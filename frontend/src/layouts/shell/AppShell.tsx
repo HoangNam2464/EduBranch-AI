@@ -22,13 +22,6 @@ import {
   resolveTitleKey,
 } from "@/layouts/shell/shellRoutes";
 
-/*
- * Shared app shell for Lecturer / Student / Admin (Figma page EduBranch AI – Screens):
- * white page · Navigation/Sidebar (224 / 72) · "Main Content" panel
- * (bg/canvas #F3F6FC, radius 18, padding-top 8) holding Header (h 84),
- * the screen and EB/App Footer.
- */
-
 const ROLE_LABEL_KEY: Record<Role, string> = {
   LECTURER: "shell.roles.lecturer",
   STUDENT: "shell.roles.student",
@@ -152,7 +145,6 @@ function ShellFrame({ role }: { role: Role }) {
               )}
               <div className="flex min-w-0 flex-col gap-0.5">
                 <h1 title={title} className="min-w-0 line-clamp-2 break-words text-[20px] leading-7 font-semibold tracking-[-0.015em] text-ink sm:text-[22px]">{title}</h1>
-                {/* Figma 10.8 "Breadcrumb" (12/16, chevron-right 10) under the page heading. */}
                 {headerExtras?.crumbs && headerExtras.crumbs.length > 0 && (
                   <nav aria-label={t("shell.breadcrumb")} className="min-w-0">
                     <ol className="flex flex-wrap items-center gap-1.5 text-[12px] leading-4">

@@ -9,7 +9,6 @@ import {
 import type { PoolClient } from "pg";
 import { DatabaseService } from "../../common/database/database.service";
 
-/** INV-01: students never act on or see an attempt of a case that is not PUBLISHED. */
 const UNPUBLISHED_CASE_MESSAGE = "This case is not published";
 import { randomUUID } from "crypto";
 import { ChooseOptionDto } from "./dto/choose-option.dto";
@@ -24,9 +23,6 @@ export class BranchingAttemptService {
 
   constructor(private readonly db: DatabaseService) {}
 
-  /**
-   * Verify student identity from authenticated token
-   */
   async resolveStudent(studentId?: string): Promise<string> {
     if (!studentId) {
       throw new ForbiddenException("Authentication required: student identity missing");
@@ -58,12 +54,6 @@ export class BranchingAttemptService {
     return node;
   }
 
-  /**
-   * Flow 4: Start or Retry Branching Attempt
-   * - Enforces PUBLISHED status invariant (students cannot start unpublished cases).
-   * - Finds previous attempts, increments attempt_number.
-   * - Sets initial current_node_id to case.root_node_id.
-   */
   async startAttempt(caseId: string, studentId: string) {
     const effectiveStudentId = await this.resolveStudent(studentId);
 
@@ -106,7 +96,6 @@ export class BranchingAttemptService {
       const root = await this.assertCoherentNode(client, caseData.root_node_id, caseId);
       if (root.is_terminal) throw new BadRequestException("A branching root must be a decision node");
 
-      // Determine attempt number and enforce optional retry ceiling under case row lock
       const prevAttemptsRes = await client.query(
         "SELECT COUNT(*)::int AS total_count, COALESCE(MAX(attempt_number), 0) as max_num FROM branching_attempts WHERE case_id = $1 AND student_id = $2",
         [caseId, effectiveStudentId],
@@ -161,7 +150,6 @@ export class BranchingAttemptService {
       try {
         await client.query("ROLLBACK");
       } catch {
-        // ignore rollback error
       }
       this.logger.error(`Error starting attempt: ${e?.message}`, e?.stack);
       throw e;
@@ -203,18 +191,14 @@ export class BranchingAttemptService {
 
     const attempt = attemptRes.rows[0];
 
-    // Ownership check: If not lecturer, must be owner student
     if (!isLecturer && studentId && attempt.student_id !== studentId) {
       throw new ForbiddenException("You do not have permission to view this attempt");
     }
 
-    // a student sees an attempt only while its case is PUBLISHED. A case with
-    // attempts cannot leave PUBLISHED (CaseService.updateCaseStatus), so this only guards older data.
     if (!isLecturer && attempt.case_status !== "PUBLISHED") {
       throw new ForbiddenException(UNPUBLISHED_CASE_MESSAGE);
     }
 
-    // Fetch steps taken
     const stepsRes = await this.db.query(
       `SELECT r.id as reasoning_id, r.node_id, r.selected_option_id, r.reasoning_text, r.submitted_at,
               n.situation, n.is_terminal, n.is_pivotal, n.node_index,
@@ -230,7 +214,6 @@ export class BranchingAttemptService {
     const steps = [];
     for (const step of stepsRes.rows) {
       let otherOptions = [];
-      // Only reveal alternative options and consequences after completion (REVIEW phase)
       if (attempt.is_completed) {
         const otherOptionsRes = await this.db.query(
           "SELECT id, option_text as text FROM case_options WHERE node_id = $1 AND id != $2 ORDER BY option_index ASC NULLS LAST, id ASC",
@@ -265,7 +248,6 @@ export class BranchingAttemptService {
       );
       if (nodeRes.rows.length > 0) {
         const node = nodeRes.rows[0];
-        // Only return id and text; NO next_node_id, NO consequence
         const optionsRes = await this.db.query(
           "SELECT id, option_text as text FROM case_options WHERE node_id = $1 ORDER BY option_index ASC NULLS LAST, id ASC",
           [node.id],
@@ -280,7 +262,6 @@ export class BranchingAttemptService {
       }
     }
 
-    // Fetch outcome node if completed
     let outcomeNode = null;
     if (attempt.outcome_node_id) {
       const outcomeRes = await this.db.query(
@@ -328,22 +309,12 @@ export class BranchingAttemptService {
     };
   }
 
-  /**
-   * Flow 4: Experience-First Continuous Navigation
-   * - P0-DATA-04: Protected by database transaction with SELECT ... FOR UPDATE.
-   * - Enforces student ownership check.
-   * - Non-blocking: student picks option, recorded immediately in student_reasoning.
-   * - Consequence hidden until REVIEW phase.
-   * - Transitions to next_node_id.
-   * - Automatically completes attempt when terminal node is reached.
-   */
   async chooseOption(attemptId: string, studentId: string, dto: ChooseOptionDto) {
     const client = await this.db.getClient();
     let completedCaseId: string | null = null;
     try {
       await client.query("BEGIN");
 
-      // Pessimistic lock on attempt row
       const attemptRes = await client.query(
         "SELECT * FROM branching_attempts WHERE id = $1 FOR UPDATE",
         [attemptId],
@@ -354,7 +325,6 @@ export class BranchingAttemptService {
 
       const attempt = attemptRes.rows[0];
 
-      // Ownership enforcement
       if (attempt.student_id !== studentId) {
         throw new ForbiddenException("You do not have permission to modify this attempt");
       }
@@ -372,7 +342,6 @@ export class BranchingAttemptService {
       const current = await this.assertCoherentNode(client, dto.nodeId, attempt.case_id);
       if (current.is_terminal) throw new BadRequestException("Cannot choose an option at a terminal node");
 
-      // Validate that option belongs to node
       const optionRes = await client.query(
         "SELECT id, option_text, consequence, next_node_id FROM case_options WHERE id = $1 AND node_id = $2",
         [dto.selectedOptionId, dto.nodeId],
@@ -382,7 +351,6 @@ export class BranchingAttemptService {
       }
       const option = optionRes.rows[0];
 
-      // Record option selection into student_reasoning
       const reasoningId = randomUUID();
       await client.query(
         `INSERT INTO student_reasoning (id, attempt_id, node_id, selected_option_id, submitted_at)
@@ -428,7 +396,6 @@ export class BranchingAttemptService {
       try {
         await client.query("ROLLBACK");
       } catch {
-        // ignore rollback error
       }
       this.logger.error(`Error choosing option: ${e.message}`, e.stack);
       throw e;
@@ -499,10 +466,6 @@ export class BranchingAttemptService {
     }
   }
 
-  /**
-   * Flow 4: Retrospective Reasoning in REVIEW Phase
-   * - P0-DATA-04: Protected by FOR UPDATE transaction & ownership check.
-   */
   async saveRetrospectiveReasoning(attemptId: string, studentId: string, dto: SaveReasoningDto) {
     const trimmedReasoning =
       typeof dto.reasoningText === "string" ? dto.reasoningText.trim() : "";
@@ -534,7 +497,6 @@ export class BranchingAttemptService {
         throw new BadRequestException("Retrospective reasoning is available only after the attempt is completed");
       }
 
-      // Reasoning is immutable once post-journey reflection is SUBMITTED
       if (attemptRes.rows[0].reflection_status === "SUBMITTED") {
         throw new ConflictException({
           statusCode: 409,
@@ -574,12 +536,6 @@ export class BranchingAttemptService {
     }
   }
 
-  /**
-   * Flow 4: Reflection Submission
-   * - P0-DATA-04: Protected by FOR UPDATE transaction.
-   * - Checks ownership, checks is_completed.
-   * - Prevents duplicate overwrite if already SUBMITTED.
-   */
   async submitReflection(attemptId: string, studentId: string, dto: SubmitReflectionDto) {
     const client = await this.db.getClient();
     try {
@@ -625,7 +581,6 @@ export class BranchingAttemptService {
         throw new BadRequestException("Reflection has already been submitted and cannot be overwritten");
       }
 
-      // Require non-empty trimmed reasoning on every traversed pivotal decision node
       const missingPivotalIds: string[] = Array.isArray(attempt.missing_pivotal_node_ids)
         ? attempt.missing_pivotal_node_ids
         : [];
@@ -723,9 +678,6 @@ export class BranchingAttemptService {
     return deadline;
   }
 
-  /**
-   * List all attempts of a student for a case (only while the case is PUBLISHED, like reasoning reads)
-   */
   async getAttemptsByCase(caseId: string, studentId: string) {
     const effectiveStudentId = await this.resolveStudent(studentId);
     const res = await this.db.query(

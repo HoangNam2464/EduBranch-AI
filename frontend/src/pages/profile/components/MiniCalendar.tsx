@@ -4,15 +4,6 @@ import { cx } from "@/components/ds";
 import { addMonths, buildMonthWeeks, startOfMonth } from "@/pages/profile/components/calendar";
 import { MonthStepper } from "@/pages/profile/components/MonthStepper";
 
-/**
- * Page-08 mini calendars, 280 wide, 7 columns of 40.
- *  - profile (09.1 "Calendar"): month row h32 (Regular 16/20) · gap 20 · weekdays h32 (Regular 12/16
- *    #696A70) · gap 10 · week rows h42; date 32x32 radius 8 on white.
- *  - stats (04.3 "Calendar" on the #DFEDF9 card): month row h24 (Regular 16/24) · gap 20 ·
- *    weekdays h26 (padding-top 10) · gap 20 · week rows h36 with gap 6; date 32x32 fully rounded.
- * Out-of-month dates #909198; today #2A4E7F with a white label. Real dates only: the backend
- * has no dated items (deadlines, sessions) for these screens, so no event markers are drawn.
- */
 export type MiniCalendarVariant = "profile" | "stats";
 
 const VARIANTS: Record<MiniCalendarVariant, { month: string; title: string; th: string; tr: string; td: string; date: string; fill: string }> = {

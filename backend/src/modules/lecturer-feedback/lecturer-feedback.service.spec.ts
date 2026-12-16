@@ -67,8 +67,8 @@ describe("LecturerFeedbackService", () => {
     describe("Branching Attempt target", () => {
       it("should throw NotFoundException if attempt does not exist", async () => {
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
-          .mockResolvedValueOnce({ rows: [] }); // lock attempt lookup
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({ rows: [] });
 
         await expect(
           service.create(lecturerId, {
@@ -83,7 +83,7 @@ describe("LecturerFeedbackService", () => {
 
       it("should throw ForbiddenException if lecturer does not own the course", async () => {
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
+          .mockResolvedValueOnce({ rows: [] })
           .mockResolvedValueOnce({
             rows: [{ id: attemptId, is_completed: true, lecturer_id: "other-lecturer" }],
           });
@@ -100,7 +100,7 @@ describe("LecturerFeedbackService", () => {
 
       it("should throw ConflictException if branching attempt is not completed (FR-12)", async () => {
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
+          .mockResolvedValueOnce({ rows: [] })
           .mockResolvedValueOnce({
             rows: [{ id: attemptId, is_completed: false, lecturer_id: lecturerId }],
           });
@@ -117,7 +117,7 @@ describe("LecturerFeedbackService", () => {
 
       it("should throw ConflictException if feedback already exists for attempt (C2-A, FR-20)", async () => {
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
+          .mockResolvedValueOnce({ rows: [] })
           .mockResolvedValueOnce({
             rows: [{ id: attemptId, is_completed: true, lecturer_id: lecturerId }],
           })
@@ -147,13 +147,13 @@ describe("LecturerFeedbackService", () => {
         };
 
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
+          .mockResolvedValueOnce({ rows: [] })
           .mockResolvedValueOnce({
             rows: [{ id: attemptId, is_completed: true, lecturer_id: lecturerId }],
-          }) // SELECT FOR UPDATE
-          .mockResolvedValueOnce({ rows: [] }) // check existing feedback
-          .mockResolvedValueOnce({ rows: [createdRow] }) // INSERT RETURNING *
-          .mockResolvedValueOnce({ rows: [] }); // COMMIT
+          })
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({ rows: [createdRow] })
+          .mockResolvedValueOnce({ rows: [] });
 
         const res = await service.create(lecturerId, {
           branchingAttemptId: attemptId,
@@ -172,8 +172,8 @@ describe("LecturerFeedbackService", () => {
     describe("Review Study Submission target", () => {
       it("should throw NotFoundException if submission does not exist", async () => {
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
-          .mockResolvedValueOnce({ rows: [] }); // lock submission lookup
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({ rows: [] });
 
         await expect(
           service.create(lecturerId, {
@@ -187,7 +187,7 @@ describe("LecturerFeedbackService", () => {
 
       it("should throw ForbiddenException if lecturer does not own the course", async () => {
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
+          .mockResolvedValueOnce({ rows: [] })
           .mockResolvedValueOnce({
             rows: [{ id: submissionId, lecturer_id: "other-lecturer" }],
           });
@@ -204,7 +204,7 @@ describe("LecturerFeedbackService", () => {
 
       it("should throw ConflictException if feedback already exists for submission (C2-A, FR-20)", async () => {
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
+          .mockResolvedValueOnce({ rows: [] })
           .mockResolvedValueOnce({
             rows: [{ id: submissionId, lecturer_id: lecturerId }],
           })
@@ -234,14 +234,14 @@ describe("LecturerFeedbackService", () => {
         };
 
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
+          .mockResolvedValueOnce({ rows: [] })
           .mockResolvedValueOnce({
             rows: [{ id: submissionId, submission_status: "SUBMITTED", lecturer_id: lecturerId }],
-          }) // SELECT FOR UPDATE
-          .mockResolvedValueOnce({ rows: [] }) // check existing feedback
-          .mockResolvedValueOnce({ rows: [createdRow] }) // INSERT
-          .mockResolvedValueOnce({ rows: [] }) // UPDATE submission_status to REVIEWED
-          .mockResolvedValueOnce({ rows: [] }); // COMMIT
+          })
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({ rows: [createdRow] })
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({ rows: [] });
 
         const res = await service.create(lecturerId, {
           reviewSubmissionId: submissionId,
@@ -259,12 +259,12 @@ describe("LecturerFeedbackService", () => {
 
       it("should rollback and map 23505 to ConflictException", async () => {
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
+          .mockResolvedValueOnce({ rows: [] })
           .mockResolvedValueOnce({
             rows: [{ id: submissionId, lecturer_id: lecturerId }],
           })
           .mockResolvedValueOnce({ rows: [] })
-          .mockRejectedValueOnce({ code: "23505" }); // INSERT fails with unique violation
+          .mockRejectedValueOnce({ code: "23505" });
 
         await expect(
           service.create(lecturerId, {
@@ -278,12 +278,12 @@ describe("LecturerFeedbackService", () => {
 
       it("should rollback and map 23514 to BadRequestException", async () => {
         mockDbClient.query
-          .mockResolvedValueOnce({ rows: [] }) // BEGIN
+          .mockResolvedValueOnce({ rows: [] })
           .mockResolvedValueOnce({
             rows: [{ id: submissionId, lecturer_id: lecturerId }],
           })
           .mockResolvedValueOnce({ rows: [] })
-          .mockRejectedValueOnce({ code: "23514" }); // check constraint violation
+          .mockRejectedValueOnce({ code: "23514" });
 
         await expect(
           service.create(lecturerId, {
@@ -363,7 +363,7 @@ describe("LecturerFeedbackService", () => {
         courseCode: "LAW101",
         caseId: "case-branching",
         caseTitle: "Ethics Decision Case",
-        submittedAt: new Date("2026-11-20T12:00:00Z"), // Later timestamp -> should appear first
+        submittedAt: new Date("2026-11-20T12:00:00Z"),
         attemptNumber: 1,
         isCompleted: true,
         reflectionStatus: "SUBMITTED",
@@ -388,14 +388,13 @@ describe("LecturerFeedbackService", () => {
       };
 
       mockDbService.query
-        .mockResolvedValueOnce({ rows: [reviewRow] }) // Review submissions
-        .mockResolvedValueOnce({ rows: [branchingRow] }) // Branching attempts
-        .mockResolvedValueOnce({ rows: [stepRow] }); // Steps batch query
+        .mockResolvedValueOnce({ rows: [reviewRow] })
+        .mockResolvedValueOnce({ rows: [branchingRow] })
+        .mockResolvedValueOnce({ rows: [stepRow] });
 
       const res = await service.getQueue(lecturerId, {});
       expect(res.items).toHaveLength(2);
 
-      // Verify sort order: att-1 (12:00) should be before sub-1 (10:00)
       expect(res.items[0].targetId).toBe("att-1");
       expect(res.items[0].targetType).toBe("BRANCHING_STUDY");
       expect(res.items[0].feedbackStatus).toBe("REVIEWED");
@@ -409,7 +408,6 @@ describe("LecturerFeedbackService", () => {
           reasoningText: "Professional ethics mandate compliance",
         },
       ]);
-      // Verify NO consequence field exists in steps (C3-A)
       expect((res.items[0].steps![0] as any).consequence).toBeUndefined();
 
       expect(res.items[1].targetId).toBe("sub-1");

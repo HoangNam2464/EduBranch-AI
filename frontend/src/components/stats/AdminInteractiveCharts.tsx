@@ -125,7 +125,6 @@ export function InteractiveActivityTrendChart({
 
   return (
     <div className={cx("flex min-w-0 flex-col gap-3 transition-opacity", loading && "opacity-60")}>
-      {/* Interactive Metric Isolation Strip */}
       <div className="flex flex-wrap items-center gap-2">
         {filterButtons.map((btn) => {
           const active = focusMetric === btn.id;
@@ -185,7 +184,6 @@ export function InteractiveActivityTrendChart({
               </linearGradient>
             </defs>
 
-            {/* Horizontal Gridlines & Y-Axis Ticks */}
             {ticks.map((tick, idx) => {
               const y = PAD_T + (idx / 4) * plotH;
               return (
@@ -210,7 +208,6 @@ export function InteractiveActivityTrendChart({
               );
             })}
 
-            {/* Area & Line Series */}
             {showLogins && (
               <>
                 <motion.path
@@ -271,7 +268,6 @@ export function InteractiveActivityTrendChart({
               />
             )}
 
-            {/* Hover Guide Line & Active Data Points */}
             {activePoint && hoveredIdx !== null && (
               <g>
                 <line
@@ -316,7 +312,6 @@ export function InteractiveActivityTrendChart({
               </g>
             )}
 
-            {/* X-Axis Labels & Interactive Hover Columns */}
             {series.map((pt, idx) => {
               const cxPos = xOf(idx);
               const colW = series.length > 1 ? plotW / series.length : plotW;
@@ -359,7 +354,6 @@ export function InteractiveActivityTrendChart({
             })}
           </svg>
 
-          {/* Floating Interactive Tooltip */}
           {activePoint && hoveredIdx !== null && (() => {
             const tooltipLeft = `${Math.min(74, Math.max(8, (activeX / W) * 100))}%`;
             return (

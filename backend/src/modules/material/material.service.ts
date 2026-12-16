@@ -20,8 +20,8 @@ const ALLOWED_MIME_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
 
-const PDF_MAGIC = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d]); // "%PDF-"
-const DOCX_ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]); // "PK\x03\x04"
+const PDF_MAGIC = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d]);
+const DOCX_ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 
 export function resolveMaxUploadMb(): number {
   const raw = Number(process.env.MAX_UPLOAD_SIZE_MB);
@@ -32,12 +32,8 @@ export function resolveMaxUploadBytes(): number {
   return Math.floor(resolveMaxUploadMb() * 1024 * 1024);
 }
 
-export const MAX_SIZE_BYTES = 50 * 1024 * 1024; // Default 50MB baseline constant
+export const MAX_SIZE_BYTES = 50 * 1024 * 1024;
 
-/**
- * Verify binary magic-byte signatures at Gateway before uploading to MinIO or inserting DB rows,
- * while keeping full structural/content validation in the ai-service parser.
- */
 export function hasValidMaterialSignature(mimetype: string, buffer?: Buffer): boolean {
   if (!Buffer.isBuffer(buffer)) {
     return false;
@@ -89,7 +85,6 @@ export class MaterialService {
       );
     }
 
-    // Verify course exists and belongs to the uploader
     const courseRes = await this.db.query(
       "SELECT id, lecturer_id, is_active FROM courses WHERE id = $1",
       [courseId],
@@ -103,7 +98,6 @@ export class MaterialService {
       throw new ForbiddenException("You can only upload materials to your own courses");
     }
 
-    // an archived course keeps its data but accepts no new materials
     if (courseRes.rows[0].is_active === false) {
       throw new ConflictException("Course is archived");
     }
@@ -114,7 +108,6 @@ export class MaterialService {
         ? this.minio.generateSecureObjectKey(courseId, file.originalname)
         : `materials/${courseId}/${randomUUID()}/${file.originalname}`;
 
-    // 1. Upload to MinIO
     await this.minio.putObject(
       objectKey,
       file.buffer,
@@ -122,8 +115,6 @@ export class MaterialService {
       file.mimetype,
     );
 
-    // 2. Insert into teaching_materials with PENDING status, only while the course is
-    //    still active (C1-B: closes the window between the check above and this insert)
     const insertRes = await this.db.query(
       `INSERT INTO teaching_materials (
          id, original_filename, stored_object_key, mime_type, size_bytes,
@@ -142,7 +133,6 @@ export class MaterialService {
         uploadedBy,
       ],
     ).catch(async (error) => {
-      // Do not delete a committed object on an ambiguous database response.
       try {
         const stored = await this.db.query("SELECT 1 FROM teaching_materials WHERE id = $1", [materialId]);
         if (stored.rows.length === 0) await this.minio.removeObject(objectKey);
@@ -165,7 +155,6 @@ export class MaterialService {
       meta: { courseId, fileName: file.originalname },
     });
 
-    // 3. Trigger AI Ingestion
     try {
       const aiResult = await this.aiClient.processMaterial({
         material_id: materialId,
@@ -174,7 +163,6 @@ export class MaterialService {
         mime_type: file.mimetype,
       });
 
-      // 4. Update status to COMPLETED
       const updateRes = await this.db.query(
         `UPDATE teaching_materials
          SET processing_status = 'COMPLETED',
@@ -187,8 +175,6 @@ export class MaterialService {
       return updateRes.rows[0];
     } catch (err: any) {
       this.logger.error(`AI processing error for material ${materialId}`);
-      // chunk_count tracks current rows in document_chunks;
-      // any FAILED transition must keep chunk_count = 0 with zero leftover chunks.
       const updateRes = await this.db.query(
         `WITH failed AS (
          UPDATE teaching_materials
@@ -292,10 +278,6 @@ export class MaterialService {
     return result.rows[0];
   }
 
-  /**
-   * Return ordered document_chunks and aggregated token/page/model summary strictly
-   * for the Lecturer who owns the course containing this material.
-   */
   async getMaterialChunks(materialId: string, requesterId: string): Promise<MaterialChunksResponseDto> {
     const matRes = await this.db.query(
       `SELECT tm.id, tm.course_id, tm.processing_status, c.lecturer_id

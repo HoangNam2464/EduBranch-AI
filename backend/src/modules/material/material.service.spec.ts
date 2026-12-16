@@ -5,11 +5,6 @@ import { DatabaseService } from "../../common/database/database.service";
 import { MinioService } from "../../common/minio/minio.service";
 import { AiClientService } from "../../common/ai-client/ai-client.service";
 
-/**
- * MaterialService — upload gate for archived courses (C1-B soft archive, OPD-014, PO 2026-11-16).
- * An archived course keeps its materials but accepts no new upload; ownership is checked first
- * so a non-owner learns nothing about the archive state.
- */
 describe("MaterialService.uploadMaterial — archived course (C1-B)", () => {
   let service: MaterialService;
 
@@ -75,7 +70,7 @@ describe("MaterialService.uploadMaterial — archived course (C1-B)", () => {
     mockMinio.generateSecureObjectKey.mockReturnValueOnce("materials/course-1/k/giao-trinh.pdf");
     mockDbService.query
       .mockResolvedValueOnce({ rows: [{ id: "course-1", lecturer_id: "lecturer-1", is_active: true }] })
-      .mockResolvedValueOnce({ rows: [] }); // conditional INSERT finds no active course
+      .mockResolvedValueOnce({ rows: [] });
 
     await expect(service.uploadMaterial("course-1", pdf, "lecturer-1")).rejects.toThrow(
       new ConflictException("Course is archived"),

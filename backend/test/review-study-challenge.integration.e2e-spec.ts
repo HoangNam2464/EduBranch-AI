@@ -30,20 +30,6 @@ import { BranchingAttemptController } from "../src/modules/branching-attempt/bra
 import { BranchingAttemptService } from "../src/modules/branching-attempt/branching-attempt.service";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
-/**
- * RCV-04 Real PostgreSQL 16 + Real NestJS HTTP Integration Suite [T020]
- *
- * Fail-closed when PostgreSQL is unavailable (Quickstart §3 DB-absent guard).
- * Generates a fresh per-suite isolated database (`rcv04_it_<hex>`) via validated
- * quoted PostgreSQL identifiers; never drops preexisting databases and never touches `edubranch_ai`.
- *
- * Covers:
- *  1. Manual REVIEW_STUDY authoring (POST /cases), editing (PUT /cases/:id), lifecycle guards (400 blank context/problem), 0 CASE_GENERATED audit rows.
- *  2. Student submission (D4-13 optional studentAnalysis -> NULL), RCV-03 direct-link parity, lecturer qualitative feedback (owner check), student reflection (premature/valid/duplicate/concurrent).
- *  3. Quickstart §7 E3/E4/E5 PG16 matrix (own/published, wrong owner 403, unpublished 404 INV-01).
- *  4. ReviewStudy D5 lock: PUBLISHED -> DRAFT blocked (409) when submissions exist, both FOR UPDATE lock acquisition orders via separate PG clients + barriers, edit-vs-approve race.
- *  5. Dual-mode AI Challenge Support (reasoningId XOR reviewSubmissionId), 400/403/404/409/502, course_id forwarding, concurrent create (23505 winner), Round 2 concurrent cap, reply-vs-complete race, upstream 502 zero-partial-DB-writes.
- */
 const ISOLATED_DB_PATTERN = /^rcv04_it_[0-9a-f]{12}$/;
 
 function buildFreshIsolatedDbName(): string {
@@ -103,7 +89,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
   const q = (text: string, params: unknown[] = []) => pool!.query(text, params);
   const http = () => request(app!.getHttpServer());
 
-  /** Eagerly dispatches a Supertest request so it hits Express/PG immediately before awaiting. */
   function dispatch(req: request.Test): Promise<request.Response> {
     return new Promise((resolve, reject) => {
       req.end((err, res) => {
@@ -113,7 +98,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
     });
   }
 
-  /** Polls PostgreSQL's real lock wait graph until `expected` backend queries are blocked behind `blockerPid`. */
   async function waitForPgBlockers(blockerPid: number, expected: number, timeoutMs = 5000): Promise<number> {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
@@ -140,7 +124,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
     throw new Error(`Timed out waiting for ${expected} PG lock waiter(s) behind pid=${blockerPid}`);
   }
 
-  /** Holds a real FOR UPDATE lock on `rowId`, queues two live Gateway requests in order, commits, and returns both HTTP responses. */
   async function runSerializedLockRace(
     lockSql: string,
     rowId: string,
@@ -383,28 +366,24 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
 
   describe("1. Manual REVIEW_STUDY Authoring, Editing & Lifecycle", () => {
     it("enforces RBAC, archived course 409, DTO bounds, 0 CASE_GENERATED audit rows, context/problem guards, and full transitions", async () => {
-      // Student forbidden
       const stuCreate = await http()
         .post("/api/v1/cases")
         .set("Authorization", auth.stuEnrolled)
         .send({ courseId: courseActive, learningMode: "REVIEW_STUDY", title: "Forbidden" });
       expect(stuCreate.status).toBe(403);
 
-      // Non-owner lecturer rejected per contract §1.1 (404 course not found or access denied)
       const lectBCreate = await http()
         .post("/api/v1/cases")
         .set("Authorization", auth.lectB)
         .send({ courseId: courseActive, learningMode: "REVIEW_STUDY", title: "Wrong owner" });
       expect(lectBCreate.status).toBe(404);
 
-      // Archived course 409
       const archivedCreate = await http()
         .post("/api/v1/cases")
         .set("Authorization", auth.lectA)
         .send({ courseId: courseArchived, learningMode: "REVIEW_STUDY", title: "Archived" });
       expect(archivedCreate.status).toBe(409);
 
-      // Invalid DTO bounds (blank title / invalid mode / explicit null / wrong type / over-length — R04-QG2-M01)
       const invalidDto = await http()
         .post("/api/v1/cases")
         .set("Authorization", auth.lectA)
@@ -446,7 +425,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         });
       expect(overlongDescRes.status).toBe(400);
 
-      // Valid Lecturer Manual Draft create with omitted optional fields
       const created = await http()
         .post("/api/v1/cases")
         .set("Authorization", auth.lectA)
@@ -459,7 +437,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         root_node_id: null,
       });
 
-      // Valid Lecturer Manual Draft create with all optional strings provided
       const createdWithStrings = await http()
         .post("/api/v1/cases")
         .set("Authorization", auth.lectA)
@@ -478,21 +455,18 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         problem_text: "Valid problem text",
       });
 
-      // Zero CASE_GENERATED audit rows
       const auditCount = await q(
         `SELECT COUNT(*)::int AS n FROM audit_events WHERE target_id = $1 AND event_type = 'CASE_GENERATED'`,
         [caseId],
       );
       expect(auditCount.rows[0].n).toBe(0);
 
-      // Cannot advance to REVIEWED with blank context_text / problem_text
       const blankAdvance = await http()
         .patch(`/api/v1/cases/${caseId}/status`)
         .set("Authorization", auth.lectA)
         .send({ status: "REVIEWED" });
       expect(blankAdvance.status).toBe(400);
 
-      // Edit contextText + problemText via PUT /cases/:id
       const updated = await http()
         .put(`/api/v1/cases/${caseId}`)
         .set("Authorization", auth.lectA)
@@ -508,7 +482,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         problem_text: "Propose a resilient mitigation plan.",
       });
 
-      // Mode mismatch: BRANCHING_STUDY rejects contextText / problemText
       const branching = await seedBranchingAttemptAndReasoning(u.stuEnrolled, "DRAFT");
       const modeMismatch = await http()
         .put(`/api/v1/cases/${branching.caseId}`)
@@ -516,7 +489,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         .send({ contextText: "Invalid field for branching" });
       expect(modeMismatch.status).toBe(400);
 
-      // Legacy PUT on BRANCHING_STUDY still supports optional/null description per Contract §1.2
       const legacyPutBranching = await http()
         .put(`/api/v1/cases/${branching.caseId}`)
         .set("Authorization", auth.lectA)
@@ -524,7 +496,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       expect(legacyPutBranching.status).toBe(200);
       expect(legacyPutBranching.body.data.description).toBeNull();
 
-      // Complete DRAFT -> REVIEWED -> APPROVED -> PUBLISHED
       for (const nextStatus of ["REVIEWED", "APPROVED", "PUBLISHED"] as const) {
         const res = await http()
           .patch(`/api/v1/cases/${caseId}/status`)
@@ -534,8 +505,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         expect(res.body.data.status).toBe(nextStatus);
       }
 
-      // Edit-vs-Approve race (both orders serialized on real PG FOR UPDATE wait graph, verifying final DB state)
-      // Order 1: PUT edit wins lock first -> PATCH APPROVED runs second -> [200, 200], updated context persisted & APPROVED
       const raceCaseEditFirst = await seedManualReviewCase({
         status: "REVIEWED",
         contextText: "Original context A",
@@ -558,7 +527,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       const rowEditFirst = (await q(`SELECT status, context_text FROM cases WHERE id = $1`, [raceCaseEditFirst])).rows[0];
       expect(rowEditFirst).toEqual({ status: "APPROVED", context_text: "Updated context under lock." });
 
-      // Order 2: PATCH APPROVED wins lock first -> PUT edit blocked by FOR UPDATE re-check -> [200, 403], original context preserved
       const raceCaseApproveFirst = await seedManualReviewCase({
         status: "REVIEWED",
         contextText: "Original context B",
@@ -606,7 +574,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         problemText: "SECRET-UNPUB-PROBLEM",
       });
 
-      // RCV-03 direct-link non-enrolled student can submit to PUBLISHED caseA; studentAnalysis optional (D4-13 -> A)
       const submitA = await http()
         .post(`/api/v1/cases/${caseA}/review-study/submit`)
         .set("Authorization", auth.stuDirect)
@@ -619,7 +586,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       expect(submitA.body.data.studentAnalysis).toBeNull();
       expect(submitA.body.data.submissionStatus).toBe("SUBMITTED");
 
-      // Duplicate submission -> 409
       const dupSubmit = await http()
         .post(`/api/v1/cases/${caseA}/review-study/submit`)
         .set("Authorization", auth.stuDirect)
@@ -629,14 +595,12 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         });
       expect(dupSubmit.status).toBe(409);
 
-      // Premature reflection before feedback -> 409
       const prematureReflect = await http()
         .post(`/api/v1/review-study/submissions/${subAId}/reflection`)
         .set("Authorization", auth.stuDirect)
         .send({ reflectionText: "Premature reflection must be rejected." });
       expect(prematureReflect.status).toBe(409);
 
-      // Lecturer ownership: lectB -> 403, lectA -> 201
       const wrongLectFb = await http()
         .post("/api/v1/lecturer-feedback")
         .set("Authorization", auth.lectB)
@@ -652,7 +616,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         });
       expect(lectFb.status).toBe(201);
 
-      // E3 returns stored caseId/studentId for published own submission
       const e3Own = await http()
         .get(`/api/v1/review-study/submissions/${subAId}`)
         .set("Authorization", auth.stuDirect);
@@ -664,14 +627,12 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         submissionStatus: "REVIEWED",
       });
 
-      // E5 returns stored feedback for own published submission
       const e5Own = await http()
         .get(`/api/v1/review-study/submissions/${subAId}/feedback`)
         .set("Authorization", auth.stuDirect);
       expect(e5Own.status).toBe(200);
       expect(e5Own.body.data.feedback.feedbackText).toContain("FEEDBACK-MARKER-A");
 
-      // Wrong owner on E3/E4/E5 -> 403
       const e3Wrong = await http()
         .get(`/api/v1/review-study/submissions/${subAId}`)
         .set("Authorization", auth.stuOther);
@@ -686,7 +647,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       expect(e4Wrong.status).toBe(403);
       expect(e5Wrong.status).toBe(403);
 
-      // Submit on caseB too (to distinguish caseA vs caseB markers)
       const submitB = await http()
         .post(`/api/v1/cases/${caseB}/review-study/submit`)
         .set("Authorization", auth.stuDirect)
@@ -697,7 +657,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       expect(submitB.status).toBe(201);
       expect(submitB.body.data.caseId).toBe(caseB);
 
-      // Unpublished submission target: seed row directly to verify E3/E4/E5 reject 404 per INV-01
       const unpubSubId = randomUUID();
       await q(
         `INSERT INTO review_study_submissions (id, student_id, case_id, proposed_solution, reasoning_text, submission_status)
@@ -719,7 +678,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         ).status,
       ).toBe(404);
 
-      // Concurrent student reflection on subAId: single 200 REFLECTED winner + 409 loser
       const [ref1, ref2] = await Promise.all([
         http()
           .post(`/api/v1/review-study/submissions/${subAId}/reflection`)
@@ -732,7 +690,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       ]);
       expect([ref1.status, ref2.status].sort()).toEqual([200, 409]);
 
-      // Duplicate reflection after REFLECTED -> 409
       const dupRef = await http()
         .post(`/api/v1/review-study/submissions/${subAId}/reflection`)
         .set("Authorization", auth.stuDirect)
@@ -769,7 +726,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
     });
 
     it("serializes BOTH FOR UPDATE lock acquisition orders deterministically using real PG wait graph", async () => {
-      // Order A: Submit queues first, Revert queues second -> [201, 409]; DB stays PUBLISHED with 1 submission
       const caseOrderA = await seedManualReviewCase({ status: "PUBLISHED" });
       const [submitARes, revertARes] = await runSerializedLockRace(
         `SELECT id FROM cases WHERE id = $1 FOR UPDATE`,
@@ -798,7 +754,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       ).rows[0];
       expect(rowA).toEqual({ status: "PUBLISHED", n: 1 });
 
-      // Order B: Revert queues first, Submit queues second -> [200, 404]; DB becomes DRAFT with 0 submissions
       const caseOrderB = await seedManualReviewCase({ status: "PUBLISHED" });
       const [revertBRes, submitBRes] = await runSerializedLockRace(
         `SELECT id FROM cases WHERE id = $1 FOR UPDATE`,
@@ -845,7 +800,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         });
       const reviewSubId = subRes.body.data.id;
 
-      // XOR 0 / 2 / malformed UUID / explicit null
       expect(
         (await http().post("/api/v1/challenge-support/sessions").set("Authorization", auth.stuEnrolled).send({})).status,
       ).toBe(400);
@@ -882,7 +836,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         ).status,
       ).toBe(400);
 
-      // Wrong-mode target mismatch: review_study_submissions row linked to a BRANCHING_STUDY case -> 400
       const wrongModeSubId = randomUUID();
       await q(
         `INSERT INTO review_study_submissions (id, student_id, case_id, proposed_solution, reasoning_text, submission_status)
@@ -898,7 +851,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         ).status,
       ).toBe(400);
 
-      // Mismatched stored join: student_reasoning row whose node_id belongs to a different case -> 404 fail-closed
       const otherBranching = await seedBranchingAttemptAndReasoning(u.stuEnrolled, "PUBLISHED");
       const badJoinReasoningId = randomUUID();
       await q(
@@ -915,7 +867,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         ).status,
       ).toBe(404);
 
-      // Wrong owner -> 403
       expect(
         (
           await http()
@@ -925,7 +876,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         ).status,
       ).toBe(403);
 
-      // Wrong caseId -> 400
       expect(
         (
           await http()
@@ -935,7 +885,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         ).status,
       ).toBe(400);
 
-      // Unpublished case -> 403
       const unpubBranch = await seedBranchingAttemptAndReasoning(u.stuEnrolled, "DRAFT");
       expect(
         (
@@ -946,7 +895,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         ).status,
       ).toBe(403);
 
-      // Branching create -> forwards course_id & returns additive fields
       mockChallengeAi("What evidence supports escalation?", 1);
       const bSessionRes = await http()
         .post("/api/v1/challenge-support/sessions")
@@ -964,7 +912,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       expect(bAiReq.course_id).toBe(courseActive);
       expect(bAiReq.reasoning_id).toBe(branching.reasoningId);
 
-      // Review Study create (plus idempotent concurrent duplicate -> single winner session id)
       mockChallengeAi("What is the hidden cost of dual sourcing?", 1);
       mockChallengeAi("Duplicate concurrent call ignored cleanly?", 1);
       const [rCreate1, rCreate2] = await Promise.all([
@@ -988,14 +935,12 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         reviewSubmissionId: reviewSubId,
       });
 
-      // Whitespace-only reply rejected with 400
       const wsReply = await http()
         .post(`/api/v1/challenge-support/sessions/${rSessionId}/replies`)
         .set("Authorization", auth.stuEnrolled)
         .send({ reply: "   " });
       expect(wsReply.status).toBe(400);
 
-      // Concurrent Round 2 reply: single 200 winner, loser 409 MAX_ROUNDS_REACHED
       mockChallengeAi("How would you monitor supplier SLA drift?", 2);
       mockChallengeAi("Second concurrent call blocked?", 2);
       const [rep1, rep2] = await Promise.all([
@@ -1010,14 +955,12 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       ]);
       expect([rep1.status, rep2.status].sort()).toEqual([200, 409]);
 
-      // Round 3 rejected with 409 MAX_ROUNDS_REACHED
       const round3 = await http()
         .post(`/api/v1/challenge-support/sessions/${rSessionId}/replies`)
         .set("Authorization", auth.stuEnrolled)
         .send({ reply: "Round 3 forbidden" });
       expect(round3.status).toBe(409);
 
-      // Early complete + subsequent reply -> 409
       const bSessionId = bSessionRes.body.data.id;
       const earlyComplete = await http()
         .post(`/api/v1/challenge-support/sessions/${bSessionId}/complete`)
@@ -1109,7 +1052,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         return csRes.body.data.id as string;
       }
 
-      // Order 1: Reply wins lock first, Complete runs second -> [200, 200], round=2, is_completed=true, messages=3
       const sessReplyFirst = await createFreshReviewSession();
       mockChallengeAi("Round 2 race winner question?", 2);
       const [replyFirstRes, completeSecondRes] = await runSerializedLockRace(
@@ -1136,7 +1078,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       ).rows[0];
       expect(rowReplyFirst).toEqual({ current_round: 2, is_completed: true, msg_count: 3 });
 
-      // Order 2: Complete wins lock first, Reply fails closed -> [200, 409], round=1, is_completed=true, messages=1
       const sessCompleteFirst = await createFreshReviewSession();
       mockChallengeAi("Round 2 losing reply question?", 2);
       const [completeFirstRes, replySecondRes] = await runSerializedLockRace(
@@ -1175,7 +1116,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
         });
       const subId = subRes.body.data.id;
 
-      // Round 1 AI policy rejection (503 CHALLENGE_OUTPUT_REJECTED) -> Gateway 502, strictly 1 AI call, 0 sessions & 0 messages
       fetchStub.mockImplementationOnce(async () => ({
         ok: false,
         status: 503,
@@ -1197,7 +1137,6 @@ describe("RCV-04 Review Study Lifecycle & Dual-Mode Challenge Support — Real P
       );
       expect(sessionRows.rows[0].n).toBe(0);
 
-      // Now create Round 1 cleanly, then fail Round 2 with 503 CHALLENGE_OUTPUT_REJECTED -> 502, 1 AI call, DB stays R1/incomplete/1 msg
       fetchStub.mockReset();
       mockChallengeAi("What evidence backs your liquidity buffer?", 1);
       const okR1 = await http()

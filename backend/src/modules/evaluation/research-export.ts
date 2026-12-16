@@ -1,30 +1,19 @@
 import { createHmac } from "crypto";
 
-/**
- * Pure helpers for the anonymised research export.
- */
-
 const PSEUDONYM_LABEL = "edubranch-research-export-v1";
 
-/**
- * Stable pseudonym for a user id: "P-" + 12 hex chars of
- * HMAC-SHA256(HMAC-SHA256(secret, label), userId). Same id → same code across
- * exports; not reversible without the secret.
- */
 export function pseudonymFactory(secret: string): (userId: string) => string {
   if (!secret) throw new Error("A secret is required for pseudonymous export codes");
   const key = createHmac("sha256", secret).update(PSEUDONYM_LABEL).digest();
   return (userId: string) => `P-${createHmac("sha256", key).update(userId).digest("hex").slice(0, 12)}`;
 }
 
-/** Word count of free text; the text itself is never exported (FR-EVAL-05). */
 export function wordCount(text: string | null | undefined): number {
   if (!text) return 0;
   const trimmed = text.trim();
   return trimmed ? trimmed.split(/\s+/u).length : 0;
 }
 
-/** One CSV cell: neutralises spreadsheet formulas (CSV injection) and quotes per RFC 4180. */
 export function csvCell(value: unknown): string {
   if (value === null || value === undefined) return "";
   let s = value instanceof Date ? value.toISOString() : String(value);
@@ -64,11 +53,6 @@ export const RUBRIC_COLUMNS = [
   "average_score",
 ] as const;
 
-/**
- * generalise quasi-identifiers that appear verbatim
- * in the lecturer feedback queue / dashboard to reduce 1-to-1 linkage while keeping
- * ordinal research signal (FR-EVAL-04).
- */
 export function attemptBand(attemptNumber: number): "1" | "2+" {
   if (!Number.isFinite(attemptNumber) || attemptNumber <= 1) return "1";
   return "2+";
@@ -97,10 +81,6 @@ export function durationBand(seconds: number | null | undefined): "" | "0-59s" |
   return "30m+";
 }
 
-/**
- * rows are ordered by case and pseudonym only, never by
- * time or by a raw user id, so row position cannot be joined with the dashboard.
- */
 export function compareRows(keys: readonly number[]): (a: unknown[], b: unknown[]) => number {
   return (a, b) => {
     for (const k of keys) {

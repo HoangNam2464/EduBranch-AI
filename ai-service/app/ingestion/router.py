@@ -22,9 +22,6 @@ from app.ingestion.service import ingest_document
 router = APIRouter()
 
 
-# ---------------------------------------------------------------------------
-# Request / Response schemas
-# ---------------------------------------------------------------------------
 class IngestionRequest(BaseModel):
     """Request body for the document ingestion endpoint."""
     material_id: str = Field(..., description="UUID of the teaching_material record")
@@ -43,9 +40,6 @@ class IngestionResponse(BaseModel):
     material_id: str
 
 
-# ---------------------------------------------------------------------------
-# Endpoint
-# ---------------------------------------------------------------------------
 @router.post(
     "/process",
     response_model=IngestionResponse,

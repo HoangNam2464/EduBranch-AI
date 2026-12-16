@@ -155,7 +155,6 @@ export function RagSourceDrawer({
 
     body = (
       <div className="flex flex-col gap-4">
-        {/* Compact metadata summary bar */}
         <div className="grid grid-cols-2 gap-3 rounded-eb-lg border border-line-soft bg-canvas p-3.5 sm:grid-cols-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-[11.5px] leading-4 text-ink-secondary">{t("ragInspector.metrics.chunks")}</span>

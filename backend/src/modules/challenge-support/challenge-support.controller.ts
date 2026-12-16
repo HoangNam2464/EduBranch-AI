@@ -20,18 +20,6 @@ function challengeLocale(header: unknown): "vi" | "en" | undefined {
   return header === "vi" || header === "en" ? header : undefined;
 }
 
-/**
- * ChallengeSupportController — AI Reasoning / Challenge Support API.
- *
- * Socratic counter-questions only, maximum 2 rounds hard cap.
- * Zero grading, scoring, or pass/fail evaluation.
- *
- * Routes (under global prefix /api/v1):
- *   POST /api/v1/challenge-support/sessions            (Create or get session, generates Round 1 question)
- *   POST /api/v1/challenge-support/sessions/:id/replies (Send reply for Round 1, generates Round 2 question, marks completed)
- *   GET  /api/v1/challenge-support/sessions/:id        (Get session and message history)
- *   POST /api/v1/challenge-support/sessions/:id/complete (Conclude session early)
- */
 @Roles("STUDENT")
 @Controller("challenge-support")
 export class ChallengeSupportController {

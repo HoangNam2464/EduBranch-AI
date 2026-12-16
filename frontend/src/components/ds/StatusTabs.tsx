@@ -3,20 +3,6 @@ import { motion, useReducedMotion } from "framer-motion";
 import { SPRING_PILL } from "@/components/ds/motion";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
-/**
- * Page-08 "Status tabs" (03.1–03.3 / 10.6) — segmented status filter of case lists.
- *  - Track: h32, padding 3, fill #F3F6FC (bg/canvas), radius 8, tabs side by side (gap 0).
- *  - Tab: h26, padding 0 10, radius 6, label Roboto Regular 12/16, each tab tinted by its tone:
- *      default  #DFEDF9 / #202124 (bg/selected + text/primary — "Tất cả")
- *      neutral  #EEF2F9 / #696A70 (status/draft-*)
- *      info     #DFEDF9 / #2A4E7F (status/reviewed-*)
- *      success  #E1F7E9 / #007A2D (status/published-*)
- *      warning  #FFF1DE / #9A5700 (status/approved-*)
- *  - Selected tab: 1px inset #2A4E7F ring (Figma tints every tab and draws no separate selected
- *    state, so the ring is the only visual addition; it does not change the box).
- * WAI-ARIA tabs with automatic activation: ←/→ move and select, Home/End jump.
- * Pass `panelId` when the tabs control a tabpanel.
- */
 export type StatusTabTone = "default" | "neutral" | "info" | "success" | "warning";
 
 export interface StatusTabItem {
@@ -34,12 +20,10 @@ const TONES: Record<StatusTabTone, string> = {
 };
 
 export interface StatusTabsProps {
-  /** Accessible name of the tab list. */
   label: string;
   items: StatusTabItem[];
   value: string;
   onChange: (value: string) => void;
-  /** id of the tabpanel the tabs control (sets aria-controls). */
   panelId?: string;
   className?: string;
 }

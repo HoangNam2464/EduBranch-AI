@@ -1,16 +1,11 @@
 import type { ElementType, ReactNode } from "react";
 import { cx } from "@/components/ds/shared";
 
-/**
- * Shared section & card heading row used across Dashboard, Management, Detail, Editor, and Settings screens.
- */
 export interface SectionHeadingProps {
   title: ReactNode;
   subtitle?: ReactNode;
   count?: ReactNode;
-  /** Heading element (default h2). */
   as?: ElementType;
-  /** id for aria-labelledby on the section. */
   id?: string;
   actions?: ReactNode;
   className?: string;

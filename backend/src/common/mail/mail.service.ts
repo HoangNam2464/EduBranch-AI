@@ -35,10 +35,6 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/**
- * Shared transactional SMTP service (ADR-003 §2.4).
- * Never logs raw security tokens or credentials.
- */
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);

@@ -1,11 +1,3 @@
-/**
- * EduBranch AI — Notification Service.
- * Authenticated In-App Bell endpoints scoped strictly to `req.user.id`:
- *   GET   /notifications
- *   PATCH /notifications/:id/read
- *   POST  /notifications/read-all
- */
-
 import apiClient from "@/services/apiClient";
 import type { NotificationItem, NotificationListResponse } from "@/types";
 

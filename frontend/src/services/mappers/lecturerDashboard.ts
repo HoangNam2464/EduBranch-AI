@@ -1,9 +1,3 @@
-/**
- * `GET /lecturer/dashboard` → the 07.1 dashboard model.
- * Every count comes from the backend aggregate; nothing is estimated in the browser.
- * A missing or malformed number becomes 0 and a missing list becomes empty — never invented data.
- */
-
 export interface LecturerDashboardRow {
   courses?: { total?: unknown; active?: unknown; archived?: unknown };
   cases?: {
@@ -39,7 +33,6 @@ export interface PendingReviewItem {
   submissionId: string;
   targetType: "REVIEW_STUDY" | "BRANCHING_STUDY";
   attemptNumber?: number;
-  /** Opens the case's feedback queue (07.2); empty when the backend did not send it. */
   caseId: string;
   caseTitle: string;
   caseVersion: number;
@@ -51,12 +44,9 @@ export interface PendingReviewItem {
 }
 
 export interface LecturerDashboard {
-  /** Active courses, as listed in the portfolio below (archived courses are not counted). */
   courses: number;
   publishedCases: number;
-  /** Draft or reviewed cases that still need the lecturer's attention. */
   draftCases: number;
-  /** Distinct case lineages with an unpublished draft/reviewed/approved version in progress. */
   draftsInProgress: number;
   pendingReviews: number;
   pendingItems: PendingReviewItem[];

@@ -48,7 +48,6 @@ describe("StatisticsService", () => {
     });
 
     it("should handle an empty Branching Study case without division by zero errors", async () => {
-      // 1. Case lookup
       mockDbService.query.mockResolvedValueOnce({
         rows: [
           {
@@ -60,17 +59,13 @@ describe("StatisticsService", () => {
           },
         ],
       });
-      // 2. Attempt counts
       mockDbService.query.mockResolvedValueOnce({
         rows: [{ totalAttempts: 0, completedAttempts: 0 }],
       });
-      // 3. Students distribution
       mockDbService.query.mockResolvedValueOnce({ rows: [] });
-      // 4. Flow status
       mockDbService.query.mockResolvedValueOnce({
         rows: [{ inProgress: 0, completed: 0, reflected: 0 }],
       });
-      // 5. Decision points (empty case has non-terminal nodes with options having 0 selections)
       mockDbService.query.mockResolvedValueOnce({
         rows: [
           {
@@ -91,7 +86,6 @@ describe("StatisticsService", () => {
           },
         ],
       });
-      // 6. Outcomes (terminal nodes with 0 selections)
       mockDbService.query.mockResolvedValueOnce({
         rows: [
           {
@@ -119,18 +113,15 @@ describe("StatisticsService", () => {
       expect(b.attemptsPerStudent).toEqual([]);
       expect(b.flowStatus).toEqual({ inProgress: 0, completed: 0, reflected: 0 });
 
-      // Decision points should have 0 selections and 0 percentage
       expect(b.decisionPoints).toHaveLength(1);
       expect(b.decisionPoints[0].totalSelections).toBe(0);
       expect(b.decisionPoints[0].options[0].percentage).toBe(0);
       expect(b.decisionPoints[0].options[1].percentage).toBe(0);
 
-      // Outcomes should have 0 count and 0 percentage
       expect(b.outcomes).toHaveLength(1);
       expect(b.outcomes[0].count).toBe(0);
       expect(b.outcomes[0].percentage).toBe(0);
 
-      // FR-18: Verify NO student identifying keys exist in DTO
       const jsonStr = JSON.stringify(res);
       expect(jsonStr).not.toContain("studentId");
       expect(jsonStr).not.toContain("student_id");
@@ -140,22 +131,6 @@ describe("StatisticsService", () => {
     });
 
     it("should compute accurate statistics for hand-calculated Branching dataset (no double counting from JOINs)", async () => {
-      // Hand-calculated dataset:
-      // Total attempts = 3, Completed = 2
-      // Completion rate = 2 / 3 * 100 = 66.7%
-      // Student 1: 2 attempts (max attempt 2) -> retry
-      // Student 2: 1 attempt (max attempt 1) -> single
-      // Participants: 2. singleAttemptStudents: 1, retryStudents: 1
-      // attemptsPerStudent: [{ attempts: 1, students: 1 }, { attempts: 2, students: 1 }]
-      // flowStatus: inProgress = 1, completed = 1, reflected = 1
-      // Decision Point 1 (nodeIndex: 0): option A has 2 selections, option B has 1 selection -> totalSelections = 3
-      //   Option A: 2/3 * 100 = 66.7%
-      //   Option B: 1/3 * 100 = 33.3%
-      // Decision Point 2 (nodeIndex: null): option C has 1 selection, option D has 0 selections -> totalSelections = 1
-      //   Option C: 1/1 * 100 = 100.0%
-      //   Option D: 0/1 * 100 = 0.0%
-      // Outcome 1: count = 2 -> 2/2 * 100 = 100.0%
-      // Outcome 2: count = 0 -> 0/2 * 100 = 0.0%
 
       mockDbService.query
         .mockResolvedValueOnce({
@@ -201,7 +176,7 @@ describe("StatisticsService", () => {
             },
             {
               nodeId: "node-2",
-              nodeIndex: null, // Test nullable nodeIndex
+              nodeIndex: null,
               situation: "Situation 2",
               optionId: "opt-c",
               optionText: "Option C",
@@ -239,7 +214,6 @@ describe("StatisticsService", () => {
       ]);
       expect(b.flowStatus).toEqual({ inProgress: 1, completed: 1, reflected: 1 });
 
-      // Verify decision points
       expect(b.decisionPoints).toHaveLength(2);
 
       const dp1 = b.decisionPoints[0];
@@ -276,7 +250,6 @@ describe("StatisticsService", () => {
         percentage: 0,
       });
 
-      // Verify outcomes
       expect(b.outcomes).toHaveLength(2);
       expect(b.outcomes[0]).toEqual({
         nodeId: "out-1",
@@ -291,7 +264,6 @@ describe("StatisticsService", () => {
         percentage: 0,
       });
 
-      // Verify no student identifying keys in DTO
       const jsonStr = JSON.stringify(res);
       expect(jsonStr).not.toContain("studentId");
       expect(jsonStr).not.toContain("student_id");
@@ -337,7 +309,6 @@ describe("StatisticsService", () => {
         reflected: 1,
       });
 
-      // Verify no student identifying keys
       const jsonStr = JSON.stringify(res);
       expect(jsonStr).not.toContain("studentId");
       expect(jsonStr).not.toContain("student_id");

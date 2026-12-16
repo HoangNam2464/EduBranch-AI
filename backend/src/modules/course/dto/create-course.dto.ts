@@ -19,7 +19,6 @@ export class CreateCourseDto {
   @MaxLength(32, { message: "Course code must be at most 32 characters" })
   courseCode!: string;
 
-  /** Starting year of the academic year, e.g. 2026 for 2026–2027. */
   @IsOptional()
   @IsInt()
   @Min(1900)

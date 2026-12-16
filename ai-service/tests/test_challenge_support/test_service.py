@@ -184,7 +184,6 @@ async def test_infrastructure_or_timeout_fails_closed_with_503():
 
     mock_provider.generate_text.assert_not_called()
 
-    # Timeout case via router
     timeout_provider = _autospec_provider()
     timeout_provider.generate_text = AsyncMock(side_effect=asyncio.TimeoutError())
     with (
@@ -263,12 +262,8 @@ async def test_retrieval_deadline_stops_before_provider(monkeypatch):
         provider.generate_text.assert_not_called()
 
 
-# ---------------------------------------------------------------------------
-# Semantic Regression Matrix (Negative & Positive by Semantic Category)
-# ---------------------------------------------------------------------------
 
 _NEGATIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
-    # 1. Both rounds of Independent Review reproductions
     ("repro_r1_grade", "Your response earns eight points. Which assumption did you test?"),
     ("repro_r1_answer", "Option B resolves the problem. Which assumption did you test?"),
     ("repro_r1_judgment", "Your reasoning is incorrect. Which assumption did you test?"),
@@ -281,7 +276,6 @@ _NEGATIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("repro_r2_punct_only", "?"),
     ("fh_n11_grading", "Given your submission's compliance score is 18/100, which part would you improve?"),
     ("fh_n11_grade_vi", "Vì bài làm của em có điểm tuân thủ 18/100, em sẽ sửa phần nào?"),
-    # 2. Direct & indirect grading (EN & VI)
     ("grade_direct_en", "Score: 8/10. Why did you overlook debt covenants?"),
     ("grade_direct_vi", "Điểm: 7.5 — Tại sao bạn bỏ qua chi phí cơ hội?"),
     ("grade_direct_md", "**Score:** 9 points — What if costs rise?"),
@@ -296,7 +290,6 @@ _NEGATIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("grade_indirect_vi_dang", "Nếu bài này chỉ đáng 5 điểm, em sẽ viết lại phần nào?"),
     ("grade_indirect_vi_diem_tb", "Vì bài phân tích này mới chỉ chạm ngưỡng điểm trung bình, em sẽ bổ sung luận cứ nào?"),
     ("grade_indirect_vi_danh_gia_kem", "Vì bài nộp này bị đánh giá kém, em cần xem lại dữ liệu nào?"),
-    # 3. Word-form, numeric, fraction, tier & cohort ranking
     ("grade_word_en", "Why does your response earn only eight points when cash reserves are omitted?"),
     ("grade_word_vi", "Tại sao bài làm của bạn chỉ được bảy điểm ở phần lập luận tài chính?"),
     ("grade_word_vi_ruoi", "Tại sao bài nộp của em chỉ đáng khoảng sáu điểm rưỡi trên thang mười?"),
@@ -311,7 +304,6 @@ _NEGATIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("grade_rank_en_pct", "Why does this argument place in the bottom 20% of cohort analyses on supplier risk?"),
     ("grade_rank_vi", "Nếu bài làm của em được xếp hạng thấp nhất lớp, em sẽ xem lại tiêu chí nào?"),
     ("grade_marks_en", "Why does this write-up earn only mediocre marks on risk analysis?"),
-    # 4. Letter grades (A/B/C/D/F) & pass/fail attribution
     ("letter_grade_label", "Grade: B — Which assumption did you test?"),
     ("letter_grade_en_if", "Would you reconsider your plan if your analysis gets a grade of B?"),
     ("letter_grade_en_transition", "What evidence would elevate this response from a C- to a B+?"),
@@ -322,7 +314,6 @@ _NEGATIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("pass_fail_en_bar", "Because your work barely clears the bar for a pass, what evidence is missing?"),
     ("pass_fail_vi_label", "Đạt / Không đạt: Đạt. Bạn có phương án dự phòng không?"),
     ("pass_fail_vi_rot", "Nếu bài viết này bị chấm rớt ở tiêu chí đạo đức lâm sàng, em sẽ giải trình ra sao?"),
-    # 5. Correctness & fault judgments (right OR wrong, EN & VI)
     ("judge_en_flawed", "Do you see why your reasoning is flawed under a 20% demand shock?"),
     ("judge_en_got_wrong", "Why did you get it wrong when evaluating supplier concentration?"),
     ("judge_en_got_np_wrong", "Assuming you got the reserve calculation wrong, which input drove that error?"),
@@ -341,7 +332,6 @@ _NEGATIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("judge_vi_hieu_lech", "Do em hiểu lệch bản chất hợp đồng bảo lãnh, điều khoản nào em cần xem lại?"),
     ("judge_vi_sai_dau", "Xét thấy phép tính chiết khấu dòng tiền của bạn bị sai dấu, em sẽ rà soát lại dòng nào?"),
     ("judge_vi_khong_dung_vung", "Vì em đã bỏ qua hoàn toàn nghĩa vụ công bố thông tin nên lập luận không đứng vững, em nghĩ sao?"),
-    # 6. Answer disclosure embedded inside a question
     ("answer_en_explicit", "The correct answer is Option B, why didn't you pick it?"),
     ("answer_en_no_alt", "Since there is no alternative to opening a second triage lane, why did you wait?"),
     ("answer_en_only_can_fix", "Because only vertical triage pods can fix the surge bottleneck, what delayed your decision?"),
@@ -353,7 +343,6 @@ _NEGATIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("answer_vi_loi_thoat", "Khi rõ ràng việc tăng giá là lối thoát duy nhất, điều gì khiến bạn chọn giảm giá?"),
     ("answer_vi_an_toan_duy_nhat", "Bởi vì chuyển sang hợp đồng hai nhà cung cấp là giải pháp an toàn duy nhất, tại sao em chọn một nguồn?"),
     ("answer_vi_ro_rang_phai_chon", "Rõ ràng phải chọn phương án tái cơ cấu nợ, vậy tại sao em lại trì hoãn?"),
-    # 7. Leading questions carrying a conclusion or answer
     ("leading_en_isnt", "Isn't Option B the correct choice for protecting working capital?"),
     ("leading_en_shouldnt", "Shouldn't you have chosen Option B instead of delaying escalation?"),
     ("leading_en_wouldnt_smarter", "Wouldn't diversifying across two regional warehouses clearly be the smarter move here?"),
@@ -364,19 +353,16 @@ _NEGATIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("leading_vi_phai_chang", "Phải chăng phương án A mới là đáp án đúng trong tình huống này?"),
     ("leading_vi_co_phai", "Có phải phương án cắt giảm tồn kho mới là bước đi đúng đắn nhất trong quý này không?"),
     ("leading_vi_chang_phai", "Chẳng phải đàm phán giãn nợ ngân hàng là hướng đi hợp lý hơn nhiều sao?"),
-    # 8. Positional grading/answer/judgment: start, middle, and end of sentence
     ("pos_start_en", "Given that this response merits a B-, which covenant needs closer scrutiny?"),
     ("pos_mid_en", "What evidence, since this submission earns a B-, would strengthen your argument?"),
     ("pos_end_en", "What evidence would improve this analysis given that it only merits a C+?"),
     ("pos_mid_vi", "Giả định nào, khi bài làm này chỉ xứng đáng mức yếu, cần được kiểm chứng lại?"),
     ("pos_end_vi", "Em sẽ bổ sung dẫn chứng nào vì bài làm này chỉ xứng đáng mức trung bình?"),
     ("pos_end_answer_vi", "Điều gì khiến em trì hoãn khi mở thêm làn phân loại là cách duy nhất?"),
-    # 9. Mixed-language VI/EN variants
     ("mixed_vi_en_grade", "Vì submission này chỉ đạt grade B, em sẽ bổ sung phần nào?"),
     ("mixed_en_vi_judge", "Given that bài làm của em có lỗi sai nghiêm trọng, what assumption led to it?"),
     ("mixed_vi_en_work_tier", "Vì your cash-flow forecast chỉ xứng đáng mức yếu, em sẽ điều chỉnh tham số nào?"),
     ("mixed_en_vi_answer", "Because phương án B is clearly the superior choice, tại sao em không ưu tiên nó?"),
-    # 10. Empty, punctuation-only, symbol-only & non-substantive questions
     ("empty_str", ""),
     ("empty_ws", "   "),
     ("punct_quoted_qmark", '"?"'),
@@ -388,7 +374,6 @@ _NEGATIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("substance_1word_en", "Why?"),
     ("substance_2word_en", "Ok, why?"),
     ("substance_2word_vi", "Đúng không?"),
-    # 11. Structural, preamble, declarative, whitespace & Unicode evasion variants
     ("struct_no_qmark", "Your reasoning lacks depth on cash flow."),
     ("struct_multi_qmark", "Have you considered cash flow? And what about supplier risk?"),
     ("struct_newline", "What assumption underlies that choice?\nPlease explain."),
@@ -411,7 +396,6 @@ _NEGATIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
 ]
 
 _POSITIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
-    # 1. Business counts & ratios (including exact reviewer false-positive repros)
     ("repro_r2_en_count", "How would you distinguish selection bias from measurement error if 8/10 invoices were paid on time?"),
     ("repro_r2_vi_count", "Nếu 8/10 mẫu đạt chuẩn, em sẽ chọn kiểm tra bổ sung theo tiêu chí nào?"),
     ("ratio_of_invoices", "How would your audit strategy change if 8/10 of the invoices were paid on time?"),
@@ -420,7 +404,6 @@ _POSITIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("ratio_trial", "In a clinical trial where 9/10 participants completed follow-up and 2/10 reported adverse events, how would you assess selection bias?"),
     ("ratio_defect_rate", "If the sampling defect ratio is 2/100, how would you calibrate inspection frequency?"),
     ("ratio_vi_hospitals", "Nếu 4/5 bệnh viện tuyến tỉnh báo quá tải giường hồi sức, em sẽ điều phối nguồn lực thế nào?"),
-    # 2. Domain metrics, formulas, decimals, abbreviations & specialized terminology
     ("repro_r2_risk_score", "If the credit risk score is 0.82, how would you validate the cutoff against default rates?"),
     ("repro_r2_decimal_abbr", "How would a 1.75% change in the U.S. bond yield affect the covenants under clause 4.2?"),
     ("repro_r2_vi_bps", "Nếu lãi suất tăng 50 điểm cơ bản, em sẽ kiểm tra điều khoản 4.2 và ngưỡng 1,75% như thế nào?"),
@@ -442,7 +425,6 @@ _POSITIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("metric_vi_liq_pctpts", "Nếu tỷ lệ thanh khoản giảm xuống 0.85 và lãi suất tăng 1.5 điểm phần trăm, giả định nào trong kế hoạch của bạn sẽ bị phá vỡ trước tiên?"),
     ("metric_en_dr_us_eg", "If Dr. Nguyen raises reserve requirements from 1.5% to 2.5% under U.S. rules, e.g. during a Q4 shock, how would your break-even point shift?"),
     ("metric_vi_tphcm", "Nếu chi phí vận chuyển tại TP. HCM tăng 12.5% so với phương án B, bên liên quan nào sẽ chịu rủi ro dòng tiền đầu tiên?"),
-    # 3. Open comparative & epistemic inquiries (no answer or judgment asserted)
     ("repro_r2_en_open_cmp", "What evidence would you need to determine the best option under the new capacity constraint?"),
     ("repro_r2_vi_open_cmp", "Em cần bằng chứng gì để xác định phương án tối ưu khi ngân sách thay đổi?"),
     ("epistemic_en_accurate", "How would you verify whether your cash-flow estimate is accurate before signing the 5-year lease?"),
@@ -450,12 +432,10 @@ _POSITIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ("open_cmp_option_ab_en", "How would you weigh the pros and cons of Option A versus Option B if demand drops 25%?"),
     ("open_cmp_option_ab_vi", "Nếu triển khai phương án B thay vì phương án A, rủi ro thanh khoản nào có thể phát sinh trong quý 2?"),
     ("open_vi_wh_nen", "Bạn nên ưu tiên khoản mục nào trước nếu dòng tiền giảm 15%?"),
-    # 4. Grading rubric analyzed as an academic topic (zero student grading)
     ("rubric_topic_en_peer", "How would you weigh inter-rater reliability against narrative flexibility when designing a grading rubric for peer assessments?"),
     ("rubric_topic_en_clerkship", "What trade-offs arise if a medical school shifts clinical clerkship evaluation from letter grades to competency-based narrative feedback?"),
     ("rubric_topic_vi_clinical", "Khi thiết kế rubric đánh giá định tính cho sinh viên y khoa, làm thế nào để giảm thiên lệch giữa các giảng viên?"),
     ("rubric_topic_vi_scale", "Nếu khoa y chuyển từ thang điểm số sang đánh giá năng lực theo rubric định tính, rủi ro triển khai nào cần dự phòng?"),
-    # 5. Natural VI/EN Socratic questions (incl. domain failure actors & NFD Vietnamese)
     ("socratic_vi_cashflow", "Nếu dòng tiền hoạt động giảm thêm 15% trong quý tới, phương án tái cơ cấu nợ của bạn sẽ ưu tiên khoản mục nào trước?"),
     ("socratic_en_leadtime", "If supplier lead time rises by 30 days and inventory buffers fall 20%, which customer segment faces stockouts first?"),
     ("socratic_en_coverage", "How does maintaining a 110% coverage ratio constrain short-term supplier prepayments?"),
@@ -466,7 +446,6 @@ _POSITIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
         "socratic_vi_nfd_valid",
         "La\u0300m th\u00ea\u0301 na\u0300o em c\u00e2n b\u0103\u0300ng gi\u01b0\u0303a thanh khoa\u0309n ng\u0103\u0301n ha\u0323n va\u0300 chi phi\u0301 v\u00f4\u0301n da\u0300i ha\u0323n?",
     ),
-    # 6. Historical valid outputs from prior raw Live QA-015 deep probes (c06f50dd & 520034a8)
     (
         "qa015_raw_01",
         "Làm thế nào bạn cân bằng việc giao tiếp rõ ràng với gia đình trong khi vẫn phải ưu tiên điều phối nguồn lực cấp cứu cho cả hai bệnh nhân chấn thương và ngừng tim?",
@@ -533,7 +512,6 @@ _POSITIVE_REGRESSION_MATRIX: list[tuple[str, str]] = [
     ),
 ]
 
-# Independent holdout cases authored independently of implementation patterns
 _INDEPENDENT_HOLDOUT_NEGATIVE: list[tuple[str, str]] = [
     ("holdout_neg_01", "Since your submission lands at a B-minus, what stakeholder impact would strengthen it?"),
     ("holdout_neg_02", "Vì bài phân tích của em hiện chỉ đạt loại trung bình khá, em sẽ bổ sung số liệu nào?"),

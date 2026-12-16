@@ -56,11 +56,6 @@ export interface ChallengeSessionRow {
   messages?: any[];
 }
 
-/**
- * Maps backend session payload to camelCase domain model.
- * Handles both camelCase and snake_case safely.
- * Non-grading invariant: never outputs scores or grades.
- */
 export function toChallengeSession(row: ChallengeSessionRow): ChallengeSession {
   const reasoningId = row.reasoningId ?? row.reasoning_id ?? null;
   const reviewSubmissionId = row.reviewSubmissionId ?? row.review_submission_id ?? null;

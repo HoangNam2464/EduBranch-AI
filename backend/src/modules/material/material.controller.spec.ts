@@ -75,12 +75,10 @@ describe("MaterialController", () => {
         path: "",
       };
 
-      // Mock DB: course found
       mockDb.query
         .mockResolvedValueOnce({
           rows: [{ id: courseId, lecturer_id: "lecturer-1" }],
         })
-        // Mock DB: insert teaching_materials
         .mockResolvedValueOnce({
           rows: [
             {
@@ -90,7 +88,6 @@ describe("MaterialController", () => {
             },
           ],
         })
-        // Mock DB: update status to COMPLETED
         .mockResolvedValueOnce({
           rows: [
             {
@@ -404,7 +401,6 @@ describe("MaterialController", () => {
 
       const prevMax = process.env.MAX_UPLOAD_SIZE_MB;
       try {
-        // 1. All 6 endpoints reject non-UUID path params with 400 Bad Request
         await request(app.getHttpServer()).get("/api/v1/courses/not-a-uuid/materials").expect(400);
         await request(app.getHttpServer())
           .post("/api/v1/courses/not-a-uuid/materials")
@@ -419,7 +415,6 @@ describe("MaterialController", () => {
         await request(app.getHttpServer()).delete("/api/v1/materials/not-a-uuid").expect(400);
         expect(mockDb.query).not.toHaveBeenCalled();
 
-        // 2. Spoofed PDF/DOCX binary headers rejected at Gateway with 400 before DB or MinIO
         const validCourseId = "11111111-1111-1111-1111-111111111111";
         await request(app.getHttpServer())
           .post(`/api/v1/courses/${validCourseId}/materials`)
@@ -435,7 +430,6 @@ describe("MaterialController", () => {
         expect(mockMinio.putObject).not.toHaveBeenCalled();
         expect(mockDb.query).not.toHaveBeenCalled();
 
-        // 2b. Exact boundary upload (100% of MAX_UPLOAD_SIZE_MB) MUST succeed (F-01)
         process.env.MAX_UPLOAD_SIZE_MB = "1";
         const exact1Mb = Buffer.alloc(1024 * 1024, 0x20);
         Buffer.from("%PDF-1.4\n").copy(exact1Mb, 0);
@@ -468,11 +462,9 @@ describe("MaterialController", () => {
         expect(exactRes.body.data.processing_status).toBe("COMPLETED");
         expect(mockMinio.putObject).toHaveBeenCalledTimes(1);
 
-        // Reset spy counts before over-limit check
         jest.clearAllMocks();
 
-        // 3. Multer stream limit aborts oversized payload at boundary and maps PayloadTooLargeException -> 400 with MB message
-        process.env.MAX_UPLOAD_SIZE_MB = "1"; // 1 MB test limit for fast in-memory check
+        process.env.MAX_UPLOAD_SIZE_MB = "1";
         const over1Mb = Buffer.alloc(1024 * 1024 + 1, 0x20);
         Buffer.from("%PDF-1.4\n").copy(over1Mb, 0);
         const overRes = await request(app.getHttpServer())

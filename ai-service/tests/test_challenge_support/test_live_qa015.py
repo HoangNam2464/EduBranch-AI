@@ -231,7 +231,6 @@ async def test_live_qa015_gateway_http_dual_mode_round1_round2_and_early_complet
     base_url = cfg["QA015_GATEWAY_URL"].rstrip("/")
     headers = {"Authorization": f"Bearer {cfg['QA015_STUDENT_JWT']}"}
 
-    # Match the existing browser read deadline for a single challenge turn.
     async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=5.0)) as client:
         for mode, round_payload, skip_payload, reply_text in (
             (
@@ -259,7 +258,6 @@ async def test_live_qa015_gateway_http_dual_mode_round1_round2_and_early_complet
                 "We mitigate vendor concentration risk with a staged backup supplier contract capped at 15% premium.",
             ),
         ):
-            # A. Round 1 -> Student reply -> Round 2 completion -> Round 3 rejected (409)
             r1 = await client.post(
                 f"{base_url}/api/v1/challenge-support/sessions",
                 json=round_payload,
@@ -303,7 +301,6 @@ async def test_live_qa015_gateway_http_dual_mode_round1_round2_and_early_complet
             )
             assert r3.status_code == 409
 
-            # B. Fresh second target per mode: Round 1 -> Early complete (no Round 2 reply allowed afterward)
             skip_r1 = await client.post(
                 f"{base_url}/api/v1/challenge-support/sessions",
                 json=skip_payload,

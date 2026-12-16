@@ -116,57 +116,57 @@ Per PO decisions Q1, Q2, and Q4, the following items are dependencies recorded a
 ### Documentation (Spec Kit Feature Directory)
 ```text
 specs/001-fe026-courses-materials/
-├── spec.md              # Clarified Feature Specification (with R1 & R2 fixes)
-├── plan.md              # This Implementation Plan
-├── research.md          # Architectural Decisions & Analysis (PO Q1–Q5)
-├── data-model.md        # Entities, Lifecycles, and Validation Rules
-├── be-dependencies.md   # Proposed Backend Dependencies (BE-PROP-1 & BE-PROP-2)
-├── record.md            # Feature Record and Quality Gate Log
-├── quickstart.md        # End-to-End Verification Scenarios & Run Guide
-├── contracts/           # Interface & API Specifications
-│   ├── courses-api.md   # Courses REST Contracts
-│   ├── materials-api.md # Materials REST Contracts
-│   └── ui-contracts.md  # FE-023 DS Component Interfaces
-└── tasks.md             # Dependency-Ordered Task List (Phase 2 output)
+├── spec.md
+├── plan.md
+├── research.md
+├── data-model.md
+├── be-dependencies.md
+├── record.md
+├── quickstart.md
+├── contracts/
+│   ├── courses-api.md
+│   ├── materials-api.md
+│   └── ui-contracts.md
+└── tasks.md
 ```
 
 ### Source Code Target Layout (Post FE-023 Integration)
 ```text
 frontend/src/
 ├── components/
-│   ├── ds/                      # Design System Primitives (Figma pages EduBranch AI – Design System & EduBranch AI – Screens)
-│   │   ├── CourseCard.tsx       # Frame 02.1 course card
-│   │   ├── CourseOverview.tsx   # Frame 02.1 detail panel
-│   │   ├── Dialog.tsx           # Modals 02.2, 02.3, 02.5, 02.6
-│   │   ├── ProcessingBadge.tsx  # Frame 02.4 RAG status badge
-│   │   ├── Field.tsx            # Form inputs and textareas
-│   │   ├── Button.tsx           # Navy / Tonal / Danger buttons
-│   │   └── MetricCard.tsx       # Frame 02.7 metric counters
-│   └── feedback/                # Feedback & Empty States
-│       ├── EmptyState.tsx       # Zero data state
-│       ├── ErrorState.tsx       # API failure state
-│       └── Skeleton.tsx         # CourseListSkeleton, TableSkeleton
+│   ├── ds/
+│   │   ├── CourseCard.tsx
+│   │   ├── CourseOverview.tsx
+│   │   ├── Dialog.tsx
+│   │   ├── ProcessingBadge.tsx
+│   │   ├── Field.tsx
+│   │   ├── Button.tsx
+│   │   └── MetricCard.tsx
+│   └── feedback/
+│       ├── EmptyState.tsx
+│       ├── ErrorState.tsx
+│       └── Skeleton.tsx
 ├── pages/
 │   ├── courses/
-│   │   └── CoursesPage.tsx      # Frames 02.1, 02.2, 02.3
+│   │   └── CoursesPage.tsx
 │   └── materials/
-│       ├── MaterialsPage.tsx    # Frames 02.4, 02.5, 02.6
-│       └── RagSourceInspectorPage.tsx # Frame 02.7
+│       ├── MaterialsPage.tsx
+│       └── RagSourceInspectorPage.tsx
 ├── routes/
-│   └── paths.ts                 # Single source of truth for URL routes
+│   └── paths.ts
 ├── services/
-│   ├── courseService.ts         # Course API client methods
-│   ├── materialService.ts       # Material API client methods (DELETE fixed)
-│   └── mappers/                 # snake_case API to camelCase domain model mappers
-│       ├── course.ts            # Maps Course API responses & computes counts
-│       └── material.ts          # Maps Material API responses & status enums
+│   ├── courseService.ts
+│   ├── materialService.ts
+│   └── mappers/
+│       ├── course.ts
+│       └── material.ts
 └── locales/
-    ├── courses.vi.json          # Courses feature translations (one top-level key)
-    ├── courses.en.json          # Courses English feature translations (key parity)
-    ├── materials.vi.json        # Materials feature translations (one top-level key)
-    ├── materials.en.json        # Materials English feature translations (key parity)
-    ├── states.vi.json           # Shared state copy (Vietnamese)
-    └── states.en.json           # Shared state copy (English)
+    ├── courses.vi.json
+    ├── courses.en.json
+    ├── materials.vi.json
+    ├── materials.en.json
+    ├── states.vi.json
+    └── states.en.json
 ```
 
 ---

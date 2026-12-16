@@ -3,12 +3,6 @@ import { CourseService } from "./course.service";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 
-/**
- * StudentController — Student Desk and Enrolled Courses.
- *
- * GET /api/v1/student/courses   — Courses enrolled by the signed-in student
- * GET /api/v1/student/dashboard — Enrolled courses, active cases & attempts
- */
 @Controller("student")
 export class StudentController {
   constructor(private readonly courseService: CourseService) {}

@@ -1,8 +1,3 @@
-/**
- * EduBranch AI — Admin Overview Mapper.
- * Maps backend GET /admin/overview payload to frontend domain model.
- */
-
 export type AttentionAlertType =
   | "pending_lecturer"
   | "indexing_failure"
@@ -236,7 +231,6 @@ export interface AdminOverview {
   systemHealth?: {
     appServer: "UP" | "DOWN";
     database: "UP" | "DOWN";
-    /** Absent when the API did not report it — shown as "—", never assumed UP (rule F2). */
     aiService?: "UP" | "DOWN";
     indexing?: "UP" | "DOWN";
     indexingProcessingCount: number;

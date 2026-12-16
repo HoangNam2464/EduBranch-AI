@@ -152,8 +152,6 @@ export class AiClientService {
         signal: controller.signal,
       });
 
-      // upstream 504 -> 504 GatewayTimeoutException;
-      // upstream 422 -> sanitized 422 UnprocessableEntityException; other non-OK -> 502 BadGatewayException.
       if (!response.ok) {
         const errText = await response.text();
         this.logger.error(`AI Service generation failed (${response.status})`);
@@ -384,7 +382,7 @@ export class AiClientService {
     );
     const deadlineMs = Date.now() + challengeTimeoutMs;
 
-    const maxRetries = 2; // 1 initial + up to 2 retries = 3 attempts total within single <= 65s deadline
+    const maxRetries = 2;
     let attempt = 0;
     let lastError: Error | null = null;
 
@@ -436,12 +434,10 @@ export class AiClientService {
 
           const retryAfter = response.headers?.get("Retry-After");
           if (status === 503 && retryAfter && /^\d+$/.test(retryAfter) && Number(retryAfter) > 0) {
-            // A manual retry can start a new request after the provider cooldown.
             this.logger.warn(`Challenge provider cooldown: ${retryAfter}s. Automatic retries skipped.`);
             throw new Error("AI Service non-transient error (503): provider cooldown");
           }
 
-          // 5xx status codes are transient, eligible for retry within remaining monotonic budget
           if (status >= 500 && status < 600) {
             this.logger.warn(
               `AI Service challenge support failed with transient HTTP ${status} (attempt ${attempt}/${maxRetries + 1})`,
@@ -451,7 +447,6 @@ export class AiClientService {
               continue;
             }
           } else {
-            // 4xx status codes are client errors, do not retry
             this.logger.error(
               `AI Service challenge support failed with non-transient HTTP ${status}`,
             );
@@ -479,7 +474,6 @@ export class AiClientService {
         } else if (err?.message && err.message.startsWith("AI Service non-transient error")) {
           throw err;
         } else {
-          // Network errors (e.g. fetch failed) are transient within remaining monotonic budget
           this.logger.warn(
             `AI Service challenge support network/transient error (attempt ${attempt}/${maxRetries + 1}): ${err?.message}`,
           );

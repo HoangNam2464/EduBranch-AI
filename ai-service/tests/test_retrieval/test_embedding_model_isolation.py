@@ -146,19 +146,16 @@ async def test_pg16_cross_model_chunks_never_mix_and_mismatch_raises_cleanly():
             same_vec,
         )
 
-        # 1. Querying course under Gemini returns ONLY gemini-embedding-001 chunk (0 OpenAI leakage)
         gemini_retriever = VectorRetriever(provider=_StubEmbeddingProvider("gemini-embedding-001", _unit_vec(0)))
         gem_res = await gemini_retriever.retrieve("liquidity stress", course_id=course_id, top_k=10)
         assert [c.chunk_id for c in gem_res] == [str(chunk_gemini)]
         assert all("OPENAI_SPACE_CHUNK" not in c.text for c in gem_res)
 
-        # 2. Querying course under OpenAI returns ONLY text-embedding-3-small chunk (0 Gemini leakage)
         openai_retriever = VectorRetriever(provider=_StubEmbeddingProvider("text-embedding-3-small", _unit_vec(0)))
         oa_res = await openai_retriever.retrieve("liquidity stress", course_id=course_id, top_k=10)
         assert [c.chunk_id for c in oa_res] == [str(chunk_openai)]
         assert all("GEMINI_SPACE_CHUNK" not in c.text for c in oa_res)
 
-        # 3. Selecting ONLY mat_gemini while active model is text-embedding-3-small raises EmbeddingModelMismatchError!
         with pytest.raises(EmbeddingModelMismatchError, match="EMBEDDING_MODEL_MISMATCH_REINDEX_REQUIRED"):
             await openai_retriever.retrieve(
                 "liquidity stress",

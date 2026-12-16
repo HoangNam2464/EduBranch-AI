@@ -1,9 +1,5 @@
 import type { CaseNode } from "@/types";
 
-/**
- * Nodes in breadth-first order from the root, following option order, then any node
- * the root does not reach (in API order).
- */
 export function orderNodes(nodes: CaseNode[], rootId?: string): CaseNode[] {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const seen = new Set<string>();

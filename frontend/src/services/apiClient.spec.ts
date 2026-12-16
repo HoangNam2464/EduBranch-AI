@@ -1,7 +1,6 @@
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
-// Mock localStorage and window
 const mockStorage = new Map<string, string>();
 const fakeLocalStorage = {
   getItem: (key: string) => mockStorage.get(key) ?? null,
@@ -41,7 +40,6 @@ describe("apiClient (HTTP 401 Handling & Authentication Contract)", () => {
     );
 
     const config: any = { headers: {} };
-    // Run request interceptor handlers
     const requestHandler = (apiClient.interceptors.request as any).handlers[0]?.fulfilled;
     assert.ok(requestHandler, "Request interceptor should be registered");
 
@@ -88,10 +86,8 @@ describe("apiClient (HTTP 401 Handling & Authentication Contract)", () => {
       }
     );
 
-    // The session is flagged as expired; the shell dialog asks the user to sign in again.
     assert.equal(useAuthStore.getState().sessionExpired, true);
 
-    // "Đăng nhập lại" clears the session completely.
     useAuthStore.getState().logout();
     const state = useAuthStore.getState();
     assert.equal(state.isAuthenticated, false);

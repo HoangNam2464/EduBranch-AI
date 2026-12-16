@@ -2,15 +2,10 @@ import type { ElementType } from "react";
 import { Breadcrumb, type BreadcrumbItem } from "@/components/ds/Breadcrumb";
 import { cx } from "@/components/ds/shared";
 
-/**
- * Shared page context block — title + breadcrumb in the shell header.
- */
 export interface PageContextProps {
   title: string;
   breadcrumb: BreadcrumbItem[];
-  /** aria-label of the breadcrumb <nav>. */
   breadcrumbLabel: string;
-  /** Heading element for the title (default h1). */
   titleAs?: ElementType;
   className?: string;
 }

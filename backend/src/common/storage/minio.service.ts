@@ -32,9 +32,6 @@ export class MinioService implements OnModuleInit {
     return new S3Storage(`${useSSL ? "https" : "http"}://${endPoint}:${port}`, accessKey, secretKey);
   }
 
-  /**
-   * Initializes MinIO client and ensures the default bucket exists.
-   */
   async initClient(): Promise<void> {
     this.bucket = this.configService.get<string>("MINIO_BUCKET_MATERIALS", "edubranch-materials");
     if (!this.client) {
@@ -54,15 +51,9 @@ export class MinioService implements OnModuleInit {
     }
   }
 
-  /**
-   * Scopes each upload to a course and a fresh UUID.
-   * Format: materials/{courseId}/{folderUUID}/{fileUUID}{ext}
-   * Sanitizes courseId and file extension to prevent path traversal.
-   */
   generateSecureObjectKey(courseId: string, originalFilename: string): string {
     const folderUuid = randomUUID();
     const fileUuid = randomUUID();
-    // Isolate pure basename to prevent any directory traversal injection
     const cleanCourse = path.basename(courseId || "default").replace(/[^a-zA-Z0-9_-]/g, "") || "default";
     const rawExt = path.extname(path.basename(originalFilename || "")).toLowerCase();
     const safeExt = rawExt.replace(/[^a-z0-9.]/g, "");
@@ -70,9 +61,6 @@ export class MinioService implements OnModuleInit {
     return `materials/${cleanCourse}/${folderUuid}/${fileUuid}${safeExt}`;
   }
 
-  /**
-   * Stores a file buffer in MinIO bucket.
-   */
   async putObject(
     objectKey: string,
     buffer: Buffer,
@@ -89,9 +77,6 @@ export class MinioService implements OnModuleInit {
     this.logger.log(`Uploaded object to MinIO: ${this.bucket}/${objectKey} (${size} bytes)`);
   }
 
-  /**
-   * Supports streaming file upload directly to MinIO.
-   */
   async putStream(
     objectKey: string,
     stream: Readable,
@@ -114,16 +99,10 @@ export class MinioService implements OnModuleInit {
     this.logger.log(`Uploaded stream to MinIO: ${this.bucket}/${objectKey}`);
   }
 
-  /**
-   * Streams file object down from MinIO.
-   */
   async getObjectStream(objectKey: string): Promise<Readable> {
     return (await this.client.getObject(this.bucket, objectKey)) as unknown as Readable;
   }
 
-  /**
-   * Removes the stored object from MinIO.
-   */
   async removeObject(objectKey: string): Promise<void> {
     if (!objectKey) return;
     try {
@@ -134,9 +113,6 @@ export class MinioService implements OnModuleInit {
     }
   }
 
-  /**
-   * Checks if an object exists in the storage bucket.
-   */
   async objectExists(objectKey: string): Promise<boolean> {
     try {
       await this.client.statObject(this.bucket, objectKey);

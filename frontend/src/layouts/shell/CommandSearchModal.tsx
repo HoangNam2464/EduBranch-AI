@@ -230,7 +230,6 @@ export function CommandSearchModal({
         });
         setLoadedKey(cacheKey);
       } catch {
-        // Non-blocking: navigation destinations remain available even if record prefetch fails
         if (!cancelled) setFailedKey(cacheKey);
       }
     };

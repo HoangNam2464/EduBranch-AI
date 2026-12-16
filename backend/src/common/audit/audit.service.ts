@@ -2,10 +2,6 @@ import { Injectable, Logger } from "@nestjs/common";
 import { DatabaseService } from "../database/database.service";
 import type { AuditEventInput } from "./audit.types";
 
-/**
- * Writes system activity events.
- * Recording never fails the calling operation: errors are logged and swallowed.
- */
 @Injectable()
 export class AuditService {
   private readonly logger = new Logger(AuditService.name);

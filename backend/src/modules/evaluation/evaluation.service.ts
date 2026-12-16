@@ -31,9 +31,6 @@ const RUBRIC_SELECT = `
     JOIN courses co ON co.id = ca.course_id
     JOIN users u    ON u.id = r.evaluator_id`;
 
-/**
- * Case quality rubric and pseudonymised research export. A rubric rates the case, never a student (BR-EVAL-02).
- */
 @Injectable()
 export class EvaluationService {
   constructor(
@@ -41,9 +38,6 @@ export class EvaluationService {
     private readonly config: ConfigService,
   ) {}
 
-  // ---------------------------------------------------------------------------
-  // Rubric CRUD
-  // ---------------------------------------------------------------------------
   async list(actor: Actor, caseId?: string) {
     if (caseId) await this.assertCaseAccess(actor, caseId);
     const params: unknown[] = [];
@@ -118,15 +112,11 @@ export class EvaluationService {
     return { id };
   }
 
-  // ---------------------------------------------------------------------------
-  // Research export
-  // ---------------------------------------------------------------------------
   async exportCsv(actor: Actor, q: ExportQueryDto): Promise<string> {
     if (q.courseId) await this.assertCourseAccess(actor, q.courseId);
     if (q.caseId) await this.assertCaseAccess(actor, q.caseId);
 
     const pseudonym = pseudonymFactory(this.config.get<string>("JWT_SECRET") ?? "");
-    // $1 lecturer (NULL for admin), $2 course, $3 case
     const params = [actor.role === "LECTURER" ? actor.id : null, q.courseId ?? null, q.caseId ?? null];
     const scope = `($1::uuid IS NULL OR co.lecturer_id = $1::uuid)
                AND ($2::uuid IS NULL OR co.id = $2::uuid)
@@ -142,7 +132,6 @@ export class EvaluationService {
           WHERE ${scope}`,
         params,
       );
-      // no timestamp column, no time order (case, evaluator code, scores).
       const rubricRows: unknown[][] = res.rows.map((r) => [
         r.case_id,
         r.course_code ?? "",
@@ -156,8 +145,6 @@ export class EvaluationService {
       return toCsv(RUBRIC_COLUMNS, rubricRows.sort(compareRows([0, 3, 4, 5, 6])));
     }
 
-    // Only coarsened bands, counts and case ids leave the database; no free text,
-    // choice paths, or outcome node ids.
     const [attempts, submissions] = await Promise.all([
       this.db.query(
         `SELECT ba.student_id, co.course_code, ca.id AS case_id, ca.learning_mode, ba.attempt_number,
@@ -222,14 +209,9 @@ export class EvaluationService {
         "",
       ]),
     ];
-    // Order solely by exported columns (case, participant code,
-    // attempt band, and remaining bands); never by time or raw user/attempt id.
     return toCsv(ACTIVITY_COLUMNS, rows.sort(compareRows([2, 0, 4, 5, 6, 7, 8, 9, 10])));
   }
 
-  // ---------------------------------------------------------------------------
-  // Access helpers
-  // ---------------------------------------------------------------------------
   private async assertCaseAccess(actor: Actor, caseId: string) {
     const res = await this.db.query(
       `SELECT co.lecturer_id FROM cases ca JOIN courses co ON co.id = ca.course_id WHERE ca.id = $1`,

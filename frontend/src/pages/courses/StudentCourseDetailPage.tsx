@@ -155,7 +155,6 @@ function StudentCourseWorkspace({ courseId, initialQuery }: { courseId: string; 
 
   return (
     <div className="flex flex-col gap-5 pt-2">
-      {/* Course Header & Full Description Card */}
       <Card className="gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3.5">
@@ -215,7 +214,6 @@ function StudentCourseWorkspace({ courseId, initialQuery }: { courseId: string; 
         </div>
       </Card>
 
-      {/* Course Progress KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MetricCard
           variant="inline"
@@ -237,7 +235,6 @@ function StudentCourseWorkspace({ courseId, initialQuery }: { courseId: string; 
         />
       </div>
 
-      {/* Published Case Studies List (Strictly Zero RAG Teaching Materials) */}
       <Card className="gap-4" data-testid="student-course-cases">
         <SectionHeading
           title={t("g5.desk.stats.publishedCases")}

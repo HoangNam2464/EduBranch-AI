@@ -1,11 +1,5 @@
 import type { Course, CourseStudentItem } from "@/types";
 
-/**
- * Wire format of a course as the backend returns it today (raw SQL rows,
- * snake_case columns; see backend/src/modules/course/course.service.ts).
- * Requests already use camelCase DTOs. Mapping happens here, in one place,
- * so pages only ever see the typed domain model.
- */
 export interface CourseRow {
   id: string;
   name: string;

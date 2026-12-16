@@ -76,10 +76,6 @@ export class ChallengeSupportService {
     private readonly aiClient: AiClientService,
   ) {}
 
-  /**
-   * Helper to format DB rows into clean camelCase domain model.
-   * Absolutely NO scoring, grading, or academic judgment attributes.
-   */
   private formatSession(
     sessionRow: any,
     messageRows: any[] = [],
@@ -205,11 +201,6 @@ export class ChallengeSupportService {
     };
   }
 
-  /**
-   * POST /api/v1/challenge-support/sessions
-   * Create a new Challenge Support session or retrieve the existing one (XOR: reasoningId | reviewSubmissionId).
-   * Initiates Round 1 question generation via AI service.
-   */
   async createOrGetSession(
     studentId: string,
     dto: CreateSessionDto,
@@ -274,7 +265,6 @@ export class ChallengeSupportService {
       }
     }
 
-    // Consistency checks after ownership so unauthorized callers learn nothing
     if (dto.caseId && target.case_id && target.case_id !== dto.caseId) {
       throw new BadRequestException("Target does not belong to the requested case");
     }
@@ -282,7 +272,6 @@ export class ChallengeSupportService {
       throw new BadRequestException("Target does not match the case learning mode");
     }
 
-    // no Challenge Support on a case that is not PUBLISHED.
     if (target.case_status !== "PUBLISHED") {
       throw new ForbiddenException("This case is not published");
     }
@@ -323,7 +312,6 @@ export class ChallengeSupportService {
       return this.formatSession(existingSession, msgRes.rows, target);
     }
 
-    // New session: Call AI service first before creating any records
     const sessionId = randomUUID();
     const { caseContext, studentReasoning } = this.buildAiContext(expectedMode, target);
 
@@ -420,12 +408,6 @@ export class ChallengeSupportService {
     }
   }
 
-  /**
-   * POST /api/v1/challenge-support/sessions/:id/replies
-   * Submits student reply for Round 1, generates Round 2 counter-question,
-   * increments current_round to 2, and marks session as is_completed = TRUE.
-   * If session is already completed or at round 2, rejects with 409 Conflict.
-   */
   async sendReply(
     studentId: string,
     sessionId: string,
@@ -446,12 +428,10 @@ export class ChallengeSupportService {
 
     const mode = this.assertSessionIntegrity(session);
 
-    // no Challenge Support on a case that is not PUBLISHED.
     if (session.case_status !== "PUBLISHED") {
       throw new ForbiddenException("This case is not published");
     }
 
-    // Hard cap enforcement: reject round 3 or replies on completed sessions
     if (session.is_completed || session.current_round >= 2) {
       throw new ConflictException({
         statusCode: 409,
@@ -470,7 +450,6 @@ export class ChallengeSupportService {
       throw new BadRequestException("reply cannot be empty");
     }
 
-    // Retrieve previous messages to build context
     const msgRes = await this.db.query(
       `SELECT id, session_id, round_number, role, content, created_at
        FROM challenge_messages
@@ -490,7 +469,6 @@ export class ChallengeSupportService {
 
     const { caseContext, studentReasoning } = this.buildAiContext(mode, session);
 
-    // Call AI Service for Round 2 FIRST. If it fails, database state remains untouched.
     let aiResult: any;
     try {
       aiResult = await this.aiClient.generateChallenge({
@@ -551,14 +529,12 @@ export class ChallengeSupportService {
         });
       }
 
-      // 2. Insert student reply for round 1
       await client.query(
         `INSERT INTO challenge_messages (session_id, round_number, role, content)
          VALUES ($1, 1, 'STUDENT', $2)`,
         [sessionId, trimmedReply],
       );
 
-      // 3. Insert AI counter-question for round 2
       await client.query(
         `INSERT INTO challenge_messages (session_id, round_number, role, content)
          VALUES ($1, 2, 'CHALLENGE_SUPPORT', $2)`,
@@ -567,7 +543,6 @@ export class ChallengeSupportService {
 
       await client.query("COMMIT");
 
-      // Fetch all messages for the response
       const allMsgsRes = await this.db.query(
         `SELECT id, session_id, round_number, role, content, created_at
          FROM challenge_messages
@@ -589,10 +564,6 @@ export class ChallengeSupportService {
     }
   }
 
-  /**
-   * GET /api/v1/challenge-support/sessions/:id
-   * Retrieves an existing session and all associated messages (both BRANCHING_STUDY and REVIEW_STUDY).
-   */
   async getSession(studentId: string, sessionId: string): Promise<ChallengeSession> {
     const sessionRes = await this.db.query(SESSION_CONTEXT_QUERY, [sessionId]);
 
@@ -608,7 +579,6 @@ export class ChallengeSupportService {
 
     this.assertSessionIntegrity(session);
 
-    // no Challenge Support on a case that is not PUBLISHED.
     if (session.case_status !== "PUBLISHED") {
       throw new ForbiddenException("This case is not published");
     }
@@ -624,11 +594,6 @@ export class ChallengeSupportService {
     return this.formatSession(session, msgRes.rows, session);
   }
 
-  /**
-   * POST /api/v1/challenge-support/sessions/:id/complete
-   * Concludes a session early if the student chooses not to continue.
-   * Idempotent: returns committed snapshot without inserting extra messages.
-   */
   async completeSession(
     studentId: string,
     sessionId: string,
@@ -647,7 +612,6 @@ export class ChallengeSupportService {
 
     this.assertSessionIntegrity(session);
 
-    // no Challenge Support on a case that is not PUBLISHED.
     if (session.case_status !== "PUBLISHED") {
       throw new ForbiddenException("This case is not published");
     }

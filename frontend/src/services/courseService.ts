@@ -1,10 +1,3 @@
-/**
- * EduBranch AI — Course Service
- * Lecturer course operations (backend `CourseController`, prefix /courses): list, read,
- * create, update, archive, restore, and invite-code management.
- * Student course operations: join by invite code, my courses, and student desk dashboard.
- */
-
 import apiClient from "@/services/apiClient";
 import { PATHS, buildPath } from "@/routes/paths";
 import type { Course, CourseStudentItem, LatePolicy } from "@/types";
@@ -50,10 +43,6 @@ export interface ValidatedCourseFormResult {
   };
 }
 
-/**
- * Shared client-side validation & normalization for Create / Edit Course modals.
- * Enforces trimmed `name` (>= 2 chars) and mandatory trimmed `courseCode` (1..32 chars).
- */
 export function validateCourseModalInput(raw: {
   name: string;
   courseCode: string;
@@ -118,11 +107,6 @@ export interface StudentDashboardCase {
   updated_at: string;
 }
 
-/**
- * Resolves the direct Student Desk destination for a published case:
- * `REVIEW_STUDY` cases open `/student/cases/:caseId/review-study` directly instead of routing
- * through `/branching-play`.
- */
 export function resolveStudentDeskCasePath(caseItem: {
   id: string;
   learning_mode?: string | null;
@@ -154,13 +138,6 @@ export function resolveStudentDeskCasePath(caseItem: {
   return buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: caseItem.id });
 }
 
-/**
- * Resolves the best 1-click destination on Student Desk:
- * - Branching Study with lecturer feedback -> Journey Review of `latest_feedback_attempt_id ?? latest_completed_attempt_id`
- * - Completed Branching Study with attemptId -> Journey Review (`/attempt/:attemptId/review`)
- * - Completed Review Study with lecturer feedback & submissionId -> Review Feedback (`/review-study/:submissionId/feedback`)
- * - Otherwise -> `resolveStudentDeskCasePath(caseItem)`
- */
 export function resolveStudentDeskAssignmentPath(caseItem: {
   id: string;
   learning_mode?: string | null;
@@ -259,11 +236,6 @@ export const courseService = {
     return (await apiClient.put<Envelope<Subject>>("/courses/subjects", subject)).data.data;
   },
 
-  /**
-   * Courses owned by the signed-in lecturer (`GET /courses`, LECTURER only).
-   * Defaults to active courses (`includeArchived` omitted); pass `{ includeArchived: true }`
-   * on Course Management (`02.1`) to display and restore archived courses.
-   */
   async getMyCourses(options?: { includeArchived?: boolean }): Promise<Course[]> {
     const res = options?.includeArchived
       ? await apiClient.get<Envelope<CourseRow[]>>("/courses", {
@@ -290,42 +262,28 @@ export const courseService = {
     return toCourse(res.data.data);
   },
 
-  /**
-   * Archives a course (`PATCH /courses/:courseId/archive`, owner lecturer, idempotent).
-   * Materials and cases are preserved; editing, material uploads, and case generation return 409 until restored.
-   */
   async archiveCourse(courseId: string): Promise<Course> {
     const res = await apiClient.patch<Envelope<CourseRow>>(`/courses/${courseId}/archive`);
     invalidateLecturerCourseCases();
     return toCourse(res.data.data);
   },
 
-  /**
-   * Restores an archived course (`PATCH /courses/:courseId/restore`, owner lecturer).
-   */
   async restoreCourse(courseId: string): Promise<Course> {
     const res = await apiClient.patch<Envelope<CourseRow>>(`/courses/${courseId}/restore`);
     invalidateLecturerCourseCases();
     return toCourse(res.data.data);
   },
 
-  // ============================================================================
-  // Student Portal Operations
-  // ============================================================================
-
-  /** Enroll current student into course via invite code (`POST /courses/enroll`). */
   async enrollCourse(inviteCode: string): Promise<EnrolledCourse> {
     const res = await apiClient.post<Envelope<CourseRow>>("/courses/enroll", { inviteCode });
     return toCourse(res.data.data);
   },
 
-  /** Get enrolled courses for student (`GET /student/courses`). */
   async getStudentCourses(): Promise<EnrolledCourse[]> {
     const res = await apiClient.get<Envelope<CourseRow[]>>("/student/courses");
     return res.data.data.map(toCourse);
   },
 
-  /** Get student dashboard data (`GET /student/dashboard`). */
   async getStudentDashboard(): Promise<StudentDashboardData> {
     const res = await apiClient.get<Envelope<StudentDashboardRow>>("/student/dashboard");
     const recentCases = (res.data.data.recentCases ?? []).map((cs) => {
@@ -395,29 +353,21 @@ export const courseService = {
     };
   },
 
-  /** List enrolled students for a course (`GET /courses/:courseId/students`, Lecturer owner / Admin). */
   async getCourseStudents(courseId: string): Promise<CourseStudentItem[]> {
     const res = await apiClient.get<Envelope<CourseStudentRow[]>>(`/courses/${courseId}/students`);
     return (res.data.data ?? []).map(toCourseStudent);
   },
 
-  // ============================================================================
-  // Lecturer Invite Code Operations
-  // ============================================================================
-
-  /** Get or generate invite code for course (`GET /courses/:courseId/invite-code`). */
   async getInviteCode(courseId: string): Promise<InviteCodeResult> {
     const res = await apiClient.get<Envelope<InviteCodeResult>>(`/courses/${courseId}/invite-code`);
     return res.data.data;
   },
 
-  /** Rotate invite code for course (`POST /courses/:courseId/invite-code`). */
   async rotateInviteCode(courseId: string, hours = 2): Promise<InviteCodeResult> {
     const res = await apiClient.post<Envelope<InviteCodeResult>>(`/courses/${courseId}/invite-code`, { hours });
     return res.data.data;
   },
 
-  /** Disable invite code for course (`DELETE /courses/:courseId/invite-code`). */
   async disableInviteCode(courseId: string): Promise<InviteCodeResult> {
     const res = await apiClient.delete<Envelope<InviteCodeResult>>(`/courses/${courseId}/invite-code`);
     return res.data.data;

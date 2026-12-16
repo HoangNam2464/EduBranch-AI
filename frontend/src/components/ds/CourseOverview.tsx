@@ -5,18 +5,6 @@ import { InstructorLine, ThumbnailIcon } from "@/components/ds/courseParts";
 import { THUMBNAIL_TONES, type CourseThumbnailTone } from "@/components/ds/courseTones";
 import { cx } from "@/components/ds/shared";
 
-/**
- * Page-08 "Course overview" — stacked course summary (column gap 16, no own fill: the caller's
- * card or panel provides fill and padding). Two layouts occur:
- *  - panel   (02.1 "Course Details", 384 wide): cover h200 radius 8, icon 126; instructor avatar subtle;
- *            statistics band #DFEDF9 radius 14, padding 16, gap 16, stats centred (label 14/20 #696A70,
- *            value 14/20 #202124, gap 8).
- *  - sidebar (02.4–02.6 "Course overview", 339 wide): cover h204 radius 13, icon 72; avatar accent;
- *            statistics band radius 13, stats left-aligned, separated by a 1x48 #F3F6FC divider.
- *  - Cover: tone fill + Lucide icon, code pill (StatusPill sm info) at 6,6.
- *  - Title Regular 16/24 #202124 · Instructor · "Status and enrollment" pills (gap 8).
- * Extra sections (about, links, actions) go in `children`, inside the same 16px stack.
- */
 export type CourseOverviewVariant = "panel" | "sidebar";
 
 export interface CourseOverviewStat {
@@ -40,7 +28,6 @@ export interface CourseOverviewProps {
   instructorInitials: string;
   statuses: CourseOverviewStatus[];
   stats: CourseOverviewStat[];
-  /** Heading element for the title (default h2). */
   titleAs?: ElementType;
   children?: ReactNode;
   className?: string;

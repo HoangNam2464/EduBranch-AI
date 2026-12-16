@@ -712,7 +712,6 @@ export function CourseWorkspacePage() {
   } else {
     tabBody = (
       <div className="flex flex-col gap-5">
-        {/* Top Row: Course Summary Header (2/3) + In-Place Invite Code Card (1/3) */}
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <section
             aria-labelledby="workspace-overview-heading"
@@ -789,13 +788,11 @@ export function CourseWorkspacePage() {
                 </NoticeBanner>
               )}
 
-              {/* Full untruncated course description */}
               <p className="max-w-[78ch] whitespace-pre-line text-[14px] leading-6 text-ink-secondary">
                 {course.description?.trim() ? course.description : t("g2.courses.details.noDescription")}
               </p>
             </div>
 
-            {/* 4 Key Course Counters with 1-Click Tab Navigation */}
             <div className="grid grid-cols-2 gap-3 border-t border-line-soft pt-4 sm:grid-cols-4">
               <div className="flex flex-col gap-1 rounded-eb-lg bg-canvas px-3.5 py-2.5">
                 <span className="text-[12px] leading-4 text-ink-secondary">
@@ -862,7 +859,6 @@ export function CourseWorkspacePage() {
           />
         </div>
 
-        {/* Actionable Attention Items (if any failed materials or pending draft cases exist) */}
         {attentionItems.length > 0 && (
           <section
             aria-label={t("g2.courses.details.attention")}
@@ -912,7 +908,6 @@ export function CourseWorkspacePage() {
           </section>
         )}
 
-        {/* In-Place Enrolled Students Table */}
         <EnrolledStudentsTableCard
           courseId={course.id}
           initialQuery={inlineQuery}

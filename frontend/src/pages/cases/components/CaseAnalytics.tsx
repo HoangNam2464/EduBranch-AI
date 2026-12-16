@@ -58,7 +58,6 @@ export function CaseAnalyticsStrip({
 
   return (
     <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-3">
-      {/* 1. Lifecycle Status Summary */}
       <section
         aria-labelledby="g3-status-panel"
         className="flex min-w-0 flex-col gap-3 rounded-eb-xl bg-surface p-5 shadow-eb-card"
@@ -99,7 +98,6 @@ export function CaseAnalyticsStrip({
         </div>
       </section>
 
-      {/* 2. Learning Mode Split (Proportional Horizontal Bars — Zero Vertical Dead Space) */}
       <section
         aria-labelledby="g3-mode-panel"
         className="flex min-w-0 flex-col gap-3 rounded-eb-xl bg-surface p-5 shadow-eb-card"
@@ -153,7 +151,6 @@ export function CaseAnalyticsStrip({
         </div>
       </section>
 
-      {/* 3. Recently Updated Cases (Compact Hairline Rows — Zero Nested Gray Subcards) */}
       <section
         aria-labelledby="g3-recent-panel"
         className="flex min-w-0 flex-col gap-3 rounded-eb-xl bg-surface p-5 shadow-eb-card"

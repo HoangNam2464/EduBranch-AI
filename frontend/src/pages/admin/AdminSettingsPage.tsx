@@ -1,11 +1,3 @@
-/**
- * Admin · Cài đặt hệ thống — Figma page EduBranch AI – Screens, frame 10.10 (536:8783).
- *
- * Data source (`adminService.getSystemSettings`, `adminService.updateSystemSettings`).
- * Platform metadata, login banner notice, support email, system limit configurations,
- * and confirmation dialog upon saving changes.
- */
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -28,7 +20,6 @@ export function AdminSettingsPage() {
   const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
-  // Form State
   const [platformName, setPlatformName] = useState("");
   const [operatorUnit, setOperatorUnit] = useState("");
   const [loginNotice, setLoginNotice] = useState("");
@@ -39,7 +30,6 @@ export function AdminSettingsPage() {
   const invalidName = !platformName.trim();
   const invalidEmail = !/^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail.trim());
 
-  // Confirmation Dialog
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
 
   const reload = useCallback(() => {
@@ -141,7 +131,6 @@ export function AdminSettingsPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      {/* Toast Region */}
       {toast && (
         <ToastRegion>
           <Toast
@@ -152,11 +141,8 @@ export function AdminSettingsPage() {
         </ToastRegion>
       )}
 
-      {/* Main Layout: 12-column responsive Settings split (Layout 8: 7 + 5) */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        {/* Left Column: Form Fields (2 cohesive panels) */}
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
-          {/* Card 1: Thông tin nền tảng + Email hỗ trợ */}
           <AdminPanel title={t("g6.settings.platform")}>
             <div className="flex flex-col gap-4">
               <Field
@@ -187,7 +173,6 @@ export function AdminSettingsPage() {
             </div>
           </AdminPanel>
 
-          {/* Card 2: Thông báo trên trang đăng nhập */}
           <AdminPanel title={t("g6.settings.form.loginNoticeTitle")}>
             <Field
               multiline
@@ -200,9 +185,7 @@ export function AdminSettingsPage() {
           </AdminPanel>
         </div>
 
-        {/* Right Column: Limits & AI Policy (2 cohesive panels) */}
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
-          {/* Card 1: Giới hạn & đăng ký */}
           <AdminPanel title={t("g6.settings.limits")}>
             <dl className="flex flex-col divide-y divide-line-soft text-[13px]">
               <div className="flex items-center justify-between py-2.5">
@@ -230,7 +213,6 @@ export function AdminSettingsPage() {
             </dl>
           </AdminPanel>
 
-          {/* Card 2: Dịch vụ AI */}
           <AdminPanel title={t("g6.settings.ai.title")}>
             <div className="flex flex-col gap-3 text-[13px]">
               <div className="flex flex-col gap-1">
@@ -256,7 +238,6 @@ export function AdminSettingsPage() {
         </div>
       </div>
 
-      {/* Action Footer Card */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-card">
         <Button variant="secondary" onClick={handleReset} disabled={saving || !isDirty}>
           {t("g6.settings.actions.cancel")}
@@ -276,7 +257,6 @@ export function AdminSettingsPage() {
         </Button>
       </div>
 
-      {/* Confirmation Dialog */}
       <Dialog
         open={isConfirmDialogOpen}
         onClose={() => setIsConfirmDialogOpen(false)}

@@ -8,15 +8,6 @@ import { BranchingAttemptService } from "../src/modules/branching-attempt/branch
 import { ChallengeSupportService } from "../src/modules/challenge-support/challenge-support.service";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
-/**
- * D5 / INV-01 (PO decision 2026-11-27), real PostgreSQL 16:
- * - a PUBLISHED case with at least one attempt cannot go back to DRAFT; without attempts it can;
- * - in-progress attempts continue to terminal, completed attempts and reflection stay readable;
- * - "start attempt" and "revert to DRAFT" never interleave (both lock the case row);
- * - students cannot act on attempts of a case that is not PUBLISHED (older data).
- * Uses its own throwaway database `edubranch_publish_lock_it` and drops it afterwards; CREATE/DROP go through the
- * `postgres` maintenance database, so this suite never connects to the dev database `edubranch_ai`.
- */
 describe("D5 publish lock + INV-01 for attempts — real PostgreSQL", () => {
   const base = {
     host: process.env.POSTGRES_HOST || "localhost",
@@ -40,7 +31,6 @@ describe("D5 publish lock + INV-01 for attempts — real PostgreSQL", () => {
 
   const q = (t: string, p: unknown[] = []) => pool!.query(t, p);
 
-  /** A published case: root --(go)--> terminal. Returns ids. */
   async function publishedCase(title: string, status = "PUBLISHED") {
     const caseId = randomUUID();
     const root = randomUUID();
@@ -150,7 +140,6 @@ describe("D5 publish lock + INV-01 for attempts — real PostgreSQL", () => {
     const done = await attemptService.chooseOption(started.id, students[1], { nodeId: c.root, selectedOptionId: c.opt });
     expect(done.isCompleted).toBe(true);
     await attemptService.submitReflection(started.id, students[1], { reflectionText: "What I learned" });
-    // The lecturer cannot unpublish it any more, so the history stays on published content.
     await expect(caseService.updateCaseStatus(c.caseId, lecturer, "DRAFT")).rejects.toThrow(ConflictException);
     const view = await attemptService.getAttempt(started.id, students[1]);
     expect(view.reflectionStatus).toBe("SUBMITTED");
@@ -161,17 +150,14 @@ describe("D5 publish lock + INV-01 for attempts — real PostgreSQL", () => {
   itDb("older data: attempts of a case that is no longer PUBLISHED are closed to the student (403, list empty)", async () => {
     const c = await publishedCase("Legacy");
     const a = await attemptService.startAttempt(c.caseId, students[2]);
-    // Simulate a case unpublished before this rule existed.
     await q(`UPDATE cases SET status = 'DRAFT' WHERE id = $1`, [c.caseId]);
     await expect(attemptService.getAttempt(a.id, students[2])).rejects.toThrow(ForbiddenException);
     await expect(
       attemptService.chooseOption(a.id, students[2], { nodeId: c.root, selectedOptionId: c.opt }),
     ).rejects.toThrow(ForbiddenException);
     expect(await attemptService.getAttemptsByCase(c.caseId, students[2])).toEqual([]);
-    // Nothing was written by the rejected step.
     const steps = await q(`SELECT COUNT(*)::int AS n FROM student_reasoning WHERE attempt_id = $1`, [a.id]);
     expect(steps.rows[0].n).toBe(0);
-    // Challenge Support on that attempt's reasoning is refused too, before any AI call.
     const r = randomUUID();
     await q(
       `INSERT INTO student_reasoning (id, attempt_id, node_id, selected_option_id, reasoning_text) VALUES ($1,$2,$3,$4,'why')`,
@@ -179,7 +165,6 @@ describe("D5 publish lock + INV-01 for attempts — real PostgreSQL", () => {
     );
     await expect(challengeService.createOrGetSession(students[2], { reasoningId: r } as any)).rejects.toThrow(ForbiddenException);
     expect(ai.generateChallenge).not.toHaveBeenCalled();
-    // The lecturer's own view is not affected by the student-only rule.
     await expect(attemptService.getAttempt(a.id, undefined, true)).resolves.toMatchObject({ id: a.id });
   });
 
@@ -195,16 +180,13 @@ describe("D5 publish lock + INV-01 for attempts — real PostgreSQL", () => {
         ]);
         const status = await statusOf(c.caseId);
         const n = await attemptCount(c.caseId);
-        // Invariant: an attempt exists only on a PUBLISHED case.
         expect(status === "DRAFT" && n > 0).toBe(false);
         if (start.status === "fulfilled") {
-          // The attempt committed first; the revert must have been refused.
           expect(revert.status).toBe("rejected");
           expect((revert as PromiseRejectedResult).reason).toBeInstanceOf(ConflictException);
           expect([status, n]).toEqual(["PUBLISHED", 1]);
           outcomes.attemptWon++;
         } else {
-          // The revert committed first; starting on a DRAFT case must have been refused.
           expect((start as PromiseRejectedResult).reason).toBeInstanceOf(ForbiddenException);
           expect(revert.status).toBe("fulfilled");
           expect([status, n]).toEqual(["DRAFT", 0]);
@@ -230,11 +212,9 @@ describe("D5 publish lock + INV-01 for attempts — real PostgreSQL", () => {
     try {
       await editor.query("BEGIN");
       await editor.query("SELECT id FROM cases WHERE id=$1 FOR UPDATE", [c.caseId]);
-      // Simulate the structural write while the editor owns the same lock; publisher sees the older committed graph first.
       await editor.query("UPDATE case_options SET next_node_id=NULL WHERE id=$1", [c.opt]);
       publishing = new CaseService(db, {} as any).updateCaseStatus(c.caseId, lecturer, "PUBLISHED");
       await read;
-      // The separate transaction must keep publish from committing before the edit snapshot is visible.
       expect(await statusOf(c.caseId)).toBe("APPROVED");
       await editor.query("COMMIT");
       await expect(publishing).rejects.toThrow(/Every option/);

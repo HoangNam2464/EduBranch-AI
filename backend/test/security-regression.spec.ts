@@ -29,16 +29,6 @@ import { ReasoningService } from "../src/modules/reasoning/reasoning.service";
 import { HealthController } from "../src/common/health/health.controller";
 import { DatabaseService } from "../src/common/database/database.service";
 
-/**
- * [QA-002] Security Regression Suite: Token Expiry, Role Denial & Ownership Leak
- * Master Task ID: EBA-110
- * Sprint 1 - Foundation
- *
- * Verifies Acceptance Criteria AC-1 through AC-3:
- * - AC-1: Expired or invalid signature token rejected with HTTP 401.
- * - AC-2: Cross-user or cross-role resource access rejected with HTTP 403.
- * - AC-3: Automated test execution evidence and pass/fail logging.
- */
 describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Leak", () => {
   let app: INestApplication;
 
@@ -71,7 +61,6 @@ describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Le
     return `${header}.${body}.${signature}`;
   }
 
-  // Mock services
   const mockAuthService = {
     validateToken: jest.fn().mockImplementation(async (payload: any) => {
       if (!payload || !payload.sub) {
@@ -312,12 +301,9 @@ describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Le
     jest.clearAllMocks();
   });
 
-  // ============================================================================
-  // SECTION 1: TOKEN EXPIRY & CRYPTOGRAPHIC INTEGRITY (AC-1)
-  // ============================================================================
   describe("1. Token Expiry & Cryptographic Signature Validation (AC-1)", () => {
     it("[SEC-EXP-01] Expired token (exp in past) -> 401 Unauthorized", async () => {
-      const pastTime = Math.floor(Date.now() / 1000) - 1800; // 30 minutes expired
+      const pastTime = Math.floor(Date.now() / 1000) - 1800;
       const expiredToken = signJwt({
         sub: "user-expired-1",
         role: "LECTURER",
@@ -331,7 +317,7 @@ describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Le
     });
 
     it("[SEC-EXP-02] Expired token on branching study attempt -> 401 Unauthorized", async () => {
-      const pastTime = Math.floor(Date.now() / 1000) - 60; // 1 minute expired
+      const pastTime = Math.floor(Date.now() / 1000) - 60;
       const expiredStudentToken = signJwt({
         sub: "student-expired-1",
         role: "STUDENT",
@@ -363,10 +349,9 @@ describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Le
         role: "STUDENT",
       });
 
-      // Split token and alter payload without recomputing HMAC
       const [header, body, signature] = legitimateToken.split(".");
       const decodedBody = JSON.parse(Buffer.from(body, "base64url").toString());
-      decodedBody.role = "LECTURER"; // Attacker attempts privilege tampering
+      decodedBody.role = "LECTURER";
       const tamperedBody = Buffer.from(JSON.stringify(decodedBody)).toString("base64url");
       const tamperedToken = `${header}.${tamperedBody}.${signature}`;
 
@@ -384,7 +369,7 @@ describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Le
 
       await request(app.getHttpServer())
         .get("/api/v1/courses")
-        .set("Authorization", "Bearer header.body") // missing signature
+        .set("Authorization", "Bearer header.body")
         .expect(401);
     });
 
@@ -447,9 +432,6 @@ describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Le
     });
   });
 
-  // ============================================================================
-  // SECTION 2: ROLE DENIAL & PRIVILEGE ESCALATION REGRESSION (AC-2)
-  // ============================================================================
   describe("2. Role Denial & Privilege Escalation Regression (AC-2)", () => {
     const studentToken = signJwt({ sub: "student-reg-1", role: "STUDENT" });
     const lecturerToken = signJwt({ sub: "lecturer-reg-1", role: "LECTURER" });
@@ -572,9 +554,6 @@ describe("[QA-002] Security Regression: Token Expiry, Role Denial & Ownership Le
     });
   });
 
-  // ============================================================================
-  // SECTION 3: OWNERSHIP LEAK REGRESSION & DATA ISOLATION (AC-2)
-  // ============================================================================
   describe("3. Ownership Leak Regression & Data Isolation Boundaries (AC-2)", () => {
     const ownerLecturerToken = signJwt({ sub: "lecturer-owner-a", role: "LECTURER" });
     const intruderLecturerToken = signJwt({ sub: "lecturer-intruder-b", role: "LECTURER" });

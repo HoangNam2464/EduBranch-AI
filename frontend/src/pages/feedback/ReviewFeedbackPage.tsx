@@ -1,12 +1,3 @@
-/**
- * Review Study · Deep-Link Ownership & Binding Gate (`/student/cases/:caseId/review-study/:submissionId/feedback`).
- *
- * Enforces strict caseId, submissionId, REVIEW_STUDY mode, INV-01 PUBLISHED, and student ownership
- * validation (`evaluateFeedbackBinding`) so unauthorized or mismatched bookmarks/links render
- * authentic 403 / 404 states, while valid authorized links redirect seamlessly to the unified
- * Split-Pane workspace (`/student/cases/:caseId/review-study?section=feedback`).
- */
-
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";

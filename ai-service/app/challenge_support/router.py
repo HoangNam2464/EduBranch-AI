@@ -70,8 +70,6 @@ async def generate_challenge(req: ChallengeRequest) -> ChallengeResponse:
             headers = {"Retry-After": str(cause.retry_after)}
             logger.warning("challenge_provider_cooldown", retry_after=cause.retry_after)
         elif isinstance(cause, TimeoutError):
-            # A second generation cannot reuse the spent request budget. The
-            # Gateway respects Retry-After and leaves the next try to the user.
             headers = {"Retry-After": "1"}
             logger.warning("challenge_budget_exhausted", session_id=str(req.session_id), round_number=req.round_number)
         else:

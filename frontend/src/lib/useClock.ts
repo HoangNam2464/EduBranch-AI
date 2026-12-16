@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-// One clock for every visible row. Refresh on tab return as timers can be suspended.
 let snapshot = Date.now();
 const listeners = new Set<() => void>();
 let interval: ReturnType<typeof setInterval> | undefined;

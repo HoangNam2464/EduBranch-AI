@@ -44,14 +44,6 @@ export function getFeedbackQueueNavigation(
 
 export type QueueStatus = "PENDING" | "REVIEWED" | "REFLECTED";
 
-/**
- * Status rule (derived only from contract E7 fields):
- * - existingFeedback == null -> "PENDING" ("Chờ phản hồi")
- * - existingFeedback != null on REVIEW_STUDY with post-feedback reflection (submissionStatus === "REFLECTED")
- *   -> "REFLECTED" ("Đã phản tư")
- * - existingFeedback != null otherwise (including ALL reviewed BRANCHING_STUDY attempts, where Phase-3 reflection
- *   precedes lecturer feedback) -> "REVIEWED" ("Đã phản hồi")
- */
 export function getSubmissionQueueStatus(
   item: Pick<SubmissionReviewItem, "targetType" | "submissionStatus" | "feedbackStatus"> &
     Partial<Pick<SubmissionReviewItem, "existingFeedback">>,
@@ -65,16 +57,10 @@ export function getSubmissionQueueStatus(
   return "REVIEWED";
 }
 
-/**
- * Counts submissions waiting for lecturer qualitative feedback (existingFeedback == null).
- */
 export function countPendingSubmissions(submissions: SubmissionReviewItem[]): number {
   return submissions.filter((s) => getSubmissionQueueStatus(s) === "PENDING").length;
 }
 
-/**
- * Extracts 2-letter uppercase initials for student avatars, e.g. "Nguyễn Minh Anh" -> "NA".
- */
 export function initialsOf(fullName: string | undefined | null): string {
   const words = (fullName ?? "")
     .split(/\s+/)
@@ -85,9 +71,6 @@ export function initialsOf(fullName: string | undefined | null): string {
   return (words[0][0] + words[words.length - 1][0]).toUpperCase();
 }
 
-/**
- * Formats ISO date string to "DD/MM/YYYY · HH:mm" matching Figma 04.1.
- */
 export function formatSubmissionDate(dateStr: string): string {
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return dateStr;
@@ -97,10 +80,6 @@ export function formatSubmissionDate(dateStr: string): string {
   return `${date} · ${time}`;
 }
 
-/**
- * Maps HTTP and network errors to i18n translation keys.
- * Ensures raw server/exception strings never render directly in the UI.
- */
 export function mapErrorToI18nKey(err: unknown): string {
   if (isAxiosError(err)) {
     const status = err.response?.status;
@@ -114,9 +93,6 @@ export function mapErrorToI18nKey(err: unknown): string {
   return "g4.queue.errors.generic";
 }
 
-/**
- * Extracts HTTP status code if error is an Axios error with response.
- */
 export function getHttpStatus(err: unknown): number | undefined {
   if (isAxiosError(err)) {
     return err.response?.status;
@@ -124,9 +100,6 @@ export function getHttpStatus(err: unknown): number | undefined {
   return undefined;
 }
 
-/**
- * Client-side filter and sort logic for lecturer feedback.
- */
 export function filterSubmissions(
   submissions: SubmissionReviewItem[],
   filters: SubmissionFilters,
@@ -136,7 +109,6 @@ export function filterSubmissions(
 
   return submissions
     .filter((item) => {
-      // Search filter
       if (q) {
         const matchesStudent =
           item.studentName.toLowerCase().includes(q) ||
@@ -150,17 +122,14 @@ export function filterSubmissions(
         }
       }
 
-      // Course filter
       if (course !== "ALL" && item.courseId !== course) {
         return false;
       }
 
-      // Learning mode filter
       if (learningMode !== "ALL" && item.targetType !== learningMode) {
         return false;
       }
 
-      // Status filter
       if (status !== "ALL") {
         if (status === "PENDING") {
           if (item.existingFeedback) return false;
@@ -190,7 +159,6 @@ export function filterSubmissions(
     });
 }
 
-/** Input is already filtered and ordered by submission time. */
 export function groupStudentSubmissions(items: SubmissionReviewItem[], sort: SubmissionFilters["sort"]) {
   const groups = new Map<string, SubmissionReviewItem[]>();
   for (const item of items) {

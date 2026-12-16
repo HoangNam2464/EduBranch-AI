@@ -1,15 +1,4 @@
 import { useClock } from "@/lib/useClock";
-/**
- * Review Study · Unified Split-Pane Student Workspace.
- *
- * Route: /student/cases/:caseId/review-study
- *
- * Desktop (>= 1024px): Sticky Left Reference Pane (Case Context & Problem Prompt rendered ONCE)
- * paired with Right Workspace Pane (Pre-submission writing form with draft autosave, OR
- * Post-submission unified status, instant in-place Socratic Challenge modal, Lecturer Qualitative
- * Feedback, Post-Feedback Reflection composer, and read-only submitted work).
- * Mobile (< 1024px): 2-tab switcher ("Bối cảnh tình huống" | "Bài làm / Nhận xét & Phản tư").
- */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -282,7 +271,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
     initialSubmission !== null || wantsFeedbackFocus ? "workspace" : "prompt",
   );
 
-  // Pre-submission draft form state
   const [saved] = useState(() => initialSubmission === null && userId
     ? readReviewDraft(userId, caseData.id, caseVersion) : null);
   const [analysis, setAnalysis] = useState(saved?.analysis ?? "");
@@ -342,10 +330,8 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [closedByServer, setClosedByServer] = useState(false);
 
-  // Instant Socratic Challenge modal state
   const [challengeOpen, setChallengeOpen] = useState(false);
 
-  // Post-submission Lecturer Feedback & Reflection state
   const [feedback, setFeedback] = useState<LecturerFeedback | null>(null);
   const [feedbackLoading, setFeedbackLoading] = useState<boolean>(initialSubmission !== null);
   const [feedbackError, setFeedbackError] = useState<boolean>(false);
@@ -380,7 +366,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
     return () => { active = false; };
   }, [feedbackId, feedbackRetry]);
 
-  // Post-feedback Reflection composer state
   const [reflection, setReflection] = useState("");
   const [isSendingReflection, setIsSendingReflection] = useState(false);
   const [reflectionSendError, setReflectionSendError] = useState<string | undefined>(undefined);
@@ -462,7 +447,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
             return;
           }
         } catch {
-          // Keep showing duplicate error
         }
       } else {
         const msg =
@@ -561,7 +545,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
         </NoticeBanner>
       )}
 
-      {/* Mobile (< lg) 2-Tab Switcher */}
       <div
         role="tablist"
         aria-label={caseData.title}
@@ -604,9 +587,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
         })}
       </div>
 
-      {/* Responsive Split-Pane Grid: Sticky Left Reference (5 cols) + Right Workspace (7 cols) */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start">
-        {/* LEFT STICKY REFERENCE PANE — Case Context & Problem Prompt rendered ONCE */}
         <aside
           aria-label={t("g5.reviewStudy.contextTitle")}
           className={cx(
@@ -697,7 +678,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
           </Card>
         </aside>
 
-        {/* RIGHT WORKSPACE PANE — Pre-Submission Editor OR Unified Post-Submission Workspace */}
         <div
           className={cx(
             "min-w-0 flex-col gap-5 lg:col-span-7 lg:flex",
@@ -706,7 +686,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
         >
           {isSubmitted && submission && badge ? (
             <>
-              {/* 1. Submission Status & Instant Socratic Challenge Header Card */}
               <Card className="gap-4" data-testid="review-study-status-banner">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
@@ -745,7 +724,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                 </div>
               </Card>
 
-              {/* 2. Unified Lecturer Qualitative Feedback & Post-Feedback Reflection Card (#feedback) */}
               <Card className="gap-4">
                 <div id="feedback" className="scroll-mt-6 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -805,7 +783,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                   </div>
                 )}
 
-                {/* Embedded Post-Feedback Reflection Section */}
                 <div className="flex flex-col gap-3 border-t border-line-soft pt-4" aria-busy={isSendingReflection}>
                   <div className="flex items-center gap-2">
                     <PenLine aria-hidden="true" size={16} className="shrink-0 text-link" />
@@ -882,7 +859,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                   )}
                 </div>
 
-                {/* Instant In-Place Socratic Challenge Action Bar */}
                 <div
                   data-testid="review-study-challenge-cta"
                   className="flex flex-col items-start gap-3 rounded-eb-lg bg-canvas px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
@@ -921,7 +897,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                 </div>
               </Card>
 
-              {/* 3. Submitted Student Work (Read-Only) */}
               <ReadOnlyAnswerCard
                 title={t("g5.reviewStudy.submittedAnalysisTitle")}
                 value={submission.studentAnalysis}
@@ -938,7 +913,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
             </>
           ) : (
             <>
-              {/* Pre-Submission Calm Guidance & Single-Submission Notice */}
               <NoticeBanner tone="info" compact title={t("g5.reviewStudy.requirementsTitle")}>
                 <div className="flex flex-col gap-1">
                   <span>{t("g5.reviewStudy.requirement.solution")}</span>
@@ -1000,7 +974,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
         </div>
       </div>
 
-      {/* Instant In-Place Socratic Challenge Modal for Review Study */}
       {submission && (
         <ChallengeDialog
           open={challengeOpen}

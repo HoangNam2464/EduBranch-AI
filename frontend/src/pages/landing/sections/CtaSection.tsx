@@ -3,10 +3,6 @@ import { PublicButton } from "@/components/ds";
 import { PATHS } from "@/routes/paths";
 import { SectionTitle } from "@/pages/landing/landingShared";
 
-/**
- * "Kêu gọi" (499:4944): padding 0 104 104. CTA block #DFEDF9, radius 32, padding 56, gap 48,
- * items centred: copy (H2 + Regular 18/28, gap 12) fills, actions gap 12 (Secondary + Primary MD).
- */
 export function CtaSection() {
   const { t } = useTranslation();
   return (

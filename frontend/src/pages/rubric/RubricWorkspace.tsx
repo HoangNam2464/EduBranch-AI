@@ -1,14 +1,3 @@
-/**
- * RubricWorkspace — Shared view for case-quality rubric (Figma 07.8 lecturer & 10.8 admin).
- *
- * Evaluation scope:
- *  - D3a: without a caseId, render no scoring form; show guidance linking to the cases list + full-width saved list.
- *  - D3b: saved list always loads GET /evaluation/rubrics (without caseId); edit/delete only on own evaluations;
- *         editing an evaluation for another case navigates to that case's rubric route.
- *  - D3d: criteria start unselected; average shows "—" and submit stays disabled until all 3 criteria are scored;
- *         if the current user already has an evaluation for the open case, open the form in edit mode with saved values.
- *  - Rates the case artefact for academic research only; never displays or computes student grades or ranks.
- */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -134,43 +123,35 @@ function RubricWorkspaceContent({
   const currentUserId = useAuthStore((state) => state.user?.id);
   const casesPath = rubricCasesPath(role);
 
-  // Case header state (when caseId is present)
   const [caseData, setCaseData] = useState<CaseDetail | null>(null);
   const [course, setCourse] = useState<Course | null>(null);
   const [loadingCase, setLoadingCase] = useState(Boolean(caseId));
   const [caseError, setCaseError] = useState<{ code?: number; at: Date } | null>(null);
   const [caseReloadTick, setCaseReloadTick] = useState(0);
 
-  // Saved evaluations list state (always all visible evaluations via GET /evaluation/rubrics)
   const [savedEvaluations, setSavedEvaluations] = useState<RubricEvaluation[]>([]);
   const [loadingRubrics, setLoadingRubrics] = useState(true);
   const [rubricsError, setRubricsError] = useState<{ code?: number; at: Date } | null>(null);
   const [rubricsReloadTick, setRubricsReloadTick] = useState(0);
 
-  // Scoring form state (D3d: starts unselected)
   const [scores, setScores] = useState<RubricDraftScores>({});
   const [note, setNote] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Delete confirmation dialog state
   const [deleteTarget, setDeleteTarget] = useState<RubricEvaluation | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  // Toast feedback
   const [toast, setToast] = useState<{ type: ToastType; title: string } | null>(null);
 
-  // Inline case picker when `!caseId` (`07.8` Lecturer & `10.8` Admin)
   const [pickerOptions, setPickerOptions] = useState<RubricPickerOption[]>([]);
   const [loadingPicker, setLoadingPicker] = useState(!caseId);
   const [pickedCaseId, setPickedCaseId] = useState("");
 
-  // Anonymized research CSV export loading state (`dataset: "rubrics" | "activity"`)
   const [exportingDataset, setExportingDataset] = useState<EvaluationExportDataset | null>(null);
 
-  // Prevents overwriting user edits or re-entering edit mode after explicit cancel
   const userInteractedRef = useRef(false);
 
   useEffect(() => {
@@ -251,7 +232,6 @@ function RubricWorkspaceContent({
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  // Load case + optional course metadata when a caseId is open
   useEffect(() => {
     if (!caseId) return;
     let cancelled = false;
@@ -291,8 +271,6 @@ function RubricWorkspaceContent({
     setCaseReloadTick((k) => k + 1);
   };
 
-  // Load all saved evaluations the user can see (D3b: without caseId)
-  // D3d: if the user already has their own evaluation for the open case, open in edit mode
   useEffect(() => {
     let cancelled = false;
     rubricService
@@ -499,7 +477,6 @@ function RubricWorkspaceContent({
         </ToastRegion>
       )}
 
-      {/* Top Case Header / Guidance Card */}
       {!caseId ? (
         <section
           aria-label={t("rubric.case.regionLabel")}
@@ -658,7 +635,6 @@ function RubricWorkspaceContent({
         </section>
       )}
 
-      {/* Main Content Area: Scoring Form (left) + Saved Evaluations (right or stacked in drawer / full-width when no case is open) */}
       <div className={cx("flex flex-col gap-5", caseId && !embeddedInDrawer && "xl:flex-row xl:items-start")}>
         {caseId && loadingCase && (
           <section
@@ -765,7 +741,6 @@ function RubricWorkspaceContent({
           </section>
         )}
 
-        {/* Saved Evaluations Card: right column (379px) when a case is open on full page, full width in drawer or when no case is open */}
         <section
           aria-labelledby="rubric-saved-title"
           className={cx(
@@ -937,7 +912,6 @@ function RubricWorkspaceContent({
         </section>
       </div>
 
-      {/* Delete Confirmation Dialog (DS Dialog, never window.confirm) */}
       <Dialog
         open={Boolean(deleteTarget)}
         type="destructive"

@@ -72,12 +72,10 @@ describe("RateLimiterGuard (EBA-106 AC 4, 5)", () => {
   it("should throw HTTP 429 Too Many Requests when rate limit is exceeded", async () => {
     const ip = "10.0.0.5";
 
-    // Consume first 3 allowed requests
     await guard.canActivate(createMockContext(ip).context);
     await guard.canActivate(createMockContext(ip).context);
     await guard.canActivate(createMockContext(ip).context);
 
-    // 4th request must throw HttpException with 429 status code
     const fourthContext = createMockContext(ip).context;
 
     try {
@@ -97,7 +95,6 @@ describe("RateLimiterGuard (EBA-106 AC 4, 5)", () => {
   it("should honor custom @RateLimit options provided via Reflector", async () => {
     const { context } = createMockContext("172.16.0.1", "/custom-route");
 
-    // Mock custom @RateLimit({ limit: 1, ttlMs: 5000 })
     jest.spyOn(reflector, "getAllAndOverride").mockImplementation((key) => {
       if (key === RATE_LIMIT_KEY) {
         return { limit: 1, ttlMs: 5000 };
@@ -105,10 +102,8 @@ describe("RateLimiterGuard (EBA-106 AC 4, 5)", () => {
       return undefined;
     });
 
-    // 1st request succeeds
     expect(await guard.canActivate(context)).toBe(true);
 
-    // 2nd request immediately blocked due to limit = 1
     await expect(guard.canActivate(context)).rejects.toThrow(HttpException);
   });
 
@@ -118,17 +113,14 @@ describe("RateLimiterGuard (EBA-106 AC 4, 5)", () => {
 
     const ip = "192.168.1.50";
 
-    // Exhaust limit (3 requests)
     await guard.canActivate(createMockContext(ip).context);
     await guard.canActivate(createMockContext(ip).context);
     await guard.canActivate(createMockContext(ip).context);
 
     await expect(guard.canActivate(createMockContext(ip).context)).rejects.toThrow(HttpException);
 
-    // Advance time past 60s window
     fakeNow += 60001;
 
-    // Fresh request should be permitted
     const resAfterReset = await guard.canActivate(createMockContext(ip).context);
     expect(resAfterReset).toBe(true);
   });
@@ -177,7 +169,6 @@ describe("RateLimiterGuard (EBA-106 AC 4, 5)", () => {
       expect(await guard.canActivate(createHeaderContext({ socketIp: realSocketIp, xff: "2.2.2.2" }))).toBe(true);
       expect(await guard.canActivate(createHeaderContext({ socketIp: realSocketIp, xff: "3.3.3.3" }))).toBe(true);
 
-      // 4th attempt from same socket with yet another spoofed X-Forwarded-For MUST still be blocked with 429
       await expect(guard.canActivate(createHeaderContext({ socketIp: realSocketIp, xff: "4.4.4.4" }))).rejects.toThrow(
         HttpException,
       );
@@ -215,7 +206,6 @@ describe("RateLimiterGuard (EBA-106 AC 4, 5)", () => {
         await guard.canActivate(createHeaderContext({ socketIp: proxySocketIp, reqIp: realClientIp, xff: "3.3.3.3" })),
       ).toBe(true);
 
-      // Rotating XFF MUST NOT bypass rate limit when req.ip resolves to the same client
       await expect(
         guard.canActivate(createHeaderContext({ socketIp: proxySocketIp, reqIp: realClientIp, xff: "4.4.4.4" })),
       ).rejects.toThrow(HttpException);
@@ -271,14 +261,11 @@ describe("RateLimiterGuard (EBA-106 AC 4, 5)", () => {
         }
       });
 
-      // Proxy appends real client IP 203.0.113.10 after client-spoofed prefix
       await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "1.1.1.1, 203.0.113.10").expect(200);
       await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "2.2.2.2, 203.0.113.10").expect(200);
       await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "3.3.3.3, 203.0.113.10").expect(200);
-      // Attacker 203.0.113.10 rotating spoofed left prefix is STILL blocked on attempt #4
       await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "4.4.4.4, 203.0.113.10").expect(429);
 
-      // Distinct valid user behind the SAME trusted proxy is NOT locked out
       const other = await request(app).post("/api/v1/auth/login").set("X-Forwarded-For", "198.51.100.77").expect(200);
       expect(other.body.ip).toBe("198.51.100.77");
     });

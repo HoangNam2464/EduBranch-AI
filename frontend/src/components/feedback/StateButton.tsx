@@ -3,26 +3,15 @@ import { Link } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { SUPPORT_EMAIL } from "@/components/feedback/stateFormat";
 
-/**
- * Figma "Actions/Button" as used by the shared states (frames 01.2–01.8).
- *  - Size SM: height 32, padding 0 12, gap 8, Roboto Medium 12/16, radius 8
- *  - Size MD: height 40, padding 0 16, gap 8, Roboto Medium 14/20, radius 8
- *  - Primary: fill #2A4E7F, white label · Secondary: fill #DFEDF9, label #202124
- *  - Leading icon 16x16 (Lucide). Figma strokes are absolute px, so icons use
- *    `absoluteStrokeWidth` with the stroke measured on each instance.
- */
 export type StateButtonVariant = "primary" | "secondary";
 export type StateButtonSize = "sm" | "md";
 
-/** Where an action goes: a router link or a callback. */
 export type StateActionTarget = { to: string; onClick?: () => void } | { to?: undefined; onClick: () => void };
 
 export type StateAction = StateActionTarget & {
   label: string;
   icon?: LucideIcon;
-  /** Stroke in px as measured in Figma (default 1.7). */
   iconStrokeWidth?: number;
-  /** Extra classes for the icon, e.g. a colour that differs from the label. */
   iconClassName?: string;
 };
 
@@ -30,7 +19,6 @@ export interface StateButtonProps {
   action: StateAction;
   variant?: StateButtonVariant;
   size?: StateButtonSize;
-  /** Ref callback, used by the session dialog to focus its action on open. */
   buttonRef?: (element: HTMLElement | null) => void;
 }
 
@@ -80,7 +68,6 @@ export function StateButton({ action, variant = "primary", size = "md", buttonRe
   );
 }
 
-/** Support mailbox link: Roboto Medium 12/16 #2A4E7F inside a 12/16 #909198 line. */
 export function SupportEmailLink() {
   return (
     <a

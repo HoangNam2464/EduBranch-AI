@@ -75,7 +75,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       expect(mockDbService.query).toHaveBeenCalledWith(
         expect.stringContaining("INSERT INTO courses"),
         [
-          expect.any(String), // UUID
+          expect.any(String),
           "Corporate Law in Practice",
           "Experiential case study course",
           "LAW-301",
@@ -219,10 +219,8 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         name: "Updated Name",
       };
 
-      // 1. getCourseById call inside updateCourse
       mockDbService.query
         .mockResolvedValueOnce({ rows: [existingCourse] })
-        // 2. UPDATE query
         .mockResolvedValueOnce({ rows: [updatedCourse] });
 
       const dto: UpdateCourseDto = { name: "Updated Name", courseCode: "CS-101" };
@@ -247,7 +245,6 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         service.updateCourse("c-1", "lecturer-intruder-B", dto),
       ).rejects.toThrow(new ForbiddenException("You can only edit your own courses"));
 
-      // Verify no UPDATE query was executed
       expect(mockDbService.query).not.toHaveBeenCalledWith(
         expect.stringContaining("UPDATE courses"),
         expect.anything(),
@@ -307,8 +304,8 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       const archived = { ...existingCourse, is_active: false, active: false };
 
       mockDbService.query
-        .mockResolvedValueOnce({ rows: [existingCourse] }) // getCourseById
-        .mockResolvedValueOnce({ rows: [archived] }); // UPDATE
+        .mockResolvedValueOnce({ rows: [existingCourse] })
+        .mockResolvedValueOnce({ rows: [archived] });
 
       const result = await service.archiveCourse("c-1", "lecturer-owner");
 
@@ -436,8 +433,8 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         .mockResolvedValueOnce({
           rows: [{ id: "c-1", lecturer_id: "lecturer-1", is_active: true }],
         })
-        .mockRejectedValueOnce({ code: "23505" }) // collision on 1st attempt
-        .mockResolvedValueOnce({ rows: [{ invite_expires_at: new Date() }] }); // success on 2nd attempt
+        .mockRejectedValueOnce({ code: "23505" })
+        .mockResolvedValueOnce({ rows: [{ invite_expires_at: new Date() }] });
 
       const result = await service.rotateInviteCode("c-1", "lecturer-1");
       expect(result.inviteCode).toBeDefined();
@@ -450,7 +447,7 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         .mockResolvedValueOnce({
           rows: [{ id: "c-1", lecturer_id: "lecturer-1", is_active: true }],
         })
-        .mockRejectedValue({ code: "23505" }); // all retries collide
+        .mockRejectedValue({ code: "23505" });
 
       await expect(service.rotateInviteCode("c-1", "lecturer-1")).rejects.toThrow(ConflictException);
     });
@@ -525,8 +522,8 @@ describe("CourseService (EBA-107 / BE-003)", () => {
     it("throws ConflictException (409) on race condition when ON CONFLICT DO NOTHING returns no row (Fix 5)", async () => {
       const mockCourse = { id: "c-1", name: "Corporate Law", is_active: true, invite_code_active: true };
       mockDbService.query
-        .mockResolvedValueOnce({ rows: [mockCourse] }) // find course by code
-        .mockResolvedValueOnce({ rows: [] }); // insert returns no row
+        .mockResolvedValueOnce({ rows: [mockCourse] })
+        .mockResolvedValueOnce({ rows: [] });
 
       await expect(service.enrollStudentByInviteCode("student-1", "CODE1234")).rejects.toThrow(
         new ConflictException("Already enrolled in this course"),
@@ -536,8 +533,8 @@ describe("CourseService (EBA-107 / BE-003)", () => {
     it("throws ConflictException (409) if insert raises 23505 unique violation (Fix 5)", async () => {
       const mockCourse = { id: "c-1", name: "Corporate Law", is_active: true, invite_code_active: true };
       mockDbService.query
-        .mockResolvedValueOnce({ rows: [mockCourse] }) // find course by code
-        .mockRejectedValueOnce({ code: "23505" }); // insert throws 23505
+        .mockResolvedValueOnce({ rows: [mockCourse] })
+        .mockRejectedValueOnce({ code: "23505" });
 
       await expect(service.enrollStudentByInviteCode("student-1", "CODE1234")).rejects.toThrow(
         new ConflictException("Already enrolled in this course"),
@@ -559,12 +556,11 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         updated_at: new Date(),
       };
       mockDbService.query
-        .mockResolvedValueOnce({ rows: [mockCourse] }) // find course by code
-        .mockResolvedValueOnce({ rows: [{ id: "enrollment-1" }] }); // insert enrollment
+        .mockResolvedValueOnce({ rows: [mockCourse] })
+        .mockResolvedValueOnce({ rows: [{ id: "enrollment-1" }] });
 
       const result = await service.enrollStudentByInviteCode("student-1", "code1234");
 
-      // Verify query used WHERE invite_code = $1 with uppercase code (Fix 9)
       expect(mockDbService.query).toHaveBeenCalledWith(
         expect.stringContaining("WHERE invite_code = $1"),
         ["CODE1234"],
@@ -574,7 +570,6 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         [expect.any(String), "c-1", "student-1", "CODE1234"],
       );
 
-      // Verify safe projection does NOT contain invite_code (Fix 2)
       expect((result as any).invite_code).toBeUndefined();
       expect((result as any).invite_code_active).toBeUndefined();
       expect(result.id).toBe("c-1");
@@ -601,9 +596,9 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       const mockAttempts = [{ id: "ba-1", is_completed: false }];
 
       mockDbService.query
-        .mockResolvedValueOnce({ rows: mockCourses }) // enrolled courses
-        .mockResolvedValueOnce({ rows: mockCases }) // cases
-        .mockResolvedValueOnce({ rows: mockAttempts }); // attempts
+        .mockResolvedValueOnce({ rows: mockCourses })
+        .mockResolvedValueOnce({ rows: mockCases })
+        .mockResolvedValueOnce({ rows: mockAttempts });
 
       const result = await service.getStudentDashboard("student-1");
       expect(result.enrolledCourses).toEqual(mockCourses);
@@ -615,8 +610,6 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         totalPublishedCases: 1,
       });
 
-      // Verify Fix 1 + BE-A01 (Q19-1 -> B) + PX-A activeCases lineage deduplication:
-      // query uses ba.student_id = $1 without Cartesian JOIN to course_enrollments and deduplicates by cs.case_group_id
       const queryCalls = mockDbService.query.mock.calls;
       const attemptsCall = queryCalls.find(
         (call: any[]) =>
@@ -663,9 +656,9 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       };
 
       mockDbService.query
-        .mockResolvedValueOnce({ rows: [] }) // enrolledCourses = 0
-        .mockResolvedValueOnce({ rows: [] }) // recentCases = 0
-        .mockResolvedValueOnce({ rows: [directAttempt] }); // activeCases = 1 direct-link attempt
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [directAttempt] });
 
       const result = await service.getStudentDashboard("student-direct");
       expect(result.enrolledCourses).toEqual([]);
@@ -851,7 +844,6 @@ describe("CourseService (EBA-107 / BE-003)", () => {
         },
       ]);
 
-      // ADMIN can inspect any course roster
       mockDbService.query
         .mockResolvedValueOnce({ rows: [{ id: "c-1", lecturer_id: "l-owner" }] })
         .mockResolvedValueOnce({ rows: [] });

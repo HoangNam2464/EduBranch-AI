@@ -21,23 +21,6 @@ import { EnrollCourseDto } from "./dto/enroll-course.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 
-/**
- * CourseController — Course Management and Student Enrollment.
- *
- * All routes require JWT authentication (global guard).
- *
- * POST   /api/v1/courses               — Create a new course (Lecturer)
- * GET    /api/v1/courses               — List my courses (Lecturer)
- * POST   /api/v1/courses/enroll        — Enroll in course using invite code (Student)
- * GET    /api/v1/courses/:courseId     — Get course details
- * PUT    /api/v1/courses/:courseId     — Update course (Lecturer)
- * PATCH  /api/v1/courses/:courseId/archive — Archive course (Lecturer, soft)
- * PATCH  /api/v1/courses/:courseId/restore — Restore archived course (Lecturer)
- * GET    /api/v1/courses/:courseId/invite-code — Get or generate invite code (Lecturer)
- * POST   /api/v1/courses/:courseId/invite-code — Rotate invite code (Lecturer)
- * DELETE /api/v1/courses/:courseId/invite-code — Disable invite code (Lecturer)
- * GET    /api/v1/courses/:courseId/students — List enrolled students (Lecturer owner / Admin)
- */
 @Controller("courses")
 export class CourseController {
   constructor(private readonly courseService: CourseService) {}

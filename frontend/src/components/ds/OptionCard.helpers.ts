@@ -1,12 +1,7 @@
-/** Returns the canonical uppercase letter for a 0-based option index (0 -> "A", 1 -> "B", ...). */
 export function optionLetterAt(index: number): string {
   return String.fromCharCode(65 + Math.max(0, index));
 }
 
-/**
- * Normalizes option display copy so leading markers ("A.", "A)", "A -", "Phương án A:", "- ")
- * are never duplicated alongside the dedicated A/B/C/D key box.
- */
 export function cleanOptionContent(raw: string, letter?: string): string {
   let text = (raw ?? "").trim();
   if (!text) return "";
@@ -23,11 +18,6 @@ export function cleanOptionContent(raw: string, letter?: string): string {
   return text.trim();
 }
 
-/**
- * Resolves the canonical uppercase option letter ("A", "B", "C", "D") for a chosen option
- * by matching its ID or normalized text against the node's ordered options, falling back to
- * an explicit leading marker if present.
- */
 export function resolveNodeOptionLetter(
   options: ReadonlyArray<{ id?: string; text?: string }> | undefined | null,
   selectedOptionId?: string | null,

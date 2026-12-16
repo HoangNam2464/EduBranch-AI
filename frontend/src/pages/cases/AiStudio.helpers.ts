@@ -2,7 +2,6 @@ import { isAxiosError } from "axios";
 import { type GenerateCaseRequest } from "@/services/caseService";
 import type { Course } from "@/types";
 
-/** Branching Study & Review Study use AI generation (DEC-01 A); Manual mode creates a REVIEW_STUDY draft (D-07 A). */
 export type StudioMode = "BRANCHING" | "REVIEW" | "MANUAL";
 
 export const MANUAL_TITLE_MAX = 500;

@@ -30,16 +30,6 @@ import { ReasoningService } from "../src/modules/reasoning/reasoning.service";
 import { HealthController } from "../src/common/health/health.controller";
 import { DatabaseService } from "../src/common/database/database.service";
 
-/**
- * [QA-001] Test Matrix for Auth, Course & Permissions
- * Master Task ID: EBA-109
- * Sprint 1 - Foundation
- *
- * Verifies the complete matrix of:
- * 1. Authentication Contract (missing, expired, tampered, malformed tokens & public exemptions)
- * 2. Role-Based Access Control (RBAC) (LECTURER vs STUDENT valid & negative permissions)
- * 3. Course Ownership Enforcement (cross-lecturer boundary, validation, isolation)
- */
 describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
   let app: INestApplication;
 
@@ -70,7 +60,6 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
     return `${header}.${body}.${signature}`;
   }
 
-  // Mock services
   const mockAuthService = {
     register: jest.fn().mockResolvedValue({
       user: { id: "u-new", email: "new@uni.edu", role: "STUDENT" },
@@ -247,7 +236,6 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix("api/v1");
 
-    // Global ValidationPipe (matches main.ts)
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -256,7 +244,6 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
       }),
     );
 
-    // Global Guards (matches main.ts: JwtAuthGuard then RolesGuard)
     const reflector = app.get(Reflector);
     app.useGlobalGuards(new JwtAuthGuard(reflector), new RolesGuard(reflector));
 
@@ -273,9 +260,6 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
     jest.clearAllMocks();
   });
 
-  // ============================================================================
-  // SECTION 1: AUTHENTICATION MATRIX (AC-1, AC-2)
-  // ============================================================================
   describe("1. Authentication Matrix: Token Validity, Expiry & Public Exemptions", () => {
     it("[AUTH-01] Missing Bearer token on protected route -> 401 Unauthorized", async () => {
       await request(app.getHttpServer())
@@ -293,7 +277,7 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
     });
 
     it("[AUTH-02] Expired token (exp in past) -> 401 Unauthorized", async () => {
-      const pastTimestamp = Math.floor(Date.now() / 1000) - 3600; // 1 hour ago
+      const pastTimestamp = Math.floor(Date.now() / 1000) - 3600;
       const expiredToken = signJwt({
         sub: "user-expired",
         role: "LECTURER",
@@ -332,12 +316,10 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
     });
 
     it("[AUTH-05] Public routes bypass authentication guard without token", async () => {
-      // 1. Health check endpoint
       const healthRes = await request(app.getHttpServer()).get("/api/v1/health");
       expect(healthRes.status).not.toBe(401);
       expect([200, 503]).toContain(healthRes.status);
 
-      // 2. Auth register endpoint
       await request(app.getHttpServer())
         .post("/api/v1/auth/register")
         .send({
@@ -349,7 +331,6 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
         })
         .expect(201);
 
-      // 3. Auth login endpoint
       await request(app.getHttpServer())
         .post("/api/v1/auth/login")
         .send({
@@ -375,24 +356,18 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
     });
   });
 
-  // ============================================================================
-  // SECTION 2: ROLE-BASED ACCESS CONTROL (RBAC) MATRIX (AC-1, AC-2)
-  // ============================================================================
   describe("2. RBAC Matrix: LECTURER vs STUDENT Permissions & Role Spoofing Defense", () => {
     const lecturerToken = signJwt({ sub: "lecturer-1", role: "LECTURER" });
     const studentToken = signJwt({ sub: "student-1", role: "STUDENT" });
 
-    // 2.1 Lecturer Endpoints: LECTURER allowed, STUDENT denied
     describe("2.1 Lecturer Endpoints (@Roles('LECTURER'))", () => {
       it("[RBAC-01] POST /courses — LECTURER allowed (201), STUDENT forbidden (403)", async () => {
-        // LECTURER
         await request(app.getHttpServer())
           .post("/api/v1/courses")
           .set("Authorization", `Bearer ${lecturerToken}`)
           .send({ name: "Kinh tế vĩ mô", courseCode: "ECN101" })
           .expect(201);
 
-        // STUDENT
         const res = await request(app.getHttpServer())
           .post("/api/v1/courses")
           .set("Authorization", `Bearer ${studentToken}`)
@@ -443,16 +418,13 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
       });
     });
 
-    // 2.2 Student Endpoints: STUDENT allowed, LECTURER denied
     describe("2.2 Student Endpoints (@Roles('STUDENT'))", () => {
       it("[RBAC-05] POST /cases/:caseId/branching-attempts — STUDENT allowed (201), LECTURER forbidden (403)", async () => {
-        // STUDENT
         await request(app.getHttpServer())
           .post(`/api/v1/cases/${validCaseId}/branching-attempts`)
           .set("Authorization", `Bearer ${studentToken}`)
           .expect(201);
 
-        // LECTURER
         const res = await request(app.getHttpServer())
           .post(`/api/v1/cases/${validCaseId}/branching-attempts`)
           .set("Authorization", `Bearer ${lecturerToken}`)
@@ -505,20 +477,17 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
 
       it("[RBAC-13] GET /reasoning/:id — STUDENT allowed (200), LECTURER forbidden (403), ADMIN forbidden (403)", async () => {
         const reasoningId = "11111111-1111-1111-1111-111111111111";
-        // STUDENT
         await request(app.getHttpServer())
           .get(`/api/v1/reasoning/${reasoningId}`)
           .set("Authorization", `Bearer ${studentToken}`)
           .expect(200);
 
-        // LECTURER
         const lecRes = await request(app.getHttpServer())
           .get(`/api/v1/reasoning/${reasoningId}`)
           .set("Authorization", `Bearer ${lecturerToken}`)
           .expect(403);
         expect(lecRes.body.message).toContain("Forbidden resource");
 
-        // ADMIN
         const adminToken = signJwt({ sub: "admin-1", role: "ADMIN" as any });
         const adminRes = await request(app.getHttpServer())
           .get(`/api/v1/reasoning/${reasoningId}`)
@@ -529,20 +498,17 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
 
       it("[RBAC-14] GET /branching-attempts/:attemptId/reasonings — STUDENT allowed (200), LECTURER forbidden (403), ADMIN forbidden (403)", async () => {
         const attemptId = "22222222-2222-2222-2222-222222222222";
-        // STUDENT
         await request(app.getHttpServer())
           .get(`/api/v1/branching-attempts/${attemptId}/reasonings`)
           .set("Authorization", `Bearer ${studentToken}`)
           .expect(200);
 
-        // LECTURER
         const lecRes = await request(app.getHttpServer())
           .get(`/api/v1/branching-attempts/${attemptId}/reasonings`)
           .set("Authorization", `Bearer ${lecturerToken}`)
           .expect(403);
         expect(lecRes.body.message).toContain("Forbidden resource");
 
-        // ADMIN
         const adminToken = signJwt({ sub: "admin-1", role: "ADMIN" as any });
         const adminRes = await request(app.getHttpServer())
           .get(`/api/v1/branching-attempts/${attemptId}/reasonings`)
@@ -552,7 +518,6 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
       });
     });
 
-    // 2.3 Role Spoofing Defense
     describe("2.3 Role Spoofing Defense", () => {
       it("[RBAC-09] Student passing ?role=LECTURER cannot bypass RolesGuard", async () => {
         await request(app.getHttpServer())
@@ -570,9 +535,6 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
     });
   });
 
-  // ============================================================================
-  // SECTION 3: COURSE OWNERSHIP & DATA ISOLATION (AC-1)
-  // ============================================================================
   describe("3. Course Ownership & Data Isolation Matrix", () => {
     const ownerToken = signJwt({ sub: "lecturer-owner-a", role: "LECTURER" });
     const intruderToken = signJwt({ sub: "lecturer-intruder-b", role: "LECTURER" });
@@ -580,28 +542,24 @@ describe("[QA-001] Auth, Course & Permissions Matrix (E2E Integration)", () => {
 
     describe("3.1 Validation on Course Creation", () => {
       it("[OWN-01] Rejects empty or whitespace-only course name with 400 Bad Request", async () => {
-        // Missing name
         await request(app.getHttpServer())
           .post("/api/v1/courses")
           .set("Authorization", `Bearer ${ownerToken}`)
           .send({})
           .expect(400);
 
-        // Empty string name
         await request(app.getHttpServer())
           .post("/api/v1/courses")
           .set("Authorization", `Bearer ${ownerToken}`)
           .send({ name: "" })
           .expect(400);
 
-        // Name with length < 2
         await request(app.getHttpServer())
           .post("/api/v1/courses")
           .set("Authorization", `Bearer ${ownerToken}`)
           .send({ name: "A", courseCode: "FIN-401" })
           .expect(400);
 
-        // Missing or whitespace-only courseCode (Spec 022 B1)
         await request(app.getHttpServer())
           .post("/api/v1/courses")
           .set("Authorization", `Bearer ${ownerToken}`)

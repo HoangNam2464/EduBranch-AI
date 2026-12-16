@@ -1,17 +1,4 @@
 import { useElapsedSeconds } from "@/lib/useElapsedSeconds";
-/**
- * Socratic support for the lesson dialog and direct session links.
- *
- * Socratic counter-questions only,
- * 1–2 rounds hard cap, the AI never grades, scores or judges correctness.
- *
- * Gateway Integration:
- *   - Supports both BRANCHING_STUDY (reasoningId) and REVIEW_STUDY (reviewSubmissionId).
- *   - Round 1: displays AI counter-question, allows 1 student reply (up to 1000 chars) or Skip.
- *   - Round 2: sends reply via POST /api/v1/challenge-support/sessions/:id/replies,
- *     displays Round 1 exchange and final Round 2 counter-question with completed banner.
- *   - Early complete (Skip): marks session completed cleanly without fake Round 2 banner.
- */
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -26,7 +13,6 @@ import { challengeSupportService } from "@/services/challengeSupportService";
 import type { ChallengeSession } from "@/services/mappers/challengeSupport";
 import { formatChallengeElapsedLabel, getChallengeErrorMessage, evaluateChallengePageState, resolveChallengeBackTarget, shouldShowCompletedRound2Banner } from "./ChallengeSupport.helpers";
 
-/** Maximum length of a student's challenge reply in Figma 05.5 ("0 / 1000 ký tự"). */
 export const REPLY_MAX = 1000;
 
 export interface ChallengeDialogProps {
@@ -41,7 +27,6 @@ export interface ChallengeDialogProps {
   caseContext?: string;
   existingSessionId?: string | null;
 }
-
 
 export function ChallengeDialog(props: ChallengeDialogProps) {
   if (!props.open) return null;
@@ -102,7 +87,6 @@ function OpenChallengeDialog({
       }
       return challengeSupportService.createOrGetSession(caseId ? { reasoningId: reasoning, caseId } : reasoning);
     }
-    // Avoid starting a second billable request during the StrictMode mount probe.
     queueMicrotask(() => {
       if (!active) return;
       requestSession().then(
@@ -325,7 +309,6 @@ function OpenChallengeDialog({
           )}
         </div>
 
-        {/* Context Block: Branching Decision or Review Study Submission Summary */}
         {isReviewMode ? (
           <div className="flex max-h-44 flex-col gap-2 overflow-y-auto rounded-eb-lg bg-canvas px-4 py-3.5">
             {resolvedPrompt && (
@@ -373,7 +356,6 @@ function OpenChallengeDialog({
           </div>
         )}
 
-        {/* Loading state (instant open with honest elapsed-seconds counter) */}
         {loading && (
           <div
             role="status"
@@ -386,7 +368,6 @@ function OpenChallengeDialog({
           </div>
         )}
 
-        {/* Error state */}
         {error && (
           <div
             role="alert"
@@ -411,7 +392,6 @@ function OpenChallengeDialog({
           </div>
         )}
 
-        {/* Missing target error */}
         {!hasTarget && !loading && !error && (
           <div
             role="alert"
@@ -427,7 +407,6 @@ function OpenChallengeDialog({
           </div>
         )}
 
-        {/* Active Flow: Round 1 */}
         {session && !isCompleted && !loading && (
           <>
             {q1 && (
@@ -457,7 +436,6 @@ function OpenChallengeDialog({
           </>
         )}
 
-        {/* Completed Flow: Round 1/2 Transcript */}
         {session && isCompleted && !loading && (
           <div className="flex flex-col gap-3">
             {showRound2Completed && (
@@ -511,7 +489,6 @@ function OpenChallengeDialog({
   );
 }
 
-/** Standalone route PATHS.STUDENT.CHALLENGE — Dedicated Challenge Page */
 export function ChallengeSupportPage() {
   const { caseId = "", sessionId = "" } = useParams();
   return <ChallengeSessionPage key={JSON.stringify([caseId, sessionId])} caseId={caseId} sessionId={sessionId} />;
@@ -616,7 +593,6 @@ function ChallengeSessionPage({ caseId, sessionId }: { caseId: string; sessionId
             setSession(reloaded);
           }
         } catch {
-          // Keep current session snapshot; display error banner below
         }
       }
       setActionError(getChallengeErrorMessage(err, t));
@@ -725,7 +701,6 @@ function ChallengeSessionPage({ caseId, sessionId }: { caseId: string; sessionId
 
   return (
     <div className="mx-auto flex w-full max-w-[840px] flex-col gap-5">
-      {/* Header & Case Context Summary */}
       <Card className="gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">

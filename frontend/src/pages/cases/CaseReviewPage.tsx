@@ -1,20 +1,3 @@
-/**
- * CaseReviewPage — Giảng viên · Trình chỉnh sửa Case Study
- * Figma page EduBranch AI – Screens (section 03):
- *  - 03.4 Branching Study editor: left column (Tình huống · Nội dung tình huống chi tiết ·
- *    Các phương án lựa chọn), right column 478 (Cây quyết định · Kiểm tra cây · Đoạn nguồn được trích),
- *    columns 20 apart, then the action bar (03.6) and the publish dialog (03.7).
- *  - 03.5 Review Study editor: Nội dung Review Study · Bối cảnh & số liệu · Vấn đề cần phân tích |
- *    Thông tin case · Sinh viên sẽ nộp · Đoạn nguồn được trích.
- * The case title is shown in the shell header (useShellTitle).
- * Route: /lecturer/cases/:caseId/review
- *
- * Data: GET /cases/:id (lecturer projection with nodes + options). PUT /cases/:id saves the case
- * title/description; PUT /cases/:id/nodes/:nodeId saves each changed node —
- * situation, options (add / remove / text / consequence) and the next node of each option — and the
- * backend rejects loops, orphan nodes and option counts outside 2–4. The case status does
- * not change on save. Options link to existing nodes.
- */
 import { courseLabel as formatCourseLabel } from "@/pages/courses/courseLabel";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -75,7 +58,6 @@ import { CAPTION, CARD_TITLE, DecisionTreeCanvas, EDITOR_BOX, EditorCard, FIELD_
 import { orderNodes } from "@/pages/cases/CaseReviewParts.helpers";
 import { resolveSourcesCardMode } from "./CaseReview.helpers";
 
-/** VARCHAR(500) of cases.title. */
 const TITLE_MAX = 500;
 
 type LoadState = { status: "loading" } | { status: "error"; code?: number | string; at: Date } | { status: "ready" };
@@ -99,7 +81,6 @@ function httpStatus(error: unknown): number | string | undefined {
   return undefined;
 }
 
-/** Message the backend put in the error body (Nest: { message }), if any. */
 function backendMessage(error: unknown): string | undefined {
   if (!isAxiosError(error)) return undefined;
   const message = (error.response?.data as { message?: unknown } | undefined)?.message;
@@ -108,7 +89,6 @@ function backendMessage(error: unknown): string | undefined {
   return undefined;
 }
 
-/** HTTP status → translated summary key; the backend text is kept only as secondary detail. */
 function errorKind(error: unknown): "invalid" | "forbidden" | "notFound" | "conflict" | "network" | "generic" {
   if (!isAxiosError(error)) return "generic";
   if (!error.response) return "network";
@@ -126,7 +106,6 @@ function errorKind(error: unknown): "invalid" | "forbidden" | "notFound" | "conf
   }
 }
 
-/** First field PUT /cases/:id would otherwise skip or null out. */
 function findInvalid(
   c: CaseDetail,
   order: CaseNode[],
@@ -147,9 +126,6 @@ function findInvalid(
     if (!n.situation.trim()) return { kind: "situationRequired", nodeId: n.id };
     const bad = n.options.find((o) => !o.text.trim() || !o.consequence.trim());
     if (bad) return { kind: "optionRequired", nodeId: n.id, optionId: bad.id };
-    // FND §5: an option leads to a node. Checked only on nodes being saved, so an older tree
-    // with an option that has no next node still lets the lecturer save other nodes (the backend
-    // applies the per-node rules to the saved node only, too).
     const noNext = changedIds.has(n.id) ? n.options.find((o) => !o.nextNodeId) : undefined;
     if (noNext) return { kind: "nextRequired", nodeId: n.id, optionId: noNext.id };
   }
@@ -162,7 +138,6 @@ export function CaseReviewPage() {
   if (!caseId) {
     return <ErrorState title={t("caseReview.load.notFoundTitle")} description={t("caseReview.load.notFoundDescription")} errorCode={404} />;
   }
-  // The route element stays mounted when :caseId changes; a new key drops every state of the previous case.
   return <CaseEditor key={caseId} caseId={caseId} />;
 }
 
@@ -173,9 +148,7 @@ function CaseEditor({ caseId }: { caseId: string }) {
 
   const [reloadTick, setReloadTick] = useState(0);
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
-  /** Last state confirmed by the backend. */
   const [saved, setSaved] = useState<CaseDetail | null>(null);
-  /** Editor copy of `saved`. */
   const [draft, setDraft] = useState<CaseDetail | null>(null);
   const [versions, setVersions] = useState<CaseVersionSummary[]>([]);
   const [dueAtInput, setDueAtInput] = useState("");
@@ -189,7 +162,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
   const [inspectMaterialId, setInspectMaterialId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const mounted = useRef(true);
-  /** Counter for local ids of options added and not saved yet. */
   const newOptionSeq = useRef(0);
 
   useEffect(() => {
@@ -222,7 +194,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
       : null,
   );
 
-  // ── Load the case (GET /cases/:id) ──
   useEffect(() => {
     let alive = true;
     caseService.getCaseById(caseId).then(
@@ -244,7 +215,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
     };
   }, [caseId, reloadTick]);
 
-  // Course name / code for 03.5 info card and the 03.7 dialog ("—" / omitted when it cannot be read).
   const courseId = saved?.courseId;
   useEffect(() => {
     if (!courseId) return;
@@ -258,7 +228,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
     };
   }, [courseId]);
 
-  // Load lineage version history for version switcher & student-activity badges.
   const savedStatus = saved?.status;
   useEffect(() => {
     if (!savedStatus) return;
@@ -272,7 +241,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
     };
   }, [caseId, reloadTick, savedStatus]);
 
-  // Success toasts close by themselves; error toasts stay until closed.
   useEffect(() => {
     if (toast?.type !== "success") return;
     const timer = window.setTimeout(() => setToast(null), 4000);
@@ -308,7 +276,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
     );
   }
 
-  // ── Ready ──
   const status = saved.status;
   const editable = !saved.archivedAt && isEditable(status);
   const fieldsDisabled = !editable || pending;
@@ -352,8 +319,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
       });
       return false;
     }
-    // FND §5 checked here first so the lecturer gets the translated reason; the backend checks again.
-    // Only issues the draft introduces block the save (a flaw already in the saved tree does not).
     const savedIssues = new Set(analyzeTree(saved.nodes, saved.rootNodeId).issues);
     const newIssues = tree.issues.filter((issue) => !savedIssues.has(issue));
     if (toSave.length > 0 && newIssues.length > 0) {
@@ -371,9 +336,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
     const savedIds = new Set<string>();
     try {
       if (body) latest = await caseService.updateCase(caseId, body);
-      // One request per changed node; the backend checks the tree after each one. A node
-      // rejected only because another changed node is not saved yet (e.g. a target still orphaned)
-      // is retried after the others, until a pass saves nothing more.
       let remaining = toSave;
       let lastRejection: unknown = null;
       while (remaining.length > 0) {
@@ -402,7 +364,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
       return true;
     } catch (error) {
       if (!mounted.current) return false;
-      // Keep what the backend already accepted; the rest of the draft stays as typed.
       if (latest) {
         const confirmed = latest;
         setSaved(confirmed);
@@ -430,7 +391,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
     }
   }
 
-  /** PATCH /cases/:id/status — refreshes version lineage immediately so badges/notices/actions never stay stale. */
   async function requestStatus(target: CaseStatus): Promise<RequestError | null> {
     setPending(true);
     try {
@@ -746,7 +706,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
         </div>
       </div>
 
-      {/* ══ 03.6 sticky above-the-fold governance bar & 03.7 publish dialog ══ */}
       {!saved.archivedAt && <CaseGovernanceBar
         className="sticky top-2 z-20 shadow-eb-card"
         status={status}
@@ -769,7 +728,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
         onOpenDraftVersion={(draftId) => requestSwitchVersion(draftId)}
       />}
 
-      {/* Dirty-state version switch confirmation guard */}
       <Dialog
         open={pendingVersionTargetId !== null}
         onClose={() => !pending && setPendingVersionTargetId(null)}
@@ -824,7 +782,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
       <div className="flex flex-col items-stretch gap-5 lg:flex-row lg:items-start">
         {saved.learningMode === "BRANCHING_STUDY" ? (
           <>
-            {/* ══ 03.4 left column ══ */}
             <div className="flex min-w-0 flex-1 flex-col gap-5">
               <EditorCard className="gap-5" labelledBy={`${uid}-branching-meta`}>
                 <div className="flex flex-col gap-[18px]">
@@ -950,7 +907,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
               )}
             </div>
 
-            {/* ══ 03.4 right column ══ */}
             <div className="flex min-w-0 flex-col gap-5 lg:w-[45%] lg:shrink-0 xl:w-[46%] xl:max-w-[560px]">
               <EditorCard className="gap-[23px]" labelledBy={`${uid}-tree`}>
                 <div className="flex items-center gap-2">
@@ -1109,7 +1065,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
           </>
         ) : (
           <>
-            {/* ══ 03.5 left column ══ */}
             <div className="flex min-w-0 flex-1 flex-col gap-5">
               <EditorCard className="gap-6" labelledBy={`${uid}-review`}>
                 <h2 id={`${uid}-review`} className={CARD_TITLE}>
@@ -1176,7 +1131,6 @@ function CaseEditor({ caseId }: { caseId: string }) {
               })}
             </div>
 
-            {/* ══ 03.5 right column ══ */}
             <div className="flex min-w-0 flex-col gap-5 lg:w-[45%] lg:shrink-0 xl:w-[46%] xl:max-w-[560px]">
               <EditorCard className="gap-[23px]" labelledBy={`${uid}-info`}>
                 <h2 id={`${uid}-info`} className={CARD_TITLE}>
@@ -1295,8 +1249,6 @@ function ErrorMessage({ error }: { error: RequestError }) {
   );
 }
 
-// ── 03.4 "Tình huống" card ───────────────────────────────────────────────────
-
 function SituationCard({
   node,
   tag,
@@ -1352,8 +1304,6 @@ function SituationCard({
   );
 }
 
-// ── 03.4 options ────────────────────────────────────────────────────────────
-
 function OptionEditor({
   uid,
   index,
@@ -1368,7 +1318,6 @@ function OptionEditor({
   uid: string;
   index: number;
   option: CaseOption;
-  /** Nodes the option may lead to (every node of the case except the one being edited). */
   targets: CaseNode[];
   targetTag: (n: CaseNode) => string;
   disabled: boolean;
@@ -1501,7 +1450,6 @@ function OptionCollapsed({
   );
 }
 
-/** Icon/trash-2 (16, stroke 1.511) — removes the option from the draft; saved with the node. */
 function DeleteIcon({ label, disabled, onDelete }: { label: string; disabled: boolean; onDelete: () => void }) {
   return (
     <button
@@ -1519,8 +1467,6 @@ function DeleteIcon({ label, disabled, onDelete }: { label: string; disabled: bo
     </button>
   );
 }
-
-// ── "Hạn nộp bài & chính sách quá hạn" ───────────────────────────────────────
 
 function DeadlineSettingsCard({
   uid,
@@ -1597,11 +1543,6 @@ function DeadlineSettingsCard({
     </EditorCard>
   );
 }
-
-// ── "Đoạn nguồn được trích" (03.4 / 03.5 — Grounded Source Citations) ────────
-// When `grounding?.tracked && grounding.sourceChunks.length > 0`: renders ONLY exact tracked cited chunks.
-// When `!grounding?.tracked` (manual or legacy untracked case): NEVER fabricates Chunk #1 & #2 citations;
-// lists only the course's indexed TeachingMaterial links so lecturers can inspect sources honestly.
 
 function SourcesCard({
   courseId,
@@ -1778,8 +1719,6 @@ function SourcesCard({
     </EditorCard>
   );
 }
-
-// ── Loading ─────────────────────────────────────────────────────────────────
 
 function EditorSkeleton({ label }: { label: string }) {
   const card = (lines: number[], height?: number) => (

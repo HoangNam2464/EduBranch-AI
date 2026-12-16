@@ -4,14 +4,6 @@ import { AnimatedCount } from "@/components/ds/motion";
 import { cx } from "@/components/ds/shared";
 import { isEmptyMetricValue } from "./MetricCard.helpers";
 
-/**
- * Shared metric cards across Dashboard, Management, and Detail layouts:
- *  - stacked: vertical icon+label row above focal value
- *  - compact: icon tile beside stacked label and value
- *  - tile: taller summary tile filling row height
- *  - inline: compact single-band KPI card with icon left, label middle, value right
- *  - kpi: divided multi-column KPI band item with optional trend/warning pill
- */
 export type MetricCardVariant = "stacked" | "compact" | "tile" | "inline" | "kpi";
 
 export interface MetricDelta {
@@ -27,11 +19,8 @@ export interface MetricCardProps {
   value: ReactNode;
   icon?: LucideIcon;
   iconStrokeWidth?: number;
-  /** kpi only: trend / alert pill under the value. */
   delta?: MetricDelta;
-  /** kpi only: 1px left divider (every metric of the band after the first). */
   divided?: boolean;
-  /** Optional reason shown when value is empty (null, undefined, or ""). */
   emptyReason?: string;
   className?: string;
 }

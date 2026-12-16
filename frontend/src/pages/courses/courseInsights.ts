@@ -15,11 +15,6 @@ import { materialService } from "@/services/materialService";
 import { groupCaseFamilies } from "@/pages/cases/caseUi";
 import type { Case, TeachingMaterial } from "@/types";
 
-/**
- * Per-course figures shown on 02.1 / 02.4, derived only from real endpoints:
- * GET /courses/:id/materials (processing_status) and GET /courses/:id/cases (status).
- * The course API itself returns no counts (BE gap: aggregate counts on GET /courses).
- */
 export interface CourseInsights {
   materials: TeachingMaterial[];
   cases: Case[];
@@ -29,13 +24,10 @@ export interface CourseSummary {
   documents: number;
   ready: number;
   failed: number;
-  /** PENDING or PROCESSING. */
   inProgress: number;
   cases: number;
   published: number;
-  /** Case families without any PUBLISHED version yet (`published + unpublishedCases === cases`). */
   unpublishedCases: number;
-  /** Published case families that also have an in-progress revision draft. */
   revisionDrafts: number;
   drafts: number;
   reviewed: number;
@@ -66,10 +58,6 @@ export function summarize({ materials, cases }: CourseInsights): CourseSummary {
   };
 }
 
-/**
- * Course thumbnails on 02.1 are decorative (the API has no course image): icon and tone cycle
- * with the list position exactly as drawn in Figma, with the stroke measured on each icon.
- */
 const VISUALS: Array<{ icon: LucideIcon; stroke: number }> = [
   { icon: ShieldCheck, stroke: 1.7 },
   { icon: GitBranch, stroke: 1.5 },
@@ -87,7 +75,6 @@ export function courseVisual(index: number): { icon: LucideIcon; stroke: number;
   return { ...visual, tone: TONES[((index % TONES.length) + TONES.length) % TONES.length] };
 }
 
-/** "2.4 MB" style size (decimal point, one decimal for MB/KB as on 02.4 / 02.7). */
 export function formatFileSize(bytes: number, t: (key: string, opts: { value: string }) => string): string {
   if (bytes >= 1024 * 1024) return t("g2.common.fileSize.mb", { value: trim(bytes / (1024 * 1024)) });
   if (bytes >= 1024) return t("g2.common.fileSize.kb", { value: trim(bytes / 1024) });

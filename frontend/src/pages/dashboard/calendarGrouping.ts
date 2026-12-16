@@ -1,9 +1,5 @@
 import type { Case } from "@/types";
 
-/**
- * Groups cases by local deadline date key (YYYY-M-D) matching `buildMonthWeeks`.
- * Only cases with a non-null, valid `dueAt` deadline are plotted.
- */
 export function groupCasesByDay(cases: Case[]): Map<string, Case[]> {
   const map = new Map<string, Case[]>();
   for (const c of cases) {

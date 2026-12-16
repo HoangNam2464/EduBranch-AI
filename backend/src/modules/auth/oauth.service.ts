@@ -34,8 +34,8 @@ import {
   OAuthVerifyLinkPasswordDto,
 } from "./dto/oauth.dto";
 
-const ONBOARDING_TTL_SECONDS = 60 * 10; // 10 minutes
-const STATE_TTL_SECONDS = 60 * 10; // 10 minutes
+const ONBOARDING_TTL_SECONDS = 60 * 10;
+const STATE_TTL_SECONDS = 60 * 10;
 const LINK_TICKET_TTL_MINUTES = 15;
 
 export interface VerifiedOidcIdentity {
@@ -406,7 +406,6 @@ export class OAuthService {
       }
     }
 
-    // MICROSOFT Entra v2.0 ('common' supports both organizational & personal MSA tenants per OPT-D A3)
     try {
       const jwks = this.getJwks(cfg.jwksUri);
       const { payload } = await jwtVerify(idToken, jwks, {
@@ -509,7 +508,6 @@ export class OAuthService {
       stateData.nonce,
     );
 
-    // 1. Check if (provider, provider_subject) is already linked
     const linkedRes = await this.db.query<UserAuthRow>(
       `SELECT u.id, u.email, u.full_name, u.role, u.is_active,
               u.student_code, u.department, u.lecturer_verification_status
@@ -547,7 +545,6 @@ export class OAuthService {
       return { outcome: "AUTHENTICATED", ...authResponse };
     }
 
-    // 2. Check if an account with the same email already exists (A4 Anti-Hijacking: NEVER auto-merge!)
     const existingRes = await this.db.query<UserAuthRow>(
       `SELECT id, email, password_hash, full_name, role, is_active
          FROM users
@@ -611,7 +608,6 @@ export class OAuthService {
       };
     }
 
-    // 3. Brand-new user -> require explicit role selection (A2)
     const onboardingToken = this.jwtService.sign(
       {
         purpose: "oauth_onboarding",

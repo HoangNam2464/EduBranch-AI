@@ -49,8 +49,6 @@ from app.retrieval.service import build_rag_context, retrieve_chunks
 
 _MIN_RETRY_REMAINING_SECONDS = 4.0
 
-# Count only references embedded in words. Standalone HTML examples and
-# escaped punctuation are valid course content and must stay literal.
 _WORD_REFERENCE = re.compile(
     r"&([A-Za-z][A-Za-z0-9]{0,30}|#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6});"
 )
@@ -331,8 +329,6 @@ Reference Course Materials:
             attempt_timeout_seconds=self._attempt_timeout,
         )
 
-        # 1. RAG retrieval strictly isolated to course_id, selected material_ids, and active embedding_model,
-        # bounded inside the configured monotonic generation budget.
         query = request.topic_hint if request.topic_hint else "University experiential case study"
         calibrated = (
             settings.case_topic_min_similarity is not None
@@ -399,7 +395,6 @@ Reference Course Materials:
         rag_context = build_rag_context(chunks)
         source_chunk_ids = [c.chunk_id for c in chunks]
 
-        # 2. Verify configured API key when using real provider
         has_api_key = False
         if settings.ai_provider == "openai" and settings.openai_api_key and not settings.openai_api_key.startswith("ci-"):
             has_api_key = True
@@ -506,7 +501,6 @@ Reference Course Materials:
                 try:
                     raw_output = await call_model(call_timeout)
                 except ProviderRateLimitError:
-                    # No provider error text, student work, previous model responses or raw files.
                     if active_provider_name != "gemini" or validation_feedback:
                         raise
                     alternate = approved_case_fallback(query, [chunk.text for chunk in chunks])
@@ -516,7 +510,6 @@ Reference Course Materials:
                     if remaining < min_retry_window:
                         raise GenerationTimeoutError("No time left for alternate provider")
                     provider = alternate
-                    # Never spend a second fallback call on a retry or invalid tree.
                     last_attempt = attempt
                     active_provider_name = "openai"
                     active_model_name = alternate.model_name

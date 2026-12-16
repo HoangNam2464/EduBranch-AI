@@ -1,9 +1,3 @@
-/**
- * Student · "Khóa học của tôi" — Figma 07.3, with the "Tham gia lớp học" dialog 07.4 (?join=true).
- *
- * Real data: GET /student/courses returns enrolled courses for the authenticated student.
- * Joining: POST /courses/enroll with { inviteCode }.
- */
 import { matchesOffering, offeringLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";

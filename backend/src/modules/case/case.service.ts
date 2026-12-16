@@ -21,8 +21,6 @@ import { findTreeViolation, findGeneratedTreeViolation, findPublishedTreeViolati
 
 const CASE_VERSIONS_COUNT_SQL = `(SELECT COUNT(*)::int FROM cases cv WHERE cv.case_group_id = c.case_group_id) AS versions_count`;
 
-// V24 copies proven parent evidence at clone time. For older data an event
-// proves generation only for its own case ID, never an entire version group.
 const CASE_GROUNDING_JSON_SQL = `COALESCE((
   SELECT jsonb_build_object(
     'tracked', TRUE,
@@ -144,11 +142,6 @@ export class CaseService {
     }
   }
 
-  /**
-   * D-07 -> A: Lecturer creates a manual REVIEW_STUDY draft without seed/fixture data.
-   * Starts in DRAFT with root_node_id = NULL and zero decision tree rows.
-   * Logs structured application event (V7 audit_events CHECK does not permit synthetic CASE_GENERATED).
-   */
   async createCase(lecturerId: string, dto: CreateCaseDto) {
     if (dto.learningMode !== "REVIEW_STUDY") {
       throw new BadRequestException("Manual case creation only supports REVIEW_STUDY in MVP");
@@ -258,7 +251,6 @@ export class CaseService {
     }
     const effectiveIdempotencyKey = rawIdempotencyKey || randomUUID();
 
-    // Verify lecturer exists
     const userRes = await this.db.query(
       "SELECT id FROM users WHERE id = $1 AND role = 'LECTURER'",
       [lecturerId],
@@ -267,7 +259,6 @@ export class CaseService {
       throw new ForbiddenException("Only lecturers can generate cases");
     }
 
-    // Verify course exists (404 if missing) and belongs to this lecturer (403 if non-owner)
     const courseRes = await this.db.query(
       "SELECT id, lecturer_id, is_active FROM courses WHERE id = $1",
       [courseId],
@@ -279,13 +270,10 @@ export class CaseService {
     if (courseRow.lecturer_id !== undefined && courseRow.lecturer_id !== lecturerId) {
       throw new ForbiddenException("You do not own this course");
     }
-    // no new cases in an archived course
     if (courseRow.is_active === false) {
       throw new ConflictException("Course is archived");
     }
 
-    // verify >= 1 teaching material exists, belongs to this course,
-    // is COMPLETED, and has non-blank indexed chunks in PostgreSQL before calling AI Service.
     const uniqueMaterialIds = Array.from(
       new Set((dto.materialIds ?? []).map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean)),
     );
@@ -345,7 +333,6 @@ export class CaseService {
       numNodes: learningMode === "REVIEW_STUDY" ? null : (dto.numNodes ?? null),
     });
 
-    // Persistent PostgreSQL case_generation_requests coordination
     const claim = await this.claimOrReplayGenerationRequest({
       lecturerId,
       courseId,
@@ -358,7 +345,6 @@ export class CaseService {
     }
     const requestRecordId = claim.requestId;
 
-    // Call AI Service to generate case draft
     const startedAt = Date.now();
     let aiResponse: any;
     try {
@@ -376,12 +362,10 @@ export class CaseService {
       throw err;
     }
 
-    // Atomic Persistence of DRAFT case + COMPLETED case_generation_requests row
     const client = await this.db.getClient();
     try {
       await client.query("BEGIN");
 
-      // C1-B: re-check course active status under a share lock
       const lockRes = await client.query(
         "SELECT is_active FROM courses WHERE id = $1 FOR SHARE",
         [courseId],
@@ -655,7 +639,6 @@ export class CaseService {
       );
 
       if ((existingRes?.rows ?? []).length === 0) {
-        // Fallback when mockDbClient returns empty rows on INSERT in legacy unit mocks
         await client.query("COMMIT");
         return { action: "PROCEED", requestId: reqId };
       }
@@ -663,7 +646,6 @@ export class CaseService {
       const existing = existingRes.rows[0];
       const existingId = String(existing.id);
 
-      // 1. Expired (> 24h) -> safe reset regardless of prior parameters
       if (existing.is_expired === true) {
         await client.query(
           `UPDATE case_generation_requests
@@ -682,7 +664,6 @@ export class CaseService {
         return { action: "PROCEED", requestId: existingId };
       }
 
-      // 2. Non-expired parameter mismatch -> 409 Conflict
       if (existing.request_fingerprint !== params.requestFingerprint) {
         await client.query("COMMIT");
         throw new ConflictException({
@@ -692,7 +673,6 @@ export class CaseService {
         });
       }
 
-      // 3. Completed with live case_id -> replay existing DRAFT case without calling LLM or inserting duplicate
       if (existing.status === "COMPLETED" && existing.case_id) {
         const caseExistsRes = await client.query("SELECT id FROM cases WHERE id = $1", [existing.case_id]);
         if ((caseExistsRes?.rows ?? []).length > 0) {
@@ -701,7 +681,6 @@ export class CaseService {
         }
       }
 
-      // 4. Active IN_PROGRESS (< 90s) -> 409 Conflict
       if (existing.status === "IN_PROGRESS" && existing.is_stale !== true) {
         await client.query("COMMIT");
         throw new ConflictException({
@@ -711,7 +690,6 @@ export class CaseService {
         });
       }
 
-      // 5. FAILED, stale IN_PROGRESS (<= NOW() - 90s), or COMPLETED with deleted case_id -> safe reset & retry
       await client.query(
         `UPDATE case_generation_requests
             SET course_id = $1,
@@ -874,7 +852,6 @@ export class CaseService {
       };
     }
 
-    // For lecturers & admin: retrieve full decision tree for review editor / rubric
     const nodesRes = await this.db.query(
       "SELECT * FROM case_nodes WHERE case_id = $1 ORDER BY node_index ASC",
       [caseId],
@@ -891,7 +868,6 @@ export class CaseService {
       options = optionsRes.rows;
     }
 
-    // Attach options to corresponding nodes for structured tree representation
     const populatedNodes = nodes.map((node: any) => ({
       ...node,
       options: options.filter((opt: any) => opt.node_id === node.id),
@@ -978,7 +954,6 @@ export class CaseService {
       return res.rows.map((r: any) => this.normalizeCaseDeadlineRow(r));
     }
 
-    // STUDENT: must be enrolled in course_enrollments; returns only PUBLISHED cases with safe projection
     const enrolledRes = await this.db.query(
       "SELECT id FROM course_enrollments WHERE course_id = $1 AND student_id = $2",
       [courseId, userId],
@@ -1069,11 +1044,6 @@ export class CaseService {
     };
   }
 
-  /**
-   * Deep-clone a PUBLISHED case into a new DRAFT version
-   * (`version = MAX(version) + 1`) sharing `case_group_id` with `parent_case_id = sourceCaseId`.
-   * Rejects with 409 UNPUBLISHED_VERSION_EXISTS if any row in `case_group_id` is not PUBLISHED.
-   */
   async createCaseVersion(sourceCaseId: string, lecturerId: string) {
     const client = await this.db.getClient();
     let newCaseId = "";
@@ -1291,10 +1261,6 @@ export class CaseService {
     return this.getCaseById(newCaseId, "LECTURER", lecturerId);
   }
 
-  /**
-   * Return version history for a case's `case_group_id` ordered by `version DESC`,
-   * including per-version student activity counts (owning LECTURER or ADMIN only).
-   */
   async listCaseVersions(caseId: string, user?: { id?: string; role?: string }) {
     const role = user?.role;
     const userId = user?.id;
@@ -1373,7 +1339,6 @@ export class CaseService {
     lecturerId: string,
     dto: UpdateCaseDto,
   ) {
-    // P0-DATA-03: Ownership check
     const caseRes = await this.db.query(
       `SELECT c.status, c.learning_mode, co.lecturer_id, co.is_active
        FROM cases c
@@ -1605,13 +1570,6 @@ export class CaseService {
     }
   }
 
-  /**
-   * `PUT /cases/:id/nodes/:nodeId` saves one node — its situation and its
-   * options (text, consequence, next node). Options with an `id` are updated in place, new
-   * ones are inserted, missing ones are deleted. The whole tree is checked before
-   * anything is written. The case status does not change;
-   * editing is allowed in DRAFT and REVIEWED only, like `PUT /cases/:id`.
-   */
   async updateCaseNode(caseId: string, nodeId: string, lecturerId: string, dto: UpdateCaseNodeDto) {
     if (!dto.situation?.trim()) throw new BadRequestException("Situation is required");
     for (const option of dto.options ?? []) {
@@ -1635,7 +1593,6 @@ export class CaseService {
       if (caseRow.lecturer_id !== lecturerId) {
         throw new ForbiddenException("You can only edit cases in your own courses");
       }
-      // an archived course is read-only, as for case generation
       if (caseRow.is_active === false) throw new ConflictException("Course is archived");
       if (caseRow.status === "APPROVED" || caseRow.status === "PUBLISHED") {
         throw new ForbiddenException("Cannot edit an APPROVED or PUBLISHED case directly. Revert to DRAFT first.");
@@ -1693,7 +1650,6 @@ export class CaseService {
         try {
           await client.query("DELETE FROM case_options WHERE id = ANY($1)", [removedIds]);
         } catch (e) {
-          // Any other table that still references the option (e.g. legacy student_arguments): 409, not 500.
           if ((e as { code?: string }).code === "23503") {
             throw new ConflictException("An option that students already used cannot be removed");
           }
@@ -1735,7 +1691,6 @@ export class CaseService {
           caseId,
         ]);
       }
-      // Re-check the edited node against what was actually written before committing.
       const writtenRes = await client.query(
         "SELECT next_node_id FROM case_options WHERE node_id = $1 ORDER BY option_index ASC NULLS LAST, id ASC",
         [nodeId],
@@ -1762,7 +1717,6 @@ export class CaseService {
     lecturerId: string,
     newStatus: "DRAFT" | "REVIEWED" | "APPROVED" | "PUBLISHED",
   ) {
-    // P0-DATA-03: Verify course ownership
     const caseRes = await this.db.query(
       `SELECT c.id,
               COALESCE(c.case_group_id, c.id) AS case_group_id,
@@ -1785,7 +1739,6 @@ export class CaseService {
       throw new ForbiddenException("You can only change the status of cases in your own courses");
     }
 
-    // P0-DATA-03: Enforce valid state machine transitions (DRAFT -> REVIEWED -> APPROVED -> PUBLISHED)
     const ALLOWED_TRANSITIONS: Record<string, string[]> = {
       DRAFT: ["REVIEWED"],
       REVIEWED: ["APPROVED", "DRAFT"],
@@ -1815,9 +1768,6 @@ export class CaseService {
       await client.query("BEGIN");
       let snapshot: any;
       if (isPublishedRevert) {
-        // Lock ALL rows in case_group_id in strictly ascending id ASC order (matching createCaseVersion and
-        // ReviewStudyService.submit), then re-query case_group_id in a fresh post-lock statement snapshot so
-        // reverting v1 to DRAFT is rejected with 409 whenever a sibling unpublished draft or newer version exists.
         const lockedGroup = await client.query(
           `SELECT id, status, version, learning_mode, root_node_id, context_text, problem_text
              FROM cases
@@ -1880,7 +1830,6 @@ export class CaseService {
           throw new BadRequestException("Cannot advance Review Study case: Problem text must be provided");
         }
       }
-      // Re-read the graph only after taking the same case lock as updateCaseNode/startAttempt.
       if (newStatus === "PUBLISHED") {
         if (lockedMode === "REVIEW_STUDY") {
           if (!snapshot.context_text?.trim()) throw new BadRequestException("Cannot publish Review Study case: Context text must be provided");
@@ -1940,7 +1889,6 @@ export class CaseService {
     return { id: caseId, status: newStatus };
   }
 
-  /** A failed generation is logged with its duration; never with material text. */
   private async recordGenerationFailure(lecturerId: string, courseId: string, startedAt: number, err: unknown) {
     const status = (err as { status?: number; getStatus?: () => number })?.getStatus?.() ?? (err as any)?.status;
     await this.audit?.record({

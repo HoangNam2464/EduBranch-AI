@@ -3,7 +3,6 @@ import type { MaterialChunk, TeachingMaterial } from "@/types";
 
 export const pad2 = (value: number): string => String(value).padStart(2, "0");
 
-/** "20/10/2026" — upload date as shown in the Figma "Tải lên" row. */
 export function formatUploadDate(value: string | undefined): string | null {
   if (!value) return null;
   const date = new Date(value);

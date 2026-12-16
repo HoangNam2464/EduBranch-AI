@@ -111,19 +111,18 @@ describe("NotificationService (Spec 025 / E5 & CHK002)", () => {
       preferred_language: "en",
     };
 
-    // Run 1: IN_APP commits. The failed SMTP send rolls back only the EMAIL delivery.
     mail.sendMail.mockRejectedValueOnce(new Error("SMTP connection refused"));
     client.query
-      .mockResolvedValueOnce({ rows: [{ locked: true }] }) // advisory lock
-      .mockResolvedValueOnce({ rows: [candidate] }) // candidates
-      .mockResolvedValueOnce({}) // BEGIN IN_APP
-      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "deliv-in-1" }] }) // claim IN_APP
-      .mockResolvedValueOnce({}) // INSERT notifications
-      .mockResolvedValueOnce({}) // COMMIT IN_APP
-      .mockResolvedValueOnce({}) // BEGIN EMAIL
-      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "deliv-em-1" }] }) // claim EMAIL
-      .mockResolvedValueOnce({}) // ROLLBACK EMAIL
-      .mockResolvedValueOnce({ rows: [{ pg_advisory_unlock: true }] }); // unlock
+      .mockResolvedValueOnce({ rows: [{ locked: true }] })
+      .mockResolvedValueOnce({ rows: [candidate] })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "deliv-in-1" }] })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "deliv-em-1" }] })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rows: [{ pg_advisory_unlock: true }] });
 
     const run1 = await service.processDeadlineReminders(new Date("2026-12-06T10:00:00Z"));
     expect(run1).toEqual({ skipped: false, dispatchedInApp: 1, dispatchedEmail: 0 });
@@ -131,18 +130,17 @@ describe("NotificationService (Spec 025 / E5 & CHK002)", () => {
     expect(mail.sendMail).toHaveBeenCalledTimes(1);
     expect(client.query).toHaveBeenCalledWith("ROLLBACK");
 
-    // Run 2: IN_APP conflict (rowCount 0 -> no second notification), EMAIL claimed & sent (rowCount 1)
     client.query.mockReset();
     mail.sendMail.mockResolvedValueOnce({ messageId: "<msg-ok@local>" });
     client.query
       .mockResolvedValueOnce({ rows: [{ locked: true }] })
       .mockResolvedValueOnce({ rows: [candidate] })
-      .mockResolvedValueOnce({}) // BEGIN IN_APP
-      .mockResolvedValueOnce({ rowCount: 0, rows: [] }) // ON CONFLICT DO NOTHING
-      .mockResolvedValueOnce({}) // COMMIT IN_APP
-      .mockResolvedValueOnce({}) // BEGIN EMAIL
-      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "deliv-em-2" }] }) // claim EMAIL
-      .mockResolvedValueOnce({}) // COMMIT EMAIL
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rowCount: 0, rows: [] })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "deliv-em-2" }] })
+      .mockResolvedValueOnce({})
       .mockResolvedValueOnce({ rows: [{ pg_advisory_unlock: true }] });
 
     const run2 = await service.processDeadlineReminders(new Date("2026-12-06T10:01:00Z"));

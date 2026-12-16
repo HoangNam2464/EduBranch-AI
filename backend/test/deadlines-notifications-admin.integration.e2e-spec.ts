@@ -46,10 +46,6 @@ interface CapturedSmtpMessage {
   rawData: string;
 }
 
-/**
- * Ephemeral local RFC-5321 SMTP server so `MailService.sendMail` executes genuine
- * Nodemailer TCP SMTP delivery without external network dependencies.
- */
 async function startEphemeralSmtpServer(): Promise<{
   port: number;
   messages: CapturedSmtpMessage[];
@@ -130,11 +126,6 @@ async function startEphemeralSmtpServer(): Promise<{
   };
 }
 
-/**
- * Spec 025 (`SLICE-07`) — Deadlines (`E4`), Late Policies (`E6` / `CHK003`),
- * Deduplicated `24H`/`2H` Reminders (`E5` / `CHK002`), and Admin `7d`/`30d` Real Activity Chart
- * + User Status `lockedUsers` KPI (`E3` / `CHK001` / `CHK004` / `FE-A03`) — Real HTTP + PostgreSQL 16 E2E.
- */
 describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Chart — Real HTTP on PG16 (Spec 025)", () => {
   const base = {
     host: process.env.POSTGRES_HOST || "localhost",
@@ -427,7 +418,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
     expect(putRes.body.data.dueAt).toBe(targetDue);
     expect(putRes.body.data.latePolicy).toBe("CLOSE_AFTER_DEADLINE");
 
-    // Publish v1: DRAFT -> REVIEWED -> APPROVED -> PUBLISHED
     for (const nextStatus of ["REVIEWED", "APPROVED", "PUBLISHED"] as const) {
       await http()
         .patch(`/api/v1/cases/${caseId}/status`)
@@ -436,7 +426,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
         .expect(200);
     }
 
-    // Student read returns dueAt & latePolicy and never leaks decision tree nodes
     const stuGet = await http()
       .get(`/api/v1/cases/${caseId}`)
       .set("Authorization", auth.stuA)
@@ -445,7 +434,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
     expect(stuGet.body.data.latePolicy).toBe("CLOSE_AFTER_DEADLINE");
     expect(stuGet.body.data.nodes).toBeUndefined();
 
-    // Clone v2 via POST /cases/:id/versions -> inherits dueAt & latePolicy
     const cloneRes = await http()
       .post(`/api/v1/cases/${caseId}/versions`)
       .set("Authorization", auth.lectA)
@@ -454,7 +442,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
     expect(cloneRes.body.data.dueAt).toBe(targetDue);
     expect(cloneRes.body.data.latePolicy).toBe("CLOSE_AFTER_DEADLINE");
 
-    // Lecturer can clear dueAt on v2 draft by sending null
     const clearRes = await http()
       .put(`/api/v1/cases/${cloneRes.body.data.id}`)
       .set("Authorization", auth.lectA)
@@ -476,7 +463,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       latePolicy: "CLOSE_AFTER_DEADLINE",
     });
 
-    // stuA starts an in-progress attempt before deadline; stuB completes an attempt before deadline
     const stuAStart = await http()
       .post(`/api/v1/cases/${branching.caseId}/branching-attempts`)
       .set("Authorization", auth.stuA)
@@ -494,10 +480,8 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       .send({ nodeId: branching.rootNodeId, selectedOptionId: branching.optA })
       .expect(201);
 
-    // Move case deadline into the past
     await q(`UPDATE cases SET due_at = $1 WHERE id = $2`, [pastDue, branching.caseId]);
 
-    // (a) Starting a new Branching attempt after deadline -> 403 DEADLINE_CLOSED
     const lateStart = await http()
       .post(`/api/v1/cases/${branching.caseId}/branching-attempts`)
       .set("Authorization", auth.stuB)
@@ -507,7 +491,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       dueAt: pastDue,
     });
 
-    // (b) Advancing an in-progress attempt after deadline -> 403 DEADLINE_CLOSED
     const lateStep = await http()
       .post(`/api/v1/branching-attempts/${inProgressAttemptId}/step`)
       .set("Authorization", auth.stuA)
@@ -515,7 +498,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       .expect(403);
     expect(lateStep.body.code).toBe("DEADLINE_CLOSED");
 
-    // (c) Submitting reflection after deadline -> 403 DEADLINE_CLOSED
     const lateRefl = await http()
       .post(`/api/v1/branching-attempts/${completedBeforeDueId}/reflection`)
       .set("Authorization", auth.stuB)
@@ -523,7 +505,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       .expect(403);
     expect(lateRefl.body.code).toBe("DEADLINE_CLOSED");
 
-    // (d) Student can still read previously completed attempt & Lecturer can still post qualitative feedback
     const getCompleted = await http()
       .get(`/api/v1/branching-attempts/${completedBeforeDueId}`)
       .set("Authorization", auth.stuB)
@@ -540,7 +521,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       })
       .expect(201);
 
-    // (e) Review Study under CLOSE_AFTER_DEADLINE -> 403 DEADLINE_CLOSED
     const review = await seedReviewCase({
       title: "Strict Close Review Study Case",
       status: "PUBLISHED",
@@ -580,7 +560,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       latePolicy: "ALLOW_LATE_WITH_TAG",
     });
 
-    // Late Branching attempt -> completes with isLate === true & allows reflection
     const startRes = await http()
       .post(`/api/v1/cases/${branching.caseId}/branching-attempts`)
       .set("Authorization", auth.stuA)
@@ -614,7 +593,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       .expect(200);
     expect(listRes.body.data[0]?.isLate).toBe(true);
 
-    // Late Review Study submission -> 201 with isLate === true
     const rsRes = await http()
       .post(`/api/v1/cases/${review.caseId}/review-study/submit`)
       .set("Authorization", auth.stuA)
@@ -632,7 +610,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       .expect(200);
     expect(rsDetail.body.data.isLate).toBe(true);
 
-    // Lecturer Feedback Queue surfaces isLate === true for BOTH Branching & Review Study
     const queueRes = await http()
       .get(`/api/v1/lecturer-feedback/submissions`)
       .set("Authorization", auth.lectA)
@@ -652,12 +629,10 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
     if (!reachable || !notificationService || !smtp) return;
 
     smtp.messages.length = 0;
-    // Use a dynamic future anchor (+30d) so Test 1's (Date.now() + 72h) case never collides with [now, now + 24h]
     const now = new Date(Date.now() + 30 * 86_400_000);
     const dueIn20h = new Date(now.getTime() + 20 * 3_600_000).toISOString();
     const dueIn90m = new Date(now.getTime() + 90 * 60_000).toISOString();
 
-    // Seed active Review Study case due in 20h, where stuB has already submitted and stuA has NOT
     const activeReminderCase = await seedReviewCase({
       courseId: courseActive,
       title: "24H/2H Reminder Target Case",
@@ -671,7 +646,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       [randomUUID(), activeReminderCase.caseId, u.stuB],
     );
 
-    // Seed archived-course case due in 20h -> must NOT trigger any reminder
     await seedReviewCase({
       courseId: courseArchived,
       title: "Archived Course Reminder Case",
@@ -679,7 +653,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       dueAt: dueIn20h,
     });
 
-    // (a) Advisory lock contention check: holding DEADLINE_REMINDER_LOCK_KEY causes scan to skip cleanly
     const lockClient = await pool!.connect();
     try {
       await lockClient.query("SELECT pg_advisory_lock($1)", [DEADLINE_REMINDER_LOCK_KEY]);
@@ -694,7 +667,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       lockClient.release();
     }
 
-    // (b) Run processDeadlineReminders 3 times consecutively in 24H window -> 0 duplicates!
     const run1 = await notificationService.processDeadlineReminders(now);
     const run2 = await notificationService.processDeadlineReminders(now);
     const run3 = await notificationService.processDeadlineReminders(now);
@@ -705,7 +677,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
     expect(smtp.messages).toHaveLength(1);
     expect(smtp.messages[0].envelopeTo.join(",")).toContain("stua025@test.local");
 
-    // (c) Move case into 2H window & run twice -> dispatches 1 additional 2H In-App + 1 Email, 0 duplicates
     await q(`UPDATE cases SET due_at = $1 WHERE id = $2`, [dueIn90m, activeReminderCase.caseId]);
     const run2hFirst = await notificationService.processDeadlineReminders(now);
     const run2hSecond = await notificationService.processDeadlineReminders(now);
@@ -714,14 +685,12 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
     expect(run2hSecond).toEqual({ skipped: false, dispatchedInApp: 0, dispatchedEmail: 0 });
     expect(smtp.messages).toHaveLength(2);
 
-    // Completed student stuB received 0 notifications
     const stuBNotifs = await http()
       .get("/api/v1/notifications")
       .set("Authorization", auth.stuB)
       .expect(200);
     expect(stuBNotifs.body.data).toEqual({ items: [], unreadCount: 0 });
 
-    // Incomplete student stuA received 2 notifications (DEADLINE_2H, DEADLINE_24H)
     const stuANotifs = await http()
       .get("/api/v1/notifications")
       .set("Authorization", auth.stuA)
@@ -738,13 +707,11 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
 
     const firstNotifId = stuANotifs.body.data.items[0].id;
 
-    // Cross-user isolation: stuB cannot mark stuA's notification read (404)
     await http()
       .patch(`/api/v1/notifications/${firstNotifId}/read`)
       .set("Authorization", auth.stuB)
       .expect(404);
 
-    // stuA marks 1 notification read -> unreadCount drops to 1
     const markOne = await http()
       .patch(`/api/v1/notifications/${firstNotifId}/read`)
       .set("Authorization", auth.stuA)
@@ -752,7 +719,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
     expect(markOne.body.data.unreadCount).toBe(1);
     expect(markOne.body.data.readAt).toBeTruthy();
 
-    // stuA marks remaining notifications read -> HTTP 200, unreadCount === 0
     const markAll = await http()
       .post("/api/v1/notifications/read-all")
       .set("Authorization", auth.stuA)
@@ -763,7 +729,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
   it("5. returns accurate 7d & 30d PostgreSQL generate_series activity series on GET /admin/overview and updates lockedUsers KPI on PATCH /admin/users/:id/status (CHK001 & CHK004)", async () => {
     if (!reachable) return;
 
-    // Seed LOGIN_SUCCEEDED today & 15 days ago + published case 15 days ago
     await q(
       `INSERT INTO audit_events (event_type, outcome, actor_id, created_at, meta)
        VALUES ('LOGIN_SUCCEEDED', 'SUCCESS', $1, NOW(), '{}'::jsonb),
@@ -777,7 +742,6 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       [oldPublishedCaseId, courseActive, u.lectA],
     );
 
-    // (a) 7d range -> continuous 7-day series
     const ov7 = await http()
       .get("/api/v1/admin/overview?range=7d")
       .set("Authorization", auth.admin)
@@ -793,9 +757,8 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       0,
     );
     expect(totalLogins7d).toBeGreaterThanOrEqual(1);
-    expect(totalCompletions7d).toBeGreaterThanOrEqual(3); // 2 branching + 2 review submissions seeded in tests 2–4
+    expect(totalCompletions7d).toBeGreaterThanOrEqual(3);
 
-    // (b) 30d range -> continuous 30-day series including events 15 days ago
     const ov30 = await http()
       .get("/api/v1/admin/overview?range=30d")
       .set("Authorization", auth.admin)
@@ -815,13 +778,11 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
       ov7.body.data.activitySeries.reduce((s: number, pt: any) => s + pt.publishedCases, 0),
     );
 
-    // (c) Invalid range rejected with 400
     await http()
       .get("/api/v1/admin/overview?range=90d")
       .set("Authorization", auth.admin)
       .expect(400);
 
-    // (d) Lock & unlock stuB -> GET /admin/users metrics.lockedUsers reflects change immediately
     const beforeUsers = await http()
       .get("/api/v1/admin/users")
       .set("Authorization", auth.admin)

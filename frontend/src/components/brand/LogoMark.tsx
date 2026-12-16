@@ -1,9 +1,5 @@
 import { useId } from "react";
 
-/**
- * EduBranch logo mark — exported 1:1 from Figma component `EB/Logo Mark`
- * (28×28, navy gradient tile with a white and a sky branch).
- */
 export function LogoMark({ size = 28, className }: { size?: number; className?: string }) {
   const gradientId = `eb-logo-${useId().replace(/:/g, "")}`;
   return (

@@ -1,12 +1,3 @@
-// Local QA fixtures for Visual QA (LOCAL / DEV DATABASE ONLY — never run against staging or production).
-// Creates test accounts and the courses shown in Figma 02.1 through the real API, so screens are
-// compared with real data instead of mock arrays. Idempotent: existing accounts/courses/materials are reused.
-// Also uploads the CS402 teaching materials of Figma 02.4 (real upload + AI ingestion).
-//
-// Usage (from frontend/):  node tests/visual/seed-local.mjs
-// Needs: backend on VISUAL_API_URL (default http://localhost:8080/api/v1), Postgres container
-// "edubranch_postgres" (only to promote the admin test account; the API cannot create admins).
-// Writes the generated test credentials to frontend/.env.visual.local (git-ignored via *.local).
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { crc32 } from "node:zlib";
@@ -28,8 +19,6 @@ const ACCOUNTS = {
   ADMIN: { email: "admin@duytan.edu.vn", fullName: "Quản trị viên", registerAs: "STUDENT" },
 };
 
-// Figma 02.1 course list (name + course code), top to bottom. GET /courses returns newest first, so the
-// courses are created bottom-up (OP330 first, CS402 last). Only CS402 has a description in Figma.
 const COURSES = [
   { name: "An ninh mạng & Ứng cứu sự cố", courseCode: "CS402", description: "Phân tích các mối đe dọa an ninh mạng, xây dựng phương án ứng cứu và quản trị rủi ro trong hệ thống ngân hàng số." },
   { name: "Kỹ thuật phần mềm & Kiến trúc hệ thống", courseCode: "CS301" },
@@ -125,8 +114,6 @@ let list = await listCourses(token);
 let reordered = false;
 const listedOrder = list.map(codeOf).filter((code) => fixtureCodes.includes(code));
 if (listedOrder.length === fixtureCodes.length && listedOrder.join() !== fixtureCodes.join()) {
-  // An older seed created the fixture courses top-down, so GET /courses lists them reversed.
-  // Recreate them bottom-up, but only while none of them holds materials or cases (no QA data lost).
   const fixtures = list.filter((c) => fixtureCodes.includes(codeOf(c)));
   let holdsData = false;
   for (const c of fixtures) {
@@ -153,10 +140,6 @@ for (const course of [...COURSES].reverse()) {
   created++;
 }
 
-// ── CS402 teaching materials (Figma 02.4 / 02.7) ──────────────────────────────
-// Real upload through POST /courses/:id/materials. The backend runs AI ingestion synchronously:
-// a row ends COMPLETED when the AI service can embed the text, FAILED otherwise (e.g. no
-// embedding key configured). GET lists newest first, so the Figma list is uploaded bottom-up.
 const MATERIALS = [
   { name: "Runbook_ung_cuu_su_co_DDoS.pdf", text: "Runbook ung cuu su co DDoS: kich hoat che do ha cap, gioi han toc do Token Bucket tai Gateway, thong bao bo phan cham soc khach hang trong 10 phut." },
   { name: "Slide_Tuan_7_An_ninh_mang.pdf", text: "Slide tuan 7 An ninh mang: mo hinh de doa, phan tich rui ro va quy trinh ung cuu su co trong ngan hang so." },
@@ -165,7 +148,6 @@ const MATERIALS = [
   { name: "Phu_luc_Nhat_ky_he_thong.docx", text: "Phu luc nhat ky he thong: mau nhat ky truy cap, canh bao bat thuong va chinh sach luu tru nhat ky." },
 ];
 
-/** One-page PDF with a single line of Helvetica text (ASCII only). */
 function makePdf(text) {
   const escaped = text.replace(/[\\()]/g, (m) => `\\${m}`);
   const stream = `BT /F1 12 Tf 50 780 Td (${escaped}) Tj ET`;
@@ -188,7 +170,6 @@ function makePdf(text) {
   return Buffer.from(pdf, "latin1");
 }
 
-/** Minimal DOCX: an uncompressed ZIP holding the three parts Word needs. */
 function makeDocx(text) {
   const body = text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const parts = [

@@ -41,7 +41,6 @@ describe("findTreeViolation (FND §5)", () => {
   });
 
   it("checks option rules only on the saved node when checkedNodeId is given", () => {
-    // older flaw on node a (one option, dangling target) must not block saving r
     const tree = edges([
       ["r", ["a", "b"]],
       ["a", ["b"]],
@@ -52,7 +51,6 @@ describe("findTreeViolation (FND §5)", () => {
   });
 
   it("rejects a tree without an ending node", () => {
-    // every node has options, so there is no terminal node (and therefore a loop or a dangling edge)
     const tree = edges([
       ["r", ["a", "b"]],
       ["a", ["b", "r"]],
@@ -61,7 +59,6 @@ describe("findTreeViolation (FND §5)", () => {
     expect(findTreeViolation("r", nodes("r", "a", "b"), tree)).toMatch(/ending node/);
   });
 });
-
 
 describe("Terminal A boundary validation", () => {
   const option = (target: unknown) => ({ text: "Choice", consequence: "Authored consequence", next_node_index: target });

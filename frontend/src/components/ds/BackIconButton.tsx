@@ -3,15 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronLeft } from "lucide-react";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
-/**
- * Page-08 "Back to courses" — 40x40 icon-only back control left of the Page context.
- *  - Box 40x40, radius 8, no fill (hover #F3F6FC).
- *  - arrow   (02.4–02.6, 05.1–05.6): Lucide arrow-left 18x18, stroke 1.94, #808080.
- *  - chevron (03.4–03.7): Lucide chevron-left 20x20, stroke 1.14, #202124.
- * Renders a router link with `to`, otherwise a button.
- */
 export interface BackIconButtonProps {
-  /** Accessible name, e.g. "Quay lại danh sách khóa học". */
   label: string;
   to?: string;
   onClick?: (event: MouseEvent<HTMLElement>) => void;

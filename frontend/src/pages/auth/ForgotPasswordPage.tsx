@@ -15,10 +15,6 @@ import {
 } from "@/pages/auth/components/AuthLayout";
 import showcaseImage from "@/pages/auth/assets/showcase-recovery.webp";
 
-/**
- * "Quay lại đăng nhập" (Figma "Account switch" inside "Primary action"):
- * Regular 15/22 text-secondary, centred, 32 below the button.
- */
 export function RecoveryBackToLogin() {
   const { t } = useTranslation();
   return (
@@ -34,10 +30,6 @@ export function RecoveryBackToLogin() {
   );
 }
 
-/**
- * Password recovery request page (`00.3b`): submits to `POST /api/v1/auth/forgot-password`
- * with anti-enumeration confirmation state and rate-limit / network error handling.
- */
 export function ForgotPasswordPage() {
   const { t, i18n } = useTranslation();
   const [email, setEmail] = useState("");

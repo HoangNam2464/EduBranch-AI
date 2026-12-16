@@ -7,16 +7,10 @@ import type { Role } from "@/types";
 
 interface PrivateRouteProps {
   children: ReactNode;
-  /** Role required to enter the wrapped route tree. Omit to only require sign-in. */
   role?: Role;
-  /** True only on `/lecturer/pending-verification` so pending lecturers can view their status screen. */
   allowUnverifiedLecturer?: boolean;
 }
 
-/**
- * Shared role & lecturer-verification guard for the Lecturer, Student and Admin route trees.
- * UI-only: every protected API call is still authorized by the backend (`JwtAuthGuard` + `RolesGuard`).
- */
 export function PrivateRoute({
   children,
   role,

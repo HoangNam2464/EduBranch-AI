@@ -2,10 +2,6 @@ import { useTranslation } from "react-i18next";
 import { Dialog } from "@/components/ds";
 import type { AttemptSummary } from "@/types";
 
-/**
- * Figma 05.10 "Bắt đầu lượt làm mới?" — Overlays/Dialog (Confirm, 480 wide).
- * A retry creates a NEW attempt row (attempt_number + 1); earlier attempts stay untouched.
- */
 export function NewAttemptDialog({
   open,
   onClose,

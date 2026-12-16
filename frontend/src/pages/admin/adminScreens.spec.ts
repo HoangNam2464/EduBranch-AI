@@ -38,7 +38,6 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
   it("getUsers calls GET /admin/users, returns data and rethrows errors", async () => {
     const originalGet = apiClient.get;
     try {
-      // 1. Success case
       apiClient.get = (async (url: string, config?: any) => {
         assert.equal(url, "/admin/users");
         assert.deepEqual(config?.params, { page: 1, size: 10 });
@@ -69,7 +68,6 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
       assert.equal(res.total, 1);
       assert.equal(res.users[0].name, "Nguyễn Minh Anh");
 
-      // 2. Rethrows on 404
       apiClient.get = (async () => {
         const error = new Error("Not Found") as any;
         error.response = { status: 404 };
@@ -80,7 +78,6 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
         (err: any) => err.response?.status === 404,
       );
 
-      // 3. Rethrows on 500
       apiClient.get = (async () => {
         const error = new Error("Server Error") as any;
         error.response = { status: 500 };
@@ -91,7 +88,6 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
         (err: any) => err.response?.status === 500,
       );
 
-      // 4. Rethrows on network error
       apiClient.get = (async () => {
         const error = new Error("Network Disconnected") as any;
         error.code = "ERR_NETWORK";
@@ -109,7 +105,6 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
   it("toggleUserLock calls PATCH /admin/users/:id/status, returns status and throws on failure", async () => {
     const originalPatch = apiClient.patch;
     try {
-      // 1. Success case
       apiClient.patch = (async (url: string, data?: any) => {
         assert.equal(url, "/admin/users/u-1/status");
         assert.deepEqual(data, { status: "LOCKED" });
@@ -125,7 +120,6 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
       assert.equal(res.success, true);
       assert.equal(res.status, "LOCKED");
 
-      // 2. Throws on error (no fallback)
       apiClient.patch = (async () => {
         const error = new Error("Failed to update status") as any;
         error.response = { status: 500 };
@@ -321,7 +315,6 @@ describe("adminService — routes, parsing, and error propagation (no fake data)
   });
 
   it("getSystemLogs sends only timeRange values the backend accepts (today · 24h · 7d · 30d · all)", async () => {
-    // Backend AdminLogsQueryDto: @IsIn(["today", "24h", "7d", "30d", "all"]) with forbidNonWhitelisted → anything else is a 400.
     assert.deepEqual([...ADMIN_LOG_TIME_RANGES], ["today", "24h", "7d", "30d", "all"]);
     const originalGet = apiClient.get;
     const sent: unknown[] = [];
@@ -465,7 +458,6 @@ describe("Wave 2B Admin UX & Governance Helpers (10.2, 10.3, 10.6, 10.10)", () =
     assert.equal(isAdminSelfAccount("user-2", "admin-1"), false);
     assert.equal(isAdminSelfAccount("admin-1", undefined), false);
 
-    // Proportional mode bar heights never exceed 88px even for 500 cases
     const bigBars = computeBoundedModeBarHeights(500, 125, 88);
     assert.equal(bigBars.branchingHeightPx, 88);
     assert.equal(bigBars.reviewHeightPx, 22);
@@ -473,7 +465,6 @@ describe("Wave 2B Admin UX & Governance Helpers (10.2, 10.3, 10.6, 10.10)", () =
     assert.equal(zeroBars.branchingHeightPx, 4);
     assert.equal(zeroBars.reviewHeightPx, 4);
 
-    // Dirty state tracking on AdminSettingsPage
     const baseSettings = {
       platformName: "EduBranch AI",
       operatorUnit: "DTU",

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-/** Keep input responsive while batching consecutive keystrokes into a single query. */
 export function useAdminSearch(value: string) {
   const query = value.trim();
   const [settled, setSettled] = useState(query);

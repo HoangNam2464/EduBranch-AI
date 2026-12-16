@@ -7,20 +7,6 @@ import { InstructorLine, ThumbnailIcon } from "@/components/ds/courseParts";
 import { THUMBNAIL_TONES, type CourseThumbnailTone } from "@/components/ds/courseTones";
 import { cx } from "@/components/ds/shared";
 
-/**
- * Page-08 "Course Card" (02.1–02.3, 01.6, 10.5) — row card of the course list.
- *  - Card 732x114: white, radius 14, padding 16; selected = 1.5px inside stroke #2A4E7F (border/selected).
- *  - "Course overview" row gap 20:
- *      Media 137x82: thumbnail radius 8 (tone fill) with a 52x52 Lucide icon (stroke per instance),
- *      status pill (StatusPill sm) overlaid at 6,6.
- *      Information column (padding-top 8, gap 18):
- *        title row gap 8: title Regular 16/24 #202124 (fills) + code pill (StatusPill sm info);
- *        bottom row space-between: Instructor (InstructorLine subtle) · metadata row gap 12, Regular 12/16
- *        #696A70: documents (12px file icon #909198 stroke 1.7, gap 6, min 128) · cases (min 80) ·
- *        status note (min 124, right-aligned; error #D11F1F / warning #9A5700 / info #00699E).
- * The card is selectable: `onSelect` (button) or `to` (link) is attached to the title and its hit area
- * is stretched over the whole card. Figma shows no per-card actions on any instance.
- */
 export type CourseNoteTone = "error" | "warning" | "info" | "neutral";
 
 const NOTE_TONES: Record<CourseNoteTone, string> = {
@@ -32,7 +18,6 @@ const NOTE_TONES: Record<CourseNoteTone, string> = {
 
 export interface CourseCardProps {
   title: string;
-  /** Course code shown in the pill next to the title, e.g. "CS402". */
   code: string;
   academicYear?: string;
   createdOn?: string;
@@ -41,21 +26,16 @@ export interface CourseCardProps {
   instructorName: string;
   instructorInitials: string;
   thumbnailIcon: LucideIcon;
-  /** Absolute stroke measured on the Figma thumbnail icon (1.7 shield-check, 1.5 git-branch, 2 database …). */
   thumbnailIconStrokeWidth?: number;
   thumbnailTone?: CourseThumbnailTone;
-  /** e.g. "2/5 tài liệu sẵn sàng". */
   documentsLabel: string;
-  /** e.g. "6 case". */
   casesLabel: string;
   casesTone?: CourseNoteTone;
-  /** Right-aligned status note, e.g. "1 tệp lỗi lập chỉ mục". */
   note?: string;
   noteTone?: CourseNoteTone;
   selected?: boolean;
   onSelect?: () => void;
   to?: string;
-  /** Heading element for the title (default h3). */
   titleAs?: ElementType;
   className?: string;
 }

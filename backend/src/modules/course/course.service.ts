@@ -273,9 +273,6 @@ export class CourseService {
     return result.rows[0];
   }
 
-  /**
-   * Soft-archive a course.
-   */
   async archiveCourse(courseId: string, lecturerId: string) {
     const course = await this.getCourseById(courseId);
 
@@ -296,9 +293,6 @@ export class CourseService {
     return result.rows[0];
   }
 
-  /**
-   * Restore a soft-archived course back to active.
-   */
   async restoreCourse(courseId: string, lecturerId: string) {
     const course = await this.getCourseById(courseId);
 
@@ -318,10 +312,6 @@ export class CourseService {
     this.logger.log(`Course restored: ${courseId} by lecturer ${lecturerId}`);
     return result.rows[0];
   }
-
-  // ==============================================================================
-  // Invite Code Management (Lecturer)
-  // ==============================================================================
 
   async getInviteCode(courseId: string, lecturerId: string) {
     const result = await this.db.query(
@@ -401,10 +391,6 @@ export class CourseService {
     const row = result.rows[0];
     return { inviteCode: row?.invite_code || null, isActive: false };
   }
-
-  // ==============================================================================
-  // Student Enrollment
-  // ==============================================================================
 
   async enrollStudentByInviteCode(studentId: string, inviteCode: string) {
     const trimmed = (inviteCode || "").trim().toUpperCase();
@@ -647,9 +633,6 @@ export class CourseService {
       [studentId],
     );
 
-    // Query student's own in-progress branching attempts directly across active courses and PUBLISHED cases
-    // (including direct-link PUBLISHED cases) without joining course_enrollments,
-    // deduplicating so at most 1 in-progress attempt per cs.case_group_id is returned.
     const attemptsRes = await this.db.query(
       `SELECT active.id, active.case_id, active.attempt_number, active.current_node_id,
               active.is_completed, active.started_at, active.completed_at,

@@ -70,13 +70,6 @@ export class ReviewStudyService {
 
   constructor(private readonly db: DatabaseService) {}
 
-  /**
-   * E1: POST /cases/:caseId/review-study/submit
-   * Student submits initial Review Study response.
-   * R-INV01: Case must be PUBLISHED (otherwise 404).
-   * Case must have learning_mode = 'REVIEW_STUDY' (otherwise 400).
-   * 23505 UQ violation -> 409 Conflict.
-   */
   async submit(
     caseId: string,
     studentId: string,
@@ -248,12 +241,6 @@ export class ReviewStudyService {
     }
   }
 
-  /**
-   * E2: GET /cases/:caseId/review-study/submissions/me
-   * Student retrieves own submission for case.
-   * R-INV01: Case must be PUBLISHED (otherwise 404).
-   * Distinguishes SUBMISSION_NOT_FOUND error code for frontend form toggling.
-   */
   async getMine(caseId: string, studentId: string): Promise<ReviewStudySubmissionDto> {
     const caseRes = await this.db.query(
       `SELECT id FROM cases WHERE id = $1 AND status = 'PUBLISHED'`,
@@ -283,11 +270,6 @@ export class ReviewStudyService {
     return mapReviewStudySubmission(res.rows[0]);
   }
 
-  /**
-   * E3: GET /review-study/submissions/:submissionId
-   * Submission detail by ID. Accessible to author (STUDENT, with R-INV01)
-   * or course owner (LECTURER, even if case is DRAFT).
-   */
   async getById(
     submissionId: string,
     user: { id: string; role: string },
@@ -327,11 +309,6 @@ export class ReviewStudyService {
     return mapReviewStudySubmission(row);
   }
 
-  /**
-   * E4: POST /review-study/submissions/:submissionId/reflection
-   * Student submits reflection for REVIEWED submission.
-   * Single conditional UPDATE protects against race conditions.
-   */
   async submitReflection(
     submissionId: string,
     studentId: string,
@@ -358,7 +335,6 @@ export class ReviewStudyService {
       return mapReviewStudySubmission(updateRes.rows[0]);
     }
 
-    // Inspect failure reason
     const checkRes = await this.db.query(
       `SELECT s.id, s.student_id, s.submission_status, c.status AS case_status
        FROM review_study_submissions s
@@ -391,12 +367,6 @@ export class ReviewStudyService {
     throw new ConflictException("Submission is not in REVIEWED status");
   }
 
-  /**
-   * E5: GET /review-study/submissions/:submissionId/feedback
-   * Student retrieves lecturer feedback on own submission.
-   * R-INV01: Case must be PUBLISHED.
-   * Returns { feedback: LecturerFeedbackDto | null }.
-   */
   async getFeedback(
     submissionId: string,
     studentId: string,

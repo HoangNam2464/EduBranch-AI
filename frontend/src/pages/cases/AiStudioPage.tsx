@@ -1,12 +1,3 @@
-/**
- * AiStudioPage — Giảng viên · AI Studio (3-step wizard)
- * - 07.6 Bước 1 Khóa học và chế độ [483:16515]
- * - 07.5 Bước 2 Chủ đề và tài liệu [483:16602]
- * - 07.7 Bước 3 Xác nhận cấu hình [483:16702]
- * Route: /lecturer/ai-studio. Data: GET /courses, GET /courses/:id/materials.
- * "Sinh bản nháp" hands the request to the Case Study list (03.2 / 03.3), which calls
- * POST /cases/generate and opens the editor of the created DRAFT.
- */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -320,7 +311,6 @@ export function AiStudioPage() {
                   </select>
                 </div>
 
-                {/* Immediate Step 1 course material readiness feedback for AI modes */}
                 {course && !isManual && materials !== null && (
                   readyMaterials.length === 0 ? (
                     <NoticeBanner

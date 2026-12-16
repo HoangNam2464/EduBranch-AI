@@ -7,8 +7,6 @@
 ## 1. Migration `V15` DDL (`ADR-003 §2.4`)
 
 ```sql
--- V15: Case Deadlines, Late Policies, In-App Notifications & Deduplicated Reminder Ledger (Spec 025)
-
 ALTER TABLE cases
     ADD COLUMN IF NOT EXISTS due_at TIMESTAMPTZ NULL,
     ADD COLUMN IF NOT EXISTS late_policy VARCHAR(32) NOT NULL

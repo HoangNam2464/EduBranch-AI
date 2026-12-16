@@ -1,17 +1,11 @@
 import { Transform } from "class-transformer";
 import { IsIn, IsString, MaxLength, MinLength, ValidateIf } from "class-validator";
 
-/** Absent is allowed; an explicit null is validated (and rejected), unlike @IsOptional(). */
 const present = (_o: object, v: unknown) => v !== undefined;
 
 export const PROFILE_LANGUAGES = ["vi", "en"] as const;
 export type ProfileLanguage = (typeof PROFILE_LANGUAGES)[number];
 
-/**
- * PATCH /users/me body.
- * Only these four profile fields exist; any other field (email, role, password, id, isActive…)
- * is rejected by the global ValidationPipe (forbidNonWhitelisted).
- */
 export class UpdateProfileDto {
   @ValidateIf(present)
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))

@@ -2,29 +2,12 @@ import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type Textare
 import type { LucideIcon } from "lucide-react";
 import { cx } from "@/components/ds/shared";
 
-/**
- * Figma `Forms/Field` (page EduBranch AI – Design System, node 226:201) — Type Input | Textarea × State Default | Focus | Error | Disabled.
- *  - Column, gap 8: Label (Roboto Regular 14/20 #202124) / Control / Helper (Regular 12/16 #696A70)
- *  - Control: white, 1px inside stroke #D1D9E8, radius 8, padding 0 12, gap 8
- *      Input: h40, items centred · Textarea: h120, padding 12 12 0 12, items top
- *  - Value Regular 14/20: placeholder #909198, entered text #202124
- *  - Focus: stroke 1.5px #00A5F5 + 0 0 0 3px rgba(0,165,245,.18)
- *  - Error: stroke 1px #FF3535, helper #FF3535
- *  - Disabled: label #909198, control #F3F6FC with stroke #E8EDF6, text #909198
- *  - Optional leading icon 16x16 #696A70 (page EduBranch AI – Screens: book-open 1.7, key-round 1.36)
- * Focus is driven by :focus-within, so the Default/Focus variants are one component.
- */
 type FieldBaseProps = {
-  /** Visible label. Omit only when a visible heading labels the field; then pass aria-label. */
   label?: ReactNode;
-  /** Helper or counter line under the control (e.g. "0/2000 ký tự"). */
   helper?: ReactNode;
-  /** Error message: switches to the Error state and replaces the helper. */
   error?: ReactNode;
   leadingIcon?: LucideIcon;
-  /** Absolute stroke (px) measured on the Figma icon instance. */
   iconStrokeWidth?: number;
-  /** Classes for the outer column (width etc.). Defaults to w-full. */
   className?: string;
 };
 

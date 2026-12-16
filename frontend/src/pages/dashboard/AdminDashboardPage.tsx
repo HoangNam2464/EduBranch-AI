@@ -142,7 +142,6 @@ function pct(part: number, total: number): number {
   return total > 0 ? Math.round((part / total) * 100) : 0;
 }
 
-/** Group 8: Actionable Unresolved Issues Triage Strip with Persisted PostgreSQL Lifecycle. */
 function AlertTriageStrip({
   alertStates,
   onAlertsChanged,
@@ -287,7 +286,6 @@ function AlertTriageStrip({
   );
 }
 
-/** Group 1: 4 Executive KPI Cards — non-truncating titles + balanced value/pill row. */
 function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
   const { t } = useTranslation();
   const { kpis, roleBreakdown, caseBreakdown, materialBreakdown, aiBreakdown } = overview;

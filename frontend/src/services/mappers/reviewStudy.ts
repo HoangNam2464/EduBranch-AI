@@ -36,10 +36,6 @@ export function toLecturerFeedback(row: LecturerFeedbackWireRow | null | undefin
   };
 }
 
-/**
- * Raw wire format for review_study_submissions row / API payload.
- * Supports both snake_case (direct DB projection) and camelCase (DTO projection).
- */
 export interface ReviewStudySubmissionRow {
   id: string;
   student_id?: string;
@@ -66,10 +62,6 @@ export interface ReviewStudySubmissionRow {
   submittedAt?: string;
 }
 
-/**
- * Converts a backend Review Study submission row to the domain model.
- * Never invents submittedAt; missing required submittedAt throws an error.
- */
 export function toReviewStudySubmission(row: ReviewStudySubmissionRow): ReviewStudySubmission {
   const submittedAt = row.submittedAt ?? row.submitted_at;
   if (!submittedAt) {

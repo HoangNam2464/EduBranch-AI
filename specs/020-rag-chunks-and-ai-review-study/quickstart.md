@@ -6,19 +6,26 @@
 
 ## 1. Kiểm thử Kỹ thuật Tự động (`QG1` — Sau khi có `G7` và hoàn tất `T001`–`T025`)
 
+1. Backend Lint, Build (Rule B1), Unit & Fail-Closed PG16 E2E (V1..V10)
+
 ```powershell
-# 1. Backend Lint, Build (Rule B1), Unit & Fail-Closed PG16 E2E (V1..V10)
 Set-Location D:\CAPSTONE_2026\EduBranch-AI-full-audit\backend
 npm run lint
 npm run build
 npm test -- --runInBand
 npm run test:e2e -- --runInBand
+```
 
-# 2. AI Service Pytest trên PostgreSQL 16 + MinIO (0 DB/MinIO skips)
+2. AI Service Pytest trên PostgreSQL 16 + MinIO (0 DB/MinIO skips)
+
+```powershell
 Set-Location D:\CAPSTONE_2026\EduBranch-AI-full-audit\ai-service
 pytest --cov=app -rs -v
+```
 
-# 3. Frontend Lint, Unit, Build & L10N Strict Gate
+3. Frontend Lint, Unit, Build & L10N Strict Gate
+
+```powershell
 Set-Location D:\CAPSTONE_2026\EduBranch-AI-full-audit\frontend
 npm run lint
 npm test

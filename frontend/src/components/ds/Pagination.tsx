@@ -1,27 +1,14 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
-/**
- * Page-08 "Pages" / "Page controls" (02.1, 03.1, 04.1, 05.9, 10.5) — page buttons of list footers.
- *  - Row: gap 8. Button 32x32, radius 8, label Roboto Regular 12/16.
- *  - Current page: #2A4E7F (action/primary) + white label, aria-current="page".
- *  - Other pages and enabled arrows: #DFEDF9 (bg/selected), label #202124.
- *  - Disabled arrow (first/last page): #F3F6FC (bg/canvas), as the "‹" of 02.1 / 03.1 / 05.9.
- *  - Arrows: Lucide chevron-left/right 16x16 (path 4x8), stroke 1.14 / 1.33, #4B5563.
- * Figma only shows a single page; with more than 7 pages the list collapses to
- * 1 … p-1 p p+1 … N (ellipsis = 32x32 non-interactive cell).
- */
 export interface PaginationLabels {
-  /** aria-label of the <nav>, e.g. "Phân trang". */
   nav: string;
   previous: string;
   next: string;
-  /** Accessible name of a page button, e.g. (n) => `Trang ${n}`. */
   page: (page: number) => string;
 }
 
 export interface PaginationProps {
-  /** 1-based current page. */
   page: number;
   pageCount: number;
   onPageChange: (page: number) => void;
@@ -35,7 +22,6 @@ function getPageItems(page: number, pageCount: number): PageItem[] {
   if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i + 1);
   let start = Math.max(2, Math.min(page - 1, pageCount - 4));
   let end = Math.min(pageCount - 1, Math.max(page + 1, 5));
-  // An ellipsis never hides a single page.
   if (start === 3) start = 2;
   if (end === pageCount - 2) end = pageCount - 1;
   const items: PageItem[] = [1];

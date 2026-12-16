@@ -9,16 +9,6 @@ import { Role } from "../auth.types";
 import { ROLES_KEY } from "../decorators/roles.decorator";
 import { IS_PUBLIC_KEY } from "../decorators/public.decorator";
 
-/**
- * RolesGuard — Enforces role-based authorization and Lecturer verification gate.
- *
- * Rules:
- * - If route is marked with @Public(), access is granted without checking roles.
- * - If @Roles(...) specifies allowed roles, req.user must exist and req.user.role must match first.
- * - Across all non-Public controllers except AuthController (`GET /auth/me`, `POST /auth/logout`),
- *   if req.user.role === 'LECTURER' and lecturerVerificationStatus is 'PENDING' or 'REJECTED',
- *   reject immediately with 403 LECTURER_NOT_VERIFIED — even when @Roles() metadata is omitted.
- */
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}

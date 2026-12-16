@@ -10,17 +10,26 @@
 ```powershell
 npm run build
 npm test -- --runInBand
-# Chạy toàn bộ E2E trên DB PostgreSQL 16 + pgvector tạm riêng (8/8 PG suites thực chạy, 0 PG skip):
+```
+
+Chạy toàn bộ E2E trên DB PostgreSQL 16 + pgvector tạm riêng (8/8 PG suites thực chạy, 0 PG skip):
+
+```powershell
 $env:POSTGRES_DB = "rcv01_be_e2e"
 npm run test:e2e -- --runInBand
-# Kiểm chứng anti-skip fail-closed khi mất DB (kỳ vọng exit 1):
+```
+
+Kiểm chứng anti-skip fail-closed khi mất DB (kỳ vọng exit 1):
+
+```powershell
 $env:POSTGRES_PORT = "54399"
 npx jest --config ./test/jest-e2e.json --runInBand test/case-lifecycle-http.integration.e2e-spec.ts
 ```
 
 ### 1.2 Internal AI Service (`ai-service/`)
+Offline + real pgvector retrieval boundary (tách riêng 3 file live-provider):
+
 ```powershell
-# Offline + real pgvector retrieval boundary (tách riêng 3 file live-provider):
 $env:DEBUG = "false"
 $env:AI_SERVICE_API_KEY = "ci-test-key"
 $env:AI_PROVIDER = "gemini"
@@ -35,7 +44,11 @@ npm run lint
 npm test
 $env:VITE_API_BASE_URL = "http://localhost:8080/api"
 npm run build
-# Playwright 4 widths (1024/1280/1440/1920) x VI/EN x 3 rounds (PNG lưu ngoài Git):
+```
+
+Playwright 4 widths (1024/1280/1440/1920) x VI/EN x 3 rounds (PNG lưu ngoài Git):
+
+```powershell
 npm run test:e2e -- ai-studio-sources.spec.ts
 ```
 

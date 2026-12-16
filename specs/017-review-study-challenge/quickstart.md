@@ -18,9 +18,11 @@ node --test scripts/l10n-approval-check.test.mjs
 
 ## 2. Internal AI Service (`pytest` Unit, `autospec`, Injection, Zero-Grading & PG16 Retrieval Isolation)
 
+Khởi chạy PostgreSQL 16 + pgvector tạm thời và nạp migrations V1..V8 vào DB rcv04_qg1_ai
+
+Dùng instance QA đã xác nhận và cấu hình POSTGRES_* cho riêng run.
+
 ```powershell
-# Khởi chạy PostgreSQL 16 + pgvector tạm thời và nạp migrations V1..V8 vào DB rcv04_qg1_ai
-# Dùng instance QA đã xác nhận và cấu hình POSTGRES_* cho riêng run.
 cd D:/CAPSTONE_2026/EduBranch-AI-rcv04-candidate/ai-service
 $env:POSTGRES_DB = "rcv04_qg1_ai"
 pytest --ignore=tests/test_generation/test_live_flow2.py `
@@ -38,13 +40,19 @@ pytest --ignore=tests/test_generation/test_live_flow2.py `
 cd D:/CAPSTONE_2026/EduBranch-AI-rcv04-candidate/backend
 npm run build
 npm test -- --runInBand
+```
 
-# Real PostgreSQL 16 E2E (gồm suite mới review-study-challenge.integration.e2e-spec.ts)
+Real PostgreSQL 16 E2E (gồm suite mới review-study-challenge.integration.e2e-spec.ts)
+
+```powershell
 $env:CI = "true"
 $env:POSTGRES_DB = "rcv04_qg1_be"
 npm run test:e2e -- --runInBand
+```
 
-# Kiểm chứng anti-skip fail-closed khi DB vắng mặt (phải exit != 0)
+Kiểm chứng anti-skip fail-closed khi DB vắng mặt (phải exit != 0)
+
+```powershell
 $rcv04PgPort = $env:POSTGRES_PORT
 try {
   $env:POSTGRES_PORT = "59999"
@@ -65,9 +73,13 @@ npm run lint
 npm test
 $env:VITE_API_BASE_URL = "http://localhost:8080/api"
 npm run build
+```
 
-# Playwright E2E + Visual Matrix: 4 widths (1024, 1280, 1440, 1920) × VI/EN × 3 rounds
-# Gán $rcv04EvidenceDir tới D:/CAPSTONE_2026/rcv04-evidence/<run>/ trước khi chạy.
+Playwright E2E + Visual Matrix: 4 widths (1024, 1280, 1440, 1920) × VI/EN × 3 rounds
+
+Gán `$rcv04EvidenceDir` tới `D:/CAPSTONE_2026/rcv04-evidence/<run>/` trước khi chạy.
+
+```powershell
 npm run test:e2e -- review-study-challenge.spec.ts --repeat-each=3 --output=$rcv04EvidenceDir
 ```
 - **Kỳ vọng**: `0` lỗi lint/type/build/unit; Playwright `100%` PASS qua 3 vòng × 4 độ rộng × 2 ngôn ngữ (`0` console/page errors, `0` tràn ngang, đơn ngữ tuyệt đối trên `07.6`, `03.5`, `06.1`, `06.2`, `06.3`, `05.4` và trang chuyên biệt `/student/cases/:caseId/challenge/:sessionId`).
@@ -76,9 +88,11 @@ npm run test:e2e -- review-study-challenge.spec.ts --repeat-each=3 --output=$rcv
 
 ## 5. Live Gemini Verification (`QA-015`, ZERO Mocks)
 
+Yêu cầu stack thật: PostgreSQL 16 (rcv04_live_qa015) + MinIO + FastAPI ai-service + NestJS backend
+
+Cấu hình từ .env thật: AI_PROVIDER=gemini, GEMINI_MODEL=gemini-3.5-flash, GEMINI_EMBEDDING_MODEL=gemini-embedding-001
+
 ```powershell
-# Yêu cầu stack thật: PostgreSQL 16 (rcv04_live_qa015) + MinIO + FastAPI ai-service + NestJS backend
-# Cấu hình từ .env thật: AI_PROVIDER=gemini, GEMINI_MODEL=gemini-3.5-flash, GEMINI_EMBEDDING_MODEL=gemini-embedding-001
 cd D:/CAPSTONE_2026/EduBranch-AI-rcv04-candidate/ai-service
 $env:QA_LIVE = "true"
 $env:POSTGRES_DB = "rcv04_live_qa015"

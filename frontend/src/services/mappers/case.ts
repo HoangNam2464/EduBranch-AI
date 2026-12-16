@@ -11,13 +11,6 @@ import type {
   LearningMode,
 } from "@/types";
 
-/**
- * Wire format of the case endpoints (backend/src/modules/case/case.service.ts):
- * raw SQL rows of `cases`, `case_nodes` and `case_options` in snake_case.
- *  - GET /courses/:courseId/cases → CaseRow[] (`SELECT * FROM cases`)
- *  - GET /cases/:id (lecturer)    → CaseRow & lecturer_id & nodes[] (each with options[]) & all_options[]
- *  - GET /cases/:id (student)     → the published subset of CaseRow (no tree)
- */
 export interface CaseRow {
   id: string;
   case_group_id?: string | null;
@@ -109,7 +102,6 @@ export function toCase(row: CaseRow): Case {
     description: opt(row.description),
     courseId: row.course_id,
     createdBy: row.created_by,
-    // Column default (V2 migration) is BRANCHING_STUDY.
     learningMode: row.learning_mode ?? "BRANCHING_STUDY",
     contextText: opt(row.context_text),
     problemText: opt(row.problem_text),

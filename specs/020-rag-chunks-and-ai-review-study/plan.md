@@ -59,18 +59,18 @@ Gói `BLOCK 02 / SLICE-02` (`Spec 020`) hoàn thiện toàn diện tầng AI & R
 
 ```text
 specs/020-rag-chunks-and-ai-review-study/
-├── record.md                                         # Discover, PO Approval, Gate Log G0–G6 & /speckit-analyze report
-├── spec.md                                           # Đặc tả yêu cầu (US1–US4, FR-001..FR-012, SC-001..SC-006)
-├── plan.md                                           # Kế hoạch triển khai & Allowlist G7 (tệp này)
-├── research.md                                       # Nghiên cứu kỹ thuật R1–R6
-├── data-model.md                                     # Thiết kế Migration V10
-├── quickstart.md                                     # Kịch bản kiểm chứng QG1 & Browser First Acceptance QG3
+├── record.md
+├── spec.md
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
 ├── contracts/
-│   └── rag-and-review-generation-contracts.md        # Hợp đồng REST API, Internal FastAPI, Env & L10N
+│   └── rag-and-review-generation-contracts.md
 ├── checklists/
-│   ├── requirements.md                               # Checklist chất lượng đặc tả (16/16 [x])
-│   └── ai-rag-review-study.md                        # Checklist thẩm định yêu cầu (CHK001..CHK024 — reviewer-owned)
-└── tasks.md                                          # 32 nhiệm vụ thực thi theo thứ tự phụ thuộc (T001..T032)
+│   ├── requirements.md
+│   └── ai-rag-review-study.md
+└── tasks.md
 ```
 
 ### Source Code File Allowlist (Proposed for `G7` Approval)

@@ -1,20 +1,8 @@
-/**
- * EduBranch AI — App shell route logic (pure, unit-tested).
- *
- * Decides, from the current URL, which sidebar menu to show, which item is
- * active and which page title the header shows. Mirrors Figma page EduBranch AI – Screens:
- * - Lecturer: Dashboard · Khóa học · Case Study · Phản hồi sinh viên
- *   (profile 09.1 has no active item).
- * - Student: Bàn học · Khóa học của tôi (consistent 2-item global sidebar across all /student/* routes).
- * - Admin: 8 items (10.x).
- */
-
 import { matchPath } from "react-router-dom";
 import { PATHS } from "@/routes/paths";
 import type { ShellNavContext } from "@/layouts/shell/ShellTitleContext";
 import type { Role } from "@/types";
 
-/** Lucide icon names used by the sidebar (mapped to components in Sidebar.tsx). */
 export type ShellIconName =
   | "book-open"
   | "git-branch"
@@ -37,10 +25,8 @@ export interface ShellNavItem {
   id: string;
   labelKey: string;
   icon: ShellIconName;
-  /** Target URL; null when the destination does not exist yet (item is disabled). */
   to: string | null;
   active: boolean;
-  /** Tooltip / screen-reader hint shown when the item is disabled. */
   disabledHintKey?: string;
 }
 
@@ -147,14 +133,12 @@ function studentNav({ pathname }: ShellLocation, _navContext: ShellNavContext = 
   };
 }
 
-/** Sidebar menu for a role at the given location. */
 export function resolveShellNav(role: Role, location: ShellLocation, navContext: ShellNavContext = {}): ShellNav {
   if (role === "LECTURER") return lecturerNav(location);
   if (role === "ADMIN") return adminNav(location);
   return studentNav(location, navContext);
 }
 
-/** [pattern, title key] — first match wins; patterns are matched exactly. */
 const TITLE_TABLE: Array<[string, string]> = [
   [PATHS.LECTURER.ROOT, "shell.titles.lecturerDashboard"],
   [PATHS.LECTURER.DASHBOARD, "shell.titles.lecturerDashboard"],
@@ -204,10 +188,6 @@ const TITLE_TABLE: Array<[string, string]> = [
   [PATHS.ADMIN.PROFILE, "shell.titles.profile"],
 ];
 
-/**
- * Default header title key for a location. Screens that show a record name
- * (course, case) override it at runtime with useShellTitle().
- */
 export function resolveTitleKey({ pathname }: ShellLocation): string | null {
   for (const [pattern, key] of TITLE_TABLE) {
     if (match(pattern, pathname)) return key;
@@ -215,21 +195,18 @@ export function resolveTitleKey({ pathname }: ShellLocation): string | null {
   return null;
 }
 
-/** Where "Hồ sơ", "Cài đặt" and sign-out lead for each role. */
 export const ROLE_SHELL_LINKS: Record<Role, { profile: string; settings: string; signedOut: string }> = {
   LECTURER: { profile: PATHS.LECTURER.PROFILE, settings: PATHS.LECTURER.SETTINGS, signedOut: PATHS.AUTH.LOGIN },
   STUDENT: { profile: PATHS.STUDENT.PROFILE, settings: PATHS.STUDENT.SETTINGS, signedOut: PATHS.AUTH.LOGIN },
   ADMIN: { profile: PATHS.ADMIN.PROFILE, settings: PATHS.ADMIN.SETTINGS, signedOut: PATHS.AUTH.ADMIN_LOGIN },
 };
 
-/** Search placeholder per role (header search, Figma EB/Header Actions). */
 export const ROLE_SEARCH_PLACEHOLDER: Record<Role, string> = {
   LECTURER: "shell.searchLabel",
   STUDENT: "shell.searchLabel",
   ADMIN: "shell.search.admin",
 };
 
-/** Avatar initials: first + last word of the name, ignoring academic titles. */
 export function initialsOf(fullName: string | undefined | null): string {
   const words = (fullName ?? "")
     .split(/\s+/)

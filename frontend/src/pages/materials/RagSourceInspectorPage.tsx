@@ -1,12 +1,3 @@
-/**
- * RagSourceInspectorPage — Giảng viên · Đoạn trích của tài liệu (Figma page EduBranch AI – Screens, 02.7, node 483:11148).
- * Route: /lecturer/courses/:courseId/materials/:materialId/rag
- *
- * Detail Layout (2/3 source passages reader + 1/3 document metadata & sibling materials rail):
- *  - Primary request: GET /materials/:id
- *  - Extracted passages & summary metrics: GET /materials/:id/chunks
- *  - Course & sibling documents: GET /courses/:id and GET /courses/:id/materials
- */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -52,7 +43,6 @@ function errorCodeOf(error: unknown): number | undefined {
   return (error as { response?: { status?: number } } | null)?.response?.status;
 }
 
-/** Loads one request (`load` must be memoised); `reload` restarts it. Stale responses are ignored. */
 function useLoad<T>(load: () => Promise<T>): [Load<T>, () => void] {
   const [result, setResult] = useState<Load<T>>({ state: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
@@ -76,7 +66,6 @@ function useLoad<T>(load: () => Promise<T>): [Load<T>, () => void] {
   return [result, reload];
 }
 
-/** Figma 02.7 summary card: white, radius 12, padding 20, column gap 12; icon tile 40 #DFEDF9 radius 8. */
 function SummaryCard({
   icon: Icon,
   iconStrokeWidth,
@@ -104,7 +93,6 @@ function SummaryCard({
   );
 }
 
-/** White section card of 02.7: radius 18, padding 20, column gap 20 (16 for the chunk card). */
 function SectionCard({ labelledBy, gap = "gap-5", children }: { labelledBy: string; gap?: string; children: ReactNode }) {
   return (
     <section aria-labelledby={labelledBy} className={cx("flex min-w-0 flex-col rounded-eb-xl bg-surface p-5 shadow-eb-card", gap)}>
@@ -122,7 +110,6 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Figma "Icon tile": 36x36 #DFEDF9 radius 8 with Icon/file-text 18 stroke 1.7 #2A4E7F. */
 function FileTile() {
   return (
     <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-eb-md bg-selected">
@@ -133,7 +120,6 @@ function FileTile() {
 
 export function RagSourceInspectorPage() {
   const { courseId = "", materialId = "" } = useParams<{ courseId: string; materialId: string }>();
-  // Keyed so that opening another document of the course starts from a fresh loading state.
   return <RagSourceInspector key={`${courseId}/${materialId}`} courseId={courseId} materialId={materialId} />;
 }
 
@@ -366,7 +352,6 @@ export function RagSourceInspectorContent({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Top Navigation Bar: Back to Course Materials + 1-Click AI Studio CTA */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-xl bg-surface px-5 py-3.5 shadow-eb-card">
         <div className="flex min-w-0 items-center gap-3">
           <Link
@@ -399,7 +384,6 @@ export function RagSourceInspectorContent({
       </div>
 
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-        {/* ── Left column ── */}
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
             <SummaryCard
@@ -425,7 +409,6 @@ export function RagSourceInspectorContent({
             />
           </div>
 
-          {/* Extracted source passages (GET /materials/:id/chunks). */}
           <SectionCard labelledBy="rag-chunks-title" gap="gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
@@ -449,7 +432,6 @@ export function RagSourceInspectorContent({
           </SectionCard>
         </div>
 
-        {/* ── Right column ── */}
         <div className="flex w-full flex-col gap-5 xl:w-[360px] xl:shrink-0">
           <SectionCard labelledBy="rag-info-title">
             <SectionHeading id="rag-info-title" title={t("ragInspector.info.title")} />
@@ -485,7 +467,6 @@ export function RagSourceInspectorContent({
             </AiOriginBadge>
           </SectionCard>
 
-          {/* Sibling documents of the course (GET /courses/:id/materials). */}
           <OtherMaterials courseId={courseId} materialId={doc.id} result={materials} onRetry={onRetryMaterials} />
         </div>
       </div>
@@ -597,7 +578,6 @@ function OtherMaterials({
   );
 }
 
-/** Loading placeholder in the shape of the 02.7 content. */
 function InspectorSkeleton({ label }: { label: string }) {
   return (
     <SkeletonRegion label={label} className="flex flex-col gap-5 xl:flex-row xl:items-start">

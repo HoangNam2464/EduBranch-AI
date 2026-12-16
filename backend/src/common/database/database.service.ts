@@ -48,9 +48,6 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       max: Number(this.configService.get<number>("DB_POOL_MAX_SIZE", 10)),
     });
 
-    // An idle connection that PostgreSQL closes (restart, admin termination, network drop) makes the
-    // pool emit "error". Without a listener Node treats it as unhandled and the whole backend exits.
-    // The pool already discards that client and opens a new one on the next query, so only log it.
     this.pool.on("error", (error) => {
       this.logger.error(`PostgreSQL idle connection lost: ${error.message}`);
     });
@@ -60,7 +57,6 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       client.release();
       this.logger.log("Connected to PostgreSQL successfully");
 
-      // Run database migrations if enabled or by default
       const autoMigrate = this.configService.get<string>("AUTO_MIGRATE", "true") === "true";
       if (autoMigrate) {
         const runner = new MigrationRunner(this.pool);
@@ -86,12 +82,6 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     return this.pool.query<T>(text, params);
   }
 
-  /**
-   * Checks out a client for a transaction. While checked out the pool's idle listener is detached,
-   * so a connection lost between two queries would emit an unhandled "error" and exit the process.
-   * The listener below keeps the process alive; the next query on that client rejects and the
-   * caller's rollback/release path runs as usual (pg drops a broken client instead of reusing it).
-   */
   async getClient(): Promise<PoolClient> {
     const client = await this.pool.connect();
     const onError = (error: Error) => {

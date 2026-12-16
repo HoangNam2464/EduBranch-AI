@@ -2,12 +2,6 @@ import type { Case, ReviewStudySubmission } from "@/types";
 
 export type FeedbackBindingOutcome = "ready" | "notFound" | "unauthorized";
 
-/**
- * Direct-link ownership guard:
- * Verifies that the loaded case and submission match the active URL caseId,
- * optional submissionId, REVIEW_STUDY mode, and authenticated student owner
- * before redirecting to the unified Review Study feedback section.
- */
 export function evaluateFeedbackBinding(params: {
   routeCaseId: string;
   routeSubmissionId?: string;

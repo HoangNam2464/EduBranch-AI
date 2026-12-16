@@ -75,7 +75,6 @@ function ChangePasswordDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-
   const handleSubmit = async () => {
     if (!currentPassword || !newPassword) {
       setError(t("g1.errors.passwordRequired"));
@@ -240,7 +239,6 @@ function roleLabelKey(role: UserProfile["role"]): string {
       : "g4.profile.roles.admin";
 }
 
-/** Initials tile used where Figma shows a portrait (the API has no avatar). */
 function Portrait({ name, className }: { name: string; className: string }) {
   return (
     <span
@@ -254,8 +252,6 @@ function Portrait({ name, className }: { name: string; className: string }) {
     </span>
   );
 }
-
-/* ───────────────────────── Edit Profile Dialog ───────────────────────── */
 
 interface EditProfileDialogProps {
   open: boolean;
@@ -286,7 +282,6 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
   const [customDepartment, setCustomDepartment] = useState(initDept.customValue);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
 
   const handleSave = async () => {
     const trimmed = fullName.trim();
@@ -572,7 +567,6 @@ export function ProfileEditPage() {
   const { state, retry } = useMyProfile();
   const [currentProfile, setCurrentProfile] = useState<UserProfile | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
-
 
   if (state.status === "loading" && !currentProfile) {
     return (

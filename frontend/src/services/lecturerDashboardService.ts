@@ -1,8 +1,3 @@
-/**
- * EduBranch AI — Lecturer Dashboard Service.
- * `GET /lecturer/dashboard`: aggregates limited to the courses the signed-in lecturer owns.
- */
-
 import apiClient from "@/services/apiClient";
 import { toLecturerDashboard, type LecturerDashboard, type LecturerDashboardRow } from "@/services/mappers/lecturerDashboard";
 

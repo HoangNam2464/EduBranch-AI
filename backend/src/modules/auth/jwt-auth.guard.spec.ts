@@ -43,7 +43,6 @@ describe("JwtAuthGuard", () => {
     const context = createMockContext();
     jest.spyOn(reflector, "getAllAndOverride").mockReturnValue(false);
 
-    // Mock parent class canActivate
     const superCanActivateSpy = jest
       .spyOn(Object.getPrototypeOf(JwtAuthGuard.prototype), "canActivate")
       .mockReturnValue(true);

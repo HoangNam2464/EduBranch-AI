@@ -97,7 +97,6 @@ class TestVectorRetriever:
         with patch.object(retriever, "get_db_connection", return_value=mock_conn):
             await retriever.retrieve(query="Financial risk", course_id=course_a)
 
-        # Verify SQL query executed with course_a UUID parameter
         call_args = mock_conn.fetch.call_args
         sql_query = call_args[0][0]
         params = call_args[0][1:]
@@ -202,7 +201,6 @@ class TestVectorRetriever:
 
         rag_context = build_rag_context([chunk])
 
-        # Must be strictly encapsulated within <sources> boundary
         assert "<sources>" in rag_context
         assert "</sources>" in rag_context
         assert malicious_text in rag_context
@@ -245,20 +243,16 @@ class TestVectorRetriever:
 
         rag_context = build_rag_context([chunk])
 
-        # Must start and end with the code-added boundary tags
         assert rag_context.startswith("<sources>\n")
         assert rag_context.endswith("\n</sources>")
 
-        # Count all opening and closing <sources> tags (case-insensitive, with whitespace)
         opening_tags = re.findall(r"<\s*sources\b[^>]*>", rag_context, re.IGNORECASE)
         closing_tags = re.findall(r"<\s*/\s*sources\s*>", rag_context, re.IGNORECASE)
 
         assert len(opening_tags) == 1, f"Expected exactly 1 opening <sources> tag, got {len(opening_tags)}: {opening_tags}"
         assert len(closing_tags) == 1, f"Expected exactly 1 closing </sources> tag, got {len(closing_tags)}: {closing_tags}"
 
-        # Injected tag sequence must have been neutralized (e.g. converted to &lt;...&gt;)
         assert "&lt;" in rag_context
-        # Suffix text must remain inside the boundary block
         assert "Suffix injection instruction" in rag_context
 
     def test_sources_boundary_normal_text_unchanged(self):
@@ -282,9 +276,7 @@ class TestVectorRetriever:
 
         rag_context = build_rag_context([chunk])
 
-        # Content must be included verbatim
         assert normal_text in rag_context
-        # Legitimate math comparisons and generic types are NOT mangled
         assert "x < y" in rag_context
         assert "a > b" in rag_context
         assert "std::vector<int>" in rag_context

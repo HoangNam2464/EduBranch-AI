@@ -153,7 +153,6 @@ async def test_openai_generate_structured_injects_schema_and_enforces_timeout(op
 
 
 def test_settings_supports_both_llm_provider_and_ai_provider_plus_embedding_override(monkeypatch):
-    # _env_file=None still inherits deployment overrides from the process.
     monkeypatch.delenv("AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS", raising=False)
     monkeypatch.delenv("AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS", raising=False)
     s_llm = Settings(_env_file=None, LLM_PROVIDER="openai", EMBEDDING_PROVIDER="gemini")

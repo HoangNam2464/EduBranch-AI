@@ -1,8 +1,5 @@
 import type { LecturerVerificationStatus, Role } from "@/types";
 
-/**
- * Wire format of `GET /users/me` (backend/src/modules/user/user.service.ts `getProfile`).
- */
 export interface UserProfileRow {
   id: string;
   email: string;
@@ -15,13 +12,11 @@ export interface UserProfileRow {
   lecturerVerificationStatus?: LecturerVerificationStatus;
 }
 
-/** Account profile shown on 09.1 / 09.2 (includes optional studentCode & department). */
 export interface UserProfile {
   id: string;
   email: string;
   fullName: string;
   role: Role;
-  /** Account creation time = "Ngày tham gia" (ISO string). */
   joinedAt: string;
   studentCode?: string | null;
   department?: string | null;

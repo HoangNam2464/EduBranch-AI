@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import type { ShellIconName } from "@/layouts/shell/shellRoutes";
 
-/** Figma `Icon/*` names → Lucide components (the Figma icon set is Lucide). */
 export const SHELL_ICONS: Record<ShellIconName, LucideIcon> = {
   "book-open": BookOpen,
   "git-branch": GitBranch,

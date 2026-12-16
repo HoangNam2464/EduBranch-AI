@@ -1,12 +1,3 @@
-/**
- * EduBranch AI — Evaluation & Anonymized Research CSV Export Service
- * Backend contract: `GET /api/v1/evaluation/export?dataset=activity|rubrics&courseId=&caseId=`
- * (`backend/src/modules/evaluation/evaluation.controller.ts`).
- *
- * Restricted to LECTURER (own courses) and ADMIN (all courses).
- * Anonymizes student identifiers (HMAC pseudonyms only; zero emails, names, or student codes).
- */
-
 import apiClient from "@/services/apiClient";
 
 export type EvaluationExportDataset = "activity" | "rubrics";
@@ -29,7 +20,6 @@ function parseContentDispositionFilename(headerValue: unknown, fallback: string)
     try {
       return decodeURIComponent(utf8Match[1].replace(/^["']|["']$/g, ""));
     } catch {
-      // fall through
     }
   }
   const plainMatch = headerValue.match(/filename=["']?([^"';]+)["']?/i);
@@ -63,10 +53,6 @@ function triggerBrowserBlobDownload(blob: Blob, filename: string): void {
 }
 
 export const evaluationService = {
-  /**
-   * Fetches `GET /evaluation/export` (`responseType: "blob"`), triggers a 1-click browser CSV download
-   * when running in the DOM, and returns `{ blob, filename }`.
-   */
   async downloadExportCsv(params: DownloadEvaluationExportParams): Promise<EvaluationCsvExportResult> {
     const query: Record<string, string> = { dataset: params.dataset };
     if (params.courseId?.trim()) query.courseId = params.courseId.trim();

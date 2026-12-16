@@ -29,8 +29,8 @@ import {
 } from "./auth.types";
 
 export const BCRYPT_ROUNDS = 12;
-export const JWT_SHORT_TTL_SECONDS = 60 * 60 * 8; // 8 hours (28,800s)
-export const JWT_REMEMBER_ME_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days (2,592,000s)
+export const JWT_SHORT_TTL_SECONDS = 60 * 60 * 8;
+export const JWT_REMEMBER_ME_TTL_SECONDS = 60 * 60 * 24 * 30;
 export const PASSWORD_RESET_TTL_MINUTES = 30;
 
 export interface SessionClientMeta {
@@ -195,7 +195,6 @@ export class AuthService {
 
     const user = result.rows[0];
 
-    // Accounts created via OAuth have password_hash = NULL until a password is set.
     if (!user.password_hash) {
       await this.audit?.record({
         type: "LOGIN_FAILED",
@@ -217,7 +216,6 @@ export class AuthService {
       throw new UnauthorizedException("Invalid email or password");
     }
 
-    // Locked accounts get the same generic message: the lock state is not disclosed.
     if (user.is_active === false) {
       await this.audit?.record({
         type: "LOGIN_FAILED",
@@ -331,7 +329,6 @@ export class AuthService {
       [email],
     );
 
-    // Anti-enumeration: identical 200 response for unknown or locked accounts.
     if (!res.rows.length || res.rows[0].is_active === false || res.rows[0].role === "ADMIN") {
       return { accepted: true };
     }
@@ -542,7 +539,6 @@ export class AuthService {
     const userAgent = options?.userAgent ? String(options.userAgent).slice(0, 512) : null;
 
     const values = "$1, $2, $3, $4, $5, NOW() + ($6::int * INTERVAL '1 second')";
-    // Serialize password-based sign-in with password updates before creating a session.
     const sessionSource = verifiedPasswordHash === undefined
       ? `VALUES (${values})`
       : `SELECT ${values} FROM users

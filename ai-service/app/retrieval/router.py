@@ -27,9 +27,6 @@ from app.retrieval.service import (
 router = APIRouter()
 
 
-# ---------------------------------------------------------------------------
-# Request / Response schemas
-# ---------------------------------------------------------------------------
 class RetrievalRequest(BaseModel):
     """Request body for the RAG retrieval endpoint."""
     query: str = Field(..., min_length=1, description="Topic or query text to embed and search")
@@ -65,9 +62,6 @@ class RetrievalResponse(BaseModel):
     total_chunks: int
 
 
-# ---------------------------------------------------------------------------
-# Endpoint
-# ---------------------------------------------------------------------------
 @router.post(
     "/query",
     response_model=RetrievalResponse,

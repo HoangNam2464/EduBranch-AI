@@ -39,10 +39,15 @@ The contact email is private to account management. Web registration, promotion
 to Admin, OAuth and password changes or recovery through the web are unavailable
 for this role. Use an interactive terminal on the server.
 
+First installation only, when no administrator exists
+
 ```sh
-# First installation only, when no administrator exists
 sudo docker exec -it edubranch_backend node scripts/admin.cjs create
-# Existing administrator
+```
+
+Existing administrator
+
+```sh
 sudo docker exec -it edubranch_backend node scripts/admin.cjs reset-password
 ```
 

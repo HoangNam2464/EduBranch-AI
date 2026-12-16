@@ -35,9 +35,6 @@ import { CurrentUser } from "./decorators/current-user.decorator";
 import { RateLimit } from "./decorators/rate-limit.decorator";
 import { RateLimiterGuard } from "./guards/rate-limiter.guard";
 
-/**
- * AuthController — Authentication, Session, Password Recovery & OAuth 2.0 / OIDC endpoints.
- */
 @Controller("auth")
 export class AuthController {
   constructor(

@@ -3,21 +3,6 @@ import assert from "node:assert/strict";
 import type { Role, User } from "@/types";
 import { resolveSafeReturnUrl } from "@/utils/navigation";
 
-/**
- * [QA-001] Frontend Test Matrix: Auth, Course & Permissions
- * Master Task ID: EBA-109
- * Sprint 1 - Foundation
- *
- * Verifies Acceptance Criteria AC-3 through AC-8:
- * - AC-3: Student direct access to /student and blocked forbidden routes
- * - AC-4: CoursesPage loading, empty, and error state transitions (GET /courses)
- * - AC-5: Course creation validation and API error handling (POST /courses)
- * - AC-6: Catch-all route '*' rendering NotFoundPage and role-aware return link
- * - AC-7: errorElement / RootErrorBoundary handling React Router errors safely without blank screen
- * - AC-8: Full pass/fail assertion suite providing test evidence
- */
-
-// Simulated Route Guard Evaluator (mirrors PrivateRoute.tsx)
 function evaluateRouteAccess(
   isAuthenticated: boolean,
   user: User | null,
@@ -54,7 +39,6 @@ function evaluateRouteAccess(
   };
 }
 
-// Simulated Courses Page Controller Logic
 interface Course {
   id: string;
   name: string;
@@ -68,7 +52,6 @@ class CoursesPageController {
   error: string | null = null;
   courses: Course[] = [];
 
-  // Emulates GET /courses
   async loadCourses(apiCall: () => Promise<Course[]>) {
     this.loading = true;
     this.error = null;
@@ -82,7 +65,6 @@ class CoursesPageController {
     }
   }
 
-  // Emulates client-side form validation before POST /courses
   validateCourseForm(form: { name: string; description?: string; courseCode?: string }) {
     const trimmedName = form.name?.trim();
     if (!trimmedName || trimmedName.length < 2) {
@@ -108,7 +90,6 @@ class CoursesPageController {
     };
   }
 
-  // Emulates POST /courses submission
   async createCourse(
     form: { name: string; description?: string; courseCode?: string },
     apiCall: (payload: any) => Promise<Course>
@@ -131,9 +112,7 @@ class CoursesPageController {
   }
 }
 
-// Simulated Router Catch-All and Error Boundary Resolvers
 function resolveCatchAllRoute(path: string, isAuthenticated: boolean, user: User | null) {
-  // Routes defined in app/router.tsx
   const knownRoutes = [
     "/login",
     "/register",
@@ -211,9 +190,6 @@ describe("[QA-001] Frontend Test Matrix: Auth, Course & Permissions", () => {
     role: "STUDENT",
   };
 
-  // ==========================================================================
-  // AC-3: Student Direct Access & Forbidden Route Protection
-  // ==========================================================================
   describe("AC-3: Student Access & Route Protection Gates", () => {
     it("[FE-NAV-01] Student accessing /student directly is granted access", () => {
       const decision = evaluateRouteAccess(true, student, "STUDENT", "/student");
@@ -265,9 +241,6 @@ describe("[QA-001] Frontend Test Matrix: Auth, Course & Permissions", () => {
     });
   });
 
-  // ==========================================================================
-  // AC-4: CoursesPage GET /courses Loading, Empty, and Error States
-  // ==========================================================================
   describe("AC-4: CoursesPage State Transitions (GET /courses)", () => {
     it("[FE-COURSE-01] Transitions into LOADING state while fetching data", async () => {
       const controller = new CoursesPageController();
@@ -312,9 +285,6 @@ describe("[QA-001] Frontend Test Matrix: Auth, Course & Permissions", () => {
     });
   });
 
-  // ==========================================================================
-  // AC-5: Course Creation Validation and Error Handling (POST /courses)
-  // ==========================================================================
   describe("AC-5: Course Creation Validation & API Error Handling (POST /courses)", () => {
     it("[FE-COURSE-04] Rejects empty, whitespace-only, or too-short course names before API call", () => {
       const controller = new CoursesPageController();
@@ -382,26 +352,20 @@ describe("[QA-001] Frontend Test Matrix: Auth, Course & Permissions", () => {
     });
   });
 
-  // ==========================================================================
-  // AC-6: Catch-All Route '*' & NotFoundPage Navigation
-  // ==========================================================================
   describe("AC-6: Catch-All Route '*' & NotFoundPage Navigation", () => {
     it("[FE-ROUTE-01] Unregistered URL triggers NotFoundPage with role-aware return link", () => {
-      // 1. Unauthenticated user
       const unauthRes = resolveCatchAllRoute("/some/random/missing/path", false, null);
       assert.equal(unauthRes.isNotFound, true);
       assert.equal(unauthRes.component, "NotFoundPage");
       assert.equal(unauthRes.portalUrl, "/login");
       assert.equal(unauthRes.portalLabel, "Quay lại trang Đăng nhập");
 
-      // 2. Authenticated LECTURER
       const lecRes = resolveCatchAllRoute("/invalid/lecturer/route", true, lecturer);
       assert.equal(lecRes.isNotFound, true);
       assert.equal(lecRes.component, "NotFoundPage");
       assert.equal(lecRes.portalUrl, "/lecturer/courses");
       assert.equal(lecRes.portalLabel, "Quay về Portal Giảng viên");
 
-      // 3. Authenticated STUDENT
       const stuRes = resolveCatchAllRoute("/unregistered/student/route", true, student);
       assert.equal(stuRes.isNotFound, true);
       assert.equal(stuRes.component, "NotFoundPage");
@@ -421,9 +385,6 @@ describe("[QA-001] Frontend Test Matrix: Auth, Course & Permissions", () => {
     });
   });
 
-  // ==========================================================================
-  // AC-7: errorElement & RootErrorBoundary Resilience
-  // ==========================================================================
   describe("AC-7: errorElement & RootErrorBoundary Resilience", () => {
     it("[FE-ERR-01] Formats 404 RouteErrorResponse into user-friendly not found message", () => {
       const route404 = {

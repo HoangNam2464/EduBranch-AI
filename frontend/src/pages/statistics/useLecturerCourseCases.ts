@@ -6,16 +6,9 @@ import { useAuthStore, onAuthLogout } from "@/stores/authStore";
 import { groupCaseFamilies } from "@/pages/cases/caseUi";
 import type { Case, CaseStatus, Course, TeachingMaterial } from "@/types";
 
-/**
- * Courses of the signed-in lecturer with the cases (and optionally the teaching materials)
- * of each course — the only lecturer-side aggregate the backend can serve today:
- * `GET /courses`, then per course `GET /courses/:courseId/cases` and
- * `GET /courses/:courseId/materials`. Used by 07.1, 09.1 and 04.3.
- */
 export interface CourseWithCases {
   course: Course;
   cases: Case[];
-  /** Present only when the hook was asked for materials. */
   materials?: TeachingMaterial[];
 }
 
@@ -30,7 +23,7 @@ export function httpStatusOf(error: unknown): number | undefined {
 }
 
 // In-memory cache scoped strictly by userId and subKey to prevent cross-user data leakage
-const CACHE_TTL_MS = 60000; // 60 seconds
+const CACHE_TTL_MS = 60000;
 
 interface CacheEntry {
   userId: string;
@@ -45,7 +38,6 @@ export function invalidateLecturerCourseCases(): void {
   globalCache = null;
 }
 
-// Reset cache whenever any user logs out
 onAuthLogout(() => {
   invalidateLecturerCourseCases();
 });
@@ -148,18 +140,12 @@ export function countCases(items: CourseWithCases[], statuses: CaseStatus[]): nu
   }, 0);
 }
 
-/** Share of a course's materials whose AI ingestion COMPLETED (0–100), or null without materials. */
 export function materialReadiness(materials: TeachingMaterial[] | undefined): number | null {
   if (!materials || materials.length === 0) return null;
   const ready = materials.filter((m) => m.processingStatus === "COMPLETED").length;
   return Math.round((ready / materials.length) * 100);
 }
 
-/**
- * Lecturer to-dos derived from real states (07.1 / 09.1 "Việc cần làm"):
- * materials whose indexing FAILED, DRAFT cases to review, REVIEWED cases to approve.
- * Deduplicated by `caseGroupId ?? id` so multi-version lineages count at most once per family.
- */
 export type LecturerTodo =
   | { kind: "draft" | "reviewed"; key: string; courseId: string; courseCode: string; courseName: string; count: number }
   | { kind: "materialFailed"; key: string; courseId: string; courseCode: string; courseName: string; filename: string };
@@ -187,7 +173,6 @@ export function lecturerTodos(items: CourseWithCases[]): LecturerTodo[] {
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-/** Lead glyph, title and meta line of a to-do, as worded on 07.1 ("List row") and 09.1. */
 export function describeTodo(todo: LecturerTodo, t: Translate, variant: "dashboard" | "profile") {
   const code = todo.courseCode || todo.courseName;
   if (todo.kind === "materialFailed") {

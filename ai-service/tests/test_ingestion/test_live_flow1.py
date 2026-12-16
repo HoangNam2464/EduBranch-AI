@@ -23,8 +23,6 @@ import os
 
 import pytest
 
-# Live integration tests require running PostgreSQL + MinIO infrastructure.
-# If an LLM API key is present, real embeddings are generated; otherwise deterministic mock embeddings are used.
 
 
 def _parse_minio_host_port(endpoint: str) -> tuple[str, int]:
@@ -131,9 +129,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
         p2.start()
         patchers.extend([p1, p2])
 
-    # -------------------------------------------------------------------------
-    # Setup: create test course and material records in DB
-    # -------------------------------------------------------------------------
     dsn = (
         f"postgresql://{settings.postgres_user}:{settings.postgres_password}"
         f"@{settings.postgres_host}:{settings.postgres_port}/{settings.postgres_db}"
@@ -147,7 +142,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
     mime_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
     try:
-        # Insert test user
         await conn.execute(
             """
             INSERT INTO users (id, email, password_hash, full_name, role)
@@ -160,7 +154,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
             "Test Lecturer",
         )
 
-        # Insert test course
         await conn.execute(
             """
             INSERT INTO courses (id, name, course_code, lecturer_id)
@@ -171,7 +164,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
             test_user_id,
         )
 
-        # Insert test teaching_material record
         await conn.execute(
             """
             INSERT INTO teaching_materials
@@ -188,9 +180,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
             test_user_id,
         )
 
-        # -------------------------------------------------------------------------
-        # Upload document to MinIO
-        # -------------------------------------------------------------------------
         minio_client = Minio(
             endpoint=settings.minio_endpoint,
             access_key=settings.minio_access_key,
@@ -198,7 +187,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
             secure=settings.minio_secure,
         )
 
-        # Ensure bucket exists
         if not minio_client.bucket_exists(settings.minio_bucket_materials):
             minio_client.make_bucket(settings.minio_bucket_materials)
 
@@ -210,9 +198,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
             content_type=mime_type,
         )
 
-        # -------------------------------------------------------------------------
-        # Step: Ingestion pipeline
-        # -------------------------------------------------------------------------
         result = await ingest_document(
             material_id=str(test_material_id),
             s3_object_key=object_key,
@@ -223,7 +208,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
         assert result["status"] == "COMPLETED", f"Ingestion failed: {result}"
         assert result["chunk_count"] >= 1, "Expected at least 1 chunk"
 
-        # Verify chunks are in DB
         chunk_count_db = await conn.fetchval(
             "SELECT COUNT(*) FROM document_chunks WHERE material_id = $1",
             test_material_id,
@@ -232,16 +216,12 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
             f"DB chunk count ({chunk_count_db}) != returned chunk_count ({result['chunk_count']})"
         )
 
-        # Verify processing_status updated to COMPLETED
         status_val = await conn.fetchval(
             "SELECT processing_status FROM teaching_materials WHERE id = $1",
             test_material_id,
         )
         assert status_val == "COMPLETED"
 
-        # -------------------------------------------------------------------------
-        # Step: Retrieval pipeline
-        # -------------------------------------------------------------------------
         chunks = await retrieve_chunks(
             query="corporate governance stakeholder accountability",
             course_id=str(test_course_id),
@@ -256,7 +236,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
             "Retrieved chunks should belong to the test material"
         )
 
-        # Verify RAG context wrapping
         rag_context = build_rag_context(chunks)
         assert rag_context.startswith("<sources>")
         assert rag_context.endswith("</sources>")
@@ -267,9 +246,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
         print(f"   RAG context length: {len(rag_context)} chars")
 
     finally:
-        # -------------------------------------------------------------------------
-        # Cleanup: remove test data
-        # -------------------------------------------------------------------------
         await conn.execute(
             "DELETE FROM document_chunks WHERE material_id = $1", test_material_id
         )
@@ -279,7 +255,6 @@ async def test_full_flow1_ingestion_and_retrieval(require_infra, synthetic_docx_
         await conn.execute("DELETE FROM courses WHERE id = $1", test_course_id)
         await conn.execute("DELETE FROM users WHERE id = $1", test_user_id)
 
-        # Remove from MinIO
         try:
             minio_client.remove_object(settings.minio_bucket_materials, object_key)
         except Exception:
