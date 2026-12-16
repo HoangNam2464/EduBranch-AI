@@ -7,16 +7,8 @@ import { LogoMark } from "@/components/brand/LogoMark";
 import { PublicButton } from "@/components/ds/PublicButton";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
-/**
- * Figma `EB/Public Nav` (page EduBranch AI – Design System, node 455:358) — Active None | "Cách hoạt động" | "Câu hỏi".
- *  - 1440x72, white, 1px bottom stroke #E1E8F5, padding 0 120, gap 40, items centred
- *  - Logo: EB/Logo Mark 32x32 + brand Roboto Medium 16/24 #202124, gap 10
- *  - Links gap 32: Roboto Regular 14/20 #696A70; the active link is Medium 14/20 #2A4E7F
- *  - Spacer fills; actions gap 12: EB/Button Ghost MD + Primary MD
- */
 export interface PublicNavLink {
   label: ReactNode;
-  /** Router path or in-page anchor ("#faq"). Anchors render as <a>. */
   to: string;
   active?: boolean;
 }
@@ -29,14 +21,10 @@ export interface PublicNavAction {
 
 export interface PublicNavProps {
   brandName: ReactNode;
-  /** Where the logo goes (default "/"). */
   homeTo?: string;
   links: PublicNavLink[];
-  /** Ghost action, e.g. "Đăng nhập". */
   secondaryAction?: PublicNavAction;
-  /** Primary action, e.g. "Đăng ký". */
   primaryAction?: PublicNavAction;
-  /** Accessible name of the <nav>. */
   ariaLabel?: string;
   className?: string;
 }

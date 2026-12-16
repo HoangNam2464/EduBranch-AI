@@ -231,13 +231,17 @@ Phase 3: User Story 1 (T007–T012)        Phase 4: User Story 2 (T013–T017)
 
 ## Parallel Example: User Story 1 & User Story 2
 
+Parallel Track A (Courses):
+
 ```bash
-# Parallel Track A (Courses):
 Task T008: "Refactor CourseCard in frontend/src/components/ds/CourseCard.tsx"
 Task T009: "Refactor CourseOverview in frontend/src/components/ds/CourseOverview.tsx"
 Task T010: "Implement CourseFormDialog in frontend/src/pages/courses/components/CourseFormDialog.tsx"
+```
 
-# Parallel Track B (Materials):
+Parallel Track B (Materials):
+
+```bash
 Task T014: "Refactor ProcessingBadge in frontend/src/components/ds/ProcessingBadge.tsx"
 Task T015: "Implement MaterialUploadDialog in frontend/src/pages/materials/components/MaterialUploadDialog.tsx"
 Task T016: "Implement MaterialDeleteDialog in frontend/src/pages/materials/components/MaterialDeleteDialog.tsx"

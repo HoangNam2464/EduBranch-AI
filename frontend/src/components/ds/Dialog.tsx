@@ -5,43 +5,23 @@ import { Button } from "@/components/ds/Button";
 import { SPRING_OVERLAY } from "@/components/ds/motion";
 import { cx } from "@/components/ds/shared";
 
-/**
- * Figma `Overlays/Dialog` (page EduBranch AI – Design System, node 228:318) — Type Confirm | Destructive.
- *  - Panel: white, width 480 (custom dialogs on page EduBranch AI – Screens use 520/560/600), padding 24, gap 8,
- *    radius 18, shadow 0 16 40 rgba(32,33,36,.16)
- *  - Title Roboto Regular 20/28 #202124 · Message Regular 14/20 #696A70
- *  - Actions row: padding-top 16, gap 12, right-aligned; Secondary MD "cancel" +
- *    Primary MD (Confirm) or Danger MD (Destructive)
- *  - Scrim (page EduBranch AI – Screens frames 01.6, 02.3, 05.10, 10.4): #202124 at 45% over the whole viewport
- * Accessibility: role="dialog", aria-modal, labelled by the title, Escape closes,
- * Tab is trapped inside, focus returns to the opener on close.
- */
 export type DialogType = "confirm" | "destructive";
 
 export interface DialogProps {
   open: boolean;
-  /** Called on Escape, scrim click and the cancel action. */
   onClose: () => void;
   title: ReactNode;
-  /** Message under the title. */
   description?: ReactNode;
-  /** Extra body content (forms etc.) rendered after the message. */
   children?: ReactNode;
   type?: DialogType;
-  /** Label of the right-hand action. Omit together with `onConfirm` for a single-button dialog. */
   confirmLabel?: ReactNode;
   onConfirm?: () => void;
   confirmDisabled?: boolean;
-  /** Label of the Secondary cancel action; omit to hide it. */
   cancelLabel?: ReactNode;
-  /** Replaces the whole actions row. */
   actions?: ReactNode;
   balancedActions?: boolean;
-  /** Panel width in px (default 480). */
   width?: number;
-  /** Element to focus on open (default: first focusable element in the panel). */
   initialFocusRef?: RefObject<HTMLElement | null>;
-  /** Close when the scrim is clicked (default true). */
   closeOnScrim?: boolean;
   className?: string;
 }
@@ -197,10 +177,6 @@ function DialogContent({
   );
 }
 
-/**
- * Static panel of `Overlays/Dialog` without scrim/portal — for docs and galleries only.
- * Screens must use <Dialog>.
- */
 export function DialogPanelPreview({
   title,
   description,

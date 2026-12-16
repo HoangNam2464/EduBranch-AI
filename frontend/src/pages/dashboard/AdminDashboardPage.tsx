@@ -28,7 +28,7 @@ import {
   InteractiveRoleDonutChart,
   WeeklySignupSparkBars,
 } from "@/components/stats/AdminInteractiveCharts";
-import { formatAdminAlertLabel } from "@/layouts/shell/HeaderActions";
+import { formatAdminAlertLabel } from "@/layouts/shell/HeaderActions.helpers";
 import { PATHS } from "@/routes/paths";
 import { adminHealthService } from "@/services/adminHealthService";
 import { ADMIN_ALERTS_UPDATED_EVENT, adminService } from "@/services/adminService";
@@ -69,12 +69,11 @@ function useSystemHealth() {
 function useAdminOverview() {
   const [range, setRange] = useState<AdminActivityRange>("7d");
   const [state, setState] = useState<LoadState<AdminOverview>>({ status: "loading" });
-  const [rangeLoading, setRangeLoading] = useState(false);
+  const [rangeLoading, setRangeLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    setRangeLoading(true);
     adminService.getOverview(range).then(
       (data) => {
         if (cancelled) return;
@@ -119,9 +118,14 @@ function useAdminOverview() {
     state,
     range,
     rangeLoading,
-    setRange,
+    setRange: (next: AdminActivityRange) => {
+      if (range === next) return;
+      setRangeLoading(true);
+      setRange(next);
+    },
     setAlertStates,
     retry: () => {
+      setRangeLoading(true);
       setState({ status: "loading" });
       setAttempt((n) => n + 1);
     },
@@ -138,7 +142,6 @@ function pct(part: number, total: number): number {
   return total > 0 ? Math.round((part / total) * 100) : 0;
 }
 
-/** Group 8: Actionable Unresolved Issues Triage Strip with Persisted PostgreSQL Lifecycle. */
 function AlertTriageStrip({
   alertStates,
   onAlertsChanged,
@@ -283,7 +286,6 @@ function AlertTriageStrip({
   );
 }
 
-/** Group 1: 4 Executive KPI Cards — non-truncating titles + balanced value/pill row. */
 function ExecutiveKpiGrid({ overview }: { overview: AdminOverview }) {
   const { t } = useTranslation();
   const { kpis, roleBreakdown, caseBreakdown, materialBreakdown, aiBreakdown } = overview;

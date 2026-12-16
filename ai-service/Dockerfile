@@ -20,7 +20,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir --no-compile -r requirements.txt && pip check
 
 # Both token counters need these BPE ranks before the first document is processed.
 RUN TIKTOKEN_CACHE_DIR=/opt/tiktoken-cache python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
@@ -53,7 +53,7 @@ RUN chown -R edubranch:edubranch /app
 COPY --from=builder /opt/tiktoken-cache /opt/tiktoken-cache
 ENV TIKTOKEN_CACHE_DIR=/opt/tiktoken-cache
 USER edubranch
-RUN --network=none python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
+RUN --network=none python -c "from uvicorn.main import main; import tiktoken, minio, pypdf, fastapi, langchain_text_splitters; tiktoken.get_encoding('cl100k_base')"
 
 EXPOSE 8000
 

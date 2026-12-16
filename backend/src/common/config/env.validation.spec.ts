@@ -17,7 +17,6 @@ describe("validateEnvironment", () => {
   const originalEnv = process.env;
 
   beforeEach(() => {
-    // Clear process.env variables that could interfere with isolated unit tests
     process.env = { ...originalEnv };
     delete process.env.POSTGRES_HOST;
     delete process.env.POSTGRES_PORT;
@@ -68,7 +67,7 @@ describe("validateEnvironment", () => {
   it("should reject invalid POSTGRES_PORT", () => {
     const invalidConfig = {
       ...validBaseConfig,
-      POSTGRES_PORT: 999999, // Out of valid port range
+      POSTGRES_PORT: 999999,
     };
 
     expect(() => validateEnvironment(invalidConfig)).toThrow(
@@ -165,7 +164,6 @@ describe("validateEnvironment", () => {
       MINIO_ROOT_PASSWORD: "prod_minio_strong_password_998877",
     };
 
-    // Exact .env.example placeholder must be rejected
     expect(() =>
       validateEnvironment({
         ...validProd,
@@ -173,7 +171,6 @@ describe("validateEnvironment", () => {
       }),
     ).toThrow(/JWT_SECRET cannot use insecure development placeholder in production/);
 
-    // Any changeme* variant for POSTGRES_PASSWORD must be rejected
     expect(() =>
       validateEnvironment({
         ...validProd,

@@ -3,10 +3,6 @@ import { AuthGuard } from "@nestjs/passport";
 import { Reflector } from "@nestjs/core";
 import { IS_PUBLIC_KEY } from "./decorators/public.decorator";
 
-/**
- * JwtAuthGuard — Protects all routes by default.
- * Use @Public() decorator on controllers/handlers to opt-out.
- */
 @Injectable()
 export class JwtAuthGuard extends AuthGuard("jwt") {
   constructor(private reflector: Reflector) {

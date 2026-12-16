@@ -26,7 +26,6 @@ function readInitial(): boolean {
   }
 }
 
-/** Sidebar collapsed state, remembered for the browser session, with optional auto-collapse focus mode. */
 export function useSidebarCollapsed(autoCollapse = false) {
   const compact = useSyncExternalStore(compactViewport.subscribe, compactViewport.matches, () => false);
   const narrow = useSyncExternalStore(narrowViewport.subscribe, narrowViewport.matches, () => false);
@@ -52,7 +51,6 @@ export function useSidebarCollapsed(autoCollapse = false) {
       try {
         window.sessionStorage.setItem(STORAGE_KEY, next ? "1" : "0");
       } catch {
-        /* storage unavailable (private mode): keep in-memory state only */
       }
       return next;
     });

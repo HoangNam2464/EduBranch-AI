@@ -6,13 +6,11 @@ import en from "@/locales/en.json";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-/** Collects every leaf string of the PATHS dictionary. */
 function allPaths(node: unknown): string[] {
   if (typeof node === "string") return [node];
   return Object.values(node as Record<string, unknown>).flatMap(allPaths);
 }
 
-/** Collects dotted keys of a nested locale object. */
 function keysOf(node: Record<string, unknown>, prefix = ""): string[] {
   return Object.entries(node).flatMap(([k, v]) =>
     typeof v === "object" && v !== null ? keysOf(v as Record<string, unknown>, `${prefix}${k}.`) : [`${prefix}${k}`],

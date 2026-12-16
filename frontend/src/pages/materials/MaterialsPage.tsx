@@ -1,13 +1,3 @@
-/**
- * MaterialsPage — Giảng viên · Chi tiết khóa học — Tài liệu môn học
- * (Figma page EduBranch AI – Screens: 02.4 page, 02.5 upload dialog, 02.6 delete dialog).
- * Route: /lecturer/courses/:courseId/materials
- *
- * Real data only: GET /courses/:id, GET /courses/:id/materials, GET /courses/:id/cases,
- * POST /courses/:id/materials (upload + synchronous AI ingestion), DELETE /materials/:id.
- * FAILED rows offer re-upload with automatic replacement cleanup upon COMPLETED upload, and
- * HTTP 400 upload errors show dedicated file-format and 50 MB guidance.
- */
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -49,13 +39,12 @@ import { formatFileSize, loadCourseInsights, summarize, type CourseInsights } fr
 const MAX_BYTES = 50 * 1024 * 1024;
 const LOW_EXTRACTED_CHARS_THRESHOLD = 400;
 
-// ── 02.4 uploaded material row ───────────────────────────────────────────────
-
 function MaterialRow({
   material,
   courseActive,
   onInspect,
   onView,
+  onDownload,
   onDelete,
   onRetry,
 }: {
@@ -63,6 +52,7 @@ function MaterialRow({
   courseActive: boolean;
   onInspect: () => void;
   onView: () => void;
+  onDownload: () => void;
   onDelete: () => void;
   onRetry: () => void;
 }) {
@@ -83,7 +73,9 @@ function MaterialRow({
 
   const meta =
     status === "FAILED"
-      ? t("g2.materials.statusFailedReason")
+      ? t(material.processingError === "DOCUMENT_UNREADABLE" ? "g2.unreadableFile"
+        : material.processingError === "INGESTION_TIMEOUT" || material.processingError === "INGESTION_UNAVAILABLE"
+          ? "g2.retryProcessing" : "g2.materials.statusFailedReason")
       : status === "COMPLETED"
         ? completedMetaParts.join(" · ")
         : `${size} · ${uploaded}`;
@@ -126,7 +118,7 @@ function MaterialRow({
   return (
     <li className="border-b border-canvas last:border-b-0">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-md px-2 py-3 transition-colors hover:bg-canvas">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
           <span
             aria-hidden="true"
             className="flex size-10 shrink-0 flex-col items-center justify-center rounded-eb-md bg-selected text-link"
@@ -140,12 +132,12 @@ function MaterialRow({
               onClick={material.hasPreview ? onView : onInspect}
               title={material.originalFilename}
               aria-label={material.hasPreview ? material.originalFilename : t("g2.materials.openSources", { name: material.originalFilename })}
-              className={cx("cursor-pointer truncate text-left text-[14px] leading-5 font-medium text-ink hover:text-link", FOCUS_RING)}
+              className={cx("cursor-pointer text-left text-[14px] leading-5 font-medium text-ink [overflow-wrap:anywhere] hover:text-link sm:truncate", FOCUS_RING)}
             >
               {material.originalFilename}
             </button>
             <span
-              className={cx("truncate text-[12px] leading-4", status === "FAILED" ? "text-error-text" : "text-ink-secondary")}
+              className={cx("text-[12px] leading-4 sm:truncate", status === "FAILED" ? "text-error-text" : "text-ink-secondary")}
             >
               {meta}
             </span>
@@ -165,9 +157,19 @@ function MaterialRow({
             </span>
           )}
           {statusBadge}
-          {material.hasPreview && (
+          {material.hasPreview ? (
             <Button variant="secondary" size="sm" onClick={onView}>
               {t("g2.courses.details.view")}
+            </Button>
+          ) : status === "COMPLETED" && (
+            <Button
+              variant="secondary"
+              size="sm"
+              leadingIcon={Download}
+              aria-label={`${t("g2.materials.downloadOriginal")} ${material.originalFilename}`}
+              onClick={onDownload}
+            >
+              {t("g2.materials.downloadOriginal")}
             </Button>
           )}
           {status === "COMPLETED" && (
@@ -205,8 +207,6 @@ function MaterialRow({
     </li>
   );
 }
-
-// ── 02.5 upload dialog ───────────────────────────────────────────────────────
 
 interface QueuedFile {
   key: string;
@@ -266,7 +266,6 @@ function UploadDialog({
   courseId: string;
   onClose: () => void;
   onUploaded: () => Promise<boolean>;
-  /** FAILED material record being replaced via re-upload. */
   reuploadTarget?: ReuploadTarget | null;
   onDeferReplaceCleanup?: (newMaterialId: string, oldFailedId: string) => void;
   onResult?: (result: {
@@ -478,8 +477,6 @@ function UploadDialog({
   );
 }
 
-// ── Page ─────────────────────────────────────────────────────────────────────
-
 function MaterialsShellTitleSync({ title }: { title?: string }) {
   useShellTitle(title);
   return null;
@@ -519,6 +516,13 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
     oldFailedId: string;
   } | null>(null);
   const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
+  const downloadOriginal = async (material: TeachingMaterial) => {
+    try {
+      await materialService.downloadOriginal(material);
+    } catch {
+      setToast({ type: "error", title: t("g2.materials.downloadFailed") });
+    }
+  };
   const [statusFilter, setStatusFilter] = useState<MaterialStatusFilter>("ALL");
   const [typeFilter, setTypeFilter] = useState<MaterialTypeFilter>("ALL");
   const [toDelete, setToDelete] = useState<TeachingMaterial | null>(null);
@@ -527,7 +531,6 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     Promise.all([courseService.getCourseById(courseId), loadCourseInsights(courseId)])
       .then(([c, ins]) => {
         if (cancelled) return;
@@ -796,6 +799,7 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
                     }
                   }}
                   onInspect={() => setInspectMaterialId(m.id)}
+                  onDownload={() => downloadOriginal(m)}
                   onDelete={() => {
                     setDeleteError(null);
                     setToDelete(m);
@@ -830,12 +834,10 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
             variant="secondary"
             size="sm"
             className="mt-4"
-            onClick={() => materialService.downloadOriginal(preview).catch(() =>
-              setToast({ type: "error", title: t("g2.materials.loadError") })
-            )}
+            onClick={() => downloadOriginal(preview)}
+            leadingIcon={Download}
           >
-            <Download aria-hidden="true" size={16} />
-            {t("g2.sources.file")} {extensionOf(preview.originalFilename).slice(1).toUpperCase()}
+            {t("g2.materials.downloadOriginal")}
           </Button>
         </Dialog>
       )}

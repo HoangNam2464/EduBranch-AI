@@ -1,13 +1,3 @@
-/**
- * EduBranch AI — Admin Service
- * System overview, user management, course oversight, case governance,
- * AI service status, system activity logs, and platform settings.
- * Restricted strictly to ADMIN role.
- *
- * Admins cannot inspect private student reasoning or detailed submissions.
- * API errors propagate to the calling view.
- */
-
 import apiClient from "@/services/apiClient";
 import {
   toAdminOverview,
@@ -28,10 +18,6 @@ function extractData<T>(res: { data: any }): T {
   }
   return res.data;
 }
-
-// ============================================================================
-// Types
-// ============================================================================
 
 export interface AdminUserItem {
   id: string;
@@ -175,18 +161,11 @@ export interface AdminSystemLogItem {
   details?: string;
 }
 
-/** `timeRange` values accepted by `GET /admin/logs` (backend `LOG_TIME_RANGES`); any other value is a 400. */
 export const ADMIN_LOG_TIME_RANGES = ["today", "24h", "7d", "30d", "all"] as const;
 export type AdminLogTimeRange = (typeof ADMIN_LOG_TIME_RANGES)[number];
 
-/** Sort order of `GET /admin/logs`, applied in SQL so every page follows it. */
 export type AdminLogOrder = "newest" | "oldest";
 
-/**
- * Event-type filter groups of 10.9 → the audit event types each one covers (backend `AUDIT_EVENT_TYPES`).
- * A group with success and failure events covers both. There is no submission event in the API yet, so
- * there is no "Nộp bài" group.
- */
 export const ADMIN_LOG_EVENT_GROUPS = {
   login: ["LOGIN_SUCCEEDED", "LOGIN_FAILED"],
   aiGen: ["CASE_GENERATED", "CASE_GENERATION_FAILED"],
@@ -223,14 +202,7 @@ export interface AdminSystemSettings {
   aiPolicyNote: string;
 }
 
-// ============================================================================
-// Service
-// ============================================================================
-
 export const adminService = {
-  /**
-   * System overview and dashboard metrics for Admin (`GET /admin/overview?range=7d|30d`).
-   */
   async getOverview(range?: AdminActivityRange): Promise<AdminOverview> {
     const res = range
       ? await apiClient.get<Envelope<AdminOverviewRow>>("/admin/overview", { params: { range } })
@@ -238,9 +210,6 @@ export const adminService = {
     return toAdminOverview(res.data.data);
   },
 
-  /**
-   * Users management (`GET /admin/users`, Figma 10.3).
-   */
   async getUsers(params?: {
     search?: string;
     role?: string;
@@ -254,9 +223,6 @@ export const adminService = {
     return extractData<AdminUsersResponse>(res);
   },
 
-  /**
-   * Verify or reject a self-registered Lecturer account (`PATCH /admin/users/:id/lecturer-verification`, Figma 10.3).
-   */
   async verifyLecturer(
     userId: string,
     status: "VERIFIED" | "REJECTED",
@@ -279,9 +245,6 @@ export const adminService = {
     return extractData(res);
   },
 
-  /**
-   * Lock / unlock user account (`PATCH /admin/users/:id/status`, Figma 10.4).
-   */
   async toggleUserLock(userId: string, isLocked: boolean): Promise<{ success: boolean; status: "ACTIVE" | "LOCKED" }> {
     const res = await apiClient.patch<Envelope<{ status: "ACTIVE" | "LOCKED" }>>(`/admin/users/${userId}/status`, {
       status: isLocked ? "LOCKED" : "ACTIVE",
@@ -290,9 +253,6 @@ export const adminService = {
     return { success: true, status: data.status };
   },
 
-  /**
-   * Courses management (`GET /admin/courses`, Figma 10.5).
-   */
   async getCourses(params?: {
     search?: string;
     status?: string;
@@ -303,9 +263,6 @@ export const adminService = {
     return extractData<{ courses: AdminCourseItem[]; total: number }>(res);
   },
 
-  /**
-   * Soft-archive a course on 10.5 (`PATCH /admin/courses/:courseId/archive`).
-   */
   async archiveCourse(courseId: string): Promise<{
     id: string;
     name: string;
@@ -327,9 +284,6 @@ export const adminService = {
     return extractData(res);
   },
 
-  /**
-   * Restore an archived course on 10.5 (`PATCH /admin/courses/:courseId/restore`).
-   */
   async restoreCourse(courseId: string): Promise<{
     id: string;
     name: string;
@@ -351,9 +305,6 @@ export const adminService = {
     return extractData(res);
   },
 
-  /**
-   * Cases management & analytics (`GET /admin/cases`, Figma 10.6).
-   */
   async getCases(params?: {
     search?: string;
     status?: string;
@@ -365,20 +316,13 @@ export const adminService = {
     return extractData<{ cases: AdminCaseItem[]; analytics: AdminCaseAnalytics; total: number }>(res);
   },
 
-  /**
-   * AI Service oversight (read-only / Figma 10.7).
-   */
   async getAiServiceData(): Promise<AdminAiServiceData> {
     const res = await apiClient.get<Envelope<AdminAiServiceData>>("/admin/ai-service");
     return extractData<AdminAiServiceData>(res);
   },
 
-  /**
-   * System Logs (`GET /admin/logs`, Figma 10.9).
-   */
   async getSystemLogs(params?: {
     search?: string;
-    /** Audit event types; several are sent as one comma-separated `eventType` (e.g. a filter group). */
     eventTypes?: readonly string[];
     outcome?: "SUCCESS" | "WARNING" | "ERROR";
     timeRange?: AdminLogTimeRange;
@@ -393,17 +337,11 @@ export const adminService = {
     return extractData<AdminLogsResponse>(res);
   },
 
-  /**
-   * System Settings (`GET /admin/settings`, Figma 10.10).
-   */
   async getSystemSettings(): Promise<AdminSystemSettings> {
     const res = await apiClient.get<Envelope<AdminSystemSettings>>("/admin/settings");
     return extractData<AdminSystemSettings>(res);
   },
 
-  /**
-   * Update System Settings (`PUT /admin/settings`, Figma 10.10).
-   */
   async updateSystemSettings(settings: Partial<AdminSystemSettings>): Promise<AdminSystemSettings> {
     const res = await apiClient.put<Envelope<AdminSystemSettings>>("/admin/settings", settings);
     return extractData<AdminSystemSettings>(res);

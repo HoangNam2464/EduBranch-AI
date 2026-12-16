@@ -39,16 +39,11 @@ export interface EnvironmentConfig {
 
 const logger = new Logger("EnvironmentValidation");
 
-/**
- * Validates mandatory environment variables on application bootstrap.
- * Halts startup immediately with a clear, actionable error message if required variables are missing or invalid.
- */
 export function validateEnvironment(config: Record<string, any>): EnvironmentConfig {
   const errors: string[] = [];
   const nodeEnv = (config.NODE_ENV || process.env.NODE_ENV || "development").toLowerCase();
   const isProduction = nodeEnv === "production";
 
-  // 1. PostgreSQL Mandatory Configuration
   const pgHost = config.POSTGRES_HOST || process.env.POSTGRES_HOST;
   if (!pgHost || String(pgHost).trim() === "") {
     errors.push("POSTGRES_HOST is required but was not provided or is empty.");
@@ -81,7 +76,6 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     );
   }
 
-  // 2. Redis Mandatory Configuration
   const redisHost = config.REDIS_HOST || process.env.REDIS_HOST;
   if (!redisHost || String(redisHost).trim() === "") {
     errors.push("REDIS_HOST is required but was not provided or is empty.");
@@ -93,7 +87,6 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     errors.push(`REDIS_PORT must be a valid port number between 1 and 65535 (received: "${redisPortRaw}").`);
   }
 
-  // 3. JWT Mandatory Configuration
   const jwtSecret = config.JWT_SECRET || process.env.JWT_SECRET;
   if (!jwtSecret || String(jwtSecret).trim() === "") {
     errors.push("JWT_SECRET is required but was not provided or is empty.");
@@ -108,7 +101,6 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     errors.push("JWT_SECRET cannot use insecure development placeholder in production.");
   }
 
-  // 4. Server Port & Optional AI Timeout Ladder Validation
   const serverPortRaw = config.SERVER_PORT || process.env.SERVER_PORT;
   const serverPort = serverPortRaw !== undefined ? Number(serverPortRaw) : 8080;
   if (isNaN(serverPort) || serverPort < 1 || serverPort > 65535) {
@@ -137,7 +129,6 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     errors.push(`AI_CHALLENGE_TIMEOUT_MS must be a positive number (received: "${aiChallengeTimeoutRaw}").`);
   }
 
-  // Optional SMTP & OAuth configuration validation
   const smtpPortRaw = config.SMTP_PORT ?? process.env.SMTP_PORT;
   const smtpPort =
     smtpPortRaw !== undefined && String(smtpPortRaw).trim() !== "" ? Number(smtpPortRaw) : 1025;
@@ -155,7 +146,6 @@ export function validateEnvironment(config: Record<string, any>): EnvironmentCon
     config.MICROSOFT_TENANT_ID ?? process.env.MICROSOFT_TENANT_ID ?? "common",
   ).trim() || "common";
 
-  // 5. Production Internal Service & Storage Secret Guardrails
   if (isProduction) {
     const aiApiKey = String(config.AI_SERVICE_API_KEY ?? process.env.AI_SERVICE_API_KEY ?? "").trim();
     if (!aiApiKey || aiApiKey.toLowerCase().startsWith("changeme") || aiApiKey === "ci-test-key") {

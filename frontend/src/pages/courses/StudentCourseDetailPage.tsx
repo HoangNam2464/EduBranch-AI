@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useClock } from "@/lib/useClock";
+import { offeringLabel } from "@/pages/courses/courseLabel";
+import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -39,12 +41,13 @@ import type { Case } from "@/types";
 
 export function StudentCourseDetailPage() {
   const { courseId = "" } = useParams();
-  return <StudentCourseWorkspace key={courseId} courseId={courseId} />;
+  const [searchParams] = useSearchParams();
+  const query = searchParams.get("q") ?? "";
+  return <StudentCourseWorkspace key={JSON.stringify([courseId, query])} courseId={courseId} initialQuery={query} />;
 }
 
-function StudentCourseWorkspace({ courseId }: { courseId: string }) {
+function StudentCourseWorkspace({ courseId, initialQuery }: { courseId: string; initialQuery: string }) {
   const { t, i18n } = useTranslation();
-  const [searchParams] = useSearchParams();
   const [state, reload] = useLoad(async () => {
     const [course, cases] = await Promise.all([
       courseService.getCourseById(courseId) as Promise<EnrolledCourse>,
@@ -52,11 +55,7 @@ function StudentCourseWorkspace({ courseId }: { courseId: string }) {
     ]);
     return { course, cases };
   }, [courseId]);
-  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-
-  useEffect(() => {
-    setQuery(searchParams.get("q") ?? "");
-  }, [searchParams]);
+  const [query, setQuery] = useState(initialQuery);
 
   const readyCourse = state.status === "ready" ? state.data.course : null;
   const readyCases = useMemo(() => (state.status === "ready" ? state.data.cases : []), [state]);
@@ -156,7 +155,6 @@ function StudentCourseWorkspace({ courseId }: { courseId: string }) {
 
   return (
     <div className="flex flex-col gap-5 pt-2">
-      {/* Course Header & Full Description Card */}
       <Card className="gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3.5">
@@ -180,6 +178,7 @@ function StudentCourseWorkspace({ courseId }: { courseId: string }) {
               <h2 className="text-[19px] leading-7 font-semibold tracking-[-0.015em] text-ink">
                 {course.name}
               </h2>
+              {offeringLabel(course) && <p className="text-sm text-ink-secondary">{offeringLabel(course)}</p>}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] leading-5 text-ink-secondary">
                 {course.lecturerName && (
                   <span className="inline-flex items-center gap-1.5">
@@ -215,7 +214,6 @@ function StudentCourseWorkspace({ courseId }: { courseId: string }) {
         </div>
       </Card>
 
-      {/* Course Progress KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MetricCard
           variant="inline"
@@ -237,7 +235,6 @@ function StudentCourseWorkspace({ courseId }: { courseId: string }) {
         />
       </div>
 
-      {/* Published Case Studies List (Strictly Zero RAG Teaching Materials) */}
       <Card className="gap-4" data-testid="student-course-cases">
         <SectionHeading
           title={t("g5.desk.stats.publishedCases")}
@@ -281,13 +278,14 @@ function StudentCourseWorkspace({ courseId }: { courseId: string }) {
 }
 
 function CourseCaseRow({ cs }: { cs: Case }) {
+  const now = useClock();
   const { t } = useTranslation();
   const isReview = cs.learningMode === "REVIEW_STUDY";
   const dueAt = cs.dueAt ?? null;
   const isCompleted = Boolean(cs.isCompletedByStudent);
   const hasFeedback = Boolean(cs.hasLecturerFeedback);
   const hasActiveAttempt = !isReview && Boolean(cs.activeAttemptId);
-  const isOverdue = Boolean(dueAt && !isCompleted && new Date(dueAt).getTime() < Date.now());
+  const isOverdue = Boolean(dueAt && !isCompleted && new Date(dueAt).getTime() < now);
 
   const destination = hasActiveAttempt
     ? withQuery(buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: cs.id }), { resume: 1 })

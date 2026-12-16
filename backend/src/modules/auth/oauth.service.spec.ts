@@ -111,7 +111,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
   it("verifies Microsoft 'common' tenant tokens for both personal MSA and organizational tenants, rejecting tid/iss mismatch", async () => {
     const { oauth } = buildSut();
 
-    // Personal Microsoft account tenant UUID
     const msaTid = "9188040d-6c67-4c5b-b112-36a304b66dad";
     const personalToken = await signIdToken(
       {
@@ -131,7 +130,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       fullName: "Personal Learner",
     });
 
-    // Spoofed tid != iss -> 401 UnauthorizedException
     const spoofedToken = await signIdToken(
       {
         sub: "ms-spoof",
@@ -163,15 +161,15 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
     );
 
     db.query
-      .mockResolvedValueOnce({ rows: [] }) // user_oauth_accounts check
-      .mockResolvedValueOnce({ rows: [] }); // users email check
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] });
 
     const step1 = await oauth.exchange("google", { idToken, state: authInit.state });
     expect(step1.outcome).toBe("ONBOARDING_REQUIRED");
     if (step1.outcome !== "ONBOARDING_REQUIRED") throw new Error("unexpected");
 
     db.query
-      .mockResolvedValueOnce({ rows: [] }) // recheck email
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({
         rows: [
           {
@@ -185,8 +183,8 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
           },
         ],
       })
-      .mockResolvedValueOnce({ rows: [] }) // insert user_oauth_accounts
-      .mockResolvedValueOnce({ rows: [] }); // insert auth_sessions
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] });
 
     const completed = await oauth.completeOnboarding({
       onboardingToken: step1.onboardingToken,
@@ -219,7 +217,7 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
     );
 
     db.query
-      .mockResolvedValueOnce({ rows: [] }) // no linked oauth row
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({
         rows: [
           {
@@ -232,8 +230,8 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
           },
         ],
       })
-      .mockResolvedValueOnce({ rows: [] }) // no conflicting GOOGLE link
-      .mockResolvedValueOnce({ rows: [] }); // insert oauth_link_verifications
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] });
 
     const collision = await oauth.exchange("google", { idToken, state: authInit.state });
     expect(collision).toMatchObject({
@@ -246,7 +244,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
 
     const ticketHash = createHash("sha256").update(collision.linkTicket).digest("hex");
 
-    // Wrong password -> 401 UnauthorizedException
     db.query
       .mockResolvedValueOnce({
         rows: [
@@ -279,7 +276,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       }),
     ).rejects.toThrow(UnauthorizedException);
 
-    // Email link verification path
     db.query
       .mockResolvedValueOnce({
         rows: [
@@ -294,7 +290,7 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
           },
         ],
       })
-      .mockResolvedValueOnce({ rows: [] }); // store email_token_hash
+      .mockResolvedValueOnce({ rows: [] });
 
     await oauth.requestLinkVerificationEmail({ linkTicket: collision.linkTicket });
     expect(mail.sendOAuthLinkVerificationEmail).toHaveBeenCalledTimes(1);
@@ -326,9 +322,9 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
           },
         ],
       })
-      .mockResolvedValueOnce({ rows: [] }) // assertAndLinkOAuthAccount existing links check
-      .mockResolvedValueOnce({ rows: [] }) // insert user_oauth_accounts
-      .mockResolvedValueOnce({ rows: [] }); // insert auth_sessions
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] });
 
     const confirmed = await oauth.confirmLinkVerificationEmail({
       token: rawEmailToken,
@@ -338,7 +334,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
     expect(confirmed.user.id).toBe("existing-u1");
     expect(ticketHash).toHaveLength(64);
 
-    // Replay of consumed email token -> 400 TOKEN_EXPIRED_OR_USED
     db.query.mockResolvedValueOnce({ rows: [] });
     await expect(
       oauth.confirmLinkVerificationEmail({ token: rawEmailToken }),
@@ -348,7 +343,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
   it("enforces signed state on authorization-code exchange and rejects missing or mismatched OIDC nonce (F-QG2-02)", async () => {
     const { oauth } = buildSut();
 
-    // Missing state on code exchange -> 400 BadRequestException (Login CSRF defense)
     await expect(
       oauth.exchange("google", {
         code: "auth-code-without-state",
@@ -356,7 +350,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       }),
     ).rejects.toThrow(BadRequestException);
 
-    // Mismatched redirectUri vs signed state -> 400 BadRequestException
     const authInit = oauth.getAuthorizationUrl("google", {
       redirectUri: "http://localhost:5173/auth/oauth/callback",
     });
@@ -368,7 +361,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       }),
     ).rejects.toThrow(BadRequestException);
 
-    // ID token omitting nonce when expectedNonce is present -> 401 UnauthorizedException (Google & Microsoft)
     const googleNoNonce = await signIdToken(
       {
         sub: "g-sub-nonce",
@@ -396,7 +388,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       oauth.verifyProviderIdToken("MICROSOFT", msNoNonce, "expected-nonce-123"),
     ).rejects.toThrow(UnauthorizedException);
 
-    // Matching nonce succeeds
     const googleWithNonce = await signIdToken(
       {
         sub: "g-sub-nonce",
@@ -416,7 +407,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
     const { db, oauth } = buildSut();
     const passwordHash = await bcrypt.hash("OwnerSecret123!", 4);
 
-    // 1. Same (user_id, provider) already linked to a DIFFERENT provider_subject -> 409 ConflictException
     db.query
       .mockResolvedValueOnce({
         rows: [
@@ -452,7 +442,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       }),
     ).rejects.toThrow(ConflictException);
 
-    // 2. Same (provider, provider_subject) already linked to ANOTHER user_id -> 409 ConflictException
     db.query
       .mockResolvedValueOnce({
         rows: [
@@ -484,7 +473,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       oauth.confirmLinkVerificationEmail({ token: "e".repeat(64) }),
     ).rejects.toThrow(ConflictException);
 
-    // 3. Concurrent PG 23505 unique constraint violation -> mapped to 409 ConflictException
     const pgUniqueErr = Object.assign(new Error("duplicate key value violates unique constraint"), {
       code: "23505",
     });
@@ -520,7 +508,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
   });
 
   it("enforces state on idToken exchange, blocks ADMIN across all link endpoints, blocks locked accounts, and structures provider errors (EBA-101 / EBA-105)", async () => {
-    // 1. Missing client secret without PKCE -> 503 OAUTH_PROVIDER_NOT_CONFIGURED
     delete process.env.GOOGLE_CLIENT_SECRET;
     const { oauth: unconfiguredSecretOAuth } = buildSut();
     expect(() => unconfiguredSecretOAuth.getAuthorizationUrl("google", {})).toThrow(
@@ -542,22 +529,18 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       "google-test-client-id",
     );
 
-    // 2. OAUTH-03: idToken exchange without signed state -> 400 BadRequestException
     await expect(oauth.exchange("google", { idToken: validToken })).rejects.toThrow(
       BadRequestException,
     );
 
-    // Cross-provider state reuse (Google state sent to Microsoft exchange) -> 400 BadRequestException
     await expect(
       oauth.exchange("microsoft", { code: "ms-code", state: authInit.state }),
     ).rejects.toThrow(BadRequestException);
 
-    // Tampered state signature -> 400 BadRequestException
     await expect(
       oauth.exchange("google", { code: "g-code", state: `${authInit.state}tampered` }),
     ).rejects.toThrow(BadRequestException);
 
-    // 3. OAUTH-02: ADMIN blocked across linked sign-in, email collision, verifyLinkWithPassword, requestLinkVerificationEmail, and confirmLinkVerificationEmail
     db.query.mockResolvedValueOnce({
       rows: [
         {
@@ -649,7 +632,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       oauth.confirmLinkVerificationEmail({ token: "b".repeat(64) }),
     ).rejects.toThrow(ForbiddenException);
 
-    // 4. Locked user (is_active = false) blocked on linked sign-in
     db.query.mockResolvedValueOnce({
       rows: [
         {
@@ -665,7 +647,6 @@ describe("OAuthService (Spec 021: Google/MS OIDC, Role Onboarding & A4 Anti-Hija
       oauth.exchange("google", { idToken: validToken, state: authInit.state }),
     ).rejects.toThrow(UnauthorizedException);
 
-    // 5. Upstream token endpoint returning malformed non-JSON body -> structured 502 BadGatewayException (no SyntaxError 500 leak)
     const badJsonServer = http.createServer((_req, res) => {
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end("<html>Upstream Gateway HTML Error</html>");

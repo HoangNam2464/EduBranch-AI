@@ -1,7 +1,6 @@
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
-// Mock localStorage and sessionStorage for Node test environment
 const mockLocalMap = new Map<string, string>();
 const mockSessionMap = new Map<string, string>();
 
@@ -29,7 +28,6 @@ if (typeof (globalThis as any).window === "undefined") {
 (globalThis as any).window.localStorage = fakeLocalStorage;
 (globalThis as any).window.sessionStorage = fakeSessionStorage;
 
-// Dynamic import so authStore initializes after storages and window are available
 const { useAuthStore, AUTH_STORAGE_KEY, syncSharedSession } = await import("@/stores/authStore");
 import type { User } from "@/types";
 

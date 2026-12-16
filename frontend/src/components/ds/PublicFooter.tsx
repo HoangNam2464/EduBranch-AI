@@ -5,7 +5,6 @@ import { cx, FOCUS_RING } from "@/components/ds/shared";
 
 export interface PublicFooterLink {
   label: ReactNode;
-  /** Router path, in-page anchor ("#faq") or URL. */
   to: string;
 }
 

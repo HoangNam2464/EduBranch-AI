@@ -6,6 +6,7 @@ embedding providers (supporting EMBEDDING_PROVIDER override while testing
 controlled OpenAI LLM fallback).
 """
 
+from hashlib import sha256
 from typing import Literal
 
 from app.core.config import settings
@@ -59,6 +60,21 @@ def get_provider(task: TaskScope = "default") -> BaseLLMProvider:
         settings.gemini_embedding_model if provider_name == "gemini" else settings.openai_embedding_model
     )
     return _instantiate_provider(provider_name, model_name, emb_model)
+
+
+def approved_case_fallback(topic: str, excerpts: list[str]) -> BaseLLMProvider | None:
+    """D4: a reviewed topic and every excerpt are required, even on quota exhaustion."""
+    if settings.ai_provider != "gemini" or not settings.openai_api_key.strip() or not excerpts:
+        return None
+
+    def approved(text: str, hashes: str) -> bool:
+        return sha256(text.encode("utf-8")).hexdigest() in {h.strip().lower() for h in hashes.split(",")}
+
+    if not approved(topic, settings.openai_approved_topic_sha256):
+        return None
+    if not all(approved(text, settings.openai_approved_chunk_sha256) for text in excerpts):
+        return None
+    return _instantiate_provider("openai", settings.openai_model, settings.openai_embedding_model)
 
 
 def get_embedding_provider() -> BaseLLMProvider:

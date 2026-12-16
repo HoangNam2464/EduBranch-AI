@@ -1,6 +1,6 @@
 # Product Owner — Quyết định phạm vi MVP & Sổ theo dõi quyết định mở
 
-> - **Document Class**: `[PO SCOPE / DECISION]` — Living Decision Ledger (khởi tạo 2026-11-03, cập nhật theo các quyết định PO ngày **2026-11-12**, **2026-11-16**, **2026-11-22**, **2026-11-25**, **2026-11-26**, **2026-11-27**, **2026-12-02**, **2026-12-06**).
+> - **Document Class**: `[PO SCOPE / DECISION]` — Living Decision Ledger (khởi tạo 2026-11-03, cập nhật theo các quyết định PO ngày **2026-11-12**, **2026-11-16**, **2026-11-22**, **2026-11-25**, **2026-11-26**, **2026-11-27**, **2026-12-02**, **2026-12-06**, **2026-12-16**).
 > - **Quy tắc**: Mọi mục `OPEN PO DECISION` / `UNRESOLVED` không được tự ý chọn phương án thay mặt PO (`.agents/rules/02-agent-operating-policy.md §5`). Nội dung lịch sử bên dưới mỗi mục (đề xuất ngày 2026-11-03 và các quyết định thu hẹp trung gian trước ngày 2026-12-06) được **bảo toàn nguyên văn** để truy nguyên; khi một quyết định mới ngày `2026-12-06` mở rộng hoặc thay thế quyết định cũ, bản ghi mới nhất ở cuối Mục 0.A có hiệu lực thi hành.
 
 ## 0. Bảng tổng hợp trạng thái Quyết định PO (Tra cứu nhanh)
@@ -62,6 +62,20 @@ Quyết định của PO trong phiên nghiệm thu ngày 13/12 thay thế phần
 | PO-06 | Chấp nhận SVG có điều kiện sau khi xác minh chức năng, khả năng tiếp cận và hiệu năng. |
 | PO-07 | Áp dụng hợp đồng chính thức theo từng API và trường. Không suy ra một giới hạn chung cho lập luận, bài phân tích và phản tư. Quyết định này không đặt giá trị Top-K mới. |
 | PO-08 | Giữ thiết kế Figma đã duyệt. Đánh giá tính nhất quán và khả năng hoàn thành công việc thực tế. |
+
+#### GĐ0 · Quyết định ngày 16/12/2026
+
+Ngày 16/12, PO đã xác nhận qua tin nhắn các phương án GĐ0 trong bảng dưới đây. PO đã xác nhận bảo vệ chiều 17/12/2026. Máy dự phòng và hạn mức AI sẽ xác nhận sau. Các quyết định dưới đây ghi nhận phạm vi sẽ thực hiện. Việc nghiệm thu và triển khai Production vẫn được theo dõi riêng.
+
+| Mã | Nội dung được duyệt |
+|---|---|
+| GĐ0 D1–D3 | Dùng bản sao DBS304 local với bài 40P01 có sẵn và ZIP ngoại tuyến. GĐ0 không phát sinh phí API. Chưa cấp ngân sách gọi AI trả phí. |
+| GĐ0 D4 | Chỉ dùng những đoạn học liệu demo đã loại định danh cho tác vụ được phép chuyển sang OpenAI. Loại trừ tệp đầy đủ, hồ sơ, bài làm và phản hồi của sinh viên. |
+| GĐ0 D5 | Admin quản lý danh mục môn chính thức của khoa. Giảng viên tìm và chọn theo mã hoặc tên. Mã hiển thị in hoa. |
+| GĐ0 D6 | Mã mời mới có hạn 1, 2, 48 hoặc 72 giờ, mặc định 2 giờ. Báo trước cho giảng viên. Mã đang hoạt động hết hạn sau 72 giờ từ khi áp dụng, mã tắt giữ nguyên và người đã ghi danh giữ quyền học. |
+| GĐ0 D7 | Gắn mã phiên bản tài liệu, vị trí đoạn và mã kiểm tra với phiên bản bài. Giữ trích đoạn khi còn quyền sử dụng. Khi có yêu cầu xóa, gỡ văn bản và đánh dấu nguồn không còn khả dụng. Không ấn định số ngày hoặc mở rộng quyền xem. |
+| GĐ0 D8 | Mục tiêu 10 nút quyết định trên toàn cây, loại trừ nút kết thúc. Báo số bước ngắn nhất và dài nhất. |
+| GĐ0 D9 | Duyệt đúng hai cặp VI/EN trong [sổ dịch](../l10n/shared-copy-review.md) cho thao tác tải tệp gốc và thông báo khi tải lỗi. |
 
 ### B. Chi tiết Kiến trúc / Quản trị Còn Chờ Xác nhận tại Cổng Tương ứng (`[PENDING PLAN / AUTH]`)
 | Mã / Hạng mục | Nội dung cần xem xét ở cổng `Plan` hoặc xác minh vận hành | Gói Spec Kit sở hữu |

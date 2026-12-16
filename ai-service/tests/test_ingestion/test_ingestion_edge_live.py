@@ -178,9 +178,6 @@ async def _ingest(mid, key, course, mime, provider):
         return await ingest_document(material_id=mid, s3_object_key=key, course_id=course, mime_type=mime)
 
 
-# ---------------------------------------------------------------------------
-# QA-005 AC-2: Kiểm thử khả năng phục hồi khi file rỗng hoặc chứa ký tự đặc biệt
-# ---------------------------------------------------------------------------
 async def test_ac2_unicode_docx_chunks_are_linked_and_stored_with_768d_vectors(env):
     mid, key = await env["material"](_docx(UNICODE_PARAS), DOCX)
     result = await _ingest(mid, key, env["course"], DOCX, _provider())
@@ -250,7 +247,8 @@ async def test_extra_embedding_failure_mid_pipeline_leaves_failed_state_and_no_c
         await _ingest(mid, key, env["course"], DOCX, _provider(fail=True))
     row, chunks = await env["state"](mid)
     assert row["processing_status"] == "FAILED"
-    assert "simulated provider outage" in row["processing_error"]
+    assert row["processing_error"] == "Embedding service unavailable"
+    assert "simulated provider outage" not in row["processing_error"]
     assert row["chunk_count"] == 0
     assert chunks == []
 
@@ -263,8 +261,6 @@ async def test_extra_reingest_replaces_chunks_instead_of_duplicating(env):
     assert first["chunk_count"] == second["chunk_count"] == len(chunks) == row["chunk_count"]
 
 
-# QA-005 defect fixed in app/ingestion/service.py (_mark_failed): a failed re-ingest removes the old chunks
-# together with the FAILED status, so a FAILED material is never retrievable (was a strict xfail).
 async def test_extra_reingest_failure_mid_pipeline_cleans_stale_chunks(env):
     mid, key = await env["material"](_docx(UNICODE_PARAS), DOCX)
     first = await _ingest(mid, key, env["course"], DOCX, _provider())
@@ -273,7 +269,6 @@ async def test_extra_reingest_failure_mid_pipeline_cleans_stale_chunks(env):
     if (first.get("chunk_count") or 0) <= 0:
         pytest.fail(f"Precondition failed: initial ingest expected chunk_count > 0, got {first.get('chunk_count')}")
 
-    # Attempt re-ingest with simulated embedding outage mid-pipeline
     with pytest.raises(Exception):
         await _ingest(mid, key, env["course"], DOCX, _provider(fail=True))
 

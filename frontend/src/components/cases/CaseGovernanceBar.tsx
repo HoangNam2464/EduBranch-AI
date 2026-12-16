@@ -1,24 +1,10 @@
-/**
- * Case editor action bar + publish dialog.
- * Figma page EduBranch AI – Screens:
- *  - 03.4 / 03.5 "Page actions": white card, radius 18, padding 20, 84 high, items centred and
- *    spread (space-between): left action · Learning/Case Lifecycle Stepper (720) · right actions (gap 8).
- *    Bar buttons are 44 high, padding 0 16, radius 8, Eduva/Body 14/20:
- *      left  bg/canvas + text/primary · approve bg/selected + text/link · publish action/primary + text/inverse;
- *      a locked button is drawn at 45% opacity.
- *  - 03.6: the four states (Draft · Reviewed · Approved · Published); Published has no left action.
- *  - 03.7: "Xuất bản Case Study" dialog, 560 wide: summary card (bg/surface-muted, radius 12, padding 16,
- *    gap 12) with checks, warning note (semantic/warning-bg, radius 10), Hủy bỏ + Xác nhận xuất bản.
- */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { Button, CaseLifecycleStepper, Dialog, NoticeBanner, cx, FOCUS_RING } from "@/components/ds";
-import type { CaseStatus } from "@/types";
 
-export type GovernanceStatus = CaseStatus;
+import { type GovernanceStatus, computeGovernanceActionVisibility } from "./CaseGovernanceBar.helpers";
 
-/** Error of a failed request: translated summary + optional backend text. */
 export interface RequestError {
   summary: string;
   detail?: string;
@@ -26,67 +12,31 @@ export interface RequestError {
 
 export interface PublishSummary {
   title: string;
-  /** e.g. "CS402 · Branching Study · 3 điểm quyết định · 3 kết cục". */
   meta: string;
-  /** Pre-publish checks derived from the loaded case. */
   checks: Array<{ label: string; ok: boolean }>;
-  /** Course code or name for the dialog description; omitted when unknown. */
   course?: string;
 }
 
 interface CaseGovernanceBarProps {
   status: GovernanceStatus;
-  /** Case version number for clone dialog & CTA label. */
   version?: number;
-  /** Next version number to assign when cloning (MAX(version) + 1). */
   nextVersion?: number;
-  /** True when >= 1 student attempt/submission exists on this PUBLISHED version. */
   hasStudentActivity?: boolean;
-  /** Sibling unpublished draft case ID in the same case_group_id, if one exists. */
   unpublishedDraftCaseId?: string;
-  /** True when a higher version already exists in this case_group_id. */
   isSuperseded?: boolean;
-  /** A save or status request is in flight: every action is disabled. */
   saving?: boolean;
-  /** The editor has unsaved changes (Approve is blocked until they are saved). */
   dirty?: boolean;
   publish: PublishSummary;
   onSaveReviewed: () => void;
   onSaveDraft: () => void;
   onApprove: () => void;
-  /** Resolves null when the backend accepted PUBLISHED (the dialog then closes), else the error. */
   onConfirmPublish: () => Promise<RequestError | null>;
-  /** Called when publishing failed after the dialog was already closed. */
   onPublishErrorAfterClose: (error: RequestError) => void;
   onRevertToDraft: () => void;
   onCopyLink: () => void;
   onCreateNewVersion?: () => Promise<boolean> | boolean;
   onOpenDraftVersion?: (draftCaseId: string) => void;
   className?: string;
-}
-
-export interface GovernanceActionVisibility {
-  showSaveDraft: boolean;
-  saveDraftDisabled: boolean;
-  showSaveAndReview: boolean;
-  approveDisabled: boolean;
-  showApproveNeedsSaveHint: boolean;
-}
-
-export function computeGovernanceActionVisibility(params: {
-  status: GovernanceStatus;
-  dirty: boolean;
-  saving: boolean;
-}): GovernanceActionVisibility {
-  const { status, dirty, saving } = params;
-  const showApproveNeedsSaveHint = status === "REVIEWED" && dirty;
-  return {
-    showSaveDraft: status === "DRAFT" || status === "REVIEWED",
-    saveDraftDisabled: saving || !dirty,
-    showSaveAndReview: status === "DRAFT",
-    approveDisabled: status === "DRAFT" || saving || showApproveNeedsSaveHint,
-    showApproveNeedsSaveHint,
-  };
 }
 
 const BAR_BUTTON = cx(

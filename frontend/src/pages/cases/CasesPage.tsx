@@ -31,29 +31,15 @@ import { caseService, type GenerateCaseRequest } from "@/services/caseService";
 import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
-import type { Case, CaseStatus, Course, TeachingMaterial } from "@/types";
+import type { Case, Course, TeachingMaterial } from "@/types";
 import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
 import { CourseWorkflowBar } from "@/pages/courses/components/CourseWorkflowBar";
-import {
-  CASE_STATUSES,
-  STATUS_TAB_TONE,
-  formatDay,
-  groupCaseFamilies,
-  isEditable,
-  type CaseFamily,
-} from "@/pages/cases/caseUi";
+import { CASE_STATUSES, STATUS_TAB_TONE, formatDay, groupCaseFamilies, isEditable } from "@/pages/cases/caseUi";
 import { resolveGenerationErrorKey, type GenerationErrorKey } from "@/pages/cases/aiStudioValidation";
-import {
-  canCreateManualReviewCase,
-  createStudioIdempotencyKey,
-  formatStudioCourseLabel,
-  MANUAL_TITLE_MAX,
-  resolveManualCreateErrorKey,
-} from "@/pages/cases/AiStudioPage";
+import { canCreateManualReviewCase, formatStudioCourseLabel, MANUAL_TITLE_MAX, resolveManualCreateErrorKey } from "@/pages/cases/AiStudio.helpers";
 import { CaseAnalyticsStrip } from "@/pages/cases/components/CaseAnalytics";
 import { GenerationDialog } from "@/pages/cases/components/GenerationDialog";
-
-export { groupCaseFamilies, type CaseFamily };
+import { type CasesStatusTab, filterCaseFamiliesByTab, resolveRetryGenerateRequest } from "./Cases.helpers";
 
 export interface CaseGenerationState {
   generate: { request: GenerateCaseRequest; materialCount: number; materialNames?: string[] };
@@ -62,46 +48,6 @@ export interface CaseGenerationState {
 type GenerationContext = CaseGenerationState["generate"];
 
 const PAGE_SIZES = [10, 20, 50];
-export type CasesStatusTab = "ALL" | CaseStatus;
-
-export interface VisibleCaseFamilyItem {
-  family: CaseFamily;
-  displayCase: Case;
-}
-
-export function filterCaseFamiliesByTab(
-  families: CaseFamily[],
-  tab: CasesStatusTab,
-): VisibleCaseFamilyItem[] {
-  if (tab === "ALL") {
-    return families.map((family) => ({ family, displayCase: family.allVersions[0] ?? family.primary }));
-  }
-  if (tab === "PUBLISHED") {
-    return families
-      .filter((family) => family.primary.status === "PUBLISHED")
-      .map((family) => ({ family, displayCase: family.primary }));
-  }
-  const matched: VisibleCaseFamilyItem[] = [];
-  for (const family of families) {
-    if (family.primary.status === tab) {
-      matched.push({ family, displayCase: family.primary });
-    } else if (family.latestDraft?.status === tab) {
-      matched.push({ family, displayCase: family.latestDraft });
-    }
-  }
-  return matched;
-}
-
-export function resolveRetryGenerateRequest(
-  request: GenerateCaseRequest,
-  errorCode?: string,
-): GenerateCaseRequest {
-  const existingKey = (request.idempotencyKey ?? "").trim();
-  if (existingKey && errorCode !== "IDEMPOTENCY_PARAMETER_MISMATCH") {
-    return { ...request, idempotencyKey: existingKey };
-  }
-  return { ...request, idempotencyKey: createStudioIdempotencyKey() };
-}
 
 function isGenerationState(state: unknown): state is CaseGenerationState {
   return typeof state === "object" && state !== null && "generate" in state;
@@ -149,12 +95,14 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   const [creatingManual, setCreatingManual] = useState(false);
   const [manualErrorKey, setManualErrorKey] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [previousParams, setPreviousParams] = useState(searchParams);
+  if (previousParams !== searchParams) {
+    setPreviousParams(searchParams);
     setSearch(searchParams.get("q") ?? "");
     setPage(1);
-  }, [searchParams]);
+  }
 
-  const [materials, setMaterials] = useState<TeachingMaterial[] | null>(null);
+  const [materialResult, setMaterialResult] = useState<{ courseId: string; items: TeachingMaterial[] } | null>(null);
 
   const [generating, setGenerating] = useState<GenerationContext | null>(null);
   const [generationFailure, setGenerationFailure] = useState<(GenerationContext & {
@@ -171,23 +119,25 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
       mountedRef.current = false;
     };
   }, []);
-
-  const load = useCallback(async () => {
+  const load = useCallback(() => {
     const request = ++loadSequence.current;
-    setLoading(true);
-    setLoadError(false);
-    try {
-      const myCourses = await courseService.getMyCourses();
+    return courseService.getMyCourses().then(async (myCourses) => {
       const rows = await caseService.getCasesByCourses(myCourses.map((c) => c.id), archived);
       if (request !== loadSequence.current) return;
       setCourses(myCourses);
       setCases(rows);
-    } catch {
+    }).catch(() => {
       if (request === loadSequence.current) setLoadError(true);
-    } finally {
+    }).finally(() => {
       if (request === loadSequence.current) setLoading(false);
-    }
+    });
   }, [archived]);
+
+  function reloadLibrary() {
+    setLoading(true);
+    setLoadError(false);
+    return load();
+  }
 
   async function confirmManagement() {
     if (!pendingAction || managing) return;
@@ -198,7 +148,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
       setManagementError(true);
     } finally {
       setPendingAction(null);
-      await load();
+      await reloadLibrary();
       setManaging(false);
     }
   }
@@ -206,10 +156,6 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    setCourseFilter(routeCourseId ?? "");
-  }, [routeCourseId]);
 
   const runCaseGeneration = useCallback(
     (context: GenerationContext) => {
@@ -255,17 +201,15 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   }, [location.state, location.pathname, navigate, runCaseGeneration]);
 
   const effectiveCourseFilter = routeCourseId ?? courseFilter;
+  const materials = materialResult?.courseId === effectiveCourseFilter ? materialResult.items : null;
 
   useEffect(() => {
-    if (!effectiveCourseFilter) {
-      setMaterials(null);
-      return;
-    }
+    if (!effectiveCourseFilter) return;
     let active = true;
     materialService
       .getMaterialsByCourse(effectiveCourseFilter)
-      .then((list) => active && setMaterials(list))
-      .catch(() => active && setMaterials(null));
+      .then((list) => active && setMaterialResult({ courseId: effectiveCourseFilter, items: list }))
+      .catch(() => active && setMaterialResult(null));
     return () => {
       active = false;
     };
@@ -275,7 +219,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
   const courseOptions = useMemo(
     () => [
       { value: "", label: t("g3.list.allCourses") },
-      ...courses.map((c) => ({ value: c.id, label: courseLabel(c.name, c.courseCode, c.academicYear) })),
+      ...courses.map((c) => ({ value: c.id, label: courseLabel(c.name, c.courseCode, c) })),
     ],
     [courses, t],
   );
@@ -423,7 +367,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
       </SkeletonRegion>
     );
   } else if (loadError) {
-    library = <ErrorState framed={false} title={t("g3.list.loadError")} onRetry={() => void load()} />;
+    library = <ErrorState framed={false} title={t("g3.list.loadError")} onRetry={() => void reloadLibrary()} />;
   } else if (courses.length === 0) {
     library = (
       <EmptyState
@@ -485,7 +429,7 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
               const ActionIcon = archived ? ArchiveRestore : action === "delete" ? Trash2 : Archive;
               const actionLabel = t(`g3.retention.${action}`);
               const courseObj = courseById.get(item.courseId);
-              const rowCourse = courseObj ? courseLabel(courseObj.name, courseObj.courseCode, courseObj.academicYear) : "";
+              const rowCourse = courseObj ? courseLabel(courseObj.name, courseObj.courseCode, courseObj) : "";
               const alternate = item.status === "PUBLISHED" ? family.latestDraft
                 : family.primary.status === "PUBLISHED" ? family.primary : undefined;
               const reviewPath = buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: item.id });
@@ -705,6 +649,8 @@ export function CasesPage({ propCourseId, hideWorkflowBar = false }: CasesPagePr
                 leadingIcon={archived ? ArchiveRestore : Archive}
                 disabled={loading || managing}
                 onClick={() => {
+                  setLoading(true);
+                  setLoadError(false);
                   setArchived(!archived);
                   setSearch("");
                   setCases([]);

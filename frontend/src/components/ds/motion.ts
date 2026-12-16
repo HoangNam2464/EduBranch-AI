@@ -67,7 +67,6 @@ export function parseNumericMetric(raw: ReactNode): ParsedNumericMetric | null {
     if (!match) return null;
     const [, sign, intPart, fracPart, suffix] = match;
     const grouped = intPart.includes(",");
-    // Avoid misparsing vi-VN dot-thousands strings like "1.050" (3 digits after dot without comma grouping).
     if (fracPart && !grouped && fracPart.length === 3 && !suffix) {
       return null;
     }
@@ -109,14 +108,13 @@ export function AnimatedCount({
   durationMs?: number;
 }) {
   const reduced = useReducedMotion() ?? false;
-  const [display, setDisplay] = useState<ReactNode>(value);
+  const [frame, setFrame] = useState<{ target: ReactNode; text: ReactNode } | null>(null);
   const previousTargetRef = useRef<number | null>(null);
 
   useEffect(() => {
     const parsed = parseNumericMetric(value);
     if (!parsed || reduced || parsed.target === 0) {
       previousTargetRef.current = parsed ? parsed.target : null;
-      setDisplay(value);
       return;
     }
 
@@ -125,7 +123,6 @@ export function AnimatedCount({
     previousTargetRef.current = endValue;
 
     if (startValue === endValue) {
-      setDisplay(value);
       return;
     }
 
@@ -137,10 +134,10 @@ export function AnimatedCount({
       const eased = 1 - Math.pow(1 - progress, 3);
       const interpolated = startValue + (endValue - startValue) * eased;
       if (progress < 1) {
-        setDisplay(formatNumericMetric(interpolated, parsed));
+        setFrame({ target: value, text: formatNumericMetric(interpolated, parsed) });
         rafId = window.requestAnimationFrame(step);
       } else {
-        setDisplay(value);
+        setFrame(null);
       }
     };
 
@@ -148,5 +145,5 @@ export function AnimatedCount({
     return () => window.cancelAnimationFrame(rafId);
   }, [value, reduced, durationMs]);
 
-  return createElement(Fragment, null, display);
+  return createElement(Fragment, null, !reduced && frame && frame.target === value ? frame.text : value);
 }

@@ -238,7 +238,6 @@ describe("RagSourceInspectorPage (Figma 02.7)", () => {
       });
       assert.ok(errHtml.includes(i18n.t("ragInspector.chunks.errorTitle")));
 
-      // 403 Forbidden renders dedicated states.forbidden copy (never generic network error)
       const forbiddenMatVi = renderInspector({
         material: { state: "error", code: 403, at: new Date("2026-12-06T03:00:00.000Z") },
       });
@@ -257,7 +256,6 @@ describe("RagSourceInspectorPage (Figma 02.7)", () => {
       assert.ok(forbiddenMatEn.includes(i18n.t("states.forbidden.title")));
       assert.ok(forbiddenMatEn.includes(i18n.t("states.forbidden.description")));
 
-      // WCAG AA contrast (>= 4.5:1) uses text-ink-secondary on informational summary hints and page badges
       const contrastHtml = renderInspector();
       assert.ok(
         contrastHtml.includes('text-ink-secondary">Page 1<'),

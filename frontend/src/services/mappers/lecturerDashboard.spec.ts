@@ -19,15 +19,12 @@ describe("lecturer dashboard (FE-027 on BE-030)", () => {
     });
     assert.deepEqual(
       { courses: d.courses, publishedCases: d.publishedCases, draftCases: d.draftCases, pendingReviews: d.pendingReviews },
-      // Active courses only, as in the portfolio list (the archived one is not counted).
       { courses: 2, publishedCases: 5, draftCases: 3, pendingReviews: 7 },
     );
-    // The count is the backend total, not the length of the 5-item preview list.
     assert.equal(d.pendingItems.length, 1);
     assert.equal(d.pendingItems[0].submissionId, "s-1");
     assert.equal(d.pendingItems[0].targetType, "REVIEW_STUDY");
     assert.equal(d.pendingItems[0].caseVersion, 1);
-    // The case id is kept so the item can open that case's feedback queue.
     assert.equal(d.pendingItems[0].caseId, "k-1");
 
     const dWave1 = toLecturerDashboard({

@@ -27,7 +27,6 @@ type Rcv04Manifest = {
     secretMarker: string;
     feedbackMarker: string;
   };
-  /** One dedicated fresh Branching target per (round x language x width) cell: r{1|2|3}:{vi|en}:{1024|1280|1440|1920} */
   branchingCells: Record<string, BranchingCellTarget>;
 };
 
@@ -128,10 +127,8 @@ async function assertReviewStudyCtaGeometry(page: Page, contextLabel: string) {
     b: { left: number; top: number; right: number; bottom: number },
   ) => !(a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5);
 
-  // R04-QG3-L01: DS inset radius token rounded-eb-md (8px)
   expect(metrics.ctaBorderRadius, `${contextLabel}: CTA inset radius must use rounded-eb-md (8px)`).toBe("8px");
 
-  // R04-QG3-H01: caption never collapses to 0px or word-by-word column
   expect(metrics.caption.width, `${contextLabel}: caption width collapsed (${metrics.caption.width}px)`).toBeGreaterThanOrEqual(200);
   expect(
     metrics.caption.height,
@@ -142,7 +139,6 @@ async function assertReviewStudyCtaGeometry(page: Page, contextLabel: string) {
     `${contextLabel}: caption clipped horizontally (${metrics.captionScrollWidth} > ${metrics.captionClientWidth})`,
   ).toBeLessThanOrEqual(metrics.captionClientWidth + 1);
 
-  // Button height, width & icon-text axis alignment
   expect(metrics.button.height, `${contextLabel}: button height outside DS sm scale`).toBeGreaterThanOrEqual(30);
   expect(metrics.button.height, `${contextLabel}: button wrapped to multi-line`).toBeLessThanOrEqual(40);
   expect(metrics.button.width, `${contextLabel}: button too narrow`).toBeGreaterThanOrEqual(80);
@@ -157,7 +153,6 @@ async function assertReviewStudyCtaGeometry(page: Page, contextLabel: string) {
     ).toBeLessThanOrEqual(2.5);
   }
 
-  // Zero overlaps and zero clipping outside CTA container
   expect(overlap(metrics.badge, metrics.caption), `${contextLabel}: badge overlaps caption`).toBe(false);
   expect(overlap(metrics.caption, metrics.button), `${contextLabel}: caption overlaps button`).toBe(false);
   expect(overlap(metrics.badge, metrics.button), `${contextLabel}: badge overlaps button`).toBe(false);
@@ -186,7 +181,6 @@ async function loadAndVerifyManifest(): Promise<Rcv04Manifest> {
   expect(manifest.database.name).toBe(env("RCV04_DATABASE"));
   expect(manifest.database.name).toMatch(/^rcv04_/);
 
-  // Verify all 24 (round x language x width) cells have distinct fresh Branching fixtures
   const requiredCellKeys: string[] = [];
   for (let r = 1; r <= EXPECTED_ROUNDS; r += 1) {
     for (const lang of LANGUAGES) {
@@ -331,7 +325,6 @@ for (const language of LANGUAGES) {
       const branchingCell = manifest.branchingCells[cellKey];
       const prefix = `r${roundIdx}/${language}-${width}`;
 
-      // 1) Lecturer 07.6 manual REVIEW_STUDY creation (OptionCard C enabled, B disabled, AiDraftNote hidden)
       await loginAs(page, manifest, manifest.lecturerEmail, env("RCV04_LECTURER_PASSWORD"), language);
       await page.goto(`${manifest.frontendURL}${PATHS.LECTURER.AI_STUDIO}`);
       await expect(page.getByText(t("g3.studio.modeManual"))).toBeVisible();
@@ -354,7 +347,6 @@ for (const language of LANGUAGES) {
       await expect(page).toHaveURL(/\/lecturer\/cases\/[0-9a-f-]+\/review/i);
       const createdCaseId = page.url().match(/\/cases\/([0-9a-f-]+)\/review/i)![1];
 
-      // 2) 03.5 Editor & Lifecycle: edit contextText/problemText and transition DRAFT -> REVIEWED -> APPROVED -> PUBLISHED
       const contextArea = page.locator("textarea").nth(0);
       const problemArea = page.locator("textarea").nth(1);
       await expect(contextArea).toBeEditable();
@@ -373,7 +365,6 @@ for (const language of LANGUAGES) {
       await expect(page.getByRole("button", { name: t("caseReview.bar.copyLink"), exact: true })).toBeVisible();
       await expect(page.getByText(t("caseReview.status.PUBLISHED"), { exact: true }).first()).toBeVisible();
 
-      // 3) Student 06.1 -> 06.2: submit with empty studentAnalysis (D4-13 -> A)
       await loginAs(page, manifest, manifest.studentAEmail, env("RCV04_STUDENT_PASSWORD"), language);
       await withExpectedHttp(
         [{ status: 404, urlPattern: new RegExp(`/cases/${createdCaseId}/review-study/submissions/me$`) }],
@@ -410,7 +401,6 @@ for (const language of LANGUAGES) {
       await assertNoRawI18nKeys(page, `${prefix}-06.2-submitted`);
       await saveShot(page, info, `${prefix}-06.2-submitted.png`);
 
-      // 4) Lecturer 04.1 → 04.2b: filter, open the exact submission, send and restore the queue.
       await loginAs(page, manifest, manifest.lecturerEmail, env("RCV04_LECTURER_PASSWORD"), language);
       await page.goto(`${manifest.frontendURL}${PATHS.LECTURER.FEEDBACK}`);
       await page.getByLabel(t("g4.queue.modeFilter")).selectOption("BRANCHING_STUDY");
@@ -444,7 +434,6 @@ for (const language of LANGUAGES) {
       await expect(matchingQueueRow).toHaveCount(0);
       await expect(page.getByLabel(t("g4.queue.statusFilter"))).toBeFocused();
 
-      // 5) 06.2 badge & notice update to REVIEWED -> 06.3 real feedback view & reflection POST -> REFLECTED on 06.3 & 06.2
       await loginAs(page, manifest, manifest.studentAEmail, env("RCV04_STUDENT_PASSWORD"), language);
       await page.goto(`${manifest.frontendURL}${buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: createdCaseId })}`);
       await expect(statusBanner).toBeVisible();
@@ -469,7 +458,6 @@ for (const language of LANGUAGES) {
       await assertNoRawI18nKeys(page, `${prefix}-06.3-reviewed`);
       await saveShot(page, info, `${prefix}-06.3-reviewed.png`);
 
-      // Sincere browser reflection POST -> REFLECTED state on 06.3 and 06.2
       await page
         .getByPlaceholder(t("g5.feedback.reflectionPlaceholder"))
         .fill(`Reflection marker after qualitative feedback (${language}-${width}-r${roundIdx}).`);
@@ -496,8 +484,6 @@ for (const language of LANGUAGES) {
       await assertNoRawI18nKeys(page, `${prefix}-06.2-reflected`);
       await saveShot(page, info, `${prefix}-06.2-reflected.png`);
 
-      // 6) Quickstart §7 Negative & Stale-Route 06.3 Matrix (assert zero leaked GET feedback / POST reflection writes)
-      // 6a) In-app SPA route switch from valid 06.3 to wrong-case submission (stale-state invalidation without page reload)
       await page.goto(
         `${manifest.frontendURL}${buildPath(PATHS.STUDENT.REVIEW_FEEDBACK, {
           caseId: createdCaseId,
@@ -526,7 +512,6 @@ for (const language of LANGUAGES) {
       await assertNoRawI18nKeys(page, `${prefix}-06.3-stale-switch`);
       await saveShot(page, info, `${prefix}-06.3-stale-switch.png`);
 
-      // 6b) Direct URL: same owner, valid submission B under Case A URL
       resetNegativeTrackers();
       await page.goto(`${manifest.frontendURL}${mismatchedUrl}`);
       await expect(
@@ -537,7 +522,6 @@ for (const language of LANGUAGES) {
       expect(feedbackGets.filter((u) => u.includes(manifest.reviewCaseB.submissionIdA))).toEqual([]);
       expect(reflectionPosts).toEqual([]);
 
-      // 6c) Direct URL: unpublished Case C URL with valid published submission B (INV-01 case rejection)
       resetNegativeTrackers();
       await withExpectedHttp(
         [
@@ -562,7 +546,6 @@ for (const language of LANGUAGES) {
       expect(feedbackGets.filter((u) => u.includes(manifest.reviewCaseB.submissionIdA))).toEqual([]);
       expect(reflectionPosts).toEqual([]);
 
-      // 6d) Direct URL: unpublished Case C actual submission (INV-01 submission rejection + no leaked secret/feedback)
       resetNegativeTrackers();
       await withExpectedHttp(
         [
@@ -591,7 +574,6 @@ for (const language of LANGUAGES) {
       await assertNoRawI18nKeys(page, `${prefix}-06.3-unpublished`);
       await saveShot(page, info, `${prefix}-06.3-unpublished.png`);
 
-      // 6e) Direct URL: wrong owner student B on published Case A submission
       await loginAs(page, manifest, manifest.studentBEmail, env("RCV04_STUDENT_PASSWORD"), language);
       resetNegativeTrackers();
       await withExpectedHttp(
@@ -617,13 +599,11 @@ for (const language of LANGUAGES) {
       await assertNoRawI18nKeys(page, `${prefix}-06.3-unauthorized`);
       await saveShot(page, info, `${prefix}-06.3-unauthorized.png`);
 
-      // 7) Dedicated Challenge Page from 06.2 (502 error/retry, keyboard focus, Round 1 -> Round 2) & fresh per-cell Branching 05.4 (readiness + Early Skip + Back)
       await loginAs(page, manifest, manifest.studentAEmail, env("RCV04_STUDENT_PASSWORD"), language);
       await page.goto(`${manifest.frontendURL}${buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: createdCaseId })}`);
       const openChallengeBtn = page.getByTestId("review-study-open-challenge");
       await expect(openChallengeBtn).toBeVisible();
 
-      // 7a) Controlled 502 on 06.2 challenge launch stays on 06.2 and shows localized error
       await withExpectedHttp(
         [{ status: 502, urlPattern: /\/challenge-support\/sessions$/ }],
         async () => {
@@ -656,7 +636,6 @@ for (const language of LANGUAGES) {
         },
       );
 
-      // 7b) Keyboard activation of CTA button navigates cleanly to Dedicated Challenge Page
       await openChallengeBtn.focus();
       await expect(openChallengeBtn).toBeFocused();
       await page.keyboard.press("Enter");
@@ -667,7 +646,6 @@ for (const language of LANGUAGES) {
       await assertNoRawI18nKeys(page, `${prefix}-challenge-r1-review`);
       await saveShot(page, info, `${prefix}-challenge-r1-review.png`);
 
-      // 7c) Controlled 502 on Round 2 reply -> Error + Retry state -> keyboard Retry succeeds to Round 2
       const replyBox = page.locator("textarea").first();
       await replyBox.fill(`Student defense reply (${language}-${width}-r${roundIdx}).`);
       const sendBtn = page.getByRole("button", { name: t("g5.challenge.send", { round: 1 }) });
@@ -716,7 +694,6 @@ for (const language of LANGUAGES) {
       await assertNoRawI18nKeys(page, `${prefix}-challenge-r2-review`);
       await saveShot(page, info, `${prefix}-challenge-r2-review.png`);
 
-      // Fresh dedicated per-cell Branching target -> 05.4 (wait for real rendered Journey Review state before screenshot!) -> Dedicated Challenge Page -> early Skip (NO completedBanner)
       await page.goto(
         `${manifest.frontendURL}${buildPath(PATHS.STUDENT.BRANCHING_REVIEW, {
           caseId: branchingCell.caseId,

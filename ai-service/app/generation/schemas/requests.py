@@ -14,9 +14,6 @@ from pydantic import AliasChoices, BaseModel, Field, ValidationInfo, field_valid
 
 LearningModeLiteral = Literal["BRANCHING_STUDY", "REVIEW_STUDY"]
 
-# ---------------------------------------------------------------------------
-# Pedagogical Guardrail Patterns (Zero AI Grading & Non-Solution — FND §6.1)
-# ---------------------------------------------------------------------------
 _FORBIDDEN_SOLUTION_RE = re.compile(
     r"(?:"
     r"lời\s*giải\s*mẫu|bài\s*giải\s*mẫu|đáp\s*án\s*mẫu|đáp\s*án\s*chuẩn|đáp\s*án\s*đúng|"
@@ -197,6 +194,7 @@ class CaseGenerationRequest(BaseModel):
     topic_hint: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("topic_hint", "topic"),
+        max_length=500,
         description="Optional topic or scenario hint from the lecturer.",
     )
     num_nodes: int = Field(

@@ -32,7 +32,7 @@ class OpenAIProvider(BaseLLMProvider):
     ) -> None:
         if not settings.openai_api_key:
             raise ProviderConfigurationError("OPENAI_API_KEY is not configured")
-        self._client = AsyncOpenAI(api_key=settings.openai_api_key)
+        self._client = AsyncOpenAI(api_key=settings.openai_api_key, max_retries=0)
         self._model = (model_name or settings.openai_model).strip()
         self._embedding_model = (embedding_model or settings.openai_embedding_model).strip()
 

@@ -1,11 +1,5 @@
 import type { MaterialChunk, MaterialChunksSummary, ProcessingStatus, TeachingMaterial } from "@/types";
 
-/**
- * Wire format of a teaching material as the backend returns it today (raw SQL
- * rows of `teaching_materials`, snake_case; see
- * backend/src/modules/material/material.service.ts). Pages only see the
- * camelCase `TeachingMaterial` produced here.
- */
 export interface MaterialRow {
   has_preview?: boolean;
   preview_text?: string | null;
@@ -27,7 +21,6 @@ export interface MaterialRow {
   updated_at?: string;
 }
 
-/** `size_bytes` is BIGINT; node-postgres returns it as a string. */
 function toNumber(value: number | string | null | undefined): number {
   const n = typeof value === "string" ? Number(value) : value;
   return typeof n === "number" && Number.isFinite(n) ? n : 0;

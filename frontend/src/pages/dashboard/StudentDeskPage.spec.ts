@@ -235,7 +235,7 @@ describe("StudentDeskPage & Spec 026 Regression Suite", () => {
 
   it("routes BRANCHING_STUDY feedback CTA to latest_feedback_attempt_id over latest_completed_attempt_id and disables reflection retry at maxAttempts", async () => {
     const { resolveStudentDeskCasePath, resolveStudentDeskAssignmentPath } = await import("@/services/courseService");
-    const { isReflectionRetryDisabled } = await import("@/pages/branching/ReflectionPage");
+    const { isReflectionRetryDisabled } = await import("@/pages/branching/Reflection.helpers");
 
     assert.equal(
       resolveStudentDeskCasePath({

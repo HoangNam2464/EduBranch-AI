@@ -3,31 +3,18 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Check } from "lucide-react";
 import { cx } from "@/components/ds/shared";
 
-/**
- * Figma `Learning/Case Lifecycle Stepper` (page EduBranch AI – Design System, node 228:279) — Current Draft | Reviewed | Approved | Published.
- *  - Card: white, 720 wide on page EduBranch AI – Screens (fills its column), padding 16 20, gap 12, radius 18, no stroke
- *  - Step = marker 28x28 (radius 999) + label, gap 8; connectors are 2px bars (radius 1) that fill the rest
- *  - Done:     marker #2A4E7F + Icon/check 14px stroke 2.092 white; label Regular 14/20 #202124
- *  - Current:  marker #DFEDF9 + 1.5px #2A4E7F stroke, number Medium 12/16 #2A4E7F; label Medium 14/20 #202124
- *  - Upcoming: marker #F3F6FC, number Medium 12/16 #909198; label Regular 14/20 #909198
- *  - Connector #2A4E7F after a done step, #E8EDF6 otherwise
- * "Published" shows all four steps done.
- */
 export type CaseLifecycleStatus = "draft" | "reviewed" | "approved" | "published";
 
 const ORDER: CaseLifecycleStatus[] = ["draft", "reviewed", "approved", "published"];
 
 export interface CaseLifecycleStepperProps {
   status: CaseLifecycleStatus;
-  /** Labels of the four steps, in order Draft, Reviewed, Approved, Published. */
   labels: [ReactNode, ReactNode, ReactNode, ReactNode];
-  /** Accessible name of the list (e.g. "Tiến trình duyệt case"). */
   ariaLabel?: string;
   className?: string;
 }
 
 export function CaseLifecycleStepper({ status, labels, ariaLabel, className }: CaseLifecycleStepperProps) {
-  // Published is the end of the lifecycle: every step is shown as done.
   const current = status === "published" ? ORDER.length : ORDER.indexOf(status);
   const reduced = useReducedMotion() ?? false;
   return (

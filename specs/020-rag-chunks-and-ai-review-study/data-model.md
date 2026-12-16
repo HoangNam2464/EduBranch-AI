@@ -51,8 +51,6 @@ Bổ sung siêu dữ liệu đếm token và định danh mô hình nhúng vecto
 ## 3. DDL Chuẩn Của `V10__generation_idempotency_and_chunk_meta.sql`
 
 ```sql
--- V10: Persistent Case Generation Idempotency & Document Chunk Token/Model Metadata (Spec 020)
-
 CREATE TABLE IF NOT EXISTS case_generation_requests (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     lecturer_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

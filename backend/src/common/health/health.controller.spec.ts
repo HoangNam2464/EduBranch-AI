@@ -44,7 +44,6 @@ describe('HealthController', () => {
 
   it('should return 200 UP when DB and Redis are reachable', async () => {
     mockDbService.query.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] });
-    // Mock checkTcpConnection internal
     jest.spyOn(controller as any, 'checkTcpConnection').mockResolvedValueOnce(true);
 
     const res = mockResponse();

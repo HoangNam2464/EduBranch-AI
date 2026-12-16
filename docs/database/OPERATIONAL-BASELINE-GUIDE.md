@@ -25,11 +25,15 @@ flowchart TD
 ### Bước 1: Kiểm tra Schema Thực tế (Schema Inspection)
 Trước khi khởi động backend, trích xuất cấu trúc hiện tại của database để kiểm tra:
 
-```bash
-# 1. Trích xuất danh sách bảng và cột
-psql -U <db_user> -d <db_name> -c "\dt public.*"
+1. Trích xuất danh sách bảng và cột
 
-# 2. Kiểm tra các extension đã cài đặt
+```bash
+psql -U <db_user> -d <db_name> -c "\dt public.*"
+```
+
+2. Kiểm tra các extension đã cài đặt
+
+```bash
 psql -U <db_user> -d <db_name> -c "SELECT extname, extversion FROM pg_extension;"
 ```
 
@@ -53,7 +57,6 @@ psql -U <db_user> -d <db_name> -c "SELECT extname, extversion FROM pg_extension;
 Tính toán SHA-256 checksum của file SQL trên đĩa:
 
 ```powershell
-# Trên Windows PowerShell:
 Get-FileHash backend/migrations/V1__init_schema.sql -Algorithm SHA256
 Get-FileHash backend/migrations/V2__new_flow_schema.sql -Algorithm SHA256
 Get-FileHash backend/migrations/V3__add_admin_role.sql -Algorithm SHA256
@@ -67,19 +70,26 @@ Get-FileHash backend/migrations/V5__course_enrollments.sql -Algorithm SHA256
 ### Bước 4: Thực thi Lệnh Baseline được Phê duyệt (Approval Execution)
 Khởi tạo bảng theo dõi và nạp bản ghi baseline tương ứng với các phiên bản **đã được chứng minh tồn tại thực tế**:
 
+1. Khởi tạo bảng tracking nếu chưa có
+
 ```sql
--- 1. Khởi tạo bảng tracking nếu chưa có
 CREATE TABLE IF NOT EXISTS schema_migrations (
     version VARCHAR(255) PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     checksum VARCHAR(64),
     applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+```
 
--- 2. Đảm bảo có cột checksum
+2. Đảm bảo có cột checksum
+
+```sql
 ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum VARCHAR(64);
+```
 
--- 3. Nạp bản ghi baseline (Ví dụ đã xác minh có đầy đủ V1 đến V4 khớp file gốc)
+3. Nạp bản ghi baseline (Ví dụ đã xác minh có đầy đủ V1 đến V4 khớp file gốc)
+
+```sql
 INSERT INTO schema_migrations (version, name, checksum, applied_at)
 VALUES
     ('V1', 'init_schema', 'cf42c99b6cefdf3b2c6d0900ae73b1122164835192ddca5bf8ca314544c5cb30', NOW()),

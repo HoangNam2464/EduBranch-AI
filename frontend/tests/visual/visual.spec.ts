@@ -36,7 +36,7 @@ for (const screen of SCREENS) {
       else await page.locator(step.waitFor).first().waitFor();
       await page.waitForLoadState("networkidle");
     }
-    await page.waitForTimeout(800); // let entrance transitions settle
+    await page.waitForTimeout(800);
 
     const app = await page.screenshot({ animations: "disabled", caret: "hide" });
     const result = diffAgainstFigma(readFileSync(baseline), app);
@@ -61,7 +61,6 @@ for (const screen of SCREENS) {
     );
 
     expect(pageErrors, "page errors").toEqual([]);
-    // A frame without an accepted budget is measured and reported, but never shown as passed.
     testInfo.skip(screen.budget === undefined, `NOT PASS YET: mismatch ${pct}%, no accepted budget`);
     expect(result.mismatch, `mismatch ${pct}% exceeds budget ${((screen.budget ?? 0) * 100).toFixed(2)}%`).toBeLessThanOrEqual(screen.budget ?? 0);
   });

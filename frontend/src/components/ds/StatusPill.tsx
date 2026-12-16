@@ -3,27 +3,6 @@ import { AlertTriangle, CheckCircle2, CircleAlert, Info, ShieldAlert, type Lucid
 import { BadgeBase } from "@/components/ds/BadgeBase";
 import { cx } from "@/components/ds/shared";
 
-/**
- * Ad-hoc status / level / difficulty pills drawn by hand on page EduBranch AI – Screens (not instances of the
- * page-02 badge sets). Measured on 02.1, 02.4, 03.1, 04.1, 04.2, 05.3, 05.8, 07.3, 09.1, 10.3.
- *
- * Sizes (label Roboto Regular unless `weight="medium"`):
- *  - xs  h20  padding 2/8            12/16  radius 20   (09.1 "Badge")
- *  - sm  h22  padding 3/8 (3/8/3/4 + icon, gap 4)  12/16  radius ≥11 = pill
- *        (02.1 "Badge" CS402 / Đang dạy, 02.4 "Difficulty badge", 05.8 "Status badge")
- *        weight medium → padding 3/10 (04.2 / 05.3 "Badge")
- *  - md  h26  padding 5/8, gap 5     12/16  radius 99   (03.1 / 07.3 "Status badge", 03.1 "AI badge")
- *  - lg  h26  padding 3/8/3/4, gap 4 14/20  radius 12   (04.1 / 10.3 "Status badge" with icon)
- * Icon: 14x14 Lucide, stroke as measured (clock 1.51, circle-check 0.85, lock 1.7).
- *
- * Tones (fill / label / default icon):
- *  - neutral        #EEF2F9 / #696A70 / label   (status/draft-*, ai/*)
- *  - info           #DFEDF9 / #2A4E7F / #00A5F5 (bg/selected + text/link, status/reviewed-*)
- *  - success        #E1F7E9 / #007A2D / label   (status/published-*, semantic/success-*)
- *  - success-strong #E1F7E9 / #00B343 / label   (05.2–05.6 "Status": status/published-dot text)
- *  - warning        #FFF1DE / #9A5700 / #F58A00 (status/approved-*, semantic/warning-*)
- *  - error          #FFE5E5 / #D11F1F / label   (semantic/error-*)
- */
 export type StatusPillTone = "neutral" | "info" | "success" | "success-strong" | "warning" | "error";
 export type StatusPillSize = "xs" | "sm" | "md" | "lg";
 
@@ -59,12 +38,9 @@ export interface StatusPillProps {
   children: ReactNode;
   tone?: StatusPillTone;
   size?: StatusPillSize;
-  /** "medium" = Roboto Medium label with 10px side padding (04.2 / 05.3 "Badge"). */
   weight?: "regular" | "medium";
   icon?: LucideIcon;
-  /** Absolute stroke (px) measured on the Figma icon instance. */
   iconStrokeWidth?: number;
-  /** Overrides the tone's icon colour (e.g. `text-success` on 05.8). */
   iconClassName?: string;
   className?: string;
 }

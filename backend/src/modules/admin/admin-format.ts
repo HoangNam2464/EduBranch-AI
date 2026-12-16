@@ -1,7 +1,5 @@
 import { AUDIT_EVENT_TYPES, type AuditEventType } from "../../common/audit/audit.types";
 
-/** Search labels in both supported languages, independently of the active locale. */
-
 const EVENT_SEARCH_LABELS: Record<AuditEventType, string[]> = {
   LOGIN_SUCCEEDED: ["đăng nhập thành công", "sign-in succeeded", "sign in succeeded", "signed in"],
   LOGIN_FAILED: ["đăng nhập thất bại", "sign-in failed", "sign in failed", "login failed"],
@@ -25,7 +23,6 @@ const LOGIN_REASON_SEARCH_LABELS: Record<string, string[]> = {
   ACCOUNT_LOCKED: ["tài khoản đang bị khóa", "account is locked", "account locked"],
 };
 
-/** Audit event types whose Vietnamese or English label contains `search` (case-insensitive). */
 export function matchingAuditEventTypes(search: string): AuditEventType[] {
   const needle = (search ?? "").trim().toLowerCase();
   if (!needle) return [];
@@ -34,7 +31,6 @@ export function matchingAuditEventTypes(search: string): AuditEventType[] {
   );
 }
 
-/** Login failure reason codes whose Vietnamese or English label contains `search` (case-insensitive). */
 export function matchingLoginFailureReasons(search: string): string[] {
   const needle = (search ?? "").trim().toLowerCase();
   if (!needle) return [];
@@ -43,7 +39,6 @@ export function matchingLoginFailureReasons(search: string): string[] {
     .map(([code]) => code);
 }
 
-/** Time zone used for "today" / "this month" boundaries (INFERENCE: the product runs at a Vietnamese university). */
 export const APP_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
 export function pageParams(page?: number, size?: number) {
@@ -52,7 +47,6 @@ export function pageParams(page?: number, size?: number) {
   return { page: p, size: s, offset: (p - 1) * s };
 }
 
-/** Escapes LIKE wildcards so a search term is matched literally (used with `ESCAPE '\'`). */
 export function likePattern(term: string): string {
   return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
@@ -72,10 +66,6 @@ export function percentages(students: number, lecturers: number, admins: number)
 
 type Meta = Record<string, unknown>;
 
-/**
- * Short, non-sensitive description of an audit event's context for tables (10.2 / 10.9).
- * Only keys written by the services are read; anything else in meta is ignored.
- */
 export function describeEventMeta(meta: Meta | null | undefined, fallbackCourseCode?: string | null): string {
   if (!meta && !fallbackCourseCode) return "";
   const parts: string[] = [];
@@ -189,9 +179,6 @@ export function describeEventDetails(
   return joined;
 }
 
-/**
- * Sanitized failure / status note for 10.7 `recentGenerations` rows.
- */
 export function describeGenerationNote(eventType: string, meta: Meta | null | undefined): string {
   if (eventType === "CASE_GENERATED" || !meta) return "";
   const parts: string[] = [];
@@ -204,9 +191,6 @@ export function describeGenerationNote(eventType: string, meta: Meta | null | un
   return parts.join(" · ");
 }
 
-/**
- * Formats active AI provider & model into clean human-readable display strings without exposing keys or URLs.
- */
 export function resolveAiProviderAndModel(health?: {
   provider?: string | null;
   model?: string | null;
@@ -260,7 +244,6 @@ export function generationStatus(eventType: string, meta: Meta | null | undefine
   return "FAILED";
 }
 
-/** Stable short code shown in the log table, derived from the event UUID. */
 export function eventCode(id: string): string {
   return `EV-${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 }

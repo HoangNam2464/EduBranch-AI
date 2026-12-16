@@ -5,17 +5,6 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { EvaluationService } from "./evaluation.service";
 import { CreateRubricDto, ExportQueryDto, ListRubricsQueryDto, UpdateRubricDto } from "./dto/rubric.dto";
 
-/**
- * Case quality rubric and anonymised research export.
- * LECTURER (own courses) and ADMIN (all); STUDENT is refused on every route.
- *
- * GET    /api/v1/evaluation/rubrics?caseId=
- * GET    /api/v1/evaluation/rubrics/:id
- * POST   /api/v1/evaluation/rubrics
- * PUT    /api/v1/evaluation/rubrics/:id
- * DELETE /api/v1/evaluation/rubrics/:id
- * GET    /api/v1/evaluation/export?dataset=activity|rubrics&courseId=&caseId=
- */
 @Roles("LECTURER", "ADMIN")
 @Controller("evaluation")
 export class EvaluationController {

@@ -21,6 +21,7 @@ describe("analyzeTree (FND §5 display checks)", () => {
     assert.equal(s.outcomes, 3);
     assert.equal(s.depth.get("r"), 0);
     assert.equal(s.depth.get("t2"), 2);
+    assert.deepEqual(s.pathRange, { shortest: 2, longest: 2 });
   });
 
   it("flags a cycle, an orphan, a missing root and bad option counts", () => {

@@ -75,16 +75,6 @@ function ChangePasswordDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setError(null);
-      setSaving(false);
-    }
-  }, [open]);
-
   const handleSubmit = async () => {
     if (!currentPassword || !newPassword) {
       setError(t("g1.errors.passwordRequired"));
@@ -230,11 +220,13 @@ function SecurityCard() {
         </div>
       </Card>
 
-      <ChangePasswordDialog
-        open={changePasswordOpen}
-        onClose={() => setChangePasswordOpen(false)}
-        onSuccess={signInAgain}
-      />
+      {changePasswordOpen && (
+        <ChangePasswordDialog
+          open={changePasswordOpen}
+          onClose={() => setChangePasswordOpen(false)}
+          onSuccess={signInAgain}
+        />
+      )}
     </>
   );
 }
@@ -247,7 +239,6 @@ function roleLabelKey(role: UserProfile["role"]): string {
       : "g4.profile.roles.admin";
 }
 
-/** Initials tile used where Figma shows a portrait (the API has no avatar). */
 function Portrait({ name, className }: { name: string; className: string }) {
   return (
     <span
@@ -261,8 +252,6 @@ function Portrait({ name, className }: { name: string; className: string }) {
     </span>
   );
 }
-
-/* ───────────────────────── Edit Profile Dialog ───────────────────────── */
 
 interface EditProfileDialogProps {
   open: boolean;
@@ -293,17 +282,6 @@ function EditProfileDialog({ open, onClose, profile, onProfileUpdated }: EditPro
   const [customDepartment, setCustomDepartment] = useState(initDept.customValue);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setFullName(profile.fullName);
-      setStudentCode(profile.studentCode ?? "");
-      const nextDept = initialDepartmentSelection(profile.department);
-      setDepartmentKey(nextDept.selectValue);
-      setCustomDepartment(nextDept.customValue);
-      setError(null);
-    }
-  }, [open, profile]);
 
   const handleSave = async () => {
     const trimmed = fullName.trim();
@@ -590,12 +568,6 @@ export function ProfileEditPage() {
   const [currentProfile, setCurrentProfile] = useState<UserProfile | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
 
-  useEffect(() => {
-    if (state.status === "ready") {
-      setCurrentProfile(state.data);
-    }
-  }, [state]);
-
   if (state.status === "loading" && !currentProfile) {
     return (
       <SkeletonRegion className="flex gap-5 rounded-eb-xl bg-surface p-6 shadow-eb-card">
@@ -629,12 +601,14 @@ export function ProfileEditPage() {
         </aside>
       </div>
 
-      <EditProfileDialog
-        open={isEditOpen}
-        onClose={() => setIsEditOpen(false)}
-        profile={profile}
-        onProfileUpdated={(updated) => setCurrentProfile(updated)}
-      />
+      {isEditOpen && (
+        <EditProfileDialog
+          open={isEditOpen}
+          onClose={() => setIsEditOpen(false)}
+          profile={profile}
+          onProfileUpdated={(updated) => setCurrentProfile(updated)}
+        />
+      )}
     </>
   );
 }

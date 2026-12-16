@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Info, LoaderCircle, Mail, ShieldAlert } from "lucide-react";
@@ -45,17 +45,9 @@ function clearStoredOAuthContext(): void {
   try {
     window.sessionStorage?.removeItem("edubranch-oauth-context");
   } catch {
-    // ignore storage access errors
   }
 }
 
-/**
- * `/auth/oauth/callback` — Handles Google & Microsoft OIDC callback outcomes:
- *   1. Direct `AUTHENTICATED` session establishment
- *   2. `ONBOARDING_REQUIRED` (role choice + `studentCode` / localized `department`)
- *   3. `LINK_VERIFICATION_REQUIRED` (anti-hijacking ownership check via password or one-time email link)
- *   4. Single-use email link confirmation (`?linkToken=...`)
- */
 export function OAuthCallbackPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -63,16 +55,25 @@ export function OAuthCallbackPage() {
   const login = useAuthStore((s) => s.login);
   const startedRef = useRef(false);
 
-  const storedCtx = readStoredOAuthContext();
+  const [storedCtx] = useState(readStoredOAuthContext);
   const [rememberMe] = useState<boolean>(Boolean(storedCtx.rememberMe));
   const [returnUrl] = useState<string | null>(storedCtx.returnUrl ?? null);
+  const [decision] = useState(() => validateOAuthBrowserCallback({
+    oauthError: searchParams.get("error"),
+    linkToken: searchParams.get("linkToken"),
+    code: searchParams.get("code"),
+    state: searchParams.get("state"),
+    providerParam: searchParams.get("provider"),
+    storedContext: storedCtx,
+  }));
 
   const [step, setStep] = useState<"VERIFYING" | "ONBOARDING" | "LINK_VERIFY" | "ERROR">(
-    "VERIFYING",
+    decision.kind === "ERROR" ? "ERROR" : "VERIFYING",
   );
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    decision.kind === "ERROR" ? t(decision.errorKey) : null,
+  );
 
-  // Onboarding state
   const [onboardingToken, setOnboardingToken] = useState("");
   const [role, setRole] = useState<RegisterRole>(storedCtx.roleHint ?? "STUDENT");
   const [fullName, setFullName] = useState("");
@@ -82,7 +83,6 @@ export function OAuthCallbackPage() {
   const [customDepartment, setCustomDepartment] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Link verification state
   const [linkTicket, setLinkTicket] = useState("");
   const [maskedEmail, setMaskedEmail] = useState("");
   const [linkProviderLabel, setLinkProviderLabel] = useState("Google");
@@ -90,7 +90,7 @@ export function OAuthCallbackPage() {
   const [linkPassword, setLinkPassword] = useState("");
   const [emailLinkSent, setEmailLinkSent] = useState(false);
 
-  const finishAuthenticated = (res: AuthResponse) => {
+  const finishAuthenticated = useCallback((res: AuthResponse) => {
     clearStoredOAuthContext();
     login(res.user, res.accessToken, { rememberMe });
     if (
@@ -102,27 +102,16 @@ export function OAuthCallbackPage() {
       return;
     }
     navigate(resolveSafeReturnUrl(returnUrl, res.user.role), { replace: true });
-  };
+  }, [login, navigate, rememberMe, returnUrl]);
 
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
 
-    const decision = validateOAuthBrowserCallback({
-      oauthError: searchParams.get("error"),
-      linkToken: searchParams.get("linkToken"),
-      code: searchParams.get("code"),
-      state: searchParams.get("state"),
-      providerParam: searchParams.get("provider"),
-      storedContext: storedCtx,
-    });
-
     if (decision.kind === "ERROR") {
       if (decision.clearStoredContext) {
         clearStoredOAuthContext();
       }
-      setError(t(decision.errorKey));
-      setStep("ERROR");
       return;
     }
 
@@ -139,7 +128,6 @@ export function OAuthCallbackPage() {
     }
 
     const { provider, code, state } = decision;
-    // Consume expectedState immediately before exchange to prevent same-tab callback replay
     clearStoredOAuthContext();
 
     const redirectUri =
@@ -186,7 +174,7 @@ export function OAuthCallbackPage() {
         }
         setStep("ERROR");
       });
-  });
+  }, [decision, finishAuthenticated, rememberMe, t]);
 
   const handleOnboardingSubmit = async (e: FormEvent) => {
     e.preventDefault();

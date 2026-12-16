@@ -4,18 +4,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ScreenRole } from "./screens";
 
-/**
- * Real sign-in for Visual QA: calls POST /auth/login on the running backend with
- * test accounts from environment variables, then stores the session the same
- * way the app does (zustand persist key "edubranch-auth").
- *
- *   VISUAL_API_URL            default http://localhost:8080/api/v1
- *   VISUAL_<ROLE>_EMAIL       e.g. VISUAL_LECTURER_EMAIL
- *   VISUAL_<ROLE>_PASSWORD
- *
- * Credentials are test accounts of the local/dev database only; never put real
- * user credentials here or in the repository.
- */
 const API_URL = process.env.VISUAL_API_URL ?? "http://localhost:8080/api/v1";
 
 export async function backendReachable(): Promise<boolean> {
@@ -33,7 +21,6 @@ export function credentialsFor(role: Exclude<ScreenRole, null>): { email: string
   return email && password ? { email, password } : null;
 }
 
-/** Written by global-setup.ts: one signed-in session per role for the whole run. */
 export const SESSIONS_FILE = join(dirname(fileURLToPath(import.meta.url)), "../../test-results/visual/.sessions.json");
 
 export async function signIn(role: Exclude<ScreenRole, null>): Promise<string> {
@@ -58,7 +45,6 @@ export async function signIn(role: Exclude<ScreenRole, null>): Promise<string> {
   });
 }
 
-/** Prepares storage before the first navigation: language, sidebar state, dev tools hidden, session. */
 export async function prepareSession(page: Page, role: ScreenRole, opts: { collapsed?: boolean } = {}): Promise<void> {
   let auth: string | null = null;
   if (role) {
@@ -75,22 +61,12 @@ export async function prepareSession(page: Page, role: ScreenRole, opts: { colla
         localStorage.setItem("edubranch-hide-dev-tools", "1");
         sessionStorage.setItem("edubranch-sidebar-collapsed", collapsed ? "1" : "0");
       } catch {
-        /* storage blocked: the page renders its defaults */
       }
     },
     [auth, Boolean(opts.collapsed)] as const,
   );
 }
 
-/**
- * Route placeholders, so screens.ts can name fixture records instead of database ids:
- *   {course:CS402}                                → id of the course with that code
- *   {material:CS402/Runbook_ung_cuu_su_co_DDoS.pdf} → id of that file in that course
- *   {branchingCase:inspector}                      → VISUAL_BRANCHING_CASE_ID (local QA UUID)
- *   {reviewSubmission:pending}                    → VISUAL_PENDING_REVIEW_SUBMISSION_ID (local QA UUID)
- * Use a case with a completed Branching attempt and a pending Review Study
- * submission, both visible to the signed-in Lecturer.
- */
 export async function resolveRoute(route: string, role: ScreenRole): Promise<string> {
   const placeholders = [...route.matchAll(/\{(\w+):([^}]+)\}/g)];
   if (placeholders.length === 0) return route;

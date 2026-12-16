@@ -1,12 +1,6 @@
-/**
- * CoursesPage — Giảng viên · Quản lý khóa học
- * Clicking any course card/title navigates directly to the 5-Tab Course Workspace (`/lecturer/courses/:courseId`).
- * Courses support soft-archive (`PATCH /courses/:id/archive`) and restore (`PATCH /courses/:id/restore`)
- * for the owning lecturer.
- */
-import { academicYearLabel, courseLabel } from "@/pages/courses/courseLabel";
+import { academicYearLabel, matchesOffering, offeringLabel } from "@/pages/courses/courseLabel";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import {
@@ -42,7 +36,7 @@ import {
 import { httpStatusOf } from "@/pages/statistics/useLecturerCourseCases";
 import { useAuthStore } from "@/stores/authStore";
 import { initialsOf } from "@/layouts/shell/shellRoutes";
-import { courseService, validateCourseModalInput } from "@/services/courseService";
+import { courseService, validateCourseModalInput, type Subject } from "@/services/courseService";
 import { PATHS, buildPath } from "@/routes/paths";
 import type { Course } from "@/types";
 import {
@@ -52,13 +46,10 @@ import {
   type CourseInsights,
   type CourseSummary,
 } from "@/pages/courses/courseInsights";
+import { courseDisplayLabel } from "./Courses.helpers";
 
 type StatusFilter = "all" | "active" | "inactive";
 const PAGE_SIZES = [10, 20, 50];
-
-export function courseDisplayLabel(course: { name: string; courseCode?: string }): string {
-  return courseLabel(course.name, course.courseCode);
-}
 
 function cardNote(
   s: CourseSummary,
@@ -86,9 +77,25 @@ export function CourseFormDialog({
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(course?.name ?? "");
+  const [section, setSection] = useState(course?.sectionCode ?? "");
+  const [semester, setSemester] = useState(course?.semester ?? null);
+  const [duplicateId, setDuplicateId] = useState<string>();
   const [year, setYear] = useState(course?.academicYear ?? null);
   const lastYear = Math.max(new Date().getFullYear() + 5, year ?? 0);
-  const [code, setCode] = useState(course?.courseCode ?? "");
+  const [code, setCode] = useState(course?.courseCode?.toUpperCase() ?? "");
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [search, setSearch] = useState("");
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    courseService.subjects().then(items => {
+      if (active) { setSubjects(items); setCatalogFailed(false); }
+    }).catch(() => { if (active) setCatalogFailed(true); });
+    return () => { active = false; };
+  }, [open]);
+  const matches = subjects.filter(item =>
+    (item.code + " " + item.name).toLowerCase().includes(search.trim().toLowerCase()));
   const [description, setDescription] = useState(course?.description ?? "");
   const [errors, setErrors] = useState<{ name?: string; code?: string; form?: string }>({});
   const [saving, setSaving] = useState(false);
@@ -107,8 +114,16 @@ export function CourseFormDialog({
     if (validation.errors.code) {
       next.code = t(`g2.courses.createDialog.${validation.errors.code}`);
     }
+    const sectionCode = section.trim().toUpperCase() || null;
+    if (sectionCode && !/^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(sectionCode)) {
+      next.form = t("g2.invalidSection");
+    } else if ((mode === "create" || sectionCode || semester || course?.sectionCode || course?.semester)
+        && (!sectionCode || !semester || !year)) {
+      next.form = t("g2.requireOffering");
+    }
+    setDuplicateId(undefined);
     setErrors(next);
-    if (!validation.valid) return;
+    if (!validation.valid || next.form) return;
 
     setSaving(true);
     try {
@@ -118,18 +133,31 @@ export function CourseFormDialog({
               name: validation.payload.name,
               courseCode: validation.payload.courseCode,
               academicYear: year,
+              sectionCode,
+              semester,
               description: description.trim(),
             })
           : await courseService.createCourse({
               name: validation.payload.name,
               courseCode: validation.payload.courseCode,
               academicYear: year,
+              sectionCode,
+              semester,
               description: validation.payload.description,
             });
       onSaved(saved);
     } catch (err: unknown) {
       const status = isAxiosError(err) ? (err.response?.status ?? 0) : 0;
-      if (mode === "edit" && status === 409) {
+      if (status === 409 && isAxiosError(err) && err.response?.data?.code === "COURSE_OFFERING_EXISTS") {
+        setErrors({ form: t("g2.duplicateOffering") });
+        const normalize = (value?: string | null) => value?.replace(/\s/g, "").toUpperCase();
+        const existing = await courseService.getMyCourses().catch(() => []);
+        setDuplicateId(existing.find((item) =>
+          item.active && item.id !== course?.id && normalize(item.courseCode) === normalize(code)
+          && (item.sectionCode ?? null) === sectionCode && (item.semester ?? null) === semester
+          && (item.academicYear ?? null) === year
+        )?.id);
+      } else if (mode === "edit" && status === 409) {
         setErrors({ form: t("g2.courses.editDialog.archivedConflict") });
       } else {
         setErrors({
@@ -179,7 +207,7 @@ export function CourseFormDialog({
       >
         <X aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.33} />
       </button>
-      <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-4">
+      <form id={formId} noValidate onChange={() => setDuplicateId(undefined)} onSubmit={submit} className="flex flex-col gap-4">
         <Field
           label={t("g2.courses.createDialog.name")}
           placeholder={t("g2.courses.createDialog.namePlaceholder")}
@@ -189,28 +217,61 @@ export function CourseFormDialog({
           maxLength={200}
           required
         />
-        <Field
-          label={t("g2.courses.createDialog.code")}
-          placeholder={t("g2.courses.createDialog.codePlaceholder")}
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          error={errors.code}
-          maxLength={32}
-          required
-        />
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
-          {t("g2.academicYear")}
-          <select
-            className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary"
-            value={year ?? ""}
-            onChange={(event) => setYear(Number(event.target.value) || null)}
-          >
-            <option value="">{t("g2.noYear")}</option>
-            {Array.from({ length: lastYear - 1899 }, (_, index) => lastYear - index).map((start) => (
-              <option key={start} value={start}>{academicYearLabel(start)}</option>
-            ))}
-          </select>
-        </label>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-2 sm:col-span-2">
+            <Field label={t("g2.subjectSearch")} value={search}
+              onChange={event => { setSearch(event.target.value); setCode(""); }} />
+            <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink">
+              {t("g2.courses.createDialog.code")}
+              <select value={code} required onChange={event => setCode(event.target.value)}
+                className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary">
+                <option value="">{t("g2.pickSubject")}</option>
+                {code && !matches.some(item => item.code === code) && <option value={code}>{code}</option>}
+                {matches.map(item => <option key={item.code} value={item.code}>{item.code} · {item.name}</option>)}
+              </select>
+            </label>
+            {(catalogFailed || !matches.length || errors.code) && (
+              <p role="status" className="text-sm text-error-text">
+                {catalogFailed ? t("g2.subjectFailure") : !matches.length ? t("g2.subjectUnavailable") : errors.code}
+              </p>
+            )}
+          </div>
+          <Field
+            label={t("g2.sectionCode")}
+            placeholder="A01"
+            value={section}
+            onChange={(event) => setSection(event.target.value.toUpperCase())}
+            maxLength={32}
+            required={mode === "create" || !!course?.sectionCode}
+          />
+          <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink">
+            {t("g2.semester")}
+            <select
+              className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary"
+              value={semester ?? ""}
+              required={mode === "create" || !!course?.semester}
+              onChange={(event) => setSemester(Number(event.target.value) || null)}
+            >
+              <option value="">{t("g2.selectTerm")}</option>
+              {[1, 2].map((number) => <option key={number} value={number}>{t("g2.termLabel", { number })}</option>)}
+              <option value="3">{t("g2.summer")}</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+            {t("g2.academicYear")}
+            <select
+              className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary"
+              value={year ?? ""}
+              required={mode === "create" || !!course?.semester}
+              onChange={(event) => setYear(Number(event.target.value) || null)}
+            >
+              <option value="">{t("g2.noYear")}</option>
+              {Array.from({ length: lastYear - 1899 }, (_, index) => lastYear - index).map((start) => (
+                <option key={start} value={start}>{academicYearLabel(start)}</option>
+              ))}
+            </select>
+          </label>
+        </div>
         <Field
           multiline
           label={t("g2.courses.createDialog.about")}
@@ -222,6 +283,12 @@ export function CourseFormDialog({
         {errors.form && (
           <p role="alert" className="text-[12px] leading-4 text-error-text">
             {errors.form}
+            {duplicateId && (
+              <Link className={cx("ml-2 font-medium text-link underline", FOCUS_RING)}
+                to={buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: duplicateId })} onClick={onClose}>
+                {t("g2.openOffering")}
+              </Link>
+            )}
           </p>
         )}
       </form>
@@ -248,10 +315,12 @@ export function CoursesPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
-  useEffect(() => {
+  const [previousParams, setPreviousParams] = useState(searchParams);
+  if (previousParams !== searchParams) {
+    setPreviousParams(searchParams);
     setSearch(searchParams.get("q") ?? "");
     setPage(1);
-  }, [searchParams]);
+  }
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
@@ -339,9 +408,9 @@ export function CoursesPage() {
       courses.filter(
         (c) =>
           (status === "all" || (status === "active") === c.active) &&
-          (!keyword || academicYearLabel(c.academicYear).includes(keyword.replace("-", "–")) || c.name.toLowerCase().includes(keyword) || (c.courseCode ?? "").toLowerCase().includes(keyword)),
+          (!keyword || matchesOffering(c, keyword, t) || c.name.toLowerCase().includes(keyword) || (c.courseCode ?? "").toLowerCase().includes(keyword)),
       ),
-    [courses, status, keyword],
+    [courses, status, keyword, t],
   );
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -401,9 +470,10 @@ export function CoursesPage() {
         message: t("g2.courses.restoreDialog.successMessage", { label: courseDisplayLabel(result) }),
       });
       if (openRestoreId.current === course.id) closeRestore();
-    } catch {
+    } catch (error) {
       if (!mounted.current || openRestoreId.current !== course.id) return;
-      setRestoreError(t("g2.courses.restoreDialog.failed"));
+      setRestoreError(t(isAxiosError(error) && error.response?.data?.code === "COURSE_OFFERING_EXISTS"
+        ? "g2.duplicateOffering" : "g2.courses.restoreDialog.failed"));
     } finally {
       if (mounted.current) setRestoringId(null);
     }
@@ -477,7 +547,7 @@ export function CoursesPage() {
                     : course.courseCode?.toUpperCase() ?? ""}
                   statusLabel={t(course.active ? "g2.courses.statusActive" : "g2.courses.statusInactive")}
                   statusTone={course.active ? "success" : "neutral"}
-                  academicYear={academicYearLabel(course.academicYear)}
+                  academicYear={offeringLabel(course)}
                   instructorName={lecturerName}
                   createdOn={!course.academicYear && Number.isFinite(Date.parse(course.createdAt))
                     ? t("g4.dashboard.createdOn", { date: new Date(course.createdAt).toLocaleDateString(i18n.language) })
@@ -535,8 +605,8 @@ export function CoursesPage() {
                     <button
                       type="button"
                       onClick={() => openArchive(course)}
-                      aria-label={t("g2.courses.archiveAction", { name: course.name })}
-                      title={t("g2.courses.archiveAction", { name: course.name })}
+                      aria-label={t("g2.courses.archiveAction", { name: courseDisplayLabel(course) })}
+                      title={t("g2.courses.archiveAction", { name: courseDisplayLabel(course) })}
                       className={cx(
                         "flex size-7 cursor-pointer items-center justify-center rounded-eb-sm border border-line-soft bg-canvas text-ink-secondary transition-colors hover:bg-error-bg hover:text-error-text",
                         FOCUS_RING,
@@ -548,8 +618,8 @@ export function CoursesPage() {
                     <button
                       type="button"
                       onClick={() => openRestore(course)}
-                      aria-label={t("g2.courses.restoreAction", { name: course.name })}
-                      title={t("g2.courses.restoreAction", { name: course.name })}
+                      aria-label={t("g2.courses.restoreAction", { name: courseDisplayLabel(course) })}
+                      title={t("g2.courses.restoreAction", { name: courseDisplayLabel(course) })}
                       className={cx(
                         "flex size-7 cursor-pointer items-center justify-center rounded-eb-sm border border-line-soft bg-canvas text-link transition-colors hover:bg-selected",
                         FOCUS_RING,

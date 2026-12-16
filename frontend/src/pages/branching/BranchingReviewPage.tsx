@@ -1,4 +1,4 @@
-/** Journey review reveals consequences after completion and collects retrospective reasoning and reflection. */
+import { useClock } from "@/lib/useClock";
 import { courseLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -47,7 +47,7 @@ import {
   SubPanel,
 } from "@/pages/branching/components/parts";
 import { errorCode, formatAttemptTime, loadAttempt, useLoad } from "@/pages/branching/components/useStudentCase";
-import { isReflectionRetryDisabled } from "@/pages/branching/ReflectionPage";
+import { isReflectionRetryDisabled } from "@/pages/branching/Reflection.helpers";
 import { ChallengeDialog } from "@/pages/challenge/ChallengeSupportPage";
 import { PATHS, buildPath, withQuery } from "@/routes/paths";
 import {
@@ -60,8 +60,12 @@ import { getRememberedChallengeSessionId } from "@/services/challengeSupportServ
 import type { AttemptDetail, AttemptStep, AttemptSummary, CaseDetail, Course } from "@/types";
 
 export function BranchingReviewPage() {
-  const { t } = useTranslation();
   const { caseId = "", attemptId = "" } = useParams();
+  return <AttemptReview key={caseId + "/" + attemptId} caseId={caseId} attemptId={attemptId} />;
+}
+
+function AttemptReview({ caseId, attemptId }: { caseId: string; attemptId: string }) {
+  const { t } = useTranslation();
   const [state, reload] = useLoad(() => loadAttempt(caseId, attemptId), [caseId, attemptId]);
   const readyData = state.status === "ready" ? state.data : null;
   const courseDetailPath = readyData?.course?.id
@@ -123,6 +127,7 @@ export function BranchingReviewPage() {
 
   return (
     <ReviewContent
+      key={attempt.id + "/" + attempt.reflectionStatus}
       caseId={caseId}
       caseData={caseData}
       attempt={attempt}
@@ -177,17 +182,14 @@ function ReviewContent({
   const [pivotalNotice, setPivotalNotice] = useState<string | null>(null);
   const [challengeStepIndex, setChallengeStepIndex] = useState<number | null>(null);
 
-  // Attempt switcher & maxAttempts state
   const maxAttempts = caseData.maxAttempts ?? attempt.maxAttempts ?? null;
+  const now = useClock();
   const [attemptsList, setAttemptsList] = useState<AttemptSummary[]>([]);
   const [attemptsCount, setAttemptsCount] = useState<number>(attempt.attemptNumber);
   const [attemptsLoading, setAttemptsLoading] = useState<boolean>(true);
 
   useEffect(() => {
     let alive = true;
-    setAttemptsList([]);
-    setAttemptsCount(attempt.attemptNumber);
-    setAttemptsLoading(true);
     branchingAttemptService
       .getAttemptsByCase(caseId)
       .then((list) => {
@@ -197,7 +199,6 @@ function ReviewContent({
         setAttemptsCount(Math.max(attempt.attemptNumber, list.length, highestNumber));
       })
       .catch(() => {
-        // Fallback to current attempt metadata if list fetch fails transiently
       })
       .finally(() => {
         if (alive) setAttemptsLoading(false);
@@ -212,7 +213,6 @@ function ReviewContent({
     [attemptsList],
   );
 
-  // Reflection and retry state
   const [reflectionText, setReflectionText] = useState("");
   const [submittingReflection, setSubmittingReflection] = useState(false);
   const [reflectionError, setReflectionError] = useState<string | null>(null);
@@ -221,14 +221,6 @@ function ReviewContent({
   const [retryError, setRetryError] = useState<string | null>(null);
   const [closedByServer, setClosedByServer] = useState(false);
 
-  useEffect(() => {
-    setReflectionText("");
-    setReflectionError(null);
-    setRetryError(null);
-    setChallengeStepIndex(null);
-  }, [attempt.id]);
-
-  // Smoothly scroll to #reflection when arriving via ?section=reflection or #reflection
   const wantsReflectionScroll =
     searchParams.get("section") === "reflection" || location.hash === "#reflection";
 
@@ -296,7 +288,7 @@ function ReviewContent({
   const dueAt = caseData.dueAt ?? null;
   const latePolicy = caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
   const deadlineClosed =
-    (Boolean(dueAt && Date.now() > new Date(dueAt).getTime()) && latePolicy === "CLOSE_AFTER_DEADLINE") ||
+    (Boolean(dueAt && now > new Date(dueAt).getTime()) && latePolicy === "CLOSE_AFTER_DEADLINE") ||
     closedByServer;
   const latestAttempt = sortedAttempts[sortedAttempts.length - 1];
   const capReached = maxAttempts !== null && attemptsCount >= maxAttempts;
@@ -343,7 +335,6 @@ function ReviewContent({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Top Case Context, Phase Indicator & Inline Attempt Switcher */}
       <div className="flex flex-col gap-3 rounded-eb-xl bg-surface px-5 py-4 shadow-eb-card">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
@@ -353,7 +344,7 @@ function ReviewContent({
                 to={courseLink}
                 className={cx("truncate font-medium text-ink-secondary hover:text-link hover:underline", FOCUS_RING)}
               >
-                {course ? courseLabel(course.name, course.courseCode) : t("shell.titles.myCourses")}
+                {course ? courseLabel(course.name, course.courseCode, course) : t("shell.titles.myCourses")}
               </Link>
               <LearningModeBadge mode="branching">{t("g5.common.modeBranching")}</LearningModeBadge>
               <StatusPill tone="neutral" size="xs">{t("g5.common.notGraded")}</StatusPill>
@@ -419,7 +410,6 @@ function ReviewContent({
         )}
       </div>
 
-      {/* Main 2-Column Workspace */}
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <div className="flex w-full flex-col gap-5 xl:w-[360px] xl:shrink-0">
           <Card className="gap-4">
@@ -504,7 +494,6 @@ function ReviewContent({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-5">
-          {/* Lecturer Qualitative Feedback */}
           {attempt.lecturerFeedback && (
             <Card className="gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -529,7 +518,6 @@ function ReviewContent({
             </Card>
           )}
 
-          {/* Journey timeline and retrospective reasoning */}
           <Card className="min-w-0 gap-4">
             <CardTitle>{t("g5.review.detailsTitle")}</CardTitle>
             <div className="flex flex-col gap-2.5">
@@ -569,6 +557,7 @@ function ReviewContent({
                     }
                   >
                     <StepBody
+                      key={JSON.stringify([step.reasoningId, reflectionLocked, step.reasoningText])}
                       attemptId={attempt.id}
                       step={step}
                       optionLetter={optionLetter}
@@ -586,7 +575,6 @@ function ReviewContent({
                 );
               })}
 
-              {/* Terminal Outcome — rendered ONCE without duplicating outcome.situation in summary + body */}
               {attempt.outcome && (
                 <div className="flex flex-col gap-3 rounded-eb-lg bg-canvas p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -607,7 +595,6 @@ function ReviewContent({
             </div>
           </Card>
 
-          {/* Reflection and retry */}
           <Card className="gap-4">
             <div id="reflection" className="scroll-mt-6 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -740,7 +727,6 @@ function ReviewContent({
         </div>
       </div>
 
-      {/* Instant In-Place Socratic Challenge Modal */}
       <ChallengeDialog
         open={challengeStepIndex !== null && Boolean(activeChallengeStep)}
         onClose={() => setChallengeStepIndex(null)}
@@ -811,11 +797,6 @@ function StepBody({
   const [text, setText] = useState(step.reasoningText ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setText(step.reasoningText ?? "");
-    setEditing(!locked && !step.reasoningText?.trim());
-  }, [locked, step.reasoningText]);
 
   const length = text.trim().length;
   const invalid = length < REASONING_MIN_LENGTH || text.length > REASONING_MAX_LENGTH;

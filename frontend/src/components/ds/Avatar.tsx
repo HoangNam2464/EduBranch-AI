@@ -1,10 +1,5 @@
 import { cx } from "@/components/ds/shared";
 
-/**
- * Figma `Data Display/Avatar` (page EduBranch AI – Design System, node 226:225) — initials tile.
- *  - SM: 32x32, radius 8, Roboto Medium 12/16 · MD: 40x40, radius 8, Roboto Medium 14/20
- *  - Fill #DFEDF9 (bg/selected), initials #2A4E7F (text/link). Rounded square, not a circle.
- */
 export type AvatarSize = "sm" | "md";
 
 const SIZES: Record<AvatarSize, string> = {
@@ -13,10 +8,8 @@ const SIZES: Record<AvatarSize, string> = {
 };
 
 export interface AvatarProps {
-  /** Initials shown in the tile, e.g. "NA". */
   initials: string;
   size?: AvatarSize;
-  /** Accessible name (e.g. the person's full name). Omit when the name is shown next to it. */
   label?: string;
   className?: string;
 }

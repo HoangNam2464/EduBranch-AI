@@ -7,7 +7,6 @@ const at = (pathname: string, search = "") => ({ pathname, search });
 const activeIds = (nav: ReturnType<typeof resolveShellNav>) => nav.items.filter((i) => i.active).map((i) => i.id);
 const ids = (nav: ReturnType<typeof resolveShellNav>) => nav.items.map((i) => i.id);
 
-/** Reads a dotted key from the Vietnamese locale (fails the test if missing). */
 function viText(key: string): string {
   const value = key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], vi);
   assert.equal(typeof value, "string", `missing locale key ${key}`);

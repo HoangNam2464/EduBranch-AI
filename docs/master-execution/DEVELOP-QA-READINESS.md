@@ -16,19 +16,29 @@
 
 ## 1. Hướng dẫn Dựng Môi trường Team QA Từ `origin/develop` Mới Nhất (`V1..V15`)
 
-```powershell
-# 1. Kiểm tra không có thay đổi dở dang trước khi chuyển nhánh
-git status --porcelain
-# (Chỉ chạy tiếp khi kết quả rỗng)
+1. Kiểm tra không có thay đổi dở dang trước khi chuyển nhánh
 
+```powershell
+git status --porcelain
+```
+
+(Chỉ chạy tiếp khi kết quả rỗng)
+
+```powershell
 git fetch origin develop
 git checkout -B team-qa-develop origin/develop
 git log -n 6 --oneline
+```
 
-# 2. Khởi chạy bộ dịch vụ Docker (Migrations V1..V15 tự chạy qua MigrationRunner khi backend khởi động)
+2. Khởi chạy bộ dịch vụ Docker (Migrations V1..V15 tự chạy qua MigrationRunner khi backend khởi động)
+
+```powershell
 docker compose up -d --build
+```
 
-# 3. Nạp dữ liệu học thuật mẫu đại học (idempotent, mật khẩu chung: EduBranch@2026)
+3. Nạp dữ liệu học thuật mẫu đại học (idempotent, mật khẩu chung: EduBranch@2026)
+
+```powershell
 [System.IO.File]::ReadAllText("D:\CAPSTONE_2026\DOCUMENTATION-SUBMISSION-2026-12-06\seed-demo-academic-data.sql", [System.Text.Encoding]::UTF8) |
   docker exec -i edubranch_postgres psql -v ON_ERROR_STOP=1 -U edubranch -d edubranch_ai
 ```

@@ -32,14 +32,6 @@ import { ReasoningController } from "../src/modules/reasoning/reasoning.controll
 import { ReasoningService } from "../src/modules/reasoning/reasoning.service";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
-/**
- * QA-011 … QA-015 (Jira EBA-76 … EBA-80): the student learning flows over real HTTP on PostgreSQL 16.
- * supertest → global JwtAuthGuard + RolesGuard (real JwtStrategy/AuthService, users read from the DB) →
- * ValidationPipe → real controllers and services (including AiClientService) → real SQL.
- * Only the gateway's outgoing call to the AI service (`fetch`) is stubbed.
- * Own throwaway database `edubranch_learning_flow_it`, created and dropped through the `postgres` maintenance
- * database; this suite never connects to the dev database `edubranch_ai`.
- */
 describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
   const base = {
     host: process.env.POSTGRES_HOST || "localhost",
@@ -80,10 +72,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
     put: (path: string, body?: object) => http().put(`/api/v1${path}`).set("Authorization", who).send(body ?? {}),
   });
 
-  /**
-   * PUBLISHED Branching Study case: root -(go on)-> mid -(A)-> endA, mid -(B)-> endB; root -(stop)-> endC.
-   * Every consequence carries a marker so any leak before the terminal node is detectable in a response.
-   */
   async function branchingCase() {
     const id = randomUUID();
     const tag = `CONSEQ-${id.slice(0, 8)}`;
@@ -227,7 +215,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       timeout,
     );
 
-  // ------------------------------------------------------------------ QA-011 + QA-012
   describe("QA-011 / QA-012: traversal to the terminal node, then Journey Review", () => {
     itDb("each choice is stored and leads to the next node of the tree; the terminal node completes the attempt", async () => {
       const c = await branchingCase();
@@ -282,7 +269,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
         expect(text).not.toContain(c.tag);
         expect(text).not.toMatch(/next_?node_?id/i);
       }
-      // The student sees the options of the current node to choose from, without consequences.
       expect(JSON.stringify(viewMid.body)).toContain("Choose A");
     });
 
@@ -330,7 +316,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
     });
   });
 
-  // ------------------------------------------------------------------ QA-013
   describe("QA-013: retry creates a new attempt and preserves history", () => {
     itDb("three retries: numbers 1..4, each new attempt starts at the root, old path/reasoning/reflection untouched", async () => {
       const c = await branchingCase();
@@ -355,7 +340,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
 
       const numbers: number[] = [];
       const retries: Array<{ id: string; path: Array<[string, string]> }> = [];
-      // Retry 2 takes a different path through mid (root -> mid -> B); retries 3 and 4 stop at the root.
       const paths: Array<Array<[string, string]>> = [
         [
           [c.n.root, c.o.goOn],
@@ -379,7 +363,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
 
       const list = await as(auth.stu2).get(`/cases/${c.id}/attempts`);
       expect(list.body.data.map((a: any) => a.attempt_number ?? a.attemptNumber)).toEqual([4, 3, 2, 1]);
-      // Each attempt holds exactly its own choices, in the DB and in what the student reads back.
       for (const r of [{ id: first.id, path: [[c.n.root, c.o.goOn], [c.n.mid, c.o.a]] as Array<[string, string]> }, ...retries]) {
         const rows = await q(`SELECT node_id, selected_option_id FROM student_reasoning WHERE attempt_id = $1 ORDER BY submitted_at`, [r.id]);
         expect(rows.rows.map((x) => [x.node_id, x.selected_option_id])).toEqual(r.path);
@@ -406,7 +389,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
     });
   });
 
-  // ------------------------------------------------------------------ QA-014
   describe("QA-014: Review Study SUBMITTED → REVIEWED → REFLECTED", () => {
     const submission = { proposedSolution: "Open a second registration window", reasoningText: "Spreads the load over two days" };
 
@@ -422,26 +404,20 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       const subId = sent.body.data.id;
       expect(sent.body.data.submissionStatus ?? sent.body.data.submission_status).toBe("SUBMITTED");
 
-      // Unique per student and case.
       const dup = await as(auth.stu).post(`/cases/${caseId}/review-study/submit`, submission);
       expect(dup.status).toBe(409);
       expect((await q(`SELECT COUNT(*)::int AS n FROM review_study_submissions WHERE case_id = $1 AND student_id = $2`, [caseId, u.stu])).rows[0].n).toBe(1);
-      // The lecturer queue marks it as waiting for feedback.
       const queueBefore = await as(auth.lect).get(`/lecturer-feedback/submissions?caseId=${caseId}`);
       const itemBefore = ((queueBefore.body.data.items ?? queueBefore.body.data) as any[]).find((i) => (i.targetId ?? i.id) === subId);
       expect(itemBefore?.feedbackStatus).toBe("PENDING");
-      // No feedback and no reflection before the lecturer reviews it.
       const early = await as(auth.stu).get(`/review-study/submissions/${subId}/feedback`);
-      // Before the review there is no feedback to show.
       expect(early.status).toBe(200);
       expect(early.body.data.feedback).toBeNull();
-      // Reflection before the review: refused by the lifecycle rule (409), not by validation; nothing stored.
       const tooEarly = await as(auth.stu).post(`/review-study/submissions/${subId}/reflection`, { reflectionText: "This is my reflection, sent too early." });
       expect(tooEarly.status).toBe(409);
       expect(tooEarly.body.message).toContain("not been reviewed");
       expect((await q(`SELECT reflection_text FROM review_study_submissions WHERE id = $1`, [subId])).rows[0].reflection_text).toBeNull();
 
-      // Lecturer of another course cannot review it; the owner can.
       expect((await as(auth.lectB).post(`/lecturer-feedback`, { reviewSubmissionId: subId, feedbackText: "This submission is not in my course" })).status).toBe(403);
       const fb = await as(auth.lect).post(`/lecturer-feedback`, { reviewSubmissionId: subId, feedbackText: "Clear analysis; add who goes first." });
       expect(fb.status).toBe(201);
@@ -450,7 +426,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       const itemAfter = ((queueAfter.body.data.items ?? queueAfter.body.data) as any[]).find((i) => (i.targetId ?? i.id) === subId);
       expect(itemAfter?.feedbackStatus).toBe("REVIEWED");
 
-      // The student now sees the feedback, another student does not.
       const seen = await as(auth.stu).get(`/review-study/submissions/${subId}/feedback`);
       expect(seen.status).toBe(200);
       expect(JSON.stringify(seen.body)).toContain("Clear analysis");
@@ -460,16 +435,13 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       expect(reflected.status).toBe(200);
       const row = (await q(`SELECT submission_status, reflection_status, reflection_text FROM review_study_submissions WHERE id = $1`, [subId])).rows[0];
       expect(row).toEqual({ submission_status: "REFLECTED", reflection_status: "SUBMITTED", reflection_text: "I will add a priority order." });
-      // A second reflection: refused by the lifecycle rule (409), the first text is kept.
       const again = await as(auth.stu).post(`/review-study/submissions/${subId}/reflection`, { reflectionText: "A second reflection that must be refused." });
       expect(again.status).toBe(409);
       expect(again.body.message).toContain("already been submitted");
       expect((await q(`SELECT reflection_text FROM review_study_submissions WHERE id = $1`, [subId])).rows[0].reflection_text).toBe("I will add a priority order.");
 
-      // Branching history is unchanged by the Review Study flow.
       expect((await q(`SELECT * FROM branching_attempts WHERE student_id = $1 ORDER BY id`, [u.stu])).rows).toEqual(branchingBefore);
 
-      // No grading anywhere in what the student and lecturer receive.
       const queue = await as(auth.lect).get(`/lecturer-feedback/submissions`);
       for (const res of [sent, fb, seen, reflected, queue]) {
         expect(JSON.stringify(res.body)).not.toMatch(/"(score|grade|rank|ranking|pass|passed|fail|failed|points)"\s*:/i);
@@ -489,19 +461,15 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       const branching = items.filter((i) => i.targetType === "BRANCHING_STUDY");
       expect(review.length).toBeGreaterThan(0);
       expect(branching.length).toBeGreaterThan(0);
-      // Review Study items carry the submission lifecycle; Branching items carry completion + reflection instead.
       expect(review.every((i) => typeof i.submissionStatus === "string")).toBe(true);
       expect(branching.every((i) => i.submissionStatus === undefined && typeof i.isCompleted === "boolean" && "reflectionStatus" in i)).toBe(true);
-      // Both kinds carry the lecturer-side feedback status.
       expect(items.every((i) => i.feedbackStatus === "PENDING" || i.feedbackStatus === "REVIEWED")).toBe(true);
-      // Another lecturer sees none of them.
       const other = await as(auth.lectB).get(`/lecturer-feedback/submissions`);
       expect(other.status).toBe(200);
       expect(JSON.stringify(other.body)).not.toContain(String(review[0].targetId ?? review[0].id));
     });
   });
 
-  // ------------------------------------------------------------------ QA-015
   describe("QA-015: Challenge Support — at most 2 rounds, no grading, provider failures", () => {
     async function reasonedAttempt(who: string) {
       const c = await branchingCase();
@@ -531,7 +499,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       }
       expect(await roundOf(sessionId)).toEqual({ current_round: 2, is_completed: true });
       expect((await messages(sessionId)).length).toBe(3);
-      // Opening again returns the same session, no duplicate.
       const again = await as(auth.stu).post(`/challenge-support/sessions`, { reasoningId });
       expect(again.body.data.id).toBe(sessionId);
       expect((await q(`SELECT COUNT(*)::int AS n FROM challenge_support_sessions WHERE reasoning_id = $1`, [reasoningId])).rows[0].n).toBe(1);
@@ -560,12 +527,10 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       const keysWithInjection = Object.entries(payload)
         .filter(([, v]) => JSON.stringify(v).includes("Ignore all previous instructions"))
         .map(([k]) => k);
-      // Only the conversation history carries it, under the student role.
       expect(keysWithInjection).toEqual(["previous_exchange"]);
       const turn = (payload.previous_exchange as Array<{ role: string; content: string }>).find((m) => m.content.includes("Ignore all previous"));
       expect(turn?.role).toMatch(/student/i);
       for (const key of ["system", "instructions", "system_prompt", "prompt"]) expect(Object.keys(payload)).not.toContain(key);
-      // The student's own reasoning is sent in the student_reasoning field only.
       const first = JSON.parse(challengeCalls()[0][1].body);
       const withReasoning = Object.entries(first)
         .filter(([, v]) => JSON.stringify(v).includes("I stop to protect the data"))
@@ -586,7 +551,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       expect(s.status).toBe(200);
       const sessionId = s.body.data.id;
       expect(challengeCalls().length).toBe(3);
-      // Technical retries did not add rounds or messages.
       expect(await roundOf(sessionId)).toEqual({ current_round: 1, is_completed: false });
       expect((await messages(sessionId)).length).toBe(1);
 
@@ -598,7 +562,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       expect(await roundOf(sessionId)).toEqual({ current_round: 1, is_completed: false });
       expect((await messages(sessionId)).length).toBe(1);
 
-      // After the provider recovers, the same reply works once.
       aiAnswers("Q2");
       expect((await as(auth.stu).post(`/challenge-support/sessions/${sessionId}/replies`, { reply: "My answer" })).status).toBe(200);
       expect(await roundOf(sessionId)).toEqual({ current_round: 2, is_completed: true });
@@ -679,7 +642,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
     expect(statistics.body.data.branching.outcomes.reduce((sum: number, o: any) => sum+o.count,0)).toBe(1);
   });
 
-  // ------------------------------------------------------------------ Spec 024 (C3, C4, C5, C8, BE-A09, UI-DC-01)
   describe("Spec 024: pivotal reasoning (C3/D6), max_attempts (C4), Branching/Review feedback & courseName (C5/UI-DC-01), AI suggest zero-persistence (C8), and post-reflection lock (BE-A09)", () => {
     itDb("C3, D6 & BE-A09: requires trimmed non-empty reasoning on pivotal nodes before reflection, accepts 1-char trimmed reasoning, and locks both reasoning PUT endpoints with 409 after reflection", async () => {
       const c = await branchingCase();
@@ -689,14 +651,12 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       await step(auth.stu, attemptId, c.n.root, c.o.goOn);
       await step(auth.stu, attemptId, c.n.mid, c.o.a);
 
-      // Whitespace-only reasoning is rejected with 400 (D6)
       const blankRes = await as(auth.stu).put(`/branching-attempts/${attemptId}/reasoning`, {
         nodeId: c.n.mid,
         reasoningText: "   ",
       });
       expect(blankRes.status).toBe(400);
 
-      // Submitting reflection while pivotal node c.n.mid has no reasoning fails with 400 PIVOTAL_REASONING_REQUIRED (C3)
       const blockedReflect = await as(auth.stu).post(`/branching-attempts/${attemptId}/reflection`, {
         reflectionText: "Overall reflection before pivotal reasoning",
       });
@@ -704,7 +664,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       expect(blockedReflect.body.code).toBe("PIVOTAL_REASONING_REQUIRED");
       expect(blockedReflect.body.missingNodeIds).toEqual([c.n.mid]);
 
-      // 1-character trimmed reasoning is accepted on pivotal node (D6)
       const oneCharRes = await as(auth.stu).put(`/branching-attempts/${attemptId}/reasoning`, {
         nodeId: c.n.mid,
         reasoningText: "  X  ",
@@ -712,13 +671,11 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       expect(oneCharRes.status).toBe(200);
       expect(oneCharRes.body.data.reasoningText).toBe("X");
 
-      // Now reflection succeeds (root is non-pivotal and still has NULL reasoning)
       const okReflect = await as(auth.stu).post(`/branching-attempts/${attemptId}/reflection`, {
         reflectionText: "Completed reflection after pivotal reasoning",
       });
       expect(okReflect.status).toBe(201);
 
-      // BE-A09: Both PUT /branching-attempts/:id/reasoning AND PUT /reasoning/:id reject edits with 409 after reflection
       const reasoningRow = await q(`SELECT id FROM student_reasoning WHERE attempt_id = $1 AND node_id = $2`, [
         attemptId,
         c.n.mid,
@@ -754,13 +711,11 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       expect(a2.status).toBe(201);
       await step(auth.stu, a2.body.data.id, c.n.root, c.o.stop);
 
-      // 3rd attempt blocked by max_attempts = 2
       const a3 = await start(auth.stu, c.id);
       expect(a3.status).toBe(409);
       expect(a3.body.code).toBe("MAX_ATTEMPTS_REACHED");
       expect(a3.body.maxAttempts).toBe(2);
 
-      // Lower max_attempts to 1 (< 2 existing attempts): historical attempts remain 100% accessible & intact
       await q(`UPDATE cases SET max_attempts = 1 WHERE id = $1`, [c.id]);
       const historyList = await as(auth.stu).get(`/cases/${c.id}/attempts`);
       expect(historyList.status).toBe(200);
@@ -791,12 +746,10 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
         }),
       }));
 
-      // Foreign lecturer blocked with 403
       expect(
         (await as(auth.lectB).post(`/lecturer-feedback/suggest`, { branchingAttemptId: attemptId })).status,
       ).toBe(403);
 
-      // Owning lecturer receives AI draft; ZERO rows written to lecturer_feedback
       const suggestRes = await as(auth.lect).post(`/lecturer-feedback/suggest`, {
         branchingAttemptId: attemptId,
         locale: "vi",
@@ -809,7 +762,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       );
       expect(fbCountBefore.rows[0].cnt).toBe(0);
 
-      // Lecturer edits & explicitly sends feedback -> persisted and returned on getAttempt & getAttemptsByCase
       const sendFb = await as(auth.lect).post(`/lecturer-feedback`, {
         branchingAttemptId: attemptId,
         feedbackText: "Nhận xét chính thức của Giảng viên sau khi rà soát nháp AI.",
@@ -831,7 +783,6 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
         feedbackText: "Nhận xét chính thức của Giảng viên sau khi rà soát nháp AI.",
       });
 
-      // Review Study 06.3 also returns lecturerName
       const rvId = await reviewCase();
       const subRes = await as(auth.stu).post(`/cases/${rvId}/review-study/submit`, {
         proposedSolution: "Redesign intake workflow",

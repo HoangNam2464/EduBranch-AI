@@ -24,20 +24,6 @@ import { GenerateCaseDto } from "./dto/generate-case.dto";
 import { CreateCaseDto } from "./dto/create-case.dto";
 import { UpdateCaseDto } from "./dto/update-case.dto";
 
-/**
- * CaseController — Flow 2: AI Case Generation & Lecturer Review Lifecycle
- *
- * Routes (automatically prefixed with /api/v1):
- *   POST  /api/v1/cases                  (Lecturer only — Manual REVIEW_STUDY draft)
- *   POST  /api/v1/cases/generate         (Lecturer only)
- *   GET   /api/v1/courses/:courseId/cases (Lecturer or Student)
- *   GET   /api/v1/cases/:id              (Lecturer: full tree; Student: published metadata only)
- *   POST  /api/v1/cases/:id/versions     (Lecturer course owner — clone PUBLISHED case into new DRAFT version)
- *   GET   /api/v1/cases/:id/versions     (Lecturer course owner or Admin — version history & student activity counts)
- *   PUT   /api/v1/cases/:id              (Lecturer course owner only)
- *   PUT   /api/v1/cases/:id/nodes/:nodeId (Lecturer course owner only)
- *   PATCH /api/v1/cases/:id/status       (Lecturer course owner only)
- */
 @Controller()
 export class CaseController {
   constructor(private readonly caseService: CaseService) {}

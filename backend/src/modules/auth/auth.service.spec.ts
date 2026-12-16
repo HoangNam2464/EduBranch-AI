@@ -93,7 +93,7 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
       const bcryptHashSpy = jest.spyOn(bcrypt, "hash");
 
       mockDbService.query
-        .mockResolvedValueOnce({ rows: [] }) // email check
+        .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -107,7 +107,7 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
             },
           ],
         })
-        .mockResolvedValueOnce({ rows: [] }); // INSERT INTO auth_sessions
+        .mockResolvedValueOnce({ rows: [] });
 
       const response = await service.register(dto);
 
@@ -324,7 +324,6 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
       });
       expect(valid.sessionId).toBe("sess-1");
 
-      // Revoked session -> 401
       mockDbService.query.mockResolvedValueOnce({
         rows: [
           {
@@ -377,8 +376,8 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
             },
           ],
         })
-        .mockResolvedValueOnce({ rows: [] }) // invalidate previous
-        .mockResolvedValueOnce({ rows: [] }); // insert new hash
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] });
 
       await expect(service.forgotPassword({ email: "real@uni.edu" })).resolves.toEqual({
         accepted: true,
@@ -395,8 +394,8 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
       mockDbService.query
         .mockResolvedValueOnce({ rows: [{ id: "tok-1", user_id: "u-9" }] })
         .mockResolvedValueOnce({ rows: [{ id: "u-9", is_active: true }] })
-        .mockResolvedValueOnce({ rows: [] }) // update password_hash
-        .mockResolvedValueOnce({ rows: [] }); // revoke sessions
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] });
 
       await expect(
         service.resetPassword({
@@ -411,7 +410,6 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
         ["u-9"],
       );
 
-      // Replay -> 400 TOKEN_EXPIRED_OR_USED
       mockDbService.query.mockResolvedValueOnce({ rows: [] });
       const replayErr = await service
         .resetPassword({
@@ -437,9 +435,9 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
             },
           ],
         })
-        .mockResolvedValueOnce({ rows: [] }) // invalidate previous unconsumed tokens
-        .mockResolvedValueOnce({ rows: [] }) // insert new password_reset_tokens row
-        .mockResolvedValueOnce({ rows: [] }); // consume/revoke newly inserted tokenId on SMTP error
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] });
 
       mockMailService.sendPasswordResetEmail.mockRejectedValueOnce(
         new Error("ECONNREFUSED 127.0.0.1:1025"),

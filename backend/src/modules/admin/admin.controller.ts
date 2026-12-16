@@ -15,22 +15,6 @@ import {
   UpdateUserStatusDto,
 } from "./dto/admin-query.dto";
 
-/**
- * Admin portal API. Every route is ADMIN only.
- *
- * GET   /api/v1/admin/overview            10.2
- * GET   /api/v1/admin/users               10.3
- * PATCH /api/v1/admin/users/:id/status    10.4 lock / unlock
- * PATCH /api/v1/admin/users/:id/role      role change
- * GET   /api/v1/admin/courses             10.5
- * PATCH /api/v1/admin/courses/:courseId/archive 10.5 soft-archive
- * PATCH /api/v1/admin/courses/:courseId/restore 10.5 restore
- * GET   /api/v1/admin/cases               10.6
- * GET   /api/v1/admin/ai-service          10.7 (read-only)
- * GET   /api/v1/admin/logs                10.9
- * GET   /api/v1/admin/settings            10.10
- * PUT   /api/v1/admin/settings            10.10
- */
 @Roles("ADMIN")
 @Controller("admin")
 export class AdminController {

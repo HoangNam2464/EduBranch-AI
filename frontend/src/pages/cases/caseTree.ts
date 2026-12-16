@@ -1,22 +1,13 @@
 import type { CaseNode } from "@/types";
 
-/**
- * Read-only checks of a Branching Study decision tree, mirroring FND §5
- * (.agents/rules/00-project-foundation.md): valid next-node references, a root,
- * no cycles, no orphan nodes, 2–4 options per non-terminal node, at least one
- * terminal node. Used to *display* the tree state on 03.4 / 03.7; the backend
- * and AI service remain the enforcing layers.
- */
 export type TreeIssue = "noRoot" | "danglingNext" | "cycle" | "orphan" | "optionCount" | "noTerminal";
 
 export interface TreeSummary {
   nodeCount: number;
-  /** Non-terminal nodes (decision points). */
   situations: number;
-  /** Terminal nodes (outcomes). */
   outcomes: number;
+  pathRange?: { shortest: number; longest: number };
   issues: TreeIssue[];
-  /** Depth (0 = root) of every node reachable from the root. */
   depth: Map<string, number>;
 }
 
@@ -37,8 +28,8 @@ export function analyzeTree(nodes: CaseNode[], rootNodeId?: string): TreeSummary
     if (!node.isTerminal && (node.options.length < 2 || node.options.length > 4)) issues.add("optionCount");
   }
 
-  // Iterative 3-colour DFS from the root: cycle detection, reachability and finishing order.
   const depth = new Map<string, number>();
+  const minimum = new Map<string, number>();
   if (rootNodeId && byId.has(rootNodeId)) {
     const finished: string[] = [];
     const colour = new Map<string, 1 | 2>();
@@ -68,11 +59,14 @@ export function analyzeTree(nodes: CaseNode[], rootNodeId?: string): TreeSummary
       }
     };
     visit(rootNodeId, 0);
-    // Propagate the longest path to descendants after all parents have been seen.
+    minimum.set(rootNodeId, 0);
     if (!issues.has("cycle")) {
       for (const id of finished.reverse()) {
         const nextDepth = depth.get(id)! + 1;
         for (const { nextNodeId } of byId.get(id)!.options) {
+          if (nextNodeId && depth.has(nextNodeId)) {
+            minimum.set(nextNodeId, Math.min(minimum.get(nextNodeId) ?? Infinity, minimum.get(id)! + 1));
+          }
           if (nextNodeId && depth.has(nextNodeId) && depth.get(nextNodeId)! < nextDepth) {
             depth.set(nextNodeId, nextDepth);
           }
@@ -82,10 +76,14 @@ export function analyzeTree(nodes: CaseNode[], rootNodeId?: string): TreeSummary
     if (depth.size < nodes.length) issues.add("orphan");
   }
 
-  return { nodeCount: nodes.length, situations: nodes.length - outcomes, outcomes, issues: [...issues], depth };
+  const terminals = nodes.filter(node => node.isTerminal);
+  const pathRange = issues.size === 0 && terminals.length > 0 ? {
+    shortest: Math.min(...terminals.map(node => minimum.get(node.id)!)),
+    longest: Math.max(...terminals.map(node => depth.get(node.id)!)),
+  } : undefined;
+  return { pathRange, nodeCount: nodes.length, situations: nodes.length - outcomes, outcomes, issues: [...issues], depth };
 }
 
-// Keep outcome labels in API order when editing an edge changes traversal order.
 export function numberOutcomes(nodes: CaseNode[]): Map<string, number> {
   const numbers = new Map<string, number>();
   for (const node of nodes) {
@@ -94,7 +92,6 @@ export function numberOutcomes(nodes: CaseNode[]): Map<string, number> {
   return numbers;
 }
 
-// Separate outgoing choices even when they converge on the same target.
 export function optionAnchorX(left: number, width: number, index: number, count: number): number {
   return left + (width * (index + 1)) / (count + 1);
 }

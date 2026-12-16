@@ -77,7 +77,6 @@ def test_task_model_resolution_supports_feedback_suggest(monkeypatch):
     monkeypatch.setattr(settings, "ai_feedback_suggest_model", "gemini-3.5-flash")
     assert settings.resolve_task_model("feedback_suggest") == "gemini-3.5-flash"
 
-    # Cross-provider safety fallback
     monkeypatch.setattr(settings, "ai_provider", "openai")
     monkeypatch.setattr(settings, "openai_model", "gpt-4o-mini")
     assert settings.resolve_task_model("feedback_suggest") == "gpt-4o-mini"
@@ -165,7 +164,6 @@ def test_feedback_suggest_sanitizes_untrusted_boundaries_and_returns_clean_draft
 
 
 def test_feedback_suggest_retries_once_on_zero_grading_violation_then_succeeds_or_422s():
-    # Self-healing on attempt 2
     healing_provider = _mock_provider([
         "Điểm: 8/10. Sinh viên phân tích tốt các đánh đổi tài chính.",
         _CLEAN_EN_FEEDBACK,
@@ -191,7 +189,6 @@ def test_feedback_suggest_retries_once_on_zero_grading_violation_then_succeeds_o
         assert "Journey Review" not in call.kwargs["prompt"]
     assert "CRITICAL POLICY CORRECTION" in healing_provider.generate_text.await_args_list[1].kwargs["prompt"]
 
-    # Persistent grading violation -> 422
     stubborn_provider = _mock_provider([
         "Score: 8/10. Good effort on triage analysis.",
         "Grade: B+. Still grading the student submission.",

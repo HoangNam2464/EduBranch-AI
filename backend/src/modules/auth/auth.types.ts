@@ -9,10 +9,10 @@ export type LecturerVerificationStatus =
 export type OAuthProviderName = "GOOGLE" | "MICROSOFT";
 
 export interface JwtPayload {
-  sub: string;       // user UUID
+  sub: string;
   email: string;
   role: Role;
-  sid?: string;      // auth_sessions.id for session revocation
+  sid?: string;
   iat?: number;
   exp?: number;
 }

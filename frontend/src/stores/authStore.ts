@@ -1,15 +1,3 @@
-/**
- * EduBranch AI — Authentication State Store (Zustand + Dual Storage Persist)
- *
- * Storage lifecycle:
- * - When `rememberMe !== false` (or when `sessionStorage` is unavailable in Node test harnesses),
- *   persists session to `localStorage`.
- * - When `rememberMe === false` and `sessionStorage` is available, persists session exclusively
- *   to `sessionStorage` (removing any stale `localStorage` entry).
- * - Hydration checks `localStorage` first, then `sessionStorage`.
- * - `logout()` clears both storages synchronously.
- */
-
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import type { User } from "@/types";
@@ -31,13 +19,11 @@ function purgeEphemeralUserCaches(storage: Storage | null): void {
       storage.removeItem(key);
     }
   } catch {
-    // ignore storage access errors
   }
 }
 
 const logoutListeners = new Set<() => void>();
 
-/** Register a callback invoked synchronously whenever logout() executes. */
 export function onAuthLogout(callback: () => void): () => void {
   logoutListeners.add(callback);
   return () => {
@@ -52,7 +38,6 @@ function getLocalStorageSafe(): Storage | null {
       return (globalThis as any).localStorage as Storage;
     }
   } catch {
-    // ignore storage access errors
   }
   return null;
 }
@@ -64,7 +49,6 @@ function getSessionStorageSafe(): Storage | null {
       return (globalThis as any).sessionStorage as Storage;
     }
   } catch {
-    // ignore storage access errors
   }
   return null;
 }
@@ -125,7 +109,6 @@ export function syncSharedSession(
   try {
     if (JSON.parse(current)?.state?.accessToken === auth.accessToken) return;
   } catch {
-    // Invalid persisted state cannot establish continuity with this tab.
   }
   auth.logout({ preserveSharedSession: true });
 }
@@ -145,12 +128,9 @@ interface AuthState {
   refreshToken: string | null;
   rememberMe: boolean;
   isAuthenticated: boolean;
-  /** True after an API call returned 401 while signed in (Figma 01.6 dialog). Not persisted. */
   sessionExpired: boolean;
-  /** True immediately after an explicit user sign-out so PrivateRoute suppresses state.from. Not persisted. */
   explicitLogout: boolean;
 
-  // Actions
   setUser: (user: User) => void;
   setTokens: (accessToken: string, refreshToken?: string) => void;
   login: (
@@ -162,7 +142,6 @@ interface AuthState {
   logout: (options?: LogoutOptions) => void;
   markSessionExpired: () => void;
 
-  // Computed helpers
   isLecturer: () => boolean;
   isStudent: () => boolean;
 }
@@ -211,7 +190,6 @@ export const useAuthStore = create<AuthState>()(
           try {
             fn();
           } catch {
-            // ignore subscriber errors
           }
         });
         set({

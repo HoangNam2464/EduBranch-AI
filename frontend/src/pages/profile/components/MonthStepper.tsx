@@ -2,10 +2,6 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cx, FOCUS_RING } from "@/components/ds";
 
-/**
- * Month navigation control for schedule calendars (07.1, 09.1):
- * Crisp 32x32 (`size-8`) rounded buttons with horizontal `ChevronLeft` / `ChevronRight` icons.
- */
 export function MonthStepper({
   onPrevious,
   onNext,

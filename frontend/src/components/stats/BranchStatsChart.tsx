@@ -1,14 +1,3 @@
-/**
- * EduBranch AI — BranchStatsChart Component (Figma 05.5)
- * Visualizes student branch selection distribution across decision nodes
- * using lightweight CSS inline percentage bars.
- *
- * Rules (feature-statistics.md & GLOBAL-DESIGN-SYSTEM.md §2.9):
- * - Monoline bars (h-2 rounded-full) in brand navy #2A4E7F / layered opacities.
- * - Zero green-vs-red coloring (never color decisions as right/wrong).
- * - Full WCAG AA contrast and progressbar ARIA semantics.
- */
-
 import { useTranslation } from "react-i18next";
 import { GitFork, Inbox } from "lucide-react";
 import { cleanOptionContent, cx, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds";
@@ -78,7 +67,6 @@ export function BranchStatsChart({
             key={point.nodeId || point.nodeIndex}
             className="flex flex-col gap-3 rounded-eb-lg border border-line bg-canvas/40 p-4"
           >
-            {/* Decision Node Header */}
             <div className="flex flex-col items-start gap-2 border-b border-line pb-2 sm:flex-row sm:justify-between sm:gap-3">
               <div className="flex min-w-0 max-w-full items-start gap-2">
                 <div className="flex size-6 shrink-0 items-center justify-center rounded bg-selected text-primary">
@@ -96,7 +84,6 @@ export function BranchStatsChart({
               </span>
             </div>
 
-            {/* Options Distribution List */}
             <div className="flex flex-col gap-3 pt-1">
               {options.map((opt, optIdx) => {
                 const isFocal = opt.percentage === maxPercent && maxPercent > 0;
@@ -136,7 +123,6 @@ export function BranchStatsChart({
                       </div>
                     </div>
 
-                    {/* Progress Bar Track */}
                     <div
                       className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
                       role="progressbar"

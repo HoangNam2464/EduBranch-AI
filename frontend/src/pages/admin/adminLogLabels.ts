@@ -1,9 +1,3 @@
-/**
- * 10.9 System logs: turn the API's audit codes into translated labels.
- * The API sends `eventTitle` = audit event type (e.g. `LOGIN_FAILED`) and `eventMeta` = context parts joined
- * by " · " (case title, file name, `DRAFT → REVIEWED`, a login failure reason, …). Only known codes are
- * translated; names typed by users and technical details (error codes, setting keys) are shown as sent.
- */
 import {
   ADMIN_LOG_EVENT_GROUPS,
   ADMIN_LOG_TIME_RANGES,
@@ -13,7 +7,6 @@ import {
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-/** Audit event types written by the backend (`backend/src/common/audit/audit.types.ts`). */
 export const AUDIT_EVENT_TYPES = [
   "LOGIN_SUCCEEDED",
   "LOGIN_FAILED",
@@ -31,15 +24,12 @@ export const AUDIT_EVENT_TYPES = [
   "SETTINGS_UPDATED",
 ] as const;
 
-/** `meta.reason` values of LOGIN_FAILED (`backend/src/modules/auth/auth.service.ts`). */
 export const LOGIN_FAILURE_REASONS = ["UNKNOWN_ACCOUNT", "BAD_PASSWORD", "ACCOUNT_LOCKED"] as const;
 
 const CASE_STATUSES = ["DRAFT", "REVIEWED", "APPROVED", "PUBLISHED"];
-/** `meta.from` / `meta.to` of USER_ROLE_CHANGED (`admin.service.ts` changeRole). */
 const USER_ROLES = ["STUDENT", "LECTURER", "ADMIN"];
 const has = (list: readonly string[], value: string) => list.includes(value);
 
-/** "A → B" where both sides are case statuses or both are user roles; anything else stays as sent. */
 function changeLabel(t: Translate, from: string, to: string): string | null {
   if (has(CASE_STATUSES, from) && has(CASE_STATUSES, to)) return `${t(`g3.status.${from}`)} → ${t(`g3.status.${to}`)}`;
   if (has(USER_ROLES, from) && has(USER_ROLES, to)) {
@@ -48,7 +38,6 @@ function changeLabel(t: Translate, from: string, to: string): string | null {
   return null;
 }
 
-/** Translated event name; an unknown future code is shown as sent rather than hidden. */
 export function eventLabel(t: Translate, eventType: string): string {
   return has(AUDIT_EVENT_TYPES, eventType) ? t(`g6.logs.events.${eventType}`) : eventType;
 }
@@ -89,7 +78,6 @@ function sanitizeJsonFragment(fragment: string): string {
   const trimmed = fragment.trim();
   if (!trimmed) return "";
 
-  // 1. Direct JSON object or array
   if (
     (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
     (trimmed.startsWith("[") && trimmed.endsWith("]"))
@@ -99,11 +87,9 @@ function sanitizeJsonFragment(fragment: string): string {
       const flat = flattenParsedJsonValue(parsed);
       if (flat) return flat;
     } catch {
-      // Fall through to regex extraction for truncated JSON blobs
     }
   }
 
-  // 2. Prefix followed by embedded JSON object (e.g. `HTTP 502: {"detail":"..."}`)
   const braceIdx = trimmed.indexOf("{");
   const lastBraceIdx = trimmed.lastIndexOf("}");
   if (braceIdx > 0 && lastBraceIdx > braceIdx) {
@@ -117,11 +103,9 @@ function sanitizeJsonFragment(fragment: string): string {
         return [prefix, flat, suffix].filter(Boolean).join(" · ");
       }
     } catch {
-      // Fall through
     }
   }
 
-  // 3. Truncated JSON blob fallback (`{"detail":"...`)
   if (trimmed.includes('{"') || trimmed.includes('":')) {
     const match = trimmed.match(/"(?:detail|message|error|reason)"\s*:\s*"([^"]+)/i);
     if (match?.[1]) {
@@ -133,9 +117,6 @@ function sanitizeJsonFragment(fragment: string): string {
   return trimmed;
 }
 
-/**
- * Converts raw JSON error/detail blobs (`{"detail":...}`) in system logs into clean human-readable text.
- */
 export function sanitizeLogText(raw: string | undefined): string {
   if (!raw) return "";
   return raw
@@ -168,7 +149,6 @@ function humanizeTechnicalFragment(part: string, t: Translate): string {
   return trimmed;
 }
 
-/** Context line with raw JSON blobs and technical status tokens sanitized into readable labels. */
 export function eventMetaLabel(t: Translate, eventMeta: string | undefined): string {
   const sanitized = sanitizeLogText(eventMeta);
   if (!sanitized) return "";
@@ -184,7 +164,6 @@ export function eventMetaLabel(t: Translate, eventMeta: string | undefined): str
       return humanizeTechnicalFragment(part, t);
     })
     .filter(Boolean);
-  // Deduplicate adjacent identical phrases (e.g. "AI Service error (500) · Internal ingestion error")
   return mapped.filter((item, idx) => idx === 0 || item !== mapped[idx - 1]).join(" · ");
 }
 
@@ -197,10 +176,6 @@ const NON_SUCCESS_AUDIT_TYPES: readonly string[] = [
   "LECTURER_REJECTED",
 ];
 
-/**
- * Intersects the selected event group with the selected outcome filter (`ALL` | `SUCCESS` | `WARNING` | `ERROR`)
- * using only valid backend `AUDIT_EVENT_TYPES` (`AdminLogsQueryDto` forbids unknown query params).
- */
 export function resolveAdminLogEventTypes(
   eventFilter: "ALL" | AdminLogEventGroup,
   outcomeFilter: AdminLogOutcomeFilter,

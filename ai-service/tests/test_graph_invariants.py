@@ -44,9 +44,6 @@ def _node(situation: str, options: list[CaseOption] | None = None) -> CaseNode:
     )
 
 
-# ==============================================================================
-# 1. 3-Color DFS Cycle Detection Tests (AC-2)
-# ==============================================================================
 
 
 def test_dfs_rejects_self_loop():
@@ -132,9 +129,6 @@ def test_valid_converging_dag_is_accepted():
     assert len(issues) == 0
 
 
-# ==============================================================================
-# 2. Reachability & Orphan Nodes Tests (AC-3)
-# ==============================================================================
 
 
 def test_orphan_node_rejected():
@@ -169,14 +163,10 @@ def test_multiple_orphan_nodes_detected():
     assert 2 in orphan_indices
 
 
-# ==============================================================================
-# 3. Terminal Path Invariants Tests (AC-3)
-# ==============================================================================
 
 
 def test_missing_terminal_path_rejected():
     """Verify that a graph with no terminal paths is rejected."""
-    # A graph where node 0 -> 1, and node 1 -> 0 (no terminal candidate anywhere)
     nodes = [
         _node("Root node 0 pointing to 1", [_opt("To node 1", 1)]),
         _node("Node 1 pointing to 0", [_opt("To node 0", 0)]),
@@ -200,7 +190,6 @@ def test_unreachable_terminal_node_rejected():
     with pytest.raises(TreeValidationError) as exc_info:
         validate_decision_tree_graph(nodes=nodes, root_node_index=0)
 
-    # Either cycle or orphan/terminal error is caught
     assert exc_info.value.code in (
         TreeValidationErrorCode.CYCLE_DETECTED,
         TreeValidationErrorCode.NO_TERMINAL_PATH,
@@ -219,9 +208,6 @@ def test_multiple_terminal_paths_accepted():
     assert len(issues) == 0
 
 
-# ==============================================================================
-# 4. Structured Error & Serialization Tests
-# ==============================================================================
 
 
 def test_tree_validation_error_to_dict():
@@ -250,9 +236,6 @@ def test_tree_validation_error_to_dict():
     assert payload["issues"][0]["node_index"] == 1
 
 
-# ==============================================================================
-# 5. Strict Option Bounds Tests (FND §5: 2 to 4 options for non-terminal)
-# ==============================================================================
 
 
 def test_strict_option_bounds_rejected_when_too_few():

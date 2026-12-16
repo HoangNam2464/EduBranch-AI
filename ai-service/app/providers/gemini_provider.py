@@ -24,7 +24,6 @@ from app.core.exceptions import ProviderConfigurationError, ProviderCooldownErro
 from app.providers.base import BaseLLMProvider
 
 
-# The SDK uses a single configured project per process. Embeddings have a separate quota.
 _text_cooldowns: dict[str, tuple[float, type[ProviderCooldownError]]] = {}
 
 
@@ -56,7 +55,6 @@ def _record_cooldown(model: str, exc: TooManyRequests | ServiceUnavailable) -> N
     limited = isinstance(exc, TooManyRequests)
     seconds = _retry_seconds(exc) if limited else 5
     now = time.monotonic()
-    # Concurrent calls can finish out of order. Preserve the longer restriction.
     previous = _text_cooldowns.get(model)
     if previous and previous[0] > now + seconds:
         until, error = previous
@@ -70,7 +68,6 @@ _ORIG_EMBED_CONTENT_ASYNC = genai.embed_content_async
 
 
 def _generation_options(timeout_seconds: float | None) -> dict[str, Any]:
-    # Cancelling a to_thread await does not stop the underlying REST call.
     if timeout_seconds is None:
         return {}
     return {"request_options": {"timeout": float(timeout_seconds), "retry": None}}

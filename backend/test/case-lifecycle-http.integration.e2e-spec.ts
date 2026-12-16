@@ -24,18 +24,6 @@ import { BranchingAttemptController } from "../src/modules/branching-attempt/bra
 import { BranchingAttemptService } from "../src/modules/branching-attempt/branching-attempt.service";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
-/**
- * QA-009 (EBA-48) case lifecycle state machine, QA-010 (EBA-49) student access to unpublished cases,
- * plus the HTTP parts of QA-007 (EBA-46, generation never persists a broken or non-DRAFT case) and
- * QA-008 (EBA-47, the node API refuses an invalid topology and leaves the graph unchanged).
- *
- * Real HTTP: supertest → global JwtAuthGuard + RolesGuard (real JwtStrategy and AuthService, tokens
- * signed with JwtService) → ValidationPipe → real controllers → real services → real SQL on PostgreSQL 16.
- * The real AiClientService is used too; only its outgoing HTTP call to the AI service (`fetch`) is stubbed, so the
- * status a lecturer gets when the AI service fails is the real one.
- * Uses its own throwaway database `edubranch_case_lifecycle_it`; CREATE/DROP go through the `postgres`
- * maintenance database, so this suite never connects to the dev database `edubranch_ai`.
- */
 describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-007..QA-010)", () => {
   const base = {
     host: process.env.POSTGRES_HOST || "localhost",
@@ -93,10 +81,6 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       )
     ).rows;
 
-  /**
-   * A Branching Study case: root -(2 options)-> mid, end; mid -(2 options)-> end.
-   * Every text carries a marker so a response can be searched for leaked content.
-   */
   async function seedCase(status: string, marker = `SECRET-${status}-${randomUUID().slice(0, 8)}`) {
     const caseId = randomUUID();
     const n = { root: randomUUID(), mid: randomUUID(), end: randomUUID() };
@@ -226,7 +210,6 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       await fn();
     });
 
-  // ---------------------------------------------------------------- QA-010
   describe("QA-010: a student reaches only PUBLISHED cases, over real HTTP", () => {
     for (const status of ["DRAFT", "REVIEWED", "APPROVED"]) {
       itDb(`${status}: GET /cases/:id and starting an attempt are 403, and nothing of the case leaks`, async () => {
@@ -308,7 +291,6 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
     });
   });
 
-  // ---------------------------------------------------------------- QA-009
   describe("QA-009: lifecycle transitions over real HTTP", () => {
     const patch = (caseId: string, who: string, status: unknown) =>
       http().patch(`/api/v1/cases/${caseId}/status`).set("Authorization", who).send({ status });
@@ -437,7 +419,6 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
     });
   });
 
-  // ---------------------------------------------------------------- QA-008 (HTTP part)
   describe("QA-008: the node API refuses an invalid topology before persisting it", () => {
     const putNode = (caseId: string, nodeId: string, options: unknown[]) =>
       http()
@@ -511,7 +492,6 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
     });
   });
 
-  // ---------------------------------------------------------------- QA-007 (gateway part)
   describe("QA-007: case generation never persists a broken case or a non-DRAFT case", () => {
     const generate = (materialIds: string[] = [readyMaterialId]) =>
       http()
@@ -520,8 +500,6 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
         .send({ courseId: courseA, materialIds, idempotencyKey: randomUUID() });
     const caseCount = async () => (await q(`SELECT COUNT(*)::int AS n FROM cases WHERE course_id = $1`, [courseA])).rows[0].n;
 
-    // Root is index 0, so its options point forward: before the fix this failed with a 500
-    // (case_options.next_node_id FK) and no AI-generated tree with a forward link could be stored.
     itDb("a valid AI tree is stored as DRAFT, even if the AI payload claims another status", async () => {
       aiReturns({
         title: "Generated",
@@ -543,7 +521,6 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       expect(res.status).toBe(201);
       expect(res.body.data.status).toBe("DRAFT");
       expect(await statusOf(res.body.data.id)).toBe("DRAFT");
-      // Both options of the root point to the stored ending node.
       const links = await q(
         `SELECT n.node_index AS from_index, t.node_index AS to_index FROM case_options o
          JOIN case_nodes n ON n.id = o.node_id JOIN case_nodes t ON t.id = o.next_node_id
@@ -664,7 +641,6 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       expect((await generate([blankChunkMat])).status).toBe(422);
       expect(aiCalls()).toBe(0);
 
-      // Upstream 422 insufficient source context -> sanitized 422, 0 cases saved
       fetchStub.mockImplementationOnce(async () => ({
         ok: false,
         status: 422,
@@ -676,7 +652,6 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
       expect(aiCalls()).toBe(1);
       expect(await caseCount()).toBe(before);
 
-      // Upstream 200 with empty or foreign source_chunks -> 502 + rollback, 0 cases saved
       const validTree = {
         title: "Ungrounded Tree",
         description: "d",
@@ -703,7 +678,6 @@ describe("Case lifecycle + student access gate — real HTTP on PostgreSQL (QA-0
     itDb("a student, admin, or a non-owner lecturer cannot generate (403), unknown course returns 404; the AI service is not called", async () => {
       const send = (who: string, targetCourseId = courseA) =>
         http().post(`/api/v1/cases/generate`).set("Authorization", who).send({ courseId: targetCourseId, materialIds: [readyMaterialId] });
-      // Student & Admin: refused by the role guard. Non-owner lecturer: refused with 403 Forbidden. Missing course: 404 Not Found.
       expect((await send(auth.stu)).status).toBe(403);
       expect((await send(auth.admin)).status).toBe(403);
       expect((await send(auth.lectB)).status).toBe(403);

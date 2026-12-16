@@ -1,10 +1,3 @@
-/**
- * Live SQL Integration Test for Reasoning Access Control (T006).
- * Opt-in with QA_LIVE=1; skipped otherwise.
- * Creates an isolated temporary database (zz_reasoning_live_<random>), applies migrations,
- * tests real SQL constraints, joins, INV-01, and consequence masking,
- * and drops temporary DB in afterAll.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { randomBytes, randomUUID } from "crypto";
@@ -32,7 +25,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
   const pgUser = process.env.POSTGRES_USER || "edubranch";
   const pgPassword = process.env.POSTGRES_PASSWORD || "changeme_db_password";
 
-  // Seeded entity IDs
   const lecturerId = randomUUID();
   const student1Id = randomUUID();
   const student2Id = randomUUID();
@@ -61,7 +53,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
   beforeAll(async () => {
     tempDbName = `zz_reasoning_live_${randomBytes(4).toString("hex")}`;
 
-    // 1. Connect to maintenance DB and create temp DB
     adminPool = new Pool({
       host: pgHost,
       port: pgPort,
@@ -72,7 +63,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
 
     await adminPool.query(`CREATE DATABASE "${tempDbName}"`);
 
-    // 2. Connect to temp DB and apply migrations
     testPool = new Pool({
       host: pgHost,
       port: pgPort,
@@ -96,7 +86,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
       await testPool.query(sql);
     }
 
-    // 3. Seed users, course, cases, nodes, options, attempts, and reasonings
     await testPool.query(
       `INSERT INTO users (id, email, password_hash, full_name, role, lecturer_verification_status) VALUES
        ($1, 'lecturer@uni.edu', 'hash', 'Prof. Smith', 'LECTURER', 'VERIFIED'),
@@ -111,7 +100,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
       [courseId, lecturerId],
     );
 
-    // Seed Cases (including created_by)
     await testPool.query(
       `INSERT INTO cases (id, course_id, created_by, title, status, learning_mode) VALUES
        ($1, $3, $4, 'Hostile Takeover Case (Published)', 'PUBLISHED', 'BRANCHING_STUDY'),
@@ -119,7 +107,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
       [publishedCaseId, draftCaseId, courseId, lecturerId],
     );
 
-    // Seed Nodes
     await testPool.query(
       `INSERT INTO case_nodes (id, case_id, node_index, situation, is_terminal) VALUES
        ($1, $3, 0, 'Initial board meeting dilemma', FALSE),
@@ -128,7 +115,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
       [node1Id, node2TerminalId, publishedCaseId, draftNodeId, draftCaseId],
     );
 
-    // Link root_node_id on cases
     await testPool.query(`UPDATE cases SET root_node_id = $1 WHERE id = $2`, [
       node1Id,
       publishedCaseId,
@@ -138,7 +124,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
       draftCaseId,
     ]);
 
-    // Seed Options
     await testPool.query(
       `INSERT INTO case_options (id, node_id, option_text, consequence, next_node_id) VALUES
        ($1, $2, 'Reject buyout offer', 'Stock price surges and board retains control', $3),
@@ -146,7 +131,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
       [option1Id, node1Id, node2TerminalId, draftOptionId, draftNodeId],
     );
 
-    // Seed Branching Attempts
     await testPool.query(
       `INSERT INTO branching_attempts (id, student_id, case_id, attempt_number, current_node_id, is_completed, reflection_status) VALUES
        ($1, $2, $3, 1, $4, FALSE, 'NOT_STARTED'),
@@ -168,7 +152,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
       ],
     );
 
-    // Seed Student Reasoning
     await testPool.query(
       `INSERT INTO student_reasoning (id, attempt_id, node_id, selected_option_id, reasoning_text) VALUES
        ($1, $2, $3, $4, 'Ongoing rationale for rejecting buyout'),
@@ -191,7 +174,6 @@ describeLive("Reasoning Access Live SQL Integration (T006 / QA_LIVE=1)", () => {
       ],
     );
 
-    // 4. Initialize Nest testing module with real DatabaseService pointing to temp DB
     const fixedConfig: Record<string, string | number> = {
       POSTGRES_HOST: pgHost,
       POSTGRES_PORT: pgPort,

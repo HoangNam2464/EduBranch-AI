@@ -143,20 +143,17 @@ describe("Challenge Support E2E (BE-027 / FE-021 / EBA-74)", () => {
     });
 
     it("rejects non-UUID :id parameter with 400 Bad Request (R1-M2)", async () => {
-      // POST replies
       await request(app.getHttpServer())
         .post("/api/v1/challenge-support/sessions/not-a-valid-uuid/replies")
         .set("Authorization", `Bearer ${studentToken}`)
         .send({ reply: "Valid reply" })
         .expect(400);
 
-      // GET session
       await request(app.getHttpServer())
         .get("/api/v1/challenge-support/sessions/not-a-valid-uuid")
         .set("Authorization", `Bearer ${studentToken}`)
         .expect(400);
 
-      // POST complete
       await request(app.getHttpServer())
         .post("/api/v1/challenge-support/sessions/not-a-valid-uuid/complete")
         .set("Authorization", `Bearer ${studentToken}`)
@@ -219,7 +216,6 @@ describe("Challenge Support E2E (BE-027 / FE-021 / EBA-74)", () => {
       expect(res.body.data.currentRound).toBe(1);
       expect(res.body.data.isCompleted).toBe(false);
       expect(res.body.data.messages[0].content).toContain("contingency plan");
-      // Assert no grading, scoring or evaluation
       expect(res.body.data.score).toBeUndefined();
       expect(res.body.data.grade).toBeUndefined();
       expect(res.body.data.passFail).toBeUndefined();

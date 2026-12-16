@@ -1,13 +1,3 @@
-/**
- * EduBranch AI — Admin Error Mapping Helper
- *
- * Maps HTTP error status or network conditions to i18n keys under `g6.noData.*`.
- *  - 403: `g6.noData.forbidden`
- *  - 404, 501: `g6.noData.apiUnavailable` (admin endpoint not yet implemented / available)
- *  - 500-599: `g6.noData.serverError`
- *  - Network error / unreachable: `g6.noData.networkError`
- */
-
 export function mapAdminHttpErrorToKey(error: unknown): string {
   if (typeof error === "object" && error !== null) {
     const err = error as {
@@ -37,10 +27,6 @@ import { PATHS, withQuery } from "@/routes/paths";
 import type { AttentionAlert, AttentionAlertType } from "@/services/mappers/adminOverview";
 import type { AdminSystemSettings } from "@/services/adminService";
 
-/**
- * Resolves the target route for an Admin Dashboard attention alert (`10.2`),
- * routing `pending_lecturer` directly to `/admin/users?role=LECTURER&verification=PENDING`.
- */
 export function resolveAdminAlertDestination(type: AttentionAlertType): string {
   switch (type) {
     case "pending_lecturer":
@@ -59,10 +45,6 @@ export function resolveAdminAlertDestination(type: AttentionAlertType): string {
   }
 }
 
-/**
- * Ensures `pendingLecturersCount > 0` surfaces as a `pending_lecturer` alert even if the
- * backend omitted it from `attentionAlerts`.
- */
 export function buildEffectiveAdminAlerts(
   alerts: AttentionAlert[],
   pendingLecturersCount?: number,
@@ -86,9 +68,6 @@ export type AdminRoleFilter = "ALL" | "LECTURER" | "STUDENT" | "ADMIN";
 export type AdminStatusFilter = "ALL" | "ACTIVE" | "LOCKED";
 export type AdminVerificationFilter = "ALL" | "PENDING" | "VERIFIED" | "REJECTED";
 
-/**
- * Parses URL search parameters (`?role=LECTURER&verification=PENDING&status=LOCKED`) for `AdminUsersPage` (`10.3`).
- */
 export function parseAdminUsersSearchParams(params: URLSearchParams): {
   roleFilter: AdminRoleFilter;
   verificationFilter: AdminVerificationFilter;
@@ -109,17 +88,10 @@ export function parseAdminUsersSearchParams(params: URLSearchParams): {
   return { roleFilter, verificationFilter, statusFilter };
 }
 
-/**
- * Prevents self-lock/unlock on the currently signed-in Admin's own row (`10.3`).
- */
 export function isAdminSelfAccount(userId: string, currentUserId?: string | null): boolean {
   return Boolean(currentUserId && userId === currentUserId);
 }
 
-/**
- * Computes proportional vertical bar heights (`px`) strictly bounded inside `maxBarPx` (`88px` within `h-36`)
- * so the Admin Cases mode chart (`10.6`) never overflows regardless of case count.
- */
 export function computeBoundedModeBarHeights(
   branchingCount: number,
   reviewCount: number,
@@ -136,9 +108,6 @@ export function computeBoundedModeBarHeights(
   };
 }
 
-/**
- * Determines whether the Admin Settings form (`10.10`) has unsaved edits compared to `initialSettings`.
- */
 export function isAdminSettingsDirty(
   initial: AdminSystemSettings | null,
   draft: {

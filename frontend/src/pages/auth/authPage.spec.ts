@@ -213,12 +213,10 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         assert.equal(enLabel.includes("Viện "), false, `${item.key} leaked 'Viện ' in EN`);
       }
 
-      // Canonical key -> localized label
       assert.equal(
         resolveDepartmentLabel("computerScience", enT),
         "Faculty of Information Technology & Computer Science",
       );
-      // Legacy Vietnamese DB value -> localized English label
       assert.equal(
         resolveFacultyKey("Khoa Luật (Kinh tế, Dân sự & Quốc tế)"),
         "law",
@@ -227,7 +225,6 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         resolveDepartmentLabel("Khoa Luật (Kinh tế, Dân sự & Quốc tế)", enT),
         "Faculty of Law (Economic, Civil & International Law)",
       );
-      // Custom faculty entered via OTHER_FACULTY_KEY passes through intact
       assert.equal(OTHER_FACULTY_KEY, "other");
       assert.equal(
         resolveDepartmentLabel("School of Interdisciplinary AI", enT),
@@ -525,7 +522,6 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
     });
 
     it("enforces session-bound OAuth state & provider Login-CSRF checks and user cancellation handling on /auth/oauth/callback (OAUTH-01 / EBA-105)", () => {
-      // 1. User cancelled consent (?error=access_denied) -> clean localized error + clear stored context
       assert.deepEqual(
         validateOAuthBrowserCallback({
           oauthError: "access_denied",
@@ -538,7 +534,6 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         },
       );
 
-      // 2. Single-use email ownership verification (?linkToken=...)
       assert.deepEqual(
         validateOAuthBrowserCallback({
           linkToken: "  abc123def456  ",
@@ -549,7 +544,6 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         },
       );
 
-      // 3. Missing code (including unsolicited callback or Implicit ?idToken= attempt)
       assert.deepEqual(
         validateOAuthBrowserCallback({
           code: "",
@@ -563,7 +557,6 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         },
       );
 
-      // 4. Login-CSRF: missing stored expectedState, missing callback state, tampered state, or mismatched provider -> rejected before /exchange
       assert.deepEqual(
         validateOAuthBrowserCallback({
           code: "attacker-code",
@@ -604,7 +597,6 @@ describe("Public Landing & Auth Specification (FE-024 / EBA-87)", () => {
         },
       );
 
-      // 5. Valid Google & Microsoft Authorization Code callbacks with matching session-bound state
       assert.deepEqual(
         validateOAuthBrowserCallback({
           code: "google-auth-code",

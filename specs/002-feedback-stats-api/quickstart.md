@@ -1,17 +1,24 @@
 # Quickstart — kiểm chứng 002-feedback-stats-api
 
-```bash
-# 1. Hạ tầng (không xóa volume)
-docker compose up -d postgres redis minio
+1. Hạ tầng (không xóa volume)
 
-# 2. Backend — CI local (QG1/QG2)
+```bash
+docker compose up -d postgres redis minio
+```
+
+2. Backend — CI local (QG1/QG2)
+
+```bash
 cd backend
 npm ci
 npm run build
 npm test -- --runInBand
 npm run test:e2e -- --runInBand
+```
 
-# 3. SQL thật trên schema V1–V5 (opt-in)
+3. SQL thật trên schema V1–V5 (opt-in)
+
+```bash
 QA_LIVE=1 npx jest test/feedback-stats.live.spec.ts --runInBand
 ```
 

@@ -1,9 +1,3 @@
-/**
- * Live SQL Integration Test for Review Study, Lecturer Feedback & Statistics (T041).
- * Opt-in with QA_LIVE=1; skipped otherwise.
- * Creates an isolated temporary database (zz_fs_live_<random>), applies migrations,
- * tests real constraints (UNIQUE, CHECK, concurrency race), and drops temporary DB in afterAll.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { randomBytes, randomUUID } from "crypto";
@@ -35,7 +29,6 @@ describeLive("Feedback & Statistics Live SQL Integration (T041 / QA_LIVE=1)", ()
   const pgUser = process.env.POSTGRES_USER || "edubranch";
   const pgPassword = process.env.POSTGRES_PASSWORD || "changeme_db_password";
 
-  // Seeded entity IDs
   const lecturerId = randomUUID();
   const student1Id = randomUUID();
   const student2Id = randomUUID();
@@ -46,7 +39,6 @@ describeLive("Feedback & Statistics Live SQL Integration (T041 / QA_LIVE=1)", ()
   beforeAll(async () => {
     tempDbName = `zz_fs_live_${randomBytes(4).toString("hex")}`;
 
-    // 1. Connect to default maintenance database to create isolated temp DB
     adminPool = new Pool({
       host: pgHost,
       port: pgPort,
@@ -57,7 +49,6 @@ describeLive("Feedback & Statistics Live SQL Integration (T041 / QA_LIVE=1)", ()
 
     await adminPool.query(`CREATE DATABASE "${tempDbName}"`);
 
-    // 2. Connect to the temp DB and apply migrations
     testPool = new Pool({
       host: pgHost,
       port: pgPort,
@@ -81,7 +72,6 @@ describeLive("Feedback & Statistics Live SQL Integration (T041 / QA_LIVE=1)", ()
       await testPool.query(sql);
     }
 
-    // 3. Seed baseline users, course, and cases
     await testPool.query(
       `INSERT INTO users (id, email, password_hash, full_name, role, lecturer_verification_status) VALUES
        ($1, 'lecturer@uni.edu', 'hash', 'Prof. Smith', 'LECTURER', 'VERIFIED'),
@@ -103,9 +93,6 @@ describeLive("Feedback & Statistics Live SQL Integration (T041 / QA_LIVE=1)", ()
       [reviewCaseId, branchingCaseId, courseId, lecturerId],
     );
 
-    // 4. Initialize Nest testing module with real DatabaseService pointing to temp DB
-    // Fixed config (no ConfigModule): ConfigService reads process.env first, which could
-    // point the services at a real database. This stub can only ever reach the temp DB.
     const fixedConfig: Record<string, string | number> = {
       POSTGRES_HOST: pgHost,
       POSTGRES_PORT: pgPort,
@@ -200,7 +187,6 @@ describeLive("Feedback & Statistics Live SQL Integration (T041 / QA_LIVE=1)", ()
       expect(fb).toBeDefined();
       expect(fb.feedbackText).toBe("Outstanding legal reasoning and ethical posture.");
 
-      // Verify status transition in DB
       const subRes = await testPool.query(
         `SELECT submission_status FROM review_study_submissions WHERE id = $1`,
         [submissionId],
@@ -226,7 +212,6 @@ describeLive("Feedback & Statistics Live SQL Integration (T041 / QA_LIVE=1)", ()
       );
       const subId = subRes.rows[0].id;
 
-      // Submit 2 reflections concurrently
       const results = await Promise.allSettled([
         reviewStudyService.submitReflection(subId, student1Id, {
           reflectionText: "Reflection from client connection A",
@@ -245,7 +230,6 @@ describeLive("Feedback & Statistics Live SQL Integration (T041 / QA_LIVE=1)", ()
       const err = (rejected[0] as PromiseRejectedResult).reason;
       expect(err).toBeInstanceOf(ConflictException);
 
-      // Verify final status in DB
       const finalRes = await testPool.query(
         `SELECT submission_status, reflection_status FROM review_study_submissions WHERE id = $1`,
         [subId],
@@ -257,7 +241,6 @@ describeLive("Feedback & Statistics Live SQL Integration (T041 / QA_LIVE=1)", ()
 
   describe("Scenario 6: Database Constraints & Statistics Integrity (FR-10, FR-18)", () => {
     it("rejects direct DB insert with 0 targets or 2 targets via chk_feedback_one_target", async () => {
-      // 0 targets
       await expect(
         testPool.query(
           `INSERT INTO lecturer_feedback (id, lecturer_id, feedback_text) VALUES ($1, $2, 'text')`,
@@ -265,7 +248,6 @@ describeLive("Feedback & Statistics Live SQL Integration (T041 / QA_LIVE=1)", ()
         ),
       ).rejects.toThrow();
 
-      // 2 targets
       await expect(
         testPool.query(
           `INSERT INTO lecturer_feedback (id, lecturer_id, branching_attempt_id, review_submission_id, feedback_text)

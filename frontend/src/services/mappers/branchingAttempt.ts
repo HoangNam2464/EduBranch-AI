@@ -8,16 +8,6 @@ import type {
   ReflectionStatus,
 } from "@/types";
 
-/**
- * Wire formats of the Branching Study endpoints (backend/src/modules/branching-attempt):
- *  - GET /cases/:caseId/attempts      → AttemptSummaryRow[] (raw SQL rows, snake_case)
- *  - GET /branching-attempts/:id,
- *    POST /cases/:caseId/branching-attempts,
- *    POST /branching-attempts/:id/step → AttemptDetailRow (object built in the service,
- *      camelCase, but nullable columns arrive as null and `outcomeNode` is a raw
- *      `case_nodes` row in snake_case)
- * Pages only see the typed domain models from "@/types".
- */
 export interface AttemptLecturerFeedbackRow {
   id: string;
   lecturerId: string;
@@ -120,7 +110,6 @@ function toAttemptFeedback(row: AttemptLecturerFeedbackRow | null): LecturerFeed
 export function toAttemptSummary(row: AttemptSummaryRow): AttemptSummary {
   const mapped: AttemptSummary = {
     id: row.id,
-    // pg returns INTEGER as number; guard against a numeric string just in case.
     attemptNumber: Number(row.attempt_number),
     completed: row.is_completed,
     reflectionStatus: row.reflection_status ?? "NOT_STARTED",

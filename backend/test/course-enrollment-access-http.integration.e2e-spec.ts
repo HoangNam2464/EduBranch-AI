@@ -28,17 +28,6 @@ import { AdminService } from "../src/modules/admin/admin.service";
 import { AiHealthService } from "../src/modules/admin/ai-health.service";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
-/**
- * RCV-03 / QA-021 (FR-001, FR-002, FR-003): Real HTTP + PostgreSQL 16 matrix for
- * Student course enrollment access, direct PUBLISHED case exception (OPD-001 -> A),
- * DRAFT case INV-01 isolation, and safe projection without implicit enrollment.
- *
- * Strict DB isolation & readiness:
- * - Creates a fresh, uniquely named test database (via QA_ENROLLMENT_TEST_DB or generated name),
- *   never touching `edubranch_ai` or `edubranch_spec007_it`.
- * - Refuses to drop or overwrite any preexisting database.
- * - Fails loudly if PostgreSQL is unreachable or migrations fail (no warn-and-skip false pass).
- */
 describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RCV-03)", () => {
   const FORBIDDEN_DBS = new Set(["edubranch_ai", "postgres", "template0", "template1", "edubranch_spec007_it"]);
   const base = {
@@ -108,6 +97,7 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
 
     pool = new Pool({ ...base, database: DB_NAME, max: 10 });
     await new MigrationRunner(pool).run();
+    await pool.query("INSERT INTO subject_catalog(code, name) VALUES ('LAW204', 'Test LAW204'), ('HIS101', 'Test HIS101'), ('PR302', 'Test PR302') ON CONFLICT DO NOTHING");
 
     const db = { query: (t: string, p?: any[]) => pool!.query(t, p), getClient: () => pool!.connect() };
     const moduleRef = await Test.createTestingModule({
@@ -246,7 +236,7 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
       enrolled_at: expect.any(String),
     });
     expect(Object.keys(res.body.data).sort()).toEqual(
-      ["id", "name", "description", "course_code", "academic_year", "active", "is_active", "created_at", "updated_at", "enrolled_at", "lecturer_name", "published_cases_count", "completed_cases_count"].sort(),
+      ["id", "name", "description", "course_code", "academic_year", "semester", "section_code", "active", "is_active", "created_at", "updated_at", "enrolled_at", "lecturer_name", "published_cases_count", "completed_cases_count"].sort(),
     );
   });
 
@@ -334,14 +324,12 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
            ($2, $4, 'hash', 'Classmate Three', 'STUDENT', TRUE, 'vi')`,
         [stuClassmate2, stuClassmate3, `cm2_${stuClassmate2}@test.local`, `cm3_${stuClassmate3}@test.local`],
       );
-      // Enroll 2 additional students into courseA so courseA now has >= 3 enrolled students
       await q(`INSERT INTO course_enrollments (course_id, student_id) VALUES ($1, $2), ($1, $3)`, [
         ids.courseA,
         stuClassmate2,
         stuClassmate3,
       ]);
 
-      // Unenrolled active course with a PUBLISHED case accessed via direct link (Q19-1 -> B)
       await q(`INSERT INTO courses (id, name, course_code, lecturer_id, is_active) VALUES ($1, 'Direct Link Course', 'DIR101', $2, TRUE)`, [
         directCourseId,
         ids.lectB,
@@ -352,8 +340,6 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
         [directCaseId, directCourseId, ids.lectB],
       );
 
-      // stuEnrolled has 1 in-progress attempt in enrolled courseA + 1 in-progress attempt in unenrolled directCourseId;
-      // stuClassmate2 also has 1 in-progress attempt in courseA
       await q(
         `INSERT INTO branching_attempts (id, student_id, case_id, attempt_number, is_completed, started_at) VALUES
            ($1, $4, $6, 1, FALSE, NOW() - INTERVAL '2 minutes'),
@@ -366,11 +352,9 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
       const data = dashRes.body.data;
       const activeIds = data.activeCases.map((a: any) => a.id);
 
-      // Exactly 2 unique attempts (attDirect first by started_at DESC, then attEnrolled) — ZERO Cartesian duplication and ZERO classmate leak!
       expect(activeIds).toEqual([attDirect, attEnrolled]);
       expect(data.stats.totalActiveCases).toBe(2);
 
-      // Zero implicit enrollment or course-level access widening for directCourseId
       expect(data.enrolledCourses.map((c: any) => c.id)).not.toContain(directCourseId);
       expect(data.recentCases.map((c: any) => c.id)).not.toContain(directCaseId);
       const enrollmentCheck = await q(`SELECT 1 FROM course_enrollments WHERE course_id = $1 AND student_id = $2`, [
@@ -389,17 +373,12 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
     }
   });
 
-  // ===========================================================================
-  // Spec 022 (OPT-D B1, B2, B5, B6): Mandatory courseCode, Legacy NULL Safety,
-  // Lecturer & Admin Archive/Restore, 409 Archived Edit Lock & audit_events
-  // ===========================================================================
   describe("Spec 022 — Mandatory courseCode, Legacy NULL Reads, Archive/Restore & audit_events", () => {
     it("enforces mandatory trimmed courseCode on POST /courses & PUT /courses/:id while reading legacy NULL course_code rows without fabricated codes (B1)", async () => {
       const legacyCourseId = randomUUID();
       let createdCourseId: string | undefined;
 
       try {
-        // 1. POST /courses rejects missing, empty, whitespace-only, or >32-char courseCode with 400
         await as("lectA").post("/courses", { name: "Missing Code Course" }).expect(400);
         await as("lectA").post("/courses", { name: "Blank Code Course", courseCode: "   " }).expect(400);
         await as("lectA").post("/courses", { name: "Too Long Code", courseCode: "X".repeat(33) }).expect(400);
@@ -415,7 +394,6 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
         expect(createRes.body.data.name).toBe("Pháp luật Thương mại Quốc tế");
         expect(createRes.body.data.course_code).toBe("LAW204");
 
-        // 2. Seed a historical course row directly in PostgreSQL with course_code = NULL
         await q(
           `INSERT INTO courses (id, name, description, course_code, lecturer_id, is_active)
            VALUES ($1, 'Historical Course Without Code', 'Legacy row', NULL, $2, TRUE)`,
@@ -427,7 +405,6 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
           ids.stuEnrolled,
         ]);
 
-        // Lecturer list & detail, Student list & detail, and Admin list all return null course_code / courseCode (ZERO fake codes!)
         const lectList = await as("lectA").get("/courses").expect(200);
         const lectLegacy = lectList.body.data.find((c: any) => c.id === legacyCourseId);
         expect(lectLegacy).toBeDefined();
@@ -449,7 +426,6 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
         expect(admLegacy).toBeDefined();
         expect(admLegacy.courseCode).toBeNull();
 
-        // 3. Editing the legacy course requires a non-empty courseCode on save (400 until supplied, 200 once supplied)
         await as("lectA").put(`/courses/${legacyCourseId}`, { name: "Edited Legacy" }).expect(400);
         await as("lectA").put(`/courses/${legacyCourseId}`, { name: "Edited Legacy", courseCode: "   " }).expect(400);
 
@@ -474,7 +450,6 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
       const targetCourseId: string = created.body.data.id;
 
       try {
-        // 1. Foreign lecturer & student are denied (403) across both Lecturer and Admin archive/restore endpoints
         await as("lectB").patch(`/courses/${targetCourseId}/archive`).expect(403);
         await as("lectB").patch(`/courses/${targetCourseId}/restore`).expect(403);
         await as("stuEnrolled").patch(`/courses/${targetCourseId}/archive`).expect(403);
@@ -483,7 +458,6 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
         await as("lectA").patch(`/admin/courses/${targetCourseId}/restore`).expect(403);
         await as("stuEnrolled").patch(`/admin/courses/${targetCourseId}/archive`).expect(403);
 
-        // 2. Owner Lecturer archives course -> excluded from default GET /courses, included with ?includeArchived=true, and PUT blocked 409
         const lectArch = await as("lectA").patch(`/courses/${targetCourseId}/archive`).expect(200);
         expect(lectArch.body.data.is_active).toBe(false);
         expect(lectArch.body.data.active).toBe(false);
@@ -501,7 +475,6 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
           .expect(409);
         expect(blockedPut.body.code).toBe("COURSE_ARCHIVED_READ_ONLY");
 
-        // 3. Owner Lecturer restores course -> active again, PUT succeeds 200
         const lectRest = await as("lectA").patch(`/courses/${targetCourseId}/restore`).expect(200);
         expect(lectRest.body.data.is_active).toBe(true);
         expect(lectRest.body.data.active).toBe(true);
@@ -514,7 +487,6 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
           .expect(200);
         expect(allowedPut.body.data.name).toBe("Quản trị Khủng hoảng Truyền thông (Đã mở lại)");
 
-        // 4. Admin archives course on 10.5 -> status ARCHIVED, PUT blocked 409, COURSE_ARCHIVED logged in audit_events & 10.9 logs
         const admArch = await as("admin").patch(`/admin/courses/${targetCourseId}/archive`).expect(200);
         expect(admArch.body.data).toMatchObject({
           id: targetCourseId,
@@ -527,7 +499,6 @@ describe("Course Enrollment & Direct Case Access — real HTTP on PostgreSQL (RC
           .put(`/courses/${targetCourseId}`, { name: "Blocked By Admin Archive", courseCode: "PR302" })
           .expect(409);
 
-        // 5. Admin restores course on 10.5 -> status ACTIVE, COURSE_RESTORED logged in audit_events & 10.9 logs
         const admRest = await as("admin").patch(`/admin/courses/${targetCourseId}/restore`).expect(200);
         expect(admRest.body.data).toMatchObject({
           id: targetCourseId,

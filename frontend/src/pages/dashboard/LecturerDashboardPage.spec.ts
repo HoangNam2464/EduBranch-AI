@@ -1,7 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-// Mock localStorage and window before initializing Zustand authStore (imported by useLecturerCourseCases)
 const mockStorage = new Map<string, string>();
 const fakeLocalStorage = {
   getItem: (key: string) => mockStorage.get(key) ?? null,
@@ -28,7 +27,7 @@ import {
   type LecturerTodo,
 } from "@/pages/statistics/useLecturerCourseCases";
 import { groupCasesByDay } from "./calendarGrouping";
-import { formatPendingReviewCaseTitle, sumLecturerTodoItems } from "./LecturerDashboardPage";
+import { formatPendingReviewCaseTitle, sumLecturerTodoItems } from "./LecturerDashboard.helpers";
 import type { Case, Course, TeachingMaterial } from "@/types";
 
 describe("LecturerDashboardPage unit tests (real imports)", () => {
@@ -194,8 +193,8 @@ describe("LecturerDashboardPage unit tests (real imports)", () => {
       const items: CourseWithCases[] = [
         {
           course: dummyCourse1,
-          cases: [dummyCases[0], dummyCases[3]], // PUBLISHED and APPROVED only
-          materials: [dummyMaterials[1]], // COMPLETED only
+          cases: [dummyCases[0], dummyCases[3]],
+          materials: [dummyMaterials[1]],
         },
       ];
 

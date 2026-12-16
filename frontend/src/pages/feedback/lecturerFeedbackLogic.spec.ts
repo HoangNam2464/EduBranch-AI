@@ -292,7 +292,6 @@ describe("lecturerFeedbackLogic (FE-019)", () => {
     it("returns all submissions when filters are default", () => {
       const res = filterSubmissions(mockSubmissions, defaultFilters);
       assert.equal(res.length, 5);
-      // Newest first by default
       assert.equal(res[0].targetId, "att-1");
       assert.equal(res[4].targetId, "sub-3");
     });
@@ -432,8 +431,8 @@ describe("lecturerFeedbackLogic (FE-019)", () => {
         ...defaultFilters,
         sort: "OLDEST",
       });
-      assert.equal(oldest[0].targetId, "sub-3"); // 2026-11-17
-      assert.equal(oldest[4].targetId, "att-1"); // 2026-11-20
+      assert.equal(oldest[0].targetId, "sub-3");
+      assert.equal(oldest[4].targetId, "att-1");
 
       const newest = filterSubmissions(mockSubmissions, {
         ...defaultFilters,

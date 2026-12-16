@@ -43,12 +43,20 @@ Python 3.12 is required (`uv venv -p python3.12` recommended; pinned wheels do n
 ```bash
 cd ai-service
 python -m venv .venv
-# Linux/macOS: source .venv/bin/activate
-# Windows:     .venv\Scripts\activate
+```
+
+On Linux/macOS, run `source .venv/bin/activate`.
+
+On Windows, run `.venv\Scripts\activate`.
+
+```bash
 pip install -r requirements.txt
 cp .env.example .env
 uvicorn app.main:app --reload --port 8000
+```
 
-# Unit tests (mock provider factory — no live API call)
+Unit tests (mock provider factory — no live API call)
+
+```bash
 pytest
 ```

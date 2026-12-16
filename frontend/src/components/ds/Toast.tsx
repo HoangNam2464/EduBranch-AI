@@ -5,17 +5,6 @@ import { CircleCheck, CircleX, Info, X, type LucideIcon } from "lucide-react";
 import { SPRING_TOAST } from "@/components/ds/motion";
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
-/**
- * Figma `Feedback/Toast` (page EduBranch AI – Design System, node 228:178) — Type Success | Error | Info.
- *  - Card: white, width 360 (page EduBranch AI – Screens frame 03.3 uses 480), padding 16, gap 12, radius 12,
- *    shadow 0 8 24 rgba(42,78,127,.16); items top-aligned
- *  - Icon box 32x32 radius 8 with a 16px icon:
- *      Success #E1F7E9 + circle-check stroke 0.85 #00B343
- *      Error   #FFE5E5 + circle-x stroke 1.143 #FF3535
- *      Info    #DFEDF9 + info stroke 1.295 #2A4E7F
- *  - Content column gap 2: Title Roboto Medium 14/20 #202124, Message Regular 12/16 #696A70
- *  - Close: Icon/x 16px stroke 1.333 #909198
- */
 export type ToastType = "success" | "error" | "info";
 
 const TYPES: Record<ToastType, { box: string; icon: LucideIcon; stroke: number; color: string }> = {
@@ -28,11 +17,8 @@ export interface ToastProps {
   type?: ToastType;
   title: ReactNode;
   message?: ReactNode;
-  /** Shows the close button when provided. */
   onClose?: () => void;
-  /** Accessible name of the close button (e.g. "Đóng thông báo"). */
   closeLabel?: string;
-  /** Card width in px (default 360). */
   width?: number;
   className?: string;
 }
@@ -74,9 +60,6 @@ export function Toast({ type = "info", title, message, onClose, closeLabel, widt
   );
 }
 
-/**
- * Stack from the bottom right to keep the header visible. Below 640px the stack spans the width, 12px from the edges.
- */
 export function ToastRegion({ children, label }: { children: ReactNode; label?: string }) {
   return (
     <section aria-label={label} className="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col items-stretch gap-3 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end [&>*]:pointer-events-auto">

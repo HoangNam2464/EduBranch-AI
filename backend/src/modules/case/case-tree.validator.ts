@@ -1,19 +1,7 @@
-/**
- * Decision tree integrity for lecturer edits:
- *  - every option leads to a node of the same case (a terminal node has no options);
- *  - every non-terminal node has 2–4 options; at least one terminal node exists;
- *  - no cycles (3-colour DFS); every node is reachable from the root.
- *
- * `checkedNodeId` limits the per-node rules (option count, option targets) to the node being
- * saved, so an older tree with a flaw elsewhere does not block every edit. The whole-tree rules
- * (root, an ending node, no loop, reachability) always apply. Without it every node is checked.
- * Returns the first violation as a message, or null when the tree is valid.
- */
 export interface TreeNode {
   id: string;
 }
 
-/** Validate the untrusted AI wire format before deriving flags or inserting any rows. */
 export function findGeneratedTreeViolation(output: unknown): string | null {
   const raw = output as { nodes?: unknown; root_node_index?: unknown } | null;
   if (!raw || !Array.isArray(raw.nodes) || raw.nodes.length < 2) return "A branching tree needs at least 2 nodes";
@@ -41,7 +29,6 @@ export function findGeneratedTreeViolation(output: unknown): string | null {
   return findTreeViolation(String(raw.root_node_index), nodes.map((_, i) => ({ id: String(i) })), edges);
 }
 
-/** Full publish validation; draft edits deliberately retain checked-node compatibility. */
 export function findPublishedTreeViolation(
   rootNodeId: string | null,
   nodes: Array<TreeNode & { is_terminal: boolean }>,
@@ -82,11 +69,8 @@ export function findTreeViolation(
   }
   if (terminals === 0) return "The decision tree needs at least one ending node";
 
-  // Edges used for the graph rules: only targets that exist (a dangling edge elsewhere is
-  // reported by the per-node rule when that node is saved).
   const edges = (id: string) => (targetsByNode.get(id) ?? []).filter((t) => ids.has(t));
 
-  // 0 = unvisited, 1 = on the current DFS path, 2 = done
   const colour = new Map<string, 0 | 1 | 2>();
   const hasCycleFrom = (start: string): boolean => {
     const stack: Array<{ id: string; next: number }> = [{ id: start, next: 0 }];

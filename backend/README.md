@@ -53,18 +53,29 @@ backend/
 
 ## Local Setup & Verification
 
-```bash
-# 1. Start PostgreSQL + pgvector, Redis, MinIO (from repo root)
-docker compose up -d
+1. Start PostgreSQL + pgvector, Redis, MinIO (from repo root)
 
-# 2. Configure and run Backend Gateway
+```bash
+docker compose up -d
+```
+
+2. Configure and run Backend Gateway
+
+```bash
 cd backend
 cp .env.example .env
 npm install
-npm run start:dev     # http://localhost:8080/api/v1
-
-# 3. Build & Test
-npm run build
-npm test              # Jest unit suites (src/**/*.spec.ts)
-npm run test:e2e      # E2E suites (requires PostgreSQL & Redis; live MinIO/AI suites skip without services)
+npm run start:dev
 ```
+
+The gateway serves requests at http://localhost:8080/api/v1.
+
+3. Build and run the tests
+
+```bash
+npm run build
+npm test
+npm run test:e2e
+```
+
+End-to-end tests require PostgreSQL and Redis. The live MinIO and AI suites skip when those services are unavailable.

@@ -15,18 +15,6 @@ import { BranchingAttemptService } from '../src/modules/branching-attempt/branch
 import { HealthController } from '../src/common/health/health.controller';
 import { DatabaseService } from '../src/common/database/database.service';
 
-/**
- * Pre-Merge HTTP Security E2E Test Suite (Phase 3.6)
- *
- * Verifies over the HTTP pipeline with Supertest against live NestJS application:
- * 1. Missing Bearer token on protected endpoint -> 401 Unauthorized
- * 2. STUDENT sending ?role=LECTURER cannot escalate privileges -> 403 Forbidden
- * 3. STUDENT accessing non-PUBLISHED (DRAFT) case -> 403 Forbidden
- * 4. STUDENT calling lecturer-only endpoints (generate / update status) -> 403 Forbidden
- * 5. Lecturer B editing Lecturer A's case -> 403 Forbidden
- * 6. Student B reading or updating Student A's attempt -> 403 Forbidden
- * 7. /api/v1/health accessible without Bearer token -> 200 or 503 per health contract
- */
 describe('HTTP Security & RBAC Enforcement (E2E with Supertest)', () => {
   let app: INestApplication;
 
@@ -126,7 +114,6 @@ describe('HTTP Security & RBAC Enforcement (E2E with Supertest)', () => {
     jest.clearAllMocks();
   });
 
-  // ─── 1. Missing Bearer Token ────────────────────────────────────────────────
   describe('1. Missing Bearer token protection', () => {
     it('should return 401 Unauthorized when accessing protected case route without token', async () => {
       await request(app.getHttpServer())
@@ -141,7 +128,6 @@ describe('HTTP Security & RBAC Enforcement (E2E with Supertest)', () => {
     });
   });
 
-  // ─── 2. Role Spoofing Prevention (?role=LECTURER) ───────────────────────────
   describe('2. Role spoofing prevention (?role=LECTURER bypass)', () => {
     it('should reject student attempting to spoof lecturer role via query params on POST /cases/generate', async () => {
       const studentToken = signJwt({
@@ -177,7 +163,6 @@ describe('HTTP Security & RBAC Enforcement (E2E with Supertest)', () => {
     });
   });
 
-  // ─── 3. Student Accessing DRAFT Case ────────────────────────────────────────
   describe('3. Student access restriction to non-PUBLISHED cases', () => {
     it('should reject student accessing DRAFT case with 403 Forbidden', async () => {
       const draftCaseId = '44444444-4444-4444-8444-444444444445';
@@ -204,7 +189,6 @@ describe('HTTP Security & RBAC Enforcement (E2E with Supertest)', () => {
     });
   });
 
-  // ─── 4. Student Calling Lecturer-Only Endpoints ─────────────────────────────
   describe('4. Student calling lecturer endpoints (generate / update status)', () => {
     it('should return 403 Forbidden when student calls POST /api/v1/cases/generate', async () => {
       const studentToken = signJwt({
@@ -237,7 +221,6 @@ describe('HTTP Security & RBAC Enforcement (E2E with Supertest)', () => {
     });
   });
 
-  // ─── 5. Cross-Lecturer Unauthorized Case Modification ───────────────────────
   describe('5. Cross-lecturer authorization boundary', () => {
     it('should reject Lecturer B attempting to edit Lecturer A\'s case with 403 Forbidden', async () => {
       const caseOfLecturerA = '44444444-4444-4444-8444-444444444444';
@@ -265,7 +248,6 @@ describe('HTTP Security & RBAC Enforcement (E2E with Supertest)', () => {
     });
   });
 
-  // ─── 6. Cross-Student Attempt Boundary ──────────────────────────────────────
   describe('6. Cross-student attempt boundary', () => {
     it('should reject Student B reading Student A\'s attempt with 403 Forbidden', async () => {
       const attemptOfStudentA = '22222222-2222-4222-8222-222222222222';
@@ -315,7 +297,6 @@ describe('HTTP Security & RBAC Enforcement (E2E with Supertest)', () => {
     });
   });
 
-  // ─── 7. Public /health Endpoint Accessibility ───────────────────────────────
   describe('7. Public /health contract accessibility', () => {
     it('should allow access to /api/v1/health without Bearer token', async () => {
       mockDbService.query.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] });
@@ -323,7 +304,6 @@ describe('HTTP Security & RBAC Enforcement (E2E with Supertest)', () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/health');
 
-      // Health endpoint must NOT reject with 401 Unauthorized
       expect(res.status).not.toBe(401);
       expect([200, 503]).toContain(res.status);
       expect(res.body).toHaveProperty('status');

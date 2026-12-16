@@ -5,10 +5,6 @@ import { useAuthStore } from "@/stores/authStore";
 import { resolvePortal } from "@/routes/guards";
 import { describeRouteError } from "@/pages/errors/describeRouteError";
 
-/**
- * Router error boundary — full page, no app shell.
- * A 404 response shows Figma 01.5; any other failure shows 01.7 (500).
- */
 export function RouteErrorPage() {
   const view = describeRouteError(useRouteError());
   const location = useLocation();

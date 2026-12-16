@@ -57,7 +57,6 @@ async function preflight(request: APIRequestContext, key: string): Promise<{ man
     expect(enrollment.rows[0].count).toBe(manifest.studentEnrolled ? 1 : 0);
     await db.query("ROLLBACK");
   } finally { await db.end(); }
-  // A pre-minted lecturer token performs only GETs. No login/refresh or other mutation precedes target identity checks.
   const headers = { Authorization: `Bearer ${env("QA02_PREFLIGHT_TOKEN")}` };
   const course = await request.get(`${manifest.apiURL}/courses/${manifest.courseId}`, { headers });
   expect(course.status()).toBe(200);
@@ -142,8 +141,6 @@ for (const language of ["vi", "en"]) for (const width of [1024, 1280, 1440, 1920
     await page.setViewportSize({ width, height: 1024 });
     const jsErrors: string[] = [];
     page.on("pageerror", error => jsErrors.push(error.message));
-    // Preflight identifies the API and DB; this also prevents a misconfigured frontend
-    // from sending login or later mutations to a different backend.
     await protectApiTarget(page, manifest.apiURL, jsErrors);
     const t = (key: string) => copy(language, key);
     await login(page, manifest, "LECTURER", language);
@@ -156,7 +153,6 @@ for (const language of ["vi", "en"]) for (const width of [1024, 1280, 1440, 1920
     await screenshot(page, info, "editor-loading"); releaseLoad();
     const situation = page.locator('textarea').first();
     await expect(situation).toBeVisible();
-    // Removing the last option must not hide the existing recovery control.
     const removeOption = page.getByRole("button", { name: t("caseReview.branching.deleteOption"), exact: true });
     await expect(removeOption).toHaveCount(2);
     await removeOption.first().click();
@@ -166,7 +162,6 @@ for (const language of ["vi", "en"]) for (const width of [1024, 1280, 1440, 1920
     await expect(addOption).toBeEnabled();
     await addOption.click();
     await expect(removeOption).toHaveCount(1);
-    // Discard only these unsaved test edits; persisted option identities must survive.
     await page.reload();
     await expect(removeOption).toHaveCount(2);
     const edited = `${await situation.inputValue()} ${manifest.runId}-${language}-${width}`;
@@ -252,7 +247,6 @@ for (const language of ["vi", "en"]) for (const width of [1024, 1280, 1440, 1920
     await expect(page.getByRole("heading", { name: t("g5.common.caseForbiddenTitle"), exact: true })).toBeVisible();
     await screenshot(page, info, "draft-case-still-forbidden");
     await page.goto(`${manifest.frontendURL}${editorPath}`);
-    // PrivateRoute renders ForbiddenPage inline at the requested URL; it does not redirect to /403.
     await expect(page.getByRole("heading", { name: t("states.forbidden.title"), exact: true })).toBeVisible();
     await expect(page).toHaveURL(`${manifest.frontendURL}${editorPath}`);
     await screenshot(page, info, "student-inline-403");

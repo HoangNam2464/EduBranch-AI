@@ -199,7 +199,6 @@ describe("RolesGuard", () => {
       expect(guard.canActivate(authCtrlCtx)).toBe(true);
     }
 
-    // On @Roles('ADMIN'), PENDING lecturer still receives role-mismatch 403 rather than LECTURER_NOT_VERIFIED
     jest.spyOn(reflector, "getAllAndOverride").mockImplementation((key) => {
       if (key === IS_PUBLIC_KEY) return false;
       if (key === ROLES_KEY) return ["ADMIN"];

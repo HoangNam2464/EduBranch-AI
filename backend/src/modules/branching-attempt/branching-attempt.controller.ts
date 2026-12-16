@@ -17,17 +17,6 @@ import { SubmitReflectionDto } from "./dto/submit-reflection.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 
-/**
- * BranchingAttemptController — Flow 4: Branching Study Lifecycle
- *
- * Routes (prefixed with /api/v1):
- *   POST /api/v1/cases/:caseId/branching-attempts   (Start or retry attempt - Student only)
- *   GET  /api/v1/cases/:caseId/attempts             (List student attempts for case)
- *   GET  /api/v1/branching-attempts/:id             (Get attempt details & steps - Owner only)
- *   POST /api/v1/branching-attempts/:id/step        (Experience phase: pick option - Owner only)
- *   PUT  /api/v1/branching-attempts/:id/reasoning   (Review phase: save retrospective reasoning)
- *   POST /api/v1/branching-attempts/:id/reflection  (Reflection submission - Owner only)
- */
 @Controller()
 export class BranchingAttemptController {
   constructor(private readonly attemptService: BranchingAttemptService) {}

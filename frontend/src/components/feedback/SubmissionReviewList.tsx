@@ -1,9 +1,3 @@
-/**
- * EduBranch AI — SubmissionReviewList Component
- * Displays the list of student submissions across Branching Study and Review Study
- * for lecturer inspection and qualitative review.
- */
-
 import { courseLabel } from "@/pages/courses/courseLabel";
 import { useTranslation } from "react-i18next";
 import {
@@ -220,7 +214,6 @@ export function SubmissionReviewList({
                     : "hover:bg-surface-hover/60",
                 )}
               >
-                {/* 1. Student */}
                 <td className="py-2 pr-3 pl-4">
                   <div className="flex items-center gap-2.5">
                     <Avatar initials={initialsOf(item.studentName)} size="sm" />
@@ -252,14 +245,12 @@ export function SubmissionReviewList({
                   </div>
                 </td>
 
-                {/* 2. Submitted At */}
                 <td className="hidden xl:table-cell">
                   <span className="truncate text-[12px] leading-4 tabular-nums text-ink-secondary">
                     {formattedDate}
                   </span>
                 </td>
 
-                {/* 3. Case Study & Course */}
                 <td>
                   <div className="min-w-0 pr-3">
                     <p className="max-md:wrap-anywhere md:truncate text-[14px] leading-5 font-medium text-ink" title={item.caseTitle}>
@@ -268,7 +259,6 @@ export function SubmissionReviewList({
                     <p className="truncate text-[12px] leading-4 text-ink-secondary" title={item.courseName}>
                       {subLine}
                     </p>
-                    {/* Columns hidden at this width: attempt (below 1440 px) and submitted time (below 1280 px) on their own line. */}
                     <p className="truncate text-[12px] leading-4 tabular-nums text-ink-secondary min-[1440px]:hidden">
                       {verAttemptText ? <span>{verAttemptText}</span> : null}
                       {verAttemptText ? <span className="xl:hidden"> · </span> : null}
@@ -277,14 +267,12 @@ export function SubmissionReviewList({
                   </div>
                 </td>
 
-                {/* 4. Attempt */}
                 <td className="hidden pr-3 text-right min-[1440px]:table-cell">
                   <span className="text-[13px] leading-4 whitespace-nowrap tabular-nums text-ink-secondary">
                     {verAttemptText || "—"}
                   </span>
                 </td>
 
-                {/* 5. Status */}
                 <td className="pr-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {queueStatus === "PENDING" && (
@@ -313,7 +301,6 @@ export function SubmissionReviewList({
                   </div>
                 </td>
 
-                {/* 6. Action (Rightmost) */}
                 <td className="pr-4 text-right">
                   <Button
                     variant="secondary"

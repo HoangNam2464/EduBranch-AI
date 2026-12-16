@@ -4,15 +4,6 @@ import { cx } from "@/components/ds";
 
 export type RegisterRole = "STUDENT" | "LECTURER";
 
-/**
- * "Role selector" on frames 00.4 / 00.5: label Medium 12/16 · gap 8 · row of two
- * `Learning/Option Card` instances (gap 12, each fills) with the key box removed,
- * padding 12 16 and the label centred (Regular 15/22).
- *  - Selected: #DFEDF9, 1.5px inside stroke #2A4E7F, radius 12 (49px tall)
- *  - Default:  white, 1px inside stroke #D1D9E8 (48px tall, centred in the row)
- * The DS `OptionCard` always renders the key box and 16px padding, so the keyless variant
- * lives here until the DS component supports it (reported to the lead).
- */
 export function RoleSelector({ value, onChange, disabled }: { disabled?: boolean; value: RegisterRole; onChange: (role: RegisterRole) => void }) {
   const { t } = useTranslation();
   const groupName = useId();

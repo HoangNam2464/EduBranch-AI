@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildRoleNavCommands, supportsInlineQueryFilter } from "@/layouts/shell/CommandSearchModal";
+import { buildRoleNavCommands, supportsInlineQueryFilter } from "@/layouts/shell/CommandSearchModal.helpers";
 
 const keyEcho = (k: string) => k;
 

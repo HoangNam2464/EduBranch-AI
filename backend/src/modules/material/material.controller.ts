@@ -26,18 +26,12 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { UpdateMaterialDto } from "./dto/update-material.dto";
 
-/** Browsers send UTF-8 filenames while the multipart parser defaults to Latin-1. */
 export function decodeMaterialFilename(name: string): string {
   if (/[\u0100-\u{10FFFF}]/u.test(name)) return name;
   const bytes = Buffer.from(name, "latin1");
   return isUtf8(bytes) ? bytes.toString("utf8") : name;
 }
 
-/**
- * Converts Multer stream-cutoff PayloadTooLargeException (LIMIT_FILE_SIZE) into
- * the canonical HTTP 400 Bad Request contract ("File exceeds maximum allowed size (50MB)")
- * while aborting oversized streams at the upload boundary.
- */
 @Catch(PayloadTooLargeException)
 export class MulterFileSizeExceptionFilter implements ExceptionFilter {
   catch(_exception: PayloadTooLargeException, host: ArgumentsHost) {
@@ -48,17 +42,6 @@ export class MulterFileSizeExceptionFilter implements ExceptionFilter {
   }
 }
 
-/**
- * MaterialController — Flow 1: Material Ingestion & RAG
- *
- * All routes require JWT authentication (global guard).
- *
- * POST   /api/v1/courses/:courseId/materials  — Upload PDF/DOCX material
- * GET    /api/v1/courses/:courseId/materials  — List materials for a course
- * GET    /api/v1/materials/:id                — Get material details
- * DELETE /api/v1/materials/:id                — Delete material
- * PATCH  /api/v1/materials/:id                — Rename material metadata
- */
 @Controller()
 export class MaterialController {
   constructor(private readonly materialService: MaterialService) {}
@@ -69,7 +52,6 @@ export class MaterialController {
   @UseInterceptors(
     FileInterceptor("file", {
       limits: {
-        // Busboy emits LIMIT_FILE_SIZE at fileSize === limit (>=), so +1 allows exact MAX_UPLOAD_SIZE_MB files while still aborting streams > limit.
         get fileSize() {
           return resolveMaxUploadBytes() + 1;
         },

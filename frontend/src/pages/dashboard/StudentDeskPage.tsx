@@ -1,9 +1,5 @@
-/**
- * Student desk ("Bàn học" — Figma 07.2).
- *
- * Real data: GET /student/dashboard returns enrolled courses, ongoing attempts,
- * published cases and statistics for the signed-in student.
- */
+import { useClock } from "@/lib/useClock";
+import { courseLabel, offeringLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -46,6 +42,7 @@ import {
 } from "@/services/courseService";
 
 export function StudentDeskPage() {
+  const now = useClock();
   const { t } = useTranslation();
   const reduced = useReducedMotion() ?? false;
   const [searchParams] = useSearchParams();
@@ -168,7 +165,6 @@ export function StudentDeskPage() {
 
   return (
     <div className="flex flex-col gap-5 pt-2">
-      {/* Top 3-column KPI Summary Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MetricCard
           variant="inline"
@@ -190,7 +186,6 @@ export function StudentDeskPage() {
         />
       </div>
 
-      {/* Horizontal Course Filter Pill Strip */}
       {data.enrolledCourses.length > 0 && (
         <nav
           aria-label={t("g5.desk.myCoursesTitle")}
@@ -201,8 +196,8 @@ export function StudentDeskPage() {
             { id: null as string | null, label: t("g3.list.allCourses"), title: t("g3.list.allCourses"), to: PATHS.STUDENT.ROOT },
             ...data.enrolledCourses.map((c) => ({
               id: c.id,
-              label: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
-              title: c.courseCode ? `${c.courseCode} · ${c.name}` : c.name,
+              label: courseLabel(c.name, c.courseCode, c),
+              title: courseLabel(c.name, c.courseCode, c),
               to: withQuery(PATHS.STUDENT.ROOT, { courseId: c.id }),
             })),
           ].map((pill) => {
@@ -234,7 +229,6 @@ export function StudentDeskPage() {
         </nav>
       )}
 
-      {/* Primary Operational Row: 2/3 Assignments + 1/3 Schedule & Enrolled Courses Rail */}
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           {filteredActiveCases.length > 0 && (
@@ -246,7 +240,7 @@ export function StudentDeskPage() {
               <div className="flex flex-col divide-y divide-line-soft">
                 {filteredActiveCases.map((attempt) => {
                   const dueAt = attempt.due_at ?? attempt.dueAt ?? null;
-                  const isOverdue = Boolean(dueAt && new Date(dueAt).getTime() < Date.now());
+                  const isOverdue = Boolean(dueAt && new Date(dueAt).getTime() < now);
                   const resumePath = withQuery(
                     buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: attempt.case_id }),
                     { resume: 1 },
@@ -375,6 +369,7 @@ export function StudentDeskPage() {
                           <span className="truncate text-[14px] leading-5 font-medium text-ink">
                             {c.name}
                           </span>
+                          {offeringLabel(c) && <span className="break-words text-xs text-ink-secondary">{offeringLabel(c)}</span>}
                           {c.lecturerName && (
                             <span className="truncate text-[12px] leading-4 text-ink-secondary">
                               {c.lecturerName}
@@ -421,6 +416,7 @@ export function StudentDeskPage() {
 }
 
 function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
+  const now = useClock();
   const { t } = useTranslation();
   const mode = (cs.learning_mode ?? cs.learningMode ?? "BRANCHING_STUDY").toUpperCase();
   const isReview = mode === "REVIEW_STUDY";
@@ -431,7 +427,7 @@ function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
   const feedbackAttemptId = cs.latest_feedback_attempt_id ?? cs.latestFeedbackAttemptId ?? null;
   const attemptId = hasFeedback ? (feedbackAttemptId ?? completedAttemptId) : completedAttemptId;
   const submissionId = cs.review_submission_id ?? cs.reviewSubmissionId ?? null;
-  const isOverdue = Boolean(dueAt && !isCompleted && new Date(dueAt).getTime() < Date.now());
+  const isOverdue = Boolean(dueAt && !isCompleted && new Date(dueAt).getTime() < now);
 
   const destination = isCompleted || hasFeedback
     ? resolveStudentDeskAssignmentPath(cs)
@@ -528,12 +524,13 @@ function MonthCalendar({
   activeAttempts: StudentDashboardAttempt[];
 }) {
   const { t, i18n } = useTranslation();
-  const today = new Date();
+  const now = useClock();
+  const today = new Date(now);
   const [view, setView] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const year = view.getFullYear();
   const month = view.getMonth();
-  const first = new Date(year, month, 1).getDay(); // 0 = Sunday ("CN")
+  const first = new Date(year, month, 1).getDay();
   const cells = Array.from({ length: 42 }, (_, i) => new Date(year, month, 1 - first + i));
   const weeks = Array.from({ length: 6 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
   const weekdays = t("g5.desk.weekdays", { returnObjects: true }) as string[];
@@ -547,7 +544,6 @@ function MonthCalendar({
   const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1);
 
   const deadlineItems = useMemo<CalendarDeadlineItem[]>(() => {
-    const now = Date.now();
     const seenCaseIds = new Set<string>();
     const items: CalendarDeadlineItem[] = [];
 
@@ -596,7 +592,7 @@ function MonthCalendar({
     }
 
     return items.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
-  }, [cases, activeAttempts]);
+  }, [cases, activeAttempts, now]);
 
   const byDateKey = useMemo(() => {
     const map = new Map<string, CalendarDeadlineItem[]>();

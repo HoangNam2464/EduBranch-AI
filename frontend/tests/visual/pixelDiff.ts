@@ -1,6 +1,5 @@
 import { PNG } from "pngjs";
 
-/** A pixel differs when the luminance of the per-channel absolute difference exceeds this value (0–255). */
 export const DIFF_THRESHOLD = 24;
 
 export interface DiffResult {
@@ -12,11 +11,6 @@ export interface DiffResult {
   diffPng: Buffer;
 }
 
-/**
- * Compares a Figma baseline with an app screenshot (both 1440px wide).
- * Missing rows on either side (height mismatch) count as differing pixels.
- * The diff image shows differing pixels in red over a faded Figma frame.
- */
 export function diffAgainstFigma(figmaBuf: Buffer, appBuf: Buffer): DiffResult {
   const figma = PNG.sync.read(figmaBuf);
   const app = PNG.sync.read(appBuf);

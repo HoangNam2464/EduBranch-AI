@@ -29,10 +29,6 @@ import { ReviewStudyController } from "../src/modules/review-study/review-study.
 import { ReviewStudyService } from "../src/modules/review-study/review-study.service";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
-/**
- * Spec 023 (SLICE-05) — Case Versioning Lineage (`v1, v2...`), Student Routing (`D1–D5`),
- * and Review Study `case_group_id` Uniqueness (`C6`) — Real HTTP + PostgreSQL 16 E2E.
- */
 describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HTTP on PostgreSQL 16 (Spec 023)", () => {
   const base = {
     host: process.env.POSTGRES_HOST || "localhost",
@@ -215,8 +211,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
 
     const v1 = await seedBranchingPublishedCase("Supply Chain Ethics Case");
 
-    // (a) D5 + FE-A04: While 0 attempts exist on v1, Lecturer can revert PUBLISHED -> DRAFT,
-    //     advance DRAFT -> REVIEWED, revert REVIEWED -> DRAFT (FE-A04), and re-publish v1 cleanly.
     expect(
       (
         await http()
@@ -252,7 +246,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       ).toBe(200);
     }
 
-    // (b) Student A starts an attempt on v1 and makes 1 step (in-progress at nMid)
     const startA = await http()
       .post(`/api/v1/cases/${v1.caseId}/branching-attempts`)
       .set("Authorization", auth.stuA)
@@ -269,7 +262,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     expect(step1A.body.data.isCompleted).toBe(false);
     expect(step1A.body.data.currentNode.id).toBe(v1.nodes.nMid);
 
-    // (c) D1: Direct edit / revert to DRAFT on v1 is now strictly blocked with 409
     const revertBlocked = await http()
       .patch(`/api/v1/cases/${v1.caseId}/status`)
       .set("Authorization", auth.lectA)
@@ -283,7 +275,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     expect(getV1Lect.body.data.has_student_activity).toBe(true);
     expect(getV1Lect.body.data.case_group_id).toBe(v1.caseId);
 
-    // (d) RBAC & ownership guards on POST /cases/:id/versions
     expect(
       (await http().post(`/api/v1/cases/${v1.caseId}/versions`).set("Authorization", auth.stuA)).status,
     ).toBe(403);
@@ -291,7 +282,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       (await http().post(`/api/v1/cases/${v1.caseId}/versions`).set("Authorization", auth.lectB)).status,
     ).toBe(403);
 
-    // (e) Lecturer A clones v1 -> v2 (DRAFT, version = 2, same case_group_id, parent_case_id = v1.caseId)
     const cloneRes = await http()
       .post(`/api/v1/cases/${v1.caseId}/versions`)
       .set("Authorization", auth.lectA)
@@ -306,7 +296,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     expect(v2Data.status).toBe("DRAFT");
     expect(v2Data.has_student_activity).toBe(false);
 
-    // Verify 100% UUID remapping: zero v1 node IDs or option IDs appear in v2, and zero v2 next_node_ids point to v1
     const v1NodeSet = new Set<string>([v1.nodes.nRoot, v1.nodes.nMid, v1.nodes.nEnd]);
     const v1OptSet = new Set<string>([v1.options.oRootMid, v1.options.oRootEnd, v1.options.oMidEnd1, v1.options.oMidEnd2]);
     const v2NodeIds = new Set<string>(v2Data.nodes.map((n: any) => String(n.id)));
@@ -323,7 +312,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       }
     }
 
-    // Duplicate clone while v2 is still DRAFT must return 409 UNPUBLISHED_VERSION_EXISTS with draftCaseId = v2CaseId
     const dupClone = await http()
       .post(`/api/v1/cases/${v1.caseId}/versions`)
       .set("Authorization", auth.lectA)
@@ -332,7 +320,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     expect(dupClone.body.code).toBe("UNPUBLISHED_VERSION_EXISTS");
     expect(dupClone.body.draftCaseId).toBe(v2CaseId);
 
-    // INV-01: Students cannot access DRAFT v2 directly (403) and Course Cases still shows v1 for Student B while v2 is DRAFT
     expect(
       (await http().get(`/api/v1/cases/${v2CaseId}`).set("Authorization", auth.stuB)).status,
     ).toBe(403);
@@ -343,7 +330,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     expect(stuBWhileDraft.body.data.map((c: any) => c.id)).toContain(v1.caseId);
     expect(stuBWhileDraft.body.data.map((c: any) => c.id)).not.toContain(v2CaseId);
 
-    // (f) Lecturer A edits v2 title & root node, then advances v2 through DRAFT -> REVIEWED -> APPROVED -> PUBLISHED
     const editV2 = await http()
       .put(`/api/v1/cases/${v2CaseId}`)
       .set("Authorization", auth.lectA)
@@ -358,7 +344,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       expect(stRes.status).toBe(200);
     }
 
-    // Verify D3: Both v1 and v2 hold status = 'PUBLISHED' (strict 4-state lifecycle preserved)
     const dbStatuses = await q(
       `SELECT id, version, status FROM cases WHERE case_group_id = $1 ORDER BY version ASC`,
       [v1.caseId],
@@ -368,8 +353,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       { id: v2CaseId, version: 2, status: "PUBLISHED" },
     ]);
 
-    // (g) D2 + D4 Routing:
-    //     - Student A (who already started v1) sees v1 (NOT v2) on BOTH Course Cases and Student Desk!
     const stuACourseCases = await http()
       .get(`/api/v1/courses/${courseA}/cases`)
       .set("Authorization", auth.stuA);
@@ -384,7 +367,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     expect(stuADeskIds).toContain(v1.caseId);
     expect(stuADeskIds).not.toContain(v2CaseId);
 
-    //     - Student A finishes v1 attempt cleanly -> Journey Review -> Retrospective Reasoning -> Reflection!
     const step2A = await http()
       .post(`/api/v1/branching-attempts/${attemptAId}/step`)
       .set("Authorization", auth.stuA)
@@ -417,7 +399,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       });
     expect(reflectA.status).toBe(201);
 
-    //     - Student B (new participant) sees ONLY v2 (NOT v1) on BOTH Course Cases and Student Desk, and plays v2!
     const stuBCourseCases = await http()
       .get(`/api/v1/courses/${courseA}/cases`)
       .set("Authorization", auth.stuB);
@@ -439,7 +420,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     expect(startB.status).toBe(201);
     expect(startB.body.data.currentNode.id).toBe(v2Data.root_node_id);
 
-    // (h) GET /cases/:id/versions returns full version history [v2, v1] with activity counts for owning Lecturer & Admin
     expect(
       (await http().get(`/api/v1/cases/${v1.caseId}/versions`).set("Authorization", auth.stuA)).status,
     ).toBe(403);
@@ -481,7 +461,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
   it("2. REVIEW_STUDY: enforces C6 (1 submission per student per case_group_id) when v2 is published while routing Student A to v1 and Student B to v2", async () => {
     if (!reachable) return;
 
-    // (a) Lecturer A authors & publishes REVIEW_STUDY rv1
     const createRv1 = await http()
       .post(`/api/v1/cases`)
       .set("Authorization", auth.lectA)
@@ -507,7 +486,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       ).toBe(200);
     }
 
-    // (b) Student A submits on rv1
     const subA = await http()
       .post(`/api/v1/cases/${rv1Id}/review-study/submit`)
       .set("Authorization", auth.stuA)
@@ -519,7 +497,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     expect(subA.status).toBe(201);
     const subAId = subA.body.data.id as string;
 
-    // D1: rv1 now has a submission, so reverting rv1 to DRAFT is blocked with 409
     expect(
       (
         await http()
@@ -529,7 +506,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       ).status,
     ).toBe(409);
 
-    // (c) Lecturer A clones rv1 -> rv2, updates context/problem, and publishes rv2
     const cloneRv2 = await http()
       .post(`/api/v1/cases/${rv1Id}/versions`)
       .set("Authorization", auth.lectA)
@@ -563,8 +539,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       ).toBe(200);
     }
 
-    // (d) Student A sees rv1 (NOT rv2) on Course Cases & Student Desk, can read own rv1 submission (200),
-    //     and gets 409 ALREADY_SUBMITTED_IN_CASE_GROUP if attempting to submit on rv2 (C6)!
     const stuACases = await http()
       .get(`/api/v1/courses/${courseA}/cases`)
       .set("Authorization", auth.stuA);
@@ -598,7 +572,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       existingSubmissionId: subAId,
     });
 
-    // (e) Student B (no prior submission in group) sees rv2 (NOT rv1) on Course Cases & Student Desk and submits 201!
     const stuBCases = await http()
       .get(`/api/v1/courses/${courseA}/cases`)
       .set("Authorization", auth.stuB);
@@ -625,7 +598,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
   it("3. Concurrency & State-Machine Regressions (F-QG2-01 & F-QG2-02): prevents AB-BA 40P01 deadlocks on concurrent sibling submit/clone ([201, 409], never 500) and blocks reverting PUBLISHED v1 to DRAFT when v2 exists", async () => {
     if (!reachable) return;
 
-    // Seed a fresh enrolled student C for concurrent C6 submission testing
     const stuCId = randomUUID();
     await q(
       `INSERT INTO users (id, email, password_hash, full_name, role, lecturer_verification_status)
@@ -635,7 +607,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     await q(`INSERT INTO course_enrollments (course_id, student_id) VALUES ($1, $2)`, [courseA, stuCId]);
     const stuCAuth = `Bearer ${jwt.sign({ sub: stuCId, email: `stuc_${stuCId.slice(0, 8)}@uni.edu.vn`, role: "STUDENT" })}`;
 
-    // Create & publish REVIEW_STUDY case c1 (v1, 0 student submissions)
     const createC1 = await http()
       .post(`/api/v1/cases`)
       .set("Authorization", auth.lectA)
@@ -661,7 +632,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       ).toBe(200);
     }
 
-    // Clone c1v1 -> c1v2 (status = 'DRAFT', 0 student activity on c1v1)
     const cloneC1V2 = await http()
       .post(`/api/v1/cases/${c1v1Id}/versions`)
       .set("Authorization", auth.lectA)
@@ -669,7 +639,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     expect(cloneC1V2.status).toBe(201);
     const c1v2Id = cloneC1V2.body.data.id as string;
 
-    // (a) F-QG2-02 Part 1: While c1v2 is DRAFT, reverting c1v1 (PUBLISHED -> DRAFT) MUST be rejected with 409 UNPUBLISHED_VERSION_EXISTS
     const revertWhileDraftSibling = await http()
       .patch(`/api/v1/cases/${c1v1Id}/status`)
       .set("Authorization", auth.lectA)
@@ -681,7 +650,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       draftCaseId: c1v2Id,
     });
 
-    // Publish c1v2 (now both c1v1 and c1v2 are PUBLISHED, still 0 student submissions!)
     for (const nextStatus of ["REVIEWED", "APPROVED", "PUBLISHED"] as const) {
       expect(
         (
@@ -693,8 +661,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       ).toBe(200);
     }
 
-    // (b) F-QG2-02 Part 2: Even after c1v2 is PUBLISHED (0 drafts, 0 student activity), reverting superseded c1v1 -> DRAFT
-    //     MUST be rejected with 409 CASE_VERSION_SUPERSEDED!
     const revertSuperseded = await http()
       .patch(`/api/v1/cases/${c1v1Id}/status`)
       .set("Authorization", auth.lectA)
@@ -705,8 +671,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
       code: "CASE_VERSION_SUPERSEDED",
     });
 
-    // (c) F-QG2-01 Part 1: Concurrent sibling clone race Promise.all([createVersion(c1v1), createVersion(c1v2)])
-    //     MUST serialize cleanly without 40P01 deadlock and return exact [201, 409] (never 500)!
     const [cloneRaceA, cloneRaceB] = await Promise.all([
       http().post(`/api/v1/cases/${c1v1Id}/versions`).set("Authorization", auth.lectA).send({}),
       http().post(`/api/v1/cases/${c1v2Id}/versions`).set("Authorization", auth.lectA).send({}),
@@ -716,7 +680,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     const rejectedClone = cloneRaceA.status === 409 ? cloneRaceA : cloneRaceB;
     expect(rejectedClone.body.code).toBe("UNPUBLISHED_VERSION_EXISTS");
 
-    // Verify exactly 1 DRAFT exists in case_group_id (v3)
     const draftsAfterRace = await q(
       `SELECT id, version, status FROM cases WHERE case_group_id = $1 AND status <> 'PUBLISHED'`,
       [c1v1Id],
@@ -724,8 +687,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     expect(draftsAfterRace.rows).toHaveLength(1);
     expect(draftsAfterRace.rows[0].version).toBe(3);
 
-    // (d) F-QG2-01 Part 2: Concurrent cross-version C6 submit race Promise.all([submit(c1v1), submit(c1v2)])
-    //     by the same student MUST serialize cleanly without 40P01 deadlock and return exact [201, 409] (never 500)!
     const [subRace1, subRace2] = await Promise.all([
       http()
         .post(`/api/v1/cases/${c1v1Id}/review-study/submit`)
@@ -747,7 +708,6 @@ describe("Case Versioning Lineage, Student Routing & Review Study C6 — Real HT
     const rejectedSub = subRace1.status === 409 ? subRace1 : subRace2;
     expect(rejectedSub.body.code).toBe("ALREADY_SUBMITTED_IN_CASE_GROUP");
 
-    // Verify strictly 1 submission exists in PostgreSQL for stuC across the entire case_group_id
     const stuCSubs = await q(
       `SELECT s.id, s.case_id
          FROM review_study_submissions s

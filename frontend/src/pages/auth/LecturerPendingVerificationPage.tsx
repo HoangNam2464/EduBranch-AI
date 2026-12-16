@@ -130,12 +130,6 @@ export function LecturerPendingVerificationContent({
   );
 }
 
-/**
- * `/lecturer/pending-verification` — Dedicated gate screen for self-registered
- * Lecturers awaiting Administrator verification.
- * All Lecturer business endpoints & routes remain locked (`403 LECTURER_NOT_VERIFIED`)
- * until an Administrator verifies the account.
- */
 export function LecturerPendingVerificationPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -173,7 +167,6 @@ export function LecturerPendingVerificationPage() {
     try {
       await authService.logout();
     } catch {
-      // ignore if session already expired
     }
     logout();
     navigate(PATHS.AUTH.LOGIN, { replace: true });

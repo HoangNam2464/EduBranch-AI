@@ -3,7 +3,6 @@ import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { AdminLogsQueryDto, AdminOverviewQueryDto } from "./admin-query.dto";
 
-/** Same pipe options as main.ts: whitelist + forbidNonWhitelisted + transform. */
 async function parse(query: Record<string, unknown>) {
   const dto = plainToInstance(AdminLogsQueryDto, query);
   const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });

@@ -2,20 +2,9 @@ import { useEffect, useId, useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { StateButton, type StateActionTarget } from "@/components/feedback/StateButton";
 
-/**
- * 01.6 — session expired (401). Modal over the current page.
- *  - Scrim: #202124 at 45% opacity, full viewport
- *  - Dialog ("Overlays/Dialog", Type=Destructive): 480 wide, white, radius 18,
- *    padding 24, gap 8, shadow 0 16 40 rgba(32,33,36,0.16)
- *  - Title Roboto Regular 20/28 #202124 · Message Regular 14/20 #696A70
- *  - Actions: padding-top 16, gap 12, right-aligned; Primary MD "Đăng nhập lại" (no icon)
- * The action is focused on open; Tab stays inside; Escape calls `onClose` when given.
- */
 export interface SessionExpiredDialogProps {
   open: boolean;
-  /** "Đăng nhập lại". */
   signIn: StateActionTarget;
-  /** Called on Escape. Omit to make the dialog non-dismissable. */
   onClose?: () => void;
 }
 
@@ -44,7 +33,6 @@ export function SessionExpiredDialog({ open, signIn, onClose }: SessionExpiredDi
       event.stopPropagation();
       onClose();
     } else if (event.key === "Tab") {
-      // Only one focusable element: keep focus on it.
       event.preventDefault();
       actionRef.current?.focus();
     }

@@ -11,8 +11,9 @@
 ## 1. Môi trường Chạy Thật & Tài khoản Dành cho Người Thử Nghiệm
 
 ### 1.1 Khởi động nhanh từ nhánh `develop` mới nhất
+Tại thư mục chính D:\CAPSTONE_2026\EduBranch-AI
+
 ```powershell
-# Tại thư mục chính D:\CAPSTONE_2026\EduBranch-AI
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ```
 - **Địa chỉ ứng dụng Web**: `http://localhost:5173` *(hoặc URL HTTPS Pilot khi mở cho Mentor)*

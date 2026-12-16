@@ -112,7 +112,6 @@ async def test_failed_ingest_removes_chunks_and_marks_failed_in_one_transaction(
         f"FAILED update must reset chunk_count to 0; got sql={failed_sql!r}, args={failed_args!r}"
     )
     assert "processing_error" in failed_sql.lower()
-    # The chunks are removed before the FAILED status and chunk_count=0 are written.
     assert conn.calls.index(deletes[0]) < conn.calls.index((failed_sql, failed_args, failed_in_tx))
     conn.close.assert_awaited_once()
 
@@ -144,7 +143,6 @@ async def test_stale_ingest_after_timeout_rolls_back_completed_and_preserves_fai
     completed_attempts = [c for c in conn.statements("UPDATE TEACHING_MATERIALS") if "COMPLETED" in c[1]]
     assert len(completed_attempts) == 1
     assert "processing_status = ANY" in completed_attempts[0][0]
-    # Must clean chunks and reset chunk_count=0 without overwriting caller's timeout processing_error
     failed_overwrites = [c for c in conn.statements("UPDATE TEACHING_MATERIALS") if "FAILED" in c[1]]
     assert failed_overwrites == [], "must not clobber Gateway timeout processing_error"
     cleanup_updates = [

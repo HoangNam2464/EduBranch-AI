@@ -1,12 +1,3 @@
-/**
- * EduBranch AI — Shared TypeScript Types
- *
- * All types mirror the Backend Gateway API response structures.
- */
-
-// ============================================================================
-// Auth & User
-// ============================================================================
 export type Role = "LECTURER" | "STUDENT" | "ADMIN";
 
 export type LecturerVerificationStatus =
@@ -94,12 +85,6 @@ export interface OAuthCompleteOnboardingRequest {
   rememberMe?: boolean;
 }
 
-/**
- * Canonical 29-item University Faculty/Department catalog.
- * Values are language-neutral keys (`computerScience`, `law`, `other`, etc.);
- * UI screens always render `t("g1.register.faculties." + key)` so switching VI/EN
- * translates stored department codes cleanly without hardcoded Vietnamese strings.
- */
 export const OTHER_FACULTY_KEY = "other" as const;
 
 export const FACULTY_CATALOG = [
@@ -156,11 +141,10 @@ export function resolveDepartmentLabel(
   return trimmed;
 }
 
-// ============================================================================
-// Course
-// ============================================================================
 export interface Course {
   academicYear?: number | null;
+  sectionCode?: string | null;
+  semester?: number | null;
   id: string;
   name: string;
   description?: string;
@@ -193,9 +177,6 @@ export interface CourseStudentItem {
   totalAttemptsCount: number;
 }
 
-// ============================================================================
-// Teaching Material
-// ============================================================================
 export type ProcessingStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
 
 export interface TeachingMaterial {
@@ -210,7 +191,6 @@ export interface TeachingMaterial {
   chunkCount?: number;
   extractedPages?: number;
   extractedChars?: number;
-  /** Reason stored by the backend when AI ingestion failed (`processing_error`). */
   processingError?: string;
   uploadedAt: string;
   updatedAt?: string;
@@ -237,19 +217,15 @@ export interface MaterialChunksSummary {
   chunks: MaterialChunk[];
 }
 
-// ============================================================================
-// Learning Mode
-// ============================================================================
 export type LearningMode = "BRANCHING_STUDY" | "REVIEW_STUDY";
 
-// ============================================================================
-// Case
-// ============================================================================
 export type CaseStatus = "DRAFT" | "REVIEWED" | "APPROVED" | "PUBLISHED";
 
 export type LatePolicy = "ALLOW_LATE_WITH_TAG" | "CLOSE_AFTER_DEADLINE";
 
 export interface CaseGroundingChunk {
+  sha256?: string;
+  available?: boolean;
   chunkId: string;
   materialId: string;
   fileName: string;
@@ -268,55 +244,38 @@ export interface CaseGrounding {
   generatedAt: string | null;
 }
 
-/**
- * A case as the lecturer/student case endpoints return it (backend/src/modules/case).
- * Mapped from the snake_case SQL row in services/mappers/case.ts.
- */
 export interface Case {
   id: string;
-  /** Lineage root identifier shared across versions of the same case. */
   caseGroupId?: string;
-  /** Source case ID from which this version was cloned, if version > 1. */
   parentCaseId?: string;
   title: string;
   description?: string;
   courseId: string;
-  /** Course display metadata included on PUBLISHED case detail. */
   courseName?: string;
   courseCode?: string;
-  /** Owning lecturer full name included on ADMIN case detail. */
   lecturerName?: string;
-  /** Lecturer who created the case (absent in the student projection). */
   createdBy?: string;
   learningMode: LearningMode;
-  /** Optional retry ceiling per student on BRANCHING_STUDY cases (NULL/undefined = unlimited). */
   maxAttempts?: number | null;
-  /** Optional ISO-8601 deadline timestamp. */
   dueAt?: string | null;
-  /** Late submission policy (`ALLOW_LATE_WITH_TAG` | `CLOSE_AFTER_DEADLINE`). */
   latePolicy?: LatePolicy;
-  contextText?: string;    // REVIEW_STUDY only
-  problemText?: string;    // REVIEW_STUDY only
+  contextText?: string;
+  problemText?: string;
   status: CaseStatus;
   version?: number;
   versionsCount?: number;
-  /** True when >= 1 branching attempt or review submission exists on this version. */
   archivedAt?: string;
   hasStudentActivity?: boolean;
-  /** Highest PUBLISHED version number in this caseGroupId (lecturer/admin detail view). */
   latestPublishedVersion?: number;
-  /** Sibling unpublished draft case ID in this caseGroupId, if one already exists. */
   unpublishedDraftCaseId?: string;
-  /** RAG grounding provenance attached on lecturer/admin case detail. */
   grounding?: CaseGrounding;
-  /** Student-scoped progress/feedback metadata returned on GET /courses/:courseId/cases (STUDENT). */
   isCompletedByStudent?: boolean;
   hasLecturerFeedback?: boolean;
   latestCompletedAttemptId?: string;
   latestFeedbackAttemptId?: string;
   activeAttemptId?: string;
   reviewSubmissionId?: string;
-  rootNodeId?: string;     // BRANCHING_STUDY only
+  rootNodeId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -343,7 +302,6 @@ export interface CaseNode {
   caseId: string;
   situation: string;
   isTerminal: boolean;
-  /** Marks a pivotal decision node requiring non-empty trimmed reasoning before reflection. */
   isPivotal?: boolean;
   nodeIndex?: number;
   options: CaseOption[];
@@ -355,11 +313,9 @@ export interface CaseOption {
   text: string;
   consequence: string;
   optionIndex?: number;
-  /** Null/absent = the option ends the journey. */
   nextNodeId?: string;
 }
 
-/** Lecturer view of a case: metadata plus the full decision tree (GET /cases/:id). */
 export interface CaseDetail extends Case {
   nodes: CaseNode[];
 }
@@ -373,14 +329,8 @@ export interface GenerateCaseRequest {
   idempotencyKey?: string;
 }
 
-// ============================================================================
-// Reflection (shared concept, two modes)
-// ============================================================================
 export type ReflectionStatus = "NOT_STARTED" | "SUBMITTED";
 
-// ============================================================================
-// Branching Study
-// ============================================================================
 export interface BranchingAttempt {
   id: string;
   studentId: string;
@@ -400,12 +350,11 @@ export interface StudentReasoning {
   id: string;
   attemptId: string;
   nodeId: string;
-  selectedOptionId: string;  // always set in Branching Study
-  reasoningText?: string;    // captured retrospectively in REVIEW phase
+  selectedOptionId: string;
+  reasoningText?: string;
   submittedAt: string;
 }
 
-/** One attempt in a student's list for a case (GET /cases/:caseId/attempts). */
 export interface AttemptSummary {
   id: string;
   attemptNumber: number;
@@ -417,13 +366,11 @@ export interface AttemptSummary {
   lecturerFeedback?: LecturerFeedback | null;
 }
 
-/** An option as a student sees it: text only (no consequence, no next node). */
 export interface AttemptOption {
   id: string;
   text: string;
 }
 
-/** The decision point a student is at during Phase 1 (Experience). */
 export interface AttemptCurrentNode {
   id: string;
   situation: string;
@@ -432,7 +379,6 @@ export interface AttemptCurrentNode {
   options: AttemptOption[];
 }
 
-/** A decision taken in an attempt. Consequence / alternatives are only present once the attempt is completed. */
 export interface AttemptStep {
   nodeId: string;
   situation: string;
@@ -448,14 +394,12 @@ export interface AttemptStep {
   otherOptions: AttemptOption[];
 }
 
-/** Terminal node reached by a completed attempt. */
 export interface AttemptOutcome {
   id: string;
   situation: string;
   nodeIndex?: number;
 }
 
-/** Full attempt as GET /branching-attempts/:id returns it to its owner. */
 export interface AttemptDetail {
   id: string;
   caseId: string;
@@ -474,21 +418,17 @@ export interface AttemptDetail {
   startedAt: string;
   completedAt?: string;
   lecturerFeedback?: LecturerFeedback | null;
-  /** Present only while the attempt is in progress. */
   currentNode?: AttemptCurrentNode;
   steps: AttemptStep[];
 }
 
-// ============================================================================
-// Review Study
-// ============================================================================
 export type SubmissionStatus = "SUBMITTED" | "REVIEWED" | "REFLECTED";
 
 export interface ReviewStudySubmission {
   id: string;
   studentId: string;
   caseId: string;
-  studentAnalysis?: string;  // R2 = CONFIRMED OPTION A: nullable
+  studentAnalysis?: string;
   proposedSolution: string;
   reasoningText: string;
   submissionStatus: SubmissionStatus;
@@ -499,15 +439,12 @@ export interface ReviewStudySubmission {
   submittedAt: string;
 }
 
-// ============================================================================
-// AI Reasoning / Challenge Support (both modes)
-// ============================================================================
 export type ChallengeMessageRole = "CHALLENGE_SUPPORT" | "STUDENT";
 
 export interface ChallengeMessage {
   id: string;
   sessionId: string;
-  roundNumber: number;     // 1 or 2
+  roundNumber: number;
   role: ChallengeMessageRole;
   content: string;
   createdAt: string;
@@ -515,30 +452,24 @@ export interface ChallengeMessage {
 
 export interface ChallengeSupportSession {
   id: string;
-  reasoningId?: string;        // set when Branching Study
-  reviewSubmissionId?: string; // set when Review Study
-  currentRound: number;        // 0-2
+  reasoningId?: string;
+  reviewSubmissionId?: string;
+  currentRound: number;
   completed: boolean;
   messages: ChallengeMessage[];
 }
 
-// ============================================================================
-// Lecturer Feedback (both modes)
-// ============================================================================
 export interface LecturerFeedback {
   id: string;
   lecturerId: string;
   lecturerName?: string | null;
-  branchingAttemptId?: string;  // set when Branching Study
-  reviewSubmissionId?: string;  // set when Review Study
+  branchingAttemptId?: string;
+  reviewSubmissionId?: string;
   feedbackText: string;
   createdAt: string;
   updatedAt?: string;
 }
 
-// ============================================================================
-// Rubric & Case Quality Evaluation (Research export)
-// ============================================================================
 export interface RubricCriterionItem {
   id?: string;
   name: string;
@@ -560,7 +491,6 @@ export interface RubricEvaluation {
   updatedAt?: string;
 }
 
-/** The three fixed criteria of FR-EVAL-01, each an integer 1–5. */
 export interface RubricScoresDto {
   realismScore: number;
   difficultyScore: number;
@@ -573,13 +503,9 @@ export interface CreateRubricEvaluationDto extends RubricScoresDto {
 }
 
 export interface UpdateRubricEvaluationDto extends Partial<RubricScoresDto> {
-  /** Empty string clears the note. */
   notes?: string;
 }
 
-// ============================================================================
-// API Response Wrapper
-// ============================================================================
 export interface ApiResponse<T> {
   success: boolean;
   message?: string;
@@ -594,9 +520,6 @@ export interface PagedResponse<T> {
   size: number;
 }
 
-// ============================================================================
-// In-App Notifications
-// ============================================================================
 export interface NotificationItem {
   id: string;
   caseId: string | null;

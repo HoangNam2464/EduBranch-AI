@@ -1,11 +1,3 @@
-/**
- * EduBranch AI — Pure route-guard decisions.
- *
- * Kept free of React so the same rules are unit-tested and used by
- * PrivateRoute, the 404 page and the route error page.
- * The backend still enforces authorization; these rules only steer the UI.
- */
-
 import type { LecturerVerificationStatus, Role } from "@/types";
 import { PATHS, ROLE_HOME } from "@/routes/paths";
 
@@ -20,12 +12,6 @@ export interface RouteGuardOptions {
   allowUnverifiedLecturer?: boolean;
 }
 
-/**
- * - Not signed in → `/admin/login` when `requiredRole === "ADMIN"` (RUN-06), else `/login`.
- * - Signed in with another role → 403 page (Figma 01.4) with a link to the user's own home.
- * - Signed in as unverified `LECTURER` (`PENDING` / `REJECTED`) → `/lecturer/pending-verification` (A1).
- * - Otherwise → allowed.
- */
 export function evaluateRouteGuard(
   isAuthenticated: boolean,
   userRole: Role | undefined,
@@ -65,10 +51,8 @@ export function evaluateRouteGuard(
   return { allowed: true };
 }
 
-/** i18n key suffix for the "back to portal" button on error pages. */
 export type PortalLabelKey = "login" | "lecturer" | "student" | "admin";
 
-/** Where the error pages send the user back to, and which label to show. */
 export function resolvePortal(
   isAuthenticated: boolean,
   userRole: Role | undefined,

@@ -1,10 +1,4 @@
-/**
- * Student · "Khóa học của tôi" — Figma 07.3, with the "Tham gia lớp học" dialog 07.4 (?join=true).
- *
- * Real data: GET /student/courses returns enrolled courses for the authenticated student.
- * Joining: POST /courses/enroll with { inviteCode }.
- */
-import { academicYearLabel } from "@/pages/courses/courseLabel";
+import { matchesOffering, offeringLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -81,10 +75,10 @@ export function StudentCoursesPage() {
     const q = query.trim().toLowerCase();
     if (!q) return courses;
     return courses.filter((c) => {
-      const hay = `${c.name} ${academicYearLabel(c.academicYear)} ${c.courseCode ?? ""} ${c.lecturerName ?? ""}`.toLowerCase();
-      return hay.includes(q);
+      const hay = `${c.name} ${c.courseCode ?? ""} ${c.lecturerName ?? ""}`.toLowerCase();
+      return hay.includes(q) || matchesOffering(c, q, t);
     });
-  }, [courses, query]);
+  }, [courses, query, t]);
 
   const totalPublishedCases = useMemo(
     () => courses.reduce((sum, c) => sum + (c.publishedCasesCount ?? 0), 0),
@@ -276,7 +270,7 @@ export function StudentCoursesPage() {
                         <School size={20} aria-hidden="true" />
                       </span>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        {course.courseCode && (
+                        {course.courseCode && course.courseCode.trim().toUpperCase() !== course.name.trim().toUpperCase() && (
                           <StatusPill tone="info" size="xs">
                             {course.courseCode}
                           </StatusPill>
@@ -294,10 +288,11 @@ export function StudentCoursesPage() {
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <h3 className="line-clamp-2 text-[15px] leading-5 font-medium text-ink" title={course.name}>
-                        <Link to={detailPath} className={cx("rounded-sm hover:text-link", FOCUS_RING)}>
-                          {course.name}{course.academicYear && ` · ${academicYearLabel(course.academicYear)}`}
+                        <Link to={detailPath} aria-label={[course.name, offeringLabel(course)].filter(Boolean).join(" · ")} className={cx("rounded-sm hover:text-link", FOCUS_RING)}>
+                          {course.name}
                         </Link>
                       </h3>
+                      {offeringLabel(course) && <p className="break-words text-sm text-ink-secondary">{offeringLabel(course)}</p>}
                       {course.lecturerName && (
                         <p className="flex items-center gap-1.5 truncate text-[12px] leading-4 text-ink-secondary">
                           <UserCheck size={13} className="shrink-0 text-link" aria-hidden="true" />
@@ -329,6 +324,7 @@ export function StudentCoursesPage() {
                       size="sm"
                       variant="secondary"
                       trailingIcon={ChevronRight}
+                      aria-label={[t("g5.courses.viewCases"), course.name, offeringLabel(course)].filter(Boolean).join(" · ")}
                       to={detailPath}
                     >
                       {t("g5.courses.viewCases")}

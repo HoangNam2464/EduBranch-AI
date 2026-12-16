@@ -8,7 +8,7 @@ const {
   mapErrorToI18nKey,
   getHttpStatus,
 } = await import("./reviewFeedbackLogic");
-const { evaluateFeedbackBinding } = await import("./ReviewFeedbackPage");
+const { evaluateFeedbackBinding } = await import("./ReviewFeedback.helpers");
 import type { LecturerFeedback, ReviewStudySubmission } from "@/types";
 
 describe("ReviewFeedbackPage & reviewStudyService (FE-020 Contract Alignment)", () => {
@@ -436,7 +436,6 @@ describe("ReviewFeedbackPage & reviewStudyService (FE-020 Contract Alignment)", 
         }),
         "ready",
       );
-      // Fallback E2 without explicit submissionId in URL still binds caseId/owner
       assert.equal(
         evaluateFeedbackBinding({
           routeCaseId: "case-A",

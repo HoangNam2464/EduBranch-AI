@@ -1,14 +1,4 @@
-/**
- * Review Study · Unified Split-Pane Student Workspace.
- *
- * Route: /student/cases/:caseId/review-study
- *
- * Desktop (>= 1024px): Sticky Left Reference Pane (Case Context & Problem Prompt rendered ONCE)
- * paired with Right Workspace Pane (Pre-submission writing form with draft autosave, OR
- * Post-submission unified status, instant in-place Socratic Challenge modal, Lecturer Qualitative
- * Feedback, Post-Feedback Reflection composer, and read-only submitted work).
- * Mobile (< 1024px): 2-tab switcher ("Bối cảnh tình huống" | "Bài làm / Nhận xét & Phản tư").
- */
+import { useClock } from "@/lib/useClock";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -38,7 +28,7 @@ import {
   StatusPill,
   cx,
 } from "@/components/ds";
-import { SubmissionBadge, type SubmissionStatus } from "@/components/ds/SubmissionBadge";
+import { SubmissionBadge } from "@/components/ds/SubmissionBadge";
 import { ErrorState } from "@/components/feedback";
 import { formatDateTime, isValidDate } from "@/components/feedback/stateFormat";
 import { useShellHeader, useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
@@ -68,6 +58,7 @@ import {
 } from "@/services/reviewStudyService";
 import { useAuthStore } from "@/stores/authStore";
 import type { Case, Course, LecturerFeedback, ReviewStudySubmission } from "@/types";
+import { mapReviewSubmissionBadge, mapReviewSubmissionNoticeKey } from "./ReviewStudy.helpers";
 
 export interface ReviewStudyWorkspaceContext {
   caseData: Case;
@@ -86,35 +77,14 @@ function formatSubmissionDate(dateStr: string): string {
   return isValidDate(d) ? formatDateTime(d) : dateStr;
 }
 
-export function mapReviewSubmissionBadge(
-  status: ReviewStudySubmission["submissionStatus"],
-): { status: SubmissionStatus; labelKey: string } {
-  switch (status) {
-    case "REVIEWED":
-      return { status: "reviewed", labelKey: "g5.feedback.reviewedBadge" };
-    case "REFLECTED":
-      return { status: "reflected", labelKey: "g5.feedback.reflectedBadge" };
-    default:
-      return { status: "submitted", labelKey: "g5.reviewStudy.submittedBadge" };
-  }
-}
-
-export function mapReviewSubmissionNoticeKey(
-  status: ReviewStudySubmission["submissionStatus"],
-): string {
-  switch (status) {
-    case "REVIEWED":
-      return "g5.feedback.reflectionDescription";
-    case "REFLECTED":
-      return "g5.feedback.reflectionSubmittedNotice";
-    default:
-      return "g5.reviewStudy.submittedNotice";
-  }
-}
-
 export function ReviewStudyPage() {
-  const { t } = useTranslation();
   const { caseId = "" } = useParams();
+  const userId = useAuthStore((s) => s.user?.id ?? "");
+  return <ReviewRoute key={userId + "/" + caseId} caseId={caseId} userId={userId} />;
+}
+
+function ReviewRoute({ caseId, userId }: { caseId: string; userId: string }) {
+  const { t } = useTranslation();
   const [state, reload] = useLoad(() => loadReviewStudyWorkspace(caseId), [caseId]);
 
   if (state.status === "loading") {
@@ -135,7 +105,8 @@ export function ReviewStudyPage() {
   if (state.data.caseData.learningMode !== "REVIEW_STUDY") {
     return <Navigate to={buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId })} replace />;
   }
-  return <Workspace ctx={state.data} />;
+  const { caseData } = state.data;
+  return <Workspace key={buildReviewDraftStorageKey(userId, caseData.id, caseData.version ?? 1)} ctx={state.data} />;
 }
 
 function AnswerCard({
@@ -256,6 +227,7 @@ function ReadOnlyAnswerCard({
 }
 
 function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
+  const now = useClock();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -288,7 +260,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
 
   const userId = useAuthStore((s) => s.user?.id ?? "");
   const caseVersion = caseData.version ?? 1;
-  const draftIdentity = buildReviewDraftStorageKey(userId, caseData.id, caseVersion);
 
   const [submission, setSubmission] = useState<ReviewStudySubmission | null>(initialSubmission);
   useShellNavContext({ reviewSubmissionId: submission?.id ?? null });
@@ -300,26 +271,17 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
     initialSubmission !== null || wantsFeedbackFocus ? "workspace" : "prompt",
   );
 
-  // Pre-submission draft form state
-  const [analysis, setAnalysis] = useState("");
-  const [solution, setSolution] = useState("");
-  const [reasoning, setReasoning] = useState("");
-  const restoredIdentityRef = useRef<string | null>(null);
+  const [saved] = useState(() => initialSubmission === null && userId
+    ? readReviewDraft(userId, caseData.id, caseVersion) : null);
+  const [analysis, setAnalysis] = useState(saved?.analysis ?? "");
+  const [solution, setSolution] = useState(saved?.solution ?? "");
+  const [reasoning, setReasoning] = useState(saved?.reasoning ?? "");
   const latestDraftRef = useRef({ analysis: "", solution: "", reasoning: "" });
   const submittedRef = useRef(initialSubmission !== null);
-  submittedRef.current = submission !== null;
-  latestDraftRef.current = { analysis, solution, reasoning };
-
-  useEffect(() => {
-    if (initialSubmission !== null || !userId) return;
-    if (restoredIdentityRef.current === draftIdentity) return;
-    restoredIdentityRef.current = draftIdentity;
-    const saved = readReviewDraft(userId, caseData.id, caseVersion);
-    if (!saved) return;
-    setAnalysis((cur) => (cur.length > 0 ? cur : saved.analysis));
-    setSolution((cur) => (cur.length > 0 ? cur : saved.solution));
-    setReasoning((cur) => (cur.length > 0 ? cur : saved.reasoning));
-  }, [initialSubmission, userId, caseData.id, caseVersion, draftIdentity]);
+  useLayoutEffect(() => {
+    submittedRef.current = submission !== null;
+    latestDraftRef.current = { analysis, solution, reasoning };
+  }, [submission, analysis, solution, reasoning]);
 
   const persistDraft = useCallback(() => {
     if (submittedRef.current || !userId) return;
@@ -368,45 +330,42 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [closedByServer, setClosedByServer] = useState(false);
 
-  // Instant Socratic Challenge modal state
   const [challengeOpen, setChallengeOpen] = useState(false);
 
-  // Post-submission Lecturer Feedback & Reflection state
   const [feedback, setFeedback] = useState<LecturerFeedback | null>(null);
   const [feedbackLoading, setFeedbackLoading] = useState<boolean>(initialSubmission !== null);
   const [feedbackError, setFeedbackError] = useState<boolean>(false);
   const [feedbackErrorCode, setFeedbackErrorCode] = useState<number | string | undefined>(undefined);
-  const feedbackSeqRef = useRef(0);
+  const [feedbackRetry, setFeedbackRetry] = useState(0);
 
-  const loadFeedback = useCallback(async (subId: string) => {
-    const seq = ++feedbackSeqRef.current;
-    setFeedbackLoading(true);
+  const feedbackId = submission?.id;
+  const [previousId, setPreviousId] = useState(feedbackId);
+  if (previousId !== feedbackId) {
+    setPreviousId(feedbackId);
+    setFeedback(null);
+    setFeedbackLoading(Boolean(feedbackId));
     setFeedbackError(false);
     setFeedbackErrorCode(undefined);
-    try {
-      const fb = await reviewStudyService.getFeedback(subId);
-      if (feedbackSeqRef.current !== seq) return;
-      setFeedback(fb);
-      setFeedbackLoading(false);
-    } catch (fbErr: unknown) {
-      if (feedbackSeqRef.current !== seq) return;
-      setFeedbackLoading(false);
-      setFeedbackError(true);
-      setFeedbackErrorCode(isAxiosError(fbErr) ? fbErr.response?.status : undefined);
-    }
-  }, []);
-
+  }
   useEffect(() => {
-    if (!submission?.id) {
-      setFeedback(null);
-      setFeedbackLoading(false);
-      setFeedbackError(false);
-      return;
-    }
-    void loadFeedback(submission.id);
-  }, [submission?.id, loadFeedback]);
+    if (!feedbackId) return;
+    let active = true;
+    reviewStudyService.getFeedback(feedbackId).then(
+      (data) => {
+        if (!active) return;
+        setFeedback(data);
+        setFeedbackLoading(false);
+      },
+      (error: unknown) => {
+        if (!active) return;
+        setFeedbackLoading(false);
+        setFeedbackError(true);
+        setFeedbackErrorCode(isAxiosError(error) ? error.response?.status : undefined);
+      },
+    );
+    return () => { active = false; };
+  }, [feedbackId, feedbackRetry]);
 
-  // Post-feedback Reflection composer state
   const [reflection, setReflection] = useState("");
   const [isSendingReflection, setIsSendingReflection] = useState(false);
   const [reflectionSendError, setReflectionSendError] = useState<string | undefined>(undefined);
@@ -421,9 +380,15 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
     };
   }, []);
 
+  const focusId = wantsFeedbackFocus ? feedbackId : undefined;
+  const [previousFocus, setPreviousFocus] = useState(focusId);
+  if (previousFocus !== focusId) {
+    setPreviousFocus(focusId);
+    if (focusId) setMobileTab("workspace");
+  }
+
   useEffect(() => {
     if (!wantsFeedbackFocus || !submission) return;
-    setMobileTab("workspace");
     if (typeof document === "undefined") return;
     const frame = window.requestAnimationFrame(() => {
       const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -436,7 +401,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
 
   const dueAt = caseData.dueAt ?? null;
   const latePolicy = caseData.latePolicy ?? "ALLOW_LATE_WITH_TAG";
-  const isPastDue = Boolean(dueAt && Date.now() > new Date(dueAt).getTime());
+  const isPastDue = Boolean(dueAt && now > new Date(dueAt).getTime());
 
   const handleSubmit = async () => {
     setApiError(null);
@@ -482,7 +447,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
             return;
           }
         } catch {
-          // Keep showing duplicate error
         }
       } else {
         const msg =
@@ -581,7 +545,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
         </NoticeBanner>
       )}
 
-      {/* Mobile (< lg) 2-Tab Switcher */}
       <div
         role="tablist"
         aria-label={caseData.title}
@@ -624,9 +587,7 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
         })}
       </div>
 
-      {/* Responsive Split-Pane Grid: Sticky Left Reference (5 cols) + Right Workspace (7 cols) */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start">
-        {/* LEFT STICKY REFERENCE PANE — Case Context & Problem Prompt rendered ONCE */}
         <aside
           aria-label={t("g5.reviewStudy.contextTitle")}
           className={cx(
@@ -717,7 +678,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
           </Card>
         </aside>
 
-        {/* RIGHT WORKSPACE PANE — Pre-Submission Editor OR Unified Post-Submission Workspace */}
         <div
           className={cx(
             "min-w-0 flex-col gap-5 lg:col-span-7 lg:flex",
@@ -726,7 +686,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
         >
           {isSubmitted && submission && badge ? (
             <>
-              {/* 1. Submission Status & Instant Socratic Challenge Header Card */}
               <Card className="gap-4" data-testid="review-study-status-banner">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
@@ -765,7 +724,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                 </div>
               </Card>
 
-              {/* 2. Unified Lecturer Qualitative Feedback & Post-Feedback Reflection Card (#feedback) */}
               <Card className="gap-4">
                 <div id="feedback" className="scroll-mt-6 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -790,7 +748,12 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                   <ErrorState
                     framed={false}
                     errorCode={feedbackErrorCode}
-                    onRetry={() => void loadFeedback(submission.id)}
+                    onRetry={() => {
+                      setFeedbackLoading(true);
+                      setFeedbackError(false);
+                      setFeedbackErrorCode(undefined);
+                      setFeedbackRetry((count) => count + 1);
+                    }}
                   />
                 ) : feedback ? (
                   <div className="flex flex-col gap-2.5">
@@ -820,7 +783,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                   </div>
                 )}
 
-                {/* Embedded Post-Feedback Reflection Section */}
                 <div className="flex flex-col gap-3 border-t border-line-soft pt-4" aria-busy={isSendingReflection}>
                   <div className="flex items-center gap-2">
                     <PenLine aria-hidden="true" size={16} className="shrink-0 text-link" />
@@ -897,7 +859,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                   )}
                 </div>
 
-                {/* Instant In-Place Socratic Challenge Action Bar */}
                 <div
                   data-testid="review-study-challenge-cta"
                   className="flex flex-col items-start gap-3 rounded-eb-lg bg-canvas px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
@@ -936,7 +897,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
                 </div>
               </Card>
 
-              {/* 3. Submitted Student Work (Read-Only) */}
               <ReadOnlyAnswerCard
                 title={t("g5.reviewStudy.submittedAnalysisTitle")}
                 value={submission.studentAnalysis}
@@ -953,7 +913,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
             </>
           ) : (
             <>
-              {/* Pre-Submission Calm Guidance & Single-Submission Notice */}
               <NoticeBanner tone="info" compact title={t("g5.reviewStudy.requirementsTitle")}>
                 <div className="flex flex-col gap-1">
                   <span>{t("g5.reviewStudy.requirement.solution")}</span>
@@ -1015,7 +974,6 @@ function Workspace({ ctx }: { ctx: ReviewStudyWorkspaceContext }) {
         </div>
       </div>
 
-      {/* Instant In-Place Socratic Challenge Modal for Review Study */}
       {submission && (
         <ChallengeDialog
           open={challengeOpen}

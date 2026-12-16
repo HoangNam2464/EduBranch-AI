@@ -18,7 +18,6 @@ _FORBIDDEN_BOUNDARY_RE = re.compile(
     re.IGNORECASE,
 )
 
-# 1. Numeric / fractional scores & percentages (e.g., 8/10, 85/100, 85%, Score: 8, 7.5 điểm)
 _FRACTION_SCORE_RE = re.compile(
     r"(?<!\d)\d{1,3}(?:[.,]\d{1,2})?\s*/\s*(?:4(?:\.0)?|5|10|20|100)(?!\d)",
     re.IGNORECASE,
@@ -57,7 +56,6 @@ _VI_LABELED_SCORE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# 2. Letter grades (Grade: A, Hạng B, Xếp loại C, A+, B-, etc.) without blocking "Phương án A" / "Option B"
 _LETTER_GRADE_RE = re.compile(
     r"(?:"
     r"\b(?:grade|letter\s+grade|final\s+grade|overall\s+grade|hạng|xếp\s+loại|điểm\s+chữ|mức\s+điểm)\s*[:=\-]?\s*[ABCDF][+\-]?(?![a-zA-Z])"
@@ -67,7 +65,6 @@ _LETTER_GRADE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# 3. Pass/Fail & academic classification verdicts (Đạt/Trượt, Giỏi/Khá/Trung bình/Yếu/Kém, Pass/Fail)
 _PASS_FAIL_TIER_RE = re.compile(
     r"(?:"
     r"\b(?:verdict|result|status|outcome|evaluation|assessment|grade|classification)\s*[:=\-]?\s*"
@@ -84,7 +81,6 @@ _PASS_FAIL_TIER_RE = re.compile(
     re.IGNORECASE,
 )
 
-# 4. Cohort ranking
 _COHORT_RANK_RE = re.compile(
     r"\b(?:top\s+\d+\b|rank(?:ed|ing)?\s*#?\s*\d+\b|xếp\s+thứ\s+\d+\b|đứng\s+thứ\s+\d+\b)",
     re.IGNORECASE,

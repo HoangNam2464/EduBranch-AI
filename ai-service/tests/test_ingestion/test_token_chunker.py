@@ -62,7 +62,6 @@ def test_600_100_token_chunking_respects_token_budget_and_overlap_on_vietnamese_
             assert ch.source_metadata["token_count"] == ch.token_count
             assert ch.source_metadata["char_count"] == len(ch.text)
 
-        # Adjacent chunks must share overlapping content (~100 tokens)
         tail_words = set(chunks[0].text.split()[-30:])
         head_words = set(chunks[1].text.split()[:35])
         assert len(tail_words & head_words) >= 5

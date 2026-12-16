@@ -1,11 +1,4 @@
 import { useAdminSearch } from "./useAdminSearch";
-/**
- * Admin · Nhật ký hệ thống — Figma page EduBranch AI – Screens, frame 10.9 (536:7923).
- *
- * Data source (`adminService.getSystemLogs`).
- * 4 KPI metric cards, filters by search/eventType/timeRange, straight column alignment,
- * log detail dialog, loading/empty/error states, and pagination.
- */
 
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -45,7 +38,6 @@ import {
   type AdminLogOutcomeFilter,
 } from "@/pages/admin/adminLogLabels";
 
-/** The API sends ISO timestamps; show local "dd/mm/yyyy HH:mm", or "—" when the value is not a date. */
 function shownTime(iso: string): string {
   const date = new Date(iso);
   return isValidDate(date) ? formatDateTime(date) : "—";
@@ -69,7 +61,6 @@ export function AdminLogsPage() {
   const kpi = (value: number) => (metricsReady && !loadError ? value : "—");
   const [reloadToken, setReloadToken] = useState(0);
 
-  // Filters
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const query = useAdminSearch(search);
   const [eventFilter, setEventFilter] = useState<"ALL" | AdminLogEventGroup>(
@@ -88,26 +79,16 @@ export function AdminLogsPage() {
 
   const [selectedLog, setSelectedLog] = useState<AdminSystemLogItem | null>(null);
 
-  useEffect(() => {
+  const [previousParams, setPreviousParams] = useState(searchParams);
+  if (previousParams !== searchParams) {
+    setPreviousParams(searchParams);
     const parsed = parseAdminLogsSearchParams(searchParams);
-    const paramQ = searchParams.get("q");
-    if (paramQ !== null) {
-      setSearch(paramQ);
-    }
-    if (
-      searchParams.has("filter") ||
-      searchParams.has("eventGroup") ||
-      searchParams.has("outcome") ||
-      searchParams.has("result") ||
-      searchParams.has("timeRange") ||
-      searchParams.has("range")
-    ) {
-      setEventFilter(parsed.eventFilter);
-      setOutcomeFilter(parsed.outcomeFilter);
-      setTimeFilter(parsed.timeFilter);
-      setCurrentPage(1);
-    }
-  }, [searchParams]);
+    setSearch(searchParams.get("q") ?? "");
+    setEventFilter(parsed.eventFilter);
+    setOutcomeFilter(parsed.outcomeFilter);
+    setTimeFilter(parsed.timeFilter);
+    setCurrentPage(1);
+  }
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -115,10 +96,16 @@ export function AdminLogsPage() {
     setReloadToken((k) => k + 1);
   }, []);
 
+  const requestKey = JSON.stringify([query, eventFilter, outcomeFilter, timeFilter, sortOrder, currentPage, reloadToken]);
+  const [previousRequest, setPreviousRequest] = useState(requestKey);
+  if (previousRequest !== requestKey) {
+    setPreviousRequest(requestKey);
+    setLoading(true);
+    setLoadError(null);
+  }
   useEffect(() => {
     if (query === null) return;
     let cancelled = false;
-    setLoading(true);
     adminService
       .getSystemLogs({
         search: query || undefined,
@@ -163,10 +150,8 @@ export function AdminLogsPage() {
       ? t("g6.logs.kpi.eventsToday")
       : `${t("g6.logs.columns.event")} (${timeLabels[timeFilter]})`;
 
-
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      {/* 4 KPI Cards (Figma 10.9) */}
       <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
         <MetricCard
           variant="stacked"
@@ -198,7 +183,6 @@ export function AdminLogsPage() {
         />
       </div>
 
-      {/* Unified Logs Management Section (Layout 4) */}
       <section
         aria-labelledby="admin-logs-heading"
         className="flex min-w-0 flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
@@ -312,7 +296,6 @@ export function AdminLogsPage() {
                       key={log.id}
                       className="@max-5xl/list:grid @max-5xl/list:grid-cols-1 @max-5xl/list:gap-1.5 @max-5xl/list:py-3 @max-5xl/list:[&>td]:p-0 @max-5xl/list:[&>td]:text-left @max-5xl/list:[&>td]:whitespace-normal @max-5xl/list:[&>td]:wrap-anywhere transition-colors hover:bg-surface-hover/50"
                     >
-                      {/* Column 1: Actor */}
                       <td className="py-3.5 pr-4 pl-4">
                         <div className="flex items-center gap-3">
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-[13px] font-semibold text-primary">
@@ -325,12 +308,10 @@ export function AdminLogsPage() {
                         </div>
                       </td>
 
-                      {/* Column 2: Timestamp */}
                       <td className="px-4 py-3.5 whitespace-nowrap tabular-nums text-ink-secondary">
                         {shownTime(log.timestamp)}
                       </td>
 
-                      {/* Column 3: Event */}
                       <td className="px-4 py-3.5">
                         <div className="flex min-w-0 flex-col">
                           <span className="font-medium text-ink">{eventLabel(t, log.eventTitle)}</span>
@@ -342,12 +323,10 @@ export function AdminLogsPage() {
                         </div>
                       </td>
 
-                      {/* Column 4: Code */}
                       <td className="hidden px-4 py-3.5 text-center text-[13px] whitespace-nowrap tabular-nums text-ink-secondary @5xl/list:table-cell">
                         {log.code}
                       </td>
 
-                      {/* Column 5: Detail Action */}
                       <td className="px-4 py-3.5 text-center">
                         <button
                           type="button"
@@ -358,7 +337,6 @@ export function AdminLogsPage() {
                         </button>
                       </td>
 
-                      {/* Column 6: Result Pill */}
                       <td className="py-3.5 pr-4 pl-4 text-right">
                         <span
                           className={cx(
@@ -391,7 +369,6 @@ export function AdminLogsPage() {
           </div>
         )}
 
-        {/* Pagination Footer */}
         {total > pageSize && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-[13px] tabular-nums text-ink-secondary">
             <span>
@@ -415,7 +392,6 @@ export function AdminLogsPage() {
         )}
       </section>
 
-      {/* Log Detail Dialog */}
       {selectedLog && (() => {
         const actionText = eventLabel(t, selectedLog.eventTitle);
         const targetText = selectedLog.eventMeta ? eventMetaLabel(t, selectedLog.eventMeta) : "";

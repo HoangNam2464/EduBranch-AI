@@ -135,7 +135,6 @@ describe("Feedback and Statistics API E2E (BE-025 / BE-026 / BE-028 / E1–E8)",
     jest.clearAllMocks();
   });
 
-  // Test identities
   const studentToken = signJwt({ sub: "student-1", role: "STUDENT" });
   const otherStudentToken = signJwt({ sub: "student-2", role: "STUDENT" });
   const lecturerToken = signJwt({ sub: "lecturer-1", role: "LECTURER" });
@@ -146,7 +145,6 @@ describe("Feedback and Statistics API E2E (BE-025 / BE-026 / BE-028 / E1–E8)",
   const validUuid2 = "22222222-2222-4222-8222-222222222222";
 
   describe("6-Role Permission Matrix & Endpoint Access (SC-02)", () => {
-    // E1: POST /api/v1/cases/:caseId/review-study/submit (STUDENT only)
     describe("E1: POST /api/v1/cases/:caseId/review-study/submit", () => {
       const validBody = {
         proposedSolution: "Viable business solution proposal",
@@ -193,7 +191,6 @@ describe("Feedback and Statistics API E2E (BE-025 / BE-026 / BE-028 / E1–E8)",
       });
     });
 
-    // E2: GET /api/v1/cases/:caseId/review-study/submissions/me (STUDENT only)
     describe("E2: GET /api/v1/cases/:caseId/review-study/submissions/me", () => {
       it("rejects unauthenticated request with 401", async () => {
         await request(app.getHttpServer())
@@ -230,7 +227,6 @@ describe("Feedback and Statistics API E2E (BE-025 / BE-026 / BE-028 / E1–E8)",
       });
     });
 
-    // E3: GET /api/v1/review-study/submissions/:submissionId (STUDENT author or LECTURER owner)
     describe("E3: GET /api/v1/review-study/submissions/:submissionId", () => {
       it("rejects unauthenticated request with 401", async () => {
         await request(app.getHttpServer())
@@ -290,7 +286,6 @@ describe("Feedback and Statistics API E2E (BE-025 / BE-026 / BE-028 / E1–E8)",
       });
     });
 
-    // E4: POST /api/v1/review-study/submissions/:submissionId/reflection (STUDENT only)
     describe("E4: POST /api/v1/review-study/submissions/:submissionId/reflection", () => {
       const validBody = { reflectionText: "Thoughtful reflection on peer feedback" };
 
@@ -333,7 +328,6 @@ describe("Feedback and Statistics API E2E (BE-025 / BE-026 / BE-028 / E1–E8)",
       });
     });
 
-    // E5: GET /api/v1/review-study/submissions/:submissionId/feedback (STUDENT only)
     describe("E5: GET /api/v1/review-study/submissions/:submissionId/feedback", () => {
       it("rejects unauthenticated request with 401", async () => {
         await request(app.getHttpServer())
@@ -368,7 +362,6 @@ describe("Feedback and Statistics API E2E (BE-025 / BE-026 / BE-028 / E1–E8)",
       });
     });
 
-    // E6: POST /api/v1/lecturer-feedback (LECTURER only)
     describe("E6: POST /api/v1/lecturer-feedback", () => {
       const validBody = {
         branchingAttemptId: validUuid,
@@ -414,7 +407,6 @@ describe("Feedback and Statistics API E2E (BE-025 / BE-026 / BE-028 / E1–E8)",
       });
     });
 
-    // E7: GET /api/v1/lecturer-feedback/submissions (LECTURER only)
     describe("E7: GET /api/v1/lecturer-feedback/submissions", () => {
       it("rejects unauthenticated request with 401", async () => {
         await request(app.getHttpServer())
@@ -449,7 +441,6 @@ describe("Feedback and Statistics API E2E (BE-025 / BE-026 / BE-028 / E1–E8)",
       });
     });
 
-    // E8: GET /api/v1/cases/:caseId/statistics (LECTURER only)
     describe("E8: GET /api/v1/cases/:caseId/statistics", () => {
       it("rejects unauthenticated request with 401", async () => {
         await request(app.getHttpServer())

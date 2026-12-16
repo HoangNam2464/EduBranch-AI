@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Local test accounts written by tests/visual/seed-local.mjs (git-ignored). Real env vars win.
 const envFile = join(dirname(fileURLToPath(import.meta.url)), "../../.env.visual.local");
 if (existsSync(envFile)) {
   for (const line of readFileSync(envFile, "utf8").split(/\r?\n/)) {
@@ -12,11 +11,6 @@ if (existsSync(envFile)) {
   }
 }
 
-/**
- * Visual QA against approved Figma frames. Local gate (see CLAUDE.md "Visual QA gate").
- * Uses the locally installed Google Chrome (no browser download). Start the dev server
- * first (`npm run dev`); frames that need API data also need the backend running.
- */
 export default defineConfig({
   testDir: ".",
   testMatch: "visual.spec.ts",

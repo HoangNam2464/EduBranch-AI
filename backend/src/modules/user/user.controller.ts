@@ -3,12 +3,6 @@ import { UserService } from "./user.service";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 
-/**
- * UserController — profile of the signed-in user (any role).
- *
- * GET   /api/v1/users/me — current profile
- * PATCH /api/v1/users/me — update own full name / interface language
- */
 @Controller("users")
 export class UserController {
   constructor(private readonly userService: UserService) {}

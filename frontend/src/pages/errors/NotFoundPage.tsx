@@ -3,7 +3,6 @@ import { NotFoundStatusPage } from "@/components/feedback";
 import { useAuthStore } from "@/stores/authStore";
 import { resolvePortal } from "@/routes/guards";
 
-/** 404 — full page, no app shell (Figma 01.5). */
 export function NotFoundPage() {
   const navigate = useNavigate();
   const location = useLocation();

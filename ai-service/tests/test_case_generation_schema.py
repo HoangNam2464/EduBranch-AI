@@ -89,7 +89,6 @@ def test_terminal_node_property():
 
 def test_min_length_validation_failures():
     """Verify field length constraints on title, description, situation, text, and consequence."""
-    # 1. Title too short (< 5 chars)
     with pytest.raises(ValidationError) as exc:
         CaseGenerationOutput(
             title="Tiny",
@@ -110,7 +109,6 @@ def test_min_length_validation_failures():
         )
     assert "title" in str(exc.value)
 
-    # 2. Description too short (< 20 chars)
     with pytest.raises(ValidationError) as exc:
         CaseGenerationOutput(
             title="Valid Case Title",
@@ -131,17 +129,14 @@ def test_min_length_validation_failures():
         )
     assert "description" in str(exc.value)
 
-    # 3. Situation text too short (< 20 chars)
     with pytest.raises(ValidationError) as exc:
         CaseNode(situation="Short dilemma", options=[])
     assert "situation" in str(exc.value)
 
-    # 4. Option text too short (< 5 chars)
     with pytest.raises(ValidationError) as exc:
         CaseOption(text="Go", consequence="Valid consequence text.")
     assert "text" in str(exc.value)
 
-    # 5. Consequence text too short (< 10 chars)
     with pytest.raises(ValidationError) as exc:
         CaseOption(text="Valid option", consequence="Bad")
     assert "consequence" in str(exc.value)
@@ -153,7 +148,7 @@ def test_out_of_bounds_root_node_index():
         CaseGenerationOutput(
             title="Valid Case Title",
             description="Valid description with plenty of characters for higher education.",
-            root_node_index=5,  # Out of range (only 2 nodes exist)
+            root_node_index=5,
             nodes=[
                 CaseNode(
                     situation="First situation with enough descriptive content.",
@@ -185,7 +180,7 @@ def test_out_of_bounds_next_node_index():
                         CaseOption(
                             text="Option A choice",
                             consequence="Consequence A outcome text.",
-                            next_node_index=99,  # Non-existent node
+                            next_node_index=99,
                         )
                     ],
                 ),

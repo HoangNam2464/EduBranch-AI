@@ -2,7 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { isEmptyMetricValue, MetricCard, type MetricCardVariant } from "@/components/ds/MetricCard";
+import { isEmptyMetricValue } from "@/components/ds/MetricCard.helpers";
+import { MetricCard, type MetricCardVariant } from "@/components/ds/MetricCard";
 
 describe("MetricCard (T002 / AC-M1, AC-M2)", () => {
   describe("isEmptyMetricValue pure function", () => {

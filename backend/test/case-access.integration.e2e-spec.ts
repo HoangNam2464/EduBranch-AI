@@ -12,11 +12,6 @@ import { CourseService } from "../src/modules/course/course.service";
 import { BranchingAttemptService } from "../src/modules/branching-attempt/branching-attempt.service";
 import { verifyPostgresOrFailClosed } from "./helpers/require-postgres";
 
-/**
- * Real PostgreSQL 16 integration tests for CASE-ACCESS-HARDENING (H1–H3, G, H, I).
- * Uses a dedicated throwaway database `edubranch_case_access_it` (never writes to `edubranch_ai`),
- * runs MigrationRunner V1–V8, and drops the throwaway database in afterAll.
- */
 describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, I)", () => {
   const base = {
     host: process.env.POSTGRES_HOST || "localhost",
@@ -84,7 +79,6 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
 
     const q = (t: string, p: any[]) => pool!.query(t, p);
 
-    // Users
     const insUser = (uid: string, email: string, name: string, role: string) =>
       q(`INSERT INTO users (id, email, password_hash, full_name, role) VALUES ($1,$2,'hash',$3,$4)`, [
         uid,
@@ -98,7 +92,6 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
     await insUser(id.stuS, "stuS@student.edu.vn", "Student S", "STUDENT");
     await insUser(id.stuT, "stuT@student.edu.vn", "Student T", "STUDENT");
 
-    // Courses: A (owned by A), B (owned by B), C (owned by B)
     await q(
       `INSERT INTO courses (id, name, description, course_code, lecturer_id, invite_code, invite_code_active, is_active)
        VALUES ($1,'Course A','Desc A','CRS-A',$2,'INVITEA1',TRUE,TRUE)`,
@@ -115,10 +108,8 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
       [id.cC, id.lectB],
     );
 
-    // Enrollment: Student S in Course A only; Student T enrolled nowhere
     await q(`INSERT INTO course_enrollments (course_id, student_id) VALUES ($1, $2)`, [id.cA, id.stuS]);
 
-    // Cases
     const insCase = (cid: string, courseId: string, creator: string, status: string, title: string) =>
       q(
         `INSERT INTO cases (id, title, description, course_id, created_by, status, learning_mode, context_text, problem_text)
@@ -131,7 +122,6 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
     await insCase(id.pB, id.cB, id.lectB, "PUBLISHED", "Published B");
     await insCase(id.dC, id.cC, id.lectB, "DRAFT", "Draft C");
 
-    // Draft A small tree
     await q(
       `INSERT INTO case_nodes (id, case_id, situation, is_terminal, node_index) VALUES ($1,$2,'Draft root',FALSE,0)`,
       [id.dANode, id.dA],
@@ -142,14 +132,12 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
     );
     await q(`UPDATE cases SET root_node_id = $1 WHERE id = $2`, [id.dANode, id.dA]);
 
-    // Published B node (also target of cross-case bad edge test in H)
     await q(
       `INSERT INTO case_nodes (id, case_id, situation, is_terminal, node_index) VALUES ($1,$2,'Other case node',TRUE,0)`,
       [id.nOtherCase, id.pB],
     );
     await q(`UPDATE cases SET root_node_id = $1 WHERE id = $2`, [id.nOtherCase, id.pB]);
 
-    // Published A tree: nRoot -> (optToMid -> nMid, optNullTerm -> NULL); nMid -> (optToTerm -> nTerm, optCrossCase -> nOtherCase)
     await q(
       `INSERT INTO case_nodes (id, case_id, situation, is_terminal, node_index) VALUES
          ($1,$4,'Root situation',FALSE,0),
@@ -330,6 +318,8 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
           "description",
           "course_code",
           "academic_year",
+          "semester",
+          "section_code",
           "lecturer_name",
           "enrolled_at",
           "published_cases_count",
@@ -363,7 +353,6 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
 
   describe("H: chooseOption cross-case guard & NULL target rejected", () => {
     itDb("H: cross-case next_node_id returns 400 and leaves attempt unchanged; NULL target rejected without a fake outcome", async () => {
-      // 1. Cross-case next_node_id test
       const att1 = await attemptService.startAttempt(id.pA, id.stuT);
       await attemptService.chooseOption(att1.id, id.stuT, {
         nodeId: id.nRoot,
@@ -392,7 +381,6 @@ describe("Case Access Hardening — real PostgreSQL integration (H1–H3, G, H, 
       );
       expect(midReasoning.rows).toHaveLength(0);
 
-      // 2. NULL target rejected test
       const att2 = await attemptService.startAttempt(id.pA, id.stuT);
       await expect(attemptService.chooseOption(att2.id, id.stuT, {
         nodeId: id.nRoot, selectedOptionId: id.optNullTerm,

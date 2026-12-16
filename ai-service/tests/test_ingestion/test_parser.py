@@ -18,9 +18,6 @@ from app.ingestion.parser import DocumentParser
 from app.core.exceptions import DocumentParsingException
 
 
-# ---------------------------------------------------------------------------
-# Helpers to build synthetic in-memory documents
-# ---------------------------------------------------------------------------
 def make_pdf_bytes(text: str) -> bytes:
     """Create a minimal valid single-page PDF with the given text."""
     content = (
@@ -92,15 +89,9 @@ def make_non_docx_zip_bytes() -> bytes:
     return buf.getvalue()
 
 
-# ---------------------------------------------------------------------------
-# Parser tests
-# ---------------------------------------------------------------------------
 class TestDocumentParser:
     """Tests for DocumentParser parsing and normalization."""
 
-    # -----------------------------------------------------------------------
-    # PDF parsing tests (BE-007)
-    # -----------------------------------------------------------------------
     def test_pdf_parse_multi_page(self):
         """AC-1: Multi-page PDF text extraction should extract all pages sequentially."""
         pages = [
@@ -159,9 +150,6 @@ class TestDocumentParser:
         with pytest.raises(DocumentParsingException, match="No extractable text found in PDF"):
             parser.parse_bytes(content, "application/pdf")
 
-    # -----------------------------------------------------------------------
-    # Text cleaning and UTF-8 normalization (AC-2)
-    # -----------------------------------------------------------------------
     def test_text_cleaning_control_characters(self):
         """AC-2: Parser must remove null bytes, BOM, zero-width chars, and ASCII control characters."""
         parser = DocumentParser()
@@ -194,9 +182,6 @@ class TestDocumentParser:
         assert unicodedata.is_normalized("NFC", cleaned)
         assert cleaned == "Trường Đại học Kinh tế & Luật"
 
-    # -----------------------------------------------------------------------
-    # DOCX parsing tests (BE-008)
-    # -----------------------------------------------------------------------
     def test_docx_parse_simple_text(self):
         """AC-1: DOCX with a single paragraph should return that text."""
         content = make_docx_bytes("Hello, university students!")

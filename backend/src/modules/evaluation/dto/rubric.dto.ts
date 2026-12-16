@@ -1,12 +1,10 @@
 import { Transform } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateIf } from "class-validator";
 
-/** Absent is allowed; an explicit null is validated (and rejected), unlike @IsOptional(). */
 const present = (_o: object, v: unknown) => v !== undefined;
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
 
-/** FR-EVAL-01 / UX 07.8: three fixed criteria on a 1-5 scale, optional note. */
 export class CreateRubricDto {
   @IsUUID()
   caseId!: string;

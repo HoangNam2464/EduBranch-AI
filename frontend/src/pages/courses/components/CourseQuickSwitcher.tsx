@@ -1,15 +1,14 @@
-import { academicYearLabel } from "@/pages/courses/courseLabel";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { offeringLabel } from "@/pages/courses/courseLabel";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, BookOpen, Check, ChevronDown } from "lucide-react";
 import { cx, FOCUS_RING, SPRING_OVERLAY, StatusPill } from "@/components/ds";
-import { buildPath, PATHS, withQuery } from "@/routes/paths";
+import { PATHS } from "@/routes/paths";
 import { courseService } from "@/services/courseService";
 import type { Course } from "@/types";
-
-export type CourseSwitcherTab = "overview" | "materials" | "cases" | "feedback" | "statistics";
+import { type CourseSwitcherTab, resolveCourseTabTarget } from "./CourseQuickSwitcher.helpers";
 
 export interface CourseQuickSwitcherProps {
   courseId: string;
@@ -23,23 +22,6 @@ export interface CourseQuickSwitcherProps {
   allCoursesLabel?: string;
   placeholderLabel?: string;
   className?: string;
-}
-
-export function resolveCourseTabTarget(courseId: string, activeTab: CourseSwitcherTab = "overview"): string {
-  const detailPath = buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId });
-  switch (activeTab) {
-    case "materials":
-      return buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId });
-    case "cases":
-      return buildPath(PATHS.LECTURER.COURSE_CASES, { courseId });
-    case "feedback":
-      return withQuery(detailPath, { tab: "feedback" });
-    case "statistics":
-      return withQuery(detailPath, { tab: "statistics" });
-    case "overview":
-    default:
-      return detailPath;
-  }
 }
 
 export function CourseQuickSwitcher({
@@ -62,14 +44,13 @@ export function CourseQuickSwitcher({
 
   const [open, setOpen] = useState(false);
   const [fetchedCourses, setFetchedCourses] = useState<Course[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const loading = providedCourses === undefined && fetchedCourses === null;
 
   const courses = providedCourses ?? fetchedCourses ?? [];
 
   useEffect(() => {
     if (providedCourses !== undefined || fetchedCourses !== null) return;
     let cancelled = false;
-    setLoading(true);
     courseService
       .getMyCourses({ includeArchived: true })
       .then((list) => {
@@ -77,9 +58,6 @@ export function CourseQuickSwitcher({
       })
       .catch(() => {
         if (!cancelled) setFetchedCourses([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
@@ -106,10 +84,7 @@ export function CourseQuickSwitcher({
     };
   }, [open]);
 
-  const activeCourse = useMemo(
-    () => (courseId ? courses.find((c) => c.id === courseId) : undefined),
-    [courses, courseId],
-  );
+  const activeCourse = courseId ? courses.find((c) => c.id === courseId) : undefined;
 
   const displayCode = courseCode ?? activeCourse?.courseCode ?? "";
   const displayName =
@@ -160,10 +135,10 @@ export function CourseQuickSwitcher({
             "max-w-[200px] truncate text-[13px] leading-5 font-medium sm:max-w-[280px]",
             !courseId && !allowAllCourses ? "text-ink-secondary" : "text-ink",
           )}
-          title={displayName}
+          title={[displayName, offeringLabel(activeCourse)].filter(Boolean).join(" · ")}
         >
+          {offeringLabel(activeCourse) && `${offeringLabel(activeCourse)} · `}
           {displayCode.toUpperCase() === displayName.toUpperCase() ? displayCode.toUpperCase() : displayName}
-          {activeCourse?.academicYear && ` · ${academicYearLabel(activeCourse.academicYear)}`}
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -242,9 +217,9 @@ export function CourseQuickSwitcher({
                             {item.courseCode.toUpperCase()}
                           </span>
                         )}
-                        <span className={cx("truncate text-[13px] leading-5", selected ? "font-semibold" : "font-medium")}>
-                          {item.courseCode?.toUpperCase() === item.name.toUpperCase() ? item.name.toUpperCase() : item.name}
-                          {item.academicYear && ` · ${academicYearLabel(item.academicYear)}`}
+                        <span className={cx("min-w-0 text-[13px] leading-5", selected ? "font-semibold" : "font-medium")}>
+                          <span className="block truncate">{item.courseCode?.toUpperCase() === item.name.toUpperCase() ? item.name.toUpperCase() : item.name}</span>
+                          {offeringLabel(item) && <span className="block whitespace-normal break-words text-xs">{offeringLabel(item)}</span>}
                         </span>
                         {!item.active && (
                           <StatusPill tone="neutral" size="xs">

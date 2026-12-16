@@ -1,13 +1,3 @@
-/**
- * EduBranch AI — AI Reasoning / Challenge Support Service
- * Communicates exclusively with the NestJS Backend Gateway (/api/v1/challenge-support/*).
- *
- * Governance:
- *   - Max 2 rounds hard-capped.
- *   - Socratic counter-questions only.
- *   - Never simulates successful answers or grades.
- */
-
 import apiClient from "@/services/apiClient";
 import i18n from "@/lib/i18n";
 import {
@@ -18,10 +8,6 @@ import {
 
 type Envelope<T> = { status: string; data: T };
 
-/**
- * ADR-003 T4 Timeout Hierarchy:
- * AI Service (42s) < Backend Gateway (65s) < Frontend SPA (90s).
- */
 export const CHALLENGE_SUPPORT_TIMEOUT_MS = 90_000;
 
 const CHALLENGE_SESSION_MAP_KEY = "edubranch-challenge-sessions";
@@ -45,7 +31,6 @@ export function rememberChallengeSession(targetId: string | null | undefined, se
     map[targetId] = sessionId;
     window.sessionStorage?.setItem(CHALLENGE_SESSION_MAP_KEY, JSON.stringify(map));
   } catch {
-    // ignore storage quota/access restrictions
   }
 }
 
@@ -69,10 +54,6 @@ export type CreateChallengeSessionTarget =
   | { reviewSubmissionId: string; reasoningId?: never; caseId?: string };
 
 export const challengeSupportService = {
-  /**
-   * Creates or retrieves a Challenge Support session for a reasoning ID (BRANCHING_STUDY)
-   * or a reviewSubmissionId (REVIEW_STUDY), preserving string reasoningId compatibility.
-   */
   async createOrGetSession(target: CreateChallengeSessionTarget): Promise<ChallengeSession> {
     let payload: { reasoningId?: string; reviewSubmissionId?: string; caseId?: string };
     if (typeof target === "string") {
@@ -105,11 +86,6 @@ export const challengeSupportService = {
     return mapped;
   },
 
-  /**
-   * Submits student reply for Round 1, generates Round 2 counter-question,
-   * advances round to 2, and marks session as isCompleted.
-   * Throws 409 if session is already completed or at round 2.
-   */
   async sendReply(sessionId: string, reply: string): Promise<ChallengeSession> {
     const res = await apiClient.post<Envelope<ChallengeSessionRow>>(
       `/challenge-support/sessions/${sessionId}/replies`,
@@ -119,9 +95,6 @@ export const challengeSupportService = {
     return toChallengeSession(res.data.data);
   },
 
-  /**
-   * Fetches an existing session and all message exchanges.
-   */
   async getSession(sessionId: string): Promise<ChallengeSession> {
     const res = await apiClient.get<Envelope<ChallengeSessionRow>>(
       `/challenge-support/sessions/${sessionId}`,
@@ -132,9 +105,6 @@ export const challengeSupportService = {
     return mapped;
   },
 
-  /**
-   * Concludes the session early if the student skips Round 2.
-   */
   async completeSession(sessionId: string): Promise<ChallengeSession> {
     const res = await apiClient.post<Envelope<ChallengeSessionRow>>(
       `/challenge-support/sessions/${sessionId}/complete`,

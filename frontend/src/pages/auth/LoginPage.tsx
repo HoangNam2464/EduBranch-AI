@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
@@ -21,10 +21,6 @@ import {
 } from "@/pages/auth/components/AuthLayout";
 import showcaseImage from "@/pages/auth/assets/showcase-login.webp";
 
-/**
- * Sign-in page (`00.3`) with Remember Me session persistence,
- * Google & Microsoft OIDC sign-in, and unverified Lecturer pending redirect.
- */
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -32,7 +28,7 @@ export function LoginPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const login = useAuthStore((s) => s.login);
-  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -64,7 +60,7 @@ export function LoginPage() {
       return;
     }
 
-    submittingRef.current = true;
+    setSubmitting(true);
     setLoading(true);
     setError(null);
     setInfoMsg(null);
@@ -76,7 +72,7 @@ export function LoginPage() {
         rememberMe,
       });
       if (result.user.role === "ADMIN") {
-        submittingRef.current = false;
+        setSubmitting(false);
         setError(t("g1.errors.invalidCredentials"));
         return;
       }
@@ -94,7 +90,7 @@ export function LoginPage() {
       const destination = resolveSafeReturnUrl(returnUrl, result.user.role);
       navigate(destination, { replace: true });
     } catch (err) {
-      submittingRef.current = false;
+      setSubmitting(false);
       setError(authErrorMessage(err, t, "login"));
     } finally {
       setLoading(false);
@@ -129,7 +125,6 @@ export function LoginPage() {
             }),
           );
         } catch {
-          // ignore storage quota errors
         }
         window.location.assign(res.authorizationUrl);
       }
@@ -153,7 +148,7 @@ export function LoginPage() {
 
   const isBusy = loading || oauthLoading !== null;
 
-  if (isAuthenticated && user && !isBusy && !submittingRef.current) {
+  if (isAuthenticated && user && !isBusy && !submitting) {
     const isUnverifiedLecturer =
       user.role === "LECTURER" &&
       (user.lecturerVerificationStatus === "PENDING" ||

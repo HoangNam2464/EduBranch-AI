@@ -1,17 +1,5 @@
-/**
- * Socratic support for the lesson dialog and direct session links.
- *
- * Socratic counter-questions only,
- * 1–2 rounds hard cap, the AI never grades, scores or judges correctness.
- *
- * Gateway Integration:
- *   - Supports both BRANCHING_STUDY (reasoningId) and REVIEW_STUDY (reviewSubmissionId).
- *   - Round 1: displays AI counter-question, allows 1 student reply (up to 1000 chars) or Skip.
- *   - Round 2: sends reply via POST /api/v1/challenge-support/sessions/:id/replies,
- *     displays Round 1 exchange and final Round 2 counter-question with completed banner.
- *   - Early complete (Skip): marks session completed cleanly without fake Round 2 banner.
- */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useElapsedSeconds } from "@/lib/useElapsedSeconds";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, CircleAlert, Loader2, MessageSquare, X } from "lucide-react";
@@ -23,8 +11,8 @@ import { BarButton } from "@/pages/branching/ReflectionPage";
 import { PATHS, buildPath } from "@/routes/paths";
 import { challengeSupportService } from "@/services/challengeSupportService";
 import type { ChallengeSession } from "@/services/mappers/challengeSupport";
+import { formatChallengeElapsedLabel, getChallengeErrorMessage, evaluateChallengePageState, resolveChallengeBackTarget, shouldShowCompletedRound2Banner } from "./ChallengeSupport.helpers";
 
-/** Maximum length of a student's challenge reply in Figma 05.5 ("0 / 1000 ký tự"). */
 export const REPLY_MAX = 1000;
 
 export interface ChallengeDialogProps {
@@ -40,55 +28,13 @@ export interface ChallengeDialogProps {
   existingSessionId?: string | null;
 }
 
-/** Formats an honest elapsed-seconds status label (`1s, 2s...`, zero fake percentage bar). */
-export function formatChallengeElapsedLabel(baseLabel: string, elapsedSeconds: number): string {
-  const secs = Math.max(1, Math.floor(elapsedSeconds));
-  return `${baseLabel} (${secs}s)`;
+export function ChallengeDialog(props: ChallengeDialogProps) {
+  if (!props.open) return null;
+  const target = JSON.stringify([props.caseId, props.reasoningId, props.reviewSubmissionId, props.existingSessionId]);
+  return <OpenChallengeDialog key={target} {...props} />;
 }
 
-function useElapsedSeconds(active: boolean): number {
-  const [elapsed, setElapsed] = useState(1);
-  useEffect(() => {
-    if (!active) {
-      setElapsed(1);
-      return;
-    }
-    setElapsed(1);
-    const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [active]);
-  return elapsed;
-}
-
-/** Maps API error status/code to localized user-friendly message. */
-export function getChallengeErrorMessage(err: any, t: (key: string) => string): string {
-  const status = err?.response?.status;
-  const code = err?.response?.data?.code;
-  const axiosCode = err?.code;
-
-  if (status === 409 || code === "MAX_ROUNDS_REACHED") {
-    return t("g5.challenge.errors.maxRoundsReached");
-  }
-  if (
-    status === 502 ||
-    status === 503 ||
-    status === 504 ||
-    code === "AI_SERVICE_UNAVAILABLE" ||
-    axiosCode === "ECONNABORTED" ||
-    (Boolean(err?.isAxiosError) && !err?.response)
-  ) {
-    return t("g5.challenge.errors.aiUnavailable");
-  }
-  if (status === 403) {
-    return t("g5.challenge.errors.forbidden");
-  }
-  if (status === 404) {
-    return t("g5.challenge.errors.notFound");
-  }
-  return t("g5.challenge.errors.generic");
-}
-
-export function ChallengeDialog({
+function OpenChallengeDialog({
   open,
   onClose,
   stepNumber = 1,
@@ -102,12 +48,12 @@ export function ChallengeDialog({
 }: ChallengeDialogProps) {
   const { t } = useTranslation();
   const [session, setSession] = useState<ChallengeSession | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(reasoningId?.trim() || reviewSubmissionId?.trim() || existingSessionId?.trim()));
   const [sending, setSending] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
-  const dialogElapsed = useElapsedSeconds(loading || sending);
+  const dialogElapsed = useElapsedSeconds(loading || sending, 1);
   const seqRef = useRef(0);
 
   const hasTarget = Boolean(
@@ -115,69 +61,43 @@ export function ChallengeDialog({
   );
   const isReviewMode = Boolean(reviewSubmissionId) || session?.learningMode === "REVIEW_STUDY";
 
-  const loadSession = useCallback(async () => {
-    const trimmedExisting = existingSessionId?.trim() || "";
-    const trimmedReview = reviewSubmissionId?.trim() || "";
-    const trimmedReasoning = reasoningId?.trim() || "";
-    if (!trimmedExisting && !trimmedReview && !trimmedReasoning) return;
-
-    const seq = ++seqRef.current;
-    setLoading(true);
-    setError(null);
-    try {
-      let data: ChallengeSession;
-      if (trimmedExisting) {
-        try {
-          data = await challengeSupportService.getSession(trimmedExisting);
-        } catch (getErr: any) {
-          if (getErr?.response?.status === 404 && (trimmedReview || trimmedReasoning)) {
-            data = trimmedReview
-              ? await challengeSupportService.createOrGetSession({
-                  reviewSubmissionId: trimmedReview,
-                  ...(caseId ? { caseId } : {}),
-                })
-              : await challengeSupportService.createOrGetSession(
-                  caseId ? { reasoningId: trimmedReasoning, caseId } : trimmedReasoning,
-                );
-          } else {
-            throw getErr;
-          }
-        }
-      } else if (trimmedReview) {
-        data = await challengeSupportService.createOrGetSession({
-          reviewSubmissionId: trimmedReview,
-          ...(caseId ? { caseId } : {}),
-        });
-      } else {
-        data = await challengeSupportService.createOrGetSession(
-          caseId ? { reasoningId: trimmedReasoning, caseId } : trimmedReasoning,
-        );
-      }
-      if (seqRef.current !== seq) return;
-      setSession(data);
-    } catch (err: any) {
-      if (seqRef.current !== seq) return;
-      setError(getChallengeErrorMessage(err, t));
-    } finally {
-      if (seqRef.current === seq) {
-        setLoading(false);
-      }
-    }
-  }, [caseId, existingSessionId, reasoningId, reviewSubmissionId, t]);
+  const [retry, setRetry] = useState(0);
+  const showLoadError = useEffectEvent((err: unknown) => setError(getChallengeErrorMessage(err, t)));
 
   useEffect(() => {
-    if (open && hasTarget) {
-      void loadSession();
-    } else if (!open) {
-      seqRef.current += 1;
-      setSession(null);
-      setLoading(false);
-      setSending(false);
-      setCompleting(false);
-      setError(null);
-      setReplyText("");
+    if (!hasTarget) return;
+    const seq = ++seqRef.current;
+    const existing = existingSessionId?.trim();
+    const review = reviewSubmissionId?.trim();
+    const reasoning = reasoningId?.trim() ?? "";
+    let active = true;
+    async function requestSession() {
+      if (existing) {
+        try {
+          return await challengeSupportService.getSession(existing);
+        } catch (err: any) {
+          if (!active || err?.response?.status !== 404 || (!review && !reasoning)) throw err;
+        }
+      }
+      if (review) {
+        return challengeSupportService.createOrGetSession({
+          reviewSubmissionId: review,
+          ...(caseId ? { caseId } : {}),
+        });
+      }
+      return challengeSupportService.createOrGetSession(caseId ? { reasoningId: reasoning, caseId } : reasoning);
     }
-  }, [open, hasTarget, loadSession]);
+    queueMicrotask(() => {
+      if (!active) return;
+      requestSession().then(
+        (data) => { if (active && seqRef.current === seq) setSession(data); },
+        (err) => { if (active && seqRef.current === seq) showLoadError(err); },
+      ).finally(() => {
+        if (active && seqRef.current === seq) setLoading(false);
+      });
+    });
+    return () => { active = false; };
+  }, [caseId, existingSessionId, reasoningId, reviewSubmissionId, hasTarget, retry]);
 
   const handleSendReply = async () => {
     if (!session || !replyText.trim() || sending || completing) return;
@@ -284,7 +204,11 @@ export function ChallengeDialog({
           <Button variant="secondary" size="md" onClick={onClose}>
             {t("g5.common.close")}
           </Button>
-          <Button size="md" onClick={() => void loadSession()}>
+          <Button size="md" onClick={() => {
+            setLoading(true);
+            setError(null);
+            setRetry((n) => n + 1);
+          }}>
             {t("g5.challenge.retry")}
           </Button>
         </div>
@@ -385,7 +309,6 @@ export function ChallengeDialog({
           )}
         </div>
 
-        {/* Context Block: Branching Decision or Review Study Submission Summary */}
         {isReviewMode ? (
           <div className="flex max-h-44 flex-col gap-2 overflow-y-auto rounded-eb-lg bg-canvas px-4 py-3.5">
             {resolvedPrompt && (
@@ -433,7 +356,6 @@ export function ChallengeDialog({
           </div>
         )}
 
-        {/* Loading state (instant open with honest elapsed-seconds counter) */}
         {loading && (
           <div
             role="status"
@@ -446,7 +368,6 @@ export function ChallengeDialog({
           </div>
         )}
 
-        {/* Error state */}
         {error && (
           <div
             role="alert"
@@ -471,7 +392,6 @@ export function ChallengeDialog({
           </div>
         )}
 
-        {/* Missing target error */}
         {!hasTarget && !loading && !error && (
           <div
             role="alert"
@@ -487,7 +407,6 @@ export function ChallengeDialog({
           </div>
         )}
 
-        {/* Active Flow: Round 1 */}
         {session && !isCompleted && !loading && (
           <>
             {q1 && (
@@ -517,7 +436,6 @@ export function ChallengeDialog({
           </>
         )}
 
-        {/* Completed Flow: Round 1/2 Transcript */}
         {session && isCompleted && !loading && (
           <div className="flex flex-col gap-3">
             {showRound2Completed && (
@@ -571,122 +489,60 @@ export function ChallengeDialog({
   );
 }
 
-/** Verifies that the fetched challenge session belongs to the active URL caseId before rendering. */
-export function evaluateChallengePageState(
-  session: ChallengeSession | null,
-  routeCaseId: string,
-): "ready" | "notFound" {
-  if (!session || !routeCaseId || !session.caseId) {
-    return "notFound";
-  }
-  return session.caseId === routeCaseId ? "ready" : "notFound";
-}
-
-/** Resolves mode-aware return destination and L10N-B button label. */
-export function resolveChallengeBackTarget(
-  session: ChallengeSession | null,
-  routeCaseId: string,
-): { to: string; labelKey: string } {
-  if (!session || evaluateChallengePageState(session, routeCaseId) !== "ready") {
-    return {
-      to: PATHS.STUDENT.COURSES,
-      labelKey: "g5.feedback.backToDesk",
-    };
-  }
-  if (session.learningMode === "REVIEW_STUDY") {
-    return {
-      to: buildPath(PATHS.STUDENT.REVIEW_STUDY, { caseId: routeCaseId }),
-      labelKey: "g5.feedback.backToWork",
-    };
-  }
-  return {
-    to: session.attemptId
-      ? buildPath(PATHS.STUDENT.BRANCHING_REVIEW, { caseId: routeCaseId, attemptId: session.attemptId })
-      : buildPath(PATHS.STUDENT.BRANCHING_PLAY, { caseId: routeCaseId }),
-    labelKey: "g5.challenge.backToReview",
-  };
-}
-
-/** Round 2 completion banner/footer must appear ONLY when currentRound >= 2 (not on Round 1 skip). */
-export function shouldShowCompletedRound2Banner(
-  session: Pick<ChallengeSession, "isCompleted" | "currentRound">,
-): boolean {
-  return Boolean(session.isCompleted && session.currentRound >= 2);
-}
-
-/** Standalone route PATHS.STUDENT.CHALLENGE — Dedicated Challenge Page */
 export function ChallengeSupportPage() {
+  const { caseId = "", sessionId = "" } = useParams();
+  return <ChallengeSessionPage key={JSON.stringify([caseId, sessionId])} caseId={caseId} sessionId={sessionId} />;
+}
+
+function ChallengeSessionPage({ caseId, sessionId }: { caseId: string; sessionId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { caseId = "", sessionId = "" } = useParams();
   const [session, setSession] = useState<ChallengeSession | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(caseId && sessionId));
   const [loadError, setLoadError] = useState<{ message: string; retryable: boolean } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const [sending, setSending] = useState(false);
   const [completing, setCompleting] = useState(false);
-  const loadingElapsed = useElapsedSeconds(loading);
-  const sendingElapsed = useElapsedSeconds(sending);
+  const loadingElapsed = useElapsedSeconds(loading, 1);
+  const sendingElapsed = useElapsedSeconds(sending, 1);
 
   const activeRouteKey = `${caseId}::${sessionId}`;
   const activeRouteKeyRef = useRef(activeRouteKey);
-  activeRouteKeyRef.current = activeRouteKey;
+  useLayoutEffect(() => {
+    activeRouteKeyRef.current = activeRouteKey;
+    return () => { activeRouteKeyRef.current = ""; };
+  }, [activeRouteKey]);
   const requestSeqRef = useRef(0);
 
-  const loadSession = useCallback(async () => {
-    const seq = ++requestSeqRef.current;
-    const expectedKey = activeRouteKeyRef.current;
-
-    if (!sessionId || !caseId) {
-      setSession(null);
-      setLoading(false);
-      setLoadError({ message: t("g5.challenge.unavailableBody"), retryable: false });
-      return;
-    }
-
-    setLoading(true);
-    setSession(null);
-    setLoadError(null);
-    setActionError(null);
-
-    try {
-      const data = await challengeSupportService.getSession(sessionId);
-      if (requestSeqRef.current !== seq || activeRouteKeyRef.current !== expectedKey) {
-        return;
-      }
-      if (evaluateChallengePageState(data, caseId) !== "ready") {
-        setSession(null);
-        setLoadError({ message: t("g5.challenge.errors.notFound"), retryable: false });
-        return;
-      }
-      setSession(data);
-    } catch (err: any) {
-      if (requestSeqRef.current !== seq || activeRouteKeyRef.current !== expectedKey) {
-        return;
-      }
-      const status = err?.response?.status;
-      setSession(null);
-      setLoadError({
-        message: getChallengeErrorMessage(err, t),
-        retryable: status !== 403 && status !== 404,
-      });
-    } finally {
-      if (requestSeqRef.current === seq && activeRouteKeyRef.current === expectedKey) {
-        setLoading(false);
-      }
-    }
-  }, [caseId, sessionId, t]);
+  const [retry, setRetry] = useState(0);
+  const reportLoadError = useEffectEvent((err: any) => {
+    const status = err?.response?.status;
+    setLoadError({
+      message: getChallengeErrorMessage(err, t),
+      retryable: status !== 403 && status !== 404,
+    });
+  });
+  const reportNotFound = useEffectEvent(() => {
+    setLoadError({ message: t("g5.challenge.errors.notFound"), retryable: false });
+  });
 
   useEffect(() => {
-    setSession(null);
-    setLoadError(null);
-    setActionError(null);
-    setReplyText("");
-    setSending(false);
-    setCompleting(false);
-    void loadSession();
-  }, [loadSession]);
+    if (!sessionId || !caseId) return;
+    const seq = ++requestSeqRef.current;
+    let active = true;
+    challengeSupportService.getSession(sessionId).then(
+      (data) => {
+        if (!active || requestSeqRef.current !== seq) return;
+        if (evaluateChallengePageState(data, caseId) !== "ready") reportNotFound();
+        else setSession(data);
+      },
+      (err) => { if (active && requestSeqRef.current === seq) reportLoadError(err); },
+    ).finally(() => {
+      if (active && requestSeqRef.current === seq) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [caseId, sessionId, retry]);
 
   const validSession =
     session && evaluateChallengePageState(session, caseId) === "ready" ? session : null;
@@ -737,7 +593,6 @@ export function ChallengeSupportPage() {
             setSession(reloaded);
           }
         } catch {
-          // Keep current session snapshot; display error banner below
         }
       }
       setActionError(getChallengeErrorMessage(err, t));
@@ -811,7 +666,12 @@ export function ChallengeSupportPage() {
             </Button>
           )}
           {loadError?.retryable && (
-            <Button onClick={() => void loadSession()}>
+            <Button onClick={() => {
+              setLoading(true);
+              setLoadError(null);
+              setActionError(null);
+              setRetry((n) => n + 1);
+            }}>
               {t("g5.challenge.retry")}
             </Button>
           )}
@@ -841,7 +701,6 @@ export function ChallengeSupportPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[840px] flex-col gap-5">
-      {/* Header & Case Context Summary */}
       <Card className="gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">

@@ -16,7 +16,8 @@ import {
 } from "@/components/ds";
 import { ErrorState, SkeletonBlock, SkeletonLine, SkeletonRegion } from "@/components/feedback";
 import { stripDuplicateOutcomePrefix } from "@/pages/cases/caseEdits";
-import { DecisionTreeCanvas, orderNodes } from "@/pages/cases/CaseReviewParts";
+import { DecisionTreeCanvas } from "@/pages/cases/CaseReviewParts";
+import { orderNodes } from "@/pages/cases/CaseReviewParts.helpers";
 import { analyzeTree } from "@/pages/cases/caseTree";
 import { formatDay } from "@/pages/cases/caseUi";
 import { buildPath, PATHS } from "@/routes/paths";
@@ -44,18 +45,26 @@ export function AdminCasePreviewDrawer({
 }: AdminCasePreviewDrawerProps) {
   const { t } = useTranslation();
   const [caseData, setCaseData] = useState<CaseDetail | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(open && caseId));
   const [errorCode, setErrorCode] = useState<number | undefined>(undefined);
   const [hasError, setHasError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
+  const target = open ? caseId : null;
+  const [previousTarget, setPreviousTarget] = useState(target);
+  if (previousTarget !== target) {
+    setPreviousTarget(target);
+    setCaseData(null);
+    setSelectedNodeId(null);
+    setLoading(Boolean(target));
+    setHasError(false);
+    setErrorCode(undefined);
+  }
+
   useEffect(() => {
     if (!open || !caseId) return;
     let cancelled = false;
-    setLoading(true);
-    setHasError(false);
-    setErrorCode(undefined);
 
     caseService
       .getCaseById(caseId)
@@ -137,7 +146,7 @@ export function AdminCasePreviewDrawer({
         title={t(`caseReview.load.${kind}Title`)}
         description={t(`caseReview.load.${kind}Description`)}
         errorCode={errorCode}
-        onRetry={kind === "error" ? () => setReloadTick((k) => k + 1) : undefined}
+        onRetry={kind === "error" ? () => { setLoading(true); setHasError(false); setReloadTick((k) => k + 1); } : undefined}
       />
     );
   } else if (!caseData) {
@@ -145,7 +154,6 @@ export function AdminCasePreviewDrawer({
   } else if (caseData.learningMode === "REVIEW_STUDY") {
     body = (
       <div className="flex flex-col gap-5">
-        {/* Metadata card */}
         <div className="grid grid-cols-1 gap-3 rounded-eb-lg border border-line-soft bg-canvas p-4 sm:grid-cols-3">
           <div className="flex flex-col gap-0.5">
             <span className="text-[11.5px] leading-4 text-ink-secondary">{t("g5.common.course")}</span>
@@ -203,7 +211,6 @@ export function AdminCasePreviewDrawer({
   } else {
     body = (
       <div className="flex flex-col gap-5">
-        {/* Metadata card */}
         <div className="grid grid-cols-2 gap-3 rounded-eb-lg border border-line-soft bg-canvas p-4 sm:grid-cols-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-[11.5px] leading-4 text-ink-secondary">{t("g5.common.course")}</span>
@@ -239,7 +246,6 @@ export function AdminCasePreviewDrawer({
           </p>
         )}
 
-        {/* Read-only Decision Tree Canvas + Node Inspector */}
         {orderedNodes.length === 0 ? (
           <p className="rounded-eb-lg bg-canvas p-6 text-center text-[14px] text-ink-secondary">
             {t("g3.editor.treeEmpty")}
@@ -269,7 +275,6 @@ export function AdminCasePreviewDrawer({
               />
             </section>
 
-            {/* Read-only Node & Consequence Inspector */}
             {selectedNode && (
               <section className="flex flex-col gap-4 rounded-eb-xl border border-line-soft bg-surface p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-3">

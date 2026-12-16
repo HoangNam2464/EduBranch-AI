@@ -7,25 +7,13 @@ import { publicButtonClassName, type PublicButtonSize, type PublicButtonVariant 
 
 export type { PublicButtonSize, PublicButtonVariant };
 
-/**
- * Figma `EB/Button` (page EduBranch AI – Design System, node 447:278) — the public-site button (landing, public nav).
- * It is NOT identical to `Actions/Button`: radius 6 (not 8), Secondary is white with a
- * 1px #D1D9E8 stroke, Ghost label is #696A70, Danger is #D11F1F, and there is a Tonal variant.
- *  - MD: h40, padding 0 16, gap 8, Roboto Medium 14/20 · SM: h32, padding 0 12, gap 8, Medium 12/16
- *  - Primary #2A4E7F white · Secondary #FFFFFF + stroke #D1D9E8, label #202124
- *  - Tonal #DFEDF9 label #2A4E7F · Danger #D11F1F white · Ghost transparent label #696A70
- * The set defines no hover/disabled variants; hovers use the EduBranch action tokens.
- */
 type NativeButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className" | "onClick">;
 
 export interface PublicButtonProps extends NativeButtonProps {
   variant?: PublicButtonVariant;
   size?: PublicButtonSize;
-  /** Render as a router link instead of a <button>. */
   to?: string;
-  /** Leading icon (Figma "Show icon" + "Icon" swap). */
   icon?: LucideIcon;
-  /** Absolute stroke (px) measured on the Figma icon instance. */
   iconStrokeWidth?: number;
   onClick?: (event: MouseEvent<HTMLElement>) => void;
   children: ReactNode;

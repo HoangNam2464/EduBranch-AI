@@ -6,12 +6,6 @@ const toInt = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/**
- * Lecturer dashboard aggregates, limited to courses the
- * lecturer owns. Every count is its own aggregate (FILTER / sub-query), never a
- * count over a multi-table JOIN, so attempts and feedback rows cannot inflate it.
- * No scores, ranks or pass/fail; students appear by name only.
- */
 @Injectable()
 export class LecturerDashboardService {
   constructor(private readonly db: DatabaseService) {}
@@ -19,7 +13,6 @@ export class LecturerDashboardService {
   async getDashboard(lecturerId: string, courseId?: string) {
     if (courseId) await this.assertOwnCourse(lecturerId, courseId);
 
-    // $1 = lecturer, $2 = optional course filter
     const params = [lecturerId, courseId ?? null];
     const ownCourses = `SELECT id FROM courses WHERE lecturer_id = $1 AND ($2::uuid IS NULL OR id = $2::uuid)`;
 

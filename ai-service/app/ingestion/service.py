@@ -29,9 +29,6 @@ from app.providers.factory import get_embedding_provider, get_provider
 _vector_store = VectorStore()
 
 
-# ---------------------------------------------------------------------------
-# MinIO client helper
-# ---------------------------------------------------------------------------
 def _get_minio_client():
     """Return a configured MinIO client."""
     from minio import Minio
@@ -130,9 +127,6 @@ def _resolve_embedding_model_name(provider) -> str:
     return settings.effective_embedding_model_name
 
 
-# ---------------------------------------------------------------------------
-# DB helpers (backed by shared asyncpg.Pool)
-# ---------------------------------------------------------------------------
 async def _get_db_connection() -> asyncpg.Connection:
     """Acquire a pooled PostgreSQL connection with pgvector registered."""
     return await acquire_db_connection()  # type: ignore[return-value]
@@ -216,11 +210,9 @@ async def _execute_ingestion_pipeline(
     course_id: str,
     mime_type: str,
 ) -> int:
-    # Step 1: Download from MinIO off the event loop
     logger.info("ingestion_start", material_id=material_id, s3_key=s3_object_key)
     raw_bytes = await asyncio.to_thread(_download_from_minio, s3_object_key)
 
-    # Step 2 & 3: Parse PDF/DOCX + chunk into 600/100 token segments off the event loop
     provider_family = settings.effective_embedding_provider
     chunks = await asyncio.to_thread(
         _parse_and_chunk_sync,
@@ -237,7 +229,6 @@ async def _execute_ingestion_pipeline(
     page_numbers = [c.page_number for c in chunks]
     token_counts = [c.token_count for c in chunks]
 
-    # Step 4: Generate 768d embeddings
     try:
         provider = _resolve_active_ingestion_provider()
         active_embedding_model = _resolve_embedding_model_name(provider)
@@ -274,9 +265,6 @@ async def _execute_ingestion_pipeline(
     return inserted
 
 
-# ---------------------------------------------------------------------------
-# Main ingestion orchestrator
-# ---------------------------------------------------------------------------
 async def ingest_document(
     material_id: str,
     s3_object_key: str,
@@ -296,7 +284,7 @@ async def ingest_document(
             conn,
             material_id,
             "PROCESSING",
-            allowed_statuses=("PENDING", "PROCESSING", "COMPLETED"),
+            allowed_statuses=("PENDING", "COMPLETED"),
         )
         if isinstance(start_result, str) and start_result.strip().upper() == "UPDATE 0":
             raise StaleIngestionError(
@@ -320,6 +308,12 @@ async def ingest_document(
         logger.warning("ingestion_stale_aborted", material_id=material_id, reason=error_msg)
         if conn:
             async with conn.transaction():
+                locked = await conn.execute(
+                    "SELECT id FROM teaching_materials WHERE id = $1 AND processing_status = 'FAILED' FOR UPDATE",
+                    uuid.UUID(material_id),
+                )
+                if locked == "SELECT 0":
+                    raise
                 await _delete_existing_chunks(conn, material_id)
                 await conn.execute(
                     "UPDATE teaching_materials SET chunk_count = 0, updated_at = NOW() "
@@ -343,14 +337,14 @@ async def ingest_document(
         raise
 
     except EmbeddingException as e:
-        error_msg = str(e)
+        error_msg = "Embedding service unavailable"
         logger.error("ingestion_embedding_error", material_id=material_id, error=error_msg)
         if conn:
             await _mark_failed(conn, material_id, error_msg)
         raise
 
     except Exception as e:
-        error_msg = f"Ingestion pipeline error: {e}"
+        error_msg = "Ingestion pipeline error"
         logger.error("ingestion_error", material_id=material_id, error=error_msg)
         if conn:
             await _mark_failed(conn, material_id, error_msg)

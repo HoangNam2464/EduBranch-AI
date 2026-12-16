@@ -1,7 +1,6 @@
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
-// Mock localStorage and window before initializing Zustand authStore
 const mockStorage = new Map<string, string>();
 const fakeLocalStorage = {
   getItem: (key: string) => mockStorage.get(key) ?? null,
@@ -69,18 +68,14 @@ describe("useLecturerCourseCases cache security & lifecycle", () => {
   });
 
   it("(a) a different user never gets the cached data from another user", () => {
-    // Populate cache for User A
     setLecturerCourseCasesCache("user-A", "no-mat", sampleData);
 
-    // User A can access fresh cache
     const cachedA = getFreshCache("user-A", "no-mat");
     assert.deepEqual(cachedA, sampleData);
 
-    // User B must get null, preventing cross-user data leakage
     const cachedB = getFreshCache("user-B", "no-mat");
     assert.equal(cachedB, null, "User B should not see User A's cached courses");
 
-    // Different subKey also returns null
     const cachedWithMat = getFreshCache("user-A", "with-mat");
     assert.equal(cachedWithMat, null, "Different subKey should not return stale data");
   });
@@ -91,19 +86,16 @@ describe("useLecturerCourseCases cache security & lifecycle", () => {
 
     assert.ok(getFreshCache("user-A", "no-mat"), "Cache should exist before logout");
 
-    // Execute logout
     useAuthStore.getState().logout();
 
-    // Cache must be invalidated
     const postLogoutCache = getFreshCache("user-A", "no-mat");
     assert.equal(postLogoutCache, null, "Cache must be wiped on logout");
   });
 
   it("(c) an expired cache is rejected and returns null", () => {
-    const expiredTimestamp = Date.now() - 61000; // 61 seconds ago (> 60s TTL)
+    const expiredTimestamp = Date.now() - 61000;
     setLecturerCourseCasesCache("user-A", "no-mat", sampleData, expiredTimestamp);
 
-    // Cache is expired, so getFreshCache returns null
     const result = getFreshCache("user-A", "no-mat");
     assert.equal(result, null, "Expired cache entries must return null so error state is displayed");
   });
@@ -112,7 +104,6 @@ describe("useLecturerCourseCases cache security & lifecycle", () => {
     setLecturerCourseCasesCache("user-A", "no-mat", sampleData);
     assert.deepEqual(getFreshCache("user-A", "no-mat"), sampleData);
 
-    // Call invalidation as triggered by courseService / caseService / materialService mutations
     invalidateLecturerCourseCases();
 
     assert.equal(getFreshCache("user-A", "no-mat"), null, "Cache must be empty after mutation invalidation");

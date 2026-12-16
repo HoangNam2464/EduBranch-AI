@@ -1,14 +1,3 @@
-/**
- * EduBranch AI — i18n setup.
- *
- * Vietnamese is the default UI language. English is available and the user's
- * choice is remembered in localStorage. The browser language is ignored on
- * purpose so a first visit always opens in Vietnamese.
- *
- * Aligned to the reference template: all strings are maintained directly
- * in locales/vi.json and locales/en.json.
- */
-
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";

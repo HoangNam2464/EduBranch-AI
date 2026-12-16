@@ -32,10 +32,6 @@ export class UserService {
     return this.toProfile(result.rows[0]);
   }
 
-  /**
-   * Updates the signed-in user's own profile.
-   * The user id always comes from the verified token, never from the request body.
-   */
   async updateProfile(userId: string, dto: UpdateProfileDto) {
     if (
       dto.fullName === undefined &&

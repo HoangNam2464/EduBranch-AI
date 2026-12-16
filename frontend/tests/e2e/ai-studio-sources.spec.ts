@@ -156,7 +156,6 @@ for (const language of ["vi", "en"] as const) {
 
       await loginLecturer(page, manifest, language);
 
-      // 1) 07.6 Step 1: Course & mode
       await page.goto(`${manifest.frontendURL}${PATHS.LECTURER.AI_STUDIO}`);
       const courseSelect = page.locator("select").first();
       await expect(courseSelect).toBeVisible();
@@ -165,7 +164,6 @@ for (const language of ["vi", "en"] as const) {
       await assertNoHorizontalOverflow(page, `${prefix}-07.6`);
       await saveShot(page, info, `${prefix}-07.6-step1.png`);
 
-      // 2) 07.5 Step 2 — Empty course (0 materials)
       await courseSelect.selectOption(manifest.courses.empty.id);
       await expect(nextBtn).toBeEnabled();
       await nextBtn.click();
@@ -181,7 +179,6 @@ for (const language of ["vi", "en"] as const) {
       await assertNoHorizontalOverflow(page, `${prefix}-07.5-empty`);
       await saveShot(page, info, `${prefix}-07.5-empty.png`);
 
-      // 3) 07.5 Step 2 — Unready materials only (PROCESSING + FAILED + COMPLETED chunkCount=0)
       await page.getByRole("button", { name: t("g3.studio.previous"), exact: true }).click();
       await courseSelect.selectOption(manifest.courses.unready.id);
       await nextBtn.click();
@@ -200,13 +197,12 @@ for (const language of ["vi", "en"] as const) {
       await assertNoHorizontalOverflow(page, `${prefix}-07.5-unready`);
       await saveShot(page, info, `${prefix}-07.5-unready.png`);
 
-      // 4) 07.5 → 07.7 Mixed course: select the 1 ready material & confirm
       await page.getByRole("button", { name: t("g3.studio.previous"), exact: true }).click();
       await courseSelect.selectOption(manifest.courses.mixed.id);
       await nextBtn.click();
       await expect(page.getByText(manifest.courses.mixed.readyFilename)).toBeVisible();
       await expect(nextBtn).toBeDisabled();
-      await page.getByText(manifest.courses.mixed.readyFilename).click();
+      await page.getByRole("checkbox", { name: manifest.courses.mixed.readyFilename }).check();
       await expect(nextBtn).toBeEnabled();
       await assertNoHorizontalOverflow(page, `${prefix}-07.5-ready`);
       await saveShot(page, info, `${prefix}-07.5-ready.png`);
@@ -220,7 +216,6 @@ for (const language of ["vi", "en"] as const) {
       await assertNoHorizontalOverflow(page, `${prefix}-07.7-confirm`);
       await saveShot(page, info, `${prefix}-07.7-confirm.png`);
 
-      // 5) 03.2 GenerationDialog + 03.3 single-language 422 Toast (no English BE leak in VI)
       let release422!: () => void;
       const hold422 = new Promise<void>((resolve) => {
         release422 = resolve;
@@ -253,12 +248,10 @@ for (const language of ["vi", "en"] as const) {
       await expect(dialog).toBeHidden();
       await expect(page.getByText(t("g3.generation.failedTitle"))).toBeVisible();
       await expect(page.getByText(t("g3.generation.failedInsufficientContext"))).toBeVisible();
-      // Ensure raw English backend text never leaks into Vietnamese toast
       await expect(page.getByText("Insufficient indexed source context")).toHaveCount(0);
       await assertNoHorizontalOverflow(page, `${prefix}-03.3-toast-422`);
       await saveShot(page, info, `${prefix}-03.3-toast-422.png`);
 
-      // 6) Full real Backend + real PG16 grounded generation -> 03.4 DRAFT editor
       await page.getByRole("link", { name: t("g3.list.create") }).or(page.getByRole("button", { name: t("g3.list.create") })).first().click();
       await expect(page).toHaveURL(/\/lecturer\/ai-studio/);
       const courseSelect2 = page.locator("select").first();
@@ -266,7 +259,7 @@ for (const language of ["vi", "en"] as const) {
       await courseSelect2.selectOption(manifest.courses.mixed.id);
       await page.getByRole("button", { name: t("g3.studio.next"), exact: true }).click();
       await page.locator("textarea").first().fill(`Grounded case (${language}-${width}-r${manifest.round})`);
-      await page.getByText(manifest.courses.mixed.readyFilename).click();
+      await page.getByRole("checkbox", { name: manifest.courses.mixed.readyFilename }).check();
       await page.getByRole("button", { name: t("g3.studio.next"), exact: true }).click();
 
       const genRespPromise = page.waitForResponse(

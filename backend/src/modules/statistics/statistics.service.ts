@@ -77,14 +77,6 @@ export class StatisticsService {
 
   constructor(private readonly db: DatabaseService) {}
 
-  /**
-   * E8: GET /cases/:caseId/statistics
-   * Read-only statistics for a specific case.
-   * LECTURER role (course owner only).
-   * Aggregates completion rates, decision points, outcomes, attempt distributions, and learning flow.
-   * Zero student-identifying data.
-   * Handles division by zero gracefully.
-   */
   async getCaseStatistics(caseId: string, lecturerId: string): Promise<CaseStatisticsDto> {
     const caseRes = await this.db.query(
       `SELECT c.id, c.title, c.status, c.learning_mode, co.lecturer_id
@@ -106,7 +98,6 @@ export class StatisticsService {
     const isBranching = caseData.learning_mode === "BRANCHING_STUDY";
 
     if (isBranching) {
-      // 1. Overall attempt counts
       const countsRes = await this.db.query(
         `SELECT
            COUNT(*)::int AS "totalAttempts",
@@ -120,7 +111,6 @@ export class StatisticsService {
       const completionRate =
         totalAttempts === 0 ? 0 : Math.round((completedAttempts / totalAttempts) * 1000) / 10;
 
-      // 2. Student distributions
       const studentsRes = await this.db.query(
         `SELECT student_id, COUNT(*)::int AS cnt, MAX(attempt_number)::int AS max_att
          FROM branching_attempts
@@ -148,7 +138,6 @@ export class StatisticsService {
         .map(([attempts, students]) => ({ attempts, students }))
         .sort((a, b) => a.attempts - b.attempts);
 
-      // 3. Flow status
       const flowRes = await this.db.query(
         `SELECT
            COUNT(*) FILTER (WHERE is_completed = FALSE)::int AS "inProgress",
@@ -165,7 +154,6 @@ export class StatisticsService {
         reflected: flowRow.reflected || 0,
       };
 
-      // 4. Decision points (non-terminal nodes and their options)
       const dpRes = await this.db.query(
         `SELECT
            cn.id AS "nodeId",
@@ -234,7 +222,6 @@ export class StatisticsService {
         };
       });
 
-      // 5. Outcomes (terminal nodes)
       const outcomesRes = await this.db.query(
         `SELECT
            cn.id AS "nodeId",
@@ -280,7 +267,6 @@ export class StatisticsService {
         reviewStudy: null,
       };
     } else {
-      // REVIEW_STUDY mode statistics
       const rsRes = await this.db.query(
         `SELECT
            COUNT(*)::int AS "totalSubmissions",

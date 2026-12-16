@@ -3,12 +3,6 @@ import { PublicButton, cx } from "@/components/ds";
 import { PATHS } from "@/routes/paths";
 import { CardTitle, CheckList } from "@/pages/landing/landingShared";
 
-/**
- * "Theo vai trò" (499:4861): row gap 24, padding 56 104 48 104. Two cards (fill, 400 tall,
- * radius 28, padding 48, gap 20): lecturer = white + 1px #E1E8F5, checks #2A4E7F, Primary button;
- * student = #DFEDF9, checks #00A5F5, Secondary button. Points have 4px top padding, the
- * action 12px top padding.
- */
 interface RoleCopy {
   title: string;
   desc: string;

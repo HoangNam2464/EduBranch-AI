@@ -1,11 +1,4 @@
-/**
- * EduBranch AI — Application route tree.
- *
- * Paths come from routes/paths.ts only. Each role area is wrapped by the
- * shared PrivateRoute guard and its own layout.
- */
-
-import { useEffect, useSyncExternalStore } from "react";
+import { lazy, useEffect, useSyncExternalStore } from "react";
 import { createBrowserRouter, RouterProvider, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PATHS } from "@/routes/paths";
@@ -30,46 +23,42 @@ import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
 import { OAuthCallbackPage } from "@/pages/auth/OAuthCallbackPage";
 import { LecturerPendingVerificationPage } from "@/pages/auth/LecturerPendingVerificationPage";
 import { AdminLoginPage } from "@/pages/auth/AdminLoginPage";
-import { ProfileEditPage } from "@/pages/profile/ProfileEditPage";
 
-import { LecturerDashboardPage } from "@/pages/dashboard/LecturerDashboardPage";
-import { StudentDeskPage } from "@/pages/dashboard/StudentDeskPage";
-import { AdminDashboardPage } from "@/pages/dashboard/AdminDashboardPage";
-
-import { CoursesPage } from "@/pages/courses/CoursesPage";
-import { CourseWorkspacePage } from "@/pages/courses/CourseWorkspacePage";
-import { StudentCoursesPage } from "@/pages/courses/StudentCoursesPage";
-import { StudentCourseDetailPage } from "@/pages/courses/StudentCourseDetailPage";
-import { MaterialsPage } from "@/pages/materials/MaterialsPage";
-import { RagSourceInspectorPage } from "@/pages/materials/RagSourceInspectorPage";
-import { CasesPage } from "@/pages/cases/CasesPage";
-import { CaseReviewPage } from "@/pages/cases/CaseReviewPage";
-import { AiStudioPage } from "@/pages/cases/AiStudioPage";
-import { CaseRubricPage } from "@/pages/rubric/CaseRubricPage";
-import { LecturerFeedbackPage } from "@/pages/feedback/LecturerFeedbackPage";
-import { StudentSubmissionFeedbackPage } from "@/pages/feedback/StudentSubmissionFeedbackPage";
-import { ReviewFeedbackPage } from "@/pages/feedback/ReviewFeedbackPage";
-import { StatisticsPage } from "@/pages/statistics/StatisticsPage";
-
-import { BranchingCasePlayerPage } from "@/pages/branching/BranchingCasePlayerPage";
-import { BranchingReviewPage } from "@/pages/branching/BranchingReviewPage";
-import { ReflectionPage } from "@/pages/branching/ReflectionPage";
-import { StudentAttemptsHistoryPage } from "@/pages/branching/StudentAttemptsHistoryPage";
-import { ReviewStudyPage } from "@/pages/review-study/ReviewStudyPage";
-import { ChallengeSupportPage } from "@/pages/challenge/ChallengeSupportPage";
-
-import { AdminUsersPage } from "@/pages/admin/AdminUsersPage";
-import { AdminCoursesPage } from "@/pages/admin/AdminCoursesPage";
-import { AdminCasesPage } from "@/pages/admin/AdminCasesPage";
-import { AdminLogsPage } from "@/pages/admin/AdminLogsPage";
-import { AdminAiConfigPage } from "@/pages/admin/AdminAiConfigPage";
-import { AdminSettingsPage } from "@/pages/admin/AdminSettingsPage";
-import { AdminRubricPage } from "@/pages/admin/AdminRubricPage";
+const ProfileEditPage = lazy(() => import("@/pages/profile/ProfileEditPage").then(m => ({ default: m.ProfileEditPage })));
+const LecturerDashboardPage = lazy(() => import("@/pages/dashboard/LecturerDashboardPage").then(m => ({ default: m.LecturerDashboardPage })));
+const StudentDeskPage = lazy(() => import("@/pages/dashboard/StudentDeskPage").then(m => ({ default: m.StudentDeskPage })));
+const AdminDashboardPage = lazy(() => import("@/pages/dashboard/AdminDashboardPage").then(m => ({ default: m.AdminDashboardPage })));
+const CoursesPage = lazy(() => import("@/pages/courses/CoursesPage").then(m => ({ default: m.CoursesPage })));
+const CourseWorkspacePage = lazy(() => import("@/pages/courses/CourseWorkspacePage").then(m => ({ default: m.CourseWorkspacePage })));
+const StudentCoursesPage = lazy(() => import("@/pages/courses/StudentCoursesPage").then(m => ({ default: m.StudentCoursesPage })));
+const StudentCourseDetailPage = lazy(() => import("@/pages/courses/StudentCourseDetailPage").then(m => ({ default: m.StudentCourseDetailPage })));
+const MaterialsPage = lazy(() => import("@/pages/materials/MaterialsPage").then(m => ({ default: m.MaterialsPage })));
+const RagSourceInspectorPage = lazy(() => import("@/pages/materials/RagSourceInspectorPage").then(m => ({ default: m.RagSourceInspectorPage })));
+const CasesPage = lazy(() => import("@/pages/cases/CasesPage").then(m => ({ default: m.CasesPage })));
+const CaseReviewPage = lazy(() => import("@/pages/cases/CaseReviewPage").then(m => ({ default: m.CaseReviewPage })));
+const AiStudioPage = lazy(() => import("@/pages/cases/AiStudioPage").then(m => ({ default: m.AiStudioPage })));
+const CaseRubricPage = lazy(() => import("@/pages/rubric/CaseRubricPage").then(m => ({ default: m.CaseRubricPage })));
+const LecturerFeedbackPage = lazy(() => import("@/pages/feedback/LecturerFeedbackPage").then(m => ({ default: m.LecturerFeedbackPage })));
+const StudentSubmissionFeedbackPage = lazy(() => import("@/pages/feedback/StudentSubmissionFeedbackPage").then(m => ({ default: m.StudentSubmissionFeedbackPage })));
+const ReviewFeedbackPage = lazy(() => import("@/pages/feedback/ReviewFeedbackPage").then(m => ({ default: m.ReviewFeedbackPage })));
+const StatisticsPage = lazy(() => import("@/pages/statistics/StatisticsPage").then(m => ({ default: m.StatisticsPage })));
+const BranchingCasePlayerPage = lazy(() => import("@/pages/branching/BranchingCasePlayerPage").then(m => ({ default: m.BranchingCasePlayerPage })));
+const BranchingReviewPage = lazy(() => import("@/pages/branching/BranchingReviewPage").then(m => ({ default: m.BranchingReviewPage })));
+const ReflectionPage = lazy(() => import("@/pages/branching/ReflectionPage").then(m => ({ default: m.ReflectionPage })));
+const StudentAttemptsHistoryPage = lazy(() => import("@/pages/branching/StudentAttemptsHistoryPage").then(m => ({ default: m.StudentAttemptsHistoryPage })));
+const ReviewStudyPage = lazy(() => import("@/pages/review-study/ReviewStudyPage").then(m => ({ default: m.ReviewStudyPage })));
+const ChallengeSupportPage = lazy(() => import("@/pages/challenge/ChallengeSupportPage").then(m => ({ default: m.ChallengeSupportPage })));
+const AdminUsersPage = lazy(() => import("@/pages/admin/AdminUsersPage").then(m => ({ default: m.AdminUsersPage })));
+const AdminCoursesPage = lazy(() => import("@/pages/admin/AdminCoursesPage").then(m => ({ default: m.AdminCoursesPage })));
+const AdminCasesPage = lazy(() => import("@/pages/admin/AdminCasesPage").then(m => ({ default: m.AdminCasesPage })));
+const AdminLogsPage = lazy(() => import("@/pages/admin/AdminLogsPage").then(m => ({ default: m.AdminLogsPage })));
+const AdminAiConfigPage = lazy(() => import("@/pages/admin/AdminAiConfigPage").then(m => ({ default: m.AdminAiConfigPage })));
+const AdminSettingsPage = lazy(() => import("@/pages/admin/AdminSettingsPage").then(m => ({ default: m.AdminSettingsPage })));
+const AdminRubricPage = lazy(() => import("@/pages/admin/AdminRubricPage").then(m => ({ default: m.AdminRubricPage })));
 
 const { LECTURER: L, STUDENT: S, ADMIN: A, AUTH } = PATHS;
 
-// Reset pending requests and dialog state when switching courses.
-function CourseSection({ page: Page }: { page: typeof MaterialsPage | typeof CasesPage }) {
+function CourseSection({ page: Page }: { page: typeof MaterialsPage | typeof CasesPage | typeof CourseWorkspacePage }) {
   const { courseId } = useParams();
   return <Page key={courseId} />;
 }
@@ -117,7 +106,7 @@ const router = createBrowserRouter([
       { index: true, element: <LecturerDashboardPage /> },
       { path: L.DASHBOARD, element: <LecturerDashboardPage /> },
       { path: L.COURSES, element: <CoursesPage /> },
-      { path: L.COURSE_DETAIL, element: <CourseWorkspacePage /> },
+      { path: L.COURSE_DETAIL, element: <CourseSection page={CourseWorkspacePage} /> },
       { path: L.CASES, element: <CasesPage /> },
       { path: L.AI_STUDIO, element: <AiStudioPage /> },
       { path: L.COURSE_MATERIALS, element: <CourseSection page={MaterialsPage} /> },
@@ -182,7 +171,6 @@ const router = createBrowserRouter([
       { path: A.PROFILE, element: <ProfileEditPage /> },
     ],
   },
-  // Full-page status screens: no sidebar, header or footer (Figma 01.4 / 01.5 / 01.7).
   { path: L.FORBIDDEN, element: <ForbiddenPage />, errorElement: <RouteErrorPage /> },
   { path: S.FORBIDDEN, element: <ForbiddenPage />, errorElement: <RouteErrorPage /> },
   { path: A.FORBIDDEN, element: <ForbiddenPage />, errorElement: <RouteErrorPage /> },

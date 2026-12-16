@@ -1,16 +1,3 @@
-/**
- * EduBranch AI — Case Service
- * Case creation, generation, retrieval and lifecycle (backend `CaseController`, backend/src/modules/case).
- *
- *   POST  /cases                        LECTURER  body { courseId, learningMode: "REVIEW_STUDY", title, ... }
- *   POST  /cases/generate               LECTURER  body { courseId, materialIds, topicHint?, numNodes? }
- *   GET   /courses/:courseId/cases      LECTURER | STUDENT (students: PUBLISHED only)
- *   GET   /cases/:id                    lecturer: full tree · student: published metadata
- *   PUT   /cases/:id                    LECTURER owner, DRAFT/REVIEWED only
- *   PUT   /cases/:id/nodes/:nodeId      LECTURER owner, DRAFT/REVIEWED only; tree checked
- *   PATCH /cases/:id/status             LECTURER owner, DRAFT→REVIEWED→APPROVED→PUBLISHED (+ back to DRAFT)
- */
-
 import apiClient from "@/services/apiClient";
 import type { Case, CaseDetail, CaseStatus, CaseVersionSummary, GenerateCaseRequest, LatePolicy } from "@/types";
 import { toCase, toCaseDetail, toCaseVersionSummary, type CaseDetailRow, type CaseRow, type CaseVersionRow } from "@/services/mappers/case";
@@ -20,12 +7,7 @@ export type { GenerateCaseRequest };
 
 type Envelope<T> = { status: string; data: T };
 
-/**
- * Case Generation Timeout Hierarchy:
- * AI Service (45s total budget) < Backend Gateway (65s) < Frontend SPA (90s),
- * ensuring upstream 422/504 responses reach the UI before Axios aborts locally.
- */
-export const CASE_GENERATION_TIMEOUT_MS = 90_000;
+export const CASE_GENERATION_TIMEOUT_MS = 215_000;
 
 export interface CreateCaseRequest {
   courseId: string;
@@ -36,7 +18,6 @@ export interface CreateCaseRequest {
   problemText?: string;
 }
 
-/** Fields `PUT /cases/:id` actually persists (case metadata, Review Study texts, or Branching nodes). */
 export interface UpdateCaseRequest {
   title?: string;
   description?: string;
@@ -53,10 +34,6 @@ export interface UpdateCaseRequest {
   }>;
 }
 
-/**
- * Body of `PUT /cases/:id/nodes/:nodeId`: the node's situation, pivotal flag, and its full option list.
- * An option with `id` is kept, one without is created, a missing one is deleted. No options = ending node.
- */
 export interface UpdateCaseNodeRequest {
   situation: string;
   isPivotal?: boolean;
@@ -75,11 +52,6 @@ export const caseService = {
     return res.data.data.map(toCase);
   },
 
-  /**
-   * All cases of the given courses. The backend has no lecturer-wide case list yet,
-   * so the lists of the lecturer's courses are fetched in parallel and merged
-   * (newest update first, as each course list is).
-   */
   async getCasesByCourses(courseIds: string[], archived = false): Promise<Case[]> {
     const lists = await Promise.all(courseIds.map((id) => caseService.getCasesByCourse(id, archived)));
     return lists.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));

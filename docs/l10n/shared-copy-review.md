@@ -2370,3 +2370,36 @@
 | `g1.errors.emailSuggestion` | Bạn muốn dùng {{email}}? | Did you mean {{email}}? | APPROVED | PO | 2026-12-13 | PR125 registration QA |
 | `g1.errors.studentCodeFormat` | MSSV phải gồm đúng 11 chữ số. | The student ID must contain exactly 11 digits. | APPROVED | PO | 2026-12-13 | PR125 registration QA |
 | `g1.errors.studentCodeTaken` | MSSV này đã được sử dụng. | This student ID is already in use. | APPROVED | PO | 2026-12-13 | PR125 registration QA |
+| `g2.materials.downloadOriginal` | Tải tệp gốc | Download original | APPROVED | PO | 2026-12-16 | GĐ0 · D9 · DBS304 |
+| `g2.materials.downloadFailed` | Không tải được tệp gốc. Vui lòng thử lại. | Could not download the original file. Please try again. | APPROVED | PO | 2026-12-16 | GĐ0 · D9 · DBS304 |
+| `g2.sectionCode` | Mã lớp học phần | Section code | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.semester` | Học kỳ | Semester | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.sectionLabel` | Lớp {{code}} | Section {{code}} | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.termLabel` | HK{{number}} | Semester {{number}} | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.summer` | Hè | Summer | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.selectTerm` | Chọn học kỳ | Select semester | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.requireOffering` | Nhập mã lớp, chọn học kỳ và năm học. | Enter a section code and select a semester and academic year. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.invalidSection` | Mã lớp dài tối đa 32 ký tự, bắt đầu bằng chữ hoặc số và chỉ dùng A–Z, 0–9, dấu chấm, gạch dưới hoặc gạch ngang. | Use up to 32 characters starting with a letter or digit. Allowed characters are A–Z, 0–9, dots, underscores and hyphens. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.duplicateOffering` | Lớp này đã tồn tại trong cùng học kỳ và năm học. | This section already exists for this semester and academic year. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.openOffering` | Mở lớp hiện có | Open existing section | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.subjects` | Danh mục môn học | Subject catalog | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.subjectName` | Tên môn học | Subject name | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.subjectSearch` | Tìm theo mã hoặc tên môn | Search by subject code or name | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.pickSubject` | Chọn môn học | Select a subject | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.subjectActive` | Cho phép mở lớp | Available for new classes | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.subjectSave` | Lưu môn học | Save subject | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.subjectNew` | Thêm môn học | Add subject | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.subjectSaved` | Đã lưu môn học. | Subject saved. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.subjectFailure` | Không thể cập nhật danh mục. Vui lòng thử lại. | Could not update the catalog. Try again. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.subjectUnavailable` | Chưa có môn phù hợp. Hãy kiểm tra từ khóa hoặc liên hệ quản trị viên. | No matching subjects. Check your search or contact an administrator. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.inviteDuration` | Thời hạn mã mới | New code validity | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.hour1` | 1 giờ | 1 hour | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.hour2` | 2 giờ | 2 hours | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.hour48` | 2 ngày | 2 days | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.hour72` | 3 ngày | 3 days | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.inviteUntil` | Mã hết hạn lúc {{time}} | Code expires at {{time}} | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.inviteExpired` | Đã hết hạn | Expired | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.pathRange` | Mỗi lượt học có từ {{shortest}} đến {{longest}} bước quyết định. | Each learning path includes {{shortest}} to {{longest}} decision points. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.sourceRemoved` | Nguồn không còn khả dụng | Source no longer available | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.unreadableFile` | Không đọc được tệp. Hãy kiểm tra mật khẩu, nội dung văn bản hoặc xuất lại tệp. | Cannot read the file. Check for password protection or missing text, or export it again. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.retryProcessing` | Đã lưu tệp. Dịch vụ xử lý đang gián đoạn. Vui lòng thử lại. | File saved. Processing is temporarily unavailable. Please retry. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |

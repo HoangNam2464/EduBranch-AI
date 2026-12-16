@@ -7,8 +7,6 @@
 ## 1. Migration `V13` DDL (`ADR-003 §2.6`)
 
 ```sql
--- V13: Case Versioning Lineage Metadata (Spec 023 — preserves strict 4-state lifecycle)
-
 ALTER TABLE cases
     ADD COLUMN IF NOT EXISTS case_group_id UUID,
     ADD COLUMN IF NOT EXISTS parent_case_id UUID REFERENCES cases(id) ON DELETE SET NULL;

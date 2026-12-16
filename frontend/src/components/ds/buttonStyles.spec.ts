@@ -10,7 +10,8 @@ import {
   type PublicButtonSize,
   type PublicButtonVariant,
 } from "@/components/ds/buttonStyles";
-import { OptionCard, cleanOptionContent, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds/OptionCard";
+import { OptionCard } from "@/components/ds/OptionCard";
+import { cleanOptionContent, optionLetterAt, resolveNodeOptionLetter } from "@/components/ds/OptionCard.helpers";
 import { NoticeBanner } from "@/components/ds/StatusPill";
 import { PublicNav } from "@/components/ds/PublicNav";
 import { toAttemptDetail } from "@/services/mappers/branchingAttempt";

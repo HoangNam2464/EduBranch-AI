@@ -91,14 +91,12 @@ class TestDocumentEmbedder:
         provider = MockProvider(dimension=768)
         embedder = DocumentEmbedder(provider=provider, batch_size=50)
 
-        # 120 total chunks -> should be 3 batches (50, 50, 20)
         chunks = [f"Text segment {i}" for i in range(120)]
         results = await embedder.embed_chunks(chunks)
 
         assert len(results) == 120
         assert provider.mock_batch.await_count == 3
 
-        # Verify batch call arguments
         call_args_list = provider.mock_batch.await_args_list
         assert len(call_args_list[0][0][0]) == 50
         assert len(call_args_list[1][0][0]) == 50
@@ -149,7 +147,6 @@ class TestDocumentEmbedder:
     async def test_dimension_mismatch_raises(self):
         """Mismatched vector dimension raises EmbeddingException."""
         provider = MockProvider(dimension=768)
-        # Return invalid dimension (e.g. 512 instead of 768)
         provider.mock_batch = AsyncMock(return_value=[[0.1] * 512])
 
         embedder = DocumentEmbedder(provider=provider, expected_dim=768)

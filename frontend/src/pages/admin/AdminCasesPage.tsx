@@ -71,13 +71,15 @@ export function AdminCasesPage() {
   const [previewCase, setPreviewCase] = useState<{ id: string; lecturerName?: string } | null>(null);
   const pageSize = 10;
 
-  useEffect(() => {
+  const [previousParams, setPreviousParams] = useState(searchParams);
+  if (previousParams !== searchParams) {
+    setPreviousParams(searchParams);
     const paramCourse = searchParams.get("courseId")?.trim() || "ALL";
     const paramQuery = searchParams.get("q") ?? "";
     setCourseFilter(paramCourse);
     setSearch(paramQuery);
     setCurrentPage(1);
-  }, [searchParams]);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -207,9 +209,7 @@ export function AdminCasesPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      {/* Balanced 2-Column Compact Analytics Strip (Lifecycle Status + Learning Mode Split) */}
       <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
-        {/* 1. Lifecycle Status */}
         <AdminPanel
           title={t("g6.cases.byStatus")}
           actions={
@@ -277,7 +277,6 @@ export function AdminCasesPage() {
           </div>
         </AdminPanel>
 
-        {/* 2. Learning Mode Split (Proportional Horizontal Bars) */}
         <AdminPanel title={t("g6.cases.byMode")}>
           <div className="flex flex-col gap-3 text-[12.5px] tabular-nums">
             <div className="flex flex-col gap-1.5">
@@ -313,7 +312,6 @@ export function AdminCasesPage() {
         </AdminPanel>
       </div>
 
-      {/* Bottom Section: Compact Case Study Management Data Table */}
       <section
         aria-labelledby="admin-cases-library"
         className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"

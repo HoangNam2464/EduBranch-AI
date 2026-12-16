@@ -6,22 +6,18 @@ describe("AdminDashboardPage (FE-031 / Figma 10.1–10.2)", () => {
   it("AC-1: evaluateRouteGuard restricts Admin portal exclusively to ADMIN role", async () => {
     const { evaluateRouteGuard } = await import("@/routes/guards");
 
-    // Guest / Unauthenticated
     const guestResult = evaluateRouteGuard(false, undefined, "ADMIN");
     assert.equal(guestResult.allowed, false);
     assert.equal(guestResult.kind, "signIn");
 
-    // Student attempting to access Admin
     const studentResult = evaluateRouteGuard(true, "STUDENT", "ADMIN");
     assert.equal(studentResult.allowed, false);
     assert.equal(studentResult.kind, "forbidden");
 
-    // Lecturer attempting to access Admin
     const lecturerResult = evaluateRouteGuard(true, "LECTURER", "ADMIN");
     assert.equal(lecturerResult.allowed, false);
     assert.equal(lecturerResult.kind, "forbidden");
 
-    // Admin accessing Admin
     const adminResult = evaluateRouteGuard(true, "ADMIN", "ADMIN");
     assert.equal(adminResult.allowed, true);
   });

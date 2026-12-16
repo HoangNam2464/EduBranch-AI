@@ -47,10 +47,12 @@ export interface CourseOverviewProps {
     updatedAt: string;
   };
   onEditCourse: () => void;
-  onArchiveCourse: () => void; /* course archive action (C1-B, decided 2026-11-16): opens CourseRemovalDialog, confirms via courseService.archiveCourse (PATCH /courses/:courseId/archive) */
+  onArchiveCourse: () => void;
   onNavigateToMaterials: () => void;
 }
 ```
+
+Under C1-B (2026-11-16), `onArchiveCourse` opens `CourseRemovalDialog`. Confirmation calls `courseService.archiveCourse` via `PATCH /courses/:courseId/archive`.
 
 ### 1.3. `Dialog` (`src/components/ds/Dialog.tsx`)
 Used for Course Create/Edit modal (02.2), Course Removal dialog (02.3, archive confirmation, C1-B decided 2026-11-16), Upload modal (02.5), Material Delete dialog (02.6).
@@ -73,14 +75,14 @@ export interface DialogProps {
 ```
 
 ### 1.4. `ProcessingBadge` (`src/components/ds/ProcessingBadge.tsx`)
-Used in Material table (02.4) to represent RAG status.
+Used in Material table (02.4) to represent RAG status. Use `progressPercent` for `PROCESSING` and `chunkCount` for `COMPLETED`.
 ```typescript
 export type ProcessingStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
 
 export interface ProcessingBadgeProps {
   status: ProcessingStatus;
-  progressPercent?: number; // Used when status === 'PROCESSING'
-  chunkCount?: number;      // Used when status === 'COMPLETED'
+  progressPercent?: number;
+  chunkCount?: number;
 }
 ```
 

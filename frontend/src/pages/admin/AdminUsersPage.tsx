@@ -1,10 +1,4 @@
 import { useAdminSearch } from "./useAdminSearch";
-/**
- * Admin · Quản lý người dùng — Figma page EduBranch AI – Screens, frames 10.3 (533:7204) and 10.4 (534:7373, lock dialog).
- *
- * Includes Lecturer verification filter (`PENDING` / `VERIFIED` / `REJECTED`),
- * localized department/studentCode subtitles, and Admin Verify / Reject confirmation actions.
- */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -70,12 +64,10 @@ export function AdminUsersPage() {
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // KPI cards show "—" until real metrics arrive, and again after a failed load — never a placeholder 0.
   const [metricsReady, setMetricsReady] = useState(false);
   const kpi = (value: number) => (metricsReady && !loadError ? value : "—");
   const [reloadToken, setReloadToken] = useState(0);
 
-  // Filters & Pagination
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const query = useAdminSearch(search);
   const [roleFilter, setRoleFilter] = useState<AdminRoleFilter>(initialUrlFilters.roleFilter);
@@ -87,16 +79,17 @@ export function AdminUsersPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-  useEffect(() => {
+  const [previousParams, setPreviousParams] = useState(searchParams);
+  if (previousParams !== searchParams) {
+    setPreviousParams(searchParams);
     const parsed = parseAdminUsersSearchParams(searchParams);
     setSearch(searchParams.get("q") ?? "");
     setRoleFilter(parsed.roleFilter);
     setVerificationFilter(parsed.verificationFilter);
     setStatusFilter(parsed.statusFilter);
     setCurrentPage(1);
-  }, [searchParams]);
+  }
 
-  // Dialog & User Detail Drawer State (Figma 10.4 + Lecturer Verification + User Detail Drawer)
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
   const [detailUserId, setDetailUserId] = useState<string | null>(null);
   const [actionType, setActionType] = useState<UserActionType>("LOCK");
@@ -280,7 +273,6 @@ export function AdminUsersPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      {/* Toast Region */}
       {toastMessage && (
         <ToastRegion>
           <Toast
@@ -291,7 +283,6 @@ export function AdminUsersPage() {
         </ToastRegion>
       )}
 
-      {/* KPI Cards (Figma 10.3) */}
       <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
         <MetricCard
           variant="stacked"
@@ -323,7 +314,6 @@ export function AdminUsersPage() {
         />
       </div>
 
-      {/* Unified Management Table Section (Layout 4) */}
       <section
         aria-labelledby="admin-users-heading"
         className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
@@ -444,7 +434,6 @@ export function AdminUsersPage() {
                         isActiveDrawerRow ? "bg-selected/65" : "hover:bg-surface-hover/50",
                       )}
                     >
-                      {/* Column 1: User */}
                       <td className="py-3.5 pr-4 pl-4 @max-5xl/list:col-span-2 @max-5xl/list:min-w-0 @max-5xl/list:p-0">
                         <div className="flex items-center gap-3">
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-[13px] font-semibold text-primary">
@@ -484,14 +473,12 @@ export function AdminUsersPage() {
                         </div>
                       </td>
 
-                      {/* Column 2: Created Date */}
                       <td className="hidden px-3 py-3.5 xl:px-4 whitespace-nowrap tabular-nums text-ink-secondary @5xl/list:table-cell">
                         {isValidDate(new Date(user.createdAt))
                           ? formatDateTime(new Date(user.createdAt))
                           : "—"}
                       </td>
 
-                      {/* Column 3: Role & Courses */}
                       <td className="px-3 py-3.5 xl:px-4 @max-5xl/list:min-w-0 @max-5xl/list:p-0">
                         <div className="flex flex-col gap-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -531,12 +518,10 @@ export function AdminUsersPage() {
                         </div>
                       </td>
 
-                      {/* Column 4: Attempts ("—" for non-students instead of misleading "0") */}
                       <td className="hidden px-3 py-3.5 xl:px-4 text-right font-medium tabular-nums text-ink @5xl/list:table-cell">
                         {user.role === "STUDENT" ? (user.attemptCount ?? 0) : "—"}
                       </td>
 
-                      {/* Column 5: Status Pill */}
                       <td className="px-3 py-3.5 xl:px-4 whitespace-nowrap @max-5xl/list:p-0 @max-5xl/list:text-right">
                         <span
                           className={cx(
@@ -556,7 +541,6 @@ export function AdminUsersPage() {
                         </span>
                       </td>
 
-                      {/* Column 6: Action Buttons (Rightmost) */}
                       <td
                         className="py-3.5 pr-4 pl-3 text-right @max-5xl/list:col-span-2 @max-5xl/list:p-0 @max-5xl/list:text-left"
                         onClick={(e) => e.stopPropagation()}
@@ -631,7 +615,6 @@ export function AdminUsersPage() {
           </div>
         )}
 
-        {/* Pagination Footer */}
         {totalFiltered > pageSize && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-[13px] tabular-nums text-ink-secondary">
             <span>
@@ -655,7 +638,6 @@ export function AdminUsersPage() {
         )}
       </section>
 
-      {/* User Detail Drawer (A-06) */}
       <SlideOverDrawer
         open={detailUser !== null}
         onClose={() => setDetailUserId(null)}
@@ -709,7 +691,6 @@ export function AdminUsersPage() {
       >
         {detailUser && (
           <div className="flex flex-col gap-5">
-            {/* Profile identity card */}
             <div className="flex items-center gap-3.5 rounded-eb-xl border border-line-soft bg-canvas p-4">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-[16px] font-semibold text-primary">
                 {initialsOf(detailUser.name) || "—"}
@@ -724,7 +705,6 @@ export function AdminUsersPage() {
               </div>
             </div>
 
-            {/* Profile metadata grid */}
             <dl className="flex flex-col divide-y divide-line-soft rounded-eb-xl border border-line-soft bg-surface px-4 py-1 text-[13.5px]">
               <div className="flex items-center justify-between gap-3 py-3">
                 <dt className="text-ink-secondary">{t("g6.users.columns.role")}</dt>
@@ -786,7 +766,6 @@ export function AdminUsersPage() {
               )}
             </dl>
 
-            {/* Lecturer Verification Section */}
             {detailUser.role === "LECTURER" && (
               <section className="flex flex-col gap-3 rounded-eb-xl border border-line-soft bg-canvas p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -844,7 +823,6 @@ export function AdminUsersPage() {
         )}
       </SlideOverDrawer>
 
-      {/* Confirmation Dialog (10.4 Lock/Unlock & Lecturer Verification) */}
       {selectedUser && (
         <Dialog
           open={isDialogOpen}

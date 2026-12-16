@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vi from "@/locales/vi.json";
 import en from "@/locales/en.json";
 import { PATHS, buildPath } from "@/routes/paths";
-import { mapReviewSubmissionBadge, mapReviewSubmissionNoticeKey } from "./ReviewStudyPage";
+import { mapReviewSubmissionBadge, mapReviewSubmissionNoticeKey } from "./ReviewStudy.helpers";
 
 function getKey(obj: unknown, key: string): unknown {
   return key.split(".").reduce<unknown>((acc, part) => (acc as Record<string, unknown>)?.[part], obj);

@@ -8,11 +8,6 @@ import type { Role } from "@/types";
 
 const ROLE_KEY: Record<Role, string> = { LECTURER: "lecturer", STUDENT: "student", ADMIN: "admin" };
 
-/**
- * 403 — full page, no app shell (Figma 01.4).
- * With `requiredRole` (wrong-role access from PrivateRoute) it names the page,
- * the role it is for and the role the user is signed in with.
- */
 export function ForbiddenPage({ requiredRole }: { requiredRole?: Role }) {
   const { t } = useTranslation();
   const navigate = useNavigate();

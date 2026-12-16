@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from "react";
+import { Suspense, useRef, useState, type MouseEvent } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
@@ -11,12 +11,8 @@ import { Sidebar, type SidebarProps } from "@/layouts/shell/Sidebar";
 import { HeaderActions } from "@/layouts/shell/HeaderActions";
 import { AppFooter } from "@/layouts/shell/AppFooter";
 import { useSidebarCollapsed } from "@/layouts/shell/useSidebarCollapsed";
-import {
-  ShellTitleProvider,
-  useShellHeaderExtras,
-  useShellNavContextValue,
-  useShellTitleOverride,
-} from "@/layouts/shell/ShellTitleContext";
+import { ShellTitleProvider } from "@/layouts/shell/ShellTitleProvider";
+import { useShellHeaderExtras, useShellNavContextValue, useShellTitleOverride } from "@/layouts/shell/ShellTitleContext";
 import { HEADER_BACK_BUTTON, HEADER_FOCUS, HEADER_ICON_BUTTON } from "@/layouts/shell/headerButtonStyles";
 import {
   ROLE_SEARCH_PLACEHOLDER,
@@ -25,13 +21,6 @@ import {
   resolveShellNav,
   resolveTitleKey,
 } from "@/layouts/shell/shellRoutes";
-
-/*
- * Shared app shell for Lecturer / Student / Admin (Figma page EduBranch AI – Screens):
- * white page · Navigation/Sidebar (224 / 72) · "Main Content" panel
- * (bg/canvas #F3F6FC, radius 18, padding-top 8) holding Header (h 84),
- * the screen and EB/App Footer.
- */
 
 const ROLE_LABEL_KEY: Record<Role, string> = {
   LECTURER: "shell.roles.lecturer",
@@ -156,7 +145,6 @@ function ShellFrame({ role }: { role: Role }) {
               )}
               <div className="flex min-w-0 flex-col gap-0.5">
                 <h1 title={title} className="min-w-0 line-clamp-2 break-words text-[20px] leading-7 font-semibold tracking-[-0.015em] text-ink sm:text-[22px]">{title}</h1>
-                {/* Figma 10.8 "Breadcrumb" (12/16, chevron-right 10) under the page heading. */}
                 {headerExtras?.crumbs && headerExtras.crumbs.length > 0 && (
                   <nav aria-label={t("shell.breadcrumb")} className="min-w-0">
                     <ol className="flex flex-wrap items-center gap-1.5 text-[12px] leading-4">
@@ -198,7 +186,9 @@ function ShellFrame({ role }: { role: Role }) {
           </header>
 
           <main ref={mainContent} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col px-2 sm:px-4 focus:outline-none">
-            <Outlet />
+            <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
+              <Outlet />
+            </Suspense>
           </main>
 
           <AppFooter />

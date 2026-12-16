@@ -7,8 +7,6 @@
 ## 1. Migration `V13` DDL
 
 ```sql
--- V13: Pivotal Decision Nodes & Configurable Retry Ceiling (Spec 024)
-
 ALTER TABLE case_nodes
     ADD COLUMN IF NOT EXISTS is_pivotal BOOLEAN NOT NULL DEFAULT FALSE;
 

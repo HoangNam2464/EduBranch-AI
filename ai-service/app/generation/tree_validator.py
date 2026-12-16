@@ -90,10 +90,9 @@ class TreeValidator:
     Validates directed graph invariants for branching decision trees using DFS 3-Color.
     """
 
-    # 3-Color DFS States
-    COLOR_WHITE = 0  # Unvisited
-    COLOR_GRAY = 1   # Visiting (currently in recursion stack)
-    COLOR_BLACK = 2  # Visited (fully explored, no cycles reachable from here)
+    COLOR_WHITE = 0
+    COLOR_GRAY = 1
+    COLOR_BLACK = 2
 
     def __init__(
         self,
@@ -114,7 +113,6 @@ class TreeValidator:
         """
         self.issues.clear()
 
-        # 1. Basic tree size bounds
         if self.n < 2:
             self._add_issue(
                 TreeValidationErrorCode.EMPTY_TREE,
@@ -122,7 +120,6 @@ class TreeValidator:
             )
             raise TreeValidationError(self.issues[0].message, issues=self.issues, code=self.issues[0].code)
 
-        # 2. Root node bounds
         if self.root_node_index < 0 or self.root_node_index >= self.n:
             self._add_issue(
                 TreeValidationErrorCode.INVALID_ROOT_INDEX,
@@ -131,7 +128,6 @@ class TreeValidator:
             )
             raise TreeValidationError(self.issues[0].message, issues=self.issues, code=self.issues[0].code)
 
-        # 3. Reference bounds check on all options
         for u, node in enumerate(self.nodes):
             opts = getattr(node, "options", None)
             if not isinstance(opts, (list, tuple)):
@@ -147,7 +143,6 @@ class TreeValidator:
                         node_index=u,
                     )
 
-            # Strict option bounds check if requested
             if self.strict_option_bounds:
                 is_terminal_node = len(opts) == 0
                 if not is_terminal_node and len(opts) not in (2, 3, 4):
@@ -161,7 +156,6 @@ class TreeValidator:
         if self.issues:
             raise TreeValidationError(self.issues[0].message, issues=self.issues, code=self.issues[0].code)
 
-        # 3b. Pre-check: Ensure tree has at least one terminal node or option candidate
         has_terminal_candidate = any(
             len(getattr(node, "options", [])) == 0
             for node in self.nodes
@@ -178,7 +172,6 @@ class TreeValidator:
                 code=TreeValidationErrorCode.NO_TERMINAL_PATH,
             )
 
-        # 4. Cycle detection & Reachability using 3-color DFS
         self._run_dfs_validation()
 
         return self.issues
@@ -200,13 +193,11 @@ class TreeValidator:
             current_path.append(u)
 
             opts = getattr(self.nodes[u], "options", [])
-            # Terminal node check: node with 0 options is a terminal outcome
             if len(opts) == 0:
                 has_terminal_path = True
 
             for opt in opts:
                 v = getattr(opt, "next_node_index", None)
-                # Check self-loop
                 if v == u:
                     cycle = [u, u]
                     self._add_issue(
@@ -222,7 +213,6 @@ class TreeValidator:
                         code=TreeValidationErrorCode.CYCLE_DETECTED,
                     )
 
-                # Check back-edge to an ancestor currently in recursion stack
                 if colors[v] == self.COLOR_GRAY:
                     try:
                         v_idx = current_path.index(v)
@@ -249,10 +239,8 @@ class TreeValidator:
             colors[u] = self.COLOR_BLACK
             current_path.pop()
 
-        # Traverse from root
         dfs(self.root_node_index)
 
-        # 5. Check orphan / unreachable nodes
         orphan_indices: list[int] = []
         for i, color in enumerate(colors):
             if color == self.COLOR_WHITE:
@@ -270,7 +258,6 @@ class TreeValidator:
                 code=TreeValidationErrorCode.ORPHAN_NODE,
             )
 
-        # 6. Terminal path check
         if not has_terminal_path:
             self._add_issue(
                 TreeValidationErrorCode.NO_TERMINAL_PATH,

@@ -77,13 +77,11 @@ export interface SubmissionQueueItemDto {
   reflectionStatus: "NOT_STARTED" | "SUBMITTED";
   reflectionText: string | null;
 
-  // REVIEW_STUDY specific
   submissionStatus?: "SUBMITTED" | "REVIEWED" | "REFLECTED";
   studentAnalysis?: string | null;
   proposedSolution?: string;
   reasoningText?: string;
 
-  // BRANCHING_STUDY specific
   attemptNumber?: number;
   isCompleted?: boolean;
   outcomeSituation?: string | null;
@@ -99,12 +97,6 @@ export class LecturerFeedbackService {
     @Optional() private readonly aiClient?: AiClientService,
   ) {}
 
-  /**
-   * POST /lecturer-feedback/suggest
-   * Generates a qualitative AI draft comment for a completed Branching Attempt or Review Study submission
-   * in a course owned by the Lecturer.
-   * CRITICAL INVARIANT: Zero AI Grading & ZERO writes to `lecturer_feedback`.
-   */
   async suggestDraft(
     lecturerId: string,
     dto: SuggestFeedbackDto,
@@ -252,14 +244,6 @@ export class LecturerFeedbackService {
     };
   }
 
-  /**
-   * E6: POST /lecturer-feedback
-   * FR-09..12, Lecturer leaves qualitative feedback for a student attempt or submission.
-   * C2-A: Max 1 feedback per target. Second attempt -> 409 Conflict.
-   * Transactional with FOR UPDATE row-locking on target.
-   * For Review Study SUBMITTED -> transitions submission_status to REVIEWED.
-   * For Branching Study -> is_completed must be true (FR-12).
-   */
   async create(lecturerId: string, dto: CreateLecturerFeedbackDto): Promise<LecturerFeedbackDto> {
     const hasBranching = !!dto.branchingAttemptId;
     const hasReview = !!dto.reviewSubmissionId;
@@ -275,7 +259,6 @@ export class LecturerFeedbackService {
       let createdRow: LecturerFeedbackRow;
 
       if (dto.branchingAttemptId) {
-        // Lock target branching attempt
         const attemptRes = await client.query(
           `SELECT a.id, a.is_completed, a.case_id, co.lecturer_id
            FROM branching_attempts a
@@ -299,7 +282,6 @@ export class LecturerFeedbackService {
           throw new ConflictException("Cannot give feedback on an incomplete branching attempt");
         }
 
-        // C2-A: Check if feedback already exists for this attempt
         const existingFeedback = await client.query(
           `SELECT id FROM lecturer_feedback WHERE branching_attempt_id = $1`,
           [dto.branchingAttemptId],
@@ -319,7 +301,6 @@ export class LecturerFeedbackService {
 
         createdRow = insertRes.rows[0];
       } else {
-        // Lock target review submission
         const subRes = await client.query(
           `SELECT s.id, s.submission_status, s.case_id, co.lecturer_id
            FROM review_study_submissions s
@@ -339,7 +320,6 @@ export class LecturerFeedbackService {
           throw new ForbiddenException("You do not own the course for this review study submission");
         }
 
-        // C2-A: Check if feedback already exists for this submission
         const existingFeedback = await client.query(
           `SELECT id FROM lecturer_feedback WHERE review_submission_id = $1`,
           [dto.reviewSubmissionId],
@@ -359,7 +339,6 @@ export class LecturerFeedbackService {
 
         createdRow = insertRes.rows[0];
 
-        // Transition SUBMITTED -> REVIEWED
         await client.query(
           `UPDATE review_study_submissions
            SET submission_status = 'REVIEWED', updated_at = NOW()
@@ -384,17 +363,10 @@ export class LecturerFeedbackService {
     }
   }
 
-  /**
-   * E7: GET /lecturer-feedback/submissions?courseId&caseId
-   * Submissions queue for courses owned by lecturer.
-   * Includes Review Study submissions and completed Branching Study attempts.
-   * C3-A: Branching Study items include ordered steps without consequence.
-   */
   async getQueue(
     lecturerId: string,
     query: SubmissionQueueQueryDto,
   ): Promise<{ items: SubmissionQueueItemDto[] }> {
-    // Validate course ownership if courseId is specified
     if (query.courseId) {
       const courseRes = await this.db.query(
         `SELECT id, lecturer_id FROM courses WHERE id = $1`,
@@ -408,7 +380,6 @@ export class LecturerFeedbackService {
       }
     }
 
-    // Validate case ownership if caseId is specified
     if (query.caseId) {
       const caseRes = await this.db.query(
         `SELECT c.id, co.lecturer_id
@@ -425,7 +396,6 @@ export class LecturerFeedbackService {
       }
     }
 
-    // 1. Fetch Review Study submissions
     const reviewRes = await this.db.query(
       `SELECT
          s.id AS "targetId",
@@ -502,7 +472,6 @@ export class LecturerFeedbackService {
       reasoningText: row.reasoningText,
     }));
 
-    // 2. Fetch completed Branching Study attempts
     const branchingRes = await this.db.query(
       `SELECT
          a.id AS "targetId",
@@ -544,7 +513,6 @@ export class LecturerFeedbackService {
       [lecturerId, query.courseId ?? null, query.caseId ?? null],
     );
 
-    // 3. Batch query steps for all branching attempts (C3-A)
     const branchingAttemptIds: string[] = branchingRes.rows.map((r) => r.targetId);
     const stepsByAttemptId = new Map<string, StepDto[]>();
 
@@ -623,7 +591,6 @@ export class LecturerFeedbackService {
       };
     });
 
-    // 4. Merge and sort descending by submittedAt
     const items = [...reviewItems, ...branchingItems].sort((a, b) => {
       return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime();
     });

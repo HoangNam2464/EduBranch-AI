@@ -2,6 +2,12 @@
 # while building application images from the clean, versioned release checkout.
 services:
   ai-service:
+    environment:
+      AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS: "190"
+      AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS: "180"
+      GENERATION_MAX_ATTEMPTS: "1"
+      AI_CHALLENGE_TOTAL_TIMEOUT_SECONDS: "78"
+      AI_CHALLENGE_LLM_TIMEOUT_SECONDS: "72"
     labels:
       org.opencontainers.image.revision: ${RELEASE_SHA:-unverified}
     build:
@@ -10,6 +16,9 @@ services:
         org.opencontainers.image.revision: ${RELEASE_SHA:-unverified}
 
   backend:
+    environment:
+      AI_SERVICE_TIMEOUT_MS: "200000"
+      AI_CHALLENGE_TIMEOUT_MS: "85000"
     labels:
       org.opencontainers.image.revision: ${RELEASE_SHA:-unverified}
     build:

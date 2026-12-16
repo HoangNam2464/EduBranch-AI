@@ -2,7 +2,6 @@ import { EventEmitter } from "events";
 import { ConfigService } from "@nestjs/config";
 import { Logger } from "@nestjs/common";
 
-/** Fake pg client/pool: EventEmitter throws on an "error" event without listeners, exactly like pg. */
 class FakeClient extends EventEmitter {
   released: Array<Error | boolean | undefined> = [];
   release(destroy?: Error | boolean) {
@@ -85,7 +84,6 @@ describe("DatabaseService connection-loss handling", () => {
     const { service, pool } = await createService();
     const shared = new FakeClient();
     const poolRelease = shared.release.bind(shared);
-    // Like pg-pool `_acquireClient`: a fresh `release` is assigned on every checkout.
     pool.connect = async () => {
       shared.release = (destroy?: Error | boolean) => poolRelease(destroy);
       return shared;

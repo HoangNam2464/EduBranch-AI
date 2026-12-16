@@ -6,7 +6,6 @@ const { courseService } = await import("@/services/courseService");
 
 describe("courseService (BE-029 / FE-028 API Client)", () => {
   beforeEach(() => {
-    // Reset any stubbed methods
   });
 
   it("enrollCourse calls POST /courses/enroll and returns mapped course", async () => {

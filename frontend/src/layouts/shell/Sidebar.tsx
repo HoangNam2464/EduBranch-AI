@@ -9,13 +9,6 @@ import { SHELL_ICONS } from "@/layouts/shell/icons";
 import type { ShellNav, ShellNavItem } from "@/layouts/shell/shellRoutes";
 import { authService } from "@/services/authService";
 
-/*
- * Figma: component `Navigation/Sidebar` (Role × Collapsed) + `Navigation/Nav Item`
- * (Default #FFFFFF/#696A70 Regular · Hover #F3F6FC/#202124 · Active #2A4E7F/#FFFFFF Medium).
- * Expanded 224px, collapsed 72px. Lucide strokeWidth is in 24-unit space:
- * a 16px icon drawn at 1.33px in Figma = strokeWidth 2.
- */
-
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export interface SidebarProps {
@@ -110,7 +103,6 @@ export function Sidebar({
     try {
       await authService.logout();
     } catch {
-      // Proceed with local sign-out even if server session already expired
     }
     onSignOut();
   };
@@ -130,7 +122,6 @@ export function Sidebar({
         collapsed ? "w-[72px]" : "w-56"
       }`}
     >
-      {/* Brand area */}
       {collapsed ? (
         <div className="flex h-20 shrink-0 flex-col items-center pt-7 pb-6">
           <Link
@@ -160,7 +151,6 @@ export function Sidebar({
         </div>
       )}
 
-      {/* Navigation — scrollable area when viewport height is constrained (e.g. 8 items in Admin on 768p/scaled screens) */}
       <nav
         id={navigationId}
         aria-label={t("shell.mainNav")}
@@ -182,7 +172,6 @@ export function Sidebar({
         </ul>
       </nav>
 
-      {/* Controls — pinned footer without duplicating top-right HeaderActions profile block */}
       {collapsed ? (
         <div className="mt-auto flex shrink-0 flex-col items-center gap-1.5 border-t border-line-soft pt-3 pb-4">
           {!compact && (

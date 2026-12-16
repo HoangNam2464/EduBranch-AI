@@ -12,9 +12,7 @@ describe("Field layout reservation & aria-describedby (T004 / AC-F1)", () => {
       }),
     );
 
-    // Reserved paragraph with min-h-4 must always exist in the DOM
     assert.match(html, /<p id="field-[^"]+-helper" class="[^"]*min-h-4[^"]*text-ink-secondary"[^>]*><\/p>/);
-    // aria-describedby should NOT be present on the input when below is empty
     assert.doesNotMatch(html, /aria-describedby/);
   });
 

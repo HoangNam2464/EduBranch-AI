@@ -1,12 +1,3 @@
-/**
- * EduBranch AI — Route path dictionary (single source of truth).
- *
- * Every URL used by the router, <Link>, <Navigate> and navigate() must come
- * from this file. Do not hardcode path strings in pages or layouts.
- *
- * Patterns with ":param" segments are filled with `buildPath()`.
- */
-
 import type { Role } from "@/types";
 
 export const PATHS = {
@@ -80,30 +71,20 @@ export const PATHS = {
   },
 } as const;
 
-/** Landing page of each role after sign-in or after a denied role check. */
 export const ROLE_HOME: Record<Role, string> = {
   LECTURER: PATHS.LECTURER.DASHBOARD,
   STUDENT: PATHS.STUDENT.ROOT,
   ADMIN: PATHS.ADMIN.DASHBOARD,
 };
 
-/** Route tree each role may enter (used to validate returnUrl after login). */
 export const ROLE_ROOT: Record<Role, string> = {
   LECTURER: PATHS.LECTURER.ROOT,
   STUDENT: PATHS.STUDENT.ROOT,
   ADMIN: PATHS.ADMIN.ROOT,
 };
 
-/** `undefined` is accepted so values from useParams() can be passed as-is. */
 type ParamValue = string | number | null | undefined;
 
-/**
- * Fills ":param" segments of a path pattern.
- * Values are URI-encoded. A missing or empty param throws, so a broken link
- * fails loudly instead of navigating to "/x/undefined".
- *
- * @example buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: "c1" }) // "/lecturer/cases/c1/review"
- */
 export function buildPath(pattern: string, params: Record<string, ParamValue> = {}): string {
   return pattern.replace(/:([A-Za-z0-9_]+)/g, (_, key: string) => {
     const value = params[key];
@@ -114,7 +95,6 @@ export function buildPath(pattern: string, params: Record<string, ParamValue> = 
   });
 }
 
-/** Appends a query string built from the given entries (empty values are skipped). */
 export function withQuery(path: string, query: Record<string, ParamValue | boolean>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {

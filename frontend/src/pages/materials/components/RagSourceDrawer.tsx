@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, FileText } from "lucide-react";
@@ -24,11 +24,7 @@ import {
 } from "@/components/feedback";
 import { eventMetaLabel } from "@/pages/admin/adminLogLabels";
 import { formatFileSize } from "@/pages/courses/courseInsights";
-import {
-  fileTypeOf,
-  filterChunksByKeyword,
-  formatUploadDate,
-} from "@/pages/materials/RagSourceInspectorPage";
+import { fileTypeOf, filterChunksByKeyword, formatUploadDate } from "@/pages/materials/RagSourceInspector.helpers";
 import { buildPath, PATHS } from "@/routes/paths";
 import { materialService } from "@/services/materialService";
 import type { MaterialChunksSummary, ProcessingStatus, TeachingMaterial } from "@/types";
@@ -60,7 +56,7 @@ export function RagSourceDrawer({
   const { t } = useTranslation();
   const [material, setMaterial] = useState<TeachingMaterial | null>(null);
   const [chunksSummary, setChunksSummary] = useState<MaterialChunksSummary | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(open && materialId));
   const [errorCode, setErrorCode] = useState<number | undefined>(undefined);
   const [hasError, setHasError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
@@ -69,37 +65,26 @@ export function RagSourceDrawer({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(CHUNK_PAGE_SIZES[0]);
 
-  useEffect(() => {
-    if (!open) return;
+  const target = open ? materialId : null;
+  const [previousTarget, setPreviousTarget] = useState(target);
+  const [previousSearch, setPreviousSearch] = useState(initialSearch);
+  if (previousTarget !== target || previousSearch !== initialSearch) {
+    setPreviousSearch(initialSearch);
     setSearch(initialSearch);
     setPage(1);
-  }, [open, materialId, initialSearch]);
-
-  const loadData = useCallback(async (targetId: string) => {
-    setLoading(true);
-    setHasError(false);
-    setErrorCode(undefined);
-    try {
-      const [doc, summary] = await Promise.all([
-        materialService.getMaterialById(targetId),
-        materialService.getMaterialChunks(targetId),
-      ]);
-      setMaterial(doc);
-      setChunksSummary(summary);
-    } catch (err: unknown) {
-      setHasError(true);
-      setErrorCode(errorCodeOf(err));
-    } finally {
-      setLoading(false);
+    if (previousTarget !== target) {
+      setPreviousTarget(target);
+      setLoading(Boolean(target));
+      setMaterial(null);
+      setChunksSummary(null);
+      setHasError(false);
+      setErrorCode(undefined);
     }
-  }, []);
+  }
 
   useEffect(() => {
     if (!open || !materialId) return;
     let cancelled = false;
-    setLoading(true);
-    setHasError(false);
-    setErrorCode(undefined);
     Promise.all([
       materialService.getMaterialById(materialId),
       materialService.getMaterialChunks(materialId),
@@ -120,7 +105,7 @@ export function RagSourceDrawer({
     return () => {
       cancelled = true;
     };
-  }, [open, materialId, reloadTick, loadData]);
+  }, [open, materialId, reloadTick]);
 
   const allChunks = useMemo(() => chunksSummary?.chunks ?? [], [chunksSummary]);
   const filteredChunks = useMemo(() => filterChunksByKeyword(allChunks, search), [allChunks, search]);
@@ -158,7 +143,7 @@ export function RagSourceDrawer({
         framed={false}
         title={t(isForbidden ? "states.forbidden.title" : "ragInspector.error.title")}
         description={t(isForbidden ? "states.forbidden.description" : "ragInspector.error.description")}
-        onRetry={() => setReloadTick((k) => k + 1)}
+        onRetry={() => { setLoading(true); setHasError(false); setReloadTick((k) => k + 1); }}
         errorCode={errorCode}
       />
     );
@@ -170,7 +155,6 @@ export function RagSourceDrawer({
 
     body = (
       <div className="flex flex-col gap-4">
-        {/* Compact metadata summary bar */}
         <div className="grid grid-cols-2 gap-3 rounded-eb-lg border border-line-soft bg-canvas p-3.5 sm:grid-cols-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-[11.5px] leading-4 text-ink-secondary">{t("ragInspector.metrics.chunks")}</span>

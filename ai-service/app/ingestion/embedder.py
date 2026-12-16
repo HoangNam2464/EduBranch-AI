@@ -71,7 +71,6 @@ class DocumentEmbedder:
         if not chunks:
             return []
 
-        # Extract text representations
         texts: list[str] = []
         for i, item in enumerate(chunks):
             if isinstance(item, str):
@@ -101,7 +100,6 @@ class DocumentEmbedder:
                 end_idx = min(start_idx + eff_batch_size, total_chunks)
                 batch_texts = texts[start_idx:end_idx]
 
-                # Call through Provider Abstraction
                 batch_embeddings = await self.provider.generate_embeddings_batch(batch_texts)
 
                 if len(batch_embeddings) != len(batch_texts):
@@ -109,7 +107,6 @@ class DocumentEmbedder:
                         f"Batch embedding count mismatch: expected {len(batch_texts)}, got {len(batch_embeddings)}"
                     )
 
-                # Dimension validation
                 for idx, emb in enumerate(batch_embeddings):
                     if len(emb) != self._expected_dim:
                         raise EmbeddingException(

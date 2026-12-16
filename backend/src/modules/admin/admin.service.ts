@@ -1,3 +1,4 @@
+import { handleOfferingConflict } from "../course/course-conflict";
 import {
   ConflictException,
   Injectable,
@@ -36,7 +37,6 @@ import type {
   UpdateSettingsDto,
 } from "./dto/admin-query.dto";
 
-/** Start of "today" and "this month" in the app time zone, as SQL fragments. */
 const TODAY = `(date_trunc('day', NOW() AT TIME ZONE '${APP_TIME_ZONE}') AT TIME ZONE '${APP_TIME_ZONE}')`;
 const MONTH = `(date_trunc('month', NOW() AT TIME ZONE '${APP_TIME_ZONE}') AT TIME ZONE '${APP_TIME_ZONE}')`;
 
@@ -50,7 +50,6 @@ const SETTINGS_DEFAULTS = {
 type SettingKey = keyof typeof SETTINGS_DEFAULTS;
 const SETTING_KEYS = Object.keys(SETTINGS_DEFAULTS) as SettingKey[];
 
-/** 409 with the standard Nest error fields plus a stable code for the FE. */
 function conflict(message: string, code: string) {
   return new ConflictException({ statusCode: 409, error: "Conflict", message, code });
 }
@@ -65,10 +64,6 @@ function readPackageVersion(): string | null {
   }
 }
 
-/**
- * Admin read models and account actions.
- * Never reads reasoning, submissions, reflections or Challenge Support messages.
- */
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
@@ -80,9 +75,6 @@ export class AdminService {
     private readonly aiHealth: AiHealthService,
   ) {}
 
-  // ---------------------------------------------------------------------------
-  // 10.2 Overview
-  // ---------------------------------------------------------------------------
   async getOverview(range: OverviewActivityRange = "7d", actorId?: string) {
     const normalizedRange: OverviewActivityRange = range === "30d" ? "30d" : "7d";
     const daysBack = normalizedRange === "30d" ? 29 : 6;
@@ -389,7 +381,6 @@ export class AdminService {
         tone: toneOf(e.status),
         occurredAt: e.timestamp,
       })),
-      // snake_case: the merged FE mapper (toAdminOverview) reads only this key.
       system_health: {
         app_server: "UP",
         database: "UP",
@@ -471,9 +462,6 @@ export class AdminService {
     return { alertStates: updatedAlertStates };
   }
 
-  // ---------------------------------------------------------------------------
-  // 10.3 / 10.4 Users
-  // ---------------------------------------------------------------------------
   async listUsers(q: AdminUsersQueryDto) {
     const { page, size, offset } = pageParams(q.page, q.size);
     const where: string[] = [];
@@ -556,10 +544,6 @@ export class AdminService {
     };
   }
 
-  /**
-   * Total for a paged list: read from `COUNT(*) OVER ()` on the page, or, when the page is
-   * past the end (no rows), from a separate count over the same FROM/WHERE.
-   */
   private async pageTotal(rows: { total?: unknown }[], fromWhere: string, params: unknown[]) {
     if (rows.length) return toInt(rows[0].total);
     const res = await this.db.query(`SELECT COUNT(*) AS total ${fromWhere}`, params);
@@ -636,7 +620,6 @@ export class AdminService {
     return { id: targetId, role };
   }
 
-  /** verify or reject a LECTURER account on 10.3. */
   async setLecturerVerification(
     actorId: string,
     targetId: string,
@@ -709,7 +692,6 @@ export class AdminService {
   }
 
   private async assertAnotherActiveAdmin(client: any, exceptId: string) {
-    // Admin rows are already locked by inUserTransaction.
     const res = await client.query(
       "SELECT id FROM users WHERE role = 'ADMIN' AND is_active = TRUE AND id <> $1",
       [exceptId],
@@ -719,9 +701,6 @@ export class AdminService {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 10.5 Courses (list + soft-archive / restore)
-  // ---------------------------------------------------------------------------
   async listCourses(q: AdminCoursesQueryDto) {
     const { page, size, offset } = pageParams(q.page, q.size);
     const where: string[] = [];
@@ -781,7 +760,6 @@ export class AdminService {
     };
   }
 
-  /** soft-archive a course and record COURSE_ARCHIVED in audit_events. */
   async archiveCourse(actorId: string, courseId: string) {
     const existing = await this.db.query(
       "SELECT id, name, course_code, is_active FROM courses WHERE id = $1",
@@ -824,7 +802,6 @@ export class AdminService {
     };
   }
 
-  /** restore an archived course and record COURSE_RESTORED in audit_events. */
   async restoreCourse(actorId: string, courseId: string) {
     const existing = await this.db.query(
       "SELECT id, name, course_code, is_active FROM courses WHERE id = $1",
@@ -841,7 +818,7 @@ export class AdminService {
           WHERE id = $1 AND is_active = FALSE
         RETURNING id, name, course_code`,
         [courseId],
-      );
+      ).catch(handleOfferingConflict);
       if (updated.rows.length > 0) {
         const row = updated.rows[0];
         await this.audit.record({
@@ -867,9 +844,6 @@ export class AdminService {
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // 10.6 Cases (read-only, no node/option content)
-  // ---------------------------------------------------------------------------
   async listCases(q: AdminCasesQueryDto) {
     const { page, size, offset } = pageParams(q.page, q.size);
     const analyticsWhere: string[] = [];
@@ -1005,9 +979,6 @@ export class AdminService {
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // 10.7 AI service (read-only)
-  // ---------------------------------------------------------------------------
   async getAiService() {
     const [health, metrics, ready, generations, indexing] = await Promise.all([
       this.aiHealth.check(),
@@ -1098,9 +1069,6 @@ export class AdminService {
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // 10.9 Logs
-  // ---------------------------------------------------------------------------
   async listLogs(q: AdminLogsQueryDto) {
     const { page, size, offset } = pageParams(q.page, q.size);
     const where: string[] = [];
@@ -1130,7 +1098,6 @@ export class AdminService {
       }
       where.push(`(${clauses.join(" OR ")})`);
     }
-    // A filter group (e.g. sign-in = LOGIN_SUCCEEDED + LOGIN_FAILED) arrives as a list; one type still works.
     const eventTypes = q.eventType === undefined ? [] : Array.isArray(q.eventType) ? q.eventType : [q.eventType];
     if (eventTypes.length) {
       params.push(eventTypes);
@@ -1140,7 +1107,6 @@ export class AdminService {
       params.push(q.outcome);
       where.push(`ae.outcome = $${params.length}`);
     }
-    // Fixed SQL keywords chosen from the validated value, never the raw input.
     const direction = q.order === "oldest" ? "ASC" : "DESC";
     if (q.timeRange === "today") where.push(`ae.created_at >= ${TODAY}`);
     if (q.timeRange === "24h") where.push(`ae.created_at >= NOW() - INTERVAL '24 hours'`);
@@ -1220,9 +1186,6 @@ export class AdminService {
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // 10.10 Settings
-  // ---------------------------------------------------------------------------
   async getSettings() {
     const res = await this.db.query(`SELECT key, value FROM system_settings`);
     const stored = new Map<string, string>(res.rows.map((r) => [r.key, r.value]));
@@ -1240,7 +1203,6 @@ export class AdminService {
       ...values,
       limits: {
         fileFormats: "PDF, DOCX",
-        // Dynamic limit matching MaterialService + Multer (MAX_UPLOAD_SIZE_MB, default 50 MB).
         maxFileSize: `${resolveMaxUploadMb()} MB`,
         registration: "OPEN_LECTURER_STUDENT",
         version: this.version,

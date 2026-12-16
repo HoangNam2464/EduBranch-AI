@@ -4,9 +4,6 @@ import type { LucideIcon } from "lucide-react";
 import { SectionHeading, cx } from "@/components/ds";
 import { EmptyState } from "@/components/feedback";
 
-/**
- * Shared white section card of the Admin workspace, aligned with the unified Design System surface ladder.
- */
 export interface AdminPanelProps {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -45,9 +42,6 @@ export function AdminPanel({
   );
 }
 
-/**
- * Empty-data placeholder inside an Admin section card.
- */
 export interface AdminNoDataProps {
   icon: LucideIcon;
   title?: ReactNode;

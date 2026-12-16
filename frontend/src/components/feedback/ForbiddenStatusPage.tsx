@@ -4,21 +4,12 @@ import { LayoutDashboard, Lock, LogOut } from "lucide-react";
 import { StatusPage } from "@/components/feedback/StatusPage";
 import { SupportEmailLink, type StateActionTarget } from "@/components/feedback/StateButton";
 
-/**
- * 01.4 — 403. Icon/lock 32 (stroke 1.7, #B86800) on a #FFF1DE tile.
- * Secondary MD "Đăng nhập tài khoản khác" (Icon/log-out, stroke 1.33, #202124)
- * and Primary MD "Về trang của tôi" (Icon/layout-dashboard, stroke 1.5, white).
- */
 export interface ForbiddenStatusPageProps {
-  /** "Đăng nhập tài khoản khác": sign out and go to sign-in. */
   switchAccount: StateActionTarget;
-  /** "Về trang của tôi": the user's own portal home. */
   home: StateActionTarget;
-  /** Names used by the role sentence; when all three are given the Figma text is shown. */
   pageName?: string;
   allowedRole?: string;
   currentRole?: string;
-  /** Full override of the description. */
   description?: ReactNode;
 }
 

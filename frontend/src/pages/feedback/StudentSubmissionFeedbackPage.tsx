@@ -2,11 +2,6 @@ import { Navigate, useLocation, useParams, useSearchParams } from "react-router-
 import { PATHS, withQuery } from "@/routes/paths";
 import { useAuthStore } from "@/stores/authStore";
 
-/**
- * Legacy route compatibility (`/lecturer/feedback/:submissionId`) — redirects cleanly
- * into the unified Master-Detail `LecturerFeedbackPage` workspace with `?submissionId=`
- * while preserving lecturer auth guard, query parameters (`courseId`, `caseId`), and navigation state.
- */
 export function StudentSubmissionFeedbackPage() {
   const { submissionId = "" } = useParams<{ submissionId: string }>();
   const [searchParams] = useSearchParams();

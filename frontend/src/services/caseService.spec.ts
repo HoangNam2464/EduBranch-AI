@@ -4,8 +4,8 @@ import apiClient from "@/services/apiClient";
 import { CASE_GENERATION_TIMEOUT_MS, caseService } from "@/services/caseService";
 
 describe("caseService.generateCase (Spec 020 T1/T4/C7)", () => {
-  it("uses 90_000ms timeout (> Gateway 65s > AI 45s) and forwards learningMode + Idempotency-Key header", async () => {
-    assert.equal(CASE_GENERATION_TIMEOUT_MS, 90_000);
+  it("waits beyond the 200s gateway budget and forwards learningMode + Idempotency-Key header", async () => {
+    assert.equal(CASE_GENERATION_TIMEOUT_MS, 215_000);
 
     const originalPost = apiClient.post;
     try {
@@ -55,7 +55,7 @@ describe("caseService.generateCase (Spec 020 T1/T4/C7)", () => {
         topicHint: "Rủi ro thanh khoản",
         idempotencyKey: "studio-spec020-key-01",
       });
-      assert.equal(capturedConfig?.timeout, 90_000);
+      assert.equal(capturedConfig?.timeout, 215_000);
       assert.equal(capturedConfig?.headers?.["Idempotency-Key"], "studio-spec020-key-01");
       assert.equal(created.id, "case-rev-020");
       assert.equal(created.learningMode, "REVIEW_STUDY");

@@ -1,18 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-/**
- * [QA-003] Frontend Validation & Upload Error Handling Suite
- * Master Task ID: EBA-217
- * Sprint 2 - Material & RAG
- *
- * Acceptance Criteria (from docs/03_TASK-DETAILS.md §[27] and docs/06_QA.md):
- *   - AC-1: Kiểm thử thành công upload file PDF và DOCX hợp lệ.
- *   - AC-2: Kiểm thử từ chối các file sai MIME type / định dạng, file dung lượng > 50MB.
- *   - AC-3: Kiểm thử xử lý lỗi mạng / API và hiển thị trạng thái lỗi phù hợp (không báo thành công khi thất bại).
- */
-
-const MAX_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_BYTES = 50 * 1024 * 1024;
 const ACCEPTED_EXTENSIONS = [".pdf", ".docx"];
 
 function extensionOf(name: string): string {
@@ -29,7 +18,6 @@ interface QueuedFile {
   done?: boolean;
 }
 
-// Controller logic matching UploadDialog in MaterialsPage.tsx
 class MaterialUploadController {
   queue: QueuedFile[] = [];
   uploading = false;
@@ -90,7 +78,6 @@ class MaterialUploadController {
 }
 
 describe("QA-003 Frontend: Material Upload Validation, File Types & Size Bounds", () => {
-  // ── AC-1: Valid PDF and DOCX ─────────────────────────────────────────────
   it("AC-1: accepts valid .pdf file and queues it with no errors", () => {
     const ctrl = new MaterialUploadController();
     ctrl.addFiles([{ name: "GiaoTrinh_LuatThuongMai.pdf", size: 10 * 1024 * 1024 }]);
@@ -122,7 +109,6 @@ describe("QA-003 Frontend: Material Upload Validation, File Types & Size Bounds"
     assert.equal(ctrl.queue[1].error, undefined);
   });
 
-  // ── AC-2: Rejection of invalid types and size > 50 MB ────────────────────
   it("AC-2: rejects unsupported file types (.txt, .exe, .png, .csv, .zip)", () => {
     const ctrl = new MaterialUploadController();
     ctrl.addFiles([
@@ -137,7 +123,7 @@ describe("QA-003 Frontend: Material Upload Validation, File Types & Size Bounds"
     for (const item of ctrl.queue) {
       assert.equal(item.error, "invalidType");
     }
-    assert.equal(ctrl.validQueue.length, 0); // None are allowed to upload
+    assert.equal(ctrl.validQueue.length, 0);
   });
 
   it("AC-2: rejects file exceeding 50 MB bound (50 MB + 1 byte)", () => {
@@ -158,7 +144,6 @@ describe("QA-003 Frontend: Material Upload Validation, File Types & Size Bounds"
     assert.equal(ctrl.validQueue.length, 1);
   });
 
-  // ── AC-3: Network error, API failure & state transitions ────────────────
   it("AC-3: successful upload transitions file to done and reports anyUploaded=true", async () => {
     const ctrl = new MaterialUploadController();
     ctrl.addFiles([{ name: "ValidFile.pdf", size: 1024 * 1024 }]);
@@ -189,7 +174,6 @@ describe("QA-003 Frontend: Material Upload Validation, File Types & Size Bounds"
     };
 
     const res = await ctrl.upload(mockFailingApi);
-    // Invariant: Failed upload must NEVER be reported as success
     assert.equal(res.anyUploaded, false);
     assert.equal(ctrl.queue[0].done, undefined);
     assert.equal(ctrl.queue[0].error, "failed");
@@ -211,7 +195,7 @@ describe("QA-003 Frontend: Material Upload Validation, File Types & Size Bounds"
     };
 
     const res = await ctrl.upload(mockPartialApi);
-    assert.equal(res.anyUploaded, true); // At least one succeeded
+    assert.equal(res.anyUploaded, true);
     assert.equal(ctrl.queue[0].done, true);
     assert.equal(ctrl.queue[0].error, undefined);
     assert.equal(ctrl.queue[1].done, undefined);
@@ -228,7 +212,6 @@ describe("QA-003 Frontend: Material Upload Validation, File Types & Size Bounds"
     assert.equal(ctrl.queue.length, 1);
     assert.equal(ctrl.queue[0].error, "failed");
 
-    // User clicks remove button (X)
     ctrl.removeFile(ctrl.queue[0].key);
     assert.equal(ctrl.queue.length, 0);
   });

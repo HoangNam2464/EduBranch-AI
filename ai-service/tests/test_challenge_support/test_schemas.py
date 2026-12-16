@@ -101,7 +101,7 @@ def test_round_number_bounds():
             reasoning_id=uuid.uuid4(),
             student_reasoning="Valid student reasoning text here.",
             case_context="Valid case context.",
-            round_number=0,  # Invalid: must be >= 1
+            round_number=0,
         )
 
     with pytest.raises(ValidationError):
@@ -110,7 +110,7 @@ def test_round_number_bounds():
             reasoning_id=uuid.uuid4(),
             student_reasoning="Valid student reasoning text here.",
             case_context="Valid case context.",
-            round_number=3,  # Invalid: must be <= 2
+            round_number=3,
         )
 
 

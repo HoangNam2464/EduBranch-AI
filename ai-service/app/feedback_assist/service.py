@@ -219,7 +219,6 @@ async def generate_feedback_suggestion(req: FeedbackSuggestRequest) -> FeedbackS
                 attempt=attempt,
                 reason=str(exc),
             )
-            # Only retry if at least 1.5s remain in the budget
             if attempt < max_attempts and (deadline - time.monotonic()) >= 1.5:
                 continue
             break

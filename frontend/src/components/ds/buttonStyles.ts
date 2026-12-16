@@ -1,6 +1,5 @@
 import { cx, FOCUS_RING } from "@/components/ds/shared";
 
-/** Class builders for `Actions/Button` and `EB/Button` (see Button.tsx / PublicButton.tsx). */
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 

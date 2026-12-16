@@ -161,7 +161,6 @@ function StepCard({
   );
 }
 
-/** The "Mini demo" content of each card, with live dynamic states matching pedagogical progression. */
 function StepDemo({ index, state }: { index: number; state: StepState }) {
   const { t } = useTranslation();
   const d = (key: string) => t(`g1.landing.how.demo.${key}`);

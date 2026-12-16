@@ -3,14 +3,6 @@ import { ChevronRight, Cpu, Eye, FileCheck2, GraduationCap, LockOpen, PenLine, S
 import { cx } from "@/components/ds";
 import { DISPLAY_FONT } from "@/pages/landing/landingConstants";
 
-/**
- * "Giảng viên quyết định" (499:4828): #2A4E7F band, column gap 48, padding 96 104.
- *  - Statement (820, gap 16): Be Vietnam Pro Medium 28/38 −1% white + Regular 18/28 white 80%
- *  - Lifecycle track: three translucent state cards, chevron connectors (36), the "Mở cho lớp"
- *    gate (76) and the white "Đã xuất bản" card. Card: padding 24, gap 12, radius 20.
- * State dots use the case-status colours (draft #909198, reviewed #00A5F5, approved #F58A00,
- * published #00B343).
- */
 interface StateCopy {
   name: string;
   desc: string;

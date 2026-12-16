@@ -18,7 +18,12 @@
 Set-Location backend
 npm run lint
 npm run build
-Test-Path dist/main.js   # Phải trả về True (Rule B1)
+Test-Path dist/main.js
+```
+
+Phải trả về True (Rule B1)
+
+```powershell
 npm test -- --runInBand
 ```
 - **Kỳ vọng**: Cả 3 lệnh trả `exit 0`; `dist/main.js` tồn tại; bao gồm các unit test mới cho `BE-A01`, `BE-A03`, `BE-A04`, `BE-A06`, `EBA-114`, `EBA-115`.
@@ -32,8 +37,9 @@ npm run test:e2e -- test/migration.integration.e2e-spec.ts --runInBand
 - **Kỳ vọng**: Lệnh PHẢI trả về mã thoát **khác `0`** (báo đỏ ngay lập tức thay vì skip xanh giả tạo).
 
 ### Bước 3 — Kiểm chứng Thực thi Migration `V1..V9` & Bộ E2E Thực tế Trên PostgreSQL 16 (`T6`, `BE-A01`, `BE-A03`, `BE-A06`, `EBA-114`)
+Khởi chạy container pgvector:pg16 cô lập cho kiểm thử
+
 ```powershell
-# Khởi chạy container pgvector:pg16 cô lập cho kiểm thử
 $env:POSTGRES_PORT="55432"
 npm run test:e2e -- --runInBand
 ```
@@ -53,6 +59,8 @@ pytest --cov=app --cov-report=xml -v
 Set-Location ..
 node scripts/l10n-approval-check.mjs --release
 docker compose config --quiet
-Test-Path infrastructure/postgres/migrations   # Phải trả về False (BE-A08)
+Test-Path infrastructure/postgres/migrations
 ```
+
+Phải trả về False (BE-A08)
 - **Kỳ vọng**: Cả hai lệnh `exit 0`; thư mục migration trùng lặp đã được dọn sạch.

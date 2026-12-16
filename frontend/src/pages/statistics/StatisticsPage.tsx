@@ -44,7 +44,6 @@ import type { Case } from "@/types";
 import { CourseQuickSwitcher } from "@/pages/courses/components/CourseQuickSwitcher";
 import { PATHS, buildPath } from "@/routes/paths";
 
-
 function extractStatsActivityCount(stats: CaseStatisticsDto | null | undefined): number {
   if (!stats) return 0;
   if (stats.learningMode === "REVIEW_STUDY" || stats.reviewStudy) {
@@ -52,18 +51,6 @@ function extractStatsActivityCount(stats: CaseStatisticsDto | null | undefined):
   }
   return stats.branching?.totalAttempts ?? 0;
 }
-
-/**
- * 04.3 & 05.5 Thống kê luồng học tập — Figma page EduBranch AI – Screens, node 483:15369 & Frame 05.5.
- *
- * Rules:
- * - Read-only statistics aggregation (contract 002 §C E8).
- * - Simple descriptive statistics only: completion rate, branch selection frequency,
- *   single vs. retry attempts, terminal outcomes.
- * - Zero third-party chart libraries (CSS percentage bars).
- * - Zero student ranking or grading.
- * - Distinct loading, empty, prompt, error (with retry), and success states.
- */
 
 function Panel({
   title,
@@ -102,7 +89,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
   const queryCourseId = searchParams.get("courseId");
   const { state: coursesState, retry: retryCourses } = useLecturerCourseCases();
 
-  // Filter states
   const [selectedCourse, setSelectedCourse] = useState(
     () => fixedCourseId ?? (queryCourseId && queryCourseId.trim() ? queryCourseId.trim() : "ALL"),
   );
@@ -111,7 +97,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
   const [selectedCaseId, setSelectedCaseId] = useState(() => (preferredCaseId ?? "").trim());
   const [userClearedCase, setUserClearedCase] = useState(false);
 
-  // Statistics data states
   const [caseStats, setCaseStats] = useState<CaseStatisticsDto | null>(null);
   const [siblingStats, setSiblingStats] = useState<Record<string, CaseStatisticsDto | null>>({});
   const [siblingReload, setSiblingReload] = useState(0);
@@ -119,14 +104,18 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
   const [statsError, setStatsError] = useState<unknown | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
-  useEffect(() => {
-    if (fixedCourseId) {
-      setSelectedCourse(fixedCourseId);
-      setUserClearedCase(false);
-    }
-  }, [fixedCourseId]);
+  const selectionKey = JSON.stringify([fixedCourseId, queryCourseId, preferredCaseId]);
+  const [previousSelection, setPreviousSelection] = useState(selectionKey);
+  if (previousSelection !== selectionKey) {
+    setPreviousSelection(selectionKey);
+    setSelectedCourse(fixedCourseId ?? (queryCourseId?.trim() || "ALL"));
+    setUserClearedCase(false);
+    setSelectedCaseId(preferredCaseId?.trim() ?? "");
+    setCaseStats(null);
+    setStatsError(null);
+    setIsLoadingStats(Boolean(preferredCaseId?.trim()));
+  }
 
-  // Available courses and cases
   const courses =
     coursesState.status === "ready" ? coursesState.data.map(({ course: c }) => c) : [];
 
@@ -163,29 +152,16 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
     return out;
   }, [filteredCases]);
 
-  useEffect(() => {
-    if (coursesState.status !== "ready" || !selectedCaseId) return;
-    const stillVisible = filteredCases.some((c) => c.id === selectedCaseId);
-    if (!stillVisible) {
-      const nextDefault = pickInitialStatisticsCaseId(filteredCases, null);
-      setSelectedCaseId(nextDefault ?? "");
+  if (coursesState.status === "ready" && previousSelection === selectionKey && !userClearedCase &&
+      !filteredCases.some((item) => item.id === selectedCaseId)) {
+    const nextId = pickInitialStatisticsCaseId(filteredCases, preferredCaseId) ?? "";
+    if (selectedCaseId !== nextId) {
+      setSelectedCaseId(nextId);
       setCaseStats(null);
       setStatsError(null);
-      setIsLoadingStats(Boolean(nextDefault));
+      setIsLoadingStats(Boolean(nextId));
     }
-  }, [coursesState.status, filteredCases, selectedCaseId]);
-
-  // Auto-select the first PUBLISHED (or highest-version available) case when courses load
-  useEffect(() => {
-    if (coursesState.status !== "ready" || selectedCaseId || userClearedCase) return;
-    const defaultId = pickInitialStatisticsCaseId(filteredCases, preferredCaseId);
-    if (defaultId) {
-      setSelectedCaseId(defaultId);
-      setCaseStats(null);
-      setStatsError(null);
-      setIsLoadingStats(true);
-    }
-  }, [coursesState.status, filteredCases, preferredCaseId, selectedCaseId, userClearedCase]);
+  }
 
   const selectedCaseObj = useMemo(
     () => allCases.find((c) => c.id === selectedCaseId) ?? null,
@@ -200,15 +176,16 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
       .sort((a, b) => (b.version ?? 1) - (a.version ?? 1));
   }, [filteredCases, selectedCaseObj]);
 
-  const familyVersionIdsKey = familyVersions.map((v) => v.id).join(",");
+  const familyKey = JSON.stringify([selectedCaseId, reloadToken, siblingReload, familyVersions.map((c) => c.id)]);
+  const [previousFamily, setPreviousFamily] = useState(familyKey);
+  if (previousFamily !== familyKey) {
+    setPreviousFamily(familyKey);
+    setSiblingStats({});
+  }
 
   useEffect(() => {
-    if (familyVersions.length <= 1) {
-      setSiblingStats({});
-      return;
-    }
+    if (familyVersions.length <= 1) return;
     let cancelled = false;
-    setSiblingStats({});
     for (const { id } of familyVersions) {
       if (id === selectedCaseId) continue;
       void statisticsService.getCaseStatistics(id).then(
@@ -223,9 +200,8 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
     return () => {
       cancelled = true;
     };
-  }, [familyVersionIdsKey, familyVersions.length, selectedCaseId, reloadToken, siblingReload]);
+  }, [familyVersions, selectedCaseId, reloadToken, siblingReload]);
 
-  // Handler functions update selection and state from events
   const handleCourseChange = (newCourseId: string) => {
     setSelectedCourse(newCourseId);
     setUserClearedCase(false);
@@ -256,7 +232,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
     }
   };
 
-  // Fetch statistics when a specific case is chosen or on retry
   useEffect(() => {
     if (!selectedCaseId) {
       return;
@@ -289,7 +264,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
     };
   }, [selectedCaseId, reloadToken]);
 
-  // Render main analytics content according to states
   let mainContent: ReactNode;
 
   if (!selectedCaseId && coursesState.status === "error" && coursesState.code === 403) {
@@ -310,7 +284,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
       <EmptyState icon={ChartColumn} title={t("g4.stats.prompt.noCoursesTitle")} description={t("g4.stats.prompt.noCoursesDescription")} />
     );
   } else if (!selectedCaseId) {
-    // Prompt state: until a case is chosen, no numbers
     mainContent = (
       <div className="flex min-h-[400px] flex-col items-center justify-center rounded-eb-xl bg-surface p-8 text-center shadow-eb-card">
         <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-canvas text-primary">
@@ -325,7 +298,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
       </div>
     );
   } else if (isLoadingStats) {
-    // Loading skeleton state
     mainContent = (
       <div className="flex flex-col gap-5">
         <div className="grid grid-cols-2 gap-4 min-[1920px]:grid-cols-4">
@@ -343,7 +315,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
       </div>
     );
   } else if (statsError) {
-    // Distinct error state with retry
     const statusCode = httpStatusOf(statsError);
     const errorKey = mapStatisticsErrorStatus(statusCode);
     mainContent = (
@@ -478,7 +449,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
       </div>
     );
   } else if (caseStats.branching) {
-    // Branching Study case analytics
     const b = caseStats.branching;
     const completionPercent = formatPercentage(b.completionRate);
     const singleVsRetry = `${b.singleAttemptStudents} / ${b.retryStudents}`;
@@ -516,7 +486,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
           />
         </div>
 
-        {/* Branch Selection Distribution per decision point */}
         <Panel
           title={t("g4.stats.panels.choices")}
           subtitle={t("g4.stats.branchChart.subtitle")}
@@ -529,9 +498,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
           />
         </Panel>
 
-        {/* Attempts and outcomes side by side from 1440px; stacked below so headings never overlap. */}
         <div className="grid grid-cols-1 gap-5 min-[1440px]:grid-cols-2">
-          {/* Attempts Statistics */}
           <Panel
             title={t("g4.stats.panels.attempts")}
             subtitle={t("g4.stats.attempts.subtitle")}
@@ -570,7 +537,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
             </div>
           </Panel>
 
-          {/* Terminal Outcomes Distribution */}
           <Panel
             title={t("g4.stats.panels.outcomes")}
             subtitle={t("g4.stats.outcomes.subtitle")}
@@ -649,9 +615,7 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-5">
-      {/* Main Workspace (full-width without lopsided 320px right column) */}
       <div className="flex min-w-0 flex-1 flex-col gap-5">
-        {/* Filter Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-card">
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
             {!fixedCourseId && (
@@ -685,7 +649,6 @@ export function StatisticsPage({ fixedCourseId }: StatisticsPageProps = {}) {
           )}
         </div>
 
-        {/* Multi-version case family activity strip (progressive disclosure when versions > 1) */}
         {familyActivitySummary && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-xl border border-line-soft bg-surface px-4 py-3 shadow-eb-card">
             <div className="flex flex-wrap items-center gap-2">

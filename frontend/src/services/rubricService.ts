@@ -1,17 +1,3 @@
-/**
- * EduBranch AI — Rubric Service
- * Case quality rubric, backend contract
- * `specs/007-mvp-completion-backend/contracts/api.md` §4.
- *
- *   GET    /evaluation/rubrics?caseId=   list (lecturer: own courses; admin: all)
- *   GET    /evaluation/rubrics/:id
- *   POST   /evaluation/rubrics           { caseId, realismScore, difficultyScore, alignmentScore, notes? }
- *   PUT    /evaluation/rubrics/:id       evaluator only
- *   DELETE /evaluation/rubrics/:id       evaluator only
- *
- * RULE: rates the case artefact for research; never a student grade, score or rank.
- */
-
 import apiClient from "@/services/apiClient";
 import {
   evaluationService,

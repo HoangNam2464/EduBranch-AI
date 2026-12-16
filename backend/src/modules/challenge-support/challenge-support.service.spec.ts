@@ -49,7 +49,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
 
   describe("createOrGetSession", () => {
     it("creates a new session and round 1 question atomically", async () => {
-      // 1. Mock finding reasoning
       mockDb.query
         .mockResolvedValueOnce({
           rows: [
@@ -68,19 +67,16 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
             },
           ],
         })
-        // 2. Mock checking existing session (none)
         .mockResolvedValueOnce({ rows: [] });
 
-      // 3. Mock AI service success
       mockAiClient.generateChallenge.mockResolvedValue({
         counter_question: "How do you ensure vital patient monitoring remains online during isolation?",
         round_number: 1,
         is_final_round: false,
       });
 
-      // 4. Mock client transaction
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [
             {
@@ -93,7 +89,7 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
               updated_at: "2026-11-19T10:00:00Z",
             },
           ],
-        }) // INSERT session
+        })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -105,8 +101,8 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
               created_at: "2026-11-19T10:00:00Z",
             },
           ],
-        }) // INSERT message
-        .mockResolvedValueOnce({}); // COMMIT
+        })
+        .mockResolvedValueOnce({});
 
       const result = await service.createOrGetSession(STUDENT_ID, {
         reasoningId: REASONING_ID,
@@ -118,7 +114,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
       expect(result.messages).toHaveLength(1);
       expect(result.messages[0].role).toBe("CHALLENGE_SUPPORT");
       expect(result.messages[0].content).toContain("vital patient monitoring");
-      // Verify no scoring/grading
       expect((result as any).score).toBeUndefined();
       expect((result as any).grade).toBeUndefined();
       expect((result as any).passFail).toBeUndefined();
@@ -235,7 +230,7 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
             },
           ],
         })
-        .mockResolvedValueOnce({ rows: [] }); // No existing session
+        .mockResolvedValueOnce({ rows: [] });
 
       mockAiClient.generateChallenge.mockRejectedValue(
         new Error("AI Service provider timeout"),
@@ -245,7 +240,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
         service.createOrGetSession(STUDENT_ID, { reasoningId: REASONING_ID }),
       ).rejects.toThrow(BadGatewayException);
 
-      // Verify that no database transaction was initiated
       expect(mockClient.query).not.toHaveBeenCalled();
     });
 
@@ -268,7 +262,7 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
             },
           ],
         })
-        .mockResolvedValueOnce({ rows: [] }); // Initial check found no session
+        .mockResolvedValueOnce({ rows: [] });
 
       mockAiClient.generateChallenge.mockResolvedValue({
         counter_question: "Race question",
@@ -276,14 +270,12 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
         is_final_round: false,
       });
 
-      // Transaction fails with unique violation (23505) because another concurrent request won
       const uniqueErr: any = new Error("duplicate key value violates unique constraint");
       uniqueErr.code = "23505";
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
-        .mockRejectedValueOnce(uniqueErr); // INSERT fails
+        .mockResolvedValueOnce({})
+        .mockRejectedValueOnce(uniqueErr);
 
-      // Service catches 23505, rolls back, and fetches the existing session + messages
       mockDb.query
         .mockResolvedValueOnce({
           rows: [
@@ -324,7 +316,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
 
   describe("sendReply (Round 2 and Two-Round Cap)", () => {
     it("submits round 1 reply, generates round 2 question, and marks session completed", async () => {
-      // 1. Mock finding active session at round 1
       mockDb.query
         .mockResolvedValueOnce({
           rows: [
@@ -342,7 +333,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
             },
           ],
         })
-        // 2. Mock previous messages
         .mockResolvedValueOnce({
           rows: [
             {
@@ -356,16 +346,14 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
           ],
         });
 
-      // 3. Mock AI service round 2 success
       mockAiClient.generateChallenge.mockResolvedValue({
         counter_question: "Round 2 final counter question?",
         round_number: 2,
         is_final_round: true,
       });
 
-      // 4. Mock client transaction
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [
             {
@@ -378,12 +366,11 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
               updated_at: "2026-11-19T10:05:00Z",
             },
           ],
-        }) // UPDATE session
-        .mockResolvedValueOnce({}) // INSERT student reply
-        .mockResolvedValueOnce({}) // INSERT AI round 2 question
-        .mockResolvedValueOnce({}); // COMMIT
+        })
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({});
 
-      // 5. Mock fetching updated messages
       mockDb.query.mockResolvedValueOnce({
         rows: [
           {
@@ -492,7 +479,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
         service.sendReply(STUDENT_ID, SESSION_ID, { reply: "My reply" }),
       ).rejects.toThrow(BadGatewayException);
 
-      // Verify no DB changes were made
       expect(mockClient.query).not.toHaveBeenCalled();
     });
 
@@ -549,10 +535,9 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
         is_final_round: true,
       });
 
-      // In transaction: UPDATE returns 0 rows because another concurrent request already updated it
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [] }); // UPDATE returned 0 rows!
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [] });
 
       await expect(
         service.sendReply(STUDENT_ID, SESSION_ID, { reply: "Concurrent reply" }),
@@ -561,7 +546,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
       expect(mockClient.query).toHaveBeenCalledWith("BEGIN");
       expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
       expect(mockClient.query).not.toHaveBeenCalledWith("COMMIT");
-      // Check that INSERT was never executed
       const insertCalls = mockClient.query.mock.calls.filter(
         (call: any[]) => typeof call[0] === "string" && call[0].includes("INSERT INTO challenge_messages"),
       );
@@ -706,7 +690,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
         service.createOrGetSession(STUDENT_ID, { reasoningId: REASONING_ID, reviewSubmissionId: SUBMISSION_ID } as any),
       ).rejects.toThrow(BadRequestException);
 
-      // Ownership checked before PUBLISHED/caseId
       mockDb.query.mockResolvedValueOnce({
         rows: [
           {
@@ -722,7 +705,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
         service.createOrGetSession(STUDENT_ID, { reviewSubmissionId: SUBMISSION_ID, caseId: "99999999-9999-4999-8999-999999999999" }),
       ).rejects.toThrow(ForbiddenException);
 
-      // caseId mismatch -> 400
       mockDb.query.mockResolvedValueOnce({
         rows: [
           {
@@ -738,7 +720,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
         service.createOrGetSession(STUDENT_ID, { reviewSubmissionId: SUBMISSION_ID, caseId: "99999999-9999-4999-8999-999999999999" }),
       ).rejects.toThrow(BadRequestException);
 
-      // learning_mode mismatch -> 400
       mockDb.query.mockResolvedValueOnce({
         rows: [
           {
@@ -784,7 +765,7 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
       });
 
       mockClient.query
-        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({})
         .mockResolvedValueOnce({
           rows: [
             {
@@ -810,7 +791,7 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
             },
           ],
         })
-        .mockResolvedValueOnce({}); // COMMIT
+        .mockResolvedValueOnce({});
 
       const session = await service.createOrGetSession(STUDENT_ID, {
         reviewSubmissionId: SUBMISSION_ID,
@@ -861,7 +842,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
       ).rejects.toThrow(BadRequestException);
       expect(mockAiClient.generateChallenge).not.toHaveBeenCalled();
 
-      // Invalid round_number returned by AI -> 502 and zero DB transaction
       mockDb.query
         .mockResolvedValueOnce({
           rows: [
@@ -951,7 +931,6 @@ describe("ChallengeSupportService (BE-027 / EBA-74)", () => {
         }),
       );
 
-      // Idempotent completeSession when already completed
       mockDb.query
         .mockResolvedValueOnce({ rows: [{ ...reviewSessionRow, is_completed: true }] })
         .mockResolvedValueOnce({ rows: [{ id: "m1", session_id: SESSION_ID, round_number: 1, role: "CHALLENGE_SUPPORT", content: "Q1?", created_at: "t1" }] });

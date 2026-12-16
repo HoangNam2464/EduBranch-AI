@@ -28,7 +28,7 @@ class TestDocumentChunker:
 
     def test_basic_chunking(self):
         """A long text should be split into multiple chunks."""
-        text = " ".join(["word"] * 2000)  # 2000 words ~ well over chunk_size
+        text = " ".join(["word"] * 2000)
         chunker = DocumentChunker(chunk_size=200, chunk_overlap=20)
         chunks = chunker.chunk(text=text, document_id="test-doc-id")
 
@@ -79,7 +79,7 @@ class TestDocumentChunker:
 
     def test_overlap_is_respected(self):
         """AC-1: Adjacent chunks should share some text due to overlap."""
-        text = "ABCDEFGHIJ" * 50  # 500 chars
+        text = "ABCDEFGHIJ" * 50
         chunker = DocumentChunker(chunk_size=50, chunk_overlap=25)
         chunks = chunker.chunk(text=text, document_id="doc-overlap")
 
@@ -96,12 +96,10 @@ class TestDocumentChunker:
         p3 = "Paragraph 3: Retrospective Journey Review allows learners to examine alternative branching paths."
         full_text = f"{p1}\n\n{p2}\n\n{p3}"
 
-        # Size tuned to split by paragraph rather than slicing sentences mid-word (legacy char-length test)
         chunker = DocumentChunker(chunk_size=120, chunk_overlap=20, use_tokens=False)
         chunks = chunker.chunk(text=full_text, document_id="doc-boundaries")
 
         assert len(chunks) >= 2
-        # Check that paragraph beginnings remain intact
         assert any(c.text.startswith("Paragraph 1:") for c in chunks)
         assert any("Paragraph 2:" in c.text for c in chunks)
         assert any("Paragraph 3:" in c.text for c in chunks)

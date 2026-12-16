@@ -9,17 +9,6 @@ import { Reflector } from "@nestjs/core";
 import { RateLimiterService } from "../rate-limiter/rate-limiter.service";
 import { RATE_LIMIT_KEY, RateLimitOptions } from "../decorators/rate-limit.decorator";
 
-/**
- * RateLimiterGuard — Protects endpoints from excessive request spikes and brute-force attempts.
- * Returns HTTP 429 Too Many Requests when configured threshold is exceeded.
- *
- * Client IP resolution:
- * - Never parses `req.headers["x-forwarded-for"]` directly; relies solely on Express-resolved
- *   `req.ip` (which equals TCP peer address when `TRUST_PROXY !== "true"`, and pops only trusted
- *   reverse-proxy hops via `configureTrustProxy` when `TRUST_PROXY === "true"`).
- * - Tracks both connection IP and normalized account identifier (`body.email`) when present so
- *   rotating proxy headers or distributed IPs cannot brute-force a single target account.
- */
 @Injectable()
 export class RateLimiterGuard implements CanActivate {
   constructor(
@@ -31,7 +20,7 @@ export class RateLimiterGuard implements CanActivate {
     return req?.ip || req?.socket?.remoteAddress || req?.connection?.remoteAddress || "127.0.0.1";
   }
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const handler = context.getHandler();
     const clazz = context.getClass();
     const targets = [handler, clazz].filter(
@@ -48,10 +37,10 @@ export class RateLimiterGuard implements CanActivate {
     const res = http.getResponse();
 
     const clientIp = this.resolveClientIp(req);
-    const path = req?.path || req?.url || "endpoint";
+    const path = req?.route?.path || req?.path || "endpoint";
     const ipTrackerKey = `ratelimit:ip:${clientIp}:${path}`;
 
-    const ipResult = this.rateLimiterService.checkLimit(
+    const ipResult = await this.rateLimiterService.checkLimit(
       ipTrackerKey,
       options?.limit,
       options?.ttlMs,
@@ -62,7 +51,7 @@ export class RateLimiterGuard implements CanActivate {
     if (typeof rawEmail === "string" && rawEmail.trim().length > 0) {
       const normalizedEmail = rawEmail.trim().toLowerCase();
       const acctTrackerKey = `ratelimit:acct:${normalizedEmail}:${path}`;
-      const acctResult = this.rateLimiterService.checkLimit(
+      const acctResult = await this.rateLimiterService.checkLimit(
         acctTrackerKey,
         options?.limit,
         options?.ttlMs,
@@ -72,7 +61,6 @@ export class RateLimiterGuard implements CanActivate {
       }
     }
 
-    // Set standard rate limit headers when response object supports setHeader
     if (res && typeof res.setHeader === "function") {
       res.setHeader("X-RateLimit-Limit", effectiveResult.limit.toString());
       res.setHeader("X-RateLimit-Remaining", effectiveResult.remaining.toString());

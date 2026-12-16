@@ -46,26 +46,20 @@ app = FastAPI(
         "Responsible for: document ingestion, RAG retrieval, "
         "case generation, and AI reasoning/challenge support."
     ),
-    # Disable docs in production — internal service should not expose Swagger publicly
     docs_url="/docs" if settings.debug else None,
     redoc_url="/redoc" if settings.debug else None,
     lifespan=lifespan,
 )
 
-# CORS: Accept only from the Backend Gateway (NestJS — internal network)
-# In production, this should be restricted to the internal Docker network
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:8080"],  # Backend Gateway only
+    allow_origins=["http://localhost:8080"],
     allow_credentials=False,
     allow_methods=["POST", "GET"],
     allow_headers=["X-Internal-API-Key", "Content-Type"],
 )
 
 
-# ==============================================================================
-# Health endpoint — no auth required
-# ==============================================================================
 @app.get("/health", tags=["Health"])
 async def health():
     """
@@ -81,40 +75,29 @@ async def health():
         "service": settings.app_name,
         "version": settings.app_version,
         "provider": settings.ai_provider,
-        # Model name only (no key), read by the Gateway admin screen 10.7.
         "model": settings.gemini_model if settings.ai_provider == "gemini" else settings.openai_model,
         "caseGenerationModel": case_generation_model,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
 
-# ==============================================================================
-# Route registration
-# ==============================================================================
 
-# Material Ingestion & RAG
 from app.ingestion.router import router as ingestion_router
 from app.retrieval.router import router as retrieval_router
 
 app.include_router(ingestion_router, prefix="/internal/v1/ingestion", tags=["Ingestion"])
 app.include_router(retrieval_router, prefix="/internal/v1/retrieval", tags=["Retrieval"])
 
-# Case Generation
 from app.generation.router import router as generation_router
 app.include_router(generation_router, prefix="/internal/v1/generation", tags=["Generation"])
 
-# AI Reasoning / Challenge Support
 from app.challenge_support.router import router as challenge_support_router
 app.include_router(challenge_support_router, prefix="/internal/v1/challenge-support", tags=["Challenge Support"])
 
-# Qualitative Lecturer Feedback Assist
 from app.feedback_assist.router import router as feedback_assist_router
 app.include_router(feedback_assist_router, prefix="/internal/v1/feedback-assist", tags=["Feedback Assist"])
 
 
-# ==============================================================================
-# Global exception handler
-# ==============================================================================
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error("unhandled_exception", path=str(request.url), error=str(exc))

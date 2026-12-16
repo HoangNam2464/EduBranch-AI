@@ -92,9 +92,7 @@ describe("ReasoningService", () => {
     });
 
     it("should throw NotFoundException (404) when reasoning record does not exist", async () => {
-      // 1st query: main query returns 0 rows
       mockDb.query.mockResolvedValueOnce({ rows: [] });
-      // 2nd query: classification query returns 0 rows
       mockDb.query.mockResolvedValueOnce({ rows: [] });
 
       await expect(service.getReasoningById(reasoningId, studentId)).rejects.toThrow(
@@ -110,9 +108,7 @@ describe("ReasoningService", () => {
     });
 
     it("should throw ForbiddenException (403) when record exists but belongs to another student", async () => {
-      // 1st query: main query with studentId filter returns 0 rows
       mockDb.query.mockResolvedValueOnce({ rows: [] });
-      // 2nd query: classification query finds record exists
       mockDb.query.mockResolvedValueOnce({
         rows: [{ id: reasoningId, student_id: "other-student", status: "PUBLISHED" }],
       });
@@ -125,9 +121,7 @@ describe("ReasoningService", () => {
     });
 
     it("should throw ForbiddenException (403) when record exists and belongs to student but case is not PUBLISHED", async () => {
-      // 1st query: main query with c.status = 'PUBLISHED' returns 0 rows
       mockDb.query.mockResolvedValueOnce({ rows: [] });
-      // 2nd query: classification query finds record exists with DRAFT status
       mockDb.query.mockResolvedValueOnce({
         rows: [{ id: reasoningId, student_id: studentId, status: "DRAFT" }],
       });
@@ -143,11 +137,9 @@ describe("ReasoningService", () => {
     const studentId = "student-123";
 
     it("should return reasoning list with consequences when attempt is completed", async () => {
-      // 1. Attempt check query
       mockDb.query.mockResolvedValueOnce({
         rows: [{ id: attemptId, is_completed: true, student_id: studentId, status: "PUBLISHED" }],
       });
-      // 2. Reasonings query
       const mockList = [
         {
           id: "r-1",
@@ -189,9 +181,7 @@ describe("ReasoningService", () => {
     });
 
     it("should throw NotFoundException (404) when attempt does not exist", async () => {
-      // 1st query: attempt with ownership check returns 0 rows
       mockDb.query.mockResolvedValueOnce({ rows: [] });
-      // 2nd query: classification query returns 0 rows
       mockDb.query.mockResolvedValueOnce({ rows: [] });
 
       await expect(service.getReasoningsByAttempt(attemptId, studentId)).rejects.toThrow(

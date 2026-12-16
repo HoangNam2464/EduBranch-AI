@@ -2,7 +2,6 @@ import { UnauthorizedException } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { AuthService } from "./auth.service";
 
-/** Spec 007 AC-A5 / AC-A9: locked accounts and login audit events. */
 describe("AuthService — account lock and login audit (BE-032)", () => {
   const jwt = { sign: jest.fn().mockReturnValue("token") };
   let hash: string;

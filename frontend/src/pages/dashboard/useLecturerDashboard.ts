@@ -3,7 +3,6 @@ import { lecturerDashboardService } from "@/services/lecturerDashboardService";
 import type { LecturerDashboard } from "@/services/mappers/lecturerDashboard";
 import { httpStatusOf, type LoadState } from "@/pages/statistics/useLecturerCourseCases";
 
-/** 07.1 aggregate counts and the pending-review list from `GET /lecturer/dashboard`. */
 export function useLecturerDashboard() {
   const [state, setState] = useState<LoadState<LecturerDashboard>>({ status: "loading" });
   const [reloadToken, setReloadToken] = useState(0);

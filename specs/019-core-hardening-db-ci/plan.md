@@ -52,18 +52,18 @@ Gói `SLICE-01` (`Spec 019`) giải quyết dứt điểm nhóm lỗi kỹ thu�
 
 ```text
 specs/019-core-hardening-db-ci/
-├── record.md                      # Hồ sơ Discover, PO Approval, Gate Log G0–G6
-├── spec.md                        # Đặc tả yêu cầu & Clarifications Q19-1..Q19-3
-├── plan.md                        # Kế hoạch triển khai (tệp này)
-├── research.md                    # Nghiên cứu kỹ thuật Phase 0
-├── data-model.md                  # Thiết kế migration V9 Phase 1
-├── quickstart.md                  # Kịch bản kiểm chứng thực thi Phase 1
+├── record.md
+├── spec.md
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
 ├── contracts/
-│   └── api-and-ci-contracts.md    # Hợp đồng HTTP & GitHub Actions T9
+│   └── api-and-ci-contracts.md
 ├── checklists/
-│   ├── requirements.md            # Checklist chất lượng đặc tả (built-in)
-│   └── security-db-ci.md          # Checklist kiểm định yêu cầu (reviewer-owned)
-└── tasks.md                       # Danh sách nhiệm vụ chi tiết theo thứ tự phụ thuộc
+│   ├── requirements.md
+│   └── security-db-ci.md
+└── tasks.md
 ```
 
 ### Source Code File Allowlist (Proposed for `G7` Approval)

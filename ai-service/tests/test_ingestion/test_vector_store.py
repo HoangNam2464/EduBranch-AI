@@ -40,7 +40,6 @@ async def test_insert_chunks_success(vector_store):
         mock_reg.assert_called_once_with(conn)
         conn.executemany.assert_called_once()
 
-        # Verify insert SQL contains required columns including embedding and HNSW targets
         call_args = conn.executemany.call_args[0]
         sql = call_args[0]
         assert "INSERT INTO document_chunks" in sql
@@ -50,9 +49,9 @@ async def test_insert_chunks_success(vector_store):
 
         rows = call_args[1]
         assert len(rows) == 2
-        assert rows[0][3] == 0  # chunk_index 0
+        assert rows[0][3] == 0
         assert rows[0][4] == "Chunk 1 content"
-        assert rows[1][3] == 1  # chunk_index 1
+        assert rows[1][3] == 1
         assert rows[1][4] == "Chunk 2 content"
 
 
@@ -62,7 +61,7 @@ async def test_insert_chunks_mismatched_counts(vector_store):
     mat_id = str(uuid.uuid4())
     crs_id = str(uuid.uuid4())
     chunks = ["Chunk 1", "Chunk 2"]
-    embeddings = [[0.1] * 768]  # Only 1 embedding
+    embeddings = [[0.1] * 768]
 
     with pytest.raises(DatabaseException, match="Mismatch between chunk texts count"):
         await vector_store.insert_chunks(
@@ -119,7 +118,6 @@ async def test_search_similar_with_hnsw_operator(vector_store):
         mock_reg.assert_called_once_with(conn)
         conn.fetch.assert_called_once()
         sql = conn.fetch.call_args[0][0]
-        # AC-2: Ensure cosine distance operator <=> is used
         assert "<=>" in sql
         assert "1 - (embedding <=> $1::vector) AS similarity" in sql
 

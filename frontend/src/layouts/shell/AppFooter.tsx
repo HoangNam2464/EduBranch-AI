@@ -1,10 +1,5 @@
 import { useTranslation } from "react-i18next";
 
-/**
- * Figma: `EB/App Footer` (h 61, px 20) — always at the bottom of the content area.
- * Every item stays on one line (R01). When the row does not fit (e.g. 1024 px) the project line moves
- * to a second row instead of squeezing each item into two lines; from 1280 it is the single 61 px row.
- */
 export function AppFooter() {
   const { t } = useTranslation();
   return (
