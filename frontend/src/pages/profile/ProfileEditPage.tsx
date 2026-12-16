@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { KeyRound } from "lucide-react";
@@ -204,7 +204,7 @@ function SecurityCard() {
 
   return (
     <>
-      <Card title={t("authRecovery.forgot.title")}>
+      <Card title={t("authRecovery.reset.title")}>
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -494,7 +494,7 @@ function AccountCard({
             className="size-16 rounded-eb-lg text-[22px] leading-7"
           />
           <div className="flex min-w-0 flex-col gap-1.5">
-            <h2 className="truncate text-[20px] leading-7 font-semibold tracking-[-0.01em] text-ink">
+            <h2 className="wrap-anywhere text-[20px] leading-7 font-semibold tracking-[-0.01em] text-ink">
               {profile.fullName}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -533,7 +533,7 @@ function AccountCard({
       <dl className="divide-y divide-line-soft border-t border-line-soft pt-4">
         <AccountDetailRow label={t("g4.profile.email")}>
           <span className="flex flex-col gap-0.5 sm:items-end">
-            <span className="truncate">{profile.email}</span>
+            <span className="wrap-anywhere">{profile.email}</span>
             <span className="text-[12px] leading-4 font-normal text-ink-secondary">
               {t("g4.profile.emailImmutable")}
             </span>
@@ -562,9 +562,14 @@ function AccountCard({
   );
 }
 
+function focusSettings(el: HTMLHeadingElement | null) {
+  el?.focus();
+}
+
 export function ProfileEditPage() {
   const { t } = useTranslation();
   const { state, retry } = useMyProfile();
+  const settings = useLocation().pathname.endsWith("/settings");
   const [currentProfile, setCurrentProfile] = useState<UserProfile | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
 
@@ -593,12 +598,16 @@ export function ProfileEditPage() {
   return (
     <>
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-7">
+        {settings && profile.role !== "ADMIN" && (
+          <section aria-label={t("shell.settings")} className="min-w-0 lg:col-span-5">
+            <h2 tabIndex={-1} ref={focusSettings} className="mb-3 text-lg font-semibold text-ink">{t("shell.settings")}</h2>
+            <SecurityCard />
+          </section>
+        )}
+        <div className={cx("min-w-0", profile.role === "ADMIN" ? "lg:col-span-12" : "lg:col-span-7")}>
           <AccountCard profile={profile} onEdit={() => setIsEditOpen(true)} />
         </div>
-        <aside className="min-w-0 lg:col-span-5">
-          {profile.role !== "ADMIN" && <SecurityCard />}
-        </aside>
+        {profile.role !== "ADMIN" && !settings && <aside className="min-w-0 lg:col-span-5"><SecurityCard /></aside>}
       </div>
 
       {isEditOpen && (

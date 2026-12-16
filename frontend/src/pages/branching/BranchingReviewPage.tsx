@@ -1,3 +1,4 @@
+import { UnsavedChangesGuard } from "@/components/feedback/UnsavedChangesGuard";
 import { useClock } from "@/lib/useClock";
 import { courseLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useMemo, useState } from "react";
@@ -41,7 +42,6 @@ import {
   AccordionSection,
   Card,
   CardTitle,
-  CaseCover,
   InfoPanel,
   SectionPill,
   SubPanel,
@@ -272,6 +272,7 @@ function ReviewContent({
     setReflectionError(null);
     try {
       await branchingAttemptService.submitReflection(attempt.id, reflectionText.trim());
+      setReflectionText("");
       onSaved();
     } catch (e) {
       const apiCode = isAxiosError(e) ? (e.response?.data as { code?: string } | undefined)?.code : undefined;
@@ -335,21 +336,21 @@ function ReviewContent({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-eb-xl bg-surface px-5 py-4 shadow-eb-card">
+      <div className="flex flex-col gap-2 rounded-eb-lg bg-surface p-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2 text-[12.5px] leading-4">
               <BookOpen size={14} className="shrink-0 text-link" aria-hidden="true" />
               <Link
                 to={courseLink}
-                className={cx("truncate font-medium text-ink-secondary hover:text-link hover:underline", FOCUS_RING)}
+                className={cx("wrap-anywhere font-medium text-ink-secondary hover:text-link hover:underline", FOCUS_RING)}
               >
                 {course ? courseLabel(course.name, course.courseCode, course) : t("shell.titles.myCourses")}
               </Link>
               <LearningModeBadge mode="branching">{t("g5.common.modeBranching")}</LearningModeBadge>
               <StatusPill tone="neutral" size="xs">{t("g5.common.notGraded")}</StatusPill>
             </div>
-            <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.015em] text-ink">
+            <h2 className="sr-only">
               {caseData.title}
             </h2>
           </div>
@@ -413,11 +414,7 @@ function ReviewContent({
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <div className="flex w-full flex-col gap-5 xl:w-[360px] xl:shrink-0">
           <Card className="gap-4">
-            <CaseCover
-              badge={t("g5.common.attemptN", { n: attempt.attemptNumber })}
-              icon={GitBranch}
-              strokeWidth={1.5}
-            />
+            <span className="text-sm font-semibold text-link">{t("g5.common.attemptN", { n: attempt.attemptNumber })}</span>
             <h3 className="text-[16px] leading-6 font-semibold tracking-[-0.01em] text-ink">
               {t("g5.review.mapTitle")}
             </h3>
@@ -425,6 +422,10 @@ function ReviewContent({
               {course?.courseCode && <StatusPill tone="info">{course.courseCode}</StatusPill>}
               <StatusPill tone="info">{t("g5.common.stepsCount", { count: steps.length })}</StatusPill>
               {attempt.isLate && <StatusPill tone="warning">{t("g5.deadline.lateBadge")}</StatusPill>}
+            </div>
+            <div className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-4 text-[14px] leading-6">
+              <h4 className="text-[13px] leading-5 font-medium text-ink">{t("g5.review.outcomeTitle")}</h4>
+              <p className="max-w-[72ch] text-ink-secondary">{t("g5.review.outcomeNote")}</p>
             </div>
             <InfoPanel
               tone="selected"
@@ -436,10 +437,6 @@ function ReviewContent({
                 { label: t("g5.review.finishedAt"), value: formatAttemptTime(attempt.completedAt) },
               ]}
             />
-            <div className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-4 text-[14px] leading-6">
-              <h4 className="text-[13px] leading-5 font-medium text-ink">{t("g5.review.outcomeTitle")}</h4>
-              <p className="max-w-[72ch] text-ink-secondary">{t("g5.review.outcomeNote")}</p>
-            </div>
             {!reflectionLocked && missingPivotalIndices.length > 0 && (
               <NoticeBanner tone="warning" compact>
                 {pivotalNotice ?? t("g5.review.pivotalRequiredBanner", { count: missingPivotalIndices.length })}
@@ -665,6 +662,7 @@ function ReviewContent({
             ) : (
               <div className="flex flex-col gap-4">
                 <NoticeBanner tone="info" compact>
+                  <UnsavedChangesGuard dirty={!!reflectionText.trim() && !submittingReflection} title={t("g5.reflection.pageTitle") + " · " + t("g6.settings.actions.cancel") + "?"} />
                   <span id="reflection-hint">{t("g5.reflection.hint")}</span>
                 </NoticeBanner>
 
@@ -700,7 +698,7 @@ function ReviewContent({
                     aria-describedby="reflection-hint reflection-count"
                     aria-invalid={Boolean(reflectionError) || undefined}
                     placeholder={t("g5.reflection.placeholder")}
-                    className="min-h-[140px] w-full resize-y rounded-eb-md border border-line-strong bg-surface px-4 py-3 text-[15px] leading-6 text-ink outline-none placeholder:text-ink-secondary focus:border-accent focus:shadow-eb-focus disabled:bg-surface-muted"
+                    className="min-h-[140px] w-full resize-y rounded-eb-md border border-line-strong bg-surface px-4 py-3 text-[16px] leading-6 text-ink outline-none placeholder:text-ink-secondary focus:border-focus focus:shadow-eb-focus disabled:bg-surface-muted"
                   />
                   <div className="flex items-center justify-between gap-2">
                     <ActionError message={reflectionError} />

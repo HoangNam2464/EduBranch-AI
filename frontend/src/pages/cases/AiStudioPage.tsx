@@ -266,24 +266,23 @@ export function AiStudioPage() {
             <ArrowLeft aria-hidden="true" size={15} strokeWidth={1.75} />
             <span>{t("g3.studio.back")}</span>
           </Link>
-          <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
-          <CourseQuickSwitcher
+          {step !== 1 && <CourseQuickSwitcher
             courseId={courseId}
             courseCode={course?.courseCode}
             courseName={course?.name}
             courses={courses}
             placeholderLabel={t("g3.studio.coursePlaceholder")}
             onSelectCourse={selectCourse}
-          />
+          />}
         </div>
-        <AiOriginBadge type="draft">{t("g3.studio.title")}</AiOriginBadge>
+
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,678fr)_minmax(0,478fr)]">
         <div className="flex flex-col gap-5">
           {step === 1 && (
             <StudioCard title={t("g3.studio.step1")} gap="gap-5">
-              <p className="text-[14px] leading-5 text-ink-secondary">{t("g3.studio.intro")}</p>
+
               <div className="flex flex-col gap-2">
                 <label htmlFor={courseSelectId} className="text-[14px] leading-5 text-ink">
                   {t("g3.studio.course")} *
@@ -367,7 +366,8 @@ export function AiStudioPage() {
                     setCreateErrorKey(null);
                   }}
                 >
-                  {t("g3.studio.modeBranching")}
+                  <span className="font-semibold">{t("g3.studio.modeBranching").split(/: | — /)[0]}</span>
+                  <span className="block text-sm font-normal text-ink-secondary">{t("g3.studio.modeBranching").split(/: | — /).slice(1).join(" · ").trim()}</span>
                 </OptionCard>
                 <OptionCard
                   optionKey={<BookOpen size={17} />}
@@ -378,7 +378,8 @@ export function AiStudioPage() {
                     setCreateErrorKey(null);
                   }}
                 >
-                  {t("g3.studio.modeReview")}
+                  <span className="font-semibold">{t("g3.studio.modeReview").split(/: | — /)[0]}</span>
+                  <span className="block text-sm font-normal text-ink-secondary">{t("g3.studio.modeReview").split(/: | — /).slice(1).join(" · ").trim()}</span>
                 </OptionCard>
                 <OptionCard
                   optionKey={<SquarePen size={17} />}
@@ -389,7 +390,8 @@ export function AiStudioPage() {
                     setCreateErrorKey(null);
                   }}
                 >
-                  {t("g3.studio.modeManual")}
+                  <span className="font-semibold">{t("g3.studio.modeManual").split(/: | — /)[0]}</span>
+                  <span className="block text-sm font-normal text-ink-secondary">{t("g3.studio.modeManual").split(/: | — /).slice(1).join(" · ").trim()}</span>
                 </OptionCard>
               </div>
               {isManual && (
@@ -518,12 +520,14 @@ export function AiStudioPage() {
                   <ConfigRow label={t("g3.studio.configMode")}>{modeLabel}</ConfigRow>
                   <ConfigRow label={t("g3.studio.configTopic")}>{topicValue || t("g3.studio.notEntered")}</ConfigRow>
                   <ConfigRow label={t("g3.studio.configMaterials")}>
-                    {selectedMaterials.length > 0
-                      ? t("g3.studio.materialsSummary", {
-                          count: selectedMaterials.length,
-                          names: selectedMaterials.map((m) => m.originalFilename).join(", "),
-                        })
-                      : t("g3.studio.noMaterials")}
+                    {selectedMaterials.length > 0 ? (
+                      <div className="min-w-0">
+                        <span className="font-medium">{t("g3.studio.materialsSelected",{count:selectedMaterials.length})}</span>
+                        <ul className="mt-2 list-disc space-y-1 pl-5">
+                          {selectedMaterials.map(m => <li key={m.id} className="wrap-anywhere">{m.originalFilename}</li>)}
+                        </ul>
+                      </div>
+                    ) : t("g3.studio.noMaterials")}
                   </ConfigRow>
                 </dl>
               </StudioCard>

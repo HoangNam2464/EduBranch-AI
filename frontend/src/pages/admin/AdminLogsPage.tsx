@@ -152,30 +152,30 @@ export function AdminLogsPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card [&>*]:border-line-soft">
         <MetricCard
-          variant="stacked"
+          variant="summary"
           className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={Calendar}
           label={eventsWindowLabel}
           value={kpi(metrics.eventsToday)}
         />
         <MetricCard
-          variant="stacked"
+          variant="summary"
           className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={LogIn}
           label={t("g6.logs.kpi.loginCount")}
           value={kpi(metrics.loginCount)}
         />
         <MetricCard
-          variant="stacked"
+          variant="summary"
           className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={UserRound}
           label={t("g6.logs.kpi.aiGenerationsCount")}
           value={kpi(metrics.aiGenerationsCount)}
         />
         <MetricCard
-          variant="stacked"
+          variant="summary"
           className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={AlertTriangle}
           label={t("g6.logs.kpi.errorsCount")}
@@ -188,11 +188,11 @@ export function AdminLogsPage() {
         className="flex min-w-0 flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
       >
         <SectionHeading
-          id="admin-logs-heading"
+          id="admin-logs-heading" className="[&>div:first-child]:sr-only"
           title={t("shell.titles.adminLogs")}
           count={!loading && !loadError ? total : undefined}
           actions={
-            <div className="flex flex-wrap items-center justify-end gap-3">
+            <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 sm:[&>*:first-child]:col-span-2 lg:flex lg:flex-wrap lg:justify-end">
               <SearchField
                 className="w-full sm:w-[240px]"
                 label={t("g6.logs.searchPlaceholder")}
@@ -294,14 +294,14 @@ export function AdminLogsPage() {
                   return (
                     <tr
                       key={log.id}
-                      className="@max-5xl/list:grid @max-5xl/list:grid-cols-1 @max-5xl/list:gap-1.5 @max-5xl/list:py-3 @max-5xl/list:[&>td]:p-0 @max-5xl/list:[&>td]:text-left @max-5xl/list:[&>td]:whitespace-normal @max-5xl/list:[&>td]:wrap-anywhere transition-colors hover:bg-surface-hover/50"
+                      className="@max-5xl/list:grid @max-5xl/list:grid-cols-[minmax(0,1fr)_auto] @max-5xl/list:[&>td:nth-child(-n+3)]:col-span-2 @max-5xl/list:items-center @max-5xl/list:gap-1.5 @max-5xl/list:py-3 @max-5xl/list:[&>td]:p-0 @max-5xl/list:[&>td]:text-left @max-5xl/list:[&>td]:whitespace-normal @max-5xl/list:[&>td]:wrap-anywhere transition-colors hover:bg-surface-hover/50"
                     >
                       <td className="py-3.5 pr-4 pl-4">
                         <div className="flex items-center gap-3">
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-[13px] font-semibold text-primary">
                             {initials}
                           </span>
-                          <div className="flex min-w-0 flex-col">
+                          <div className="flex min-w-0 flex-col wrap-anywhere">
                             <span className="font-medium text-ink">{log.actorName || "—"}</span>
                             <span className="text-[12px] text-ink-secondary">{log.actorEmail}</span>
                           </div>
@@ -313,7 +313,7 @@ export function AdminLogsPage() {
                       </td>
 
                       <td className="px-4 py-3.5">
-                        <div className="flex min-w-0 flex-col">
+                        <div className="flex min-w-0 flex-col wrap-anywhere">
                           <span className="font-medium text-ink">{eventLabel(t, log.eventTitle)}</span>
                           {log.eventMeta && (
                             <span className="text-[12px] text-ink-secondary">
@@ -331,7 +331,7 @@ export function AdminLogsPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedLog(log)}
-                          className="shrink-0 cursor-pointer rounded-eb-sm border border-line bg-canvas px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-link transition-colors hover:bg-surface-hover hover:underline"
+                          className="min-h-8 shrink-0 cursor-pointer rounded-eb-sm border border-line bg-canvas px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-link transition-colors hover:bg-surface-hover hover:underline"
                         >
                           {t("g6.logs.action.viewDetail")}
                         </button>
@@ -410,30 +410,30 @@ export function AdminLogsPage() {
             onConfirm={() => setSelectedLog(null)}
           >
             <div className="flex flex-col gap-3 text-[13px]">
-              <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
+              <div className="flex flex-col gap-1 border-b border-line pb-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <span className="shrink-0 text-ink-secondary">{t("g6.logs.dialog.actor")}</span>
-                <span className="text-right font-semibold text-ink">
+                <span className="min-w-0 wrap-anywhere font-semibold text-ink sm:text-right">
                   {selectedLog.actorName || "—"}
                   {selectedLog.actorEmail ? ` (${selectedLog.actorEmail})` : ""}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
+              <div className="flex flex-col gap-1 border-b border-line pb-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <span className="shrink-0 text-ink-secondary">{t("g6.logs.dialog.time")}</span>
                 <span className="font-medium tabular-nums text-ink">{shownTime(selectedLog.timestamp)}</span>
               </div>
-              <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
+              <div className="flex flex-col gap-1 border-b border-line pb-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <span className="shrink-0 text-ink-secondary">{t("g6.logs.dialog.action")}</span>
-                <span className="text-right font-semibold text-ink">{actionText}</span>
+                <span className="min-w-0 wrap-anywhere font-semibold text-ink sm:text-right">{actionText}</span>
               </div>
               {distinctTarget && (
-                <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
+                <div className="flex flex-col gap-1 border-b border-line pb-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <span className="shrink-0 text-ink-secondary">{t("g6.logs.dialog.target")}</span>
-                  <span className="text-right font-medium text-ink">{distinctTarget}</span>
+                  <span className="min-w-0 wrap-anywhere font-medium text-ink sm:text-right">{distinctTarget}</span>
                 </div>
               )}
               <div className="flex flex-col gap-1 pt-1">
                 <span className="text-ink-secondary">{t("g6.logs.dialog.technicalDetails")}</span>
-                <p className="rounded-eb-md bg-canvas p-3 text-[12px] leading-5 break-words tabular-nums text-ink">
+                <p className="rounded-eb-md bg-canvas p-3 text-[13px] leading-5 wrap-anywhere tabular-nums text-ink">
                   {distinctTech}
                 </p>
               </div>

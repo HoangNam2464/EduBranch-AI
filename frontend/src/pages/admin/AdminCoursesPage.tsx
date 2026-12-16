@@ -1,4 +1,3 @@
-import { courseService, type Subject } from "@/services/courseService";
 import { ThumbnailIcon } from "@/components/ds/courseParts";
 import { THUMBNAIL_TONES } from "@/components/ds/courseTones";
 import { courseVisual } from "@/pages/courses/courseInsights";
@@ -17,7 +16,6 @@ import {
 } from "lucide-react";
 import {
   Button,
-  Field,
   Dialog,
   FilterControl,
   FOCUS_RING,
@@ -33,72 +31,6 @@ import { EmptyState, ErrorState, SkeletonRegion } from "@/components/feedback";
 import { adminService, type AdminCourseItem } from "@/services/adminService";
 import { mapAdminHttpErrorToKey } from "@/pages/admin/adminErrorHelper";
 import { PATHS, withQuery } from "@/routes/paths";
-
-function SubjectCatalog() {
-  const { t } = useTranslation();
-  const [items, setItems] = useState<Subject[]>([]);
-  const [selected, setSelected] = useState("");
-  const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("");
-  const [item, setItem] = useState<Subject>({ code: "", name: "", active: true });
-
-  useEffect(() => {
-    let active = true;
-    courseService.subjects().then(list => { if (active) setItems(list); })
-      .catch(() => { if (active) setMessage("g2.subjectFailure"); });
-    return () => { active = false; };
-  }, []);
-
-  async function save() {
-    if (pending || (!selected && items.some(s => s.code === item.code))) return;
-    setPending(true);
-    setMessage("");
-    try {
-      const saved = await courseService.saveSubject(item);
-      setItems(prev => [...prev.filter(s => s.code !== saved.code), saved].sort((a,b) => a.code.localeCompare(b.code)));
-      setSelected(saved.code);
-      setItem(saved);
-      setMessage("g2.subjectSaved");
-    } catch {
-      setMessage("g2.subjectFailure");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <details className="min-w-0 rounded-eb-xl bg-surface p-5 shadow-eb-card">
-      <summary className={`cursor-pointer font-semibold text-ink ${FOCUS_RING}`}>{t("g2.subjects")}</summary>
-      <form onSubmit={e => { e.preventDefault(); void save(); }} className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
-        <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink sm:col-span-2">
-          {t("g2.subjects")}
-          <select className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary"
-            value={selected} disabled={pending} onChange={e => {
-              setSelected(e.target.value);
-              setMessage("");
-              setItem(items.find(s => s.code === e.target.value) ?? { code: "", name: "", active: true });
-            }}>
-            <option value="">{t("g2.subjectNew")}</option>
-            {items.map(s => <option value={s.code} key={s.code}>{s.code} · {s.name}</option>)}
-          </select>
-        </label>
-        <Field label={t("g2.courses.createDialog.code")} value={item.code} maxLength={32}
-          required disabled={!!selected || pending} pattern="[A-Z0-9][A-Z0-9._\-]{0,31}"
-          error={!selected && items.some(s => s.code === item.code) ? t("g2.pickSubject") : undefined}
-          onChange={e => setItem({ ...item, code: e.target.value.trim().toUpperCase() })} />
-        <Field label={t("g2.subjectName")} value={item.name} minLength={2} maxLength={200}
-          required disabled={pending} onChange={e => setItem({ ...item, name: e.target.value })} />
-        <label className="flex items-center gap-2 text-sm text-ink">
-          <input type="checkbox" checked={item.active} disabled={pending}
-            onChange={e => setItem({ ...item, active: e.target.checked })} />
-          {t("g2.subjectActive")}
-        </label>
-        <Button type="submit" disabled={pending}>{t("g2.subjectSave")}</Button>
-        {message && <p role="status" className="text-sm text-ink">{t(message)}</p>}
-      </form>
-    </details>
-  );
-}
 
 export function AdminCoursesPage() {
   const { t } = useTranslation();
@@ -236,7 +168,6 @@ export function AdminCoursesPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-6">
-      <SubjectCatalog />
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <section
           aria-labelledby="admin-courses-heading"
@@ -245,7 +176,7 @@ export function AdminCoursesPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <SectionHeading
               id="admin-courses-heading"
-              title={t("g6.courses.header")}
+              className="sr-only" title={t("g6.courses.header")}
               count={!loading && !loadError ? totalCount : undefined}
             />
             <div className="flex flex-wrap items-center gap-2.5">
@@ -353,12 +284,12 @@ export function AdminCoursesPage() {
                                       {t("g6.courses.noCode")}
                                     </span>
                                   )}
-                                  <span className="min-w-0 @xl/list:truncate @max-xl/list:wrap-anywhere font-medium text-ink" title={c.name}>
+                                  <span className="min-w-0 wrap-anywhere font-medium text-ink" title={c.name}>
                                     {c.name}
                                   </span>
                                 </span>
                                 <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-ink-secondary">
-                                  <span className="truncate">{c.lecturerName}</span>
+                                  <span className="wrap-anywhere">{c.lecturerName}</span>
                                   {c.errorCount && c.errorCount > 0 ? (
                                     <>
                                       <span aria-hidden="true">·</span>
@@ -384,7 +315,7 @@ export function AdminCoursesPage() {
                             <Link
                               to={withQuery(PATHS.ADMIN.CASES, { courseId: c.id })}
                               className={cx(
-                                "inline-flex items-center justify-end rounded-eb-sm px-1.5 py-0.5 font-semibold text-link hover:bg-selected/70 hover:underline",
+                                "inline-flex items-center justify-end gap-1.5 rounded-eb-sm px-1.5 py-0.5 font-semibold text-link hover:bg-selected/70 hover:underline",
                                 FOCUS_RING,
                               )}
                             >
@@ -397,7 +328,7 @@ export function AdminCoursesPage() {
                             </StatusPill>
                           </td>
                           <td
-                            className="px-3 py-2.5 text-right whitespace-nowrap"
+                            className="px-3 py-2.5 text-right @max-xl/list:col-span-2"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <button
@@ -411,7 +342,7 @@ export function AdminCoursesPage() {
                                 })
                               }
                               className={cx(
-                                "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-eb-md border border-line bg-canvas px-2.5 text-[12px] font-medium whitespace-nowrap text-ink transition-colors hover:bg-surface-hover",
+                                "inline-flex min-h-8 max-w-full cursor-pointer items-center justify-center gap-1.5 rounded-eb-md border border-line bg-canvas px-2.5 text-[12px] font-medium text-ink transition-colors hover:bg-surface-hover",
                                 FOCUS_RING,
                               )}
                             >
@@ -516,7 +447,7 @@ export function AdminCoursesPage() {
             <dl className="flex flex-col divide-y divide-line-soft border-t border-line-soft pt-2 text-[13px]">
               <div className="flex items-center justify-between gap-2 py-2">
                 <dt className="text-ink-secondary">{t("g6.courses.detail.lecturerLabel")}</dt>
-                <dd className="truncate font-medium text-ink">{selectedCourse.lecturerName}</dd>
+                <dd className="wrap-anywhere font-medium text-ink">{selectedCourse.lecturerName}</dd>
               </div>
               <div className="flex items-center justify-between gap-2 py-2">
                 <dt className="text-ink-secondary">{t("g6.courses.detail.statusLabel")}</dt>
@@ -534,7 +465,7 @@ export function AdminCoursesPage() {
                   <FileText size={16} className="shrink-0 text-ink-secondary" />
                   <div className="flex min-w-0 flex-col">
                     <span className="font-medium text-ink">{t("g6.courses.detail.navMaterials")}</span>
-                    <span className="truncate text-[12px] text-ink-secondary">
+                    <span className="wrap-anywhere text-[12px] text-ink-secondary">
                       {t("g6.courses.detail.navMaterialsSub", {
                         count: selectedCourse.materialsCount,
                         ready: selectedCourse.materialsReady,

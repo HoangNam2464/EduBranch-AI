@@ -254,13 +254,18 @@ export function RegisterPage() {
         <AuthFormHeading
           title={t("g1.register.title")}
           subtitle={isStudent ? t("g1.register.subtitleStudent") : t("g1.register.subtitleLecturer")}
-          subtitleClassName="min-h-[40px] sm:min-h-[48px] xl:text-balance"
+          subtitleClassName="text-balance"
         />
 
         {error && <FormMessage tone="error">{error}</FormMessage>}
         {infoMsg && <FormMessage tone="info">{infoMsg}</FormMessage>}
 
         <RoleSelector value={role} onChange={handleRoleChange} disabled={isBusy} />
+        {!isStudent && (
+          <NoticeBanner tone="warning" compact>
+            {t("g1.register.lecturerNote")}
+          </NoticeBanner>
+        )}
 
         <div className="flex flex-col gap-4 sm:flex-row">
           <AuthTextField
@@ -373,11 +378,7 @@ export function RegisterPage() {
           />
         </div>
 
-        {!isStudent && (
-          <NoticeBanner tone="warning" compact>
-            {t("g1.register.lecturerNote")}
-          </NoticeBanner>
-        )}
+
 
         <AuthSubmitButton disabled={isBusy}>
           {loading ? t("g1.register.submitting") : t("g1.register.submit")}

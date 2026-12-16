@@ -170,21 +170,21 @@ export function StudentCoursesPage() {
         )}
       </ToastRegion>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card [&>*]:border-line-soft">
         <MetricCard
-          variant="inline"
+          variant="summary"
           icon={School}
           label={t("g5.desk.stats.enrolledCourses")}
           value={metricsReady ? courses.length : "—"}
         />
         <MetricCard
-          variant="inline"
+          variant="summary"
           icon={GitBranch}
           label={t("g5.desk.stats.publishedCases")}
           value={metricsReady ? totalPublishedCases : "—"}
         />
         <MetricCard
-          variant="inline"
+          variant="summary"
           icon={CircleCheck}
           label={t("g5.common.completed")}
           value={metricsReady ? totalCompletedCases : "—"}
@@ -196,10 +196,10 @@ export function StudentCoursesPage() {
           title={t("g5.courses.listTitle")}
           count={metricsReady ? courses.length : undefined}
           actions={
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
               {courses.length > 0 && (
                 <SearchField
-                  label={t("shell.search.student")}
+                  className="max-sm:w-full!" label={t("shell.search.student")}
                   placeholder={t("shell.search.student")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -287,16 +287,16 @@ export function StudentCoursesPage() {
                       </div>
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <h3 className="line-clamp-2 text-[15px] leading-5 font-medium text-ink" title={course.name}>
+                      <h3 className="wrap-anywhere text-[15px] leading-5 font-medium text-ink" title={course.name}>
                         <Link to={detailPath} aria-label={[course.name, offeringLabel(course)].filter(Boolean).join(" · ")} className={cx("rounded-sm hover:text-link", FOCUS_RING)}>
                           {course.name}
                         </Link>
                       </h3>
                       {offeringLabel(course) && <p className="break-words text-sm text-ink-secondary">{offeringLabel(course)}</p>}
                       {course.lecturerName && (
-                        <p className="flex items-center gap-1.5 truncate text-[12px] leading-4 text-ink-secondary">
+                        <p className="flex items-center gap-1.5 wrap-anywhere text-[12px] leading-4 text-ink-secondary">
                           <UserCheck size={13} className="shrink-0 text-link" aria-hidden="true" />
-                          <span className="truncate">
+                          <span className="wrap-anywhere">
                             {t("g2.courses.details.infoLecturer", { name: course.lecturerName })}
                           </span>
                         </p>
@@ -309,11 +309,11 @@ export function StudentCoursesPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-line-soft pt-3">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-3">
                     {course.enrolledAt ? (
-                      <span className="flex min-w-0 items-center gap-1.5 truncate text-[12px] leading-4 tabular-nums text-ink-secondary">
+                      <span className="flex min-w-0 items-center gap-1.5 wrap-anywhere text-[12px] leading-4 tabular-nums text-ink-secondary">
                         <Calendar size={13} className="shrink-0" aria-hidden="true" />
-                        <span className="truncate">
+                        <span className="wrap-anywhere">
                           {t("g5.courses.enrolledAt", { date: formatDate(course.enrolledAt) })}
                         </span>
                       </span>
@@ -340,7 +340,7 @@ export function StudentCoursesPage() {
       <Dialog
         open={joinOpen}
         onClose={closeJoin}
-        title={t("g5.courses.joinTitle")}
+        title={<span className="block pr-8">{t("g5.courses.joinTitle")}</span>}
         description={t("g5.courses.joinDescription")}
         actions={
           <>
@@ -358,7 +358,7 @@ export function StudentCoursesPage() {
           onClick={closeJoin}
           aria-label={t("g5.common.close")}
           className={cx(
-            "absolute top-6 right-6 flex size-5 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary",
+            "absolute top-4 right-4 flex size-9 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary",
             FOCUS_RING,
           )}
         >

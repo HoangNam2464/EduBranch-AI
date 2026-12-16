@@ -168,7 +168,7 @@ export function InteractiveActivityTrendChart({
           onMouseLeave={() => setHoveredIdx(null)}
         >
           <svg
-            role="img"
+            role="group"
             aria-label={labels.chartAria}
             viewBox={`0 0 ${W} ${H}`}
             className="block h-[208px] w-full max-w-full overflow-hidden"

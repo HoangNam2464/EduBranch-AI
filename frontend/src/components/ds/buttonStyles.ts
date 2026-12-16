@@ -4,12 +4,12 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
 const BASE =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-eb-md font-medium transition-[background-color,box-shadow,transform] duration-150 select-none " +
+  "inline-flex min-w-0 max-w-full [&>svg]:shrink-0 items-center justify-center gap-2 wrap-anywhere text-center rounded-eb-md font-medium transition-[background-color,box-shadow,transform] duration-150 select-none " +
   FOCUS_RING;
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-[12px] leading-4",
-  md: "h-10 px-4 text-[14px] leading-5",
+  sm: "min-h-8 px-3 py-1 text-[13px] leading-4",
+  md: "min-h-10 px-4 py-2 text-[14px] leading-5",
 };
 
 const ENABLED: Record<ButtonVariant, string> = {
@@ -37,13 +37,13 @@ export type PublicButtonVariant = "primary" | "secondary" | "tonal" | "danger" |
 export type PublicButtonSize = "sm" | "md";
 
 const PUBLIC_BASE =
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-eb-sm font-medium transition-[background-color,box-shadow,transform] duration-150 enabled:active:scale-[0.985] motion-reduce:active:scale-100 select-none " +
+  "inline-flex min-w-0 max-w-full [&>svg]:shrink-0 cursor-pointer items-center justify-center gap-2 wrap-anywhere text-center rounded-eb-sm font-medium transition-[background-color,box-shadow,transform] duration-150 enabled:active:scale-[0.985] motion-reduce:active:scale-100 select-none " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 " +
   FOCUS_RING;
 
 const PUBLIC_SIZES: Record<PublicButtonSize, string> = {
-  sm: "h-8 px-3 text-[12px] leading-4",
-  md: "h-10 px-4 text-[14px] leading-5",
+  sm: "min-h-8 px-3 py-1 text-[13px] leading-4",
+  md: "min-h-10 px-4 py-2 text-[14px] leading-5",
 };
 
 const PUBLIC_VARIANTS: Record<PublicButtonVariant, string> = {

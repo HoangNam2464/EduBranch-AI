@@ -1,3 +1,4 @@
+import { UnsavedChangesGuard } from "@/components/feedback/UnsavedChangesGuard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -185,7 +186,7 @@ export function AdminSettingsPage() {
           </AdminPanel>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5 lg:border-l lg:border-line lg:pl-5">
           <AdminPanel title={t("g6.settings.limits")}>
             <dl className="flex flex-col divide-y divide-line-soft text-[13px]">
               <div className="flex items-center justify-between py-2.5">
@@ -238,12 +239,12 @@ export function AdminSettingsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-eb-xl bg-surface p-4 shadow-eb-card">
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4 max-sm:[&>button]:flex-1">
         <Button variant="secondary" onClick={handleReset} disabled={saving || !isDirty}>
           {t("g6.settings.actions.cancel")}
         </Button>
 
-        <span className="text-[13px] text-ink-secondary">
+        <span className="order-first mr-auto text-[13px] text-ink-secondary max-sm:w-full">
           {t("g6.settings.actions.note")}
         </span>
 
@@ -257,6 +258,7 @@ export function AdminSettingsPage() {
         </Button>
       </div>
 
+      <UnsavedChangesGuard dirty={isDirty && !saving} title={t("g6.settings.actions.cancel") + "?"} />
       <Dialog
         open={isConfirmDialogOpen}
         onClose={() => setIsConfirmDialogOpen(false)}

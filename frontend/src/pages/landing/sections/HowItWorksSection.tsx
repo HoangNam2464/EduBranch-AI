@@ -31,7 +31,7 @@ export function HowItWorksSection() {
   return (
     <section
       id={LANDING_ANCHORS.how}
-      className="@container/how relative w-full scroll-mt-[72px] bg-gradient-to-b from-landing-band/35 via-landing-band/70 to-landing-band/35 py-16 sm:py-24"
+      className="@container/how relative w-full scroll-mt-[72px] bg-landing-band py-16 sm:py-24"
     >
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 @min-[640px]/how:px-8 @min-[1024px]/how:px-12">
         <div className="flex flex-col items-center gap-2 text-center">
@@ -41,7 +41,7 @@ export function HowItWorksSection() {
 
         <ol aria-label={t("g1.landing.how.stepsLabel")} className="grid w-full grid-cols-1 items-stretch gap-4 @min-[640px]/how:grid-cols-2 @min-[1024px]/how:grid-cols-3 @min-[1280px]/how:flex @min-[1280px]/how:gap-0">
           {steps.map((step, i) => (
-            <li key={i} className="flex min-w-0 flex-1">
+            <li key={i} className="flex min-w-0 flex-1 flex-col @min-[1280px]/how:flex-row">
               {i > 0 && (
                 <span className="hidden items-center @min-[1280px]/how:flex">
                   <StepConnector state={i <= current ? "done" : i - 1 === current ? "active" : "next"} />
@@ -53,11 +53,12 @@ export function HowItWorksSection() {
                 state={stateOf(i)}
                 onSelect={() => setCurrent(i)}
               />
+              {current === i && <p aria-hidden="true" className="mt-2 px-2 text-sm font-medium text-link @min-[1280px]/how:hidden">{step.status}</p>}
             </li>
           ))}
         </ol>
 
-        <p role="status" className="text-center text-[14px] leading-5 text-ink-secondary">
+        <p role="status" className="@max-[1280px]/how:sr-only text-center text-[14px] leading-5 text-ink-secondary">
           {steps[current].status}
         </p>
       </div>
@@ -86,7 +87,7 @@ function StepConnector({ state }: { state: StepState }) {
           strokeDasharray={state === "done" ? undefined : "4 4"}
         />
         {state === "active" && (
-          <circle cx="11" cy="3" r="3" fill="var(--color-accent)" className="motion-safe:animate-pulse" />
+          <circle cx="11" cy="3" r="3" fill="var(--color-accent)" />
         )}
       </svg>
     </span>
@@ -113,13 +114,12 @@ function StepCard({
       type="button"
       onClick={onSelect}
       aria-current={active ? "step" : undefined}
-      aria-label={t("g1.landing.how.goToStep", { n: index + 1, title: step.title })}
+      aria-description={t("g1.landing.how.goToStep", { n: index + 1, title: step.title })}
       className={cx(
-        "relative flex min-w-0 flex-1 cursor-pointer flex-col gap-3 rounded-[20px] bg-surface p-5 text-left transition-all duration-300 overflow-hidden",
+        "relative flex min-w-0 flex-1 cursor-pointer flex-col gap-3 rounded-eb-lg border bg-surface p-5 text-left transition-colors",
         active
-          ? "border-2 border-primary/70 shadow-[0_12px_28px_-6px_rgba(42,78,127,0.16)] @min-[1280px]/how:scale-[1.015] z-10"
-          : "border border-line hover:border-line-strong hover:shadow-eb-hover",
-        state === "next" && "opacity-75 hover:opacity-100",
+          ? "border-primary ring-1 ring-primary"
+          : "border-line hover:border-primary/60",
         FOCUS_RING,
       )}
     >
@@ -138,7 +138,7 @@ function StepCard({
             state === "next"
               ? "bg-canvas text-ink-muted"
               : active
-              ? "bg-accent text-white shadow-sm"
+              ? "bg-primary text-white shadow-sm"
               : "bg-primary text-ink-inverse",
           )}
         >
@@ -188,7 +188,7 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
               size={12}
               absoluteStrokeWidth
               strokeWidth={2.09}
-              className={cx("shrink-0", isDone ? "text-primary" : isActive ? "text-accent motion-safe:animate-pulse" : "text-ink-muted")}
+              className={cx("shrink-0", isDone ? "text-primary" : isActive ? "text-accent" : "text-ink-muted")}
             />
           </span>
         ))}
@@ -198,11 +198,11 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
   if (index === 1) {
     return (
       <>
-        <span className="flex w-full flex-wrap items-center justify-between gap-1 text-[11px] leading-4">
+        <span className="flex w-full flex-wrap items-center justify-between gap-1 text-[12px] leading-4">
           <span className="min-w-0 text-ink-secondary">
             {isDone ? d("draftGenerated") : d("generating")}
           </span>
-          <span className="shrink-0 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+          <span className="shrink-0 rounded-full bg-surface px-1.5 py-0.5 text-[12px] font-semibold text-primary">
             AI Draft
           </span>
         </span>
@@ -260,7 +260,7 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
             >
               <span
                 className={cx(
-                  "flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[11px] leading-4 font-semibold",
+                  "flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[12px] leading-4 font-semibold",
                   chosen ? "bg-primary text-ink-inverse" : "bg-canvas text-ink-secondary",
                 )}
               >
@@ -283,7 +283,7 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
       </span>
       <span className="flex items-center gap-1.5 rounded-[10px] bg-surface px-2.5 py-1.5 border border-line-soft">
         <SquarePen aria-hidden="true" size={12} className="shrink-0 text-accent" />
-        <span className="min-w-0 flex-1 text-[12px] leading-4 font-medium text-accent">{d("reflection")}</span>
+        <span className="min-w-0 flex-1 text-[12px] leading-4 font-medium text-note-info">{d("reflection")}</span>
       </span>
     </>
   );

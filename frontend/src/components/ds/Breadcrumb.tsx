@@ -17,7 +17,7 @@ export interface BreadcrumbProps {
 export function Breadcrumb({ label, items, className }: BreadcrumbProps) {
   return (
     <nav aria-label={label} className={className}>
-      <ol className="flex min-w-0 items-center gap-1.5 text-[12px] leading-4">
+      <ol className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] leading-4">
         {items.map((item, index) => {
           const last = index === items.length - 1;
           return (
@@ -27,7 +27,7 @@ export function Breadcrumb({ label, items, className }: BreadcrumbProps) {
                   <ChevronRight size={10} absoluteStrokeWidth strokeWidth={1.333} className="text-ink-secondary" />
                 </li>
               )}
-              <li className={cx("whitespace-nowrap", last && "min-w-0 truncate")}>
+              <li className="min-w-0 wrap-anywhere">
                 {last ? (
                   <span aria-current="page" className="text-link">
                     {item.label}

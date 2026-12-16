@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { AlertCircle, ClipboardList, Download, Eye, FileCheck2, GitBranch, Pencil, Save, Trash2, X } from "lucide-react";
@@ -8,6 +8,8 @@ import {
   Dialog,
   Field,
   FilterControl,
+  SearchField,
+  Pagination,
   LearningModeBadge,
   SectionHeading,
   Toast,
@@ -118,7 +120,7 @@ function RubricWorkspaceContent({
   embeddedInDrawer = false,
   onPreviewCase,
 }: RubricWorkspaceProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const currentUserId = useAuthStore((state) => state.user?.id);
   const casesPath = rubricCasesPath(role);
@@ -160,8 +162,14 @@ function RubricWorkspaceContent({
     const loadPicker = async () => {
       if (role === "ADMIN") {
         const res = await adminService.getCases({ size: 50 });
+        const cases = [...res.cases];
+        for (let page = 2; !cancelled && cases.length < res.total; page++) {
+          const next = await adminService.getCases({ page, size: 50 });
+          if (!next.cases.length) break;
+          cases.push(...next.cases);
+        }
         return sortRubricPickerOptions(
-          res.cases.map((c) => ({
+          cases.map((c) => ({
             id: c.id,
             caseGroupId: c.caseGroupId ?? c.id,
             hasSiblings: (c.versionsCount ?? 1) > 1,
@@ -274,7 +282,7 @@ function RubricWorkspaceContent({
   useEffect(() => {
     let cancelled = false;
     rubricService
-      .getRubrics()
+      .getRubrics(caseId ? { caseId } : undefined)
       .then((list) => {
         if (cancelled) return;
         setSavedEvaluations(list);
@@ -311,7 +319,7 @@ function RubricWorkspaceContent({
     setLoadingRubrics(true);
     setRubricsError(null);
     try {
-      const list = await rubricService.getRubrics();
+      const list = await rubricService.getRubrics(caseId ? { caseId } : undefined);
       setSavedEvaluations(list);
       return list;
     } catch (error: unknown) {
@@ -320,7 +328,7 @@ function RubricWorkspaceContent({
     } finally {
       setLoadingRubrics(false);
     }
-  }, []);
+  }, [caseId]);
 
   const formComplete = useMemo(() => isRubricFormComplete(scores), [scores]);
   const draftAverage = useMemo(() => {
@@ -449,6 +457,39 @@ function RubricWorkspaceContent({
     }
   };
 
+  const [params, setParams] = useSearchParams();
+  const [localFilters, setLocalFilters] = useState(new URLSearchParams());
+  const filters = caseId ? localFilters : params;
+  const search = filters.get("rubricSearch") ?? "";
+  const subject = filters.get("rubricCourse") ?? "";
+  const status = filters.get("rubricStatus") ?? "";
+  const updateFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(filters);
+    if (key !== "rubricPage") next.delete("rubricPage");
+    if (value) next.set(key, value);
+    else next.delete(key);
+    if (caseId) setLocalFilters(next);
+    else setParams(next, { replace: true, preventScrollReset: true });
+  };
+  const query = search.trim().toLocaleLowerCase();
+  const matches = (value: string) => value.toLocaleLowerCase().includes(query);
+  const byCase = new Map(pickerOptions.map(item => [item.id, item]));
+  const courseCodes = [...new Set(pickerOptions.flatMap(item => item.courseCode ? [item.courseCode] : []))].sort();
+  const fits = (item?: RubricPickerOption) =>
+    (!subject || item?.courseCode === subject) && (!status || item?.status === status);
+  const choices = pickerOptions.filter(item => fits(item) && matches([item.title, item.courseCode, item.id].join(" ")));
+  const filtered = savedEvaluations.filter(item => {
+    const meta = byCase.get(item.caseId);
+    return fits(meta) && matches([item.caseTitle, item.caseId, meta?.courseCode, item.evaluatorName].join(" "));
+  });
+  const pages = Math.max(1, Math.ceil(filtered.length / 10));
+  const page = Math.max(1, Math.min(pages, Math.trunc(Number(filters.get("rubricPage"))) || 1));
+  const start = (page - 1) * 10;
+  const historyRef = useRef<HTMLDivElement>(null);
+  const remaining = RUBRIC_CRITERIA.filter(item => scores[item.id] == null);
+  const scoringRef = useRef<HTMLElement>(null);
+  const searchBox = <SearchField className="w-full! max-w-full" label={t("shell.searchLabel")} placeholder={t("shell.searchLabel")}
+    value={search} onChange={e => updateFilter("rubricSearch", e.target.value)} />;
   const courseLabel = course ? [course.courseCode, course.name].filter(Boolean).join(" · ") : "";
   const canShowScoringForm = Boolean(caseId && !loadingCase && !caseError && caseData);
   const exportableRubricsCount = useMemo(
@@ -483,7 +524,7 @@ function RubricWorkspaceContent({
           className="flex flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card lg:flex-row lg:items-center lg:justify-between"
         >
           <div className="flex min-w-0 flex-1 items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-eb-lg bg-primary-subtle text-primary">
+            <div className="hidden size-10 shrink-0 items-center justify-center rounded-eb-lg bg-primary-subtle text-primary sm:flex">
               <ClipboardList aria-hidden="true" size={24} absoluteStrokeWidth strokeWidth={1.7} />
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -495,10 +536,17 @@ function RubricWorkspaceContent({
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+          <div className="grid min-w-0 gap-2 sm:grid-cols-2 sm:[&>*:first-child]:col-span-2 lg:w-1/2">
+            {searchBox}
+            <FilterControl label={t("g3.list.courseFilter")} value={subject}
+              onChange={e => updateFilter("rubricCourse", e.target.value)}
+              options={[{value:"",label:t("g3.list.allCourses")}, ...courseCodes.map(value=>({value,label:value}))]} />
+            <FilterControl label={t("g3.list.statusTabs")} value={status}
+              onChange={e => updateFilter("rubricStatus", e.target.value)}
+              options={[{value:"",label:t("g3.list.statusTabs")}, ...(["DRAFT","REVIEWED","APPROVED","PUBLISHED"] as const).map(value=>({value,label:t(`caseReview.status.${value}`)}))]} />
             {!loadingPicker && pickerOptions.length > 0 && (
               <FilterControl
-                className="max-w-[340px] min-w-[220px]"
+                className="max-w-full min-w-0"
                 label={t("g3.rubric.pickTitle")}
                 value={pickedCaseId}
                 onChange={(e) => {
@@ -510,7 +558,7 @@ function RubricWorkspaceContent({
                 }}
                 options={[
                   { value: "", label: t("g4.stats.filters.selectCase") },
-                  ...pickerOptions.map((opt) => ({
+                  ...choices.map((opt) => ({
                     value: opt.id,
                     label: formatRubricPickerOptionLabel(
                       opt,
@@ -528,7 +576,7 @@ function RubricWorkspaceContent({
       ) : loadingCase ? (
         <section
           aria-label={t("rubric.case.regionLabel")}
-          className="flex flex-wrap items-center justify-between gap-6 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+          className="flex flex-col items-stretch gap-3 rounded-eb-xl bg-surface p-4 shadow-eb-card sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <SkeletonBlock width={48} height={48} className="rounded-eb-lg bg-selected" />
@@ -569,7 +617,7 @@ function RubricWorkspaceContent({
             occurredAt={caseError?.at}
           />
           {(caseError?.code === 404 || caseError?.code === 403) && (
-            <Button variant="secondary" size="sm" to={casesPath} className="whitespace-nowrap">
+            <Button variant="secondary" size="sm" to={casesPath} className="max-sm:whitespace-normal">
               {t("rubric.case.goToCases")}
             </Button>
           )}
@@ -577,10 +625,10 @@ function RubricWorkspaceContent({
       ) : (
         <section
           aria-label={t("rubric.case.regionLabel")}
-          className="flex flex-wrap items-center justify-between gap-6 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+          className="flex flex-col items-stretch gap-3 rounded-eb-xl bg-surface p-4 shadow-eb-card sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex min-w-0 flex-1 items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-eb-lg bg-primary-subtle text-primary">
+            <div className="hidden size-10 shrink-0 items-center justify-center rounded-eb-lg bg-primary-subtle text-primary sm:flex">
               {caseData.learningMode === "REVIEW_STUDY" ? (
                 <FileCheck2 aria-hidden="true" size={24} absoluteStrokeWidth strokeWidth={1.7} />
               ) : (
@@ -616,7 +664,7 @@ function RubricWorkspaceContent({
 
           <div aria-hidden="true" className="hidden h-14 w-px shrink-0 bg-line sm:block" />
 
-          <div className="flex shrink-0 flex-col gap-0.5 sm:min-w-[140px] sm:items-end">
+          <div className="flex shrink-0 items-center gap-2 sm:min-w-[140px] sm:flex-col sm:items-end">
             <span className="whitespace-nowrap text-[12px] leading-4 text-ink-secondary">
               {t("rubric.average.label")}
             </span>
@@ -653,11 +701,17 @@ function RubricWorkspaceContent({
 
         {canShowScoringForm && (
           <section
-            aria-labelledby="rubric-scoring-title"
+            ref={scoringRef} aria-labelledby="rubric-scoring-title"
             className="flex min-w-0 flex-1 flex-col gap-4 rounded-eb-xl bg-surface p-5 shadow-eb-card"
           >
             <div className="flex flex-col gap-1">
               <SectionHeading id="rubric-scoring-title" title={t("rubric.scoring.title")} />
+              <div className="flex flex-wrap items-center gap-3">
+                <span role="status" className="text-sm font-medium text-ink">{RUBRIC_CRITERIA.length - remaining.length}/{RUBRIC_CRITERIA.length}</span>
+                {remaining.length > 0 && <Button type="button" size="sm" variant="secondary" onClick={() =>
+                  scoringRef.current?.querySelectorAll<HTMLElement>('[role="radiogroup"]')[RUBRIC_CRITERIA.indexOf(remaining[0])]?.querySelector<HTMLElement>('button[tabindex="0"]')?.focus()
+                }>{t(`rubric.criteria.${remaining[0].id}.name`)} ↓</Button>}
+              </div>
               <p className="text-[14px] leading-5 text-ink-secondary">{t("rubric.scoring.description")}</p>
             </div>
 
@@ -748,7 +802,7 @@ function RubricWorkspaceContent({
             caseId && !embeddedInDrawer ? "w-full shrink-0 xl:w-[379px]" : "w-full",
           )}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div ref={historyRef} tabIndex={-1} className="flex scroll-mt-10 flex-wrap items-center justify-between gap-3">
             <SectionHeading
               id="rubric-saved-title"
               title={
@@ -757,7 +811,7 @@ function RubricWorkspaceContent({
                   : t("rubric.saved.title")
               }
             />
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
               <Button
                 variant="secondary"
                 size="sm"
@@ -770,7 +824,7 @@ function RubricWorkspaceContent({
                   exportableRubricsCount === 0
                 }
                 onClick={() => void handleExportCsv("rubrics")}
-                className="whitespace-nowrap"
+                className="max-sm:whitespace-normal"
               >
                 {`${t("rubric.breadcrumb.current")} · CSV`}
               </Button>
@@ -781,7 +835,7 @@ function RubricWorkspaceContent({
                 iconStrokeWidth={1.6}
                 disabled={exportingDataset !== null}
                 onClick={() => void handleExportCsv("activity")}
-                className="whitespace-nowrap"
+                className="max-sm:whitespace-normal"
               >
                 {`${t("g4.profile.activityTitle")} · CSV`}
               </Button>
@@ -821,10 +875,14 @@ function RubricWorkspaceContent({
             />
           ) : (
             <div className="flex flex-col gap-3">
-              {savedEvaluations.map((evalItem, idx) => {
+              {caseId && searchBox}
+              <div className={cx("text-sm text-ink-secondary", filtered.length === savedEvaluations.length && "sr-only")} role="status">
+                {filtered.length ? t("rubric.saved.titleWithCount", { count: filtered.length }) : t("states.noResults.title")}
+              </div>
+              {filtered.slice(start, start + 10).map((evalItem, idx) => {
                 const isOwn = canModifyRubricEvaluation(evalItem, currentUserId);
                 const isEditing = editingId === evalItem.id;
-                const displayTitle = evalItem.caseTitle || t("rubric.saved.fallbackTitle", { index: idx + 1 });
+                const displayTitle = evalItem.caseTitle || t("rubric.saved.fallbackTitle", { index: start + idx + 1 });
                 return (
                   <article
                     key={evalItem.id}
@@ -835,11 +893,20 @@ function RubricWorkspaceContent({
                         : "border-transparent bg-canvas hover:border-line hover:bg-surface-hover",
                     )}
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <h3 className="text-[14px] leading-5 font-medium text-ink break-words">
-                          {displayTitle}
+                          {caseId ? displayTitle : (
+                            <Link to={rubricCasePath(role, evalItem.caseId)} className={cx("text-link underline", FOCUS_RING)}>
+                              {displayTitle}
+                            </Link>
+                          )}
                         </h3>
+                        {Number.isFinite(Date.parse(evalItem.updatedAt || evalItem.createdAt)) && (
+                          <time className="text-xs text-ink-secondary" dateTime={evalItem.updatedAt || evalItem.createdAt}>
+                            {new Date(evalItem.updatedAt || evalItem.createdAt).toLocaleDateString(i18n.language)}
+                          </time>
+                        )}
                         {evalItem.evaluatorName && (
                           <p className="text-[12px] leading-4 text-ink-secondary">
                             {t("rubric.saved.evaluator", { name: evalItem.evaluatorName })}
@@ -885,6 +952,8 @@ function RubricWorkspaceContent({
                       </div>
                     </div>
 
+                    <details open={isEditing || undefined}>
+                    <summary className={cx("cursor-pointer py-2 text-sm font-medium text-link", FOCUS_RING)}>{t("g6.dashboard.viewDetails")}</summary>
                     <div className="flex flex-wrap gap-1.5">
                       {evalItem.criteria.map((c) => (
                         <span
@@ -904,9 +973,13 @@ function RubricWorkspaceContent({
                         <p className="text-[14px] leading-5 text-ink break-words">{evalItem.notes}</p>
                       </div>
                     )}
+                    </details>
                   </article>
                 );
               })}
+              {pages > 1 && <Pagination page={page} pageCount={pages}
+                labels={{nav:t("g3.list.pagination"),previous:t("g3.list.previous"),next:t("g3.list.next"),page:n=>t("g3.list.page",{page:n})}}
+                onPageChange={n=>{updateFilter("rubricPage",String(n)); requestAnimationFrame(()=>{historyRef.current?.focus();historyRef.current?.scrollIntoView({block:"start"});});}} />}
             </div>
           )}
         </section>

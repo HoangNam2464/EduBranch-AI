@@ -3,7 +3,7 @@ import { courseLabel, offeringLabel } from "@/pages/courses/courseLabel";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { motion, useReducedMotion } from "framer-motion";
+
 import {
   ArrowRight,
   Calendar,
@@ -11,7 +11,6 @@ import {
   ChevronRight,
   CircleCheck,
   Clock,
-  Eye,
   GitBranch,
   KeyRound,
   MessageSquareText,
@@ -20,10 +19,10 @@ import {
 } from "lucide-react";
 import {
   Button,
-  LearningModeBadge,
   MetricCard,
   SectionHeading,
-  SPRING_PILL,
+  SearchField,
+  Dialog,
   StatusPill,
   cx,
   FOCUS_RING,
@@ -44,7 +43,8 @@ import {
 export function StudentDeskPage() {
   const now = useClock();
   const { t } = useTranslation();
-  const reduced = useReducedMotion() ?? false;
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterQuery, setFilterQuery] = useState("");
   const [searchParams] = useSearchParams();
   const [data, setData] = useState<StudentDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -163,69 +163,38 @@ export function StudentDeskPage() {
     );
   }
 
+  const courseOptions = [
+    { id: null, label: t("g3.list.allCourses") },
+    ...data.enrolledCourses.map(c => ({id:c.id, label:courseLabel(c.name,c.courseCode,c)})),
+  ];
+  const searchTerm = filterQuery.trim().toLocaleLowerCase();
+  const visibleCourses = courseOptions.filter(o => !o.id || o.label.toLocaleLowerCase().includes(searchTerm));
+  const selectedCourseLabel = courseOptions.find(o=>o.id===selectedCourseId)?.label ?? t("g3.list.allCourses");
   return (
     <div className="flex flex-col gap-5 pt-2">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <MetricCard
-          variant="inline"
-          icon={School}
-          label={t("g5.desk.stats.enrolledCourses")}
-          value={data.stats.totalEnrolled}
-        />
-        <MetricCard
-          variant="inline"
-          icon={Clock}
-          label={t("g5.desk.stats.activeCases")}
-          value={data.stats.totalActiveCases}
-        />
-        <MetricCard
-          variant="inline"
-          icon={GitBranch}
-          label={t("g5.desk.stats.publishedCases")}
-          value={data.stats.totalPublishedCases}
-        />
-      </div>
-
       {data.enrolledCourses.length > 0 && (
-        <nav
-          aria-label={t("g5.desk.myCoursesTitle")}
-          data-testid={selectedCourseId ? "student-desk-course-filter" : undefined}
-          className="inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-eb-xl bg-surface p-1.5 shadow-eb-card"
-        >
-          {[
-            { id: null as string | null, label: t("g3.list.allCourses"), title: t("g3.list.allCourses"), to: PATHS.STUDENT.ROOT },
-            ...data.enrolledCourses.map((c) => ({
-              id: c.id,
-              label: courseLabel(c.name, c.courseCode, c),
-              title: courseLabel(c.name, c.courseCode, c),
-              to: withQuery(PATHS.STUDENT.ROOT, { courseId: c.id }),
-            })),
-          ].map((pill) => {
-            const active = selectedCourseId === pill.id;
-            return (
-              <Link
-                key={pill.id ?? "__all__"}
-                to={pill.to}
-                title={pill.title}
-                aria-current={active ? "true" : undefined}
-                className={cx(
-                  "relative inline-flex h-8 shrink-0 items-center rounded-eb-md px-3 text-[12.5px] leading-4 font-medium whitespace-nowrap transition-colors select-none",
-                  active ? "text-ink-inverse" : "text-ink-secondary hover:bg-canvas hover:text-ink",
-                  FOCUS_RING,
-                )}
-              >
-                {active && (
-                  <motion.span
-                    aria-hidden="true"
-                    layoutId={reduced ? undefined : "student-desk-course-pill"}
-                    transition={SPRING_PILL}
-                    className="pointer-events-none absolute inset-0 rounded-eb-md bg-primary shadow-xs"
-                  />
-                )}
-                <span className="relative z-10 max-w-[240px] truncate">{pill.label}</span>
-              </Link>
-            );
-          })}
+        <nav aria-label={t("g5.desk.myCoursesTitle")} data-testid={selectedCourseId ? "student-desk-course-filter" : undefined}>
+          <button type="button" aria-haspopup="dialog" onClick={() => { setFilterQuery(""); setFilterOpen(true); }}
+            className={cx("flex min-h-11 max-w-full items-center gap-3 rounded-eb-md border border-line bg-surface px-4 py-2 text-left text-sm font-medium text-ink hover:border-primary", FOCUS_RING)}>
+            <School size={18} className="shrink-0" aria-hidden />
+            <span className="wrap-anywhere">{selectedCourseLabel}</span>
+            <ChevronRight size={16} className="shrink-0 rotate-90" aria-hidden />
+          </button>
+          <Dialog open={filterOpen} onClose={() => setFilterOpen(false)} title={t("g5.desk.myCoursesTitle")} width={520}>
+            <SearchField label={t("shell.searchLabel")} placeholder={t("shell.searchLabel")} className="w-full! mb-3" value={filterQuery} onChange={e=>setFilterQuery(e.target.value)} />
+            <div className="flex flex-col divide-y divide-line-soft">
+              {visibleCourses.map(o=>(
+                <Link key={o.id ?? "all"} onClick={()=>setFilterOpen(false)} to={o.id ? withQuery(PATHS.STUDENT.ROOT,{courseId:o.id}) : PATHS.STUDENT.ROOT}
+                  aria-current={o.id===selectedCourseId ? "true" : undefined}
+                  className={cx("flex min-h-11 items-center justify-between gap-3 px-3 py-3 text-sm wrap-anywhere hover:bg-canvas",o.id===selectedCourseId && "bg-selected font-medium text-link",FOCUS_RING)}>
+                  {o.label}{o.id===selectedCourseId && <CircleCheck size={16} className="shrink-0" aria-hidden />}
+                </Link>
+              ))}
+              {searchTerm && visibleCourses.length === 1 && (
+                <p role="status" className="p-3 text-sm text-ink-secondary">{t("states.noResults.title")}</p>
+              )}
+            </div>
+          </Dialog>
         </nav>
       )}
 
@@ -248,13 +217,13 @@ export function StudentDeskPage() {
                   return (
                     <div
                       key={attempt.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-nowrap"
+                      className="flex flex-col items-stretch gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                         <Link
                           to={resumePath}
                           className={cx(
-                            "truncate text-[15px] leading-5 font-medium text-ink hover:text-link",
+                            "wrap-anywhere text-[15px] leading-5 font-medium text-ink hover:text-link",
                             FOCUS_RING,
                           )}
                         >
@@ -266,7 +235,7 @@ export function StudentDeskPage() {
                               {attempt.course_code}
                             </StatusPill>
                           )}
-                          <span className="truncate">{attempt.course_name}</span>
+                          <span className="wrap-anywhere">{attempt.course_name}</span>
                           <StatusPill tone="neutral" size="xs">
                             {t("g5.common.attemptRun", { n: attempt.attempt_number })}
                           </StatusPill>
@@ -280,6 +249,7 @@ export function StudentDeskPage() {
                       <Button
                         variant="secondary"
                         size="sm"
+                        className="max-sm:min-h-11"
                         leadingIcon={Play}
                         to={resumePath}
                       >
@@ -313,6 +283,27 @@ export function StudentDeskPage() {
         </div>
 
         <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-[340px]">
+      <div className="grid grid-cols-3 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card [&>*]:border-line-soft">
+        <MetricCard
+          variant="summary"
+          icon={School}
+          label={t("g5.desk.stats.enrolledCourses")}
+          value={data.stats.totalEnrolled}
+        />
+        <MetricCard
+          variant="summary"
+          icon={Clock}
+          label={t("g5.desk.stats.activeCases")}
+          value={data.stats.totalActiveCases}
+        />
+        <MetricCard
+          variant="summary"
+          icon={GitBranch}
+          label={t("g5.desk.stats.publishedCases")}
+          value={data.stats.totalPublishedCases}
+        />
+      </div>
+
           <MonthCalendar
             cases={data.recentCases}
             activeAttempts={data.activeCases}
@@ -347,7 +338,7 @@ export function StudentDeskPage() {
                       <Link
                         to={buildPath(PATHS.STUDENT.COURSE_DETAIL, { courseId: c.id })}
                         className={cx(
-                          "flex items-center justify-between gap-3 rounded-eb-md px-2.5 py-2 -mx-2.5 transition-colors hover:bg-surface-hover",
+                          "flex items-center justify-between gap-3 rounded-eb-md py-2 transition-colors hover:bg-surface-hover",
                           FOCUS_RING,
                         )}
                       >
@@ -366,12 +357,12 @@ export function StudentDeskPage() {
                               </span>
                             )}
                           </div>
-                          <span className="truncate text-[14px] leading-5 font-medium text-ink">
+                          <span className="wrap-anywhere text-[14px] leading-5 font-medium text-ink">
                             {c.name}
                           </span>
                           {offeringLabel(c) && <span className="break-words text-xs text-ink-secondary">{offeringLabel(c)}</span>}
                           {c.lecturerName && (
-                            <span className="truncate text-[12px] leading-4 text-ink-secondary">
+                            <span className="wrap-anywhere text-[12px] leading-4 text-ink-secondary">
                               {c.lecturerName}
                             </span>
                           )}
@@ -442,24 +433,24 @@ function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
           ? t("g4.queue.actions.viewDetail")
           : t("g4.queue.actions.viewDetail");
 
-  const ActionIcon = hasFeedback ? MessageSquareText : isCompleted ? Eye : ArrowRight;
+
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-nowrap">
+    <div className="flex flex-col items-stretch gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to={destination}
             className={cx(
-              "min-w-0 truncate text-[15px] leading-5 font-medium text-ink hover:text-link",
+              "min-h-6 min-w-0 basis-full wrap-anywhere text-[15px] leading-5 font-semibold text-link hover:underline",
               FOCUS_RING,
             )}
           >
-            {cs.title}
+            {cs.title}<span className="sr-only"> · {actionLabel}</span>
           </Link>
-          <LearningModeBadge mode={isReview ? "review" : "branching"}>
+          <span className="text-xs text-ink-secondary">
             {t(isReview ? "g5.common.modeReview" : "g5.common.modeBranching")}
-          </LearningModeBadge>
+          </span>
           {hasFeedback ? (
             <StatusPill tone="success" size="xs" icon={MessageSquareText}>
               {t("g5.history.feedbackBadge")}
@@ -473,11 +464,9 @@ function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
 
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] leading-4 text-ink-secondary">
           {cs.course_code && (
-            <StatusPill tone="info" size="xs">
-              {cs.course_code}
-            </StatusPill>
+            <span className="font-medium">{cs.course_code}</span>
           )}
-          <span className="truncate">{cs.course_name}</span>
+          <span className="wrap-anywhere">{cs.course_name}</span>
           {dueAt && (
             <StatusPill tone={isOverdue ? "error" : "neutral"} size="xs" icon={Calendar}>
               {`${t("g5.deadline.label")}: ${formatAttemptTime(dueAt)}`}
@@ -486,15 +475,11 @@ function AssignmentRow({ cs }: { cs: StudentDashboardCase }) {
         </div>
       </div>
 
-      <Button
-        size="sm"
-        variant="secondary"
-        leadingIcon={isCompleted ? ActionIcon : undefined}
-        trailingIcon={!isCompleted ? ActionIcon : undefined}
-        to={destination}
-      >
-        {actionLabel}
-      </Button>
+      {!isCompleted && !hasFeedback && (
+        <Button size="sm" variant="secondary" trailingIcon={ArrowRight} to={destination}>
+          {actionLabel}
+        </Button>
+      )}
     </div>
   );
 }
@@ -785,7 +770,7 @@ function MonthCalendar({
                           {item.courseCode}
                         </StatusPill>
                       )}
-                      <span className="truncate text-[13px] leading-4 font-medium text-ink">
+                      <span className="wrap-anywhere text-[13px] leading-4 font-medium text-ink">
                         {item.title}
                       </span>
                     </div>

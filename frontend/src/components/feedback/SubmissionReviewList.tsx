@@ -90,7 +90,7 @@ export function SubmissionReviewList({
 
     if (compact) {
       return (
-        <div className="flex flex-col divide-y divide-surface-hover overflow-y-auto" role="list">
+        <div className="flex flex-col divide-y divide-surface-hover overflow-y-auto" role="group" aria-label={t("g4.queue.listLabel")}>
           {items.map((item) => {
             const isSelected = selectedId === item.targetId;
             const isReviewStudy = item.targetType === "REVIEW_STUDY";
@@ -102,6 +102,7 @@ export function SubmissionReviewList({
               <button
                 type="button"
                 key={`${item.targetType}-${item.targetId}`}
+                aria-current={isSelected ? "true" : undefined}
                 onClick={() => onSelectItem(item)}
                 className={cx(
                   "flex flex-col gap-1.5 p-3.5 text-left transition-colors border-l-4",
@@ -111,7 +112,7 @@ export function SubmissionReviewList({
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[13px] leading-5 font-medium text-ink">
+                  <span className="wrap-anywhere text-[13px] leading-5 font-medium text-ink">
                     {item.studentName}
                   </span>
                   <span className="shrink-0 text-[12px] leading-4 text-ink-secondary">
@@ -119,7 +120,7 @@ export function SubmissionReviewList({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className={cx(
                     "inline-flex items-center gap-1 rounded-eb-sm px-1.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap shrink-0",
                     isReviewStudy ? "bg-selected text-link border border-selected" : "bg-primary/10 text-primary border border-primary/20",
@@ -131,7 +132,7 @@ export function SubmissionReviewList({
                         : [t("g4.queue.modes.branching"), verAttemptText].filter(Boolean).join(" · ")}
                     </span>
                   </span>
-                  <span className="truncate text-[12px] leading-4 text-ink-secondary" title={item.caseTitle}>
+                  <span className="wrap-anywhere text-[12px] leading-4 text-ink-secondary" title={item.caseTitle}>
                     {item.caseTitle}
                   </span>
                 </div>
@@ -208,7 +209,7 @@ export function SubmissionReviewList({
                 key={`${item.targetType}-${item.targetId}`}
                 onClick={() => onSelectItem(item)}
                 className={cx(
-                  "group h-16 max-md:grid max-md:h-auto max-md:grid-cols-1 max-md:gap-2 max-md:py-4 max-md:[&>td]:min-w-0 max-md:[&>td]:p-0 max-md:[&>td]:text-left cursor-pointer border-b border-surface-hover transition-colors",
+                  "group h-16 max-md:grid max-md:h-auto max-md:grid-cols-1 max-md:gap-1 max-md:py-3 max-md:[&>td]:min-w-0 max-md:[&>td]:p-0 max-md:[&>td]:text-left cursor-pointer border-b border-surface-hover transition-colors",
                   isSelected
                     ? "bg-selected/70 font-medium"
                     : "hover:bg-surface-hover/60",
@@ -218,11 +219,11 @@ export function SubmissionReviewList({
                   <div className="flex items-center gap-2.5">
                     <Avatar initials={initialsOf(item.studentName)} size="sm" />
                     <div className="min-w-0">
-                      <p className="truncate text-[14px] leading-5 font-medium text-ink">
+                      <p className="wrap-anywhere text-[14px] leading-5 font-medium text-ink">
                         {item.studentName}
                       </p>
                       {item.studentEmail && (
-                        <p className="truncate text-[12px] leading-4 text-ink-secondary">
+                        <p className="wrap-anywhere text-[12px] leading-4 text-ink-secondary">
                           {item.studentEmail}
                         </p>
                       )}
@@ -246,20 +247,22 @@ export function SubmissionReviewList({
                 </td>
 
                 <td className="hidden xl:table-cell">
-                  <span className="truncate text-[12px] leading-4 tabular-nums text-ink-secondary">
+                  <span className="wrap-anywhere text-[12px] leading-4 tabular-nums text-ink-secondary">
                     {formattedDate}
                   </span>
                 </td>
 
                 <td>
                   <div className="min-w-0 pr-3">
-                    <p className="max-md:wrap-anywhere md:truncate text-[14px] leading-5 font-medium text-ink" title={item.caseTitle}>
+                    <button type="button" className="min-h-8 wrap-anywhere text-left text-sm font-semibold text-link hover:underline focus-visible:outline-2"
+                      onClick={(event) => { event.stopPropagation(); onSelectItem(item); }}>
                       {item.caseTitle}
-                    </p>
-                    <p className="truncate text-[12px] leading-4 text-ink-secondary" title={item.courseName}>
+                      <span className="sr-only"> · {item.studentName}</span>
+                    </button>
+                    <p className="wrap-anywhere text-[12px] leading-4 text-ink-secondary" title={item.courseName}>
                       {subLine}
                     </p>
-                    <p className="truncate text-[12px] leading-4 tabular-nums text-ink-secondary min-[1440px]:hidden">
+                    <p className="wrap-anywhere text-[12px] leading-4 tabular-nums text-ink-secondary min-[1440px]:hidden">
                       {verAttemptText ? <span>{verAttemptText}</span> : null}
                       {verAttemptText ? <span className="xl:hidden"> · </span> : null}
                       <span className="xl:hidden">{formattedDate}</span>
@@ -302,7 +305,7 @@ export function SubmissionReviewList({
                 </td>
 
                 <td className="pr-4 text-right">
-                  <Button
+                  {!item.existingFeedback && <Button
                     variant="secondary"
                     size="sm"
                     onClick={(e) => {
@@ -311,11 +314,9 @@ export function SubmissionReviewList({
                     }}
                   >
                     <span>
-                      {item.existingFeedback
-                        ? t("g4.queue.actions.viewFeedback")
-                        : t("g4.queue.actions.review")}
+                      {t("g4.queue.actions.review")}
                     </span>
-                  </Button>
+                  </Button>}
                 </td>
               </tr>
             );

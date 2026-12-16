@@ -106,13 +106,13 @@ export function CourseCard({
 
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2 pr-9">
-          <div className="flex min-w-0 flex-1 basis-44 flex-wrap items-center gap-2">
-            {code && (
+          <div className="flex min-w-0 flex-1 basis-52 flex-wrap items-center gap-2">
+            {code && code.trim() !== title.trim() && (
               <StatusPill tone="info" size="xs">
                 {code}
               </StatusPill>
             )}
-            <Title className="min-w-0 truncate text-[15px] leading-5 font-medium tracking-normal text-ink">
+            <Title className="min-w-0 wrap-anywhere text-[15px] leading-5 font-medium tracking-normal text-ink">
               {titleNode}
             </Title>
           </div>
@@ -122,7 +122,7 @@ export function CourseCard({
           </StatusPill>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <InstructorLine name={instructorName} initials={instructorInitials} />
             {createdOn && <span className="text-xs text-ink-secondary">{createdOn}</span>}

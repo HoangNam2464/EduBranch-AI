@@ -34,7 +34,7 @@ export function AuthSplitLayout({
     >
       <div
         className={cx(
-          "mx-auto flex w-full max-w-7xl justify-center gap-8 lg:gap-10 xl:gap-16",
+          "mx-auto flex w-full max-w-7xl justify-center gap-8 lg:gap-8 xl:gap-12",
           showFormBrand && "xl:max-w-[1400px] xl:justify-start xl:gap-[84px]",
           topAligned ? "items-start" : "items-center",
         )}
@@ -58,7 +58,7 @@ export function AuthSplitLayout({
               <LogoMark size={26} />
               <span className="text-[20px] leading-7 font-normal">{t("g1.brand")}</span>
             </Link>
-            <h2 className="mt-5 max-w-[460px] text-center text-[22px] leading-8 font-medium sm:text-[24px] sm:leading-9">
+            <h2 className="mt-3 max-w-[420px] text-balance text-center text-[22px] leading-8 font-medium sm:text-[24px] sm:leading-9">
               {t("g1.showcase.title")}
             </h2>
             <p className={cx("mt-2 max-w-[440px] text-center text-[13px] leading-5 font-normal sm:text-[14px] sm:leading-6 lg:max-xl:text-balance", compactShowcase ? "text-ink-secondary" : "text-ink-inverse")}>
@@ -82,7 +82,7 @@ export function AuthSplitLayout({
             topAligned ? "justify-start lg:pt-5 xl:pt-[clamp(28px,calc(50dvh-405px),107px)]" : "justify-center",
           )}
         >
-          <div className={cx("mb-3 flex w-full max-w-[480px] items-center justify-center", !showFormBrand && "lg:hidden")}>
+          <div className={cx("mb-3 flex w-full max-w-[448px] items-center justify-center", !showFormBrand && "lg:hidden")}>
             <Link
               to={PATHS.HOME}
               title={`${t("g1.brand")}: ${t("common.backHome")}`}
@@ -119,7 +119,7 @@ export function AuthFormHeading({
   subtitleClassName?: string;
 }) {
   return (
-    <div className="flex w-full flex-col items-center gap-2 pb-3 text-center sm:pb-4">
+    <div className="flex w-full flex-col items-center gap-1.5 pb-2 text-center sm:pb-3">
       <h1 className="font-display text-[24px] leading-8 font-semibold tracking-[-0.015em] text-ink sm:text-[28px] sm:leading-9">{title}</h1>
       <p
         className={cx(
@@ -140,10 +140,10 @@ type AuthInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | 
 };
 
 const CONTROL =
-  "flex h-11 w-full items-center gap-3 rounded-eb-md border border-line-strong bg-surface px-[14px] transition-[box-shadow,border-color] focus-within:border-accent focus-within:shadow-eb-focus";
+  "flex h-11 w-full scroll-mt-20 scroll-mb-28 items-center gap-3 rounded-eb-md border border-line-strong bg-surface px-[14px] transition-[box-shadow,border-color] focus-within:border-focus focus-within:shadow-eb-focus";
 
 const VALUE =
-  "h-[22px] min-w-0 flex-1 appearance-none bg-transparent p-0 text-[15px] leading-[22px] font-normal text-ink outline-none placeholder:text-ink-secondary";
+  "h-[22px] min-w-0 flex-1 appearance-none bg-transparent p-0 text-[16px] leading-[22px] font-normal text-ink outline-none placeholder:text-ink-secondary";
 
 export function AuthTextField({ label, className, id, error, ...rest }: AuthInputProps) {
   const autoId = useId();

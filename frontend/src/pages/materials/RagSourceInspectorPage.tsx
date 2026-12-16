@@ -189,6 +189,7 @@ export function RagSourceInspectorContent({
   const filteredChunks = useMemo(() => filterChunksByKeyword(allChunks, search), [allChunks, search]);
   const pageCount = Math.max(1, Math.ceil(filteredChunks.length / pageSize));
   const currentPage = Math.min(page, pageCount);
+  const [sourceId, setSourceId] = useState<string>();
   const visibleChunks = filteredChunks.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   if (material.state === "loading") return <InspectorSkeleton label={t("ragInspector.loading")} />;
@@ -209,6 +210,7 @@ export function RagSourceInspectorContent({
   }
 
   const doc = material.data;
+  const source = visibleChunks.find(chunk => chunk.id === sourceId);
   const uploaded = formatUploadDate(doc.uploadedAt);
   const docType = fileTypeOf(doc);
 
@@ -298,12 +300,21 @@ export function RagSourceInspectorContent({
           {visibleChunks.map((chunk) => (
             <li
               key={chunk.id}
-              className="flex flex-col gap-2.5 rounded-eb-lg bg-canvas px-4 py-3.5"
+              className={cx("flex flex-col gap-2.5 rounded-eb-lg bg-canvas px-4 py-3.5", source?.id === chunk.id && "ring-2 ring-primary")}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="shrink-0 whitespace-nowrap rounded-eb-sm bg-selected px-2 py-0.5 text-[12px] leading-4 font-semibold text-link">
+                <button
+                  id={`rag-chunk-${chunk.id}`}
+                  type="button"
+                  aria-pressed={source?.id === chunk.id}
+                  className={cx("min-h-11 scroll-mt-24 rounded-eb-sm bg-selected px-3 text-sm font-semibold text-link underline", FOCUS_RING)}
+                  onClick={() => {
+                    setSourceId(chunk.id);
+                    requestAnimationFrame(() => document.getElementById("rag-source")?.focus());
+                  }}
+                >
                   {t("ragInspector.chunks.indexBadge", { index: pad2(chunk.chunkIndex + 1) })}
-                </span>
+                </button>
                 {chunk.pageNumber !== null && (
                   <span className="shrink-0 whitespace-nowrap rounded-eb-sm bg-surface px-2 py-0.5 text-[12px] leading-4 text-ink-secondary">
                     {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
@@ -369,7 +380,7 @@ export function RagSourceInspectorContent({
               {courseData.courseCode}
             </span>
           )}
-          <span className="hidden truncate text-[14px] leading-5 font-medium text-ink sm:inline">
+          <span className="hidden wrap-anywhere text-[14px] leading-5 font-medium text-ink sm:inline">
             {doc.originalFilename}
           </span>
         </div>
@@ -437,7 +448,17 @@ export function RagSourceInspectorContent({
             <SectionHeading id="rag-info-title" title={t("ragInspector.info.title")} />
             <dl className="contents">
               <InfoRow label={t("ragInspector.info.file")}>
-                <span className="block truncate" title={doc.originalFilename}>
+                {source && (
+                  <button
+                    id="rag-source"
+                    type="button"
+                    className={cx("min-h-11 scroll-mt-24 rounded-eb-sm bg-selected px-3 text-sm text-link underline", FOCUS_RING)}
+                    onClick={() => document.getElementById(`rag-chunk-${source.id}`)?.focus()}
+                  >
+                    {t("ragInspector.chunks.indexBadge", { index: pad2(source.chunkIndex + 1) })}
+                  </button>
+                )}
+                <span className="block wrap-anywhere" title={doc.originalFilename}>
                   {doc.originalFilename}
                 </span>
               </InfoRow>
@@ -557,7 +578,7 @@ function OtherMaterials({
               )}
             >
               <FileTile />
-              <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium text-ink">
+              <span className="min-w-0 flex-1 wrap-anywhere text-[14px] leading-5 font-medium text-ink">
                 {item.originalFilename}
               </span>
               <ProcessingBadge status={toBadgeStatus(item.processingStatus)}>

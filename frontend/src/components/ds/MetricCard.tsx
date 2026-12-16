@@ -4,7 +4,7 @@ import { AnimatedCount } from "@/components/ds/motion";
 import { cx } from "@/components/ds/shared";
 import { isEmptyMetricValue } from "./MetricCard.helpers";
 
-export type MetricCardVariant = "stacked" | "compact" | "tile" | "inline" | "kpi";
+export type MetricCardVariant = "stacked" | "compact" | "tile" | "inline" | "kpi" | "summary";
 
 export interface MetricDelta {
   label: string;
@@ -25,14 +25,14 @@ export interface MetricCardProps {
   className?: string;
 }
 
-const TILE: Record<Exclude<MetricCardVariant, "kpi">, { box: string; icon: number }> = {
+const TILE: Record<Exclude<MetricCardVariant, "kpi" | "summary">, { box: string; icon: number }> = {
   stacked: { box: "size-9 bg-selected", icon: 18 },
   compact: { box: "size-11 bg-selected", icon: 20 },
   tile: { box: "size-10 bg-selected", icon: 18 },
   inline: { box: "size-10 bg-selected", icon: 18 },
 };
 
-function IconTile({ variant, icon: Icon, strokeWidth }: { variant: Exclude<MetricCardVariant, "kpi">; icon: LucideIcon; strokeWidth: number }) {
+function IconTile({ variant, icon: Icon, strokeWidth }: { variant: Exclude<MetricCardVariant, "kpi" | "summary">; icon: LucideIcon; strokeWidth: number }) {
   return (
     <span aria-hidden="true" className={cx("inline-flex shrink-0 items-center justify-center rounded-eb-md", TILE[variant].box)}>
       <Icon size={TILE[variant].icon} absoluteStrokeWidth strokeWidth={strokeWidth} className="text-link" />
@@ -79,7 +79,7 @@ export function MetricCard({
         {delta && (
           <p
             className={cx(
-              "inline-flex items-center gap-1.5 rounded-full py-1 px-2.5 text-[13px] leading-5 font-medium",
+              "inline-flex max-w-full items-center gap-1.5 rounded-eb-md py-1 px-2.5 text-[13px] leading-5 font-medium",
               warning ? "bg-warning-bg text-warning-text" : "bg-primary-subtle text-primary",
             )}
           >
@@ -89,6 +89,15 @@ export function MetricCard({
             <span>{delta.label}</span>
           </p>
         )}
+      </div>
+    );
+  }
+
+  if (variant === "summary") {
+    return (
+      <div className={cx("flex min-w-0 flex-col justify-between gap-1 px-3 py-3 sm:px-4", className)}>
+        <p className="wrap-anywhere text-xs leading-4 text-ink-secondary sm:text-sm">{label}</p>
+        <p className="text-xl font-semibold tabular-nums text-ink">{renderedValue}</p>
       </div>
     );
   }
@@ -133,7 +142,7 @@ export function MetricCard({
     <div className={cx("flex min-w-0 flex-col gap-3 rounded-eb-xl bg-surface p-5 shadow-eb-card", className)}>
       <div className="flex items-center gap-3">
         {tile}
-        <p className="min-w-0 flex-1 text-[14px] leading-5 font-medium text-ink-secondary">{label}</p>
+        <p className="min-w-0 flex-1 wrap-anywhere text-[14px] leading-5 font-medium text-ink-secondary">{label}</p>
       </div>
       <p className="text-[24px] leading-8 font-semibold tabular-nums text-ink">{renderedValue}</p>
     </div>

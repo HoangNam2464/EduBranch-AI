@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  Eye,
   GraduationCap,
   Lock,
   Unlock,
@@ -19,7 +18,6 @@ import {
   MetricCard,
   Pagination,
   SearchField,
-  SectionHeading,
   SlideOverDrawer,
   StatusPill,
   Toast,
@@ -94,6 +92,7 @@ export function AdminUsersPage() {
   const [detailUserId, setDetailUserId] = useState<string | null>(null);
   const [actionType, setActionType] = useState<UserActionType>("LOCK");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [toastType, setToastType] = useState<"success" | "error">("success");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const detailUser = useMemo(
@@ -167,6 +166,7 @@ export function AdminUsersPage() {
     if (isAdminSelfAccount(user.id, currentUserId) && (action === "LOCK" || action === "UNLOCK")) {
       return;
     }
+    setToastMessage(null);
     setSelectedUser(user);
     setActionType(action);
     setIsDialogOpen(true);
@@ -189,6 +189,7 @@ export function AdminUsersPage() {
               : u,
           ),
         );
+        setToastType("success");
         setToastMessage(
           nextVerStatus === "VERIFIED"
             ? t("g6.users.toast.verifySuccess", { name: selectedUser.name })
@@ -212,6 +213,7 @@ export function AdminUsersPage() {
             lockedUsers: Math.max(0, prev.lockedUsers + (effectiveLocked ? 1 : -1)),
           }));
         }
+        setToastType("success");
         setToastMessage(
           effectiveLocked
             ? t("g6.users.toast.lockSuccess", { name: selectedUser.name })
@@ -236,6 +238,7 @@ export function AdminUsersPage() {
           .catch(() => undefined);
       }
     } catch {
+      setToastType("error");
       setToastMessage(t("g6.users.toast.actionError"));
     } finally {
       setIsDialogOpen(false);
@@ -276,37 +279,37 @@ export function AdminUsersPage() {
       {toastMessage && (
         <ToastRegion>
           <Toast
-            type="info"
+            type={toastType}
             title={toastMessage}
             onClose={() => setToastMessage(null)}
           />
         </ToastRegion>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card [&>*]:border-line-soft">
         <MetricCard
-          variant="stacked"
+          variant="summary"
           className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={Users}
           label={t("g6.users.kpi.totalUsers")}
           value={kpi(metrics.totalUsers)}
         />
         <MetricCard
-          variant="stacked"
+          variant="summary"
           className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={GraduationCap}
           label={t("g6.users.kpi.lecturers")}
           value={kpi(metrics.lecturers)}
         />
         <MetricCard
-          variant="stacked"
+          variant="summary"
           className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={UserCheck}
           label={t("g6.users.kpi.students")}
           value={kpi(metrics.students)}
         />
         <MetricCard
-          variant="stacked"
+          variant="summary"
           className="max-sm:gap-2 max-sm:p-3 max-sm:[&>div]:flex-wrap max-sm:[&>div]:gap-1.5"
           icon={Lock}
           label={t("g6.users.kpi.lockedUsers")}
@@ -316,16 +319,12 @@ export function AdminUsersPage() {
 
       <section
         aria-labelledby="admin-users-heading"
-        className="flex flex-col gap-5 rounded-eb-xl bg-surface p-5 shadow-eb-card"
+        className="@container/users flex flex-col gap-5 rounded-eb-xl bg-surface p-3 sm:p-5 shadow-eb-card"
       >
-        <SectionHeading
-          id="admin-users-heading"
-          title={t("shell.titles.adminUsers")}
-          count={!loading && !loadError ? totalFiltered : undefined}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="admin-users-heading" className="sr-only">{t("shell.titles.adminUsers")}</h2>
+        <div className="grid min-w-0 grid-cols-1 items-center gap-3 @min-[960px]/users:grid-cols-[minmax(13rem,1fr)_auto]">
           <SearchField
-            className="w-full sm:w-64"
+            className="w-full"
             label={t("g6.users.searchPlaceholder")}
             placeholder={t("g6.users.searchPlaceholder")}
             value={search}
@@ -334,7 +333,7 @@ export function AdminUsersPage() {
               setCurrentPage(1);
             }}
           />
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid min-w-0 grid-cols-1 gap-2 @min-[370px]/users:grid-cols-2 @min-[760px]/users:grid-cols-4 @min-[960px]/users:flex">
             <FilterControl
               label={t("g6.users.filterRoleAria")}
               value={roleFilter}
@@ -405,13 +404,13 @@ export function AdminUsersPage() {
           />
         ) : (
           <div className="@container/list overflow-x-auto rounded-eb-md">
-            <table className="w-full text-left text-[14px] @max-5xl/list:table-fixed">
-              <thead className="@max-5xl/list:sr-only bg-surface-muted text-[12px] font-medium text-ink-secondary">
+            <table className="w-full text-left text-[14px] @max-[1000px]/list:table-fixed">
+              <thead className="@max-[1000px]/list:sr-only bg-surface-muted text-[12px] font-medium text-ink-secondary">
                 <tr>
                   <th className="rounded-l-eb-md py-3 pr-4 pl-4">{t("g6.users.columns.user")}</th>
-                  <th className="hidden px-3 py-3 xl:px-4 @5xl/list:table-cell">{t("g6.users.columns.createdAt")}</th>
+                  <th className="hidden px-3 py-3 xl:px-4 @min-[1000px]/list:table-cell">{t("g6.users.columns.createdAt")}</th>
                   <th className="px-3 py-3 xl:px-4">{t("g6.users.columns.role")}</th>
-                  <th className="hidden px-3 py-3 xl:px-4 text-right whitespace-nowrap @5xl/list:table-cell">{t("g6.users.columns.attempts")}</th>
+                  <th className="hidden px-3 py-3 xl:px-4 text-right whitespace-nowrap @min-[1000px]/list:table-cell">{t("g6.users.columns.attempts")}</th>
                   <th className="px-3 py-3 xl:px-4 whitespace-nowrap">{t("g6.users.columns.status")}</th>
                   <th className="w-px rounded-r-eb-md py-3 pr-4 pl-3 text-center whitespace-nowrap">{t("g6.users.columns.action")}</th>
                 </tr>
@@ -430,11 +429,11 @@ export function AdminUsersPage() {
                       key={user.id}
                       onClick={() => setDetailUserId(user.id)}
                       className={cx(
-                        "cursor-pointer transition-colors @max-5xl/list:grid @max-5xl/list:grid-cols-[minmax(0,1fr)_auto] @max-5xl/list:items-start @max-5xl/list:gap-x-2 @max-5xl/list:gap-y-2 @max-5xl/list:py-4",
+                        "cursor-pointer transition-colors @max-[1000px]/list:grid @max-[1000px]/list:grid-cols-[minmax(0,1fr)_auto] @max-[1000px]/list:items-start @max-[1000px]/list:gap-x-2 @max-[1000px]/list:gap-y-2 @max-[1000px]/list:py-4",
                         isActiveDrawerRow ? "bg-selected/65" : "hover:bg-surface-hover/50",
                       )}
                     >
-                      <td className="py-3.5 pr-4 pl-4 @max-5xl/list:col-span-2 @max-5xl/list:min-w-0 @max-5xl/list:p-0">
+                      <td className="py-3.5 pr-4 pl-4 @max-[1000px]/list:col-span-2 @max-[1000px]/list:min-w-0 @max-[1000px]/list:p-0">
                         <div className="flex items-center gap-3">
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-[13px] font-semibold text-primary">
                             {initials}
@@ -446,24 +445,24 @@ export function AdminUsersPage() {
                                 e.stopPropagation();
                                 setDetailUserId(user.id);
                               }}
-                              className={cx("cursor-pointer truncate text-left font-medium text-ink hover:text-primary", FOCUS_RING)}
+                              className={cx("min-h-8 cursor-pointer wrap-anywhere text-left font-semibold text-link hover:underline", FOCUS_RING)}
                             >
                               {user.name}
                             </button>
                             <span
-                              className="max-w-[180px] truncate text-[12px] text-ink-secondary xl:max-w-none"
+                              className="wrap-anywhere text-[13px] text-ink-secondary"
                               title={user.email}
                             >
                               {user.email}
                             </span>
                             {user.role === "STUDENT" && user.studentCode && (
-                              <span className="truncate text-[12px] text-ink-secondary">
+                              <span className="wrap-anywhere text-[12px] text-ink-secondary">
                                 {user.studentCode}
                               </span>
                             )}
                             {user.role === "LECTURER" && deptLabel && (
                               <span
-                                className="max-w-[240px] truncate text-[12px] text-ink-secondary"
+                                className="wrap-anywhere text-[12px] text-ink-secondary"
                                 title={deptLabel}
                               >
                                 {deptLabel}
@@ -473,13 +472,13 @@ export function AdminUsersPage() {
                         </div>
                       </td>
 
-                      <td className="hidden px-3 py-3.5 xl:px-4 whitespace-nowrap tabular-nums text-ink-secondary @5xl/list:table-cell">
+                      <td className="hidden px-3 py-3.5 xl:px-4 tabular-nums text-ink-secondary @min-[1000px]/list:table-cell">
                         {isValidDate(new Date(user.createdAt))
                           ? formatDateTime(new Date(user.createdAt))
                           : "—"}
                       </td>
 
-                      <td className="px-3 py-3.5 xl:px-4 @max-5xl/list:min-w-0 @max-5xl/list:p-0">
+                      <td className="px-3 py-3.5 xl:px-4 @max-[1000px]/list:min-w-0 @max-[1000px]/list:p-0">
                         <div className="flex flex-col gap-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium text-ink">
@@ -511,18 +510,18 @@ export function AdminUsersPage() {
                             </span>
                           )}
                           {user.role === "STUDENT" && user.attemptCount !== undefined && (
-                            <span className="text-[12px] whitespace-nowrap tabular-nums text-ink-secondary @5xl/list:hidden">
+                            <span className="text-[12px] whitespace-nowrap tabular-nums text-ink-secondary @min-[1000px]/list:hidden">
                               {t("g6.users.attemptsCount", { count: user.attemptCount })}
                             </span>
                           )}
                         </div>
                       </td>
 
-                      <td className="hidden px-3 py-3.5 xl:px-4 text-right font-medium tabular-nums text-ink @5xl/list:table-cell">
+                      <td className="hidden px-3 py-3.5 xl:px-4 text-right font-medium tabular-nums text-ink @min-[1000px]/list:table-cell">
                         {user.role === "STUDENT" ? (user.attemptCount ?? 0) : "—"}
                       </td>
 
-                      <td className="px-3 py-3.5 xl:px-4 whitespace-nowrap @max-5xl/list:p-0 @max-5xl/list:text-right">
+                      <td className="px-3 py-3.5 xl:px-4 whitespace-nowrap @max-[1000px]/list:p-0 @max-[1000px]/list:text-right">
                         <span
                           className={cx(
                             "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
@@ -542,22 +541,10 @@ export function AdminUsersPage() {
                       </td>
 
                       <td
-                        className="py-3.5 pr-4 pl-3 text-right @max-5xl/list:col-span-2 @max-5xl/list:p-0 @max-5xl/list:text-left"
+                        className="py-3.5 pr-4 pl-3 text-right @max-[1000px]/list:col-span-2 @max-[1000px]/list:p-0 @max-[1000px]/list:text-left"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="grid max-w-72 grid-cols-2 gap-1.5 @5xl/list:ml-auto @5xl/list:w-60 [&>button]:min-h-9 [&>button]:leading-4 @5xl/list:[&>button]:min-h-8">
-                          <button
-                            type="button"
-                            onClick={() => setDetailUserId(user.id)}
-                            aria-label={`${t("g3.list.view")}: ${user.name}`}
-                            className={cx(
-                              "inline-flex cursor-pointer items-center justify-center gap-1 rounded-eb-sm border border-line bg-canvas px-2.5 py-1 text-[12.5px] font-medium text-ink transition-colors hover:bg-surface-hover",
-                              FOCUS_RING,
-                            )}
-                          >
-                            <Eye aria-hidden="true" size={13} />
-                            <span>{t("g3.list.view")}</span>
-                          </button>
+                        <div className="grid w-full max-w-80 auto-rows-fr grid-cols-2 gap-2 [&>button:first-child]:col-span-2 @min-[1000px]/list:ml-auto @min-[1000px]/list:w-60 [&>button]:min-h-9 [&>button]:leading-4 @min-[1000px]/list:[&>button]:min-h-8">
                           <button
                             type="button"
                             aria-label={`${isLocked ? t("g6.users.action.unlock") : t("g6.users.action.lock")}: ${user.name}`}
@@ -615,7 +602,7 @@ export function AdminUsersPage() {
           </div>
         )}
 
-        {totalFiltered > pageSize && (
+        {!loading && !loadError && totalFiltered > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-[13px] tabular-nums text-ink-secondary">
             <span>
               {t("g6.users.pagination.showing", {
@@ -623,17 +610,19 @@ export function AdminUsersPage() {
                 total: totalFiltered,
               })}
             </span>
-            <Pagination
-              page={currentPage}
-              pageCount={Math.max(1, Math.ceil(totalFiltered / pageSize))}
-              onPageChange={setCurrentPage}
-              labels={{
-                nav: t("g3.list.pagination"),
-                previous: t("g6.users.pagination.prev"),
-                next: t("g6.users.pagination.next"),
-                page: (n) => t("g3.list.page", { page: n }),
-              }}
-            />
+            {totalFiltered > pageSize && (
+              <Pagination
+                page={currentPage}
+                pageCount={Math.max(1, Math.ceil(totalFiltered / pageSize))}
+                onPageChange={setCurrentPage}
+                labels={{
+                  nav: t("g3.list.pagination"),
+                  previous: t("g6.users.pagination.prev"),
+                  next: t("g6.users.pagination.next"),
+                  page: (n) => t("g3.list.page", { page: n }),
+                }}
+              />
+            )}
           </div>
         )}
       </section>
@@ -696,10 +685,10 @@ export function AdminUsersPage() {
                 {initialsOf(detailUser.name) || "—"}
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p className="truncate text-[16px] leading-6 font-semibold text-ink">
+                <p className="wrap-anywhere text-[16px] leading-6 font-semibold text-ink">
                   {detailUser.name}
                 </p>
-                <p className="truncate text-[13px] leading-5 text-ink-secondary">
+                <p className="wrap-anywhere text-[13px] leading-5 text-ink-secondary">
                   {detailUser.email}
                 </p>
               </div>
@@ -737,7 +726,7 @@ export function AdminUsersPage() {
 
               <div className="flex items-center justify-between gap-3 py-3">
                 <dt className="text-ink-secondary">{t("g4.profile.department")}</dt>
-                <dd className="max-w-[260px] truncate text-right font-medium text-ink">
+                <dd className="max-w-[260px] wrap-anywhere text-right font-medium text-ink">
                   {resolveDepartmentLabel(detailUser.department, t) || "—"}
                 </dd>
               </div>

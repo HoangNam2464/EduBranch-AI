@@ -78,18 +78,18 @@ export function LecturerPendingVerificationContent({
           </div>
 
           <dl className="divide-y divide-line-soft rounded-eb-lg bg-canvas px-4 py-1 text-[13px] leading-5">
-            <div className="flex items-center justify-between gap-3 py-2.5">
+            <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <dt className="text-ink-secondary">{t("g1.form.fullName")}</dt>
-              <dd className="truncate font-medium text-ink">{user?.fullName ?? "—"}</dd>
+              <dd className="min-w-0 wrap-anywhere font-medium text-ink">{user?.fullName ?? "—"}</dd>
             </div>
-            <div className="flex items-center justify-between gap-3 py-2.5">
+            <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <dt className="text-ink-secondary">{t("g1.form.email")}</dt>
-              <dd className="truncate font-medium text-ink">{user?.email ?? "—"}</dd>
+              <dd className="min-w-0 wrap-anywhere font-medium text-ink">{user?.email ?? "—"}</dd>
             </div>
             {departmentLabel && (
-              <div className="flex items-center justify-between gap-3 py-2.5">
+              <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <dt className="shrink-0 text-ink-secondary">{t("g1.register.department")}</dt>
-                <dd className="truncate text-right font-medium text-ink">
+                <dd className="min-w-0 wrap-anywhere sm:text-right font-medium text-ink">
                   {departmentLabel}
                 </dd>
               </div>

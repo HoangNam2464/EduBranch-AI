@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
@@ -90,11 +90,9 @@ export function ResetPasswordPage() {
           <p className="text-[14px] leading-6 text-ink-secondary">
             {t("authRecovery.reset.successDescription")}
           </p>
-          <Link to={PATHS.AUTH.LOGIN} className="w-full pt-2">
-            <Button variant="primary" size="md" className="w-full">
+          <Button to={PATHS.AUTH.LOGIN} variant="primary" size="md" className="w-full">
               {t("authRecovery.reset.signInNow")}
             </Button>
-          </Link>
         </div>
       ) : tokenExpired ? (
         <div className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
@@ -110,11 +108,9 @@ export function ResetPasswordPage() {
             {t("authRecovery.reset.expiredDescription")}
           </p>
           <div className="flex w-full flex-col items-center gap-5 pt-2">
-            <Link to={PATHS.AUTH.FORGOT_PASSWORD} className="w-full">
-              <Button variant="primary" size="md" className="w-full">
-                {t("authRecovery.reset.requestNewLink")}
-              </Button>
-            </Link>
+            <Button to={PATHS.AUTH.FORGOT_PASSWORD} variant="primary" size="md" className="w-full">
+              {t("authRecovery.reset.requestNewLink")}
+            </Button>
             <RecoveryBackToLogin />
           </div>
         </div>

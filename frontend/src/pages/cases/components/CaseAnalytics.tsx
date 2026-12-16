@@ -164,13 +164,13 @@ export function CaseAnalyticsStrip({
               <li key={c.id} className="py-1.5 first:pt-0 last:pb-0">
                 <Link
                   to={buildPath(PATHS.LECTURER.CASE_REVIEW, { caseId: c.id })}
-                  aria-label={t("g3.list.openCase", { title: c.title })}
+                  aria-description={t("g3.list.openCase", { title: c.title })}
                   className={cx(
                     "flex items-center justify-between gap-3 rounded-eb-sm py-0.5 hover:text-primary",
                     FOCUS_RING,
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate font-medium text-ink" title={c.title}>
+                  <span className="min-w-0 flex-1 wrap-anywhere font-medium text-ink" title={c.title}>
                     {c.title}
                   </span>
                   <span className="shrink-0 whitespace-nowrap tabular-nums text-ink-secondary">
