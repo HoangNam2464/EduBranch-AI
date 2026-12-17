@@ -187,6 +187,7 @@ export function CourseFormDialog({
       open={open}
       onClose={onClose}
       width={560}
+      className="[&>h2]:pr-9 max-sm:p-4 [&>div:last-child>button]:min-h-11"
       title={t(mode === "edit" ? "g2.courses.editDialog.title" : "g2.courses.createDialog.title")}
       description={t(mode === "edit" ? "g2.courses.editDialog.description" : "g2.courses.createDialog.description")}
       actions={
@@ -211,13 +212,13 @@ export function CourseFormDialog({
         onClick={onClose}
         aria-label={t("g2.common.close")}
         className={cx(
-          "absolute top-6 right-6 flex size-5 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary",
+          "absolute top-4 right-4 max-sm:top-2 max-sm:right-2 flex size-11 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary",
           FOCUS_RING,
         )}
       >
         <X aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.33} />
       </button>
-      <form id={formId} noValidate onChange={() => { setDuplicateId(undefined); setErrors({}); }} onSubmit={submit} className="flex flex-col gap-4">
+      <form id={formId} noValidate onChange={() => { setDuplicateId(undefined); setErrors({}); }} onSubmit={submit} className="flex flex-col gap-3 sm:gap-4">
         <Field
           label={t("g2.courses.createDialog.name")}
           placeholder={t("g2.courses.createDialog.namePlaceholder")}
@@ -227,7 +228,7 @@ export function CourseFormDialog({
           maxLength={200}
           required
         />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div className="col-span-2 flex min-w-0 flex-col gap-2">
             <Field label={t("g2.subjectSearch")} value={search}
               onChange={event => { setSearch(event.target.value); setCode(""); }} />
@@ -308,6 +309,11 @@ export function CourseFormDialog({
 
 export function CoursesPage() {
   const { t, i18n } = useTranslation();
+  // The card and confirmation title already name the course. Keep the full
+  // accessible labels and only omit the repeated noun in compact actions.
+  const courseSuffix = " " + t("g2.sources.course").toLocaleLowerCase(i18n.language);
+  const actionLabel = (label: string) =>
+    label.endsWith(courseSuffix) ? label.slice(0, -courseSuffix.length) : label;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
@@ -549,7 +555,7 @@ export function CoursesPage() {
             const materialsPath = buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: course.id });
 
             return (
-              <li key={course.id} className="group relative">
+              <li key={course.id} className="min-w-0">
                 <CourseCard
                   title={course.name.trim().toUpperCase()}
                   code={course.courseCode?.trim().toUpperCase() === course.name.trim().toUpperCase()
@@ -590,25 +596,20 @@ export function CoursesPage() {
                   note={note.note}
                   noteTone={note.tone}
                   to={materialsPath}
-                />
-                <div
-                  className={cx(
-                    "absolute top-3 right-3.5 z-10 flex items-center gap-1 opacity-0 transition-opacity",
-                    "group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100",
-                  )}
                 >
                   {course.active && (
                     <button
                       type="button"
                       onClick={() => setEditingCourse(course)}
-                      aria-label={t("g2.courses.editButton")}
+                      aria-label={[t("g2.courses.editButton"), courseDisplayLabel(course)].join(" ")}
                       title={t("g2.courses.editButton")}
                       className={cx(
-                        "flex size-7 cursor-pointer items-center justify-center rounded-eb-sm border border-line-soft bg-canvas text-ink-secondary transition-colors hover:bg-selected hover:text-link",
+                        "flex min-h-11 flex-1 cursor-pointer gap-2 px-3 text-sm font-medium items-center justify-center rounded-eb-sm border border-line-soft bg-canvas text-ink-secondary transition-colors hover:bg-selected hover:text-link",
                         FOCUS_RING,
                       )}
                     >
-                      <Pencil aria-hidden="true" size={13} strokeWidth={1.65} />
+                      <Pencil aria-hidden="true" size={17} strokeWidth={1.75} />
+                      {actionLabel(t("g2.courses.editButton"))}
                     </button>
                   )}
                   {course.active ? (
@@ -618,11 +619,12 @@ export function CoursesPage() {
                       aria-label={t("g2.courses.archiveAction", { name: courseDisplayLabel(course) })}
                       title={t("g2.courses.archiveAction", { name: courseDisplayLabel(course) })}
                       className={cx(
-                        "flex size-7 cursor-pointer items-center justify-center rounded-eb-sm border border-line-soft bg-canvas text-ink-secondary transition-colors hover:bg-error-bg hover:text-error-text",
+                        "flex min-h-11 flex-1 cursor-pointer gap-2 px-3 text-sm font-medium items-center justify-center rounded-eb-sm border border-line-soft bg-canvas text-ink-secondary transition-colors hover:bg-selected hover:text-link",
                         FOCUS_RING,
                       )}
                     >
-                      <Archive aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.51} />
+                      <Archive aria-hidden="true" size={17} strokeWidth={1.75} />
+                      {actionLabel(t("g2.courses.archiveButton"))}
                     </button>
                   ) : (
                     <button
@@ -631,14 +633,15 @@ export function CoursesPage() {
                       aria-label={t("g2.courses.restoreAction", { name: courseDisplayLabel(course) })}
                       title={t("g2.courses.restoreAction", { name: courseDisplayLabel(course) })}
                       className={cx(
-                        "flex size-7 cursor-pointer items-center justify-center rounded-eb-sm border border-line-soft bg-canvas text-link transition-colors hover:bg-selected",
+                        "flex min-h-11 flex-1 cursor-pointer gap-2 px-3 text-sm font-medium items-center justify-center rounded-eb-sm border border-line-soft bg-canvas text-link transition-colors hover:bg-selected",
                         FOCUS_RING,
                       )}
                     >
-                      <RotateCw aria-hidden="true" size={14} absoluteStrokeWidth strokeWidth={1.51} />
+                      <RotateCw aria-hidden="true" size={17} strokeWidth={1.75} />
+                      {actionLabel(t("g2.courses.restoreButton"))}
                     </button>
                   )}
-                </div>
+                </CourseCard>
               </li>
             );
           })}
@@ -751,6 +754,7 @@ export function CoursesPage() {
 
       <Dialog
         balancedActions
+        className="[&>div:last-child>button]:min-h-11"
         open={toArchive !== null}
         onClose={closeArchive}
         type="destructive"
@@ -772,11 +776,11 @@ export function CoursesPage() {
           )
         }
         cancelLabel={t("g2.common.cancel")}
-        confirmLabel={t(
+        confirmLabel={actionLabel(t(
           archivingId !== null && archivingId === toArchive?.id
             ? "g2.courses.archiveDialog.pending"
-            : "g2.courses.archiveDialog.confirm",
-        )}
+            : "g2.courses.archiveButton",
+        ))}
         onConfirm={() => void confirmArchive()}
         confirmDisabled={archivingId !== null}
       >
@@ -789,16 +793,17 @@ export function CoursesPage() {
 
       <Dialog
         balancedActions
+        className="[&>div:last-child>button]:min-h-11"
         open={toRestore !== null}
         onClose={closeRestore}
         title={toRestore ? t("g2.courses.restoreDialog.title", { name: courseDisplayLabel(toRestore) }) : ""}
         description={toRestore ? t("g2.courses.restoreDialog.message") : undefined}
         cancelLabel={t("g2.common.cancel")}
-        confirmLabel={t(
+        confirmLabel={actionLabel(t(
           restoringId !== null && restoringId === toRestore?.id
             ? "g2.courses.restoreDialog.pending"
-            : "g2.courses.restoreDialog.confirm",
-        )}
+            : "g2.courses.restoreButton",
+        ))}
         onConfirm={() => void confirmRestore()}
         confirmDisabled={restoringId !== null}
       >

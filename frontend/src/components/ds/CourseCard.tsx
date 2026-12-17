@@ -1,4 +1,4 @@
-import type { ElementType } from "react";
+import type { ElementType, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { FileText, type LucideIcon } from "lucide-react";
@@ -36,6 +36,7 @@ export interface CourseCardProps {
   selected?: boolean;
   onSelect?: () => void;
   to?: string;
+  children?: ReactNode;
   titleAs?: ElementType;
   className?: string;
 }
@@ -60,6 +61,7 @@ export function CourseCard({
   selected = false,
   onSelect,
   to,
+  children,
   titleAs: Title = "h3",
   className,
 }: CourseCardProps) {
@@ -88,6 +90,7 @@ export function CourseCard({
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className={cx(
         "relative flex items-start gap-3.5 rounded-eb-lg bg-surface px-4 py-3.5",
+        !!children && "h-full flex-wrap content-between",
         selected
           ? "shadow-[inset_0_0_0_1.5px_var(--color-primary)] bg-selected/35"
           : "shadow-eb-card hover:shadow-eb-hover transition-shadow duration-200",
@@ -105,7 +108,7 @@ export function CourseCard({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 pr-9">
+        <div className={cx("flex flex-wrap items-center justify-between gap-2", !children && "pr-9")}>
           <div className="flex min-w-0 flex-1 basis-52 flex-wrap items-center gap-2">
             {code && code.trim() !== title.trim() && (
               <StatusPill tone="info" size="xs">
@@ -147,6 +150,11 @@ export function CourseCard({
           </div>
         </div>
       </div>
+      {children && (
+        <div className="relative flex basis-full flex-wrap gap-2 border-t border-line-soft pt-2">
+          {children}
+        </div>
+      )}
     </motion.article>
   );
 }
