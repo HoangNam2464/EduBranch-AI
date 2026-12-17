@@ -499,3 +499,63 @@ async def test_generation_skips_retry_beyond_deadline(sample_request):
     with pytest.raises(GenerationRetryExhaustedError, match="cooldown"):
         await generator.generate(sample_request)
     provider.generate_structured.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_adaptive_depth_exceeds_five_layers_without_fixed_num_nodes():
+    """Adaptive lecture-driven mode (num_nodes=None) allows deep multi-layer DAGs (>5 layers) grounded in lecture depth."""
+    deep_nodes = []
+    for idx in range(7):
+        deep_nodes.append(
+            {
+                "situation": f"Decision layer {idx + 1}: Distinct operational telemetry anomaly {idx * 17 + 11} observed under lecture protocol.",
+                "options": [
+                    {
+                        "text": f"Apply protocol mitigation A at stage {idx + 1}",
+                        "consequence": f"Stabilizes subsystem {idx + 1} with bounded latency cost.",
+                        "next_node_index": idx + 1,
+                    },
+                    {
+                        "text": f"Escalate fallback path B at stage {idx + 1}",
+                        "consequence": f"Shifts load to secondary quorum {idx + 1} requiring verification.",
+                        "next_node_index": 8 if idx >= 5 else idx + 2,
+                    },
+                ],
+            }
+        )
+    deep_nodes.append(
+        {
+            "situation": "Terminal outcome A: Full transaction consistency verified across replicas.",
+            "options": [],
+        }
+    )
+    deep_nodes.append(
+        {
+            "situation": "Terminal outcome B: Controlled failover completed with documented recovery window.",
+            "options": [],
+        }
+    )
+
+    mock_provider = MagicMock()
+    mock_provider.generate_structured = AsyncMock(
+        return_value={
+            "source_supports_topic": True,
+            "title": "Distributed Consensus & Multi-Stage Recovery",
+            "description": "Deep 7-layer university decision graph driven by lecture mechanisms.",
+            "root_node_index": 0,
+            "nodes": deep_nodes,
+        }
+    )
+
+    adaptive_req = CaseGenerationRequest(
+        course_id=uuid.uuid4(),
+        material_ids=[uuid.uuid4()],
+        topic_hint="Distributed consensus and multi-stage recovery",
+    )
+    assert adaptive_req.num_nodes is None
+
+    generator = CaseGenerator(provider=mock_provider, timeout_seconds=5.0, max_attempts=1)
+    resp = await generator.generate(adaptive_req)
+    assert len(resp.nodes) == 9
+    sent_prompt = mock_provider.generate_structured.call_args[1]["prompt"]
+    assert "ADAPTIVE LECTURE-DRIVEN DEPTH (NO FIXED LIMIT OF 5)" in sent_prompt

@@ -52,7 +52,7 @@ export function AiStudioPage() {
   const [materials, setMaterials] = useState<TeachingMaterial[] | null>(null);
   const [materialsError, setMaterialsError] = useState(false);
   const [materialsReload, setMaterialsReload] = useState(0);
-  const [selected, setSelected] = useState<string[]>(restored?.materialIds ?? []);
+  const [selected, setSelected] = useState<string[]>(restored?.materialIds ?? searchParams.getAll("materialId").slice(0, 1));
   const [inspectMaterialId, setInspectMaterialId] = useState<string | null>(null);
 
   const hasDraft = Boolean(topic.trim() || manualTitle.trim() || selected.length);

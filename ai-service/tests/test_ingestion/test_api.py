@@ -42,6 +42,21 @@ class TestIngestionEndpoint:
             )
         assert response.status_code == 403
 
+    async def test_ingestion_reports_quota_with_retry_after(self):
+        from app.core.exceptions import ProviderRateLimitError
+
+        with patch("app.ingestion.router.ingest_document", side_effect=ProviderRateLimitError(42)):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                response = await client.post(
+                    "/internal/v1/ingestion/process",
+                    json={"material_id": FAKE_MATERIAL_ID, "s3_object_key": "materials/test.pdf",
+                          "course_id": FAKE_COURSE_ID, "mime_type": "application/pdf"},
+                    headers=HEADERS,
+                )
+        assert response.status_code == 429
+        assert response.headers["retry-after"] == "42"
+        assert response.json()["detail"] == "INGESTION_RATE_LIMITED"
+
     async def test_ingestion_success_docx(self):
         """Valid DOCX ingestion request should return 200 with chunk_count."""
         with patch(

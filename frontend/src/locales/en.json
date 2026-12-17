@@ -1148,6 +1148,23 @@
         "uploaded_other": "{{count}} materials uploaded.",
         "uploadFailed_one": "{{count}} file could not be uploaded.",
         "uploadFailed_other": "{{count}} files could not be uploaded."
+      },
+      "scan": {
+        "singleLecturePolicy": "Upload one lecture per file. Whole chapters, books, multiple lessons and PDFs over 30 pages are rejected. Scan targets are 15 seconds for text and up to 90 seconds for OCR. Scope checks and indexing take additional time.",
+        "rejectedScopeReason": "Processing cancelled automatically: File exceeds single-lecture scope (multi-chapter compilation or full textbook). Please upload one lecture per file.",
+        "badgeOcrFull": "OCR {{pages}} pages",
+        "badgeOcrHybrid": "OCR {{ocr}}/{{total}} pages",
+        "durationDone": "Scanned in {{duration}}",
+        "stageQueued": "Queued for lecture scan",
+        "stageDownloading": "Step 1/4 · Loading file from storage",
+        "stageParsing": "Step 2/4 · Extracting lecture text structure",
+        "stageParsingPages": "Step 2/4 · Reading text page {{current}}/{{total}}",
+        "stageOcr": "Step 2/4 · Running OCR on page {{current}}/{{total}}",
+        "stageScopeAndChunk": "Step 3/4 · Verifying single-lecture scope & chunking",
+        "stageEmbedding": "Step 4/4 · Indexing source vectors",
+        "processingBudget": "Finishing processing",
+        "slaNative": "Scan target ≤ 15s",
+        "slaOcr": "OCR target ≤ 90s"
       }
     },
     "sources": {
@@ -2855,6 +2872,28 @@
       "title": "How the AI uses sources",
       "description": "Every AI-generated situation must cite its matching source chunk. Lecturers check the citations before approving a case.",
       "badge": "AI Draft"
+    },
+    "overview": {
+      "tabsLabel": "Lecture scan result views",
+      "tabOverview": "Lecture overview & outline",
+      "tabChunks": "Source passages ({{count}})",
+      "singleLectureVerified": "Verified single lecture",
+      "modeNative": "Native digital text",
+      "modeOcrHybrid": "Hybrid OCR ({{ocr}}/{{total}} pages)",
+      "modeOcrFull": "Full OCR ({{pages}} pages)",
+      "openInStudio": "Open in AI Studio",
+      "metricTime": "Scan duration",
+      "slaTarget": "Standard ≤ {{seconds}}s",
+      "metricVolume": "Lecture volume",
+      "pagesValue": "{{count}} pages",
+      "wordsAndChunks": "{{words}} words · {{chunks}} passages",
+      "metricAdaptiveDepth": "Adaptive branching depth",
+      "adaptiveDepthDefault": "Adapts naturally to lecture depth",
+      "adaptiveDepthHint": "No fixed depth cap · AI branches as deeply as the lecture analysis supports",
+      "outlineTitle": "Detected lecture outline ({{count}} sections)",
+      "conceptsTitle": "Core academic concepts & domain terms",
+      "scopeRejectedTitle": "Cancelled: file exceeds single-lecture scope",
+      "scopeRejectedHint": "Split the document into individual single-session lectures (max 30 pages, single topic) and upload again."
     }
   },
   "rubric": {

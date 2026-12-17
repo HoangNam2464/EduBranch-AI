@@ -179,6 +179,44 @@ export interface CourseStudentItem {
 
 export type ProcessingStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
 
+export type MaterialProcessingStage =
+  | "QUEUED"
+  | "DOWNLOADING"
+  | "PARSING_TEXT"
+  | "RUNNING_OCR"
+  | "VALIDATING_SCOPE"
+  | "CHUNKING"
+  | "EMBEDDING"
+  | "DONE"
+  | "REJECTED_SCOPE"
+  | "ERROR";
+
+export interface MaterialScanOutlineItem {
+  level: number;
+  heading: string;
+  page?: number | null;
+}
+
+export interface MaterialScanSummary {
+  extractionMode?: "NATIVE_TEXT" | "OCR_HYBRID" | "OCR_FULL" | string;
+  ocrEngine?: string | null;
+  totalPages?: number;
+  ocrPages?: number;
+  nativePages?: number;
+  charCount?: number;
+  wordCount?: number;
+  chunkCount?: number;
+  elapsedMs?: number;
+  slaTargetSeconds?: number;
+  slaMet?: boolean;
+  scopeStatus?: "VALID_SINGLE_LECTURE" | "REJECTED_TOO_BROAD" | string;
+  scopeReason?: string | null;
+  detectedTitle?: string | null;
+  outline?: MaterialScanOutlineItem[];
+  keyConcepts?: string[];
+  estimatedTreeDepthRange?: string | null;
+}
+
 export interface TeachingMaterial {
   hasPreview?: boolean;
   previewText?: string;
@@ -188,6 +226,11 @@ export interface TeachingMaterial {
   sizeBytes: number;
   courseId: string;
   processingStatus: ProcessingStatus;
+  processingStage?: MaterialProcessingStage | string;
+  processingProgress?: number;
+  ocrPageCurrent?: number;
+  ocrPageTotal?: number;
+  scanSummary?: MaterialScanSummary;
   chunkCount?: number;
   extractedPages?: number;
   extractedChars?: number;
@@ -214,6 +257,7 @@ export interface MaterialChunksSummary {
   pageCount: number | null;
   totalTokens: number;
   embeddingModel: string | null;
+  scanSummary?: MaterialScanSummary;
   chunks: MaterialChunk[];
 }
 

@@ -31,6 +31,7 @@ import type { Course, MaterialChunksSummary, ProcessingStatus, TeachingMaterial 
 import { formatFileSize } from "@/pages/courses/courseInsights";
 import { eventMetaLabel } from "@/pages/admin/adminLogLabels";
 import { pad2, formatUploadDate, fileTypeOf, filterChunksByKeyword } from "./RagSourceInspector.helpers";
+import { LectureScanOverview } from "@/pages/materials/components/LectureScanOverview";
 
 type BadgeStatus = "pending" | "processing" | "completed" | "failed";
 const toBadgeStatus = (status: ProcessingStatus): BadgeStatus => status.toLowerCase() as BadgeStatus;
@@ -419,6 +420,21 @@ export function RagSourceInspectorContent({
               hint={t("ragInspector.metrics.sizeHint", { type: docType })}
             />
           </div>
+
+          {(doc.scanSummary || chunksSummary?.scanSummary || doc.processingError === "SCOPE_TOO_BROAD") && (
+            <SectionCard labelledBy="rag-scan-overview-title" gap="gap-3">
+              <h2 id="rag-scan-overview-title" className="text-[16px] leading-6 font-semibold text-ink">
+                {t("ragInspector.overview.tabOverview")}
+              </h2>
+              <LectureScanOverview
+                material={doc}
+                courseId={courseId}
+                scanSummary={chunksSummary?.scanSummary ?? doc.scanSummary}
+                chunkCount={chunksSummary ? chunksSummary.chunkCount : doc.chunkCount}
+                pageCount={chunksSummary?.pageCount}
+              />
+            </SectionCard>
+          )}
 
           <SectionCard labelledBy="rag-chunks-title" gap="gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">

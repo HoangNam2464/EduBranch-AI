@@ -6,12 +6,16 @@ Orchestrates the full document ingestion pipeline:
   2. Parse PDF/DOCX text & chunk into 600-token / 100-overlap segments off the event loop
   3. Generate 768d embeddings via active embedding provider
   4. Store chunks + token_count + embedding_model + embeddings in PostgreSQL via shared asyncpg.Pool
-  5. Enforce 50.0s internal ingestion timeout (< 60s Gateway timeout)
+  5. Enforce the configured ingestion timeout before the gateway deadline
 """
 
 import asyncio
 import io
+import json
+import time
+import threading
 import uuid
+from typing import Any, Callable, Optional
 from unittest.mock import NonCallableMock
 
 import asyncpg
@@ -22,6 +26,11 @@ from app.core.exceptions import DocumentParsingException, EmbeddingException, Pr
 from app.core.logging import logger
 from app.ingestion.chunker import DocumentChunk, DocumentChunker
 from app.ingestion.embedder import DocumentEmbedder
+from app.ingestion.lecture_scope import (
+    MAX_LECTURE_PAGES,
+    inspect_and_enforce_lecture_scope,
+    resolve_sla_target_seconds,
+)
 from app.ingestion.parser import DocumentParser
 from app.ingestion.vector_store import VectorStore
 from app.providers.factory import get_embedding_provider, get_provider
@@ -87,23 +96,87 @@ def _parse_and_chunk_sync(
     mime_type: str,
     material_id: str,
     provider_name: str,
-) -> list[DocumentChunk]:
+    filename: str = "",
+    page_progress_cb: Optional[Callable[[int, int, bool], None]] = None,
+) -> tuple[list[DocumentChunk], str, dict[str, Any]]:
     """
-    Synchronous CPU-bound PDF/DOCX parsing and 600/100 token chunking.
+    Synchronous CPU-bound PDF/DOCX parsing (with automatic OCR fallback),
+    single-lecture scope validation, outline/concept extraction, and 600/100 token chunking.
     Always invoked inside asyncio.to_thread so the FastAPI event loop stays responsive.
     """
+    t0 = time.perf_counter()
     parser = DocumentParser()
-    text = parser.parse_bytes(raw_bytes, mime_type)
+    parser.max_pdf_pages = MAX_LECTURE_PAGES
+    parser.enable_ocr = True
+    parser.progress_cb = page_progress_cb
 
-    chunker = DocumentChunker(provider_name=provider_name)
-    if mime_type == "application/pdf":
+    text = parser.parse_bytes(raw_bytes, mime_type)
+    extraction_res = getattr(parser, "last_extraction_result", None)
+    if not isinstance(getattr(extraction_res, "total_pages", None), int):
+        extraction_res = None
+
+    pdf_pages: list[tuple[int, str]] | None = None
+    total_pages = 1
+    ocr_pages = 0
+    native_pages = 1
+    extraction_mode = "NATIVE_TEXT"
+    ocr_engine_used: Optional[str] = None
+
+    if extraction_res is not None:
+        total_pages = extraction_res.total_pages
+        ocr_pages = extraction_res.ocr_pages
+        native_pages = extraction_res.native_pages
+        extraction_mode = extraction_res.extraction_mode
+        ocr_engine_used = extraction_res.ocr_engine_used
+        non_empty_pages = [(p.page_number, p.text) for p in extraction_res.pages if p.text]
+        if non_empty_pages:
+            pdf_pages = non_empty_pages
+    elif mime_type == "application/pdf":
         pdf_pages = _extract_pdf_pages_sync(raw_bytes, parser)
         if pdf_pages:
-            chunks = chunker.chunk_pages(pages=pdf_pages, document_id=material_id)
-            if chunks:
-                return chunks
+            total_pages = max(p[0] for p in pdf_pages)
+            native_pages = len(pdf_pages)
+    else:
+        # DOCX pagination depends on the renderer. Never invent source page numbers.
+        total_pages = native_pages = 0
 
-    return chunker.chunk(text=text, document_id=material_id)
+    scope_meta = inspect_and_enforce_lecture_scope(
+        text=text,
+        filename=filename,
+        page_texts=pdf_pages or [(0, text)],
+        total_pages=total_pages,
+    )
+
+    chunker = DocumentChunker(provider_name=provider_name)
+    chunks: list[DocumentChunk] = []
+    if mime_type == "application/pdf" and pdf_pages:
+        chunks = chunker.chunk_pages(pages=pdf_pages, document_id=material_id)
+    if not chunks:
+        chunks = chunker.chunk(text=text, document_id=material_id)
+
+    elapsed_ms = int(round((time.perf_counter() - t0) * 1000))
+    sla_target = resolve_sla_target_seconds(extraction_mode)
+
+    scan_summary: dict[str, Any] = {
+        "extraction_mode": extraction_mode,
+        "ocr_engine": ocr_engine_used,
+        "total_pages": total_pages or None,
+        "ocr_pages": ocr_pages,
+        "native_pages": native_pages,
+        "char_count": scope_meta["char_count"],
+        "word_count": scope_meta["word_count"],
+        "chunk_count": len(chunks),
+        "elapsed_ms": elapsed_ms,
+        "sla_target_seconds": sla_target,
+        "sla_met": elapsed_ms <= sla_target * 1000,
+        "scope_status": scope_meta["scope_status"],
+        "scope_reason": scope_meta["scope_reason"],
+        "detected_title": scope_meta["detected_title"],
+        "outline": scope_meta["outline"],
+        "key_concepts": scope_meta["key_concepts"],
+    }
+
+    return chunks, text, scan_summary
 
 
 def _resolve_active_ingestion_provider():
@@ -167,8 +240,14 @@ async def _update_material_status(
     chunk_count: int | None = None,
     error: str | None = None,
     allowed_statuses: tuple[str, ...] | None = None,
+    stage: str | None = None,
+    progress: int | None = None,
+    ocr_page_current: int | None = None,
+    ocr_page_total: int | None = None,
+    scan_summary: dict[str, Any] | None = None,
+    preview_text: str | None = None,
 ) -> str | None:
-    """Update processing_status (and optionally chunk_count / processing_error) on teaching_materials."""
+    """Update processing_status (and optionally progress / scan_summary / preview_text) on teaching_materials."""
     assignments = ["processing_status = $1", "updated_at = NOW()"]
     params: list = [status]
     if chunk_count is not None:
@@ -177,15 +256,89 @@ async def _update_material_status(
     if error is not None:
         params.append(error)
         assignments.append(f"processing_error = ${len(params)}")
+    elif status == "COMPLETED":
+        assignments.append("processing_error = NULL")
+    if stage is not None:
+        params.append(stage)
+        assignments.append(f"processing_stage = ${len(params)}")
+    if progress is not None:
+        params.append(max(0, min(100, int(progress))))
+        assignments.append(f"processing_progress = ${len(params)}")
+    if ocr_page_current is not None:
+        params.append(int(ocr_page_current))
+        assignments.append(f"ocr_page_current = ${len(params)}")
+    if ocr_page_total is not None:
+        params.append(int(ocr_page_total))
+        assignments.append(f"ocr_page_total = ${len(params)}")
+    if scan_summary is not None:
+        params.append(json.dumps(scan_summary, ensure_ascii=False))
+        assignments.append(f"scan_summary = ${len(params)}::jsonb")
+    if preview_text is not None:
+        params.append(preview_text[:50000])
+        assignments.append(f"preview_text = ${len(params)}")
     params.append(uuid.UUID(material_id))
     where_clauses = [f"id = ${len(params)}"]
     if allowed_statuses:
         params.append(list(allowed_statuses))
         where_clauses.append(f"processing_status = ANY(${len(params)}::text[])")
-    return await conn.execute(
-        f"UPDATE teaching_materials SET {', '.join(assignments)} WHERE {' AND '.join(where_clauses)}",
-        *params,
-    )
+    try:
+        return await conn.execute(
+            f"UPDATE teaching_materials SET {', '.join(assignments)} WHERE {' AND '.join(where_clauses)}",
+            *params,
+        )
+    except asyncpg.UndefinedColumnError:
+        # Backwards-compatible fallback when running against a pre-V25 database
+        base_assignments = ["processing_status = $1", "updated_at = NOW()"]
+        base_params: list = [status]
+        if chunk_count is not None:
+            base_params.append(chunk_count)
+            base_assignments.append(f"chunk_count = ${len(base_params)}")
+        if error is not None:
+            base_params.append(error)
+            base_assignments.append(f"processing_error = ${len(base_params)}")
+        base_params.append(uuid.UUID(material_id))
+        base_where = [f"id = ${len(base_params)}"]
+        if allowed_statuses:
+            base_params.append(list(allowed_statuses))
+            base_where.append(f"processing_status = ANY(${len(base_params)}::text[])")
+        return await conn.execute(
+            f"UPDATE teaching_materials SET {', '.join(base_assignments)} WHERE {' AND '.join(base_where)}",
+            *base_params,
+        )
+
+
+async def _report_stage_progress(
+    conn: asyncpg.Connection,
+    db_lock: asyncio.Lock,
+    material_id: str,
+    stage: str,
+    progress: int,
+    ocr_page_current: int | None = None,
+    ocr_page_total: int | None = None,
+) -> None:
+    """Best-effort live progress update while material is PROCESSING."""
+    try:
+        async with db_lock:
+            assignments = [
+                "processing_stage = $1",
+                "processing_progress = $2",
+                "updated_at = NOW()",
+            ]
+            params: list = [stage, max(0, min(99, int(progress)))]
+            if ocr_page_current is not None:
+                params.append(int(ocr_page_current))
+                assignments.append(f"ocr_page_current = ${len(params)}")
+            if ocr_page_total is not None:
+                params.append(int(ocr_page_total))
+                assignments.append(f"ocr_page_total = ${len(params)}")
+            params.append(uuid.UUID(material_id))
+            await conn.execute(
+                f"UPDATE teaching_materials SET {', '.join(assignments)} "
+                f"WHERE id = ${len(params)} AND processing_status = 'PROCESSING'",
+                *params,
+            )
+    except Exception:
+        pass
 
 
 class StaleIngestionError(Exception):
@@ -198,9 +351,29 @@ async def _mark_failed(conn: asyncpg.Connection, material_id: str, error: str) -
     in document_chunks. Remove any chunks from an earlier ingest, reset chunk_count = 0, and record
     the FAILED status + error in one transaction.
     """
+    is_scope_rejected = error.startswith("SCOPE_TOO_BROAD")
+    recorded_error = "SCOPE_TOO_BROAD" if is_scope_rejected else error
+    stage = "REJECTED_SCOPE" if is_scope_rejected else "ERROR"
+    rejected_summary = (
+        {
+            "scope_status": "REJECTED_TOO_BROAD",
+            "scope_reason": error.removeprefix("SCOPE_TOO_BROAD:").strip(),
+        }
+        if is_scope_rejected
+        else None
+    )
     async with conn.transaction():
         await _delete_existing_chunks(conn, material_id)
-        await _update_material_status(conn, material_id, "FAILED", chunk_count=0, error=error)
+        await _update_material_status(
+            conn,
+            material_id,
+            "FAILED",
+            chunk_count=0,
+            error=recorded_error,
+            stage=stage,
+            progress=0,
+            scan_summary=rejected_summary,
+        )
 
 
 async def _execute_ingestion_pipeline(
@@ -211,19 +384,63 @@ async def _execute_ingestion_pipeline(
     mime_type: str,
 ) -> int:
     logger.info("ingestion_start", material_id=material_id, s3_key=s3_object_key)
+    db_lock = asyncio.Lock()
+    await _report_stage_progress(conn, db_lock, material_id, "DOWNLOADING", 10)
     raw_bytes = await asyncio.to_thread(_download_from_minio, s3_object_key)
 
+    await _report_stage_progress(conn, db_lock, material_id, "PARSING_TEXT", 20)
+    loop = asyncio.get_running_loop()
+    filename = s3_object_key.rsplit("/", 1)[-1] if "/" in s3_object_key else s3_object_key
+
+    stopped = threading.Event()
+
+    def _on_page_progress(current_page: int, total_pages: int, used_ocr: bool) -> None:
+        if stopped.is_set():
+            raise TimeoutError("Ingestion cancelled")
+        completed = current_page - int(used_ocr)
+        pct = 20 + int((completed / max(1, total_pages)) * 45)
+        stage_name = "RUNNING_OCR" if used_ocr else "PARSING_TEXT"
+        try:
+            asyncio.run_coroutine_threadsafe(
+                _report_stage_progress(
+                    conn,
+                    db_lock,
+                    material_id,
+                    stage_name,
+                    pct,
+                    ocr_page_current=current_page,
+                    ocr_page_total=total_pages,
+                ),
+                loop,
+            ).result()  # The worker must finish this write before returning or raising.
+        except Exception as exc:
+            logger.warning("scan_progress_failed", error=type(exc).__name__)
+
     provider_family = settings.effective_embedding_provider
-    chunks = await asyncio.to_thread(
-        _parse_and_chunk_sync,
-        raw_bytes,
-        mime_type,
-        material_id,
-        provider_family,
-    )
+    try:
+        chunks, cleaned_text, scan_summary = await asyncio.to_thread(
+            _parse_and_chunk_sync, raw_bytes, mime_type, material_id, provider_family,
+            filename, _on_page_progress,
+        )
+    finally:
+        stopped.set()
+        async with db_lock:
+            pass  # Drain an in-flight write before handling cancellation on this connection.
 
     if not chunks:
         raise DocumentParsingException("Document produced zero chunks after parsing")
+
+    await _report_stage_progress(conn, db_lock, material_id, "VALIDATING_SCOPE", 68)
+    if (settings.lecture_scope_ai and provider_family == "gemini" and settings.llm_provider == "gemini"
+            and settings.gemini_api_key and not settings.gemini_api_key.startswith("ci-")):
+        from app.ingestion.lecture_scope import check_semantic_scope
+
+        scan_summary["key_concepts"] = await check_semantic_scope(cleaned_text, get_provider())
+        scan_summary["scope_check"] = "rules_and_gemini"
+    else:
+        scan_summary["scope_check"] = "rules"
+
+    await _report_stage_progress(conn, db_lock, material_id, "EMBEDDING", 78)
 
     chunk_texts = [c.text for c in chunks]
     page_numbers = [c.page_number for c in chunks]
@@ -238,29 +455,37 @@ async def _execute_ingestion_pipeline(
     embeddings = await embedder.embed_chunks(chunk_texts)
 
     # Step 5: Replace old chunks and mark COMPLETED atomically
-    async with conn.transaction():
-        await _delete_existing_chunks(conn, material_id)
-        inserted = await _insert_chunks(
-            conn,
-            material_id,
-            course_id,
-            chunk_texts,
-            embeddings,
-            page_numbers=page_numbers,
-            token_counts=token_counts,
-            embedding_model=active_embedding_model,
-        )
-        completed_result = await _update_material_status(
-            conn,
-            material_id,
-            "COMPLETED",
-            chunk_count=inserted,
-            allowed_statuses=("PENDING", "PROCESSING"),
-        )
-        if isinstance(completed_result, str) and completed_result.strip().upper() == "UPDATE 0":
-            raise StaleIngestionError(
-                "Material ingestion aborted because status transitioned before completion (e.g. caller timeout)."
+    async with db_lock:
+        async with conn.transaction():
+            await _delete_existing_chunks(conn, material_id)
+            inserted = await _insert_chunks(
+                conn,
+                material_id,
+                course_id,
+                chunk_texts,
+                embeddings,
+                page_numbers=page_numbers,
+                token_counts=token_counts,
+                embedding_model=active_embedding_model,
             )
+            scan_summary["chunk_count"] = inserted
+            completed_result = await _update_material_status(
+                conn,
+                material_id,
+                "COMPLETED",
+                chunk_count=inserted,
+                allowed_statuses=("PENDING", "PROCESSING"),
+                stage="DONE",
+                progress=100,
+                ocr_page_current=scan_summary.get("total_pages"),
+                ocr_page_total=scan_summary.get("total_pages"),
+                scan_summary=scan_summary,
+                preview_text=cleaned_text,
+            )
+            if isinstance(completed_result, str) and completed_result.strip().upper() == "UPDATE 0":
+                raise StaleIngestionError(
+                    "Material ingestion aborted because status transitioned before completion (e.g. caller timeout)."
+                )
 
     return inserted
 
@@ -273,7 +498,7 @@ async def ingest_document(
 ) -> dict:
     """
     Full ingestion pipeline:
-      MinIO → Parse → 600/100 Token Chunk → 768d Embed → pgvector (<= 50.0s internal budget).
+      MinIO → Parse → 600/100 Token Chunk → 768d Embed → pgvector (bounded internal budget).
     """
     conn: asyncpg.Connection | None = None
     timeout_sec = max(1.0, float(settings.ai_ingestion_internal_timeout_seconds))
@@ -285,6 +510,8 @@ async def ingest_document(
             material_id,
             "PROCESSING",
             allowed_statuses=("PENDING", "COMPLETED"),
+            stage="QUEUED",
+            progress=5,
         )
         if isinstance(start_result, str) and start_result.strip().upper() == "UPDATE 0":
             raise StaleIngestionError(
@@ -323,8 +550,8 @@ async def ingest_document(
         raise
 
     except (asyncio.TimeoutError, TimeoutError) as e:
-        error_msg = f"Ingestion timed out after {timeout_sec}s"
-        logger.error("ingestion_timeout", material_id=material_id, timeout_seconds=timeout_sec)
+        error_msg = "Ingestion timed out"
+        logger.error("ingestion_timeout", material_id=material_id, budget_seconds=timeout_sec)
         if conn:
             await _mark_failed(conn, material_id, error_msg)
         raise TimeoutError(error_msg) from e

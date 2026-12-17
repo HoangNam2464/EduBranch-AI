@@ -25,9 +25,12 @@ import {
 import { eventMetaLabel } from "@/pages/admin/adminLogLabels";
 import { formatFileSize } from "@/pages/courses/courseInsights";
 import { fileTypeOf, filterChunksByKeyword, formatUploadDate } from "@/pages/materials/RagSourceInspector.helpers";
+import { LectureScanOverview } from "@/pages/materials/components/LectureScanOverview";
 import { buildPath, PATHS } from "@/routes/paths";
 import { materialService } from "@/services/materialService";
 import type { MaterialChunksSummary, ProcessingStatus, TeachingMaterial } from "@/types";
+
+type DrawerTab = "overview" | "chunks";
 
 type BadgeStatus = "pending" | "processing" | "completed" | "failed";
 const toBadgeStatus = (status: ProcessingStatus): BadgeStatus => status.toLowerCase() as BadgeStatus;
@@ -64,6 +67,7 @@ export function RagSourceDrawer({
   const [search, setSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(CHUNK_PAGE_SIZES[0]);
+  const [activeTab, setActiveTab] = useState<DrawerTab>(initialSearch.trim() ? "chunks" : "overview");
 
   const target = open ? materialId : null;
   const [previousTarget, setPreviousTarget] = useState(target);
@@ -72,6 +76,7 @@ export function RagSourceDrawer({
     setPreviousSearch(initialSearch);
     setSearch(initialSearch);
     setPage(1);
+    setActiveTab(initialSearch.trim() ? "chunks" : "overview");
     if (previousTarget !== target) {
       setPreviousTarget(target);
       setLoading(Boolean(target));
@@ -152,6 +157,13 @@ export function RagSourceDrawer({
   } else {
     const isProcessing = material.processingStatus === "PENDING" || material.processingStatus === "PROCESSING";
     const isFailed = material.processingStatus === "FAILED";
+    const resolvedScanSummary = chunksSummary?.scanSummary ?? material.scanSummary;
+    const hasOverviewTab =
+      Boolean(resolvedScanSummary) ||
+      material.processingError === "SCOPE_TOO_BROAD";
+    const effectiveTab: DrawerTab = hasOverviewTab ? activeTab : "chunks";
+    const resolvedPages =
+      chunksSummary?.pageCount ?? resolvedScanSummary?.totalPages ?? material.extractedPages ?? null;
 
     body = (
       <div className="flex flex-col gap-4">
@@ -165,7 +177,7 @@ export function RagSourceDrawer({
           <div className="flex flex-col gap-0.5">
             <span className="text-[11.5px] leading-4 text-ink-secondary">{t("ragInspector.metrics.pages")}</span>
             <span className="text-[15px] leading-5 font-semibold tabular-nums text-ink">
-              {chunksSummary?.pageCount != null ? chunksSummary.pageCount : "—"}
+              {resolvedPages != null && resolvedPages > 0 ? resolvedPages : "—"}
             </span>
           </div>
           <div className="flex flex-col gap-0.5">
@@ -180,116 +192,185 @@ export function RagSourceDrawer({
           </div>
         </div>
 
-        {isFailed && (
-          <div role="alert" className="flex flex-col gap-0.5 rounded-eb-lg bg-error-bg px-3.5 py-3">
-            <p className="text-[12px] leading-4 font-medium text-error-text">{t("ragInspector.info.processingError")}</p>
-            <p className="text-[13.5px] leading-5 break-words text-ink">
-              {eventMetaLabel(t, material.processingError) || t("ragInspector.info.processingErrorUnknown")}
-            </p>
+        {hasOverviewTab && (
+          <div
+            role="tablist"
+            aria-label={t("ragInspector.overview.tabsLabel")}
+            className="flex flex-wrap gap-1.5 border-b border-line-soft pb-2"
+          >
+            <button
+              type="button"
+              id="rag-drawer-tab-overview"
+              role="tab"
+              aria-selected={effectiveTab === "overview"}
+              aria-controls="rag-drawer-panel-overview"
+              onClick={() => setActiveTab("overview")}
+              className={cx(
+                "cursor-pointer rounded-eb-md px-3 py-1.5 text-[13px] leading-5 font-medium transition-colors",
+                effectiveTab === "overview"
+                  ? "bg-selected text-link"
+                  : "text-ink-secondary hover:bg-canvas hover:text-ink",
+                FOCUS_RING,
+              )}
+            >
+              {t("ragInspector.overview.tabOverview")}
+            </button>
+            <button
+              type="button"
+              id="rag-drawer-tab-chunks"
+              role="tab"
+              aria-selected={effectiveTab === "chunks"}
+              aria-controls="rag-drawer-panel-chunks"
+              onClick={() => setActiveTab("chunks")}
+              className={cx(
+                "cursor-pointer rounded-eb-md px-3 py-1.5 text-[13px] leading-5 font-medium tabular-nums transition-colors",
+                effectiveTab === "chunks"
+                  ? "bg-selected text-link"
+                  : "text-ink-secondary hover:bg-canvas hover:text-ink",
+                FOCUS_RING,
+              )}
+            >
+              {t("ragInspector.overview.tabChunks", { count: allChunks.length })}
+            </button>
           </div>
         )}
 
-        {allChunks.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <SearchField
-              className="min-w-[240px] flex-1"
-              label={t("ragInspector.chunks.searchLabel")}
-              placeholder={t("ragInspector.chunks.searchPlaceholder")}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-            <AiOriginBadge type="draft">{t("ragInspector.howAiUses.badge")}</AiOriginBadge>
-          </div>
-        )}
-
-        {allChunks.length === 0 ? (
-          <div className="flex justify-center py-6">
-            <StateCard
-              tone="empty"
-              icon={FileText}
-              iconStrokeWidth={1.7}
-              titleAs="h3"
-              title={
-                isProcessing
-                  ? t("ragInspector.chunks.processingTitle")
-                  : isFailed
-                    ? t("ragInspector.chunks.failedTitle")
-                    : t("ragInspector.chunks.emptyTitle")
-              }
-              description={
-                isProcessing
-                  ? t("ragInspector.chunks.processingDescription")
-                  : isFailed
-                    ? t("ragInspector.chunks.failedDescription")
-                    : t("ragInspector.chunks.emptyDescription")
-              }
+        {effectiveTab === "overview" ? (
+          <div
+            id="rag-drawer-panel-overview"
+            role="tabpanel"
+            aria-labelledby="rag-drawer-tab-overview"
+          >
+            <LectureScanOverview
+              material={material}
+              courseId={courseId}
+              scanSummary={resolvedScanSummary}
+              chunkCount={chunksSummary ? chunksSummary.chunkCount : material.chunkCount}
+              pageCount={resolvedPages}
+              onSelectStudio={onClose}
             />
           </div>
-        ) : filteredChunks.length === 0 ? (
-          <NoResultsState
-            framed={false}
-            keyword={search.trim()}
-            onClear={() => {
-              setSearch("");
-              setPage(1);
-            }}
-          />
         ) : (
-          <>
-            <ol className="flex flex-col gap-3">
-              {visibleChunks.map((chunk) => (
-                <li
-                  key={chunk.id}
-                  className="flex flex-col gap-2.5 rounded-eb-lg border border-line-soft bg-canvas px-4 py-3.5"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="shrink-0 rounded-eb-sm bg-selected px-2 py-0.5 text-[12px] leading-4 font-semibold whitespace-nowrap text-link">
-                      {t("ragInspector.chunks.indexBadge", { index: pad2(chunk.chunkIndex + 1) })}
-                    </span>
-                    {chunk.pageNumber !== null && (
-                      <span className="shrink-0 rounded-eb-sm bg-surface px-2 py-0.5 text-[12px] leading-4 whitespace-nowrap text-ink-secondary">
-                        {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
-                      </span>
-                    )}
-                  </div>
-                  <p className="min-w-0 break-words whitespace-pre-line text-[14.5px] leading-6 text-ink">
-                    {chunk.chunkText}
-                  </p>
-                </li>
-              ))}
-            </ol>
+          <div
+            id="rag-drawer-panel-chunks"
+            role={hasOverviewTab ? "tabpanel" : undefined}
+            aria-labelledby={hasOverviewTab ? "rag-drawer-tab-chunks" : undefined}
+            className="flex flex-col gap-4"
+          >
+            {isFailed && (
+              <div role="alert" className="flex flex-col gap-0.5 rounded-eb-lg bg-error-bg px-3.5 py-3">
+                <p className="text-[12px] leading-4 font-medium text-error-text">{t("ragInspector.info.processingError")}</p>
+                <p className="text-[13.5px] leading-5 break-words text-ink">
+                  {material.processingError === "SCOPE_TOO_BROAD"
+                    ? (resolvedScanSummary?.scopeReason || t("g2.materials.scan.rejectedScopeReason"))
+                    : (eventMetaLabel(t, material.processingError) || t("ragInspector.info.processingErrorUnknown"))}
+                </p>
+              </div>
+            )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3">
-              <ResultCount
-                leadingLabel={t("ragInspector.chunks.showing")}
-                trailingLabel={t("ragInspector.chunks.ofTotal", { count: filteredChunks.length })}
-                shownCount={visibleChunks.length}
-                pageSize={pageSize}
-                pageSizeOptions={CHUNK_PAGE_SIZES}
-                onPageSizeChange={(n) => {
-                  setPageSize(n);
-                  setPage(1);
-                }}
-                pageSizeLabel={t("ragInspector.chunks.pageSize")}
-              />
-              {pageCount > 1 && (
-                <Pagination
-                  page={currentPage}
-                  pageCount={pageCount}
-                  onPageChange={setPage}
-                  labels={{
-                    nav: t("ragInspector.chunks.pagination"),
-                    previous: t("ragInspector.chunks.previous"),
-                    next: t("ragInspector.chunks.next"),
-                    page: (n) => t("ragInspector.chunks.page", { page: n }),
+            {allChunks.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <SearchField
+                  className="min-w-[240px] flex-1"
+                  label={t("ragInspector.chunks.searchLabel")}
+                  placeholder={t("ragInspector.chunks.searchPlaceholder")}
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
                   }}
                 />
-              )}
-            </div>
-          </>
+                <AiOriginBadge type="draft">{t("ragInspector.howAiUses.badge")}</AiOriginBadge>
+              </div>
+            )}
+
+            {allChunks.length === 0 ? (
+              <div className="flex justify-center py-6">
+                <StateCard
+                  tone="empty"
+                  icon={FileText}
+                  iconStrokeWidth={1.7}
+                  titleAs="h3"
+                  title={
+                    isProcessing
+                      ? t("ragInspector.chunks.processingTitle")
+                      : isFailed
+                        ? t("ragInspector.chunks.failedTitle")
+                        : t("ragInspector.chunks.emptyTitle")
+                  }
+                  description={
+                    isProcessing
+                      ? t("ragInspector.chunks.processingDescription")
+                      : isFailed
+                        ? t("ragInspector.chunks.failedDescription")
+                        : t("ragInspector.chunks.emptyDescription")
+                  }
+                />
+              </div>
+            ) : filteredChunks.length === 0 ? (
+              <NoResultsState
+                framed={false}
+                keyword={search.trim()}
+                onClear={() => {
+                  setSearch("");
+                  setPage(1);
+                }}
+              />
+            ) : (
+              <>
+                <ol className="flex flex-col gap-3">
+                  {visibleChunks.map((chunk) => (
+                    <li
+                      key={chunk.id}
+                      className="flex flex-col gap-2.5 rounded-eb-lg border border-line-soft bg-canvas px-4 py-3.5"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="shrink-0 rounded-eb-sm bg-selected px-2 py-0.5 text-[12px] leading-4 font-semibold whitespace-nowrap text-link">
+                          {t("ragInspector.chunks.indexBadge", { index: pad2(chunk.chunkIndex + 1) })}
+                        </span>
+                        {chunk.pageNumber !== null && (
+                          <span className="shrink-0 rounded-eb-sm bg-surface px-2 py-0.5 text-[12px] leading-4 whitespace-nowrap text-ink-secondary">
+                            {t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber })}
+                          </span>
+                        )}
+                      </div>
+                      <p className="min-w-0 break-words whitespace-pre-line text-[14.5px] leading-6 text-ink">
+                        {chunk.chunkText}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3">
+                  <ResultCount
+                    leadingLabel={t("ragInspector.chunks.showing")}
+                    trailingLabel={t("ragInspector.chunks.ofTotal", { count: filteredChunks.length })}
+                    shownCount={visibleChunks.length}
+                    pageSize={pageSize}
+                    pageSizeOptions={CHUNK_PAGE_SIZES}
+                    onPageSizeChange={(n) => {
+                      setPageSize(n);
+                      setPage(1);
+                    }}
+                    pageSizeLabel={t("ragInspector.chunks.pageSize")}
+                  />
+                  {pageCount > 1 && (
+                    <Pagination
+                      page={currentPage}
+                      pageCount={pageCount}
+                      onPageChange={setPage}
+                      labels={{
+                        nav: t("ragInspector.chunks.pagination"),
+                        previous: t("ragInspector.chunks.previous"),
+                        next: t("ragInspector.chunks.next"),
+                        page: (n) => t("ragInspector.chunks.page", { page: n }),
+                      }}
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         )}
       </div>
     );

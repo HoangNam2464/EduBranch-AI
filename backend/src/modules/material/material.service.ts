@@ -178,6 +178,9 @@ export class MaterialService {
       const updateRes = await this.db.query(
         `UPDATE teaching_materials
          SET processing_status = 'COMPLETED',
+             processing_stage = 'DONE',
+             processing_progress = 100,
+             processing_error = NULL,
              chunk_count = $1,
              updated_at = NOW()
          WHERE id = $2
@@ -187,10 +190,21 @@ export class MaterialService {
       return updateRes.rows[0];
     } catch (err: any) {
       this.logger.error(`AI processing error for material ${materialId}`);
+      const errMsg = String(err?.message ?? "");
+      const errorCode = errMsg.includes("(429)") ? "INGESTION_RATE_LIMITED"
+        : errMsg.includes("SCOPE_TOO_BROAD")
+        ? "SCOPE_TOO_BROAD"
+        : errMsg.includes("422")
+          ? "DOCUMENT_UNREADABLE"
+          : errMsg.includes("timed out") || errMsg.includes("(504)")
+            ? "INGESTION_TIMEOUT"
+            : "INGESTION_UNAVAILABLE";
       const updateRes = await this.db.query(
         `WITH failed AS (
          UPDATE teaching_materials
          SET processing_status = 'FAILED',
+             processing_stage = CASE WHEN $1 = 'SCOPE_TOO_BROAD' THEN 'REJECTED_SCOPE' ELSE 'ERROR' END,
+             processing_progress = 0,
              chunk_count = 0,
              processing_error = $1,
              updated_at = NOW()
@@ -200,8 +214,7 @@ export class MaterialService {
            DELETE FROM document_chunks WHERE material_id IN (SELECT id FROM failed)
          )
          SELECT * FROM failed`,
-        [err?.message?.includes("422") ? "DOCUMENT_UNREADABLE" :
-          err?.message?.includes("timed out") ? "INGESTION_TIMEOUT" : "INGESTION_UNAVAILABLE", materialId],
+        [errorCode, materialId],
       );
       // FastAPI commits chunks and COMPLETED atomically. A lost HTTP response must not undo it.
       return updateRes.rows[0] ?? await this.getMaterialById(materialId, uploadedBy);
@@ -222,12 +235,20 @@ export class MaterialService {
     const res = await this.db.query(
       `SELECT id, original_filename, stored_object_key, mime_type, size_bytes,
               course_id, uploaded_by, processing_status, chunk_count, processing_error,
+              processing_stage, processing_progress, ocr_page_current, ocr_page_total, scan_summary,
               uploaded_at, updated_at, preview_text IS NOT NULL AS has_preview,
-              (SELECT COUNT(DISTINCT dc.page_number)::int
-                 FROM document_chunks dc
-                WHERE dc.material_id = teaching_materials.id
-                  AND dc.page_number IS NOT NULL
-                  AND dc.page_number > 0) AS extracted_pages,
+              COALESCE(
+                NULLIF(
+                  (SELECT COUNT(DISTINCT dc.page_number)::int
+                     FROM document_chunks dc
+                    WHERE dc.material_id = teaching_materials.id
+                      AND dc.page_number IS NOT NULL
+                      AND dc.page_number > 0),
+                  0
+                ),
+                NULLIF((scan_summary->>'total_pages')::int, 0),
+                0
+              ) AS extracted_pages,
               (SELECT COALESCE(SUM(CHAR_LENGTH(dc.chunk_text)), 0)::int
                  FROM document_chunks dc
                 WHERE dc.material_id = teaching_materials.id) AS extracted_chars
@@ -243,6 +264,7 @@ export class MaterialService {
     const res = await this.db.query(
       `SELECT tm.id, tm.original_filename, tm.stored_object_key, tm.mime_type, tm.size_bytes,
               tm.course_id, tm.uploaded_by, tm.processing_status, tm.chunk_count, tm.processing_error,
+              tm.processing_stage, tm.processing_progress, tm.ocr_page_current, tm.ocr_page_total, tm.scan_summary,
               tm.uploaded_at, tm.updated_at, tm.preview_text, c.lecturer_id
        FROM teaching_materials tm
        JOIN courses c ON c.id = tm.course_id
@@ -292,7 +314,7 @@ export class MaterialService {
 
   async getMaterialChunks(materialId: string, requesterId: string): Promise<MaterialChunksResponseDto> {
     const matRes = await this.db.query(
-      `SELECT tm.id, tm.course_id, tm.processing_status, c.lecturer_id
+      `SELECT tm.id, tm.course_id, tm.processing_status, tm.scan_summary, c.lecturer_id
        FROM teaching_materials tm
        JOIN courses c ON c.id = tm.course_id
        WHERE tm.id = $1`,
@@ -348,6 +370,7 @@ export class MaterialService {
       pageCount,
       totalTokens,
       embeddingModel,
+      ...(mat.scan_summary ? { scanSummary: mat.scan_summary } : {}),
       chunks,
     };
   }
