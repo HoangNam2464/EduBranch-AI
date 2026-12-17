@@ -59,6 +59,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("EMBEDDING_PROVIDER", "embedding_provider"),
     )
 
+    parallel_case_generation: bool = False
     openai_api_key: str = ""
     openai_approved_chunk_sha256: str = ""
     openai_approved_topic_sha256: str = ""

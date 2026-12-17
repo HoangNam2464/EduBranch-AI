@@ -60,3 +60,18 @@ Unit tests (mock provider factory — no live API call)
 ```bash
 pytest
 ```
+
+### Parallel case generation
+
+Set `PARALLEL_CASE_GENERATION=true` alongside `LLM_PROVIDER=gemini` and both API keys.
+List comma-separated SHA-256 digests of reviewed UTF-8 topics in `OPENAI_APPROVED_TOPIC_SHA256`
+and of reviewed UTF-8 source excerpts in `OPENAI_APPROVED_CHUNK_SHA256`.
+The topic and every selected excerpt must match exactly. Empty lists keep requests on Gemini.
+The switch does not change student challenges, feedback, retrieval, or embeddings.
+
+Each eligible case starts one request per provider. Both calls can incur charges even if one
+returns early. The first result passing the case validators wins. If both fail, the Gemini
+error determines the response. No repair request follows a parallel attempt.
+OpenAI structured requests pause for five minutes per cached client on exhausted balance
+and 30 seconds on other rate limits. Set the switch to false and restart the AI service
+to restore the existing quota-only fallback for approved content.
