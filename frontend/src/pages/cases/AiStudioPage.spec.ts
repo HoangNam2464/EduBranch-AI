@@ -306,7 +306,7 @@ describe("GenerationDialog truthful in-progress state (zero timer-simulated comp
     assert.match(branchingHtml, /role="alertdialog"/);
     assert.match(branchingHtml, /role="timer"/);
     assert.match(branchingHtml, /role="status"/);
-    assert.match(branchingHtml, /Branching Study/);
+    assert.match(branchingHtml, /Chọn cách xử lý/);
     assert.match(branchingHtml, /Đàm phán nguồn cung kép bán dẫn/);
     assert.doesNotMatch(branchingHtml, /aria-current="step"/);
     assert.doesNotMatch(branchingHtml, /bg-success-bg/);
@@ -319,7 +319,7 @@ describe("GenerationDialog truthful in-progress state (zero timer-simulated comp
         topicHint: "Đánh giá nghĩa vụ thông báo rò rỉ dữ liệu",
       }),
     );
-    assert.match(reviewHtml, /Review Study/);
+    assert.match(reviewHtml, /Viết bài phân tích/);
     assert.doesNotMatch(reviewHtml, /mạch nhánh quyết định/);
     assert.doesNotMatch(reviewHtml, /bg-success-bg/);
 

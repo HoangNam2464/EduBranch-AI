@@ -1136,17 +1136,9 @@
       "reuploadReplaceNotice": "Replacing {{name}}. The old file stays until the new file is ready.",
       "archivedUploadLocked": "Material uploads are locked while this course is archived until it is restored.",
       "toast": {
-        "saved": "Uploaded {{count}} file(s). Processing continues in the background.",
-        "ready": "{{name}} is ready.",
-        "savedError": "Saved {{name}}, but processing failed. Check the file list.",
-        "processingFailed": "Saved {{count}} file(s), but processing failed. Check the file list.",
-        "deleted": "Material deleted.",
-        "reuploaded": "Replacement material uploaded and failed record removed.",
-        "uploadInvalidFile": "Upload rejected: only valid PDF or DOCX files up to 50 MB are accepted.",
-        "uploaded_one": "{{count}} material uploaded.",
-        "uploaded_other": "{{count}} materials uploaded.",
-        "uploadFailed_one": "{{count}} file could not be uploaded.",
-        "uploadFailed_other": "{{count}} files could not be uploaded."
+        "success": "Success",
+        "failure": "Failed",
+        "deleted": "Material deleted."
       },
       "scan": {
         "readText": "View text",

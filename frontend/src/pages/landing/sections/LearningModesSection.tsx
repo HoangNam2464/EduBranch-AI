@@ -25,7 +25,7 @@ export function LearningModesSection() {
           <Mode copy={review} visual={<SubmissionVisual />} />
         </div>
         <div className="flex flex-col gap-2 rounded-eb-lg bg-surface-soft px-5 py-4">
-          <CardTitle>Socratic Challenge</CardTitle>
+          <CardTitle>{t("g5.challenge.title")}</CardTitle>
           <p className="text-[15px] leading-6 text-ink-secondary">{t("g5.review.challengeNote")}</p>
         </div>
       </div>

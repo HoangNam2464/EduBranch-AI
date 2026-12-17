@@ -135,7 +135,7 @@ describe("resolveShellNav — Admin (10.x)", () => {
   });
 });
 
-describe("resolveTitleKey — header titles match Figma", () => {
+describe("resolveTitleKey — Vietnamese page titles", () => {
   const cases: Array<[string, string, string]> = [
     ["/lecturer/courses", "", "Quản lý khóa học"],
     ["/lecturer/courses/cs402", "", "Chi tiết khóa học"],
@@ -147,12 +147,12 @@ describe("resolveTitleKey — header titles match Figma", () => {
     ["/student/courses", "", "Khóa học của tôi"],
     ["/student/courses/cs402", "", "Chi tiết khóa học"],
     ["/student/courses", "?join=true", "Khóa học của tôi"],
-    ["/student/cases/c/attempt/a/reflect", "", "Phản tư & đúc kết"],
+    ["/student/cases/c/attempt/a/reflect", "", "Bài tổng kết"],
     ["/admin/dashboard", "", "Bảng điều khiển"],
     ["/admin/courses", "", "Khóa học toàn hệ thống"],
     ["/admin/cases", "", "Case Study toàn hệ thống"],
-    ["/admin/rubric", "", "Nghiên cứu & Rubric"],
-    ["/admin/rubric/c1", "", "Nghiên cứu & Rubric"],
+    ["/admin/rubric", "", "Đánh giá tình huống"],
+    ["/admin/rubric/c1", "", "Đánh giá tình huống"],
   ];
   for (const [pathname, search, expected] of cases) {
     it(`${pathname}${search} → ${expected}`, () => {

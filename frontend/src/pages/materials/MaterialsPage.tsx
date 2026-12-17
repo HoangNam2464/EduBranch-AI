@@ -1,3 +1,4 @@
+import { uploadOutcome } from "./uploadOutcome";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -380,9 +381,7 @@ function UploadDialog({
     uploaded: number;
     failed: number;
     invalidRejected: number;
-    processingFailed: number;
     pending: string[];
-    reuploaded: boolean;
     cleanupFailed: boolean;
   }) => void;
 }) {
@@ -411,7 +410,6 @@ function UploadDialog({
     let uploaded = 0;
     let failed = 0;
     let invalidRejected = 0;
-    let reuploaded = false;
     let cleanupFailed = false;
     let pendingReplaceCleaned = false;
 
@@ -441,7 +439,6 @@ function UploadDialog({
             pendingReplaceCleaned = true;
             try {
               await materialService.deleteMaterial(reuploadTarget.id);
-              reuploaded = true;
             } catch {
               cleanupFailed = true;
             }
@@ -474,7 +471,7 @@ function UploadDialog({
     setMinimized(false);
     const hasRejected = queue.some(q => q.error && !q.done && !files.includes(q));
     if (!hasRejected && !invalidRejected && failed === processingFailed) onClose();
-    onResult?.({ uploaded, failed, invalidRejected, processingFailed, pending, reuploaded, cleanupFailed });
+    onResult?.({ uploaded, failed, invalidRejected: invalidRejected + Number(hasRejected), pending, cleanupFailed });
     if (anyUploaded) void onUploaded();
   }
 
@@ -656,7 +653,13 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
     newMaterialId: string;
     oldFailedId: string;
   } | null>(null);
-  const recent = useRef(new Set<string>());
+  const recent = useRef<string[][]>([]);
+  const notifyUpload = useCallback((success: boolean) => {
+    setToast({
+      type: success ? "success" : "error",
+      title: t(success ? "g2.materials.toast.success" : "g2.materials.toast.failure"),
+    });
+  }, [t]);
   const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
   const downloadOriginal = async (material: TeachingMaterial) => {
     try {
@@ -696,22 +699,21 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
   const refreshMaterials = useCallback(async () => {
     try {
       const materials = await materialService.getMaterialsByCourse(courseId);
-      for (const material of materials) {
-        if (!recent.current.has(material.id)) continue;
-        if (material.processingStatus === "COMPLETED" || material.processingStatus === "FAILED") {
-          recent.current.delete(material.id);
-          const ready = material.processingStatus === "COMPLETED";
-          setToast({ type: ready ? "success" : "error",
-            title: t(ready ? "g2.materials.toast.ready" : "g2.materials.toast.savedError", { name: material.originalFilename }) });
+      recent.current = recent.current.filter(ids => {
+        const result = uploadOutcome(ids, materials);
+        if (result === "pending") return true;
+        if (result === "failure" || !ids.includes(deferredReplaceRef.current?.newMaterialId ?? "")) {
+          notifyUpload(result === "success");
         }
-      }
+        return false;
+      });
       setInsights((prev) => (prev ? { ...prev, materials } : prev));
       return true;
     } catch {
       setToast({ type: "error", title: t("g2.materials.loadError") });
       return false;
     }
-  }, [courseId, t]);
+  }, [courseId, t, notifyUpload]);
 
   useEffect(() => {
     const hasProcessing = insights?.materials.some(
@@ -739,13 +741,13 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
         .deleteMaterial(oldId)
         .then(() => {
           setInsights((prev) => (prev ? { ...prev, materials: prev.materials.filter((m) => m.id !== oldId) } : prev));
-          setToast({ type: "success", title: t("g2.materials.toast.reuploaded") });
+          notifyUpload(true);
         })
-        .catch(() => setToast({ type: "error", title: t("g2.materials.deleteDialog.failed") }));
+        .catch(() => notifyUpload(false));
     } else if (replacement.processingStatus === "FAILED") {
       deferredReplaceRef.current = null;
     }
-  }, [insights, refreshMaterials, t]);
+  }, [insights, notifyUpload]);
 
   async function confirmDelete() {
     if (!toDelete) return;
@@ -848,26 +850,10 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
           onDeferReplaceCleanup={(newMaterialId, oldFailedId) => {
             deferredReplaceRef.current = { newMaterialId, oldFailedId };
           }}
-          onResult={({ uploaded, failed, invalidRejected, processingFailed, pending, reuploaded, cleanupFailed }) => {
-            pending.forEach(id => recent.current.add(id));
-            if (cleanupFailed) {
-              setToast({ type: "error", title: t("g2.materials.deleteDialog.failed") });
-            } else if (processingFailed && processingFailed === failed && !invalidRejected) {
-              setToast({ type: "error", title: t("g2.materials.toast.processingFailed", { count: processingFailed }) });
-            } else if (invalidRejected > 0 && failed === 0) {
-              setToast({ type: "error", title: t("g2.materials.toast.uploadInvalidFile") });
-            } else if (failed + invalidRejected > 0) {
-              setToast({
-                type: "error",
-                title: t("g2.materials.toast.uploadFailed", { count: failed + invalidRejected }),
-              });
-            } else if (reuploaded) {
-              setToast({ type: "success", title: t("g2.materials.toast.reuploaded") });
-            } else if (pending.length > 0) {
-              setToast({ type: "success", title: t("g2.materials.toast.saved", { count: uploaded }) });
-            } else if (uploaded > 0) {
-              setToast({ type: "success", title: t("g2.materials.toast.uploaded", { count: uploaded }) });
-            }
+          onResult={({ uploaded, failed, invalidRejected, pending, cleanupFailed }) => {
+            if (cleanupFailed || failed || invalidRejected) notifyUpload(false);
+            else if (pending.length) recent.current.push(pending);
+            else if (uploaded) notifyUpload(true);
           }}
         />
       )}
