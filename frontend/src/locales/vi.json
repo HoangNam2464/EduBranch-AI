@@ -619,7 +619,6 @@
       },
       "how": {
         "title": "Một case đi từ tài liệu môn học đến lớp học",
-        "subtitle": "Từ tài liệu giảng viên tải lên đến phản hồi cho sinh viên, gói gọn trong năm bước. Mỗi bước mô phỏng bằng chính giao diện EduBranch AI.",
         "stepsLabel": "Năm bước của một case",
         "steps": [
           {

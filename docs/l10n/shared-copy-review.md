@@ -1064,7 +1064,6 @@
 | `g1.landing.hero.diagram.consequenceC` | Lượng truy cập giảm khi chương trình khuyến mãi tạm dừng. Thanh toán ổn định trở lại, nhưng khách chưa đặt hàng lỡ ưu đãi. | Traffic eases after the promotions pause. Checkout stabilizes, but customers who had not placed an order miss the promotion. | APPROVED | Nguyễn Hoàng Nam | 2026-12-11 | PO-BATCH-2026-12-11 (PR #125) |
 | `g1.landing.hero.diagram.caption` | Điểm quyết định 2 trên lượt làm thứ hai | Decision point 2 on the second attempt | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.title` | Một case đi từ tài liệu môn học đến lớp học | One case, from course materials to the classroom | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g1.landing.how.subtitle` | Từ tài liệu giảng viên tải lên đến phản hồi cho sinh viên, gói gọn trong năm bước. Mỗi bước mô phỏng bằng chính giao diện EduBranch AI. | From the materials a lecturer uploads to feedback for students, in five steps. Each step is shown with the actual EduBranch AI interface. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.stepsLabel` | Năm bước của một case | The five steps of a case | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.steps.0.title` | Tải tài liệu | Upload materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.how.steps.0.actor` | Giảng viên | Lecturer | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |

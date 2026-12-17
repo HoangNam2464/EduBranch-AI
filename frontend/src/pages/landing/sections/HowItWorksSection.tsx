@@ -36,7 +36,6 @@ export function HowItWorksSection() {
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 @min-[640px]/how:px-8 @min-[1024px]/how:px-12">
         <div className="flex flex-col items-center gap-2 text-center">
           <SectionTitle className="@max-[640px]/how:text-[28px] @max-[640px]/how:leading-[36px]">{t("g1.landing.how.title")}</SectionTitle>
-          <p className="text-[15px] leading-6 font-normal text-ink-secondary">{t("g1.landing.how.subtitle")}</p>
         </div>
 
         <ol aria-label={t("g1.landing.how.stepsLabel")} className="grid w-full grid-cols-1 items-stretch gap-4 @min-[640px]/how:grid-cols-2 @min-[1024px]/how:grid-cols-3 @min-[1280px]/how:flex @min-[1280px]/how:gap-0">
@@ -201,9 +200,6 @@ function StepDemo({ index, state }: { index: number; state: StepState }) {
         <span className="flex w-full flex-wrap items-center justify-between gap-1 text-[12px] leading-4">
           <span className="min-w-0 text-ink-secondary">
             {isDone ? d("draftGenerated") : d("generating")}
-          </span>
-          <span className="shrink-0 rounded-full bg-surface px-1.5 py-0.5 text-[12px] font-semibold text-primary">
-            AI Draft
           </span>
         </span>
         <span className="block h-1.5 w-full overflow-hidden rounded-[3px] bg-surface">

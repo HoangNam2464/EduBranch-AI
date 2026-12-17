@@ -233,6 +233,18 @@ describe("CaseGovernanceBar & SourcesCard honest RAG grounding (Wave 2B / PX-C)"
       assert.equal(tracked.sourceChunks[0].chunkIndex, 8);
     }
 
+    if (tracked.mode !== "tracked") throw new Error("Expected tracked sources");
+    const live = tracked.sourceChunks[0];
+    const removed = { ...live, available: false, chunkId: "removed" };
+    const redacted = { ...live, materialId: "", chunkId: "blank" };
+    const snapshot = { tracked: true, materialIds: [], generatedAt: null, model: null };
+    for (const sources of [[removed, redacted], [removed, live]]) {
+      const result = resolveSourcesCardMode({ ...snapshot, sourceChunks: sources });
+      assert.deepEqual(result, {
+        mode: "tracked", removedCount: sources.includes(live) ? 1 : 2, sourceChunks: sources.includes(live) ? [live] : [],
+      });
+    }
+
     const untrackedFalse = resolveSourcesCardMode({
       tracked: false,
       materialIds: [],
