@@ -1570,6 +1570,8 @@ function SourcesCard({
   const resolution = resolveSourcesCardMode(grounding);
   const [loadedCourseId, setLoadedCourseId] = useState<string | null>(null);
   const [indexedMaterials, setIndexedMaterials] = useState<TeachingMaterial[]>([]);
+  const [materialsFailed, setMaterialsFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const loadingMaterials = resolution.mode === "untracked" && loadedCourseId !== courseId;
 
   useEffect(() => {
@@ -1582,18 +1584,20 @@ function SourcesCard({
         const completed = materials.filter(
           (m) => m.processingStatus === "COMPLETED" && (m.chunkCount ?? 0) > 0,
         );
+        setMaterialsFailed(false);
         setIndexedMaterials(completed);
         setLoadedCourseId(courseId);
       })
       .catch(() => {
         if (!alive) return;
+        setMaterialsFailed(true);
         setIndexedMaterials([]);
         setLoadedCourseId(courseId);
       });
     return () => {
       alive = false;
     };
-  }, [courseId, resolution.mode]);
+  }, [courseId, resolution.mode, retryCount]);
 
   if (resolution.mode === "tracked") {
     const citedMaterialsMap = new Map<string, { materialId: string; fileName: string; citedChunks: number }>();
@@ -1616,8 +1620,9 @@ function SourcesCard({
         <h2 id={`${uid}-sources`} className={CARD_TITLE}>
           {t("caseReview.sources.title")}
         </h2>
-        <p className={CAPTION}>{t("g2.sources.chunksSubtitle")}</p>
-        <RowList>
+        {resolution.removedCount > 0 && <p className={CAPTION}>{t("g2.sourceRemoved")} ({resolution.removedCount})</p>}
+        {citedMaterials.length > 0 && <p className={CAPTION}>{t("g2.sources.chunksSubtitle")}</p>}
+        {citedMaterials.length > 0 && <RowList>
           {citedMaterials.map((mat) => (
             <Row
               key={mat.materialId}
@@ -1639,16 +1644,18 @@ function SourcesCard({
               </span>
             </Row>
           ))}
-        </RowList>
-        <div className="flex min-w-0 flex-col gap-2.5">
-          {resolution.sourceChunks.map((chunk) => chunk.available === false ? (
-            <p key={chunk.chunkId} className="text-sm text-ink-secondary">{t("g2.sourceRemoved")}</p>
-          ) : (
+        </RowList>}
+        {citedMaterials.length > 0 && <div className="flex min-w-0 flex-col gap-2.5">
+          {resolution.sourceChunks.map((chunk) => (
             <button
               key={chunk.chunkId}
               type="button"
               onClick={() => onInspectMaterial(chunk.materialId)}
-              aria-label={t("g2.materials.openSources", { name: chunk.fileName })}
+              aria-label={[
+                t("g2.materials.openSources", { name: chunk.fileName }),
+                t("ragInspector.chunks.indexBadge", { index: chunk.chunkIndex + 1 }),
+                chunk.pageNumber !== null && t("ragInspector.chunks.pageBadge", { page: chunk.pageNumber }),
+              ].filter(Boolean).join(", ")}
               className={cx(
                 "flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-eb-md bg-canvas p-3 text-left transition-colors hover:bg-surface-hover",
                 FOCUS_RING,
@@ -1675,7 +1682,7 @@ function SourcesCard({
               </span>}
             </button>
           ))}
-        </div>
+        </div>}
       </EditorCard>
     );
   }
@@ -1689,6 +1696,14 @@ function SourcesCard({
         <div className="flex flex-col gap-2">
           <SkeletonLine width="75%" size="sm" />
           <SkeletonLine width="55%" size="sm" />
+        </div>
+      ) : materialsFailed ? (
+        <div role="alert">
+          <p className={CAPTION}>{t("g2.sources.loadError")}</p>
+          <Button variant="secondary" size="sm" onClick={() => {
+            setLoadedCourseId(null);
+            setRetryCount((value) => value + 1);
+          }}>{t("g2.common.retry")}</Button>
         </div>
       ) : indexedMaterials.length === 0 ? (
         <>

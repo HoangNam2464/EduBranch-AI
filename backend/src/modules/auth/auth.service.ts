@@ -177,8 +177,9 @@ export class AuthService {
          FROM users
         WHERE ($2 AND $1 = 'admin' AND role = 'ADMIN')
            OR (NOT $2 AND role IN ('STUDENT', 'LECTURER') AND (
-                 (demo_login IS NULL AND email = $1)
-                 OR (demo_login = $1 AND NOT EXISTS (SELECT 1 FROM users real_user WHERE real_user.email = $1))
+                 (email = $1 AND (demo_login IS NULL OR email = demo_login))
+                 OR ((demo_login = $1 OR legacy_demo_login = $1)
+                     AND NOT EXISTS (SELECT 1 FROM users real_user WHERE real_user.email = $1))
                ))
         LIMIT 2`,
       [identifier, admin],
