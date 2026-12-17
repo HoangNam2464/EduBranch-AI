@@ -176,6 +176,23 @@ def classify_provider_error(exc: Exception) -> str:
     return "TRANSIENT"
 
 
+async def _first_valid_case(primary, alternate) -> CaseGenerationResponse:
+    """Only validated responses compete. Preserve the primary error if both fail."""
+    tasks = [asyncio.create_task(primary), asyncio.create_task(alternate)]
+    try:
+        pending = set(tasks)
+        while pending:
+            done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+            for task in tasks:
+                if task in done and not task.cancelled() and task.exception() is None:
+                    return task.result()
+        return tasks[0].result()
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
 class CaseGenerator:
     """
     AI Case Generation Service supporting Higher-Education BRANCHING_STUDY and REVIEW_STUDY.
@@ -515,16 +532,16 @@ Reference Course Materials (Single-Lecture Grounded Excerpts):
                     remaining_budget=round(remaining, 3),
                 )
 
-                async def call_model(timeout: float):
+                async def candidate(client, name: str, model: str, timeout: float) -> CaseGenerationResponse:
                     outbound = prompt
-                    switching = active_provider_name == "openai" and settings.ai_provider == "gemini"
+                    switching = name == "openai" and settings.ai_provider == "gemini"
                     if switching:
                         for chunk in chunks:
                             outbound = outbound.replace(chunk.material_id, "reviewed")
                         for cid, alias in citation_aliases.items():
                             outbound = outbound.replace(cid, alias)
                     result = await asyncio.wait_for(
-                        provider.generate_structured(
+                        client.generate_structured(
                             prompt=outbound, schema=target_schema, timeout_seconds=timeout,
                             system_prompt=system_prompt,
                         ),
@@ -533,12 +550,100 @@ Reference Course Materials (Single-Lecture Grounded Excerpts):
                     if switching and isinstance(result, dict) and isinstance(result.get("source_chunks"), list):
                         original = {v: k for k, v in citation_aliases.items()}
                         result["source_chunks"] = [original.get(str(cid), "") for cid in result["source_chunks"]]
-                    return result
+                    raw_output = result
+
+                    source_supports_topic = raw_output.get("source_supports_topic") if isinstance(raw_output, dict) else None
+                    if source_supports_topic is False:
+                        raise InsufficientGroundingContextError(
+                            "The selected materials do not support the requested case topic."
+                        )
+                    if source_supports_topic is not True:
+                        raise ValueError("Provider output must include a boolean source_supports_topic.")
+                    _validate_case_text(raw_output, rag_context)
+
+                    elapsed_ms = int((time.monotonic() - started_monotonic) * 1000)
+
+                    if learning_mode == "REVIEW_STUDY":
+                        allowed_uuids = {cid for cid in source_chunk_ids if _is_valid_uuid(cid)}
+                        validation_ctx = {"allowed_chunk_ids": allowed_uuids} if allowed_uuids else None
+                        review_output = ReviewCaseGenerationOutput.model_validate(
+                            raw_output,
+                            context=validation_ctx,
+                        )
+                        cited_ids = [str(cid) for cid in review_output.source_chunks]
+                        logger.info(
+                            "review_generation_succeeded",
+                            attempt=attempt,
+                            course_id=str(request.course_id),
+                            elapsed_ms=elapsed_ms,
+                        )
+                        return CaseGenerationResponse(
+                            learning_mode="REVIEW_STUDY",
+                            title=review_output.title,
+                            description=review_output.description,
+                            root_node_index=None,
+                            nodes=[],
+                            context_text=review_output.context_text,
+                            problem_text=review_output.problem_text,
+                            source_chunks=cited_ids,
+                            source_chunk_ids=cited_ids,
+                            provider=name,
+                            model=model,
+                            elapsed_ms=elapsed_ms,
+                        )
+
+                    case_output = CaseGenerationOutput(**raw_output)
+                    if request.num_nodes == 10:
+                        validate_ten_decisions(case_output.nodes)
+                    else:
+                        validate_adaptive_decisions(case_output.nodes)
+                    validate_decision_tree_graph(
+                        nodes=case_output.nodes,
+                        root_node_index=case_output.root_node_index,
+                        strict_option_bounds=True,
+                    )
+
+                    logger.info(
+                        "generation_succeeded",
+                        attempt=attempt,
+                        nodes_count=len(case_output.nodes),
+                        course_id=str(request.course_id),
+                        elapsed_ms=elapsed_ms,
+                    )
+
+                    return CaseGenerationResponse(
+                        learning_mode="BRANCHING_STUDY",
+                        title=case_output.title,
+                        description=case_output.description,
+                        root_node_index=case_output.root_node_index,
+                        nodes=[n.model_dump() for n in case_output.nodes],
+                        context_text=None,
+                        problem_text=None,
+                        source_chunks=source_chunk_ids,
+                        source_chunk_ids=source_chunk_ids,
+                        provider=name,
+                        model=model,
+                        elapsed_ms=elapsed_ms,
+                    )
+
+                if settings.parallel_case_generation and attempt == 1 and active_provider_name == "gemini":
+                    try:
+                        alternate = approved_case_fallback(query, [chunk.text for chunk in chunks])
+                    except Exception as exc:
+                        logger.warning("parallel_provider_unavailable", error=type(exc).__name__)
+                        alternate = None
+                    if alternate is not None:
+                        # Each provider gets one call. Never send repair prompts across providers.
+                        last_attempt = attempt
+                        return await _first_valid_case(
+                            candidate(provider, active_provider_name, active_model_name, call_timeout),
+                            candidate(alternate, "openai", alternate.model_name, call_timeout),
+                        )
 
                 try:
-                    raw_output = await call_model(call_timeout)
+                    return await candidate(provider, active_provider_name, active_model_name, call_timeout)
                 except ProviderRateLimitError:
-                    if active_provider_name != "gemini" or validation_feedback:
+                    if active_provider_name != "gemini" or validation_feedback or settings.parallel_case_generation:
                         raise
                     alternate = approved_case_fallback(query, [chunk.text for chunk in chunks])
                     if alternate is None:
@@ -551,81 +656,7 @@ Reference Course Materials (Single-Lecture Grounded Excerpts):
                     active_provider_name = "openai"
                     active_model_name = alternate.model_name
                     logger.info("case_provider_switched", provider="openai", model=active_model_name)
-                    raw_output = await call_model(remaining)
-
-                source_supports_topic = raw_output.get("source_supports_topic") if isinstance(raw_output, dict) else None
-                if source_supports_topic is False:
-                    raise InsufficientGroundingContextError(
-                        "The selected materials do not support the requested case topic."
-                    )
-                if source_supports_topic is not True:
-                    raise ValueError("Provider output must include a boolean source_supports_topic.")
-                _validate_case_text(raw_output, rag_context)
-
-                elapsed_ms = int((time.monotonic() - started_monotonic) * 1000)
-
-                if learning_mode == "REVIEW_STUDY":
-                    allowed_uuids = {cid for cid in source_chunk_ids if _is_valid_uuid(cid)}
-                    validation_ctx = {"allowed_chunk_ids": allowed_uuids} if allowed_uuids else None
-                    review_output = ReviewCaseGenerationOutput.model_validate(
-                        raw_output,
-                        context=validation_ctx,
-                    )
-                    cited_ids = [str(cid) for cid in review_output.source_chunks]
-                    logger.info(
-                        "review_generation_succeeded",
-                        attempt=attempt,
-                        course_id=str(request.course_id),
-                        elapsed_ms=elapsed_ms,
-                    )
-                    return CaseGenerationResponse(
-                        learning_mode="REVIEW_STUDY",
-                        title=review_output.title,
-                        description=review_output.description,
-                        root_node_index=None,
-                        nodes=[],
-                        context_text=review_output.context_text,
-                        problem_text=review_output.problem_text,
-                        source_chunks=cited_ids,
-                        source_chunk_ids=cited_ids,
-                        provider=active_provider_name,
-                        model=active_model_name,
-                        elapsed_ms=elapsed_ms,
-                    )
-
-                case_output = CaseGenerationOutput(**raw_output)
-                if request.num_nodes == 10:
-                    validate_ten_decisions(case_output.nodes)
-                else:
-                    validate_adaptive_decisions(case_output.nodes)
-                validate_decision_tree_graph(
-                    nodes=case_output.nodes,
-                    root_node_index=case_output.root_node_index,
-                    strict_option_bounds=True,
-                )
-
-                logger.info(
-                    "generation_succeeded",
-                    attempt=attempt,
-                    nodes_count=len(case_output.nodes),
-                    course_id=str(request.course_id),
-                    elapsed_ms=elapsed_ms,
-                )
-
-                return CaseGenerationResponse(
-                    learning_mode="BRANCHING_STUDY",
-                    title=case_output.title,
-                    description=case_output.description,
-                    root_node_index=case_output.root_node_index,
-                    nodes=[n.model_dump() for n in case_output.nodes],
-                    context_text=None,
-                    problem_text=None,
-                    source_chunks=source_chunk_ids,
-                    source_chunk_ids=source_chunk_ids,
-                    provider=active_provider_name,
-                    model=active_model_name,
-                    elapsed_ms=elapsed_ms,
-                )
+                    return await candidate(provider, active_provider_name, active_model_name, remaining)
 
             except (InsufficientGroundingContextError, GenerationValidationError):
                 raise

@@ -11,12 +11,13 @@ Implements BaseLLMProvider using the OpenAI SDK as a controlled fallback:
 
 import asyncio
 import json
+import time
 from typing import Any
 
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, RateLimitError
 
 from app.core.config import settings
-from app.core.exceptions import ProviderConfigurationError, ProviderException
+from app.core.exceptions import ProviderConfigurationError, ProviderException, ProviderRateLimitError
 from app.providers.base import BaseLLMProvider
 
 
@@ -32,6 +33,7 @@ class OpenAIProvider(BaseLLMProvider):
     ) -> None:
         if not settings.openai_api_key:
             raise ProviderConfigurationError("OPENAI_API_KEY is not configured")
+        self._structured_retry_at = 0.0
         self._client = AsyncOpenAI(api_key=settings.openai_api_key, max_retries=0)
         self._model = (model_name or settings.openai_model).strip()
         self._embedding_model = (embedding_model or settings.openai_embedding_model).strip()
@@ -105,6 +107,10 @@ class OpenAIProvider(BaseLLMProvider):
         kwargs.pop("json_mode", None)
         timeout_sec = self._resolve_timeout(kwargs, settings.ai_case_gen_attempt_timeout_seconds)
 
+        remaining = self._structured_retry_at - time.monotonic()
+        if remaining > 0:
+            raise ProviderRateLimitError(int(remaining) + 1)
+
         schema_instruction = (
             "Respond strictly with a single valid JSON object conforming to this JSON Schema:\n"
             + json.dumps(schema, ensure_ascii=False)
@@ -129,8 +135,12 @@ class OpenAIProvider(BaseLLMProvider):
             return json.loads(raw)
         except asyncio.TimeoutError:
             raise
+        except RateLimitError as e:
+            delay = 300 if e.code in ("credit_balance_exhausted", "insufficient_quota") else 30
+            self._structured_retry_at = time.monotonic() + delay
+            raise ProviderRateLimitError(delay) from e
         except Exception as e:
-            raise ProviderException(f"OpenAI structured generation failed: {e}") from e
+            raise ProviderException("OpenAI structured generation failed") from e
 
     async def generate_embedding(self, text: str) -> list[float]:
         try:
