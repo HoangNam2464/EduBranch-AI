@@ -199,11 +199,11 @@ describe("Case Access Hardening — HTTP Pipes & DTO Validation (D, F, J)", () =
       await request(app.getHttpServer())
         .post(`/api/v1/branching-attempts/${uuid1}/reflection`)
         .set("Authorization", studentToken)
-        .send({ reflectionText: "ok", extra: 1 })
+        .send({ reflectionText: "1234567890", extra: 1 })
         .expect(400);
     });
 
-    it("accepts valid minimal payloads with no artificial length bounds", async () => {
+    it("accepts short reasoning and enforces the ten-character reflection minimum", async () => {
       await request(app.getHttpServer())
         .post(`/api/v1/branching-attempts/${uuid1}/step`)
         .set("Authorization", studentToken)
@@ -219,7 +219,13 @@ describe("Case Access Hardening — HTTP Pipes & DTO Validation (D, F, J)", () =
       await request(app.getHttpServer())
         .post(`/api/v1/branching-attempts/${uuid1}/reflection`)
         .set("Authorization", studentToken)
-        .send({ reflectionText: "x" })
+        .send({ reflectionText: " 123456789 " })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/branching-attempts/${uuid1}/reflection`)
+        .set("Authorization", studentToken)
+        .send({ reflectionText: "1234567890" })
         .expect(201);
     });
   });

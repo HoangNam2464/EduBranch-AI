@@ -207,7 +207,7 @@ def inspect_and_enforce_lecture_scope(
         "key_concepts": concepts,
     }
 
-async def check_semantic_scope(text: str, provider: Any) -> list[str]:
+async def check_semantic_scope(text: str, provider: Any, *, timeout_seconds: float = 80) -> list[str]:
     """Classify untrusted excerpts only. Never allow the model to override structural rejection."""
     excerpts = text
     if len(text) > 4200:
@@ -244,7 +244,7 @@ async def check_semantic_scope(text: str, provider: Any) -> list[str]:
             },
             "required": ["objective", "scope"],
         },
-        timeout_seconds=80,
+        timeout_seconds=timeout_seconds,
     )
     if result.get("scope") == "BROAD":
         raise DocumentParsingException(

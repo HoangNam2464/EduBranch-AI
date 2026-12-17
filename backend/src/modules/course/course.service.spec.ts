@@ -796,6 +796,19 @@ describe("CourseService (EBA-107 / BE-003)", () => {
     });
   });
 
+  it("removes only the enrollment in the lecturer's own active course", async () => {
+    await expect(service.removeStudent("c", "s", { role: "STUDENT", id: "s" })).rejects.toThrow(ForbiddenException);
+    expect(mockDbService.query).not.toHaveBeenCalled();
+    const lecturer = { role: "LECTURER", id: "l" };
+    mockDbService.query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ student_id: "s" }] });
+    await expect(service.removeStudent("c", "s", lecturer)).rejects.toThrow(NotFoundException);
+    await expect(service.removeStudent("c", "s", lecturer)).resolves.toEqual({ studentId: "s" });
+    expect(mockDbService.query).toHaveBeenCalledWith(
+      expect.stringMatching(/DELETE FROM course_enrollments[\s\S]+c.lecturer_id = \$3 AND c.is_active/),
+      ["c", "s", "l"],
+    );
+  });
+
   describe("getCourseStudents (PX-02 Lecturer Class Roster)", () => {
     it("enforces role and ownership gates (403 for STUDENT/non-owner, 404 when missing) and maps enrolled student metrics", async () => {
       await expect(service.getCourseStudents("c-1", { id: "s-1", role: "STUDENT" })).rejects.toThrow(

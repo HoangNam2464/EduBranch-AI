@@ -443,7 +443,10 @@ async def _execute_ingestion_pipeline(
             and settings.gemini_api_key and not settings.gemini_api_key.startswith("ci-")):
         from app.ingestion.lecture_scope import check_semantic_scope
 
-        scan_summary["key_concepts"] = await check_semantic_scope(cleaned_text, get_provider())
+        scan_summary["key_concepts"] = await check_semantic_scope(
+            cleaned_text, get_provider(),
+            timeout_seconds=min(150.0, settings.ai_ingestion_internal_timeout_seconds * 0.75),
+        )
         scan_summary["scope_check"] = "rules_and_gemini"
     else:
         scan_summary["scope_check"] = "rules"

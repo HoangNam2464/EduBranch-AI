@@ -375,9 +375,9 @@ describe("Learning flows — real HTTP on PostgreSQL (QA-011..QA-015)", () => {
       const c = await branchingCase();
       const a = (await start(auth.stu, c.id)).body.data.id;
       await step(auth.stu, a, c.n.root, c.o.stop);
-      expect((await as(auth.stu).post(`/branching-attempts/${a}/reflection`, { reflectionText: "Kept" })).status).toBe(201);
-      expect((await as(auth.stu).post(`/branching-attempts/${a}/reflection`, { reflectionText: "Overwrite" })).status).toBe(400);
-      expect((await q(`SELECT reflection_text FROM branching_attempts WHERE id = $1`, [a])).rows[0].reflection_text).toBe("Kept");
+      expect((await as(auth.stu).post(`/branching-attempts/${a}/reflection`, { reflectionText: "Kept reflection" })).status).toBe(201);
+      expect((await as(auth.stu).post(`/branching-attempts/${a}/reflection`, { reflectionText: "Overwrite reflection" })).status).toBe(400);
+      expect((await q(`SELECT reflection_text FROM branching_attempts WHERE id = $1`, [a])).rows[0].reflection_text).toBe("Kept reflection");
     });
 
     itDb("a failed retry (case not published, or not a student) creates no attempt", async () => {

@@ -308,10 +308,12 @@ function EnrolledStudentsTableCard({
   courseId,
   initialQuery,
   onCountLoaded,
+  onResult,
 }: {
   courseId: string;
   initialQuery: string;
   onCountLoaded: (count: number) => void;
+  onResult: (notice: { type: "success" | "error"; title: string }) => void;
 }) {
   const { t } = useTranslation();
   const [students, setStudents] = useState<CourseStudentItem[]>([]);
@@ -319,6 +321,23 @@ function EnrolledStudentsTableCard({
   const [loadError, setLoadError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [search, setSearch] = useState(initialQuery);
+
+  const [removing, setRemoving] = useState(false);
+  async function removeStudent(student: CourseStudentItem) {
+    if (removing || !window.confirm(t("g2.courses.details.removeConfirm", { name: student.fullName, email: student.email }))) return;
+    setRemoving(true);
+    try {
+      await courseService.removeStudent(courseId, student.studentId);
+      const remaining = students.filter((item) => item.studentId !== student.studentId);
+      setStudents(remaining);
+      onCountLoaded(remaining.length);
+      onResult({ type: "success", title: t("g2.courses.details.removed", { name: student.fullName }) });
+    } catch {
+      onResult({ type: "error", title: t("g2.courses.details.removeFailed") });
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   const [previousQuery, setPreviousQuery] = useState(initialQuery);
   if (previousQuery !== initialQuery) {
@@ -430,8 +449,11 @@ function EnrolledStudentsTableCard({
                 <th className="w-[116px] px-2.5 py-2.5 text-right whitespace-nowrap">
                   {t("g2.courses.details.statAttempts")}
                 </th>
-                <th className="w-[120px] rounded-r-eb-md px-3.5 py-2.5 text-right whitespace-nowrap">
+                <th className="w-[120px] px-3.5 py-2.5 text-right whitespace-nowrap">
                   {t("g4.profile.joined")}
+                </th>
+                <th scope="col" className="w-32 rounded-r-eb-md px-2 py-2.5 text-right">
+                  <span className="sr-only">{t("g2.courses.details.remove")}</span>
                 </th>
               </tr>
             </thead>
@@ -479,6 +501,13 @@ function EnrolledStudentsTableCard({
                     <td className="flex items-baseline justify-between gap-3 wrap-anywhere text-right @min-[950px]/roster:table-cell px-3.5 py-3 text-[12.5px] tabular-nums text-ink-secondary">
                       <span aria-hidden="true" className="text-left text-ink-secondary @min-[950px]/roster:hidden">{t("g4.profile.joined")}</span>
                       {formattedEnrolled}
+                    </td>
+                    <td className="px-2 py-3 text-right @max-[950px]/roster:ml-auto">
+                      <Button size="sm" variant="secondary" disabled={removing}
+                        aria-label={t("g2.courses.details.removeNamed", { name: student.fullName })}
+                        onClick={() => void removeStudent(student)}>
+                        {t("g2.courses.details.remove")}
+                      </Button>
                     </td>
                   </tr>
                 );
@@ -917,6 +946,7 @@ export function CourseWorkspacePage() {
           courseId={course.id}
           initialQuery={inlineQuery}
           onCountLoaded={handleRosterCount}
+          onResult={setToast}
         />
       </div>
     );

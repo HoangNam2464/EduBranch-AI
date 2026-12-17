@@ -460,6 +460,19 @@ export class CourseService {
     };
   }
 
+  async removeStudent(courseId: string, studentId: string, user: { id: string; role: string }) {
+    if (user.role !== "LECTURER" || !user.id) throw new ForbiddenException("Access denied");
+    const removed = await this.db.query(
+      `DELETE FROM course_enrollments ce USING courses c
+        WHERE ce.course_id = c.id AND c.id = $1 AND ce.student_id = $2
+          AND c.lecturer_id = $3 AND c.is_active = TRUE
+        RETURNING ce.student_id`,
+      [courseId, studentId, user.id],
+    );
+    if (!removed.rows.length) throw new NotFoundException("Active course enrollment not found");
+    return { studentId };
+  }
+
   async getCourseStudents(courseId: string, user?: { id?: string; role?: string }) {
     const role = user?.role;
     const userId = user?.id;

@@ -1,4 +1,5 @@
 import apiClient from "@/services/apiClient";
+import { AxiosError, isAxiosError } from "axios";
 import type { Case, CaseDetail, CaseStatus, CaseVersionSummary, GenerateCaseRequest, LatePolicy } from "@/types";
 import { toCase, toCaseDetail, toCaseVersionSummary, type CaseDetailRow, type CaseRow, type CaseVersionRow } from "@/services/mappers/case";
 import { invalidateLecturerCourseCases } from "@/pages/statistics/useLecturerCourseCases";
@@ -7,7 +8,7 @@ export type { GenerateCaseRequest };
 
 type Envelope<T> = { status: string; data: T };
 
-export const CASE_GENERATION_TIMEOUT_MS = 215_000;
+export const CASE_GENERATION_TIMEOUT_MS = 285_000;
 
 export interface CreateCaseRequest {
   courseId: string;
@@ -70,12 +71,35 @@ export const caseService = {
 
   async generateCase(data: GenerateCaseRequest): Promise<CaseDetail> {
     const headers = data.idempotencyKey ? { "Idempotency-Key": data.idempotencyKey } : undefined;
-    const res = await apiClient.post<Envelope<CaseDetailRow>>("/cases/generate", data, {
-      timeout: CASE_GENERATION_TIMEOUT_MS,
-      ...(headers ? { headers } : {}),
-    });
-    invalidateLecturerCourseCases();
-    return toCaseDetail(res.data.data);
+    const deadline = Date.now() + CASE_GENERATION_TIMEOUT_MS;
+    try {
+      const res = await apiClient.post<Envelope<CaseDetailRow>>("/cases/generate", data, {
+        timeout: CASE_GENERATION_TIMEOUT_MS,
+        ...(headers ? { headers } : {}),
+      });
+      invalidateLecturerCourseCases();
+      return toCaseDetail(res.data.data);
+    } catch (error) {
+      // The edge can close a long request while Nest is still saving its result.
+      // Only read the original request. Reposting a FAILED key can spend quota.
+      if (!headers || !isAxiosError(error) || ![524, 504, 502].includes(error.response?.status ?? 0)) throw error;
+      while (Date.now() < deadline) {
+        const { data: result } = await apiClient.get<Envelope<{
+          status: string; caseId?: string; errorCode?: string;
+        }>>("/cases/generation/status", { headers, timeout: Math.max(1, deadline - Date.now()) });
+        const state = result.data;
+        if (state.status === "COMPLETED" && state.caseId) {
+          invalidateLecturerCourseCases();
+          return caseService.getCaseById(state.caseId);
+        }
+        if (state.status !== "IN_PROGRESS") {
+          if (state.errorCode === "HTTP_504") throw new AxiosError("Generation timed out", "ECONNABORTED");
+          throw error;
+        }
+        await new Promise(resolve => setTimeout(resolve, 3000));
+      }
+      throw new AxiosError("Generation timed out", "ECONNABORTED");
+    }
   },
 
   async updateCase(caseId: string, data: UpdateCaseRequest): Promise<CaseDetail> {

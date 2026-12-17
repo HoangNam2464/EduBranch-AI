@@ -230,6 +230,17 @@ export class CaseService {
     return this.getCaseById(caseId, "LECTURER", lecturerId);
   }
 
+  async generationStatus(lecturerId: string, key: string) {
+    const result = await this.db.query(
+      `SELECT status, case_id, error_code FROM case_generation_requests
+        WHERE lecturer_id = $1 AND idempotency_key = $2 AND expires_at > NOW()`,
+      [lecturerId, key],
+    );
+    const row = result.rows[0];
+    if (!row) throw new NotFoundException();
+    return { status: row.status, caseId: row.case_id, errorCode: row.error_code };
+  }
+
   async generateCase(
     courseId: string,
     lecturerId: string,
@@ -1870,6 +1881,17 @@ export class CaseService {
         }
       }
       await client.query("UPDATE cases SET status = $1, updated_at = NOW() WHERE id = $2", [newStatus, caseId]);
+      if (newStatus === "PUBLISHED" && currentStatus !== newStatus) {
+        await client.query(
+          `INSERT INTO notifications (user_id, case_id, type, title, body, link_path)
+           SELECT ce.student_id, c.id, 'CASE_PUBLISHED', LEFT('Tình huống mới – ' || c.title, 255), c.title,
+                  '/student/cases/' || c.id || CASE WHEN c.learning_mode = 'REVIEW_STUDY'
+                    THEN '/review-study' ELSE '/branching-play' END
+             FROM cases c JOIN course_enrollments ce ON ce.course_id = c.course_id
+            WHERE c.id = $1`,
+          [caseId],
+        );
+      }
       await client.query("COMMIT");
     } catch (e) {
       await client.query("ROLLBACK").catch(() => undefined);

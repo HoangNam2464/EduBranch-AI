@@ -347,6 +347,19 @@ export class LecturerFeedbackService {
         );
       }
 
+      await client.query(
+        `INSERT INTO notifications (user_id, case_id, type, title, body, link_path)
+         SELECT recipient.student_id, c.id, 'FEEDBACK_RECEIVED', LEFT('Nhận xét mới – ' || c.title, 255), c.title,
+                '/student/cases/' || c.id || recipient.path
+           FROM (
+             SELECT student_id, case_id, '/attempt/' || id || '/review' AS path
+               FROM branching_attempts WHERE id = $1
+             UNION ALL
+             SELECT student_id, case_id, '/review-study/' || id || '/feedback'
+               FROM review_study_submissions WHERE id = $2
+           ) recipient JOIN cases c ON c.id = recipient.case_id`,
+        [dto.branchingAttemptId ?? null, dto.reviewSubmissionId ?? null],
+      );
       await client.query("COMMIT");
       return mapLecturerFeedback(createdRow);
     } catch (err: any) {

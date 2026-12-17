@@ -1,3 +1,4 @@
+import { uploadOutcome } from "./uploadOutcome";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -55,7 +56,7 @@ function MaterialRow({
   onDelete: () => void;
   onRetry: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const ext = extensionOf(material.originalFilename).slice(1).toUpperCase();
   const size = formatFileSize(material.sizeBytes, t);
   const uploadedDate = new Date(material.uploadedAt);
@@ -131,6 +132,16 @@ function MaterialRow({
               : stage === "DOWNLOADING"
                 ? t("g2.materials.scan.stageDownloading")
                 : t("g2.materials.scan.stageQueued");
+  const currentStep = stage === "EMBEDDING" ? 3
+    : stage === "VALIDATING_SCOPE" || stage === "CHUNKING" ? 2
+    : isOcrActive || stage === "PARSING_TEXT" ? 1
+    : stage === "DOWNLOADING" ? 0 : -1;
+  const steps = [
+    t("g2.materials.scan.loadFile"),
+    t("g2.materials.scan.readPages"),
+    t("g2.materials.scan.checkScope"),
+    t("g2.materials.scan.indexFile"),
+  ];
   const slaHint = stage === "VALIDATING_SCOPE" || stage === "EMBEDDING"
     ? t("g2.materials.scan.processingBudget")
     : isOcrActive
@@ -141,6 +152,11 @@ function MaterialRow({
     material.extractedChars !== undefined &&
     material.extractedChars < LOW_EXTRACTED_CHARS_THRESHOLD;
 
+  const showRetry = status === "FAILED";
+  const showSources = status === "COMPLETED";
+  const sourceUnavailable = showRetry && !material.hasPreview;
+  const secondaryLabel = t(showSources || sourceUnavailable ? "g2.materials.scan.inspect" : "g2.materials.scan.readText");
+  const isEnglish = i18n.language.startsWith("en");
   let statusBadge: ReactNode = null;
   if (status === "COMPLETED") {
     statusBadge = (
@@ -169,14 +185,15 @@ function MaterialRow({
     statusBadge = (
       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-error-bg px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-error-text">
         <CircleAlert aria-hidden="true" size={13} strokeWidth={1.75} className="shrink-0" />
-        <span>{t("g2.materials.statusFailed")}</span>
+        <span className={isEnglish ? "hidden sm:inline" : undefined}>{t("g2.materials.statusFailed")}</span>
+        {isEnglish && <span className="sm:hidden">{t("g2.sources.statusFailed")}</span>}
       </span>
     );
   }
 
   return (
     <li className="border-b border-canvas last:border-b-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-md px-2 py-3 transition-colors hover:bg-canvas">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-md py-3 transition-colors hover:bg-canvas sm:px-2">
         <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
           <span
             aria-hidden="true"
@@ -203,7 +220,7 @@ function MaterialRow({
             {isActivelyProcessing && !previewOnly && (
               <div className="mt-1.5 flex w-full max-w-[540px] flex-col gap-1">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] leading-4">
-                  <span className="font-medium text-link">{stageLabel}</span>
+                  <span role="status" className="text-sm font-medium text-link">{stageLabel} · {progressPercent}%</span>
                   <span className="tabular-nums text-ink-secondary">
                     {elapsedSec}s · {slaHint}
                   </span>
@@ -217,16 +234,32 @@ function MaterialRow({
                   className="h-1.5 w-full overflow-hidden rounded-full bg-line"
                 >
                   <div
-                    className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+                    className="h-full rounded-full bg-primary motion-safe:transition-[width] duration-500 ease-out"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
+                <ol className="mt-1 divide-y divide-line text-xs">
+                  {steps.map((label, index) => {
+                    const done = index < currentStep;
+                    const active = index === currentStep;
+                    const Icon = done ? CircleCheck : active ? LoaderCircle : Clock;
+                    return (
+                      <li key={label} aria-current={active ? "step" : undefined}
+                        className={cx("flex items-center gap-2 py-2", done ? "text-success-text" : active ? "text-link" : "text-ink-secondary")}>
+                        <Icon aria-hidden="true" size={14} className={cx("shrink-0", active && "motion-safe:animate-spin")} />
+                        <span className="flex-1">{label}</span>
+                        <span className="text-right">{done ? t("g2.materials.scan.finished") : active
+                          ? t("g2.materials.statusProcessing") : t("g2.materials.scan.waiting")}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
               </div>
             )}
           </span>
         </div>
 
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:max-w-full">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto sm:max-w-full">
           {isLowExtractedText && (
             <span
               title={t("g3.generation.failedInsufficientContext")}
@@ -238,52 +271,62 @@ function MaterialRow({
               </span>
             </span>
           )}
-          {statusBadge}
-          {material.hasPreview ? (
-            <Button variant="secondary" size="sm" onClick={onView}>
-              {t("g2.materials.scan.readText")}
-            </Button>
-          ) : status === "COMPLETED" && (
-            <Button
-              variant="secondary"
-              size="sm"
-              leadingIcon={Download}
-              aria-label={`${t("g2.materials.downloadOriginal")} ${material.originalFilename}`}
-              onClick={onDownload}
-            >
-              {t("g2.materials.downloadOriginal")}
-            </Button>
-          )}
-          {status === "COMPLETED" && (
+          <div className={cx(
+            "grid w-full max-w-full grid-cols-[minmax(0,1fr)_6rem_2rem_2rem] items-center gap-0.5 min-[360px]:gap-1 sm:grid-cols-[minmax(0,1fr)_7rem_2rem_2rem] sm:gap-2",
+            isEnglish ? "sm:w-88" : "sm:w-76",
+          )}>
+            <div className="flex min-w-0 justify-end max-[360px]:[&>span>svg]:hidden [&>span]:w-full [&>span]:shrink [&>span]:justify-center [&>span]:text-center [&>span]:whitespace-normal [&>span]:px-1">
+              {statusBadge}
+            </div>
+            {showRetry ? (
+              <Button variant="secondary" size="sm" className="w-full whitespace-nowrap max-sm:px-1" onClick={onRetry} disabled={!courseActive}>
+                {t("g2.materials.retry")}
+              </Button>
+            ) : material.hasPreview ? (
+              <Button variant="secondary" size="sm" className="w-full whitespace-nowrap max-sm:px-1" onClick={onView}>
+                {t("g2.materials.scan.readText")}
+              </Button>
+            ) : showSources && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full max-sm:px-1"
+                title={t("g2.materials.downloadOriginal")}
+                aria-label={`${t("g2.materials.downloadOriginal")} ${material.originalFilename}`}
+                onClick={onDownload}
+              >
+                <Download aria-hidden="true" className="size-4 sm:hidden" />
+                <span className="hidden sm:inline">{t("g2.materials.downloadOriginal")}</span>
+              </Button>
+            )}
+            {(showSources || showRetry) && (
+              <button
+                type="button"
+                disabled={sourceUnavailable}
+                onClick={showSources ? onInspect : onView}
+                title={secondaryLabel}
+                aria-label={`${secondaryLabel} · ${material.originalFilename}`}
+                className={cx(
+                  "col-start-3 inline-flex size-8 items-center justify-center rounded-eb-md border border-line bg-surface text-link transition-colors",
+                  sourceUnavailable ? "cursor-not-allowed opacity-40" : "cursor-pointer hover:bg-selected",
+                  FOCUS_RING,
+                )}
+              >
+                <FileText aria-hidden="true" size={15} strokeWidth={1.75} />
+              </button>
+            )}
             <button
               type="button"
-              onClick={onInspect}
-              aria-label={`${t("g2.materials.scan.inspect")} · ${material.originalFilename}`}
+              onClick={onDelete}
+              aria-label={t("g2.materials.delete", { name: material.originalFilename })}
               className={cx(
-                "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-eb-md border border-line bg-surface px-2.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-selected",
+                "col-start-4 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-eb-md border border-line-soft bg-surface text-ink-secondary transition-colors hover:bg-error-bg hover:text-error-text",
                 FOCUS_RING,
               )}
             >
-              <FileText aria-hidden="true" size={13} strokeWidth={1.75} />
-              <span>{t("g2.materials.scan.inspect")}</span>
+              <Trash2 aria-hidden="true" size={15} strokeWidth={1.75} />
             </button>
-          )}
-          {status === "FAILED" && (
-            <Button variant="secondary" size="sm" onClick={onRetry} disabled={!courseActive}>
-              {t("g2.materials.retry")}
-            </Button>
-          )}
-          <button
-            type="button"
-            onClick={onDelete}
-            aria-label={t("g2.materials.delete", { name: material.originalFilename })}
-            className={cx(
-              "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-eb-md border border-line-soft bg-surface text-ink-secondary transition-colors hover:bg-error-bg hover:text-error-text",
-              FOCUS_RING,
-            )}
-          >
-            <Trash2 aria-hidden="true" size={15} strokeWidth={1.75} />
-          </button>
+          </div>
         </div>
       </div>
     </li>
@@ -354,9 +397,7 @@ function UploadDialog({
     uploaded: number;
     failed: number;
     invalidRejected: number;
-    processingFailed: number;
     pending: string[];
-    reuploaded: boolean;
     cleanupFailed: boolean;
   }) => void;
 }) {
@@ -385,7 +426,6 @@ function UploadDialog({
     let uploaded = 0;
     let failed = 0;
     let invalidRejected = 0;
-    let reuploaded = false;
     let cleanupFailed = false;
     let pendingReplaceCleaned = false;
 
@@ -415,7 +455,6 @@ function UploadDialog({
             pendingReplaceCleaned = true;
             try {
               await materialService.deleteMaterial(reuploadTarget.id);
-              reuploaded = true;
             } catch {
               cleanupFailed = true;
             }
@@ -448,7 +487,7 @@ function UploadDialog({
     setMinimized(false);
     const hasRejected = queue.some(q => q.error && !q.done && !files.includes(q));
     if (!hasRejected && !invalidRejected && failed === processingFailed) onClose();
-    onResult?.({ uploaded, failed, invalidRejected, processingFailed, pending, reuploaded, cleanupFailed });
+    onResult?.({ uploaded, failed, invalidRejected: invalidRejected + Number(hasRejected), pending, cleanupFailed });
     if (anyUploaded) void onUploaded();
   }
 
@@ -630,8 +669,14 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
     newMaterialId: string;
     oldFailedId: string;
   } | null>(null);
-  const recent = useRef(new Set<string>());
+  const recent = useRef<string[][]>([]);
   const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
+  const notifyUpload = useCallback((success: boolean) => {
+    setToast({
+      type: success ? "success" : "error",
+      title: t(success ? "g2.materials.toast.success" : "g2.materials.toast.failure"),
+    });
+  }, [t]);
   const downloadOriginal = async (material: TeachingMaterial) => {
     try {
       await materialService.downloadOriginal(material);
@@ -670,22 +715,21 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
   const refreshMaterials = useCallback(async () => {
     try {
       const materials = await materialService.getMaterialsByCourse(courseId);
-      for (const material of materials) {
-        if (!recent.current.has(material.id)) continue;
-        if (material.processingStatus === "COMPLETED" || material.processingStatus === "FAILED") {
-          recent.current.delete(material.id);
-          const ready = material.processingStatus === "COMPLETED";
-          setToast({ type: ready ? "success" : "error",
-            title: t(ready ? "g2.materials.toast.ready" : "g2.materials.toast.savedError", { name: material.originalFilename }) });
+      recent.current = recent.current.filter(ids => {
+        const result = uploadOutcome(ids, materials);
+        if (result === "pending") return true;
+        if (result === "failure" || !ids.includes(deferredReplaceRef.current?.newMaterialId ?? "")) {
+          notifyUpload(result === "success");
         }
-      }
+        return false;
+      });
       setInsights((prev) => (prev ? { ...prev, materials } : prev));
       return true;
     } catch {
       setToast({ type: "error", title: t("g2.materials.loadError") });
       return false;
     }
-  }, [courseId, t]);
+  }, [courseId, t, notifyUpload]);
 
   useEffect(() => {
     const hasProcessing = insights?.materials.some(
@@ -713,13 +757,13 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
         .deleteMaterial(oldId)
         .then(() => {
           setInsights((prev) => (prev ? { ...prev, materials: prev.materials.filter((m) => m.id !== oldId) } : prev));
-          setToast({ type: "success", title: t("g2.materials.toast.reuploaded") });
+          notifyUpload(true);
         })
-        .catch(() => setToast({ type: "error", title: t("g2.materials.deleteDialog.failed") }));
+        .catch(() => notifyUpload(false));
     } else if (replacement.processingStatus === "FAILED") {
       deferredReplaceRef.current = null;
     }
-  }, [insights, refreshMaterials, t]);
+  }, [insights, notifyUpload]);
 
   async function confirmDelete() {
     if (!toDelete) return;
@@ -822,30 +866,14 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
           onDeferReplaceCleanup={(newMaterialId, oldFailedId) => {
             deferredReplaceRef.current = { newMaterialId, oldFailedId };
           }}
-          onResult={({ uploaded, failed, invalidRejected, processingFailed, pending, reuploaded, cleanupFailed }) => {
-            pending.forEach(id => recent.current.add(id));
-            if (cleanupFailed) {
-              setToast({ type: "error", title: t("g2.materials.deleteDialog.failed") });
-            } else if (processingFailed && processingFailed === failed && !invalidRejected) {
-              setToast({ type: "error", title: t("g2.materials.toast.processingFailed", { count: processingFailed }) });
-            } else if (invalidRejected > 0 && failed === 0) {
-              setToast({ type: "error", title: t("g2.materials.toast.uploadInvalidFile") });
-            } else if (failed + invalidRejected > 0) {
-              setToast({
-                type: "error",
-                title: t("g2.materials.toast.uploadFailed", { count: failed + invalidRejected }),
-              });
-            } else if (reuploaded) {
-              setToast({ type: "success", title: t("g2.materials.toast.reuploaded") });
-            } else if (pending.length > 0) {
-              setToast({ type: "success", title: t("g2.materials.toast.saved", { count: uploaded }) });
-            } else if (uploaded > 0) {
-              setToast({ type: "success", title: t("g2.materials.toast.uploaded", { count: uploaded }) });
-            }
+          onResult={({ uploaded, failed, invalidRejected, pending, cleanupFailed }) => {
+            if (cleanupFailed || failed || invalidRejected) notifyUpload(false);
+            else if (pending.length) recent.current.push(pending);
+            else if (uploaded) notifyUpload(true);
           }}
         />
       )}
-        <section className="flex flex-col gap-1 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+        <section className="flex flex-col gap-1 rounded-eb-xl bg-surface px-2 py-5 shadow-eb-card min-[360px]:px-4 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="sr-only">{t("g2.materials.uploadedTitle", { count: s.documents })}</h2>
             {s.documents > 0 && (

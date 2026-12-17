@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 import i18n, { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, syncDocumentLanguage } from "@/lib/i18n";
 
 describe("i18n (Language Configuration & Document Lang Sync)", () => {
+  it("uses plain Vietnamese actions and short upload results", () => {
+    const vi = i18n.getFixedT("vi");
+    assert.equal(vi("caseReview.openRubric"), "Đánh giá tình huống");
+    assert.equal(vi("g5.review.pageTitle"), "Xem lại lựa chọn");
+    assert.equal(vi("g5.reflection.submit"), "Nộp bài tổng kết");
+    assert.equal(vi("g2.materials.toast.success"), "Thành công");
+    assert.equal(vi("g2.materials.toast.failure"), "Thất bại");
+  });
   it("defaults to Vietnamese with supported languages vi and en", () => {
     assert.equal(DEFAULT_LANGUAGE, "vi");
     assert.deepEqual([...SUPPORTED_LANGUAGES], ["vi", "en"]);

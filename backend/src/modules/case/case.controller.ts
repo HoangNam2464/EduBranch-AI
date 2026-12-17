@@ -8,6 +8,7 @@ import {
   Patch,
   Body,
   Headers,
+  Header,
   Param,
   HttpCode,
   HttpStatus,
@@ -118,6 +119,19 @@ export class CaseController {
       status: "SUCCESS",
       data: cases,
     };
+  }
+
+  @Roles("LECTURER")
+  @Get("cases/generation/status")
+  @Header("Cache-Control", "private, no-store")
+  async generationStatus(
+    @CurrentUser() user: { id: string; role: string },
+    @Headers("idempotency-key") key?: string,
+  ) {
+    if (user.role !== "LECTURER") throw new ForbiddenException();
+    const value = key?.trim();
+    if (!value || value.length < 8 || value.length > 128) throw new BadRequestException();
+    return { status: "SUCCESS", data: await this.caseService.generationStatus(user.id, value) };
   }
 
   @Get("cases/:id")

@@ -26,7 +26,7 @@ export function AdminLoginPage() {
   const login = useAuthStore((s) => s.login);
   const [submitting, setSubmitting] = useState(false);
 
-  const [username, setUsername] = useState("admin");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -95,7 +95,6 @@ export function AdminLoginPage() {
           required
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="admin"
         />
         <AuthPasswordField
           id="admin-password"
@@ -104,7 +103,6 @@ export function AdminLoginPage() {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••••"
         />
 
         <div className="flex h-[22px] items-center">

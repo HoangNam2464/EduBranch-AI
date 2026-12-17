@@ -254,6 +254,10 @@ function ReviewContent({
       setReflectionError(t("g5.reflection.required"));
       return;
     }
+    if (Array.from(reflectionText.trim()).length < 10) {
+      setReflectionError(t("g5.feedback.reflectionMin"));
+      return;
+    }
     setSubmittingReflection(true);
     setReflectionError(null);
     try {
@@ -677,7 +681,7 @@ function ReviewContent({
                   <div className="flex items-center justify-between gap-2">
                     <ActionError message={reflectionError} />
                     <span id="reflection-count" className="ml-auto text-[12px] leading-4 tabular-nums text-ink-secondary">
-                      {t("g5.common.charCount", { count: reflectionText.length, max: REFLECTION_MAX_LENGTH })}
+                      {t("g5.common.charCount", { count: Array.from(reflectionText.trim()).length, max: REFLECTION_MAX_LENGTH })}
                     </span>
                   </div>
                 </div>

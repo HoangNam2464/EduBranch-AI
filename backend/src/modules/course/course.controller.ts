@@ -149,6 +149,16 @@ export class CourseController {
   }
 
   @Roles("LECTURER", "ADMIN")
+  @Delete(":courseId/students/:studentId")
+  async removeStudent(
+    @Param("courseId", ParseUUIDPipe) courseId: string,
+    @Param("studentId", ParseUUIDPipe) studentId: string,
+    @CurrentUser() user: { id: string; role: string },
+  ) {
+    const data = await this.courseService.removeStudent(courseId, studentId, user);
+    return { status: "SUCCESS", data };
+  }
+
   @Get(":courseId/students")
   async getCourseStudents(
     @Param("courseId", ParseUUIDPipe) courseId: string,

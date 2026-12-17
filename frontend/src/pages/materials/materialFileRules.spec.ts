@@ -2,6 +2,16 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { filterMaterials, isAcceptedFile } from "@/pages/materials/materialFileRules";
 import type { TeachingMaterial } from "@/types";
+import { uploadOutcome } from "./uploadOutcome";
+
+it("waits for all files and retains a failed result for a mixed upload", () => {
+  const ready = { id: "first", processingStatus: "COMPLETED" } as const;
+  const ids = ["first", "second"];
+  assert.equal(uploadOutcome(ids, [ready]), "pending");
+  assert.equal(uploadOutcome(ids, [ready, { id: "second", processingStatus: "PROCESSING" }]), "pending");
+  assert.equal(uploadOutcome(ids, [ready, { id: "second", processingStatus: "FAILED" }]), "failure");
+  assert.equal(uploadOutcome(ids, [ready, { id: "second", processingStatus: "COMPLETED" }]), "success");
+});
 
 const PDF = "application/pdf";
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";

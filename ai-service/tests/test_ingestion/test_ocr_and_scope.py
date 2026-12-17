@@ -134,7 +134,8 @@ async def test_scope_model_does_not_receive_unbounded_documents():
         await check_semantic_scope("a" * 65_000, provider)
     assert len(provider.generate_structured.call_args.kwargs["prompt"]) < 4300
     provider.generate_structured.return_value = {"scope": "SINGLE", "concepts": ["Database design", "invented"]}
-    assert await check_semantic_scope("Lecture 3. Database design", provider) == ["Database design"]
+    assert await check_semantic_scope("Lecture 3. Database design", provider, timeout_seconds=150) == ["Database design"]
+    assert provider.generate_structured.call_args.kwargs["timeout_seconds"] == 150
     provider.generate_structured.return_value = {}
     with pytest.raises(ValueError):
         await check_semantic_scope("incomplete result", provider)
