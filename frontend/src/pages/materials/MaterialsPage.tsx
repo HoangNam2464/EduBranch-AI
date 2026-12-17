@@ -56,7 +56,7 @@ function MaterialRow({
   onDelete: () => void;
   onRetry: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const ext = extensionOf(material.originalFilename).slice(1).toUpperCase();
   const size = formatFileSize(material.sizeBytes, t);
   const uploadedDate = new Date(material.uploadedAt);
@@ -152,6 +152,11 @@ function MaterialRow({
     material.extractedChars !== undefined &&
     material.extractedChars < LOW_EXTRACTED_CHARS_THRESHOLD;
 
+  const showRetry = status === "FAILED";
+  const showSources = status === "COMPLETED";
+  const sourceUnavailable = showRetry && !material.hasPreview;
+  const secondaryLabel = t(showSources || sourceUnavailable ? "g2.materials.scan.inspect" : "g2.materials.scan.readText");
+  const isEnglish = i18n.language.startsWith("en");
   let statusBadge: ReactNode = null;
   if (status === "COMPLETED") {
     statusBadge = (
@@ -180,14 +185,15 @@ function MaterialRow({
     statusBadge = (
       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-error-bg px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-error-text">
         <CircleAlert aria-hidden="true" size={13} strokeWidth={1.75} className="shrink-0" />
-        <span>{t("g2.materials.statusFailed")}</span>
+        <span className={isEnglish ? "hidden sm:inline" : undefined}>{t("g2.materials.statusFailed")}</span>
+        {isEnglish && <span className="sm:hidden">{t("g2.sources.statusFailed")}</span>}
       </span>
     );
   }
 
   return (
     <li className="border-b border-canvas last:border-b-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-md px-2 py-3 transition-colors hover:bg-canvas">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-eb-md py-3 transition-colors hover:bg-canvas sm:px-2">
         <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
           <span
             aria-hidden="true"
@@ -253,7 +259,7 @@ function MaterialRow({
           </span>
         </div>
 
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:max-w-full">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto sm:max-w-full">
           {isLowExtractedText && (
             <span
               title={t("g3.generation.failedInsufficientContext")}
@@ -265,52 +271,62 @@ function MaterialRow({
               </span>
             </span>
           )}
-          {statusBadge}
-          {material.hasPreview ? (
-            <Button variant="secondary" size="sm" onClick={onView}>
-              {t("g2.materials.scan.readText")}
-            </Button>
-          ) : status === "COMPLETED" && (
-            <Button
-              variant="secondary"
-              size="sm"
-              leadingIcon={Download}
-              aria-label={`${t("g2.materials.downloadOriginal")} ${material.originalFilename}`}
-              onClick={onDownload}
-            >
-              {t("g2.materials.downloadOriginal")}
-            </Button>
-          )}
-          {status === "COMPLETED" && (
+          <div className={cx(
+            "grid w-full max-w-full grid-cols-[minmax(0,1fr)_6rem_2rem_2rem] items-center gap-0.5 min-[360px]:gap-1 sm:grid-cols-[minmax(0,1fr)_7rem_2rem_2rem] sm:gap-2",
+            isEnglish ? "sm:w-88" : "sm:w-76",
+          )}>
+            <div className="flex min-w-0 justify-end max-[360px]:[&>span>svg]:hidden [&>span]:w-full [&>span]:shrink [&>span]:justify-center [&>span]:text-center [&>span]:whitespace-normal [&>span]:px-1">
+              {statusBadge}
+            </div>
+            {showRetry ? (
+              <Button variant="secondary" size="sm" className="w-full whitespace-nowrap max-sm:px-1" onClick={onRetry} disabled={!courseActive}>
+                {t("g2.materials.retry")}
+              </Button>
+            ) : material.hasPreview ? (
+              <Button variant="secondary" size="sm" className="w-full whitespace-nowrap max-sm:px-1" onClick={onView}>
+                {t("g2.materials.scan.readText")}
+              </Button>
+            ) : showSources && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full max-sm:px-1"
+                title={t("g2.materials.downloadOriginal")}
+                aria-label={`${t("g2.materials.downloadOriginal")} ${material.originalFilename}`}
+                onClick={onDownload}
+              >
+                <Download aria-hidden="true" className="size-4 sm:hidden" />
+                <span className="hidden sm:inline">{t("g2.materials.downloadOriginal")}</span>
+              </Button>
+            )}
+            {(showSources || showRetry) && (
+              <button
+                type="button"
+                disabled={sourceUnavailable}
+                onClick={showSources ? onInspect : onView}
+                title={secondaryLabel}
+                aria-label={`${secondaryLabel} · ${material.originalFilename}`}
+                className={cx(
+                  "col-start-3 inline-flex size-8 items-center justify-center rounded-eb-md border border-line bg-surface text-link transition-colors",
+                  sourceUnavailable ? "cursor-not-allowed opacity-40" : "cursor-pointer hover:bg-selected",
+                  FOCUS_RING,
+                )}
+              >
+                <FileText aria-hidden="true" size={15} strokeWidth={1.75} />
+              </button>
+            )}
             <button
               type="button"
-              onClick={onInspect}
-              aria-label={`${t("g2.materials.scan.inspect")} · ${material.originalFilename}`}
+              onClick={onDelete}
+              aria-label={t("g2.materials.delete", { name: material.originalFilename })}
               className={cx(
-                "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-eb-md border border-line bg-surface px-2.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-selected",
+                "col-start-4 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-eb-md border border-line-soft bg-surface text-ink-secondary transition-colors hover:bg-error-bg hover:text-error-text",
                 FOCUS_RING,
               )}
             >
-              <FileText aria-hidden="true" size={13} strokeWidth={1.75} />
-              <span>{t("g2.materials.scan.inspect")}</span>
+              <Trash2 aria-hidden="true" size={15} strokeWidth={1.75} />
             </button>
-          )}
-          {status === "FAILED" && (
-            <Button variant="secondary" size="sm" onClick={onRetry} disabled={!courseActive}>
-              {t("g2.materials.retry")}
-            </Button>
-          )}
-          <button
-            type="button"
-            onClick={onDelete}
-            aria-label={t("g2.materials.delete", { name: material.originalFilename })}
-            className={cx(
-              "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-eb-md border border-line-soft bg-surface text-ink-secondary transition-colors hover:bg-error-bg hover:text-error-text",
-              FOCUS_RING,
-            )}
-          >
-            <Trash2 aria-hidden="true" size={15} strokeWidth={1.75} />
-          </button>
+          </div>
         </div>
       </div>
     </li>
@@ -654,13 +670,13 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
     oldFailedId: string;
   } | null>(null);
   const recent = useRef<string[][]>([]);
+  const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
   const notifyUpload = useCallback((success: boolean) => {
     setToast({
       type: success ? "success" : "error",
       title: t(success ? "g2.materials.toast.success" : "g2.materials.toast.failure"),
     });
   }, [t]);
-  const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
   const downloadOriginal = async (material: TeachingMaterial) => {
     try {
       await materialService.downloadOriginal(material);
@@ -857,7 +873,7 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
           }}
         />
       )}
-        <section className="flex flex-col gap-1 rounded-eb-xl bg-surface p-5 shadow-eb-card">
+        <section className="flex flex-col gap-1 rounded-eb-xl bg-surface px-2 py-5 shadow-eb-card min-[360px]:px-4 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="sr-only">{t("g2.materials.uploadedTitle", { count: s.documents })}</h2>
             {s.documents > 0 && (

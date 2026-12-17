@@ -2453,3 +2453,16 @@
 | `g2.materials.scan.readText` | Xem văn bản | View text | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
 | `g2.materials.scan.inspect` | Xem nguồn | View sources | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
 | `g2.materials.scan.back` | Quay lại tài liệu | Back to materials | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.courses.details.remove` | Gỡ khỏi lớp | Remove | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.courses.details.removeNamed` | Gỡ khỏi lớp · {{name}} | Remove {{name}} from class | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.courses.details.removeConfirm` | Gỡ {{name}} ({{email}}) khỏi lớp? Bài làm và tài khoản vẫn được giữ lại. | Remove {{name}} ({{email}}) from this class? Their work and account will be kept. | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.courses.details.removed` | Đã gỡ {{name}} khỏi lớp. | Removed {{name}} from the class. | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.courses.details.removeFailed` | Chưa gỡ được sinh viên. Hãy tải lại danh sách. | Could not remove the student. Reload the roster. | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.materials.toast.success` | Thành công | Success | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.materials.toast.failure` | Thất bại | Failed | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.materials.scan.loadFile` | Nạp tệp | Load file | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.materials.scan.readPages` | Đọc văn bản và OCR khi cần | Read text and run OCR if needed | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.materials.scan.checkScope` | Kiểm tra phạm vi bài giảng | Check lecture scope | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.materials.scan.indexFile` | Lập chỉ mục tài liệu | Index document | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.materials.scan.finished` | Hoàn tất | Complete | PROPOSED | — | — | FIN400 and roster QA |
+| `g2.materials.scan.waiting` | Chờ xử lý | Waiting | PROPOSED | — | — | FIN400 and roster QA |

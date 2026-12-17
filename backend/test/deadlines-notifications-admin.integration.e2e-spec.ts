@@ -426,6 +426,13 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
         .expect(200);
     }
 
+    for (const student of [auth.stuA, auth.stuB]) {
+      const bell = await http().get("/api/v1/notifications").set("Authorization", student).expect(200);
+      expect(bell.body.data).toMatchObject({
+        unreadCount: 1,
+        items: [{ type: "CASE_PUBLISHED", linkPath: `/student/cases/${caseId}/branching-play` }],
+      });
+    }
     const stuGet = await http()
       .get(`/api/v1/cases/${caseId}`)
       .set("Authorization", auth.stuA)
@@ -520,6 +527,9 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
         feedbackText: "Thấu đáo và bám sát dữ kiện quản trị doanh nghiệp trước thời hạn.",
       })
       .expect(201);
+
+    const notices = await q("SELECT user_id, link_path FROM notifications WHERE case_id=$1 AND type='FEEDBACK_RECEIVED'", [branching.caseId]);
+    expect(notices.rows).toEqual([{ user_id: u.stuB, link_path: `/student/cases/${branching.caseId}/attempt/${completedBeforeDueId}/review` }]);
 
     const review = await seedReviewCase({
       title: "Strict Close Review Study Case",
@@ -623,11 +633,18 @@ describe("Deadlines, Late Policies, 24H/2H Reminders & Admin 7d/30d Activity Cha
     );
     expect(queuedBranch?.isLate).toBe(true);
     expect(queuedReview?.isLate).toBe(true);
+    await http().post("/api/v1/lecturer-feedback").set("Authorization", auth.lectA)
+      .send({ reviewSubmissionId: rsRes.body.data.id, feedbackText: "Đề xuất đã nêu rõ cách kiểm soát độc lập." })
+      .expect(201);
+    const notices = await q("SELECT user_id, link_path FROM notifications WHERE case_id=$1 AND type='FEEDBACK_RECEIVED'", [review.caseId]);
+    expect(notices.rows).toEqual([{ user_id: u.stuA, link_path: `/student/cases/${review.caseId}/review-study/${rsRes.body.data.id}/feedback` }]);
   });
 
   it("4. dispatches 24H & 2H In-App + SMTP Email reminders only to incomplete enrolled students in active courses with 0 duplicates across repeated runs & advisory-lock contention (CHK002)", async () => {
     if (!reachable || !notificationService || !smtp) return;
 
+    // Isolate the reminder checks from the publish and feedback events exercised above.
+    await q("DELETE FROM notifications WHERE type IN ('CASE_PUBLISHED', 'FEEDBACK_RECEIVED') AND user_id IN ($1,$2)", [u.stuA, u.stuB]);
     smtp.messages.length = 0;
     const now = new Date(Date.now() + 30 * 86_400_000);
     const dueIn20h = new Date(now.getTime() + 20 * 3_600_000).toISOString();

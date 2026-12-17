@@ -353,6 +353,10 @@ export const courseService = {
     };
   },
 
+  async removeStudent(courseId: string, studentId: string): Promise<void> {
+    await apiClient.delete(`/courses/${courseId}/students/${studentId}`);
+  },
+
   async getCourseStudents(courseId: string): Promise<CourseStudentItem[]> {
     const res = await apiClient.get<Envelope<CourseStudentRow[]>>(`/courses/${courseId}/students`);
     return (res.data.data ?? []).map(toCourseStudent);

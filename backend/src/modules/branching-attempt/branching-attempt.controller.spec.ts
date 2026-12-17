@@ -149,7 +149,7 @@ describe('BranchingAttemptController', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it.each(['', '   ', '\t\n', 'Đ'.repeat(2001), 'Đ'.repeat(1999) + '😀'])('rejects blank or oversized reflection %#', async (reflectionText) => {
+    it.each(['', '   ', '\t\n', ' 123456789 ', 'Đ'.repeat(2001), 'Đ'.repeat(1999) + '😀'])('rejects blank or oversized reflection %#', async (reflectionText) => {
       await expect(
         pipe.transform({ reflectionText }, { type: 'body', metatype: SubmitReflectionDto }),
       ).rejects.toThrow(BadRequestException);
@@ -164,8 +164,8 @@ describe('BranchingAttemptController', () => {
 
     it('validates SubmitReflectionDto type and whitelist', async () => {
       await expect(
-        pipe.transform({ reflectionText: 'x' }, { type: 'body', metatype: SubmitReflectionDto }),
-      ).resolves.toEqual({ reflectionText: 'x' });
+        pipe.transform({ reflectionText: '1234567890' }, { type: 'body', metatype: SubmitReflectionDto }),
+      ).resolves.toEqual({ reflectionText: '1234567890' });
       await expect(
         pipe.transform({ reflectionText: 42 }, { type: 'body', metatype: SubmitReflectionDto }),
       ).rejects.toThrow(BadRequestException);

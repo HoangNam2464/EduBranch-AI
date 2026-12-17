@@ -27,9 +27,9 @@ export function ResultCount({
   if (typeof shownCount === "number") {
     return (
       <div className={cx("flex flex-wrap items-center gap-3 text-[14px] leading-5 text-ink-secondary", className)}>
-        <span id={statusId} aria-live="polite" className="inline-flex items-center gap-1.5">
-          <span>{leadingLabel}</span>
-          <strong className="font-semibold tabular-nums text-ink">{shownCount}</strong>
+        <span id={statusId} aria-live="polite" className="inline-block">
+          <span>{leadingLabel}</span>{" "}
+          <strong className="font-semibold tabular-nums text-ink">{shownCount}</strong>{" "}
           <span>{trailingLabel}</span>
         </span>
         <span aria-hidden="true" className="hidden h-3.5 w-px bg-line sm:inline-block" />
