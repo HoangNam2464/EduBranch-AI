@@ -230,6 +230,17 @@ export class CaseService {
     return this.getCaseById(caseId, "LECTURER", lecturerId);
   }
 
+  async generationStatus(lecturerId: string, key: string) {
+    const result = await this.db.query(
+      `SELECT status, case_id, error_code FROM case_generation_requests
+        WHERE lecturer_id = $1 AND idempotency_key = $2 AND expires_at > NOW()`,
+      [lecturerId, key],
+    );
+    const row = result.rows[0];
+    if (!row) throw new NotFoundException();
+    return { status: row.status, caseId: row.case_id, errorCode: row.error_code };
+  }
+
   async generateCase(
     courseId: string,
     lecturerId: string,

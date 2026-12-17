@@ -131,6 +131,16 @@ function MaterialRow({
               : stage === "DOWNLOADING"
                 ? t("g2.materials.scan.stageDownloading")
                 : t("g2.materials.scan.stageQueued");
+  const currentStep = stage === "EMBEDDING" ? 3
+    : stage === "VALIDATING_SCOPE" || stage === "CHUNKING" ? 2
+    : isOcrActive || stage === "PARSING_TEXT" ? 1
+    : stage === "DOWNLOADING" ? 0 : -1;
+  const steps = [
+    t("g2.materials.scan.loadFile"),
+    t("g2.materials.scan.readPages"),
+    t("g2.materials.scan.checkScope"),
+    t("g2.materials.scan.indexFile"),
+  ];
   const slaHint = stage === "VALIDATING_SCOPE" || stage === "EMBEDDING"
     ? t("g2.materials.scan.processingBudget")
     : isOcrActive
@@ -203,7 +213,7 @@ function MaterialRow({
             {isActivelyProcessing && !previewOnly && (
               <div className="mt-1.5 flex w-full max-w-[540px] flex-col gap-1">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] leading-4">
-                  <span className="font-medium text-link">{stageLabel}</span>
+                  <span role="status" className="text-sm font-medium text-link">{stageLabel} · {progressPercent}%</span>
                   <span className="tabular-nums text-ink-secondary">
                     {elapsedSec}s · {slaHint}
                   </span>
@@ -217,10 +227,26 @@ function MaterialRow({
                   className="h-1.5 w-full overflow-hidden rounded-full bg-line"
                 >
                   <div
-                    className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+                    className="h-full rounded-full bg-primary motion-safe:transition-[width] duration-500 ease-out"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
+                <ol className="mt-1 divide-y divide-line text-xs">
+                  {steps.map((label, index) => {
+                    const done = index < currentStep;
+                    const active = index === currentStep;
+                    const Icon = done ? CircleCheck : active ? LoaderCircle : Clock;
+                    return (
+                      <li key={label} aria-current={active ? "step" : undefined}
+                        className={cx("flex items-center gap-2 py-2", done ? "text-success-text" : active ? "text-link" : "text-ink-secondary")}>
+                        <Icon aria-hidden="true" size={14} className={cx("shrink-0", active && "motion-safe:animate-spin")} />
+                        <span className="flex-1">{label}</span>
+                        <span className="text-right">{done ? t("g2.materials.scan.finished") : active
+                          ? t("g2.materials.statusProcessing") : t("g2.materials.scan.waiting")}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
               </div>
             )}
           </span>

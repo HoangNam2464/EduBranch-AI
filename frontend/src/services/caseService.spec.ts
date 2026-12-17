@@ -1,11 +1,42 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { AxiosError } from "axios";
 import apiClient from "@/services/apiClient";
 import { CASE_GENERATION_TIMEOUT_MS, caseService } from "@/services/caseService";
 
 describe("caseService.generateCase (Spec 020 T1/T4/C7)", () => {
-  it("waits beyond the 200s gateway budget and forwards learningMode + Idempotency-Key header", async () => {
-    assert.equal(CASE_GENERATION_TIMEOUT_MS, 215_000);
+  it("reads the original result after a 524 without another AI request", async () => {
+    const post = apiClient.post;
+    const get = apiClient.get;
+    let posts = 0;
+    const reads: string[] = [];
+    try {
+      apiClient.post = async () => {
+        posts++;
+        throw new AxiosError("edge", undefined, undefined, undefined, { status: 524 } as never);
+      };
+      apiClient.get = (async (url: string, config?: { headers?: Record<string, string> }) => {
+        reads.push(url);
+        if (url.endsWith("/status")) {
+          assert.equal(config?.headers?.["Idempotency-Key"], "studio-test");
+          return { data: { data: { status: "COMPLETED", caseId: "original" } } };
+        }
+        return { data: { data: { id: "original", nodes: [] } } };
+      }) as typeof apiClient.get;
+      const detail = await caseService.generateCase({
+        courseId: "course", learningMode: "BRANCHING_STUDY", materialIds: ["mat"], idempotencyKey: "studio-test",
+      });
+      assert.equal(detail.id, "original");
+      assert.equal(posts, 1);
+      assert.deepEqual(reads, ["/cases/generation/status", "/cases/original"]);
+    } finally {
+      apiClient.post = post;
+      apiClient.get = get;
+    }
+  });
+
+  it("waits beyond the 270s gateway budget and forwards learningMode + Idempotency-Key header", async () => {
+    assert.equal(CASE_GENERATION_TIMEOUT_MS, 285_000);
 
     const originalPost = apiClient.post;
     try {
@@ -55,7 +86,7 @@ describe("caseService.generateCase (Spec 020 T1/T4/C7)", () => {
         topicHint: "Rủi ro thanh khoản",
         idempotencyKey: "studio-spec020-key-01",
       });
-      assert.equal(capturedConfig?.timeout, 215_000);
+      assert.equal(capturedConfig?.timeout, 285_000);
       assert.equal(capturedConfig?.headers?.["Idempotency-Key"], "studio-spec020-key-01");
       assert.equal(created.id, "case-rev-020");
       assert.equal(created.learningMode, "REVIEW_STUDY");

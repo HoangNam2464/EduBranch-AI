@@ -58,6 +58,17 @@ describe('CaseService', () => {
     expect(service).toBeDefined();
   });
 
+  it('checks generation status only for the owner and never starts a run', async () => {
+    mockDbService.query.mockResolvedValueOnce({ rows: [] });
+    await expect(service.generationStatus('other', 'studio-key')).rejects.toThrow(NotFoundException);
+    expect(mockDbService.query).toHaveBeenCalledWith(
+      expect.stringContaining('lecturer_id = $1 AND idempotency_key = $2'), ['other', 'studio-key'],
+    );
+    mockDbService.query.mockResolvedValueOnce({ rows: [{ status: 'IN_PROGRESS' }] });
+    expect(await service.generationStatus('owner', 'studio-key')).toMatchObject({ status: 'IN_PROGRESS' });
+    expect(mockAiClientService.generateCase).not.toHaveBeenCalled();
+  });
+
   describe('generateCase', () => {
     const CHUNK_1 = '11111111-1111-4111-8111-111111111111';
 
