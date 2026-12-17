@@ -217,6 +217,15 @@ describe("AuthService (Spec 021: Sessions, Remember Me, Recovery & Lecturer Pend
   });
 
   describe("login & Remember Me (A7)", () => {
+    it("prefers the original demo alias for display while keeping real account priority", async () => {
+      mockDbService.query.mockResolvedValueOnce({ rows: [] });
+      await expect(service.login({ email: "alias@example.test", password: "unused" }))
+        .rejects.toBeInstanceOf(UnauthorizedException);
+      const sql = mockDbService.query.mock.calls[0][0];
+      expect(sql).toContain("COALESCE(legacy_demo_login, demo_login, email) AS email");
+      expect(sql).toContain("NOT EXISTS (SELECT 1 FROM users real_user WHERE real_user.email = $1)");
+    });
+
     it("does not issue a JWT if the verified password has already changed", async () => {
       const verifiedHash = await bcrypt.hash("CorrectPassword123!", 4);
       mockDbService.query

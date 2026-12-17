@@ -65,8 +65,8 @@ export class CourseController {
 
   @Roles("LECTURER", "ADMIN")
   @Get("subjects")
-  async listSubjects(@CurrentUser() user: { role: string }) {
-    return { status: "SUCCESS", data: await this.courseService.listSubjects(user.role === "ADMIN") };
+  async listSubjects(@CurrentUser() user: { id: string; role: string }) {
+    return { status: "SUCCESS", data: await this.courseService.listSubjects(user.role === "ADMIN", user.id) };
   }
 
   @Roles("ADMIN")

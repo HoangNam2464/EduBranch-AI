@@ -61,10 +61,11 @@ export class CourseService {
 
   constructor(private readonly db: DatabaseService) {}
 
-  async listSubjects(includeInactive: boolean) {
+  async listSubjects(includeInactive: boolean, userId: string) {
     return (await this.db.query(
-      "SELECT code, name, active FROM subject_catalog WHERE active OR $1 ORDER BY code",
-      [includeInactive],
+      `SELECT code, name, active FROM subject_catalog
+        WHERE $1 OR (active AND subject_available_to(code, $2)) ORDER BY code`,
+      [includeInactive, userId],
     )).rows;
   }
 
@@ -86,7 +87,7 @@ export class CourseService {
     const courseId = randomUUID();
     const result = await this.db.query(
       `INSERT INTO courses (id, name, description, course_code, lecturer_id, academic_year, section_code, semester)
-       SELECT $1, $2, $3, $4::varchar, $5, $6, $7, $8 FROM subject_catalog WHERE code = $4 AND active
+       SELECT $1, $2, $3, $4::varchar, $5, $6, $7, $8 FROM subject_catalog WHERE code = $4 AND active AND subject_available_to(code, $5)
        RETURNING id, name, description, course_code, academic_year, section_code, semester, lecturer_id, is_active AS active, is_active, created_at, updated_at`,
       [courseId, dto.name.trim(), dto.description ?? null, trimmedCode, lecturerId, dto.academicYear ?? null,
         dto.sectionCode ?? null, dto.semester ?? null],
@@ -254,7 +255,7 @@ export class CourseService {
         throw new BadRequestException("Course code is required");
       }
       subjectCheck = ` AND (upper(btrim(course_code)) = $${i}::varchar OR
-        EXISTS (SELECT 1 FROM subject_catalog WHERE code = $${i} AND active))`;
+        EXISTS (SELECT 1 FROM subject_catalog WHERE code = $${i} AND active AND subject_available_to(code, courses.lecturer_id)))`;
       updates.push(`course_code = $${i++}`);
       params.push(trimmedCode);
     }
@@ -483,7 +484,7 @@ export class CourseService {
     const res = await this.db.query(
       `SELECT u.id AS student_id,
               u.full_name,
-              COALESCE(u.demo_login, u.email) AS email,
+              COALESCE(u.legacy_demo_login, u.demo_login, u.email) AS email,
               u.student_code,
               u.department,
               ce.enrolled_at,

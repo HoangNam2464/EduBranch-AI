@@ -861,7 +861,7 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     }
   }, 30_000);
 
-  it("11. should verify V15 adds cases.due_at & late_policy, is_late on attempts/submissions, and notifications + notification_deliveries tables (28 public base tables, Spec 025)", async () => {
+  it("11. should verify V15 adds cases.due_at & late_policy, is_late on attempts/submissions, and notifications + notification_deliveries tables (29 public base tables including V29)", async () => {
     if (!isPostgresReachable) return;
 
     await runner.run();
@@ -887,7 +887,29 @@ describe("PostgreSQL Migration Runner & Advisory Lock (Real PostgreSQL 16 Integr
     expect(tableNames).toContain("auth_rate_windows");
     expect(tableNames).toContain("subject_catalog");
     expect(tableNames).toContain("case_source_snapshots");
-    expect(tableNames).toHaveLength(28);
+    expect(tableNames).toContain("subject_programs");
+    expect(tableNames).toHaveLength(29);
+
+    const tx = await pool.connect();
+    try {
+      await tx.query("BEGIN");
+      const id = crypto.randomUUID();
+      await tx.query(
+        "INSERT INTO users(id,email,full_name,role,department) VALUES ($1,$2,'Test','LECTURER','finance')",
+        [id, id + "@example.invalid"],
+      );
+      await tx.query("INSERT INTO subject_catalog(code,name) VALUES ('TEST-V29','Shared subject')");
+      const allowed = async () =>
+        (await tx.query("SELECT subject_available_to('TEST-V29',$1) AS ok", [id])).rows[0].ok;
+      expect(await allowed()).toBe(true);
+      await tx.query("INSERT INTO subject_programs VALUES ('TEST-V29','management','Management')");
+      expect(await allowed()).toBe(false);
+      await tx.query("INSERT INTO subject_programs VALUES ('TEST-V29','finance','Finance')");
+      expect(await allowed()).toBe(true);
+    } finally {
+      await tx.query("ROLLBACK");
+      tx.release();
+    }
 
     const colRes = await pool.query(
       `SELECT table_name, column_name, data_type, is_nullable, column_default
