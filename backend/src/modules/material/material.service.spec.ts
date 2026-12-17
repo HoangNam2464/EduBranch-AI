@@ -41,6 +41,22 @@ describe("MaterialService.uploadMaterial — archived course (C1-B)", () => {
     jest.clearAllMocks();
   });
 
+  it("acknowledges saved files before AI finishes and persists completion", async () => {
+    mockDbService.query
+      .mockResolvedValueOnce({ rows: [{ lecturer_id: "owner", is_active: true }] })
+      .mockResolvedValueOnce({ rows: [{ processing_status: "PENDING" }] })
+      .mockResolvedValueOnce({ rows: [{ processing_status: "COMPLETED" }] });
+    let finish!: (result: { chunk_count: number }) => void;
+    mockAiClient.processMaterial.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const result = await service.uploadMaterial("course-1", pdf, "owner", true);
+    expect(result.processing_status).toBe("PENDING");
+    expect(mockMinio.putObject).toHaveBeenCalledTimes(1);
+    expect(mockDbService.query).toHaveBeenCalledTimes(2);
+    finish({ chunk_count: 5 });
+    await new Promise(resolve => setImmediate(resolve));
+    expect(mockDbService.query.mock.calls[2][1][0]).toBe(5);
+  });
+
   it("reads a pending original only after confirming course ownership", async () => {
     const row = { lecturer_id: "owner", mime_type: pdf.mimetype, stored_object_key: "original", processing_status: "PENDING" };
     mockDbService.query.mockResolvedValueOnce({ rows: [row] }).mockResolvedValueOnce({ rows: [row] });

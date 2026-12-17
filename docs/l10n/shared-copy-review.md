@@ -37,8 +37,8 @@
 | `g1.landing.modes.review.receiveFeedback` | Nhận phản hồi Giảng viên → | Receive lecturer feedback → | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g4.calendar.today` | Hôm nay | Today | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g4.dashboard.createdOn` | Tạo ngày {{date}} | Created {{date}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #134 |
-| `g4.dashboard.openFeedback` | Xem bài nộp và phản hồi | View submissions and give feedback | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #134 |
-| `g4.dashboard.dueSummary` | Số case đến hạn trong tháng theo bộ lọc hiện tại · {{count}} | Cases due this month matching the filters · {{count}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #134 |
+| `g4.dashboard.openFeedback` | Mở danh sách bài nộp | View submissions and give feedback | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g4.dashboard.dueSummary` | Bài đến hạn trong tháng · {{count}} | Cases due this month matching the filters · {{count}} | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.dashboard.moreCases` | +{{count}} case khác | +{{count}} other cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g4.dashboard.access` | Truy cập | Access | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
 | `g4.dashboard.courseSectionFallback` | HỌC PHẦN | COURSE | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | PR-54-FIX |
@@ -229,7 +229,7 @@
 | `g2.common.error` | Lỗi | Error | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-026 PR #72 |
 | `g2.courses.details.retry` | Thử lại | Retry | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-026 PR #72 |
 | `g2.courses.details.statAttempts` | Lượt làm bài | Attempts | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-026 PR #72 |
-| `g2.materials.retry` | Tải lên lại | Re-upload | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
+| `g2.materials.retry` | Tải lại | Re-upload | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g2.materials.statusFailedReason` | Không đọc được nội dung tệp | Could not read file content | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-026 PR #72 |
 | `g4.stats.noData` | Chưa có dữ liệu thống kê | No statistics yet | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
 | `g4.stats.kpi.completion` | Tỷ lệ hoàn thành | Completion rate | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-022 PR #70 |
@@ -504,7 +504,7 @@
 | `g6.settings.dialog.confirm` | Lưu & Áp dụng | Save & Apply | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `g6.settings.dialog.cancel` | Hủy bỏ | Cancel | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-032 PR #75 |
 | `common.loading` | Đang tải | Loading... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.collapseHistory` | Thu gọn | Collapse | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #134 |
+| `g4.queue.collapseHistory` | Tất cả sinh viên | All students | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.queue.expandHistory` | Xem {{count}} lần nộp | Show all {{count}} submissions | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #134 |
 | `g4.queue.errors.validation` | Dữ liệu yêu cầu chưa hợp lệ. Vui lòng kiểm tra lại. | Invalid request data. Please check and try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.errors.forbidden` | Bạn không có quyền thực hiện thao tác này. | You do not have permission to perform this action. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
@@ -513,7 +513,7 @@
 | `g4.queue.errors.network` | Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng. | Cannot connect to server. Please check your network connection. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.errors.generic` | Đã có lỗi xảy ra. Vui lòng thử lại. | Something went wrong. Please try again. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.errors.loadTitle` | Không thể tải hàng đợi bài nộp | Unable to load submissions queue | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.actions.review` | Xem & nhận xét | Review & comment | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68; re-synced to shipped locale L10N-RECOVERY-2026-11-30 |
+| `g4.queue.actions.review` | Nhận xét | Review & comment | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.queue.actions.viewDetail` | Chi tiết | Details | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.allCourses` | Mọi khóa học | All courses | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.badges.completed` | Hoàn thành | Completed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
@@ -532,21 +532,21 @@
 | `g4.queue.emptyTitle` | Chưa có bài nộp nào | No submissions found | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.analysisTitle` | 1. Phân tích tình huống | 1. Situation Analysis | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g4.queue.inspector.attemptNumber` | Lần làm thứ {{n}} | Attempt #{{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.inspector.close` | Đóng khung chi tiết | Close details | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
+| `g4.queue.inspector.close` | Về danh sách | Close details | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.queue.inspector.composerNotice` | Nhận xét 100% mang tính định tính sư phạm. Không có AI chấm điểm và không gán điểm số/thang điểm. | 100% human qualitative academic feedback. No AI grading and no numerical scoring. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.inspector.composerTitle` | Nhận xét định tính của giảng viên | Lecturer Qualitative Feedback | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
+| `g4.queue.inspector.composerTitle` | Nhận xét của giảng viên | Instructor feedback | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.queue.inspector.emptyAnalysis` | Không có phần phân tích tình huống | No situation analysis provided | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
 | `g4.queue.inspector.emptyReflection` | Sinh viên chưa nộp bài phản tư tổng kết | Reflection not yet submitted | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.feedbackFailed` | Không thể lưu nhận xét: {{error}} | Failed to save feedback: {{error}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.inspector.feedbackLabel` | Nội dung nhận xét định tính * | Qualitative feedback content * | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.inspector.feedbackMin` | Nhận xét định tính phải có ít nhất 10 ký tự. | Feedback must contain at least 10 characters. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.inspector.feedbackPlaceholder` | Viết nhận xét định tính chi tiết về lập luận, giải pháp hoặc hướng rẽ nhánh của sinh viên | Write qualitative feedback regarding student reasoning, solution, or journey decisions... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
+| `g4.queue.inspector.feedbackLabel` | Nhận xét · ít nhất 11 chữ cái | Feedback · at least 11 letters | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g4.queue.inspector.feedbackMin` | Nhập ít nhất 11 chữ cái. | Enter at least 11 letters. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g4.queue.inspector.feedbackPlaceholder` | Nêu điểm tốt và điều cần cải thiện… | Write qualitative feedback regarding student reasoning, solution, or journey decisions... | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.queue.inspector.feedbackSuccess` | Đã lưu nhận xét. Bài nộp chuyển sang trạng thái Đã phản hồi. | Feedback saved. The submission is now Reviewed. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
-| `g4.queue.inspector.journeyTitle` | Lộ trình hành trình | Journey Path | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
+| `g4.queue.inspector.journeyTitle` | Các bước đã chọn | Journey Path | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.queue.inspector.outcome` | Kết cục hành trình | Terminal Outcome | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.previousFeedback` | Nhận xét đã gửi trước đó: | Previously sent feedback: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.reasoningTitle` | 3. Lập luận căn cứ & đánh đổi | 3. Supporting Reasoning & Trade-offs | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE screen quality 2026-11-28 |
-| `g4.queue.inspector.reflectionTitle` | Bài phản tư tổng kết của sinh viên | Student Reflection Summary | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
+| `g4.queue.inspector.reflectionTitle` | Tự đánh giá | Student Reflection Summary | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.queue.inspector.selectPromptDesc` | Nhấp vào bất kỳ bài nộp nào ở danh sách bên trái để kiểm tra chi tiết bài làm và soạn nhận xét định tính. | Click any submission in the list on the left to inspect student work and compose qualitative feedback. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.selectPromptTitle` | Chọn bài nộp để xét duyệt | Select a submission to review | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.sentAt` | Gửi ngày {{time}} | Sent on {{time}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
@@ -554,7 +554,7 @@
 | `g4.queue.inspector.stepsCount` | {{count}} bước quyết định | {{count}} decision steps | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.studentInfo` | Thông tin sinh viên | Student information | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.submissionDetails` | Nội dung bài làm | Submission work | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.inspector.submitFeedback` | Lưu & Gửi nhận xét cho sinh viên | Save & Send Feedback to Student | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
+| `g4.queue.inspector.submitFeedback` | Gửi nhận xét | Send feedback | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.queue.inspector.submittingFeedback` | Đang lưu nhận xét | Saving feedback... | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.title` | Chi tiết bài nộp & Nhận xét | Submission Inspection & Feedback | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.listLabel` | Danh sách bài nộp | Submissions | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
@@ -586,7 +586,7 @@
 | `g4.queue.inspector.selectedOption` | Lựa chọn đã chọn: | Selected option: | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.situation` | Tình huống | Situation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.inspector.stepNumber` | Bước {{n}} | Step {{n}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
-| `g4.queue.inspector.stepReasoningTitle` | Lập luận hồi cứu của sinh viên | Student retrospective reasoning | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
+| `g4.queue.inspector.stepReasoningTitle` | Lý do lựa chọn | Student retrospective reasoning | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.queue.actions.viewFeedback` | Xem phản hồi | View feedback | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.pagination.showing` | Hiển thị | Showing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | FE-019 PR #68 |
 | `g4.queue.pagination.ofTotal` | trên {{count}} sinh viên | of {{count}} students | APPROVED | Nguyễn Hoàng Nam | 2026-12-14 | PR #134 |
@@ -807,12 +807,12 @@
 | `shell.titles.lecturerDashboard` | Dashboard | Overview · Due dates | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.courses` | Quản lý khóa học | Course management | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.courseDetail` | Chi tiết khóa học | Course details | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.titles.materialSources` | Nội dung tài liệu đã đọc | Document excerpts | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.titles.materialSources` | Nội dung | Document excerpts | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `shell.titles.cases` | Quản lý Case Study | Case Study management | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.aiStudio` | AI Studio | AI Studio | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.caseEditor` | Trình chỉnh sửa Case Study | Case Study editor | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.rubric` | Rubric đánh giá chất lượng Case Study | Case quality research rubric | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `shell.titles.feedbackQueue` | Hàng đợi Review và phản hồi lập luận | Review queue and reasoning feedback | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `shell.titles.feedbackQueue` | Phản hồi sinh viên | Review queue and reasoning feedback | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `shell.titles.feedbackDetail` | Chi tiết phản hồi lập luận sinh viên | Student reasoning feedback | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.statistics` | Thống kê luồng học tập | Learning flow statistics | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `shell.titles.profile` | Hồ sơ tài khoản | Account profile | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1041,6 +1041,19 @@
 | `g1.landing.hero.diagram.situation` | 20:00 Black Friday, cổng thanh toán quá tải và giao dịch bắt đầu treo | 8 PM Black Friday: the payment gateway is overloaded and transactions start hanging | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.optionA` | Lựa chọn A | Option A | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.optionAText` | Mở rộng máy chủ ngay, giữ nguyên luồng thanh toán | Scale up the servers now and keep the checkout flow as is | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.older` | Hiện thêm {{count}} bản lỗi trùng tên | Show {{count}} more failures with the same filename | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g2.materials.previewOnly` | Chỉ xem nội dung | Preview only | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g2.materials.shortText` | Ít nội dung · {{count}} ký tự | Short text · {{count}} characters | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g2.materials.toast.processingFailed` | Đã lưu {{count}} tệp nhưng xử lý thất bại. Kiểm tra lỗi trong danh sách. | Saved {{count}} file(s), but processing failed. Check the file list. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g2.materials.toast.ready` | {{name}} đã sẵn sàng. | {{name}} is ready. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g2.materials.toast.saved` | Đã tải lên {{count}} tệp. Hệ thống đang xử lý, bạn có thể tiếp tục làm việc. | Uploaded {{count}} file(s). Processing continues in the background. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g2.materials.toast.savedError` | Đã lưu {{name}} nhưng chưa xử lý được. Kiểm tra lỗi trong danh sách. | Saved {{name}}, but processing failed. Check the file list. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g2.materials.uploadDialog.details` | Chi tiết | Details | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g2.materials.uploadDialog.minimize` | Thu gọn | Minimize | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g2.materials.uploadDialog.waiting` | Đã gửi tệp. Đang chờ máy chủ xử lý. | Transfer complete. Waiting for the server to process the file. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g4.dashboard.less` | Thu gọn | Show less | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g4.dashboard.more` | Còn {{count}} nhóm việc | Show {{count}} more groups | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g4.queue.inspector.lettersLeft` | Cần thêm {{count}} chữ cái. Không tính số, dấu câu và khoảng trắng. | Add {{count}} more letters. Numbers, punctuation and spaces do not count. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g1.landing.hero.diagram.chosen` | Đã chọn | You chose | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.optionBText` | Bật hàng đợi đơn hàng và báo thời gian chờ cho khách | Turn on an order queue and tell customers the waiting time | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g1.landing.hero.diagram.optionC` | Lựa chọn C | Option C | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1295,17 +1308,17 @@
 | `g2.materials.step4Hint` | Khi sinh case | On case generation | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.newUpload` | Tải tài liệu mới | Upload new material | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.dropTitle` | Kéo thả tài liệu vào đây hoặc nhấn để chọn tệp | Drag materials here or click to choose files | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.dropHint` | Hỗ trợ tệp PDF và DOCX, tối đa 50 MB mỗi tệp | PDF, DOCX supported • Up to 50 MB per file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.dropHint` | Thả PDF hoặc DOCX tại đây. Không thể gửi tệp trên 50 MB. | Drop a PDF or DOCX here. Files over 50 MB cannot be uploaded. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g2.materials.choose` | Chọn tài liệu | Choose files | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.casesSection` | Case Study ({{count}}) | Case Study ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.casesChip` | {{count}} case | {{count}} cases | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadedTitle` | Tài liệu đã tải lên ({{count}}) | Uploaded materials ({{count}}) | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.indexedSummary` | {{ready}}/{{total}} tài liệu sẵn sàng | {{ready}}/{{total}} indexed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.chunks` | {{count}} đoạn nội dung nguồn | {{count}} chunks | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.statusDone` | Sẵn sàng sử dụng | Indexed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.statusDone` | Sẵn sàng | Ready | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g2.materials.statusPending` | Đang chờ | Pending | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.statusProcessing` | Đang xử lý | Processing | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.statusFailed` | Xử lý chưa thành công | Indexing failed | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.statusFailed` | Xử lý lỗi | Processing failed | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g2.materials.openSources` | Xem đoạn trích từ {{name}} | View source excerpts from {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-12-11 | PO-BATCH-2026-12-11 (PR #125) |
 | `g2.materials.delete` | Xóa {{name}} | Delete {{name}} | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.noMaterials` | Chưa có tài liệu nào. Tải tài liệu lên để AI có nguồn khi sinh case. | No materials yet. Upload materials so the AI has sources when generating cases. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -1313,12 +1326,12 @@
 | `g2.materials.uploadDialog.title` | Tải tài liệu môn học | Upload course materials | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.description` | Tài liệu được đọc và tách thành các đoạn nội dung nguồn để đối chiếu khi tạo tình huống học tập. | Materials are split into chunks and indexed so the AI can use them as sources when generating cases. | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.dropTitle` | Kéo thả tệp vào đây hoặc chọn tệp từ máy | Drag files here or choose files from your computer | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.uploadDialog.dropHint` | PDF hoặc DOCX · tối đa 50 MB mỗi tệp | PDF or DOCX · up to 50 MB per file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.uploadDialog.dropHint` | PDF hoặc DOCX · Tệp trên 50 MB sẽ không được gửi. | PDF or DOCX · Files over 50 MB will not be sent. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g2.materials.uploadDialog.ready` | {{size}} · Sẵn sàng tải lên | {{size}} · Ready to upload | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.uploading` | {{size}} · Đang tải lên {{percent}}% | {{size}} · Uploading {{percent}}% | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.uploaded` | {{size}} · Đã tải lên | {{size}} · Uploaded | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.invalidType` | Chỉ hỗ trợ tệp PDF và DOCX | Only PDF and DOCX files are supported | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
-| `g2.materials.uploadDialog.tooLarge` | Tệp vượt quá giới hạn 50 MB | The file exceeds the 50 MB limit | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
+| `g2.materials.uploadDialog.tooLarge` | Không thể gửi tệp trên 50 MB. Hãy giảm dung lượng hoặc chia nhỏ tệp. | Files over 50 MB cannot be sent. Compress or split this file. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g2.materials.uploadDialog.failed` | Tải lên thất bại do lỗi kết nối | Upload failed due to connection error | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.remove` | Bỏ {{name}} khỏi danh sách | Remove {{name}} from the list | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
 | `g2.materials.uploadDialog.submit_one` | Tải lên {{count}} tệp | Upload {{count}} file | APPROVED | Nguyễn Hoàng Nam | 2026-11-30 | L10N-RECOVERY-2026-11-30 |
@@ -2098,9 +2111,9 @@
 | `g4.detail.loadError` | Không thể tải chi tiết bài nộp | Could not load the submission | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.caseContext` | Bối cảnh Case Study | Case Study context | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g4.detail.caseProblem` | Câu hỏi tình huống | Case prompt | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
-| `g4.detail.oneSendNotice` | Lưu ý quan trọng: Bạn chỉ có thể gửi một nhận xét định tính cho bài nộp này. Sau khi gửi, nhận xét sẽ được chốt và chỉ có thể xem lại. | You can send qualitative feedback once per submission. After you send it, you can only view it. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.oneSendNotice` | Chỉ gửi một lần. Sau khi gửi, bạn không thể sửa nhận xét. | You can send feedback only once. It cannot be edited later. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.detail.characterCount` | {{count}}/{{max}} ký tự | {{count}}/{{max}} characters | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
-| `g4.detail.feedbackLength` | Nhập nhận xét từ {{min}} đến {{max}} ký tự. | Enter {{min}}–{{max}} characters of feedback. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
+| `g4.detail.feedbackLength` | Cần ít nhất {{min}} chữ cái và tối đa {{max}} ký tự. | Use at least {{min}} letters and at most {{max}} characters. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.detail.refreshNotice` | Chưa làm mới được trạng thái bài nộp. Tải lại để kiểm tra nhận xét đã được lưu hay chưa. | The submission status could not be refreshed. Reload to check whether the feedback was saved. | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g5.common.stepsCount_one` | {{count}} bước | {{count}} step | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
 | `g5.common.stepsCount_other` | {{count}} bước | {{count}} steps | APPROVED | Nguyễn Hoàng Nam | 2026-12-05 | RCV-05 Spec 018 |
@@ -2265,7 +2278,7 @@
 | `g2.materials.uploadDialog.invalidFileRejected` | Tệp không hợp lệ hoặc vượt giới hạn cho phép | Invalid file format or size limit exceeded | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.materials.uploadDialog.invalidFileRejectedHint` | Vui lòng chọn tệp PDF hoặc DOCX chuẩn (đúng định dạng tệp gốc, tối đa 50 MB mỗi tệp). | Please choose a valid native PDF or DOCX document (up to 50 MB per file). | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.materials.uploadDialog.archivedRejected` | Không thể tải tài liệu vào khóa học đang lưu trữ | Cannot upload materials to an archived course | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
-| `g2.materials.reuploadReplaceNotice` | Bạn đang tải tệp thay thế cho «{{name}}». Sau khi tệp mới xử lý hoàn tất, bản ghi lỗi cũ sẽ được tự động gỡ bỏ. | You are uploading a replacement for “{{name}}”. Once the new file finishes processing, the failed record will be removed automatically. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
+| `g2.materials.reuploadReplaceNotice` | Thay thế {{name}}. Tệp cũ chỉ được gỡ khi tệp mới sẵn sàng. | Replacing {{name}}. The old file stays until the new file is ready. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g2.materials.archivedUploadLocked` | Khóa học đang lưu trữ nên tạm khóa tải tài liệu mới cho tới khi được khôi phục. | Material uploads are locked while this course is archived until it is restored. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.materials.toast.reuploaded` | Đã tải lên lại tài liệu và gỡ bản ghi lỗi cũ. | Replacement material uploaded and failed record removed. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
 | `g2.materials.toast.uploadInvalidFile` | Tệp tải lên bị từ chối: chỉ chấp nhận PDF/DOCX hợp lệ tối đa 50 MB. | Upload rejected: only valid PDF or DOCX files up to 50 MB are accepted. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 022 |
@@ -2312,13 +2325,13 @@
 | `caseReview.validation.maxAttemptsInvalid` | Số lượt làm tối đa phải là số nguyên từ 1 trở lên hoặc để trống. | Maximum attempts must be an integer of at least 1, or left blank. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g4.queue.caseFilter` | Lọc theo tình huống | Filter by case | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g4.queue.allCases` | Tất cả tình huống | All cases | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
-| `g4.aiSuggest.button` | AI gợi ý nhận xét nháp | Suggest AI draft | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.button` | Gợi ý bằng AI | Suggest with AI | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.aiSuggest.generating` | AI đang soạn nháp | Drafting suggestion… | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
-| `g4.aiSuggest.zeroGradingHint` | AI chỉ gợi ý nhận xét chuyên môn định tính (không chấm điểm, không xếp loại) và không tự lưu cho tới khi bạn chỉnh sửa rồi bấm gửi. | AI drafts qualitative commentary only (zero scores or grades) and never saves until you review, edit, and send it. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
-| `g4.aiSuggest.draftReady` | Đã điền nháp gợi ý vào ô soạn thảo. Vui lòng rà soát, chỉnh sửa theo đánh giá chuyên môn của bạn rồi bấm gửi. | Draft suggestion inserted into the editor. Review and edit it with your academic judgment before sending. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.zeroGradingHint` | AI chỉ soạn nháp. Bạn kiểm tra trước khi gửi. | AI drafts a suggestion. Review it before sending. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g4.aiSuggest.draftReady` | Đã tạo bản nháp. Hãy kiểm tra trước khi gửi. | Draft ready. Review before sending. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g4.aiSuggest.failedTimeout` | Trợ lý AI phản hồi quá thời gian chờ. Bạn có thể thử lại hoặc nhập nhận xét trực tiếp. | The AI assistant timed out. You can try again or write your feedback directly. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g4.aiSuggest.failedPolicy` | Bản nháp AI bị chặn do vi phạm quy tắc không chấm điểm. Vui lòng thử lại hoặc nhập nhận xét trực tiếp. | The AI draft was rejected by the Zero-Grading guardrail. Please retry or compose feedback directly. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
-| `g4.aiSuggest.failedGeneric` | Không lấy được gợi ý nháp từ AI lúc này. Bạn có thể thử lại hoặc nhập nhận xét trực tiếp. | Could not generate an AI draft right now. Please retry or write your feedback directly. | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
+| `g4.aiSuggest.failedGeneric` | AI chưa phản hồi. Bạn có thể tự viết hoặc thử lại. | AI is unavailable. Write your own feedback or try again. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
 | `g5.player.confirmAdvance` | Xác nhận phương án & Xem diễn biến tiếp theo | Confirm choice & see what happens next | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g5.player.maxAttemptsLabel` | Giới hạn lượt làm | Attempt limit | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
 | `g5.player.maxAttemptsUnlimited` | Không giới hạn | Unlimited | APPROVED | Nguyễn Hoàng Nam | 2026-12-07 | Spec 024 |
@@ -2402,4 +2415,4 @@
 | `g2.pathRange` | Mỗi lượt học có từ {{shortest}} đến {{longest}} bước quyết định. | Each learning path includes {{shortest}} to {{longest}} decision points. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
 | `g2.sourceRemoved` | Nguồn không còn khả dụng | Source no longer available | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
 | `g2.unreadableFile` | Không đọc được tệp. Hãy kiểm tra mật khẩu, nội dung văn bản hoặc xuất lại tệp. | Cannot read the file. Check for password protection or missing text, or export it again. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
-| `g2.retryProcessing` | Đã lưu tệp. Dịch vụ xử lý đang gián đoạn. Vui lòng thử lại. | File saved. Processing is temporarily unavailable. Please retry. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
+| `g2.retryProcessing` | Đã lưu tệp. Chưa xử lý được, hãy thử lại sau. | File saved. Processing failed. Try again later. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |

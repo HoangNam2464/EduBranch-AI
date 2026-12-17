@@ -141,7 +141,7 @@ describe("resolveTitleKey — header titles match Figma", () => {
     ["/lecturer/courses/cs402", "", "Chi tiết khóa học"],
     ["/lecturer/dashboard", "", "Dashboard"],
     ["/lecturer/cases", "", "Quản lý Case Study"],
-    ["/lecturer/feedback", "", "Hàng đợi Review và phản hồi lập luận"],
+    ["/lecturer/feedback", "", "Phản hồi sinh viên"],
     ["/lecturer/statistics", "", "Thống kê luồng học tập"],
     ["/student", "", "Bàn học"],
     ["/student/courses", "", "Khóa học của tôi"],

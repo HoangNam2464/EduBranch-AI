@@ -54,7 +54,7 @@ class Settings(BaseSettings):
         default="gemini",
         validation_alias=AliasChoices("LLM_PROVIDER", "AI_PROVIDER", "llm_provider", "ai_provider"),
     )
-    embedding_provider: Literal["", "openai", "gemini"] = Field(
+    embedding_provider: Literal["", "openai", "gemini", "local_e5"] = Field(
         default="",
         validation_alias=AliasChoices("EMBEDDING_PROVIDER", "embedding_provider"),
     )
@@ -82,14 +82,16 @@ class Settings(BaseSettings):
         self.ai_provider = value
 
     @property
-    def effective_embedding_provider(self) -> Literal["openai", "gemini"]:
+    def effective_embedding_provider(self) -> Literal["openai", "gemini", "local_e5"]:
         override = (self.embedding_provider or "").strip().lower()
-        if override in ("openai", "gemini"):
+        if override in ("openai", "gemini", "local_e5"):
             return override  # type: ignore[return-value]
         return self.ai_provider
 
     @property
     def effective_embedding_model_name(self) -> str:
+        if self.effective_embedding_provider == "local_e5":
+            return "multilingual-e5-base-q8-1ec9243"
         if self.effective_embedding_provider == "openai":
             return self.openai_embedding_model.strip()
         raw = self.gemini_embedding_model.strip()

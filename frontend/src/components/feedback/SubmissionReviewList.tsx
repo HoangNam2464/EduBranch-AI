@@ -223,7 +223,7 @@ export function SubmissionReviewList({
                         {item.studentName}
                       </p>
                       {item.studentEmail && (
-                        <p className="wrap-anywhere text-[12px] leading-4 text-ink-secondary">
+                        <p title={item.studentEmail} className="truncate text-[12px] leading-4 text-ink-secondary">
                           {item.studentEmail}
                         </p>
                       )}

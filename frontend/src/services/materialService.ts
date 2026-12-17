@@ -42,14 +42,15 @@ export const materialService = {
     courseId: string,
     file: File,
     onProgress?: (percent: number) => void,
+    background = false,
   ): Promise<TeachingMaterial> {
     const formData = new FormData();
     formData.append("file", file);
     const res = await apiClient.post<Envelope<MaterialRow>>(`/courses/${courseId}/materials`, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
+      headers: { "Content-Type": "multipart/form-data", ...(background ? { Prefer: "respond-async" } : {}) },
       timeout: MATERIAL_UPLOAD_TIMEOUT_MS,
       onUploadProgress: (event) => {
-        if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100));
+        if (onProgress && event.total) onProgress(Math.min(100, Math.floor((event.loaded / event.total) * 100)));
       },
     });
     invalidateLecturerCourseCases();

@@ -9,7 +9,8 @@ import type {
   SubmissionStatus,
 } from "@/types";
 
-export const FEEDBACK_MIN_LENGTH = 10;
+export const FEEDBACK_MIN_LENGTH = 11;
+export const feedbackLetters = (text: string) => text.normalize("NFC").match(/\p{L}/gu)?.length ?? 0;
 export const FEEDBACK_MAX_LENGTH = 3000;
 export const AI_FEEDBACK_SUGGEST_TIMEOUT_MS = 90_000;
 

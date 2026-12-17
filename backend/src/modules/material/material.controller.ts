@@ -8,6 +8,7 @@ import {
   ForbiddenException,
   Get,
   Header,
+  Headers,
   StreamableFile,
   Param,
   ParseUUIDPipe,
@@ -62,12 +63,15 @@ export class MaterialController {
     @Param("courseId", new ParseUUIDPipe()) courseId: string,
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: { id: string; role: string },
+    @Headers("prefer") prefer?: string,
   ) {
     if (user.role !== "LECTURER") {
       throw new ForbiddenException("Only lecturers can upload course materials");
     }
     if (file?.originalname) file.originalname = decodeMaterialFilename(file.originalname);
-    const result = await this.materialService.uploadMaterial(courseId, file, user.id);
+    const result = prefer === "respond-async"
+      ? await this.materialService.uploadMaterial(courseId, file, user.id, true)
+      : await this.materialService.uploadMaterial(courseId, file, user.id);
     return {
       status: "SUCCESS",
       data: result,

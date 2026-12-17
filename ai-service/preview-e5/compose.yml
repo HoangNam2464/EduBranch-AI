@@ -1,0 +1,11 @@
+# Opt-in overlay for the prebuilt E5 image. Keep the private index outside git.
+services:
+  ai-service:
+    environment:
+      EMBEDDING_PROVIDER: local_e5
+      E5_V24_INDEX: /opt/e5/legacy.json
+    volumes:
+      - ${V24_E5_INDEX:?Provide the E5 index file}:/opt/e5/legacy.json:ro
+  backend:
+    environment:
+      AUTO_MIGRATE: "false"

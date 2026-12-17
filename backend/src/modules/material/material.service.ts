@@ -62,6 +62,7 @@ export class MaterialService {
     courseId: string,
     file: Express.Multer.File,
     uploadedBy: string,
+    background = false,
   ) {
     if (!file) {
       throw new BadRequestException("No file provided");
@@ -155,12 +156,23 @@ export class MaterialService {
       meta: { courseId, fileName: file.originalname },
     });
 
+    // Acknowledge only after both the object and PENDING row have been saved.
+    // Pass identifiers only so the asynchronous task does not retain the upload buffer.
+    const processing = this.processSaved(materialId, courseId, objectKey, file.mimetype, uploadedBy);
+    if (!background) return processing;
+    void processing.catch(() => this.logger.error(`Cannot persist processing result for ${materialId}`));
+    return insertRes.rows[0];
+  }
+
+  private async processSaved(
+    materialId: string, courseId: string, objectKey: string, mimeType: string, uploadedBy: string,
+  ) {
     try {
       const aiResult = await this.aiClient.processMaterial({
         material_id: materialId,
         s3_object_key: objectKey,
         course_id: courseId,
-        mime_type: file.mimetype,
+        mime_type: mimeType,
       });
 
       const updateRes = await this.db.query(

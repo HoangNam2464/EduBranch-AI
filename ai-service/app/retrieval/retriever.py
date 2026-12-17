@@ -8,6 +8,7 @@ Implements semantic search over document chunks using pgvector cosine similarity
   - Wraps retrieved context in <sources>...</sources> boundary to defend against prompt injection
 """
 
+import os
 import re
 import uuid
 from dataclasses import dataclass
@@ -237,6 +238,13 @@ class VectorRetriever:
                     active_model,
                     k,
                 )
+
+            cache = os.getenv("E5_V24_INDEX")
+            if cache and active_model == "multilingual-e5-base-q8-1ec9243":
+                from app.retrieval.e5_legacy import ranked_legacy
+
+                legacy = await ranked_legacy(conn, crs_uuid, mat_uuids, query_vec, cache)
+                rows = sorted([*rows, *legacy], key=lambda r: r["similarity"], reverse=True)[:k]
 
             if not rows:
                 if mat_uuids:

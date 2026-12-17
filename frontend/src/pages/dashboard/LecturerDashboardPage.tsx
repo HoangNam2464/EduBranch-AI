@@ -67,10 +67,19 @@ function NoteRow({ children }: { children: ReactNode }) {
 
 function TodoList({ todos }: { todos: LecturerTodo[] }) {
   const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const groups = new Map<string, { todo: LecturerTodo; total: number }>();
+  for (const todo of todos) {
+    const key = todo.kind === "materialFailed" ? JSON.stringify([todo.courseId,todo.filename]) : todo.key;
+    const group = groups.get(key);
+    if (group) group.total++;
+    else groups.set(key, { todo, total: 1 });
+  }
+  const rows = Array.from(groups.values());
   if (todos.length === 0) return <NoteRow>{t("g4.dashboard.todoEmpty")}</NoteRow>;
   return (
     <ul className="flex flex-col gap-2">
-      {todos.map((todo) => {
+      {(expanded ? rows : rows.slice(0, 2)).map(({ todo, total }) => {
         const desc = describeTodo(todo, t, "dashboard");
         const targetUrl =
           todo.kind === "materialFailed"
@@ -98,7 +107,7 @@ function TodoList({ todos }: { todos: LecturerTodo[] }) {
                       : "bg-primary-subtle text-primary",
                   )}
                 >
-                  {desc.lead}
+                  {total > 1 ? total : desc.lead}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <p className="wrap-anywhere text-[14px] leading-5 font-medium text-ink transition-colors group-hover:text-primary">
@@ -112,6 +121,12 @@ function TodoList({ todos }: { todos: LecturerTodo[] }) {
           </li>
         );
       })}
+      {rows.length > 2 && (
+        <li><button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+          className={cx("min-h-11 cursor-pointer text-sm font-medium text-link", LINK_FOCUS)}>
+          {expanded ? t("g4.dashboard.less") : t("g4.dashboard.more", { count: rows.length - 2 })}
+        </button></li>
+      )}
     </ul>
   );
 }
@@ -176,7 +191,7 @@ function MonthView({ month, today, cases }: { month: Date; today: Date; cases: C
           <span className="block lg:hidden">B · {t("g4.common.branching")} / R · {t("g4.common.review")}</span>
         )}
       </p>
-      <table
+      {dueCount > 0 && <table
         className="w-full table-fixed border-separate border-spacing-0"
         aria-label={t("g4.calendar.monthTitle", { month: month.getMonth() + 1, year: month.getFullYear() })}
       >
@@ -251,7 +266,7 @@ function MonthView({ month, today, cases }: { month: Date; today: Date; cases: C
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
       {dueCount > 0 && (
         <ul className="divide-y divide-line-soft lg:hidden">
           {deadlines.map((item) => (
@@ -333,6 +348,19 @@ export function LecturerDashboardPage() {
       transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
       className="flex flex-col gap-5"
     >
+      <div className="grid grid-cols-3 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card [&>*]:border-line-soft">
+        {metrics.map((m) => (
+          <MetricCard
+            key={m.label}
+            variant="summary"
+          icon={m.icon}
+            iconStrokeWidth={m.stroke}
+            label={m.label}
+            value={m.value}
+          />
+        ))}
+      </div>
+
       <div className={cx("grid grid-cols-1 items-start gap-3", (!ready || todos.length > 0) && "lg:grid-cols-2")}>
         <QueueCard title={t("g4.dashboard.pendingTitle")} count={dash ? dash.pendingReviews : undefined}>
           <PendingReviews dash={dashState} onRetry={retryDash} />
@@ -349,23 +377,9 @@ export function LecturerDashboardPage() {
         </QueueCard>}
       </div>
 
-      <div className="grid grid-cols-3 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card [&>*]:border-line-soft">
-        {metrics.map((m) => (
-          <MetricCard
-            key={m.label}
-            variant="summary"
-          icon={m.icon}
-            iconStrokeWidth={m.stroke}
-            label={m.label}
-            value={m.value}
-          />
-        ))}
-      </div>
-
       <section aria-label={t("g4.dashboard.coursesSection.title")} className="flex flex-col gap-4">
         <SectionHeading
           title={t("g4.dashboard.coursesSection.title")}
-          subtitle={t("g4.dashboard.coursesSection.subtitle")}
           actions={
             <Link
               to={PATHS.LECTURER.COURSES}
@@ -384,7 +398,7 @@ export function LecturerDashboardPage() {
               ready.length === 2 ? "grid-cols-1 gap-4 md:grid-cols-2" : "grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
             )}
           >
-            {ready.map(({ course: c, cases, materials }) => {
+            {ready.slice(0, 3).map(({ course: c, cases, materials }) => {
               const families = groupCaseFamilies(cases);
               const totalCases = families.length;
               const pubCount = families.filter((f) => f.primary.status === "PUBLISHED").length;
@@ -417,13 +431,8 @@ export function LecturerDashboardPage() {
                           LINK_FOCUS,
                         )}
                       >
-                        {c.name.toUpperCase()}{c.academicYear && ` · ${offeringLabel(c)}`}
+                        {c.name}{c.academicYear && ` · ${offeringLabel(c)}`}
                       </Link>
-                      {c.description && (
-                        <p className="mt-1 line-clamp-2 max-w-[68ch] text-[13px] leading-5 text-ink-secondary">
-                          {c.description}
-                        </p>
-                      )}
                     </div>
                     <div className="flex flex-wrap items-center gap-4 border-t border-line-soft pt-2 text-[12px] text-ink-secondary">
                       <span className="flex items-center gap-1.5 whitespace-nowrap">
@@ -438,7 +447,7 @@ export function LecturerDashboardPage() {
                   </div>
 
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-4">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <Link
                         to={buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId: c.id })}
                         className={cx(

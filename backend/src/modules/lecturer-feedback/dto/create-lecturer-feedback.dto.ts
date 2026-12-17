@@ -4,7 +4,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
-  MinLength,
+  Matches,
   Validate,
   ValidationArguments,
   ValidatorConstraint,
@@ -38,9 +38,9 @@ export class CreateLecturerFeedbackDto {
   reviewSubmissionId?: string;
 
   @Validate(IsOneTargetXorConstraint)
-  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @Transform(({ value }) => (typeof value === "string" ? value.trim().normalize("NFC") : value))
   @IsString()
-  @MinLength(10, { message: "feedbackText must be at least 10 characters long" })
+  @Matches(/^(?:[^\p{L}]*\p{L}){11}/u, { message: "Feedback requires at least 11 letters" })
   @MaxLength(3000, { message: "feedbackText must not exceed 3000 characters" })
   feedbackText!: string;
 }

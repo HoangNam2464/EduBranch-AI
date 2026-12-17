@@ -18,7 +18,6 @@ import {
   User,
 } from "lucide-react";
 import {
-  AiOriginBadge,
   Button,
   Field,
   FilterControl,
@@ -46,6 +45,7 @@ import { caseService } from "@/services/caseService";
 import type { CaseDetail, ReviewStudySubmission } from "@/types";
 import {
   FEEDBACK_MAX_LENGTH,
+  feedbackLetters,
   FEEDBACK_MIN_LENGTH,
   lecturerFeedbackService,
   type SubmissionReviewItem,
@@ -449,9 +449,14 @@ function LecturerFeedbackQueue({
   const visiblePage = Math.min(page, pageCount);
   const start = (visiblePage - 1) * pageSize;
   const pageStudents = students.slice(start, start + pageSize);
-  const paginatedSubmissions = pageStudents.flatMap((group) =>
-    group[0].studentId === expandedStudent ? group : [group[0]],
-  );
+  const activeGroup = pageStudents.find(group => group[0].studentId === expandedStudent);
+  const paginatedSubmissions = activeGroup ?? pageStudents.map(group => group[0]);
+  const studentHistory = selectedItem
+    ? filteredSubmissions.filter(item => item.studentId === selectedItem.studentId)
+    : [];
+  if (selectedItem && !studentHistory.some(item => draftKey(item) === draftKey(selectedItem))) {
+    studentHistory.unshift(selectedItem);
+  }
 
   const activeTarget = useRef("");
   useLayoutEffect(() => {
@@ -513,8 +518,8 @@ function LecturerFeedbackQueue({
   const handleSubmitFeedback = async () => {
     if (!selectedItem || selectedItem.existingFeedback || writeLocked.current || isLoading) return;
     const target = selectedItem;
-    const trimmed = feedbackText.trim();
-    if (trimmed.length < FEEDBACK_MIN_LENGTH || trimmed.length > FEEDBACK_MAX_LENGTH) {
+    const trimmed = feedbackText.trim().normalize("NFC");
+    if (feedbackLetters(trimmed) < FEEDBACK_MIN_LENGTH || trimmed.length > FEEDBACK_MAX_LENGTH) {
       setValidationError(t("g4.detail.feedbackLength", { min: FEEDBACK_MIN_LENGTH, max: FEEDBACK_MAX_LENGTH }));
       return;
     }
@@ -630,7 +635,7 @@ function LecturerFeedbackQueue({
   return (
     <div className="flex flex-col gap-5">
       <UnsavedChangesGuard dirty={drafts.size > 0} title={t("shell.titles.feedbackQueue") + " · " + t("g6.settings.actions.cancel") + "?"} />
-      <div className={cx("grid grid-cols-3 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card", !routeCaseId && "sm:grid-cols-4 [&>*:last-child]:max-sm:hidden")}>
+      {!selectedItem && <div className={cx("grid grid-cols-3 overflow-hidden rounded-eb-lg bg-surface shadow-eb-card", !routeCaseId && "sm:grid-cols-4 [&>*:last-child]:max-sm:hidden")}>
         {metrics.slice(0, routeCaseId ? 3 : 4).map((m) => (
           <MetricCard
             key={m.label}
@@ -641,12 +646,13 @@ function LecturerFeedbackQueue({
             value={m.value}
           />
         ))}
-      </div>
+      </div>}
 
       <WorkspaceFocus label={t("g4.queue.listLabel")} restoreFocus={restoreWorkspaceFocus}>
+        {!selectedItem && <>
         <SectionHeading
-          title={t("g4.queue.listLabel")}
-          count={!isLoading && !fetchErrorKey ? filteredSubmissions.length : undefined}
+          title={activeGroup ? activeGroup[0].studentName : t("g4.queue.listLabel")}
+          count={!isLoading && !fetchErrorKey ? (activeGroup?.length ?? filteredSubmissions.length) : undefined}
         />
 
         <div className="grid min-w-0 gap-2">
@@ -662,7 +668,8 @@ function LecturerFeedbackQueue({
                   setSelectedItem(null);
                   setCourse(nextId || "ALL");
                   if (!routeCaseId) setCaseFilter("ALL");
-                  setPage(1);
+                  setExpandedStudent(null);
+                setPage(1);
                   setIsLoading(true);
                   setFetchErrorKey(null);
                   setFetchErrorCode(undefined);
@@ -675,6 +682,7 @@ function LecturerFeedbackQueue({
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
+                setExpandedStudent(null);
                 setPage(1);
               }}
               className="w-full sm:w-[260px]"
@@ -691,7 +699,8 @@ function LecturerFeedbackQueue({
                   if (writeLocked.current) return;
                   setSelectedItem(null);
                   setCaseFilter(e.target.value);
-                  setPage(1);
+                  setExpandedStudent(null);
+                setPage(1);
                 }}
                 options={[
                   { value: "ALL", label: t("g4.queue.allCases") },
@@ -704,6 +713,7 @@ function LecturerFeedbackQueue({
               value={learningMode}
               onChange={(e) => {
                 setLearningMode(e.target.value as "ALL" | "BRANCHING_STUDY" | "REVIEW_STUDY");
+                setExpandedStudent(null);
                 setPage(1);
               }}
               options={[
@@ -718,6 +728,7 @@ function LecturerFeedbackQueue({
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value);
+                setExpandedStudent(null);
                 setPage(1);
               }}
               options={statusOptions}
@@ -727,6 +738,7 @@ function LecturerFeedbackQueue({
               value={sort}
               onChange={(e) => {
                 setSort(e.target.value as "NEWEST" | "OLDEST");
+                setExpandedStudent(null);
                 setPage(1);
               }}
               options={[
@@ -737,6 +749,7 @@ function LecturerFeedbackQueue({
           </div>
         </div>
 
+        </>}
         <div role="status" className="sr-only">{queueStatusMessage}</div>
         {fetchErrorKey ? (
           <div
@@ -758,24 +771,7 @@ function LecturerFeedbackQueue({
           </div>
         ) : selectedItem ? (
           <div key="inspector" className="flex flex-1 gap-5 overflow-hidden">
-            <div className="hidden w-[320px] shrink-0 flex-col overflow-hidden rounded-eb-lg border border-line bg-canvas/40 xl:flex 2xl:w-[360px]">
-              <div className="flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5">
-                <span className="text-[12px] font-medium text-ink-secondary">
-                  {t("g4.queue.listLabel")} ({filteredSubmissions.length})
-                </span>
-              </div>
-              <div className="flex-1 overflow-y-auto">
-                <SubmissionReviewList
-                  items={filteredSubmissions}
-                  selectedId={selectedItem.targetId}
-                  onSelectItem={handleSelectItem}
-                  isLoading={isLoading}
-                  compact={true}
-                />
-              </div>
-            </div>
-
-            <div className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface sm:px-4">
+            <div className="mx-auto flex w-full min-w-0 max-w-4xl flex-col overflow-y-auto bg-surface sm:px-4">
               <div className="flex flex-col items-start justify-between gap-3 border-b border-line pb-4 sm:flex-row">
                 <div className="flex min-w-0 flex-col gap-1.5 wrap-anywhere">
                   <div className="flex items-center gap-2.5">
@@ -786,7 +782,7 @@ function LecturerFeedbackQueue({
                       <h2
                         ref={inspectorHeading}
                         tabIndex={-1}
-                        className={cx("text-[16px] font-medium text-ink", FOCUS_RING)}
+                        className="scroll-mt-4 text-[16px] font-medium text-ink focus:outline-none focus-visible:underline focus-visible:decoration-focus focus-visible:decoration-2 focus-visible:underline-offset-4"
                       >
                         {selectedItem.studentName}
                       </h2>
@@ -833,7 +829,7 @@ function LecturerFeedbackQueue({
                     <p className="text-[12px] leading-4 text-ink-secondary">
                       {[
                         selectedItem.courseCode,
-                        selectedItem.courseName,
+                        selectedItem.courseName === selectedItem.courseCode ? null : selectedItem.courseName,
                         selectedItem.submittedAt ? formatDateTime(new Date(selectedItem.submittedAt)) : null,
                       ]
                         .filter(Boolean)
@@ -853,6 +849,30 @@ function LecturerFeedbackQueue({
                   {t("g4.queue.inspector.close")}
                 </Button>
               </div>
+
+              {studentHistory.length > 1 && (
+                <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
+                  <label htmlFor="student-attempt" className="text-sm font-medium text-ink">
+                    {t("g4.queue.listLabel")} ({studentHistory.length})
+                  </label>
+                  <FilterControl
+                    id="student-attempt"
+                    className="min-w-0 max-w-full flex-1 basis-52"
+                    label={t("g4.queue.listLabel")}
+                    value={draftKey(selectedItem)}
+                    disabled={isSubmitting}
+                    onChange={event => {
+                      const item = studentHistory.find(row => draftKey(row) === event.target.value);
+                      if (item) handleSelectItem(item);
+                    }}
+                    options={studentHistory.map(item => ({
+                      value: draftKey(item),
+                      label: [formatDateTime(new Date(item.submittedAt)), item.attemptNumber &&
+                        t("g5.common.attemptN", { n: item.attemptNumber }), item.caseTitle].filter(Boolean).join(" · "),
+                    }))}
+                  />
+                </div>
+              )}
 
               <div className="flex flex-col gap-4 py-5">
                 <h3 className="text-[14px] font-medium text-ink">
@@ -1138,20 +1158,12 @@ function LecturerFeedbackQueue({
                                 </div>
                               )}
 
-                              <div className="flex flex-col gap-1 pt-1">
-                                <span className="text-[12px] font-medium text-ink-secondary">
-                                  {t("g4.queue.inspector.stepReasoningTitle")}
-                                </span>
-                                <div className="whitespace-pre-wrap rounded-eb-sm border border-line/80 bg-surface p-2.5 text-[13px] leading-5 text-ink">
-                                  {step.reasoningText && step.reasoningText.trim() ? (
-                                    step.reasoningText
-                                  ) : (
-                                    <span className="italic text-ink-muted">
-                                      {t("g4.queue.inspector.emptyStepReasoning")}
-                                    </span>
-                                  )}
+                              {step.reasoningText?.trim() && (
+                                <div className="pt-1">
+                                  <span className="text-xs font-medium text-ink-secondary">{t("g4.queue.inspector.stepReasoningTitle")}</span>
+                                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-ink">{step.reasoningText}</p>
                                 </div>
-                              </div>
+                              )}
                             </div>
                           );
                         })
@@ -1162,24 +1174,18 @@ function LecturerFeedbackQueue({
                       )}
                     </div>
 
-                    <div className="flex flex-col gap-1.5">
-                      <span className="text-[12px] font-medium text-ink-secondary">
-                        {t("g4.queue.inspector.reflectionTitle")}
-                      </span>
-                      <div className="rounded-eb-md border border-line bg-canvas/60 p-3.5 text-[14px] leading-5 text-ink">
-                        {selectedItem.reflectionText || (
-                          <span className="italic text-ink-muted">
-                            {t("g4.queue.inspector.emptyReflection")}
-                          </span>
-                        )}
+                    {selectedItem.reflectionText?.trim() && (
+                      <div>
+                        <span className="text-sm font-medium text-ink-secondary">{t("g4.queue.inspector.reflectionTitle")}</span>
+                        <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-ink">{selectedItem.reflectionText}</p>
                       </div>
-                    </div>
+                    )}
                   </div>
                 )}
               </div>
 
               <div className="flex flex-col gap-3.5 rounded-eb-lg border border-line bg-surface-muted/50 p-5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <UserCheck size={18} className="text-primary" />
                     <h3 className="text-[15px] font-medium text-ink">
@@ -1192,10 +1198,6 @@ function LecturerFeedbackQueue({
                     </span>
                   )}
                 </div>
-
-                <p className="text-[12px] leading-4 text-ink-secondary">
-                  {t("g4.queue.inspector.composerNotice")}
-                </p>
 
                 {selectedItem.existingFeedback ? (
                   <div className="flex flex-col gap-2 rounded-eb-md border border-line bg-surface p-4 text-[13px] leading-5">
@@ -1221,14 +1223,9 @@ function LecturerFeedbackQueue({
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-eb-md bg-canvas px-3 py-2.5">
-                      <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <AiOriginBadge type="assisted" className="max-w-full whitespace-normal">
-                          {t("g5.common.aiAssisted")}
-                        </AiOriginBadge>
-                        <span className="text-[12px] leading-4 text-ink-secondary">
-                          {t("g4.aiSuggest.zeroGradingHint")}
-                        </span>
-                      </div>
+                      <span className="min-w-0 flex-1 basis-52 text-sm text-ink-secondary">
+                        {t("g4.aiSuggest.zeroGradingHint")}
+                      </span>
                       <Button
                         ref={suggestButton}
                         variant="secondary"
@@ -1265,7 +1262,9 @@ function LecturerFeedbackQueue({
                         updateDraft(selectedItem, e.target.value);
                         if (validationError) setValidationError(null);
                       }}
-                      helper={`${feedbackText.length} / ${FEEDBACK_MAX_LENGTH}`}
+                      helper={feedbackLetters(feedbackText) < FEEDBACK_MIN_LENGTH
+                        ? t("g4.queue.inspector.lettersLeft", { count: FEEDBACK_MIN_LENGTH - feedbackLetters(feedbackText) })
+                        : `${feedbackText.length} / ${FEEDBACK_MAX_LENGTH}`}
                       error={validationError}
                       maxLength={FEEDBACK_MAX_LENGTH}
                     />
@@ -1284,7 +1283,7 @@ function LecturerFeedbackQueue({
                           isSubmitting ||
                           isSuggesting ||
                           isLoading ||
-                          feedbackText.trim().length < FEEDBACK_MIN_LENGTH
+                          feedbackLetters(feedbackText) < FEEDBACK_MIN_LENGTH
                         }
                         leadingIcon={MessageSquareText}
                       >
@@ -1327,7 +1326,7 @@ function LecturerFeedbackQueue({
               isLoading={isLoading}
               compact={false}
             />
-            {!isLoading && filteredSubmissions.length > 0 && (
+            {!activeGroup && !isLoading && filteredSubmissions.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <ResultCount
                   leadingLabel={t("g4.queue.pagination.showing")}
@@ -1337,7 +1336,8 @@ function LecturerFeedbackQueue({
                   pageSizeOptions={[10, 20, 50]}
                   onPageSizeChange={(size) => {
                     setPageSize(size);
-                    setPage(1);
+                    setExpandedStudent(null);
+                setPage(1);
                   }}
                   pageSizeLabel={t("g4.queue.pagination.pageSize")}
                 />

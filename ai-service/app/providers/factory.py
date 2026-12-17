@@ -82,6 +82,13 @@ def get_embedding_provider() -> BaseLLMProvider:
     Return the active embedding provider (inherits LLM_PROVIDER when EMBEDDING_PROVIDER is empty).
     """
     emb_provider = settings.effective_embedding_provider
+    if emb_provider == "local_e5":
+        from app.providers.local_e5 import LocalE5
+
+        key = ("local_e5", "", settings.effective_embedding_model_name, "")
+        if key not in _provider_cache:
+            _provider_cache[key] = LocalE5(settings.effective_embedding_model_name)
+        return _provider_cache[key]
     model_name = settings.resolve_task_model(task="default", provider_override=emb_provider)
     emb_model = (
         settings.gemini_embedding_model if emb_provider == "gemini" else settings.openai_embedding_model

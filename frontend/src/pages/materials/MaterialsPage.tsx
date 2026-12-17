@@ -3,8 +3,6 @@ import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import {
-  ChevronDown,
-  ChevronUp,
   CircleAlert,
   CircleCheck,
   Clock,
@@ -62,6 +60,8 @@ function MaterialRow({
   const uploadedDate = new Date(material.uploadedAt);
   const uploaded = isValidDate(uploadedDate) ? formatDateTime(uploadedDate) : "—";
   const status = material.processingStatus;
+  const [mountedAt] = useState(() => Date.now());
+  const previewOnly = status === "PENDING" && material.hasPreview && mountedAt - Date.parse(material.uploadedAt) > 300_000;
   const completedMetaParts = [
     material.chunkCount !== undefined ? t("g2.materials.chunks", { count: material.chunkCount }) : null,
     (material.extractedPages ?? 0) > 0
@@ -92,6 +92,8 @@ function MaterialRow({
         <span>{t("g2.materials.statusDone")}</span>
       </span>
     );
+  } else if (previewOnly) {
+    statusBadge = <span className="text-xs text-ink-secondary">{t("g2.materials.previewOnly")}</span>;
   } else if (status === "PENDING") {
     statusBadge = (
       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-bg px-2.5 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-warning-text">
@@ -144,7 +146,7 @@ function MaterialRow({
           </span>
         </div>
 
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:max-w-full">
           {isLowExtractedText && (
             <span
               title={t("g3.generation.failedInsufficientContext")}
@@ -152,7 +154,7 @@ function MaterialRow({
             >
               <CircleAlert aria-hidden="true" size={12} strokeWidth={1.75} className="shrink-0" />
               <span>
-                {t("g6.logs.status.warning")} ({material.extractedChars})
+                {t("g2.materials.shortText", { count: material.extractedChars })}
               </span>
             </span>
           )}
@@ -176,7 +178,7 @@ function MaterialRow({
             <button
               type="button"
               onClick={onInspect}
-              aria-label={t("g2.materials.openSources", { name: material.originalFilename })}
+              aria-label={`${t("shell.titles.materialSources")} · ${material.originalFilename}`}
               className={cx(
                 "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-eb-md border border-line bg-surface px-2.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-selected",
                 FOCUS_RING,
@@ -225,7 +227,7 @@ function queueFiles(files: File[]): QueuedFile[] {
   return files.map((file) => ({
     key: crypto.randomUUID(),
     file,
-    error: !isAcceptedFile(file) ? "invalidType" : file.size > MAX_BYTES ? "tooLarge" : undefined,
+    error: file.size > MAX_BYTES ? "tooLarge" : !isAcceptedFile(file) ? "invalidType" : undefined,
   }));
 }
 
@@ -272,6 +274,8 @@ function UploadDialog({
     uploaded: number;
     failed: number;
     invalidRejected: number;
+    processingFailed: number;
+    pending: string[];
     reuploaded: boolean;
     cleanupFailed: boolean;
   }) => void;
@@ -280,6 +284,9 @@ function UploadDialog({
   const inputRef = useRef<HTMLInputElement>(null);
   const [queue, setQueue] = useState<QueuedFile[]>(() => queueFiles(initialFiles));
   const [uploading, setUploading] = useState(false);
+  const [minimized, setMinimized] = useState(false);
+  const active = queue.find(q => q.progress !== undefined && !q.done);
+  const processing = active?.progress === 100;
   const valid = queue.filter((q) => !q.error && !q.done);
   const showUploadResult = !uploading && valid.length === 0 && queue.some((q) => q.done);
 
@@ -293,6 +300,8 @@ function UploadDialog({
   async function upload(files = valid) {
     setUploading(true);
     let anyUploaded = false;
+    let processingFailed = 0;
+    const pending: string[] = [];
     let uploaded = 0;
     let failed = 0;
     let invalidRejected = 0;
@@ -306,16 +315,21 @@ function UploadDialog({
       update({ error: undefined, progress: 0 });
       try {
         const created = await materialService.uploadMaterial(courseId, item.file, (percent) =>
-          update({ progress: percent }),
+          {
+            update({ progress: percent });
+            if (percent === 100 && files.length === 1) setMinimized(true);
+          }, !reuploadTarget,
         );
         anyUploaded = true;
         if (created.processingStatus === "FAILED") {
+          processingFailed++;
           update({ done: true, error: "processingFailed", progress: undefined });
           failed++;
           continue;
         }
         update({ done: true, progress: undefined });
         uploaded++;
+        if (created.processingStatus === "PENDING" || created.processingStatus === "PROCESSING") pending.push(created.id);
         if (reuploadTarget && !pendingReplaceCleaned && created.id !== reuploadTarget.id) {
           if (created.processingStatus === "COMPLETED") {
             pendingReplaceCleaned = true;
@@ -335,7 +349,10 @@ function UploadDialog({
         }
       } catch (err: unknown) {
         const status = isAxiosError(err) ? (err.response?.status ?? 0) : 0;
-        if (status === 400 || status === 413 || status === 415 || status === 422) {
+        if (status === 413) {
+          update({ error: "tooLarge", progress: undefined });
+          invalidRejected++;
+        } else if (status === 400 || status === 415 || status === 422) {
           update({ error: "invalidFileRejected", progress: undefined });
           invalidRejected++;
         } else if (status === 409) {
@@ -347,26 +364,41 @@ function UploadDialog({
         }
       }
     }
-    const refreshed = !anyUploaded || (await onUploaded());
     setUploading(false);
-    if (reuploaded || cleanupFailed) onClose();
-    if (!refreshed && !cleanupFailed && !failed && !invalidRejected) return;
-    onResult?.({ uploaded, failed, invalidRejected, reuploaded, cleanupFailed });
+    setMinimized(false);
+    const hasRejected = queue.some(q => q.error && !q.done && !files.includes(q));
+    if (!hasRejected && !invalidRejected && failed === processingFailed) onClose();
+    onResult?.({ uploaded, failed, invalidRejected, processingFailed, pending, reuploaded, cleanupFailed });
+    if (anyUploaded) void onUploaded();
+  }
+
+  if (uploading && minimized) {
+    return (
+      <div role="status" className="flex flex-wrap items-center gap-3 rounded-eb-lg bg-selected p-4 text-sm text-primary">
+        <LoaderCircle aria-hidden="true" className="shrink-0 motion-safe:animate-spin" size={18}/>
+        <div className="min-w-0 flex-1 basis-48 wrap-anywhere">
+          {active?.file.name} · {processing || !active
+            ? t("g2.materials.uploadDialog.waiting")
+            : t("g2.materials.uploadDialog.uploading", { size: formatFileSize(active.file.size, t), percent: active.progress })}
+        </div>
+        <Button variant="secondary" size="sm" onClick={() => setMinimized(false)}>{t("g2.materials.uploadDialog.details")}</Button>
+      </div>
+    );
   }
 
   return (
     <Dialog
       open
-      onClose={() => { if (!uploading) onClose(); }}
+      onClose={() => uploading ? setMinimized(true) : onClose()}
       width={560}
       title={t("g2.materials.uploadDialog.title")}
-      description={t("g2.materials.uploadDialog.description")}
+      className="[&>h2]:pr-10 max-sm:p-4"
       actions={
         <>
-          <Button variant={showUploadResult ? "primary" : "secondary"} size="md" disabled={uploading} onClick={onClose}>
-            {t(showUploadResult ? "g2.common.close" : "g2.common.cancel")}
+          <Button variant={showUploadResult ? "primary" : "secondary"} size="md" onClick={() => uploading ? setMinimized(true) : onClose()}>
+            {t(uploading ? "g2.materials.uploadDialog.minimize" : showUploadResult ? "g2.common.close" : "g2.common.cancel")}
           </Button>
-          {!showUploadResult && (
+          {!showUploadResult && !uploading && (
             <Button variant="primary" size="md" onClick={() => void upload()} disabled={valid.length === 0 || uploading}>
               {t("g2.materials.uploadDialog.submit", { count: valid.length })}
             </Button>
@@ -384,7 +416,7 @@ function UploadDialog({
         disabled={uploading}
         onClick={onClose}
         aria-label={t("g2.common.close")}
-        className={cx("absolute top-6 right-6 flex size-5 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary", FOCUS_RING)}
+        className={cx("absolute top-4 right-4 flex size-10 max-sm:top-2 max-sm:right-2 cursor-pointer items-center justify-center rounded-eb-sm text-ink-secondary", FOCUS_RING)}
       >
         <X aria-hidden="true" size={20} absoluteStrokeWidth strokeWidth={1.33} />
       </button>
@@ -423,6 +455,7 @@ function UploadDialog({
                   : t(`g2.materials.uploadDialog.${q.error}`)
                 : q.done
                   ? t("g2.materials.uploadDialog.uploaded", { size })
+                  : q.progress === 100 ? t("g2.materials.uploadDialog.waiting")
                   : q.progress !== undefined
                     ? t("g2.materials.uploadDialog.uploading", { size, percent: q.progress })
                     : t("g2.materials.uploadDialog.ready", { size });
@@ -437,13 +470,13 @@ function UploadDialog({
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="wrap-anywhere text-[14px] leading-5 font-medium text-ink">{q.file.name}</span>
-                    <span className={cx("text-[12px] leading-4", failed ? "text-danger-hover" : "text-ink-secondary")}>{line}</span>
+                    <span role={failed ? "alert" : "status"} className={cx("text-[12px] leading-4", failed ? "text-danger-hover" : "text-ink-secondary")}>{line}</span>
                     {q.error === "invalidFileRejected" && (
                       <span className="text-[12px] leading-4 text-ink-secondary">
                         {t("g2.materials.uploadDialog.invalidFileRejectedHint")}
                       </span>
                     )}
-                    {q.progress !== undefined && (
+                    {q.progress !== undefined && q.progress < 100 && (
                       <span className="mt-0.5 h-1 rounded-[2px] bg-surface-muted">
                         <span className="block h-1 rounded-[2px] bg-accent" style={{ width: `${q.progress}%` }} />
                       </span>
@@ -499,7 +532,6 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
   const [loadErrorCode, setLoadErrorCode] = useState<number | undefined>(undefined);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [expandUpload, setExpandUpload] = useState<boolean>();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [reuploadTarget, setReuploadTarget] = useState<ReuploadTarget | null>(null);
   const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
@@ -515,6 +547,7 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
     newMaterialId: string;
     oldFailedId: string;
   } | null>(null);
+  const recent = useRef(new Set<string>());
   const [toast, setToast] = useState<{ type: "success" | "error"; title: string } | null>(null);
   const downloadOriginal = async (material: TeachingMaterial) => {
     try {
@@ -523,6 +556,7 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
       setToast({ type: "error", title: t("g2.materials.downloadFailed") });
     }
   };
+  const [allFailures, setAllFailures] = useState(false);
   const [statusFilter, setStatusFilter] = useState<MaterialStatusFilter>("ALL");
   const [typeFilter, setTypeFilter] = useState<MaterialTypeFilter>("ALL");
   const [toDelete, setToDelete] = useState<TeachingMaterial | null>(null);
@@ -553,6 +587,15 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
   const refreshMaterials = useCallback(async () => {
     try {
       const materials = await materialService.getMaterialsByCourse(courseId);
+      for (const material of materials) {
+        if (!recent.current.has(material.id)) continue;
+        if (material.processingStatus === "COMPLETED" || material.processingStatus === "FAILED") {
+          recent.current.delete(material.id);
+          const ready = material.processingStatus === "COMPLETED";
+          setToast({ type: ready ? "success" : "error",
+            title: t(ready ? "g2.materials.toast.ready" : "g2.materials.toast.savedError", { name: material.originalFilename }) });
+        }
+      }
       setInsights((prev) => (prev ? { ...prev, materials } : prev));
       return true;
     } catch {
@@ -563,7 +606,8 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
 
   useEffect(() => {
     const hasProcessing = insights?.materials.some(
-      (m) => m.processingStatus === "PENDING" || m.processingStatus === "PROCESSING",
+      (m) => (m.processingStatus === "PENDING" || m.processingStatus === "PROCESSING") &&
+        Date.now() - Date.parse(m.updatedAt ?? m.uploadedAt) < 5 * 60_000,
     );
     if (!hasProcessing) return;
 
@@ -632,16 +676,16 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
   }
 
   const s = summarize(insights);
-  const uploadExpanded = expandUpload ?? (s.documents === 0);
-  const visibleMaterials = filterMaterials(insights.materials, statusFilter, typeFilter);
+  const filtered = filterMaterials(insights.materials, statusFilter, typeFilter);
+  const failedNames = new Set<string>();
+  const unique = filtered.filter(m => {
+    if (m.processingStatus !== "FAILED") return true;
+    if (failedNames.has(m.originalFilename)) return false;
+    failedNames.add(m.originalFilename);
+    return true;
+  });
+  const visibleMaterials = allFailures ? filtered : unique;
   const indexedPercent = s.documents > 0 ? (s.ready / s.documents) * 100 : 0;
-  const steps: Array<[string, string]> = [
-    [t("g2.materials.step1"), t("g2.materials.stepAuto")],
-    [t("g2.materials.step2"), t("g2.materials.stepAuto")],
-    [t("g2.materials.step3"), t("g2.materials.stepAuto")],
-    [t("g2.materials.step4"), t("g2.materials.step4Hint")],
-  ];
-
   return (
     <div className="flex flex-col gap-5">
       {!hideWorkflowBar && <MaterialsShellTitleSync title={course.name} />}
@@ -664,7 +708,7 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
               variant="primary"
               size="sm"
               leadingIcon={Upload}
-              disabled={!course.active}
+              disabled={!course.active || uploadOpen}
               onClick={() => {
                 setReuploadTarget(null);
                 setUploadOpen(true);
@@ -673,75 +717,54 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
               {t("g2.materials.choose")}
             </Button>
           </div>
-          <div className={cx("flex flex-col gap-4 rounded-eb-lg border border-selected px-4", uploadExpanded ? "bg-canvas py-4" : "h-14 justify-center")}>
-            <div className="flex items-center gap-[18px]">
-              <h3 className="min-w-0 flex-1 text-[15px] leading-6 font-medium text-ink">{t("g2.materials.uploadSection")}</h3>
-              <button
-                type="button"
-                aria-expanded={uploadExpanded}
-                aria-label={t(uploadExpanded ? "g2.materials.collapse" : "g2.materials.expand")}
-                onClick={() => setExpandUpload(!uploadExpanded)}
-                className={cx("flex size-7 cursor-pointer items-center justify-center rounded-eb-sm text-ink", FOCUS_RING)}
-              >
-                {uploadExpanded ? (
-                  <ChevronUp aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.5} />
-                ) : (
-                  <ChevronDown aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.7} className="text-control-icon" />
-                )}
-              </button>
-            </div>
-            {uploadExpanded && (
-              <div className="flex flex-col gap-4 lg:flex-row">
-                <div className="flex w-full shrink-0 flex-col self-start rounded-eb-md bg-surface p-2 lg:w-[264px]">
-                  <p className="h-[35px] pl-3 pt-1.5 text-[12px] leading-4 text-ink-secondary">{t("g2.materials.pipeline")}</p>
-                  <hr className="h-px border-0 bg-canvas" />
-                  <ol className="flex flex-col gap-1 py-2">
-                    {steps.map(([title, hint], i) => (
-                      <li key={title} className="flex min-h-11 items-center gap-3 rounded-eb-md px-3">
-                        <span aria-hidden="true" className="shrink-0 text-[12px] font-medium tabular-nums text-link">{i + 1}</span>
-                        <span className="min-w-0 flex-1 text-[12px] leading-4 text-ink">{title}</span>
-                        <span className="text-[12px] leading-[14px] whitespace-nowrap text-ink-secondary">{hint}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-eb-md bg-surface p-4">
-                  <p className="text-[12px] leading-4 text-ink-secondary">{t("g2.materials.newUpload")}</p>
-                  <hr className="h-px border-0 bg-canvas" />
-                  <div
-                    {...drop.handlers}
-                    className={cx("flex h-[200px] flex-col items-center justify-center gap-2.5 rounded-eb-lg border-[1.5px] bg-canvas px-4 text-center", drop.border)}
-                  >
-                    <CloudUpload aria-hidden="true" size={32} absoluteStrokeWidth strokeWidth={1.09} className="text-link" />
-                    <p className="text-[14px] leading-5 font-medium text-ink">{t("g2.materials.dropTitle")}</p>
-                    <p className="text-[12px] leading-4 text-ink-secondary">
-                      {course.active ? t("g2.materials.dropHint") : t("g2.materials.archivedUploadLocked")}
-                    </p>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      leadingIcon={Upload}
-                      disabled={!course.active}
-                      onClick={() => {
-                        setReuploadTarget(null);
-                        setUploadOpen(true);
-                      }}
-                    >
-                      {t("g2.materials.choose")}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
+          <div {...drop.handlers} className={cx("rounded-eb-md border border-dashed bg-canvas px-4 py-3 text-sm text-ink-secondary", drop.border)}>
+            {t("g2.materials.dropHint")}
           </div>
         </section>
 
+      {uploadOpen && (
+        <UploadDialog
+          initialFiles={droppedFiles}
+          courseId={courseId}
+          reuploadTarget={reuploadTarget}
+          onClose={() => {
+            setDroppedFiles([]);
+            setUploadOpen(false);
+            setReuploadTarget(null);
+          }}
+          onUploaded={refreshMaterials}
+          onDeferReplaceCleanup={(newMaterialId, oldFailedId) => {
+            deferredReplaceRef.current = { newMaterialId, oldFailedId };
+          }}
+          onResult={({ uploaded, failed, invalidRejected, processingFailed, pending, reuploaded, cleanupFailed }) => {
+            pending.forEach(id => recent.current.add(id));
+            if (cleanupFailed) {
+              setToast({ type: "error", title: t("g2.materials.deleteDialog.failed") });
+            } else if (processingFailed && processingFailed === failed && !invalidRejected) {
+              setToast({ type: "error", title: t("g2.materials.toast.processingFailed", { count: processingFailed }) });
+            } else if (invalidRejected > 0 && failed === 0) {
+              setToast({ type: "error", title: t("g2.materials.toast.uploadInvalidFile") });
+            } else if (failed + invalidRejected > 0) {
+              setToast({
+                type: "error",
+                title: t("g2.materials.toast.uploadFailed", { count: failed + invalidRejected }),
+              });
+            } else if (reuploaded) {
+              setToast({ type: "success", title: t("g2.materials.toast.reuploaded") });
+            } else if (pending.length > 0) {
+              setToast({ type: "success", title: t("g2.materials.toast.saved", { count: uploaded }) });
+            } else if (uploaded > 0) {
+              setToast({ type: "success", title: t("g2.materials.toast.uploaded", { count: uploaded }) });
+            }
+          }}
+        />
+      )}
         <section className="flex flex-col gap-1 rounded-eb-xl bg-surface p-5 shadow-eb-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="sr-only">{t("g2.materials.uploadedTitle", { count: s.documents })}</h2>
             {s.documents > 0 && (
-              <span className="flex items-center gap-2">
-                <span className="text-[12px] leading-4 whitespace-nowrap text-ink-secondary">{t("g2.materials.indexedSummary", { ready: s.ready, total: s.documents })}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-[12px] leading-4 text-ink-secondary">{t("g2.materials.indexedSummary", { ready: s.ready, total: s.documents })}</span>
                 <span aria-hidden="true" className="h-1.5 w-24 rounded-full bg-line">
                   <span className="block h-1.5 rounded-full bg-primary" style={{ width: `${indexedPercent}%` }} />
                 </span>
@@ -781,11 +804,19 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
               {visibleMaterials.length === 0 && (
                 <li className="py-4 text-[14px] leading-5 text-ink-secondary">{t("g2.materials.noFilterMatch")}</li>
               )}
+              {unique.length < filtered.length && (
+                <li>
+                  <button type="button" aria-expanded={allFailures} onClick={() => setAllFailures(!allFailures)}
+                    className={cx("min-h-11 cursor-pointer text-sm font-medium text-link", FOCUS_RING)}>
+                    {allFailures ? t("g4.dashboard.less") : t("g2.materials.older", { count: filtered.length - unique.length })}
+                  </button>
+                </li>
+              )}
               {visibleMaterials.map((m) => (
                 <MaterialRow
                   key={m.id}
                   material={m}
-                  courseActive={course.active}
+                  courseActive={course.active && !uploadOpen}
                   onView={async () => {
                     const request = ++previewRequest.current;
                     try {
@@ -848,38 +879,6 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
         materialId={inspectMaterialId}
       />
 
-      {uploadOpen && (
-        <UploadDialog
-          initialFiles={droppedFiles}
-          courseId={courseId}
-          reuploadTarget={reuploadTarget}
-          onClose={() => {
-            setDroppedFiles([]);
-            setUploadOpen(false);
-            setReuploadTarget(null);
-          }}
-          onUploaded={refreshMaterials}
-          onDeferReplaceCleanup={(newMaterialId, oldFailedId) => {
-            deferredReplaceRef.current = { newMaterialId, oldFailedId };
-          }}
-          onResult={({ uploaded, failed, invalidRejected, reuploaded, cleanupFailed }) => {
-            if (cleanupFailed) {
-              setToast({ type: "error", title: t("g2.materials.deleteDialog.failed") });
-            } else if (invalidRejected > 0 && failed === 0) {
-              setToast({ type: "error", title: t("g2.materials.toast.uploadInvalidFile") });
-            } else if (failed + invalidRejected > 0) {
-              setToast({
-                type: "error",
-                title: t("g2.materials.toast.uploadFailed", { count: failed + invalidRejected }),
-              });
-            } else if (reuploaded) {
-              setToast({ type: "success", title: t("g2.materials.toast.reuploaded") });
-            } else if (uploaded > 0) {
-              setToast({ type: "success", title: t("g2.materials.toast.uploaded", { count: uploaded }) });
-            }
-          }}
-        />
-      )}
       {toast && (
         <ToastRegion>
           <Toast type={toast.type} title={toast.title} onClose={() => setToast(null)} />
