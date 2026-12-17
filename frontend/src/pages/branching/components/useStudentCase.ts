@@ -111,7 +111,3 @@ export function formatAttemptTime(iso: string | undefined): string {
   if (Number.isNaN(d.getTime())) return "—";
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
-
-export function optionKey(index: number): string {
-  return String.fromCharCode(65 + index);
-}

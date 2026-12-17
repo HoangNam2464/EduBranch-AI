@@ -86,7 +86,7 @@ function InfoCell({ item, className }: { item: InfoItem; className?: string }) {
   return (
     <dl className={cx("flex min-w-0 flex-col gap-2 text-[14px] leading-5", className)}>
       <dt className="text-ink-secondary">{item.label}</dt>
-      <dd className="break-words text-ink">{item.value}</dd>
+      <dd className="break-words text-pretty text-ink">{item.value}</dd>
     </dl>
   );
 }
@@ -161,7 +161,7 @@ export function AccordionSection({
   if (!expanded) {
     return (
       <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 rounded-eb-lg border border-selected px-4 py-2">
-        <h3 className="min-w-0 flex-[1_1_12rem] break-words text-[16px] leading-6 font-normal text-ink">{title}</h3>
+        <h3 className="min-w-0 flex-[1_1_12rem] text-balance break-words text-[16px] leading-6 font-normal text-ink">{title}</h3>
         {meta}
         {actions}
         {toggle}
@@ -171,7 +171,7 @@ export function AccordionSection({
   return (
     <div className="flex flex-col gap-4 rounded-eb-lg border border-selected bg-canvas p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="min-w-0 flex-[1_1_12rem] break-words text-[16px] leading-6 font-normal text-ink">{title}</h3>
+        <h3 className="min-w-0 flex-[1_1_12rem] text-balance break-words text-[16px] leading-6 font-normal text-ink">{title}</h3>
         {meta}
         {actions}
         {toggle}

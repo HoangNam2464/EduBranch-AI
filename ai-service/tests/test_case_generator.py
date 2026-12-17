@@ -74,7 +74,12 @@ def mock_valid_case_dict():
                     {
                         "text": "Convene emergency executive committee",
                         "consequence": "Preserves stability while addressing the underlying issue.",
-                        "next_node_index": 1,
+                        "next_node_index": 2,
+                    },
+                    {
+                        "text": "Suspend the disputed procurement process",
+                        "consequence": "New purchases pause while the review proceeds.",
+                        "next_node_index": 3,
                     },
                 ],
             },
@@ -82,6 +87,8 @@ def mock_valid_case_dict():
                 "situation": "The board reviews the final findings and records an authored outcome.",
                 "options": [],
             },
+            {"situation": "The committee introduces a revised internal control.", "options": []},
+            {"situation": "Suppliers defer delivery until the review ends.", "options": []},
         ],
     }
 
@@ -520,6 +527,11 @@ async def test_adaptive_depth_exceeds_five_layers_without_fixed_num_nodes():
                         "consequence": f"Shifts load to secondary quorum {idx + 1} requiring verification.",
                         "next_node_index": 8 if idx >= 5 else idx + 2,
                     },
+                    {
+                        "text": "Pause writes to investigate the anomaly",
+                        "consequence": "The system becomes read only pending further investigation.",
+                        "next_node_index": 9,
+                    },
                 ],
             }
         )
@@ -535,6 +547,7 @@ async def test_adaptive_depth_exceeds_five_layers_without_fixed_num_nodes():
             "options": [],
         }
     )
+    deep_nodes.append({"situation": "Writes remain suspended pending an investigation.", "options": []})
 
     mock_provider = MagicMock()
     mock_provider.generate_structured = AsyncMock(
@@ -556,6 +569,6 @@ async def test_adaptive_depth_exceeds_five_layers_without_fixed_num_nodes():
 
     generator = CaseGenerator(provider=mock_provider, timeout_seconds=5.0, max_attempts=1)
     resp = await generator.generate(adaptive_req)
-    assert len(resp.nodes) == 9
+    assert len(resp.nodes) == 10
     sent_prompt = mock_provider.generate_structured.call_args[1]["prompt"]
     assert "ADAPTIVE LECTURE-DRIVEN DEPTH (NO FIXED LIMIT OF 5)" in sent_prompt

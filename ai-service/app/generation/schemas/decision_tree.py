@@ -73,7 +73,7 @@ class CaseNode(BaseModel):
     )
     options: list[CaseOption] = Field(
         ...,
-        description="List of decision options available at this node. An empty list denotes a terminal outcome node.",
+        description="Exactly three distinct actions with different next nodes for each decision. Terminal outcomes have an empty list.",
     )
     node_id: Optional[str] = Field(
         None,
