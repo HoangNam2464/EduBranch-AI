@@ -468,7 +468,7 @@ export class AdminService {
     const params: unknown[] = [];
     if (q.search) {
       params.push(likePattern(q.search));
-      where.push(`(u.full_name ILIKE $${params.length} ESCAPE '\\' OR COALESCE(u.demo_login, u.email) ILIKE $${params.length} ESCAPE '\\')`);
+      where.push(`(u.full_name ILIKE $${params.length} ESCAPE '\\' OR COALESCE(u.legacy_demo_login, u.demo_login, u.email) ILIKE $${params.length} ESCAPE '\\')`);
     }
     if (q.role) {
       params.push(q.role);
@@ -483,7 +483,7 @@ export class AdminService {
 
     const [rows, metrics] = await Promise.all([
       this.db.query(
-        `SELECT u.id, u.full_name, COALESCE(u.demo_login, u.email) AS email, u.role, u.is_active, u.created_at,
+        `SELECT u.id, u.full_name, COALESCE(u.legacy_demo_login, u.demo_login, u.email) AS email, u.role, u.is_active, u.created_at,
                 u.student_code, u.department, u.lecturer_verification_status, u.lecturer_verified_at,
                 CASE u.role
                   WHEN 'LECTURER' THEN (SELECT COUNT(*) FROM courses c WHERE c.lecturer_id = u.id)
@@ -1078,7 +1078,7 @@ export class AdminService {
       const n = params.length;
       const clauses = [
         `u.full_name ILIKE $${n} ESCAPE '\\'`,
-        `u.email ILIKE $${n} ESCAPE '\\'`,
+        `COALESCE(u.legacy_demo_login, u.demo_login, u.email) ILIKE $${n} ESCAPE '\\'`,
         `ae.event_type ILIKE $${n} ESCAPE '\\'`,
         `ae.meta->>'caseTitle' ILIKE $${n} ESCAPE '\\'`,
         `ae.meta->>'courseName' ILIKE $${n} ESCAPE '\\'`,
@@ -1118,7 +1118,7 @@ export class AdminService {
     const [list, metrics] = await Promise.all([
       this.db.query(
         `SELECT ae.id, ae.event_type, ae.outcome, ae.target_id, ae.meta, ae.created_at,
-                u.full_name AS actor_name, u.email AS actor_email,
+                u.full_name AS actor_name, COALESCE(u.legacy_demo_login, u.demo_login, u.email) AS actor_email,
                 co_m.course_code AS course_code,
                 COUNT(*) OVER () AS total
            ${eventsFrom}
@@ -1157,7 +1157,7 @@ export class AdminService {
   private async recentEvents(limit: number) {
     const res = await this.db.query(
       `SELECT ae.id, ae.event_type, ae.outcome, ae.target_id, ae.meta, ae.created_at,
-              u.full_name AS actor_name, u.email AS actor_email,
+              u.full_name AS actor_name, COALESCE(u.legacy_demo_login, u.demo_login, u.email) AS actor_email,
               co_m.course_code AS course_code
          FROM audit_events ae
          LEFT JOIN users u ON u.id = ae.actor_id

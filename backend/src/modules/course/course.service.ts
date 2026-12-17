@@ -483,7 +483,7 @@ export class CourseService {
     const res = await this.db.query(
       `SELECT u.id AS student_id,
               u.full_name,
-              COALESCE(u.demo_login, u.email) AS email,
+              COALESCE(u.legacy_demo_login, u.demo_login, u.email) AS email,
               u.student_code,
               u.department,
               ce.enrolled_at,

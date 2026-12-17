@@ -15,7 +15,7 @@ interface ProfileRow {
 }
 
 const PROFILE_COLUMNS =
-  "id, COALESCE(demo_login, email) AS email, full_name, role, created_at, preferred_language, student_code, department, lecturer_verification_status";
+  "id, COALESCE(legacy_demo_login, demo_login, email) AS email, full_name, role, created_at, preferred_language, student_code, department, lecturer_verification_status";
 
 @Injectable()
 export class UserService {

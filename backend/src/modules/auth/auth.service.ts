@@ -172,7 +172,7 @@ export class AuthService {
     meta?: SessionClientMeta,
   ): Promise<AuthResponse> {
     const result = await this.db.query<UserAuthRow>(
-      `SELECT id, COALESCE(demo_login, email) AS email, password_hash, full_name, role, is_active,
+      `SELECT id, COALESCE(legacy_demo_login, demo_login, email) AS email, password_hash, full_name, role, is_active,
               student_code, department, lecturer_verification_status
          FROM users
         WHERE ($2 AND $1 = 'admin' AND role = 'ADMIN')
@@ -248,7 +248,7 @@ export class AuthService {
       const result = await this.db.query<
         UserAuthRow & { session_id: string | null; session_valid: boolean | null }
       >(
-        `SELECT u.id, COALESCE(u.demo_login, u.email) AS email, u.full_name, u.role, u.is_active,
+        `SELECT u.id, COALESCE(u.legacy_demo_login, u.demo_login, u.email) AS email, u.full_name, u.role, u.is_active,
                 u.student_code, u.department, u.lecturer_verification_status,
                 s.id AS session_id,
                 (s.revoked_at IS NULL AND s.expires_at > NOW()) AS session_valid
@@ -275,7 +275,7 @@ export class AuthService {
     }
 
     const result = await this.db.query<UserAuthRow>(
-      `SELECT id, COALESCE(demo_login, email) AS email, full_name, role, is_active,
+      `SELECT id, COALESCE(legacy_demo_login, demo_login, email) AS email, full_name, role, is_active,
               student_code, department, lecturer_verification_status
          FROM users
         WHERE id = $1`,
