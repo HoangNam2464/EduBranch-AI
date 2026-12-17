@@ -411,7 +411,7 @@ function ReviewContent({
             </div>
             <div className="flex flex-col gap-2 rounded-eb-lg bg-canvas p-4 text-[14px] leading-6">
               <h4 className="text-[13px] leading-5 font-medium text-ink">{t("g5.review.outcomeTitle")}</h4>
-              <p className="max-w-[72ch] text-ink-secondary">{t("g5.review.outcomeNote")}</p>
+              <p className="max-w-[72ch] text-pretty text-ink-secondary">{t("g5.review.outcomeNote")}</p>
             </div>
             <InfoPanel
               tone="selected"
@@ -446,11 +446,11 @@ function ReviewContent({
                   const cleaned = studentActionText(step.selectedOptionText);
                   return {
                     label: (
-                      <span className="line-clamp-1">
+                      <span className="wrap-anywhere text-pretty">
                         {t("g5.review.stepLabel", { n: index + 1, situation: step.situation })}
                       </span>
                     ),
-                    value: <span className="wrap-anywhere">{cleaned}</span>,
+                    value: <span className="wrap-anywhere text-pretty">{cleaned}</span>,
                   };
                 }),
                 ...(attempt.outcome
@@ -888,7 +888,7 @@ function StepBody({
               {t("g5.common.aiAssisted")}
             </AiOriginBadge>
             <span className="min-w-0 flex-1 text-[12px] leading-4 text-ink-secondary">
-              {t("g5.review.challengeNote")}
+              {t(canLaunchChallenge ? "g5.review.challengeNote" : "g5.review.challengeNeedsReasoning")}
             </span>
             <Button
               size="sm"
@@ -896,7 +896,6 @@ function StepBody({
               leadingIcon={MessageSquare}
               onClick={onOpenChallenge}
               disabled={!canLaunchChallenge}
-              title={canLaunchChallenge ? undefined : t("g5.review.challengeNeedsReasoning")}
               className="shrink-0"
             >
               {t("g5.review.openChallenge")}
