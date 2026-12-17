@@ -16,7 +16,11 @@ import asyncpg
 ROOT = Path(__file__).resolve().parent
 LEGACY = json.loads((ROOT / "legacy.json").read_text())
 with (ROOT / "subjects.csv").open(encoding="utf-8-sig") as f:
-    SUBJECTS = {r["code"]: r["name"] for r in csv.DictReader(f)}
+    PROGRAMS = list(csv.DictReader(f))
+SUBJECTS = {r["code"]: r["name"] for r in PROGRAMS}
+SCOPES = {(r["code"], r["department"], r["major"]) for r in PROGRAMS}
+if any(r["name"] != SUBJECTS[r["code"]] for r in PROGRAMS):
+    raise ValueError("Conflicting subject names")
 
 
 def roster(path):
@@ -37,6 +41,9 @@ def roster(path):
             if (
                 role not in ("LECTURER", "STUDENT")
                 or subject not in SUBJECTS
+                or (role == "LECTURER" and not any(
+                    c == subject and d == department for c, d, _ in SCOPES
+                ))
                 or term not in ("1", "2", "3")
                 or not re.fullmatch(r"[0-9]{4}", year)
                 or not 1900 <= int(year) <= 9998
@@ -78,6 +85,13 @@ async def catalog(db):
            ON CONFLICT(code) DO UPDATE SET name=excluded.name
            WHERE subject_catalog.name IS DISTINCT FROM excluded.name""",
         SUBJECTS.items(),
+    )
+    current = await db.fetch("SELECT subject_code,department,major FROM subject_programs")
+    if any(tuple(row) not in SCOPES for row in current if row[0] in SUBJECTS):
+        raise ValueError("Unexpected program assignment")
+    await db.executemany(
+        "INSERT INTO subject_programs(subject_code,department,major) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
+        sorted(SCOPES),
     )
 
 
@@ -152,7 +166,7 @@ async def sync(db, groups, apply=False, provision=False):
     await tx.start()
     try:
         await db.execute("SET LOCAL lock_timeout='5s'")
-        await db.execute("LOCK TABLE subject_catalog IN SHARE ROW EXCLUSIVE MODE")
+        await db.execute("LOCK TABLE subject_catalog,subject_programs IN SHARE ROW EXCLUSIVE MODE")
         if groups:
             await db.execute("LOCK TABLE users,courses,course_enrollments IN SHARE ROW EXCLUSIVE MODE")
         if not provision:

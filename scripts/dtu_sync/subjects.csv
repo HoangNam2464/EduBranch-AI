@@ -1,5 +1,27 @@
-code,name,source
-CS 303,Phân Tích & Thiết Kế Hệ Thống,https://pdaotao.duytan.edu.vn/exam_list_detail/?id=63320&lang=VN
-CS 462,Kiểm Thử & Đảm Bảo Chất Lượng Phần Mềm,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=64180&lang=VN
-IS 301,Cơ Sở Dữ Liệu,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?id=59323&lang=VN
-IS 401,Hệ Quản Trị Cơ Sở Dữ Liệu,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=63745&lang=VN
+code,name,source,department,major
+CS 303,Phân Tích & Thiết Kế Hệ Thống,https://pdaotao.duytan.edu.vn/exam_list_detail/?id=63320&lang=VN,softwareSecurity,Kỹ thuật Phần mềm
+CS 462,Kiểm Thử & Đảm Bảo Chất Lượng Phần Mềm,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=64180&lang=VN,softwareSecurity,Kỹ thuật Phần mềm
+IS 301,Cơ Sở Dữ Liệu,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?id=59323&lang=VN,softwareSecurity,Kỹ thuật Phần mềm
+IS 401,Hệ Quản Trị Cơ Sở Dữ Liệu,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=63745&lang=VN,softwareSecurity,Kỹ thuật Phần mềm
+CS 311,Lập Trình Hướng Đối Tượng,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?id=63749&lang=VN,softwareSecurity,Kỹ thuật Phần mềm
+MGT 201,Quản Trị Học,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=65151&lang=VN,management,Quản trị Kinh doanh
+MGT 403,Quản Trị Chiến Lược,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=65013&lang=VN,management,Quản trị Kinh doanh
+MGT 296,Tranh Tài Giải Pháp PBL,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=63758&lang=VN,management,Quản trị Kinh doanh
+MGT 406,Khởi Sự Doanh Nghiệp,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=61698&lang=VN,management,Quản trị Kinh doanh
+FIN 400,Tài Chính Quốc Tế,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/default.aspx?ID=65132&lang=EN,finance,Tài chính Ngân hàng
+FIN 301,Quản Trị Tài Chính 1,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=64854&lang=EN,finance,Tài chính Ngân hàng
+FIN 302,Quản Trị Tài Chính 2,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=65458&lang=EN,finance,Tài chính Ngân hàng
+FIN 304,Tài Chính Hành Vi,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=64090&lang=EN,finance,Tài chính Ngân hàng
+FIN 406,Thẩm Định Dự Án Đầu Tư,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=65764&lang=VN,finance,Tài chính Ngân hàng
+HOS 403,Quản trị Cơ sở Vật chất Khách sạn,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?id=64736&lang=VN,tourism,Quản trị Khách sạn
+HOS 401,Quản Trị Nhà Hàng,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=65178&lang=VN,tourism,Quản trị Khách sạn
+HOS 371,Giới thiệu Nghiệp vụ Khách sạn,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=64772&lang=VN,tourism,Quản trị Khách sạn
+PSU-HOS 374,Nghiệp vụ Khách sạn,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=65180&lang=VN,tourism,Quản trị Khách sạn
+TOU 364,Nghiệp vụ Hướng dẫn Du lịch,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?id=56168&lang=EN,tourism,Quản trị Khách sạn
+LAW 358,Luật Dân Sự 3,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=64362&lang=EN,law,Luật
+LAW 308,Luật Dân Sự 2,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=65510&lang=VN,law,Luật
+LAW 230,Luật Hành Chính,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=64654&lang=EN,law,Luật
+LAW 403,Cơ Sở Luật Kinh Tế,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/default.aspx?ID=64361&lang=EN,law,Luật
+LAW 307,Luật Thương Mại 2,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=65309&lang=VN,law,Luật
+LAW 283,Luật Lao Động,https://pdaotao.duytan.edu.vn/exam_list_detail/default.aspx?id=63368&lang=VN,law,Luật
+FIN 301,Quản Trị Tài Chính 1,https://pdaotao.duytan.edu.vn/EXAM_LIST_Detail/?ID=64854&lang=EN,management,Quản trị Kinh doanh
