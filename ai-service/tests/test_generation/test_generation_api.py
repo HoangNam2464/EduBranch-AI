@@ -74,11 +74,18 @@ def test_generate_case_branching_authorized():
                     {
                         "text": "Choose a staged response with consultation",
                         "consequence": "This uses the available evidence while gathering more information.",
-                        "next_node_index": 1,
+                        "next_node_index": 2,
+                    },
+                    {
+                        "text": "Pause implementation for an audit",
+                        "consequence": "The audit postpones implementation.",
+                        "next_node_index": 3,
                     },
                 ],
             },
             {"situation": "The response produces a documented terminal outcome.", "options": []},
+            {"situation": "Consultation identifies new constraints.", "options": []},
+            {"situation": "The audit delays the next shipment.", "options": []},
         ],
     }
     provider = AsyncMock()
@@ -102,7 +109,7 @@ def test_generate_case_branching_authorized():
     assert response.status_code == 200, response.text
     data = response.json()
     assert data["learning_mode"] == "BRANCHING_STUDY"
-    assert len(data["nodes"]) == 2
+    assert len(data["nodes"]) == 4
     assert data["source_chunks"] == [chunk.chunk_id]
     assert "Internal course material" in provider.generate_structured.await_args.kwargs["prompt"]
 

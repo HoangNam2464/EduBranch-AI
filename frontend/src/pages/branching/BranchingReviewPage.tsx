@@ -1,3 +1,4 @@
+import { studentActionText } from "./studentActionText";
 import { UnsavedChangesGuard } from "@/components/feedback/UnsavedChangesGuard";
 import { useClock } from "@/lib/useClock";
 import { courseLabel } from "@/pages/courses/courseLabel";
@@ -29,10 +30,7 @@ import {
   NoticeBanner,
   OptionCard,
   StatusPill,
-  cleanOptionContent,
   cx,
-  optionLetterAt,
-  resolveNodeOptionLetter,
 } from "@/components/ds";
 import { ErrorState } from "@/components/feedback";
 import { useShellHeader, useShellNavContext, useShellTitle } from "@/layouts/shell/ShellTitleContext";
@@ -146,18 +144,6 @@ function ReviewSkeleton() {
       className="h-[600px] rounded-eb-xl bg-surface motion-safe:animate-pulse"
     />
   );
-}
-
-function resolveStepOptionLetter(caseData: CaseDetail, step: AttemptStep): string | null {
-  if (typeof step.selectedOptionIndex === "number" && step.selectedOptionIndex >= 0) {
-    return optionLetterAt(step.selectedOptionIndex);
-  }
-  const node = caseData.nodes?.find((n) => n.id === step.nodeId);
-  const matched = node?.options?.find((o) => Boolean(step.selectedOptionId && o.id === step.selectedOptionId));
-  if (matched && typeof matched.optionIndex === "number" && matched.optionIndex >= 0) {
-    return optionLetterAt(matched.optionIndex);
-  }
-  return resolveNodeOptionLetter(undefined, step.selectedOptionId, step.selectedOptionText);
 }
 
 function ReviewContent({
@@ -457,24 +443,14 @@ function ReviewContent({
             <InfoPanel
               rows={[
                 ...steps.map((step, index) => {
-                  const letter = resolveStepOptionLetter(caseData, step);
-                  const cleaned = cleanOptionContent(step.selectedOptionText, letter ?? undefined);
+                  const cleaned = studentActionText(step.selectedOptionText);
                   return {
                     label: (
                       <span className="line-clamp-1">
                         {t("g5.review.stepLabel", { n: index + 1, situation: step.situation })}
                       </span>
                     ),
-                    value: (
-                      <span className="inline-flex items-start gap-2">
-                        {letter && (
-                          <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-eb-sm bg-primary text-[11px] leading-4 font-semibold text-ink-inverse">
-                            {letter}
-                          </span>
-                        )}
-                        <span>{cleaned}</span>
-                      </span>
-                    ),
+                    value: <span className="wrap-anywhere">{cleaned}</span>,
                   };
                 }),
                 ...(attempt.outcome
@@ -522,7 +498,6 @@ function ReviewContent({
                 const title = `${index + 1} · ${step.situation}`;
                 const expanded = open === index;
                 const hasTrimmedReasoning = Boolean(step.reasoningText?.trim());
-                const optionLetter = resolveStepOptionLetter(caseData, step);
                 return (
                   <AccordionSection
                     key={step.nodeId}
@@ -557,7 +532,6 @@ function ReviewContent({
                       key={JSON.stringify([step.reasoningId, reflectionLocked, step.reasoningText])}
                       attemptId={attempt.id}
                       step={step}
-                      optionLetter={optionLetter}
                       locked={reflectionLocked}
                       existingChallengeSessionId={
                         step.challengeSessionId ?? getRememberedChallengeSessionId(step.reasoningId)
@@ -729,7 +703,7 @@ function ReviewContent({
         open={challengeStepIndex !== null && Boolean(activeChallengeStep)}
         onClose={() => setChallengeStepIndex(null)}
         stepNumber={(challengeStepIndex ?? 0) + 1}
-        decision={activeChallengeStep?.selectedOptionText ?? ""}
+        decision={studentActionText(activeChallengeStep?.selectedOptionText ?? "")}
         reasoningId={activeChallengeStep?.reasoningId}
         reasoning={activeChallengeStep?.reasoningText ?? ""}
         caseId={caseId}
@@ -775,7 +749,6 @@ function Panel({ label, tone, children }: { label: string; tone: "canvas" | "sel
 function StepBody({
   attemptId,
   step,
-  optionLetter = null,
   locked = false,
   existingChallengeSessionId = null,
   onSaved,
@@ -783,7 +756,6 @@ function StepBody({
 }: {
   attemptId: string;
   step: AttemptStep;
-  optionLetter?: string | null;
   locked?: boolean;
   existingChallengeSessionId?: string | null;
   onSaved: () => void;
@@ -841,22 +813,16 @@ function StepBody({
       )}
       <div className="flex flex-col gap-1.5">
         <span className="text-[12px] leading-4 font-medium text-ink-secondary">{t("g5.review.chosenOption")}</span>
-        {optionLetter ? (
-          <OptionCard optionKey={optionLetter} confirmed interactive={false}>
-            {cleanOptionContent(step.selectedOptionText, optionLetter)}
-          </OptionCard>
-        ) : (
-          <div className="rounded-eb-lg border border-primary bg-selected px-4 py-3 text-[15px] leading-6 font-medium wrap-anywhere whitespace-pre-wrap text-ink">
-            {cleanOptionContent(step.selectedOptionText)}
-          </div>
-        )}
+        <OptionCard optionKey={<CircleCheck size={18} />} confirmed interactive={false}>
+          {studentActionText(step.selectedOptionText)}
+        </OptionCard>
       </div>
       {step.otherOptions.length > 0 && (
         <Panel label={t("g5.review.otherOptions")} tone="canvas">
           <ul className="list-disc space-y-1 ps-5">
             {step.otherOptions.map((option) => (
               <li key={option.id} className="wrap-anywhere whitespace-pre-line">
-                {option.text}
+                {studentActionText(option.text)}
               </li>
             ))}
           </ul>

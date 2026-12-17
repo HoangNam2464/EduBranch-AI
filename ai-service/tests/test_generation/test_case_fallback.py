@@ -31,8 +31,11 @@ async def test_429_switch_once_only_with_approved_text_and_original_citations(mo
         "source_supports_topic": True, "title": topic, "description": text, "root_node_index": 0,
         "nodes": [{"situation": text, "options": [
             {"text": "Tra cứu giao dịch", "consequence": "Đã đối chiếu kết quả.", "next_node_index": 1},
-            {"text": "Gửi lại yêu cầu", "consequence": "Có thể ghi trùng.", "next_node_index": 1},
-        ]}, {"situation": "Hệ thống đã đối chiếu kết quả giao dịch.", "options": []}],
+            {"text": "Gửi lại yêu cầu", "consequence": "Có thể ghi trùng.", "next_node_index": 2},
+            {"text": "Tạm dừng xử lý", "consequence": "Đơn hàng chờ kiểm tra.", "next_node_index": 3},
+        ]}, {"situation": "Hệ thống đã đối chiếu kết quả giao dịch.", "options": []},
+            {"situation": "Hệ thống phát hiện hai yêu cầu giống nhau.", "options": []},
+            {"situation": "Đơn hàng phải chờ xác nhận thủ công.", "options": []}],
     })
     monkeypatch.setattr(settings, "ai_provider", "gemini")
     monkeypatch.setattr(settings, "openai_api_key", "")
@@ -112,8 +115,11 @@ async def test_parallel_waits_for_valid_graph_and_calls_each_once(monkeypatch, w
             "source_supports_topic": True, "title": topic, "description": text, "root_node_index": 0,
             "nodes": [{"situation": text, "options": [
                 {"text": "Check stock", "consequence": "Stock confirmed.", "next_node_index": 1},
-                {"text": "Skip check", "consequence": "Risk of delay.", "next_node_index": 1},
-            ]}, {"situation": "The order is complete.", "options": []}],
+                {"text": "Skip check", "consequence": "Risk of delay.", "next_node_index": 2},
+                {"text": "Hold delivery", "consequence": "The customer waits.", "next_node_index": 3},
+            ]}, {"situation": "The order is complete.", "options": []},
+                {"situation": "The shipment is delayed.", "options": []},
+                {"situation": "The order awaits manual approval.", "options": []}],
         }
 
     from functools import partial

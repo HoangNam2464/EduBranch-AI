@@ -87,6 +87,24 @@ def _validate_case_text(payload: dict[str, Any], source_text: str = "") -> None:
                         raise GenerationValidationError("Generated case failed text integrity checks")
 
 
+def validate_student_paths(nodes: list) -> None:
+    """New drafts only. Published snapshots still use the original graph contract."""
+    for index, node in enumerate(nodes):
+        if not node.options:
+            continue
+        for option in node.options:
+            option.text = re.sub(
+                r"^(?:(?:đáp án|phương án|option|choice|answer)\s+)?[a-d1-4]\s*[.):·–—-]\s+",
+                "", option.text.strip(), flags=re.IGNORECASE,
+            )
+            if len(option.text) < 5:
+                raise ValueError(f"Decision {index} needs a concrete action without a label.")
+        actions = {" ".join(option.text.casefold().split()) for option in node.options}
+        targets = {option.next_node_index for option in node.options}
+        if len(node.options) != 3 or len(actions) != 3 or len(targets) != 3:
+            raise ValueError(f"Decision {index} needs exactly 3 distinct actions and 3 different next situations.")
+
+
 def validate_adaptive_decisions(nodes: list) -> None:
     """Ensure non-repetitive situations across adaptive-depth decision graphs without imposing a fixed node count."""
     decisions = [node for node in nodes if node.options]
@@ -278,7 +296,8 @@ Pedagogical Criteria:
 - Target Domain: Authentic university-level (undergraduate/graduate) experiential case-based learning and critical thinking — never secondary-school trivia or simplistic right/wrong quizzes.
 - Match the language of the Topic / Learning Objective (or the primary language of <sources>).
 - The case must feature complex professional dilemmas with genuine multi-factor trade-offs grounded in the lecture's mechanisms, formulas, or protocols.
-- The graph must begin at root_node_index = 0, feature 2 to 4 distinct options per decision node, and have at least one reachable terminal outcome (2 to 4 distinct terminal outcomes recommended).
+- The graph must begin at root_node_index = 0, give exactly 3 distinct courses of action per decision node and include at least 3 reachable terminal outcomes.
+- Put the student in a concrete role facing competing priorities. Present each action as a short, self-contained first move in that situation. Never prefix it with a letter, number or answer label. Each should be defensible under different assumptions. Do not give the student a ready-made justification.
 - For each option, provide concise actionable option text and realistic consequence text. The consequence is revealed retrospectively to the student during Journey Review; never label options as "correct/incorrect" or embed numerical scores.
 - Option next_node_index must reference a valid 0-based node index in the nodes array (prefer forward edges next_node_index > current_node_index so zero cycles can ever occur), and must never be null. Every node must include an explicit options array; terminal outcomes have options: [].
 
@@ -331,7 +350,7 @@ Learning Mode: REVIEW_STUDY (Open Analytical Case — No Decision Tree, No Sampl
 
         if num_nodes is not None:
             sizing_directive = (
-                f"- Use exactly {num_nodes} decision points in the whole graph, plus 2 or 3 distinct terminal outcomes. "
+                f"- Use exactly {num_nodes} decision points in the whole graph, plus 3 distinct terminal outcomes. "
                 "Use zero-based array indices and forward edges only.\n"
             )
         else:
@@ -339,17 +358,17 @@ Learning Mode: REVIEW_STUDY (Open Analytical Case — No Decision Tree, No Sampl
                 "- ADAPTIVE LECTURE-DRIVEN DEPTH (NO FIXED LIMIT OF 5): Do NOT cap the decision tree at 5 layers or an arbitrary fixed preset. "
                 "Determine the number of decision points and path depth organically from the analytical depth, sequential mechanisms, and multi-stage trade-offs present in <sources> "
                 "(e.g., 3–4 decision nodes for a concise single-mechanism lesson, or 6–12+ decision nodes across deeper causal layers when the lecture analyzes multi-step technical, financial, legal, or clinical workflows), "
-                "plus 2 to 4 distinct terminal outcomes. Use zero-based array indices and forward edges (next_node_index > current index) only.\n"
+                "plus 3 to 4 distinct terminal outcomes. Use zero-based array indices and forward edges (next_node_index > current index) only.\n"
             )
 
         prompt = f"""Topic / Learning Objective: {query}
 Tree Sizing & Adaptive Pedagogical Structure:
-- A decision point is a node with 2 to 4 options. A terminal outcome is a separate node with options: [].
-{sizing_directive}- Give each decision 2 to 4 plausible university-level actions leading to different next nodes where trade-offs diverge, and allow branches to reconverge where downstream dilemmas converge. Keep each situation concise, specific, and grounded in concrete metrics/mechanisms from <sources>.
+- A decision point is a node with exactly 3 options. A terminal outcome is a separate node with options: [].
+{sizing_directive}- Give each decision exactly 3 plausible actions leading to 3 different next situations. Show the specific effect of each action in the next situation. Branches from different decisions may converge later if the situation fits every incoming path. Keep each situation concise, specific, and grounded in concrete metrics/mechanisms from <sources>.
 - At every depth layer introduce a new concrete observation, operational state change, or constraint from <sources>. Test a distinct reasoning skill or trade-off at each step. Never repeat questions, swap synonyms, or reveal a single "correct" action.
 
-- Plan a main path following the sequence of decisions in the evidence. For each step, choose a feasible continuation and a distinct alternative leading to a later step or a terminal outcome. Keep shared downstream steps consistent with every incoming path.
-- Before emitting JSON, check each node. If a step has only one possible action, fold it into the preceding consequence. A decision needs at least two choices, including the final decision. An outcome must have zero choices.
+- Plan a main path following the sequence of decisions in the evidence. For each step, choose three distinct continuations leading to a later step or a terminal outcome. Keep shared downstream steps consistent with every incoming path.
+- Before emitting JSON, check each node. If a step has only one possible action, fold it into the preceding consequence. A decision needs exactly 3 choices, including the final decision. An outcome must have zero choices.
 Reference Course Materials (Single-Lecture Grounded Excerpts):
 {rag_context}
 """
@@ -359,7 +378,7 @@ Reference Course Materials (Single-Lecture Grounded Excerpts):
                 "CRITICAL CORRECTIONS REQUIRED (Previous Attempt Failed Validation):\n"
                 + "\n".join(f"- {fb}" for fb in validation_feedback)
                 + "\nYou MUST fix these structural errors in the new JSON tree.\n"
-                "Ensure: Directed Acyclic Graph (DAG) with ZERO cycles, all nodes reachable from root node 0, and at least one explicit terminal node with options: []. Every decision must have 2 to 4 non-null targets.\n"
+                "Ensure: Directed Acyclic Graph (DAG) with ZERO cycles, all nodes reachable from root node 0, and at least one explicit terminal node with options: []. Every decision must have exactly 3 distinct non-null targets.\n"
                 "=======================================================\n"
             )
         return prompt
@@ -602,6 +621,7 @@ Reference Course Materials (Single-Lecture Grounded Excerpts):
                         root_node_index=case_output.root_node_index,
                         strict_option_bounds=True,
                     )
+                    validate_student_paths(case_output.nodes)
 
                     logger.info(
                         "generation_succeeded",

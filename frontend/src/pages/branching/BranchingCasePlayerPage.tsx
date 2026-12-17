@@ -1,3 +1,4 @@
+import { studentActionText } from "./studentActionText";
 import { useClock } from "@/lib/useClock";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -8,6 +9,7 @@ import {
   ArrowRight,
   BookOpen,
   ChevronRight,
+  Circle,
   CircleCheck,
   Clock,
   Eye,
@@ -23,7 +25,6 @@ import {
   OptionCard,
   StatusPill,
   TWEEN_REVEAL,
-  cleanOptionContent,
   cx,
   FOCUS_RING,
 } from "@/components/ds";
@@ -47,7 +48,6 @@ import {
   errorCode,
   formatAttemptTime,
   loadCaseAttempts,
-  optionKey,
   useLoad,
   type CaseAttemptsContext,
 } from "@/pages/branching/components/useStudentCase";
@@ -671,7 +671,6 @@ function DecisionStage({
                 {attempt.steps.length > 0 && (
                   <ol className="flex flex-col gap-2.5">
                     {attempt.steps.map((step, idx) => {
-                      const chosenKey = step.selectedOptionIndex == null ? "" : optionKey(step.selectedOptionIndex);
                       return (
                         <li
                           key={`${step.nodeId}-${idx}`}
@@ -682,11 +681,8 @@ function DecisionStage({
                           </span>
                           <p className="line-clamp-3 whitespace-pre-line wrap-anywhere text-ink-secondary">{step.situation}</p>
                           <div className="flex items-start gap-2 rounded-eb-sm bg-selected/70 px-2.5 py-1.5 text-ink">
-                            {chosenKey && (
-                              <span className="shrink-0 font-semibold text-primary">{`${chosenKey}.`}</span>
-                            )}
                             <span className="font-medium whitespace-pre-wrap">
-                              {chosenKey ? cleanOptionContent(step.selectedOptionText, chosenKey) : step.selectedOptionText}
+                              {studentActionText(step.selectedOptionText)}
                             </span>
                           </div>
                         </li>
@@ -732,11 +728,10 @@ function DecisionStage({
             >
               {options.map((option, index) => {
                 const isSelected = option.id === selected;
-                const letter = optionKey(index);
                 return (
                   <OptionCard
                     key={option.id}
-                    optionKey={letter}
+                    optionKey={isSelected ? <CircleCheck size={18} /> : <Circle size={18} />}
                     tabIndex={isSelected || (!selectedOption && index === 0) ? 0 : -1}
                     selected={isSelected}
                     disabled={saving || deadlineClosed}
@@ -749,7 +744,7 @@ function DecisionStage({
                       ) : undefined
                     }
                   >
-                    {cleanOptionContent(option.text, letter)}
+                    {studentActionText(option.text)}
                   </OptionCard>
                 );
               })}
@@ -824,7 +819,7 @@ function OutcomeStage({ ctx, attempt }: { ctx: CaseAttemptsContext; attempt: Att
           <JourneyPath
             label={t("g5.common.attemptN", { n: attempt.attemptNumber })}
             number={attempt.attemptNumber}
-            steps={attempt.steps.map((s) => s.selectedOptionText)}
+            steps={attempt.steps.map((s) => studentActionText(s.selectedOptionText))}
             outcome={attempt.outcome ? t("g5.player.outcomeChip") : undefined}
             status={t("g5.player.ended")}
             statusTone="success"
