@@ -23,6 +23,7 @@ from typing import Callable, Optional
 
 from app.core.exceptions import DocumentParsingException
 from app.core.logging import logger
+from app.ingestion.text_quality import DAMAGE, clean_lecture_text
 
 MIN_NATIVE_PAGE_CHARS = 12
 MAX_LECTURE_PAGES_HARD_CAP = 30
@@ -176,10 +177,11 @@ def extract_pdf_with_ocr_fallback(
                 logger.warning("pdf_native_extract_warning", page=idx, total=total_pages, error=str(extract_err))
                 raw_native = ""
 
-            cleaned_native = clean_fn(raw_native)
+            cleaned_native = clean_lecture_text(clean_fn(raw_native))
             non_ws_len = len("".join(cleaned_native.split()))
 
-            if non_ws_len >= MIN_NATIVE_PAGE_CHARS or not enable_ocr:
+            damaged = bool(DAMAGE.search(cleaned_native))
+            if (non_ws_len >= MIN_NATIVE_PAGE_CHARS and not damaged) or not enable_ocr:
                 if cleaned_native:
                     native_pages += 1
                 extracted_pages.append(
@@ -211,7 +213,7 @@ def extract_pdf_with_ocr_fallback(
             except Exception as render_err:
                 logger.warning("pdf_ocr_render_warning", page=idx, error=str(render_err))
 
-            if len("".join(ocr_text.split())) > non_ws_len:
+            if (damaged and len("".join(ocr_text.split())) >= max(12, non_ws_len // 2)) or len("".join(ocr_text.split())) > non_ws_len:
                 ocr_pages += 1
                 if engine_name and engine_name != "none":
                     ocr_engine_used = engine_name

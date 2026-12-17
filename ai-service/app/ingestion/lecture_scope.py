@@ -220,7 +220,17 @@ async def check_semantic_scope(text: str, provider: Any) -> list[str]:
             "Return BROAD only for clear evidence of a whole textbook, complete chapter, or multiple "
             "independent lessons, even without numbered headings. A single lesson may contain multiple "
             "sections, references, exercises, cases, examples and prerequisite concepts. "
-            "For a focused lesson or ambiguous evidence return SINGLE. "
+            "First identify the shared learning objective across the excerpts. A motivating problem, "
+            "alternative representations, worked examples, and applications of one method belong "
+            "to a SINGLE lesson. Changes in slide titles, code, figures, or gaps between excerpts "
+            "are not independent lessons. Require separate unrelated teaching objectives or "
+            "explicit chapter or book structure for BROAD. For ambiguous evidence return SINGLE. "
+            "Sibling subsections, related indicators, or several formulas under one parent section "
+            "are a SINGLE lesson unless the excerpt clearly includes separate lessons. "
+            "In objective, describe the common skill in one sentence before deciding scope. "
+            "If unrelated lessons exist, identify their separate objectives there. "
+            "Ignore slide chrome, institutional headers, isolated page numbers, contact details, "
+            "decorative symbols and corrupted fragments. Never infer a term from an incomplete formula. "
             "Extract up to six short subject-specific concepts verbatim in the source language. "
             "Do not include names of institutions, teachers, headings or document metadata."
         ),
@@ -228,10 +238,11 @@ async def check_semantic_scope(text: str, provider: Any) -> list[str]:
         schema={
             "type": "object",
             "properties": {
+                "objective": {"type": "string"},
                 "scope": {"type": "string", "enum": ["SINGLE", "BROAD"]},
                 "concepts": {"type": "array", "items": {"type": "string"}},
             },
-            "required": ["scope"],
+            "required": ["objective", "scope"],
         },
         timeout_seconds=80,
     )
@@ -249,5 +260,6 @@ async def check_semantic_scope(text: str, provider: Any) -> list[str]:
     return list(dict.fromkeys(
         term.strip() for term in concepts
         if isinstance(term, str) and 3 <= len(term.strip()) <= 64
-        and term.strip().casefold() in source
+        and term.strip().casefold() in source and any(c.isalpha() for c in term)
+        and not re.search(r"[@\r\n]|https?://", term, re.I)
     ))[:6]

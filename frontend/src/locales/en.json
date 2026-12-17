@@ -1150,7 +1150,10 @@
         "uploadFailed_other": "{{count}} files could not be uploaded."
       },
       "scan": {
-        "singleLecturePolicy": "Upload one lecture per file. Whole chapters, books, multiple lessons and PDFs over 30 pages are rejected. Scan targets are 15 seconds for text and up to 90 seconds for OCR. Scope checks and indexing take additional time.",
+        "readText": "View text",
+        "inspect": "View sources",
+        "back": "Back to materials",
+        "singleLecturePolicy": "Upload one lecture per file. Processing stops for whole chapters, books or PDFs over 30 pages.",
         "rejectedScopeReason": "Processing cancelled automatically: File exceeds single-lecture scope (multi-chapter compilation or full textbook). Please upload one lecture per file.",
         "badgeOcrFull": "OCR {{pages}} pages",
         "badgeOcrHybrid": "OCR {{ocr}}/{{total}} pages",
@@ -1160,8 +1163,8 @@
         "stageParsing": "Step 2/4 · Extracting lecture text structure",
         "stageParsingPages": "Step 2/4 · Reading text page {{current}}/{{total}}",
         "stageOcr": "Step 2/4 · Running OCR on page {{current}}/{{total}}",
-        "stageScopeAndChunk": "Step 3/4 · Verifying single-lecture scope & chunking",
-        "stageEmbedding": "Step 4/4 · Indexing source vectors",
+        "stageScopeAndChunk": "Step 3/4 · Checking lecture scope",
+        "stageEmbedding": "Step 4/4 · Indexing material",
         "processingBudget": "Finishing processing",
         "slaNative": "Scan target ≤ 15s",
         "slaOcr": "OCR target ≤ 90s"
@@ -2875,25 +2878,25 @@
     },
     "overview": {
       "tabsLabel": "Lecture scan result views",
-      "tabOverview": "Lecture overview & outline",
+      "tabOverview": "Overview",
       "tabChunks": "Source passages ({{count}})",
-      "singleLectureVerified": "Verified single lecture",
+      "singleLectureVerified": "Scope checked",
       "modeNative": "Native digital text",
       "modeOcrHybrid": "Hybrid OCR ({{ocr}}/{{total}} pages)",
       "modeOcrFull": "Full OCR ({{pages}} pages)",
       "openInStudio": "Open in AI Studio",
       "metricTime": "Scan duration",
       "slaTarget": "Standard ≤ {{seconds}}s",
-      "metricVolume": "Lecture volume",
+      "metricVolume": "Extracted content",
       "pagesValue": "{{count}} pages",
       "wordsAndChunks": "{{words}} words · {{chunks}} passages",
       "metricAdaptiveDepth": "Adaptive branching depth",
       "adaptiveDepthDefault": "Adapts naturally to lecture depth",
-      "adaptiveDepthHint": "No fixed depth cap · AI branches as deeply as the lecture analysis supports",
-      "outlineTitle": "Detected lecture outline ({{count}} sections)",
-      "conceptsTitle": "Core academic concepts & domain terms",
+      "adaptiveDepthHint": "Each decision draws on readable material from the lecture.",
+      "outlineTitle": "Lecture outline ({{count}} sections)",
+      "conceptsTitle": "Key concepts",
       "scopeRejectedTitle": "Cancelled: file exceeds single-lecture scope",
-      "scopeRejectedHint": "Split the document into individual single-session lectures (max 30 pages, single topic) and upload again."
+      "scopeRejectedHint": "Split the file by lecture and upload again. PDFs can have up to 30 pages."
     }
   },
   "rubric": {

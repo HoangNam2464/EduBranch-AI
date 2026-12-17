@@ -241,7 +241,7 @@ function MaterialRow({
           {statusBadge}
           {material.hasPreview ? (
             <Button variant="secondary" size="sm" onClick={onView}>
-              {t("g2.courses.details.view")}
+              {t("g2.materials.scan.readText")}
             </Button>
           ) : status === "COMPLETED" && (
             <Button
@@ -258,14 +258,14 @@ function MaterialRow({
             <button
               type="button"
               onClick={onInspect}
-              aria-label={`${t("shell.titles.materialSources")} · ${material.originalFilename}`}
+              aria-label={`${t("g2.materials.scan.inspect")} · ${material.originalFilename}`}
               className={cx(
                 "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-eb-md border border-line bg-surface px-2.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-selected",
                 FOCUS_RING,
               )}
             >
               <FileText aria-hidden="true" size={13} strokeWidth={1.75} />
-              <span>{t("shell.titles.materialSources")}</span>
+              <span>{t("g2.materials.scan.inspect")}</span>
             </button>
           )}
           {status === "FAILED" && (

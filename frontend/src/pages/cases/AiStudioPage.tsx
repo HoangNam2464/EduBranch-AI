@@ -248,7 +248,10 @@ export function AiStudioPage() {
     </StudioCard>
   );
 
-  const backHref = course
+  const fromMaterial = searchParams.has("materialId") && courseId === preselected;
+  const backHref = fromMaterial && courseId
+    ? buildPath(PATHS.LECTURER.COURSE_MATERIALS, { courseId })
+    : course
     ? withQuery(buildPath(PATHS.LECTURER.COURSE_DETAIL, { courseId: course.id }), { tab: "cases" })
     : PATHS.LECTURER.CASES;
 
@@ -264,7 +267,7 @@ export function AiStudioPage() {
             )}
           >
             <ArrowLeft aria-hidden="true" size={15} strokeWidth={1.75} />
-            <span>{t("g3.studio.back")}</span>
+            <span>{t(fromMaterial ? "g2.materials.scan.back" : "g3.studio.back")}</span>
           </Link>
           {step !== 1 && <CourseQuickSwitcher
             courseId={courseId}
@@ -310,6 +313,12 @@ export function AiStudioPage() {
                   </select>
                 </div>
 
+                {fromMaterial && course && !isManual && selectedMaterials.length > 0 && (
+                  <div className="mt-2 text-sm wrap-anywhere text-ink-secondary">
+                    <p className="sm:hidden">{course.name}</p>
+                    {selectedMaterials.map((m) => <p key={m.id}>{m.originalFilename}</p>)}
+                  </div>
+                )}
                 {course && !isManual && materials !== null && (
                   readyMaterials.length === 0 ? (
                     <NoticeBanner

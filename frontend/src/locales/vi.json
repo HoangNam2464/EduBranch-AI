@@ -1150,7 +1150,10 @@
         "uploadFailed_other": "{{count}} tệp tải lên không thành công."
       },
       "scan": {
-        "singleLecturePolicy": "Mỗi tệp chỉ chứa một bài giảng. Không gửi cả chương hoặc sách. Hệ thống sẽ dừng xử lý nếu phát hiện nhiều bài hoặc quá 30 trang PDF. Mục tiêu quét văn bản là 15 giây, quét OCR tối đa 90 giây. Kiểm tra phạm vi và lập chỉ mục cần thêm thời gian.",
+        "readText": "Xem văn bản",
+        "inspect": "Xem nguồn",
+        "back": "Quay lại tài liệu",
+        "singleLecturePolicy": "Mỗi tệp chỉ chứa một bài giảng. Không tải cả chương, sách hoặc PDF quá 30 trang. Hệ thống sẽ dừng nếu tài liệu vượt phạm vi.",
         "rejectedScopeReason": "Đã tự động hủy xử lý: Phát hiện tệp vượt phạm vi 1 bài giảng (gộp nhiều chương hoặc cả cuốn sách/giáo trình). Vui lòng tách riêng từng bài giảng.",
         "badgeOcrFull": "OCR {{pages}} trang",
         "badgeOcrHybrid": "OCR {{ocr}}/{{total}} trang",
@@ -1160,8 +1163,8 @@
         "stageParsing": "Bước 2/4 · Đang đọc cấu trúc văn bản bài giảng",
         "stageParsingPages": "Bước 2/4 · Đang đọc văn bản trang {{current}}/{{total}}",
         "stageOcr": "Bước 2/4 · Đang nhận dạng chữ OCR trang {{current}}/{{total}}",
-        "stageScopeAndChunk": "Bước 3/4 · Kiểm định phạm vi 1 bài giảng & tách đoạn",
-        "stageEmbedding": "Bước 4/4 · Đang tạo vector chỉ mục học liệu",
+        "stageScopeAndChunk": "Bước 3/4 · Kiểm tra phạm vi bài giảng",
+        "stageEmbedding": "Bước 4/4 · Lập chỉ mục tài liệu",
         "processingBudget": "Đang hoàn tất xử lý",
         "slaNative": "Mục tiêu quét ≤ 15 giây",
         "slaOcr": "Mục tiêu OCR ≤ 90 giây"
@@ -2875,25 +2878,25 @@
     },
     "overview": {
       "tabsLabel": "Chế độ xem kết quả quét bài giảng",
-      "tabOverview": "Tổng quan & Dàn ý bài giảng",
+      "tabOverview": "Tổng quan",
       "tabChunks": "Các đoạn nguồn ({{count}})",
-      "singleLectureVerified": "Đạt chuẩn 1 bài giảng",
+      "singleLectureVerified": "Đã kiểm tra phạm vi",
       "modeNative": "Trích xuất văn bản gốc",
       "modeOcrHybrid": "OCR kết hợp ({{ocr}}/{{total}} trang)",
       "modeOcrFull": "OCR toàn văn ({{pages}} trang)",
       "openInStudio": "Đưa vào AI Studio",
       "metricTime": "Thời gian quét",
       "slaTarget": "Chuẩn ≤ {{seconds}} giây",
-      "metricVolume": "Quy mô bài giảng",
+      "metricVolume": "Nội dung đã đọc",
       "pagesValue": "{{count}} trang",
       "wordsAndChunks": "{{words}} từ · {{chunks}} đoạn nguồn",
       "metricAdaptiveDepth": "Độ sâu nhánh tình huống",
       "adaptiveDepthDefault": "Tự thích ứng theo độ sâu bài giảng",
-      "adaptiveDepthHint": "Không giới hạn cứng số tầng · AI mở nhánh theo độ sâu kiến thức bài giảng",
-      "outlineTitle": "Dàn ý cấu trúc bài giảng đã nhận diện ({{count}} mục)",
-      "conceptsTitle": "Khái niệm & thuật ngữ chuyên môn trọng tâm",
+      "adaptiveDepthHint": "Mỗi quyết định dựa trên nội dung đã đọc được từ tài liệu.",
+      "outlineTitle": "Dàn ý bài giảng ({{count}} mục)",
+      "conceptsTitle": "Khái niệm chính",
       "scopeRejectedTitle": "Tài liệu bị hủy do vượt phạm vi 1 bài giảng",
-      "scopeRejectedHint": "Hãy tách riêng từng bài giảng (tối đa 30 trang, không gộp nhiều chương/giáo trình) và tải lại."
+      "scopeRejectedHint": "Hãy tách riêng từng bài giảng rồi tải lại. PDF tối đa 30 trang."
     }
   },
   "rubric": {

@@ -167,19 +167,23 @@ export function RagSourceDrawer({
 
     body = (
       <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3 rounded-eb-lg border border-line-soft bg-canvas p-3.5 sm:grid-cols-4">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[11.5px] leading-4 text-ink-secondary">{t("ragInspector.metrics.chunks")}</span>
-            <span className="text-[15px] leading-5 font-semibold tabular-nums text-ink">
-              {chunksSummary ? chunksSummary.chunkCount : (material.chunkCount ?? "—")}
-            </span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[11.5px] leading-4 text-ink-secondary">{t("ragInspector.metrics.pages")}</span>
-            <span className="text-[15px] leading-5 font-semibold tabular-nums text-ink">
-              {resolvedPages != null && resolvedPages > 0 ? resolvedPages : "—"}
-            </span>
-          </div>
+        <div className={cx("grid grid-cols-2 gap-3 rounded-eb-lg border border-line-soft bg-canvas p-3.5", effectiveTab !== "overview" && "sm:grid-cols-4")}>
+          {effectiveTab !== "overview" && (
+            <>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[11.5px] leading-4 text-ink-secondary">{t("ragInspector.metrics.chunks")}</span>
+                <span className="text-[15px] leading-5 font-semibold tabular-nums text-ink">
+                  {chunksSummary ? chunksSummary.chunkCount : (material.chunkCount ?? "—")}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[11.5px] leading-4 text-ink-secondary">{t("ragInspector.metrics.pages")}</span>
+                <span className="text-[15px] leading-5 font-semibold tabular-nums text-ink">
+                  {resolvedPages != null && resolvedPages > 0 ? resolvedPages : "—"}
+                </span>
+              </div>
+            </>
+          )}
           <div className="flex flex-col gap-0.5">
             <span className="text-[11.5px] leading-4 text-ink-secondary">{t("ragInspector.metrics.size")}</span>
             <span className="text-[15px] leading-5 font-semibold tabular-nums text-ink">
@@ -195,6 +199,17 @@ export function RagSourceDrawer({
         {hasOverviewTab && (
           <div
             role="tablist"
+            onKeyDown={(event) => {
+              const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+              const index = tabs.indexOf(event.target as HTMLButtonElement);
+              if (index < 0) return;
+              const next = { Home: 0, End: tabs.length - 1, ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                ArrowRight: (index + 1) % tabs.length }[event.key];
+              if (next === undefined) return;
+              event.preventDefault();
+              tabs[next].focus();
+              tabs[next].click();
+            }}
             aria-label={t("ragInspector.overview.tabsLabel")}
             className="flex flex-wrap gap-1.5 border-b border-line-soft pb-2"
           >
@@ -202,6 +217,7 @@ export function RagSourceDrawer({
               type="button"
               id="rag-drawer-tab-overview"
               role="tab"
+              tabIndex={effectiveTab === "overview" ? 0 : -1}
               aria-selected={effectiveTab === "overview"}
               aria-controls="rag-drawer-panel-overview"
               onClick={() => setActiveTab("overview")}
@@ -219,6 +235,7 @@ export function RagSourceDrawer({
               type="button"
               id="rag-drawer-tab-chunks"
               role="tab"
+              tabIndex={effectiveTab === "chunks" ? 0 : -1}
               aria-selected={effectiveTab === "chunks"}
               aria-controls="rag-drawer-panel-chunks"
               onClick={() => setActiveTab("chunks")}

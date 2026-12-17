@@ -32,6 +32,7 @@ from app.ingestion.lecture_scope import (
     resolve_sla_target_seconds,
 )
 from app.ingestion.parser import DocumentParser
+from app.ingestion.text_quality import clean_lecture_text, clean_pages, ensure_readable
 from app.ingestion.vector_store import VectorStore
 from app.providers.factory import get_embedding_provider, get_provider
 
@@ -139,6 +140,13 @@ def _parse_and_chunk_sync(
     else:
         # DOCX pagination depends on the renderer. Never invent source page numbers.
         total_pages = native_pages = 0
+
+    if pdf_pages:
+        pdf_pages = clean_pages(pdf_pages)
+        text = "\n\n".join(body for _, body in pdf_pages)
+    else:
+        text = clean_lecture_text(text)
+    ensure_readable(text)
 
     scope_meta = inspect_and_enforce_lecture_scope(
         text=text,
@@ -431,7 +439,7 @@ async def _execute_ingestion_pipeline(
         raise DocumentParsingException("Document produced zero chunks after parsing")
 
     await _report_stage_progress(conn, db_lock, material_id, "VALIDATING_SCOPE", 68)
-    if (settings.lecture_scope_ai and provider_family == "gemini" and settings.llm_provider == "gemini"
+    if (settings.lecture_scope_ai and settings.llm_provider == "gemini"
             and settings.gemini_api_key and not settings.gemini_api_key.startswith("ci-")):
         from app.ingestion.lecture_scope import check_semantic_scope
 
