@@ -197,9 +197,12 @@ class CaseGenerationRequest(BaseModel):
         max_length=500,
         description="Optional topic or scenario hint from the lecturer.",
     )
-    num_nodes: int = Field(
-        default=4,
-        description="Approximate number of decision nodes for BRANCHING_STUDY (ignored for REVIEW_STUDY).",
+    num_nodes: Optional[int] = Field(
+        default=None,
+        description=(
+            "Optional explicit number of decision nodes for BRANCHING_STUDY (ignored for REVIEW_STUDY). "
+            "When omitted/None, AI adapts tree depth and node count organically to the lecture's analytical depth."
+        ),
         ge=2,
         le=10,
     )

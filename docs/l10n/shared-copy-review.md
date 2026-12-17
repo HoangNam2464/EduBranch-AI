@@ -2416,3 +2416,41 @@
 | `g2.sourceRemoved` | Nguồn không còn khả dụng | Source no longer available | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
 | `g2.unreadableFile` | Không đọc được tệp. Hãy kiểm tra mật khẩu, nội dung văn bản hoặc xuất lại tệp. | Cannot read the file. Check for password protection or missing text, or export it again. | APPROVED | PO | 2026-12-16 | PR #137 · V24 |
 | `g2.retryProcessing` | Đã lưu tệp. Chưa xử lý được, hãy thử lại sau. | File saved. Processing failed. Try again later. | APPROVED | Chủ dự án EduBranch | 2026-12-17 | EduBranch V24 preview |
+| `g2.materials.scan.singleLecturePolicy` | Mỗi tệp chỉ chứa một bài giảng. Không tải cả chương, sách hoặc PDF quá 30 trang. Hệ thống sẽ dừng nếu tài liệu vượt phạm vi. | Upload one lecture per file. Processing stops for whole chapters, books or PDFs over 30 pages. | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.rejectedScopeReason` | Đã tự động hủy xử lý: Phát hiện tệp vượt phạm vi 1 bài giảng (gộp nhiều chương hoặc cả cuốn sách/giáo trình). Vui lòng tách riêng từng bài giảng. | Processing cancelled automatically: File exceeds single-lecture scope (multi-chapter compilation or full textbook). Please upload one lecture per file. | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.badgeOcrFull` | OCR {{pages}} trang | OCR {{pages}} pages | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.badgeOcrHybrid` | OCR {{ocr}}/{{total}} trang | OCR {{ocr}}/{{total}} pages | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.durationDone` | Quét {{duration}} | Scanned in {{duration}} | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.stageQueued` | Đang xếp hàng quét bài giảng | Queued for lecture scan | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.stageDownloading` | Bước 1/4 · Đang nạp tệp từ kho lưu trữ | Step 1/4 · Loading file from storage | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.stageParsing` | Bước 2/4 · Đang đọc cấu trúc văn bản bài giảng | Step 2/4 · Extracting lecture text structure | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.stageParsingPages` | Bước 2/4 · Đang đọc văn bản trang {{current}}/{{total}} | Step 2/4 · Reading text page {{current}}/{{total}} | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.stageOcr` | Bước 2/4 · Đang nhận dạng chữ OCR trang {{current}}/{{total}} | Step 2/4 · Running OCR on page {{current}}/{{total}} | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.stageScopeAndChunk` | Bước 3/4 · Kiểm tra phạm vi bài giảng | Step 3/4 · Checking lecture scope | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.stageEmbedding` | Bước 4/4 · Lập chỉ mục tài liệu | Step 4/4 · Indexing material | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.slaNative` | Mục tiêu quét ≤ 15 giây | Scan target ≤ 15s | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.slaOcr` | Mục tiêu OCR ≤ 90 giây | OCR target ≤ 90s | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.tabsLabel` | Chế độ xem kết quả quét bài giảng | Lecture scan result views | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.tabOverview` | Tổng quan | Overview | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.tabChunks` | Các đoạn nguồn ({{count}}) | Source passages ({{count}}) | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.singleLectureVerified` | Đã kiểm tra phạm vi | Scope checked | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.modeNative` | Trích xuất văn bản gốc | Native digital text | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.modeOcrHybrid` | OCR kết hợp ({{ocr}}/{{total}} trang) | Hybrid OCR ({{ocr}}/{{total}} pages) | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.modeOcrFull` | OCR toàn văn ({{pages}} trang) | Full OCR ({{pages}} pages) | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.openInStudio` | Đưa vào AI Studio | Open in AI Studio | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.metricTime` | Thời gian quét | Scan duration | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.slaTarget` | Chuẩn ≤ {{seconds}} giây | Standard ≤ {{seconds}}s | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.metricVolume` | Nội dung đã đọc | Extracted content | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.pagesValue` | {{count}} trang | {{count}} pages | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.wordsAndChunks` | {{words}} từ · {{chunks}} đoạn nguồn | {{words}} words · {{chunks}} passages | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.metricAdaptiveDepth` | Độ sâu nhánh tình huống | Adaptive branching depth | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.adaptiveDepthDefault` | Tự thích ứng theo độ sâu bài giảng | Adapts naturally to lecture depth | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.adaptiveDepthHint` | Mỗi quyết định dựa trên nội dung đã đọc được từ tài liệu. | Each decision draws on readable material from the lecture. | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.outlineTitle` | Dàn ý bài giảng ({{count}} mục) | Lecture outline ({{count}} sections) | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.conceptsTitle` | Khái niệm chính | Key concepts | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.scopeRejectedTitle` | Tài liệu bị hủy do vượt phạm vi 1 bài giảng | Cancelled: file exceeds single-lecture scope | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `ragInspector.overview.scopeRejectedHint` | Hãy tách riêng từng bài giảng rồi tải lại. PDF tối đa 30 trang. | Split the file by lecture and upload again. PDFs can have up to 30 pages. | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.processingBudget` | Đang hoàn tất xử lý | Finishing processing | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.readText` | Xem văn bản | View text | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.inspect` | Xem nguồn | View sources | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |
+| `g2.materials.scan.back` | Quay lại tài liệu | Back to materials | APPROVED | Codex (PO ủy quyền) | 2026-12-17 | V25 OCR · PO delegated copy review in chat |

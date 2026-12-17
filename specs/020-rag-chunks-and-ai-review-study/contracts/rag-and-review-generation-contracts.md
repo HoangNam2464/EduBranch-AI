@@ -119,7 +119,7 @@
 | `AI_CHALLENGE_MODEL` | `ai-service` | `gemini-3.5-flash` *(hoặc `gpt-4o-mini` khi provider là `openai`)* | Chọn model chuyên biệt cho phản biện Socratic (`T10`). |
 | `AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS` | `ai-service` | `190` | Thời gian tổng cho truy xuất và sinh bài. |
 | `AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS` | `ai-service` | `180` | Giới hạn một lần gọi mô hình trong thời gian còn lại. |
-| `AI_INGESTION_INTERNAL_TIMEOUT_SECONDS` | `ai-service` | `50.0` | Trần thời gian nội bộ pipeline nạp tài liệu (`< 60s` của Gateway). |
+| `AI_INGESTION_INTERNAL_TIMEOUT_SECONDS` | `ai-service` | `110.0` | Ngân sách xử lý gồm OCR, kiểm tra phạm vi và embedding. Gateway mặc định 120 giây. |
 | `AI_CHALLENGE_LLM_TIMEOUT_SECONDS` | `ai-service` | `72` | Truy xuất và phản biện có tổng thời gian 78 giây mỗi vòng. |
 | `AI_SERVICE_TIMEOUT_MS` | `backend` | `200000` | Trình duyệt chờ 215 giây, Nginx chờ đọc 225 giây. |
 | `AI_CHALLENGE_TIMEOUT_MS` | `backend` | `85000` | Trình duyệt chờ phản biện 90 giây. |

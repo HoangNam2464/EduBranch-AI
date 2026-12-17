@@ -81,7 +81,7 @@ export class AiClientService {
     const url = `${this.baseUrl}/internal/v1/ingestion/process`;
     this.logger.log(`Invoking AI Service ingestion: ${url} for material ${payload.material_id}`);
 
-    const timeoutMs = this.resolveTimeoutMs("AI_INGESTION_TIMEOUT_MS", 60000);
+    const timeoutMs = this.resolveTimeoutMs("AI_INGESTION_TIMEOUT_MS", 120000);
     const controller = new AbortController();
     const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -97,9 +97,18 @@ export class AiClientService {
       });
 
       if (!response.ok) {
-        await response.body?.cancel();
+        let errDetail = "";
+        if (typeof response.text === "function") {
+          errDetail = await response.text().catch(() => "");
+        } else {
+          await response.body?.cancel();
+        }
         this.logger.error(`AI Service ingestion failed (${response.status})`);
-        throw new Error(`AI Service error (${response.status})`);
+        throw new Error(
+          errDetail
+            ? `AI Service error (${response.status}): ${errDetail.slice(0, 400)}`
+            : `AI Service error (${response.status})`,
+        );
       }
 
       const data = (await response.json()) as ProcessIngestionResult;

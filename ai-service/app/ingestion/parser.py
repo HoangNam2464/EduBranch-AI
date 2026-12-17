@@ -12,18 +12,37 @@ import re
 import unicodedata
 import zipfile
 from pathlib import Path
+from typing import Callable, Optional
 
 from app.core.exceptions import DocumentParsingException
 from app.core.logging import logger
+from app.ingestion.ocr_engine import (
+    ExtractionResult,
+    MAX_LECTURE_PAGES_HARD_CAP,
+    ProgressCallback,
+    extract_pdf_with_ocr_fallback,
+)
 
 
 class DocumentParser:
-    """Parses PDF and DOCX files into text."""
+    """Parses PDF (native + automatic CPU OCR fallback) and DOCX files into text."""
 
     SUPPORTED_MIME_TYPES = {
         "application/pdf": "_parse_pdf",
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "_parse_docx",
     }
+
+    def __init__(
+        self,
+        *,
+        max_pdf_pages: int = 10_000,
+        enable_ocr: bool = True,
+        progress_cb: Optional[ProgressCallback] = None,
+    ) -> None:
+        self.max_pdf_pages = max_pdf_pages
+        self.enable_ocr = enable_ocr
+        self.progress_cb = progress_cb
+        self.last_extraction_result: Optional[ExtractionResult] = None
 
     def parse(self, file_path: Path, mime_type: str) -> str:
         """
@@ -76,66 +95,29 @@ class DocumentParser:
 
     def _parse_pdf_bytes(self, content: bytes) -> str:
         """
-        Parse multi-page PDF bytes into plain text with whitespace and UTF-8 normalization.
+        Parse multi-page PDF bytes into plain text with whitespace and UTF-8 normalization,
+        automatically invoking CPU OCR on scanned / image-only pages.
 
         Raises:
             DocumentParsingException: if file is empty, corrupted, password-protected/encrypted,
-                                      or has no extractable text.
+                                      exceeds max_pdf_pages, or has no extractable text.
         """
-        try:
-            from pypdf import PdfReader
-            from pypdf.errors import EmptyFileError, FileNotDecryptedError, PdfReadError, PyPdfError
-        except ImportError as e:
-            raise DocumentParsingException("pypdf is not installed") from e
-
-        if not content or len(content.strip()) == 0:
-            raise DocumentParsingException("PDF file is empty")
-
-        try:
-            reader = PdfReader(io.BytesIO(content))
-
-            if reader.is_encrypted:
-                raise DocumentParsingException("Password-protected or encrypted PDF is not supported")
-
-            page_texts: list[str] = []
-            total_pages = len(reader.pages)
-            if total_pages == 0:
-                raise DocumentParsingException("PDF file contains zero pages")
-
-            for page_idx, page in enumerate(reader.pages):
-                try:
-                    page_text = page.extract_text() or ""
-                    page_texts.append(page_text)
-                except FileNotDecryptedError:
-                    raise DocumentParsingException("Password-protected or encrypted PDF is not supported")
-                except Exception as extract_err:
-                    logger.warning(
-                        "pdf_page_extraction_warning",
-                        page_index=page_idx,
-                        total_pages=total_pages,
-                        error=str(extract_err),
-                    )
-                    page_texts.append("")
-
-            combined_text = "\n\n".join(page_texts)
-
-            cleaned = self._clean_text(combined_text)
-            if not cleaned.strip():
-                raise DocumentParsingException("No extractable text found in PDF (scanned or image-only PDFs require OCR)")
-
-            logger.info("pdf_parsed", page_count=total_pages, char_count=len(cleaned))
-            return cleaned
-
-        except DocumentParsingException:
-            raise
-        except FileNotDecryptedError as e:
-            raise DocumentParsingException(f"Password-protected or encrypted PDF is not supported: {e}") from e
-        except EmptyFileError as e:
-            raise DocumentParsingException(f"PDF file is empty or corrupted: {e}") from e
-        except (PdfReadError, PyPdfError) as e:
-            raise DocumentParsingException(f"Corrupted or invalid PDF file: {e}") from e
-        except Exception as e:
-            raise DocumentParsingException(f"PDF parsing failed: {e}") from e
+        result = extract_pdf_with_ocr_fallback(
+            content=content,
+            clean_fn=self._clean_text,
+            progress_cb=self.progress_cb,
+            max_pages=self.max_pdf_pages,
+            enable_ocr=self.enable_ocr,
+        )
+        self.last_extraction_result = result
+        logger.info(
+            "pdf_parsed",
+            page_count=result.total_pages,
+            ocr_pages=result.ocr_pages,
+            extraction_mode=result.extraction_mode,
+            char_count=len(result.combined_text),
+        )
+        return result.combined_text
 
     def _parse_docx(self, file_path: Path) -> str:
         try:

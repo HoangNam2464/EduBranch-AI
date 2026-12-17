@@ -128,13 +128,14 @@ class Settings(BaseSettings):
 
     rag_chunk_size: int = 600
     rag_chunk_overlap: int = 100
-    rag_top_k: int = 5
+    lecture_scope_ai: bool = False
+    rag_top_k: int = 12
     rag_min_similarity: float = 0.0
     case_topic_min_similarity: float | None = Field(default=None, ge=0, le=1)
 
     ai_case_gen_total_timeout_seconds: float = 45.0
     ai_case_gen_attempt_timeout_seconds: float = 38.0
-    ai_ingestion_internal_timeout_seconds: float = 50.0
+    ai_ingestion_internal_timeout_seconds: float = 110.0
     ai_challenge_llm_timeout_seconds: float = 42.0
     ai_challenge_total_timeout_seconds: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     ai_feedback_suggest_timeout_seconds: float = 42.0

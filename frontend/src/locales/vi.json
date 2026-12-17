@@ -1148,6 +1148,26 @@
         "uploaded_other": "Đã tải lên {{count}} tài liệu.",
         "uploadFailed_one": "{{count}} tệp tải lên không thành công.",
         "uploadFailed_other": "{{count}} tệp tải lên không thành công."
+      },
+      "scan": {
+        "readText": "Xem văn bản",
+        "inspect": "Xem nguồn",
+        "back": "Quay lại tài liệu",
+        "singleLecturePolicy": "Mỗi tệp chỉ chứa một bài giảng. Không tải cả chương, sách hoặc PDF quá 30 trang. Hệ thống sẽ dừng nếu tài liệu vượt phạm vi.",
+        "rejectedScopeReason": "Đã tự động hủy xử lý: Phát hiện tệp vượt phạm vi 1 bài giảng (gộp nhiều chương hoặc cả cuốn sách/giáo trình). Vui lòng tách riêng từng bài giảng.",
+        "badgeOcrFull": "OCR {{pages}} trang",
+        "badgeOcrHybrid": "OCR {{ocr}}/{{total}} trang",
+        "durationDone": "Quét {{duration}}",
+        "stageQueued": "Đang xếp hàng quét bài giảng",
+        "stageDownloading": "Bước 1/4 · Đang nạp tệp từ kho lưu trữ",
+        "stageParsing": "Bước 2/4 · Đang đọc cấu trúc văn bản bài giảng",
+        "stageParsingPages": "Bước 2/4 · Đang đọc văn bản trang {{current}}/{{total}}",
+        "stageOcr": "Bước 2/4 · Đang nhận dạng chữ OCR trang {{current}}/{{total}}",
+        "stageScopeAndChunk": "Bước 3/4 · Kiểm tra phạm vi bài giảng",
+        "stageEmbedding": "Bước 4/4 · Lập chỉ mục tài liệu",
+        "processingBudget": "Đang hoàn tất xử lý",
+        "slaNative": "Mục tiêu quét ≤ 15 giây",
+        "slaOcr": "Mục tiêu OCR ≤ 90 giây"
       }
     },
     "sources": {
@@ -2855,6 +2875,28 @@
       "title": "Cách AI dùng nguồn",
       "description": "Mỗi tình huống do AI đề xuất đều đối chiếu từ các đoạn nội dung nguồn này. Giảng viên kiểm tra và duyệt toàn bộ trước khi xuất bản cho lớp.",
       "badge": "AI Draft"
+    },
+    "overview": {
+      "tabsLabel": "Chế độ xem kết quả quét bài giảng",
+      "tabOverview": "Tổng quan",
+      "tabChunks": "Các đoạn nguồn ({{count}})",
+      "singleLectureVerified": "Đã kiểm tra phạm vi",
+      "modeNative": "Trích xuất văn bản gốc",
+      "modeOcrHybrid": "OCR kết hợp ({{ocr}}/{{total}} trang)",
+      "modeOcrFull": "OCR toàn văn ({{pages}} trang)",
+      "openInStudio": "Đưa vào AI Studio",
+      "metricTime": "Thời gian quét",
+      "slaTarget": "Chuẩn ≤ {{seconds}} giây",
+      "metricVolume": "Nội dung đã đọc",
+      "pagesValue": "{{count}} trang",
+      "wordsAndChunks": "{{words}} từ · {{chunks}} đoạn nguồn",
+      "metricAdaptiveDepth": "Độ sâu nhánh tình huống",
+      "adaptiveDepthDefault": "Tự thích ứng theo độ sâu bài giảng",
+      "adaptiveDepthHint": "Mỗi quyết định dựa trên nội dung đã đọc được từ tài liệu.",
+      "outlineTitle": "Dàn ý bài giảng ({{count}} mục)",
+      "conceptsTitle": "Khái niệm chính",
+      "scopeRejectedTitle": "Tài liệu bị hủy do vượt phạm vi 1 bài giảng",
+      "scopeRejectedHint": "Hãy tách riêng từng bài giảng rồi tải lại. PDF tối đa 30 trang."
     }
   },
   "rubric": {

@@ -41,7 +41,6 @@ export function buildStudioGenerateRequest(params: {
     courseId: params.courseId,
     learningMode: params.mode === "REVIEW" ? "REVIEW_STUDY" : "BRANCHING_STUDY",
     materialIds: params.materialIds,
-    ...(params.mode === "REVIEW" ? {} : { numNodes: 10 }),
     topicHint: trimmedTopic || undefined,
     idempotencyKey: params.idempotencyKey ?? createStudioIdempotencyKey(),
   };

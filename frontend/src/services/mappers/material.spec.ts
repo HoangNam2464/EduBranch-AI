@@ -104,3 +104,20 @@ describe("toMaterial (backend snake_case row → TeachingMaterial)", () => {
     assert.equal(docxSummary.embeddingModel, "text-embedding-3-small");
   });
 });
+
+it("maps live OCR progress and keeps rejected uploads separate from completed scans", () => {
+  const processing = toMaterial({
+    ...row, processing_status: "PROCESSING", processing_stage: "RUNNING_OCR",
+    processing_progress: 35, ocr_page_current: 2, ocr_page_total: 3,
+  });
+  assert.equal(processing.processingProgress, 35);
+  assert.equal(processing.ocrPageCurrent, 2);
+  assert.equal(processing.ocrPageTotal, 3);
+  const rejected = toMaterial({
+    ...row, processing_status: "FAILED", processing_error: "SCOPE_TOO_BROAD",
+    processing_stage: "REJECTED_SCOPE", chunk_count: 0,
+    scan_summary: { scope_status: "REJECTED_TOO_BROAD", scope_reason: "Multiple chapters" },
+  });
+  assert.equal(rejected.scanSummary?.scopeReason, "Multiple chapters");
+  assert.equal(rejected.chunkCount, 0);
+});

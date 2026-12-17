@@ -23,6 +23,7 @@ import { courseService } from "@/services/courseService";
 import { materialService } from "@/services/materialService";
 import type { Course, TeachingMaterial } from "@/types";
 import { CourseWorkflowBar } from "@/pages/courses/components/CourseWorkflowBar";
+import { formatScanDurationSeconds } from "@/pages/materials/formatScanDuration";
 import { RagSourceDrawer } from "@/pages/materials/components/RagSourceDrawer";
 import {
   ACCEPTED_EXTENSIONS as ACCEPTED,
@@ -60,25 +61,81 @@ function MaterialRow({
   const uploadedDate = new Date(material.uploadedAt);
   const uploaded = isValidDate(uploadedDate) ? formatDateTime(uploadedDate) : "—";
   const status = material.processingStatus;
-  const [mountedAt] = useState(() => Date.now());
-  const previewOnly = status === "PENDING" && material.hasPreview && mountedAt - Date.parse(material.uploadedAt) > 300_000;
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const isActivelyProcessing =
+    (status === "PENDING" || status === "PROCESSING") &&
+    nowMs - Date.parse(material.uploadedAt) <= 300_000;
+
+  useEffect(() => {
+    if (!isActivelyProcessing) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [isActivelyProcessing]);
+
+  const previewOnly = status === "PENDING" && material.hasPreview && nowMs - Date.parse(material.uploadedAt) > 300_000;
+  const scanSummary = material.scanSummary;
+  const scanDuration = formatScanDurationSeconds(scanSummary?.elapsedMs);
+  const ocrTag =
+    scanSummary?.extractionMode === "OCR_FULL"
+      ? t("g2.materials.scan.badgeOcrFull", { pages: scanSummary.ocrPages || scanSummary.totalPages || 1 })
+      : scanSummary?.extractionMode === "OCR_HYBRID"
+        ? t("g2.materials.scan.badgeOcrHybrid", { ocr: scanSummary.ocrPages ?? 1, total: scanSummary.totalPages ?? 1 })
+        : null;
+
   const completedMetaParts = [
     material.chunkCount !== undefined ? t("g2.materials.chunks", { count: material.chunkCount }) : null,
     (material.extractedPages ?? 0) > 0
       ? `${t("ragInspector.metrics.pages")}: ${material.extractedPages}`
       : null,
+    ocrTag,
+    scanDuration ? t("g2.materials.scan.durationDone", { duration: scanDuration }) : null,
     size,
     uploaded,
   ].filter((part): part is string => Boolean(part));
 
   const meta =
     status === "FAILED"
-      ? t(material.processingError === "DOCUMENT_UNREADABLE" ? "g2.unreadableFile"
-        : material.processingError === "INGESTION_TIMEOUT" || material.processingError === "INGESTION_UNAVAILABLE"
-          ? "g2.retryProcessing" : "g2.materials.statusFailedReason")
+      ? material.processingError === "SCOPE_TOO_BROAD"
+        ? (scanSummary?.scopeReason || t("g2.materials.scan.rejectedScopeReason"))
+        : t(material.processingError === "DOCUMENT_UNREADABLE" ? "g2.unreadableFile"
+          : ["INGESTION_RATE_LIMITED", "INGESTION_TIMEOUT", "INGESTION_UNAVAILABLE"].includes(material.processingError ?? "")
+            ? "g2.retryProcessing" : "g2.materials.statusFailedReason")
       : status === "COMPLETED"
         ? completedMetaParts.join(" · ")
         : `${size} · ${uploaded}`;
+
+  const elapsedSec = Math.max(1, Math.floor((nowMs - Date.parse(material.uploadedAt)) / 1000));
+  const stage = material.processingStage ?? (status === "PROCESSING" ? "PARSING_TEXT" : "QUEUED");
+  const isOcrActive = stage === "RUNNING_OCR";
+  const progressPercent =
+    typeof material.processingProgress === "number" && material.processingProgress > 0
+      ? material.processingProgress
+      : 0;
+  const stageLabel =
+    stage === "RUNNING_OCR"
+      ? t("g2.materials.scan.stageOcr", {
+          current: material.ocrPageCurrent ?? 1,
+          total: material.ocrPageTotal ?? "?",
+        })
+      : stage === "PARSING_TEXT" && material.ocrPageTotal
+        ? t("g2.materials.scan.stageParsingPages", {
+            current: material.ocrPageCurrent ?? 1,
+            total: material.ocrPageTotal,
+          })
+        : stage === "PARSING_TEXT"
+          ? t("g2.materials.scan.stageParsing")
+          : stage === "VALIDATING_SCOPE" || stage === "CHUNKING"
+            ? t("g2.materials.scan.stageScopeAndChunk")
+            : stage === "EMBEDDING"
+              ? t("g2.materials.scan.stageEmbedding")
+              : stage === "DOWNLOADING"
+                ? t("g2.materials.scan.stageDownloading")
+                : t("g2.materials.scan.stageQueued");
+  const slaHint = stage === "VALIDATING_SCOPE" || stage === "EMBEDDING"
+    ? t("g2.materials.scan.processingBudget")
+    : isOcrActive
+    ? t("g2.materials.scan.slaOcr")
+    : t("g2.materials.scan.slaNative");
   const isLowExtractedText =
     status === "COMPLETED" &&
     material.extractedChars !== undefined &&
@@ -131,9 +188,9 @@ function MaterialRow({
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <button
               type="button"
-              onClick={material.hasPreview ? onView : onInspect}
+              onClick={status === "COMPLETED" || material.processingError === "SCOPE_TOO_BROAD" ? onInspect : (material.hasPreview ? onView : onInspect)}
               title={material.originalFilename}
-              aria-label={material.hasPreview ? material.originalFilename : t("g2.materials.openSources", { name: material.originalFilename })}
+              aria-label={material.hasPreview && status !== "COMPLETED" ? material.originalFilename : t("g2.materials.openSources", { name: material.originalFilename })}
               className={cx("cursor-pointer text-left text-[14px] leading-5 font-medium text-ink wrap-anywhere hover:text-link", FOCUS_RING)}
             >
               {material.originalFilename}
@@ -143,6 +200,29 @@ function MaterialRow({
             >
               {meta}
             </span>
+            {isActivelyProcessing && !previewOnly && (
+              <div className="mt-1.5 flex w-full max-w-[540px] flex-col gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] leading-4">
+                  <span className="font-medium text-link">{stageLabel}</span>
+                  <span className="tabular-nums text-ink-secondary">
+                    {elapsedSec}s · {slaHint}
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label={stageLabel}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progressPercent}
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-line"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </span>
         </div>
 
@@ -161,7 +241,7 @@ function MaterialRow({
           {statusBadge}
           {material.hasPreview ? (
             <Button variant="secondary" size="sm" onClick={onView}>
-              {t("g2.courses.details.view")}
+              {t("g2.materials.scan.readText")}
             </Button>
           ) : status === "COMPLETED" && (
             <Button
@@ -178,14 +258,14 @@ function MaterialRow({
             <button
               type="button"
               onClick={onInspect}
-              aria-label={`${t("shell.titles.materialSources")} · ${material.originalFilename}`}
+              aria-label={`${t("g2.materials.scan.inspect")} · ${material.originalFilename}`}
               className={cx(
                 "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-eb-md border border-line bg-surface px-2.5 text-[12px] leading-4 font-medium whitespace-nowrap text-link transition-colors hover:bg-selected",
                 FOCUS_RING,
               )}
             >
               <FileText aria-hidden="true" size={13} strokeWidth={1.75} />
-              <span>{t("shell.titles.materialSources")}</span>
+              <span>{t("g2.materials.scan.inspect")}</span>
             </button>
           )}
           {status === "FAILED" && (
@@ -444,6 +524,9 @@ function UploadDialog({
           <span className="text-[14px] leading-5 font-medium text-ink">{t("g2.materials.uploadDialog.dropTitle")}</span>
           <span className="text-[12px] leading-4 text-ink-secondary">{t("g2.materials.uploadDialog.dropHint")}</span>
         </button>
+        <NoticeBanner tone="info" compact>
+          {t("g2.materials.scan.singleLecturePolicy")}
+        </NoticeBanner>
         {queue.length > 0 && (
           <ul aria-live="polite" className="flex flex-col gap-3">
             {queue.map((q) => {
@@ -613,7 +696,7 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
 
     const interval = window.setInterval(() => {
       void refreshMaterials();
-    }, 3000);
+    }, 1500);
 
     return () => window.clearInterval(interval);
   }, [insights?.materials, refreshMaterials]);
@@ -720,6 +803,9 @@ export function MaterialsPage({ propCourseId, hideWorkflowBar = false }: Materia
           <div {...drop.handlers} className={cx("rounded-eb-md border border-dashed bg-canvas px-4 py-3 text-sm text-ink-secondary", drop.border)}>
             {t("g2.materials.dropHint")}
           </div>
+          <NoticeBanner tone="info" compact>
+            {t("g2.materials.scan.singleLecturePolicy")}
+          </NoticeBanner>
         </section>
 
       {uploadOpen && (
