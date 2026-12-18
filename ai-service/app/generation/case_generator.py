@@ -346,6 +346,9 @@ Learning Mode: REVIEW_STUDY (Open Analytical Case — No Decision Tree, No Sampl
         if num_nodes is not None:
             sizing_directive = (
                 f"- Use exactly {num_nodes} decision points in the whole graph, plus 3 distinct terminal outcomes. "
+                f"Return {num_nodes + 3} entries in nodes. Indices 0 through {num_nodes - 1} each have 3 options. "
+                f"Only indices {num_nodes}, {num_nodes + 1}, {num_nodes + 2} have empty options. "
+                f"The last decision at index {num_nodes - 1} must link to all three outcomes. "
                 "Use zero-based array indices and forward edges only. Each decision must introduce new evidence, a new constraint or a distinct trade-off. Do not paraphrase earlier decisions. Delay reconvergence until the consequences of different actions are clear.\n"
             )
         else:
@@ -375,6 +378,20 @@ Reference Course Materials (Single-Lecture Grounded Excerpts):
                 + "\nYou MUST fix these structural errors in the new JSON tree.\n"
                 "Ensure: Directed Acyclic Graph (DAG) with ZERO cycles, all nodes reachable from root node 0, and at least one explicit terminal node with options: []. Every decision must have exactly 3 distinct non-null targets.\n"
                 "=======================================================\n"
+            )
+        if num_nodes == 10:
+            # Give the model a valid forward DAG before it writes the consequences.
+            # Never change an authored option's destination after generation.
+            prompt += (
+                "\nUse this routing plan for all 13 nodes. Each row is the node index "
+                "followed by its three next_node_index values in option order. "
+                "Write actions and consequences to fit the destinations. "
+                "Keep shared situations valid from every incoming choice.\n"
+                "0: 1,2,3\n1: 4,5,6\n2: 5,6,7\n3: 4,6,7\n"
+                "4: 8,9,10\n5: 8,9,11\n6: 8,9,12\n7: 8,10,11\n"
+                "8: 10,11,12\n9: 10,11,12\n"
+                "10, 11 and 12 are three separate outcomes with options: []. "
+                "Write at least 20 characters per situation, 5 per action and 10 per consequence."
             )
         return prompt
 
