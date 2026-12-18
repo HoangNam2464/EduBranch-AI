@@ -10,9 +10,9 @@
 ```mermaid
 flowchart TD
     subgraph Ingestion ["Phase A: Material Ingestion (/internal/v1/ingestion/process)"]
-        TM["TeachingMaterial\n(PDF / DOCX in MinIO)"] --> Parse["1. DocumentParser\n(PyPDF / python-docx)"]
-        Parse --> Chunk["2. DocumentChunker\n(LangChain RecursiveCharacterTextSplitter\n512 tokens, 64 overlap)"]
-        Chunk --> Embed["3. EmbeddingGeneration\n(gemini-embedding-001 @768 via factory.py)"]
+        TM["TeachingMaterial\n(PDF / DOCX in MinIO)"] --> Parse["1. DocumentParser\n(pypdf + OCR / python-docx)"]
+        Parse --> Chunk["2. DocumentChunker\n(LangChain RecursiveCharacterTextSplitter\n600 tokens, 100 overlap)"]
+        Chunk --> Embed["3. EmbeddingGeneration\n(local E5 @768 on VPS)"]
         Embed --> Store[("4. PostgreSQL + pgvector\ndocument_chunks vector(768) HNSW")]
     end
 

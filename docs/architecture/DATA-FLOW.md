@@ -27,9 +27,9 @@ sequenceDiagram
     BE->>DB: INSERT INTO teaching_materials (status='PENDING')
     BE->>AI: POST /internal/v1/ingestion/process (material_id, s3_key, course_id)
     AI->>S3: GetObject(key=file_uuid)
-    AI->>AI: Parse text (PyPDF / python-docx)
+    AI->>AI: Parse text (pypdf + OCR / python-docx)
     AI->>AI: Split into chunks (RecursiveCharacterTextSplitter)
-    AI->>AI: Generate embeddings (gemini-embedding-001 @768 primary)
+    AI->>AI: Generate embeddings (local E5 @768 on VPS)
     AI->>DB: INSERT INTO document_chunks (chunk_text, embedding, metadata)
     AI-->>BE: 200 OK (chunk_count=N, status='COMPLETED')
     BE->>DB: UPDATE teaching_materials SET processing_status='COMPLETED', chunk_count=N
@@ -75,11 +75,11 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     actor Lecturer
-    participant FE as React Frontend (ReactFlow)
+    participant FE as React Frontend (React + SVG)
     participant BE as Backend Gateway
     participant DB as PostgreSQL
 
-    Lecturer->>FE: Reviews case in editor (ReactFlow for Branching; text form for Review Study)
+    Lecturer->>FE: Reviews case in editor (React + SVG for Branching; text form for Review Study)
     Lecturer->>FE: Modifies content (nodes/options for Branching; context/problem for Review)
     FE->>BE: PUT /api/v1/cases/{caseId}
     BE->>BE: Validate integrity (tree DAG / non-empty fields)

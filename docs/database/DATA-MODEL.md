@@ -2,7 +2,7 @@
 
 > **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
 
-> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V14` active: `22` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
+> **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for PostgreSQL Schema & Migrations** (`V1`–`V29` active: `28` business tables + `schema_migrations`, `0` legacy V1 tables, executed by Backend Gateway `MigrationRunner`)
 
 ---
 
@@ -10,6 +10,18 @@
 
 ```mermaid
 erDiagram
+    USERS |o--o{ AUDIT_EVENTS : "actor_id"
+    USERS |o--o{ SYSTEM_SETTINGS : "updated_by"
+    USERS ||--o{ CASE_RUBRIC_EVALUATIONS : "evaluator_id"
+    CASES ||--o{ CASE_RUBRIC_EVALUATIONS : "case_id"
+    USERS ||--o{ NOTIFICATIONS : "user_id"
+    CASES |o--o{ NOTIFICATIONS : "case_id"
+    USERS ||--o{ NOTIFICATION_DELIVERIES : "user_id"
+    CASES ||--o{ NOTIFICATION_DELIVERIES : "case_id"
+    CASES ||--o{ CASE_SOURCE_SNAPSHOTS : "case_id"
+    TEACHING_MATERIALS |o--o{ CASE_SOURCE_SNAPSHOTS : "material_id"
+    SUBJECT_CATALOG ||--o{ SUBJECT_PROGRAMS : "subject_code"
+    AUTH_RATE_WINDOWS
     USERS ||--o{ COURSES : "lecturer_id"
     USERS ||--o{ AUTH_SESSIONS : "user_id (V11)"
     USERS ||--o{ USER_OAUTH_ACCOUNTS : "user_id (V11)"
@@ -39,8 +51,14 @@ erDiagram
 
 ## 1. Core Relational Tables
 
+V17–V20 add option ordering, demo accounts, previews, course years, case archival and sections. V22 adds invite expiry. V25–V28 cover scan progress, catalog alignment, demo aliases and course labels. The migration history below describes earlier schema versions at the time they shipped.
+
 | Table | Description | Learning Mode |
 |---|---|---|
+| `auth_rate_windows` | Shared authentication rate windows (V21). | Both |
+| `subject_catalog` | Course code and subject catalog (V23). | Both |
+| `case_source_snapshots` | Preserves case evidence when a material is removed (V24). | Both |
+| `subject_programs` | Maps subjects to teaching programs (V29). | Both |
 | `users` | All users with role RBAC (`LECTURER`, `STUDENT`, `ADMIN`), lock state `is_active`, optional `password_hash` (OAuth support), `student_code`, `department`, and `lecturer_verification_status` (`NOT_APPLICABLE`/`PENDING`/`VERIFIED`/`REJECTED`) — extended in V11 | Shared |
 | `auth_sessions` | Stateful session ledger for `Remember Me` (`8h` vs `30d`) and immediate server-side revocation (`revoked_at`) — V11 | Shared |
 | `user_oauth_accounts` | Verified Google & Microsoft OIDC provider links (`UNIQUE(provider, provider_subject)`, `UNIQUE(user_id, provider)`) — V11 | Shared |
@@ -207,7 +225,7 @@ Migrations are maintained in SQL files executed against PostgreSQL:
 - **V12__course_audit_event_types.sql**: Widens `audit_events_event_type_check` to `14` event types by adding `'COURSE_ARCHIVED'` and `'COURSE_RESTORED'` for Admin course archive/restore auditing on `10.5` / `10.9`, while keeping `courses.course_code` nullable in SQL so historical rows without a course code continue to read cleanly without fabricated codes (Spec 022 / `OPT-D B1, B5, B6`).
 - **V13__case_versioning_lineage.sql**: Adds `case_group_id UUID NOT NULL` (backfilled to `id`, with `BEFORE INSERT` default trigger) and `parent_case_id UUID REFERENCES cases(id) ON DELETE SET NULL` on `cases`, plus `uq_cases_group_version (case_group_id, version)` and `idx_cases_course_group_status`, enabling immutable multi-version `Case Versioning` (`v1, v2...`) while strictly preserving the 4-state `status` lifecycle (Spec 023 / `OPT-D #10, D1–D4, C6`).
 - **V14__pivotal_nodes_and_attempt_limits.sql**: Adds `is_pivotal BOOLEAN NOT NULL DEFAULT FALSE` on `case_nodes` (`OPT-D C3, D6`) and `max_attempts INTEGER NULL CHECK (max_attempts IS NULL OR max_attempts >= 1)` on `cases` (`OPT-D C4`, Spec 024).
-- **V15__case_deadlines_and_notifications.sql**: Adds `due_at TIMESTAMPTZ NULL` and `late_policy VARCHAR(32) NOT NULL DEFAULT 'ALLOW_LATE_WITH_TAG' CHECK (late_policy IN ('ALLOW_LATE_WITH_TAG', 'CLOSE_AFTER_DEADLINE'))` on `cases`, adds `is_late BOOLEAN NOT NULL DEFAULT FALSE` on `branching_attempts` and `review_study_submissions`, and creates `notifications` + `notification_deliveries` (`UNIQUE(case_id, user_id, reminder_window, channel)`) for deduplicated `24H` / `2H` In-App and Email deadline reminders (Spec 025 / `OPT-D #9, E4–E6`), bringing active schema to `24` business tables + `schema_migrations` (`25` physical tables).
+- **V29__subject_programs.sql**: Adds `due_at TIMESTAMPTZ NULL` and `late_policy VARCHAR(32) NOT NULL DEFAULT 'ALLOW_LATE_WITH_TAG' CHECK (late_policy IN ('ALLOW_LATE_WITH_TAG', 'CLOSE_AFTER_DEADLINE'))` on `cases`, adds `is_late BOOLEAN NOT NULL DEFAULT FALSE` on `branching_attempts` and `review_study_submissions`, and creates `notifications` + `notification_deliveries` (`UNIQUE(case_id, user_id, reminder_window, channel)`) for deduplicated `24H` / `2H` In-App and Email deadline reminders (Spec 025 / `OPT-D #9, E4–E6`), bringing active schema to `24` business tables + `schema_migrations` (`25` physical tables).
 - **V16__admin_alert_acknowledgements.sql**: Widens `system_settings.key` to `VARCHAR(100)` and updates `system_settings_key_check` (`key IN ('platformName', 'operatorUnit', 'loginNotice', 'supportEmail', 'aiPolicyNote') OR key LIKE 'admin_alert_acks:%'`) to persist per-admin operational alert acknowledgements keyed by deterministic alert fingerprints across reloads and sessions while keeping the `25` physical tables unchanged.
 
 ---

@@ -444,29 +444,37 @@ function ReviewContent({
 
           <Card className="gap-[18px]">
             <CardTitle>{t("g5.review.stepsTitle")}</CardTitle>
-            <InfoPanel
-              rows={[
-                ...steps.map((step, index) => {
-                  const cleaned = studentActionText(step.selectedOptionText);
-                  return {
-                    label: (
-                      <span className="wrap-anywhere text-pretty">
-                        {t("g5.review.stepLabel", { n: index + 1, situation: step.situation })}
-                      </span>
-                    ),
-                    value: <span className="wrap-anywhere text-pretty">{cleaned}</span>,
-                  };
-                }),
-                ...(attempt.outcome
-                  ? [
-                      {
-                        label: <span>{`${steps.length + 1} · ${t("g5.player.outcomeChip")}`}</span>,
-                        value: t("g5.review.outcomePill"),
-                      },
-                    ]
-                  : []),
-              ]}
-            />
+            <ol className="min-w-0" aria-label={t("g5.review.stepsTitle")}>
+              {steps.map((step, index) => (
+                <li key={step.nodeId} className="relative flex gap-3 pb-4 last:pb-0">
+                  {(index < steps.length - 1 || attempt.outcome) && (
+                    <span aria-hidden="true" className="absolute top-6 bottom-0 left-3 border-l border-line-strong" />
+                  )}
+                  <span aria-hidden="true" className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-selected text-xs font-semibold text-link">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1 wrap-anywhere">
+                    <p className="text-sm font-medium text-ink">{step.situation}</p>
+                    <p className="mt-1 flex items-start gap-1 text-sm text-ink-secondary">
+                      <ArrowRight aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                      <span className="sr-only">{t("g5.review.chosenOption")} </span>
+                      {studentActionText(step.selectedOptionText)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+              {attempt.outcome && (
+                <li className="flex gap-3">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-selected text-link">
+                    <Flag className="size-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 wrap-anywhere text-sm text-ink">
+                    <p className="font-semibold">{t("g5.player.outcomeChip")}</p>
+                    <p>{attempt.outcome.situation}</p>
+                  </div>
+                </li>
+              )}
+            </ol>
           </Card>
         </div>
 

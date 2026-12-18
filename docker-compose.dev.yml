@@ -10,6 +10,9 @@
 # ==============================================================================
 
 services:
+  backend:
+    environment:
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
   ai-service:
     ports:
       - "127.0.0.1:${AI_SERVICE_PORT:-8000}:8000"

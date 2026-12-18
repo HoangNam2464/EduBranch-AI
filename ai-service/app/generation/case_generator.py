@@ -19,7 +19,6 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.core.exceptions import (
     ProviderCooldownError,
-    ProviderRateLimitError,
     EmbeddingModelMismatchError,
     GenerationProviderUnavailableError,
     GenerationRetryExhaustedError,
@@ -111,7 +110,7 @@ def validate_adaptive_decisions(nodes: list) -> None:
     seen: list[set[str]] = []
     for node in decisions:
         words = set(re.findall(r"\w+", node.situation.casefold()))
-        if words and any(len(words & prior) >= 0.88 * len(words | prior) for prior in seen):
+        if words and any(len(words & prior) >= 0.80 * len(words | prior) for prior in seen):
             raise ValueError("Repeated decision situation. Each branch/depth layer must test distinct lecture evidence and trade-offs.")
         if words:
             seen.append(words)
@@ -122,12 +121,8 @@ def validate_ten_decisions(nodes: list) -> None:
     decisions = [node for node in nodes if node.options]
     if len(decisions) != 10:
         raise ValueError(f"Expected 10 decision points, got {len(decisions)}. Exclude terminals.")
-    seen = []
+    validate_adaptive_decisions(nodes)
     for node in decisions:
-        words = set(re.findall(r"\w+", node.situation.casefold()))
-        if any(len(words & prior) >= 0.85 * len(words | prior) for prior in seen):
-            raise ValueError("Repeated decision situation. Use distinct evidence and trade-offs.")
-        seen.append(words)
         if len({opt.next_node_index for opt in node.options}) < 2:
             raise ValueError("Each decision must branch to two or more different destinations.")
 
@@ -351,7 +346,7 @@ Learning Mode: REVIEW_STUDY (Open Analytical Case — No Decision Tree, No Sampl
         if num_nodes is not None:
             sizing_directive = (
                 f"- Use exactly {num_nodes} decision points in the whole graph, plus 3 distinct terminal outcomes. "
-                "Use zero-based array indices and forward edges only.\n"
+                "Use zero-based array indices and forward edges only. Each decision must introduce new evidence, a new constraint or a distinct trade-off. Do not paraphrase earlier decisions. Delay reconvergence until the consequences of different actions are clear.\n"
             )
         else:
             sizing_directive = (
@@ -662,7 +657,7 @@ Reference Course Materials (Single-Lecture Grounded Excerpts):
 
                 try:
                     return await candidate(provider, active_provider_name, active_model_name, call_timeout)
-                except ProviderRateLimitError:
+                except (ProviderCooldownError, TimeoutError):
                     if active_provider_name != "gemini" or validation_feedback or settings.parallel_case_generation:
                         raise
                     alternate = approved_case_fallback(query, [chunk.text for chunk in chunks])

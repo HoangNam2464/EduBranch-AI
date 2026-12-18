@@ -40,6 +40,7 @@ export function buildStudioGenerateRequest(params: {
   return {
     courseId: params.courseId,
     learningMode: params.mode === "REVIEW" ? "REVIEW_STUDY" : "BRANCHING_STUDY",
+    ...(params.mode === "BRANCHING" ? { numNodes: 10 } : {}),
     materialIds: params.materialIds,
     topicHint: trimmedTopic || undefined,
     idempotencyKey: params.idempotencyKey ?? createStudioIdempotencyKey(),

@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.config import settings
-from app.core.exceptions import ProviderRateLimitError
+from app.core.exceptions import ProviderCooldownError, ProviderRateLimitError
 from app.generation.case_generator import CaseGenerator
 from app.generation.schemas.requests import CaseGenerationRequest
 from app.providers.factory import approved_case_fallback
@@ -18,15 +18,18 @@ def digest(text):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("parallel", [False, True])
-async def test_429_switch_once_only_with_approved_text_and_original_citations(monkeypatch, parallel):
+@pytest.mark.parametrize("parallel,error", [
+    (False, ProviderRateLimitError(90)), (True, ProviderRateLimitError(90)),
+    (False, ProviderCooldownError(10)), (False, TimeoutError()),
+])
+async def test_transient_switch_once_only_with_approved_text_and_original_citations(monkeypatch, parallel, error):
     monkeypatch.setattr(settings, "parallel_case_generation", parallel)
     course, material = uuid.uuid4(), uuid.uuid4()
     topic = "Đối chiếu giao dịch"
     text = "Giao dịch giữ chỗ cần ghi nhận kết quả commit để đối chiếu."
     chunk = RetrievedChunk(str(uuid.uuid4()), text, 0.99, str(material), 0)
     primary, alternate = MagicMock(), MagicMock(model_name="alternate-test")
-    primary.generate_structured = AsyncMock(side_effect=ProviderRateLimitError(90))
+    primary.generate_structured = AsyncMock(side_effect=error)
     alternate.generate_structured = AsyncMock(return_value={
         "source_supports_topic": True, "title": topic, "description": text, "root_node_index": 0,
         "nodes": [{"situation": text, "options": [

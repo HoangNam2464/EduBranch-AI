@@ -12,7 +12,7 @@ import {
   withDerivedTerminal,
 } from "./caseEdits";
 import { analyzeTree, numberOutcomes, optionAnchorX } from "./caseTree";
-import { computeTreeFitScale, orderNodes } from "./CaseReviewParts.helpers";
+import { computeTreeFitScale, orderNodes, layoutDecisionRows, routeLongEdges } from "./CaseReviewParts.helpers";
 import type { CaseDetail, CaseNode } from "@/types";
 
 const node = (id: string, options: Array<{ id: string; next?: string; text?: string }> = []): CaseNode => ({
@@ -290,4 +290,20 @@ describe("CaseGovernanceBar & SourcesCard honest RAG grounding (Wave 2B / PX-C)"
     assert.equal(computeTreeFitScale(380, 760), 0.5);
     assert.equal(computeTreeFitScale(540, 444), 1);
   });
+});
+
+it("orders children by parent positions and clears the tallest measured card", () => {
+  const nodes = [node("a", [{ id: "a1", next: "x" }]), node("b", [{ id: "b1", next: "y" }]), node("y"), node("x")];
+  const rows = layoutDecisionRows(nodes, new Map([["a", 0], ["b", 0], ["x", 1], ["y", 1]]), id => id === "b" ? 175 : 80);
+  assert.deepEqual(rows[1].nodes.map(n => n.id), ["x", "y"]);
+  assert.ok(rows[1].top > rows[0].top + 175);
+});
+
+it("keeps seven overlapping routes on the same side in separate lanes", () => {
+  const nodes = Array.from({ length: 7 }, (_, i) => node(String(i), [{ id: "edge" + i, next: "end" }]));
+  nodes.push(node("end"));
+  const depth = new Map(nodes.map((n, i) => [n.id, i * 2]));
+  const { routes, count } = routeLongEdges(layoutDecisionRows(nodes, depth, () => 78));
+  assert.equal(count, 7);
+  assert.equal(new Set([...routes.values()].map(route => route.slot)).size, 7);
 });

@@ -183,6 +183,7 @@ describe("AiStudioPage Option B (AI REVIEW_STUDY) & idempotencyKey (Spec 020 C7,
       topic: "Quản trị rủi ro",
       idempotencyKey: k2,
     });
+    assert.equal(branchingReq.numNodes, 10);
     assert.equal(branchingReq.learningMode, "BRANCHING_STUDY");
     assert.equal(branchingReq.idempotencyKey, k2);
   });
