@@ -39,7 +39,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title=settings.app_name,
+    title="EduBranch AI — Internal AI and RAG Service",
+    openapi_url="/openapi.json" if settings.debug else None,
     version=settings.app_version,
     description=(
         "EduBranch AI - Internal FastAPI AI Service. "

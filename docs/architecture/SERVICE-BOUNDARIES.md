@@ -36,7 +36,7 @@ flowchart LR
 | **Case Generation Prompting (`Branching` & `Review Study`)** | ❌ | ✅ DB Idempotency (`case_generation_requests`) | ✅ **Sole Owner** | Provider API |
 | **Decision Tree Schema & Cycle Validation**| ❌ | ✅ Double-checks | ✅ **Sole Owner** | Memory (Pydantic / DFS) |
 | **Case Lifecycle, Versioning (`v1->v2`) & Deadlines (`V13–V15`)** | ❌ | ✅ **Sole Owner** | ❌ Forbidden | Database (`cases`, `case_nodes`, `case_options`) |
-| **Interactive Tree Rendering (ReactFlow)** | ✅ **Sole Owner** | ❌ (Supplies JSON) | ❌ Forbidden | Client DOM |
+| **Interactive Tree Rendering (React + SVG)** | ✅ **Sole Owner** | ❌ (Supplies JSON) | ❌ Forbidden | Client DOM |
 | **Branching Attempt, Retry Cap & Node Navigation** | ❌ (Renders node)| ✅ **Sole Owner** | ❌ Forbidden | Database (`branching_attempts`)|
 | **Student Reasoning & Pivotal Gate (`V14`)** | Form submit | ✅ **Sole Owner** | ❌ Forbidden | Database (`student_reasoning`) |
 | **Review Study Submission Persistence** | Form submit | ✅ **Sole Owner** | ❌ Forbidden | Database (`review_study_submissions`) |
@@ -93,7 +93,7 @@ flowchart LR
 
 ## 5. Target Modular Architecture & Self-Contained Refactor Blueprint
 
-> **Policy (`PO 2026-11-25`)**: EduBranch-AI stands as an independent platform on its ratified 3-tier TypeScript/Python stack (**NestJS 10 + TypeScript + raw `pg` SQL**; **React 19 + TypeScript + Vite 8 + TailwindCSS v4 + Zustand**; **Python 3.12 FastAPI**). Every structural specification needed by Claude Code and Antigravity lives directly in this section and `.agents/rules/03-engineering-and-task-standards.md §8` — **never rely on external archives, legacy starter templates, unratified ORMs/migration CLIs, untyped `.jsx`, competing state/query managers, dark themes, or non-university terminology**. Refactoring runs strictly inside authorized scoped PRs (`PR 2 Backend`, `PR 4 Frontend`).
+> **Policy (`PO 2026-11-25`)**: EduBranch-AI stands as an independent platform on its ratified 3-tier TypeScript/Python stack (**NestJS 11 + TypeScript + raw `pg` SQL**; **React 19 + TypeScript + Vite 8 + TailwindCSS v4 + Zustand**; **Python 3.12 FastAPI**). Every structural specification needed by Claude Code and Antigravity lives directly in this section and `.agents/rules/03-engineering-and-task-standards.md §8` — **never rely on external archives, legacy starter templates, unratified ORMs/migration CLIs, untyped `.jsx`, competing state/query managers, dark themes, or non-university terminology**. Refactoring runs strictly inside authorized scoped PRs (`PR 2 Backend`, `PR 4 Frontend`).
 
 ### 5.1 Backend Gateway (`backend/`) — Target Modular Layering (`PR 2` Refactor Scope)
 
@@ -115,7 +115,7 @@ backend/src/
 
 | Concern | Guardrail / Anti-Pattern | Current State (`develop`) | Target Architecture & Contracts (`PR 2` Scope) | Practical Benefit & Impact Scope |
 |---|---|---|---|---|
-| **Runtime, ORM & DB** | Never introduce TypeORM, Prisma, query builders, or external schema migration CLIs | NestJS 10 + TS, raw parameterized `pg` Pool (`DatabaseService`), advisory-locked `MigrationRunner` (`V1..V15`) | **Keep baseline untouched** | Full SQL control over `pgvector`, atomic transactions, and `INV-01` constraints |
+| **Runtime, ORM & DB** | Never introduce TypeORM, Prisma, query builders, or external schema migration CLIs | NestJS 11 + TS, raw parameterized `pg` Pool (`DatabaseService`), advisory-locked `MigrationRunner` (`V1..V29`) | **Keep baseline untouched** | Full SQL control over `pgvector`, atomic transactions, and `INV-01` constraints |
 | **Exception & Response Envelope** | Never leak SQL syntax, stack traces, or invent non-standard success wrappers | 2xx `{ status: "SUCCESS", data }` across controllers; **missing** `common/exception/` & global filter | Add `common/exception/http-exception.filter.ts` (`app.useGlobalFilters(...)`) emitting `{ status: "ERROR", statusCode, errorCode, message, path, timestamp }`, scrubbing internal 5xx/DB details (logged server-side only) + `common/dto/api-response.ts` `ok(data)` helper preserving `{ status: "SUCCESS", data }` | Uniform sanitized error JSON compatible with FE `apiClient` (`common/exception/`, `common/dto/`, `main.ts`) |
 | **Security & Audit Infrastructure** | Never pass unsanitized prompt text to AI or log secrets/tokens/passwords | Auth/ownership checks inline across modules; no centralized `[SECURITY_AUDIT]` logger or gateway sanitizer | Add `common/security/input-sanitizer.ts` (strip control/CRLF log-injection chars, neutralize `<sources>`/`</sources>` spoof tags, enforce max lengths prior to `AiClientService`) + `security-audit.logger.ts` structured `[SECURITY_AUDIT]` events (`AUTH_LOGIN_FAILED`, `ACCESS_DENIED_OWNERSHIP`, `INV01_UNPUBLISHED_ACCESS`, `RATE_LIMIT_EXCEEDED`, `AI_BOUNDARY_SANITIZED`) | Defense-in-depth before AI calls & redacted security telemetry (`common/security/`, `auth/`, `case/`, `challenge-support/`) |
 | **Shared Storage & Config** | One public storage provider (B2, N2) | `common/minio/minio.service.ts` re-exports `common/storage/minio.service.ts` | Preserve the implementation and its tests if consolidating modules | Avoid parallel clients and broken imports |
@@ -154,5 +154,5 @@ frontend/src/
 
 1. **Survey Before Moving/Deleting**: Inspect target modules, cross-file imports (`git grep` / IDE symbol trace), route references (`paths.ts`, `AppRoutes.tsx`), and explicit test paths (`frontend/package.json` `"test"` / `backend/test/`) before touching any file.
 2. **Do Not Preserve Broken Legacy Structure**: Never leave deprecated shims, `App.css`, or vague `*Parts`/`*Helpers` names untouched out of habit once executing an authorized target refactor PR (`PR 2` or `PR 4`).
-3. **Protect Critical Boundaries**: Leave `.env*` secrets, `backend/migrations/V1..V15`, Docker volume names (`casetree-ai_postgres_data`), `JwtAuthGuard` / `RolesGuard`, `INV-01` SQL isolation (`WHERE status = 'PUBLISHED'`), `ai-service` internal API-key checks, and unrelated team PR files completely intact.
+3. **Protect Critical Boundaries**: Leave `.env*` secrets, `backend/migrations/V1..V29`, Docker volume names (`casetree-ai_postgres_data`), `JwtAuthGuard` / `RolesGuard`, `INV-01` SQL isolation (`WHERE status = 'PUBLISHED'`), `ai-service` internal API-key checks, and unrelated team PR files completely intact.
 4. **Full Post-Refactor Verification**: Re-run `npm run build` + runtime smoke (`node dist/main` resolve check for BE) + unit/E2E/negative role tests (`BE`), plus `npm run lint && npm test && npm run build` + multi-viewport VI/EN browser checks (`FE`, `R01 §8`).

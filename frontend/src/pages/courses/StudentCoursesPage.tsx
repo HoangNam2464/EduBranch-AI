@@ -380,7 +380,7 @@ export function StudentCoursesPage() {
             iconStrokeWidth={1.36}
             placeholder={t("g5.courses.codePlaceholder")}
             value={code}
-            onChange={(e) => setCode(e.target.value)}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
             maxLength={32}
             autoFocus
             required

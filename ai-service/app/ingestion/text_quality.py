@@ -19,6 +19,7 @@ def clean_lecture_text(text: str) -> str:
     # A private-use glyph in the middle of a formula might be an operator.
     # Never silently convert an unknown relationship into a different one.
     text = re.sub(r"(?m)^[ \t]*[\uf0b7\uf0a7\uf0d8][ \t]+(?=\S)", "• ", text)
+    text = re.sub(r"(?m)^[ \t]*[\ue000-\uf8ff][ \t]+(?=[^\W\d_]{2})", "• ", text)
     text = BULLET.sub("• ", text)
     text = re.sub(r"(?m)^[ \t]*[═━─_]{5,}[ \t]*$", "", text)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(line.rstrip() for line in text.split("\n"))).strip()

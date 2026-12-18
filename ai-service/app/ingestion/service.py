@@ -22,7 +22,7 @@ import asyncpg
 
 from app.core.config import settings
 from app.core.db import acquire_db_connection
-from app.core.exceptions import DocumentParsingException, EmbeddingException, ProviderException
+from app.core.exceptions import DocumentParsingException, EmbeddingException, ProviderException, ProviderCooldownError
 from app.core.logging import logger
 from app.ingestion.chunker import DocumentChunk, DocumentChunker
 from app.ingestion.embedder import DocumentEmbedder
@@ -443,11 +443,7 @@ async def _execute_ingestion_pipeline(
             and settings.gemini_api_key and not settings.gemini_api_key.startswith("ci-")):
         from app.ingestion.lecture_scope import check_semantic_scope
 
-        scan_summary["key_concepts"] = await check_semantic_scope(
-            cleaned_text, get_provider(),
-            timeout_seconds=min(150.0, settings.ai_ingestion_internal_timeout_seconds * 0.75),
-        )
-        scan_summary["scope_check"] = "rules_and_gemini"
+        await _enrich_scope(scan_summary, cleaned_text, get_provider(), check_semantic_scope)
     else:
         scan_summary["scope_check"] = "rules"
 
@@ -591,3 +587,18 @@ async def ingest_document(
     finally:
         if conn:
             await conn.close()
+
+
+async def _enrich_scope(summary: dict, text: str, provider: Any, classify: Callable) -> None:
+    """Structural validation has already run. Never override a negative verdict."""
+    try:
+        concepts = await classify(
+            text, provider,
+            timeout_seconds=min(35.0, settings.ai_ingestion_internal_timeout_seconds * 0.4),
+        )
+    except (ProviderCooldownError, TimeoutError) as exc:
+        summary["scope_check"] = "rules"
+        logger.warning("semantic_scope_unavailable", reason=type(exc).__name__)
+    else:
+        summary["key_concepts"] = concepts or summary["key_concepts"]
+        summary["scope_check"] = "rules_and_gemini"

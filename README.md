@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License">
   <img src="https://img.shields.io/badge/status-Active%20Development%20(MVP)-2A4E7F" alt="Status">
   <img src="https://img.shields.io/badge/Node.js-20%20LTS-339933?logo=node.js&logoColor=white" alt="Node.js 20">
-  <img src="https://img.shields.io/badge/NestJS-10-E0234E?logo=nestjs&logoColor=white" alt="NestJS 10">
+  <img src="https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white" alt="NestJS 11">
   <img src="https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React 19">
@@ -56,9 +56,9 @@ The platform includes embedded **AI Reasoning & Challenge Support** (1–2 round
 
 ## 📌 Current Status
 
-> **Release-Ready MVP Baseline on `develop` (`V1`–`V15`)** — All 14 Backend modules, Internal FastAPI AI/RAG pipelines, and Bilingual (`VI`/`EN`) React 19 UI screens are integrated end-to-end:
-> - ✅ **Frontend (`frontend/`)**: React 19 + TypeScript 6 + TailwindCSS v4 SPA with local `@fontsource/plus-jakarta-sans` + `@fontsource/inter` typography (`Spec 026`), Light-only academic palette (`#2A4E7F` / `#00A5F5`), `2,329/2,329` PO-approved `VI/EN` localization keys (`0` release errors/warnings), responsive `390px–1920px` layouts, global `ErrorBoundary` (`/500`), and ReactFlow tree editor.
-> - ✅ **Backend Gateway (`backend/`)**: Sequential SQL migrations `V1`–`V15` (`24` domain tables + `schema_migrations`), stateful JWT + `auth_sessions` (`8h`/`30d` Remember Me & instant lock revocation), Lecturer Admin Verification Gate (`V11`), OIDC OAuth & SHA-256 Password Recovery, Course Archive/Restore (`V12`), Immutable Case Versioning `v1 → v2` (`V13`), Pivotal Decision Nodes & Attempt Caps (`V14`), and Case Deadlines + `24H`/`2H` Deduplicated In-App/Email Reminders (`V15`) across all **14/14** domain modules.
+> **Release-Ready MVP Baseline on `develop` (`V1`–`V29`)** — All 14 Backend modules, Internal FastAPI AI/RAG pipelines, and Bilingual (`VI`/`EN`) React 19 UI screens are integrated end-to-end:
+> - ✅ **Frontend (`frontend/`)**: React 19 + TypeScript 6 + TailwindCSS v4 SPA with local `@fontsource/plus-jakarta-sans` + `@fontsource/inter` typography (`Spec 026`), Light-only academic palette (`#2A4E7F` / `#00A5F5`), reviewed `VI/EN` localization keys, responsive `390px–1920px` layouts, global `ErrorBoundary` (`/500`), and React + SVG tree editor.
+> - ✅ **Backend Gateway (`backend/`)**: Sequential SQL migrations `V1`–`V29` (`28` domain tables + `schema_migrations`), stateful JWT + `auth_sessions` (`8h`/`30d` Remember Me & instant lock revocation), Lecturer Admin Verification Gate (`V11`), OIDC OAuth & SHA-256 Password Recovery, Course Archive/Restore (`V12`), Immutable Case Versioning `v1 → v2` (`V13`), Pivotal Decision Nodes & Attempt Caps (`V14`), and Case Deadlines + `24H`/`2H` Deduplicated In-App/Email Reminders (`V15`) across all **14/14** domain modules.
 > - ✅ **AI Service (`ai-service/`)**: Internal FastAPI microservice (`X-Internal-API-Key`) using `google-generativeai` (`gemini-3.5-flash` + `gemini-embedding-001` `768d`) and `openai` fallback via `providers/factory.py`, supporting PDF/DOCX ingestion, course-scoped `pgvector` HNSW retrieval with `<sources>` isolation, grounded `BRANCHING_STUDY` & `REVIEW_STUDY` generation (`V10` DB idempotency), 2-round Socratic Challenge Support, and Zero-Grading Lecturer Feedback Draft Suggest.
 > - ⏳ **Honest External & Human Gates**: Verify OAuth providers and transactional email in the target environment. **Human UAT (`QA-017` / `EBA-82`)** remains `PENDING HUMAN EXECUTION` by **Ngọc Đức** and real university lecturers/students ([`docs/qa/HUMAN-UAT-READINESS-PACK.md`](docs/qa/HUMAN-UAT-READINESS-PACK.md)).
 >
@@ -99,7 +99,7 @@ flowchart LR
 
 The system strictly enforces a three-tier architecture:
 - **Client (Frontend)**: React 19 SPA running in the browser.
-- **Backend Gateway**: Node.js 20 LTS + NestJS 10 acting as the single public REST API entry point.
+- **Backend Gateway**: Node.js 20 LTS + NestJS 11 acting as the single public REST API entry point.
 - **AI Service**: Python 3.12 + FastAPI operating strictly as an **internal** microservice on the private container network.
 
 > Canonical component topology diagram & service contracts: [`docs/architecture/SYSTEM-ARCHITECTURE.md`](docs/architecture/SYSTEM-ARCHITECTURE.md) and [`docs/architecture/SERVICE-BOUNDARIES.md`](docs/architecture/SERVICE-BOUNDARIES.md).
@@ -121,17 +121,17 @@ The system strictly enforces a three-tier architecture:
 | :--- | :--- | :--- |
 | **Frontend** | React 19, TypeScript 6.x, Vite 8 | Client SPA |
 | **Styling & Typography**| TailwindCSS v4 (`@theme`), `Plus Jakarta Sans` + `Inter` (`@fontsource/*`) | Light-only theme (`#2A4E7F` Navy / `#00A5F5` Sky); self-hosted Vietnamese-complete fonts (`Spec 026`) |
-| **Tree Visualizer** | ReactFlow 11.x | Decision tree canvas in Lecturer's Case Review editor |
+| **Tree Visualizer** | React + SVG | Decision tree canvas in Lecturer's Case Review editor |
 | **State Management**| Zustand | Lightweight client stores (Auth, UI state) |
 | **HTTP Client** | Axios | Centralized client with JWT auth interceptors |
-| **Backend Gateway** | Node.js 20 LTS, NestJS 10, TypeScript, raw SQL (`pg`) | REST API Gateway, Auth (`auth_sessions`), RBAC (`LECTURER`, `STUDENT`, `ADMIN`), Business State |
+| **Backend Gateway** | Node.js 20 LTS, NestJS 11, TypeScript, raw SQL (`pg`) | REST API Gateway, Auth (`auth_sessions`), RBAC (`LECTURER`, `STUDENT`, `ADMIN`), Business State |
 | **AI / RAG Service** | Python 3.12, FastAPI, Pydantic v2, LangChain | Internal AI microservice, PDF/DOCX parsing, recursive chunking, RAG |
 | **LLM Providers** | Gemini 3.5 Flash (`google-generativeai`) / OpenAI GPT-4o-mini (`openai`) | Unified via Provider Abstraction (`providers/factory.py`) |
-| **Relational & Vector**| PostgreSQL 16 + pgvector | `24` domain tables (`V1..V15`) & HNSW `vector(768)` embeddings (`gemini-embedding-001`) |
+| **Relational & Vector**| PostgreSQL 16 + pgvector | `28` domain tables (`V1..V29`) & HNSW `vector(768)` embeddings (`local_e5` on VPS) |
 | **Cache & Health** | Redis 7 | Health readiness & transient cache (durable session revocation stored in PG `auth_sessions`) |
 | **Object Storage** | MinIO (`cgr.dev/chainguard/minio:latest`) | S3-compatible PDF / DOCX teaching material storage |
 | **Infrastructure** | Docker, Docker Compose | Zero-friction 6-service clean-room stack (`docker compose up -d --build`) |
-| **Database Migrations**| Plain SQL + built-in runner (`MigrationRunner`) | `backend/migrations/V1__*.sql .. V15__*.sql`, applied on backend start under PostgreSQL advisory lock |
+| **Database Migrations**| Plain SQL + built-in runner (`MigrationRunner`) | `backend/migrations/V1__*.sql .. V29__*.sql`, applied on backend start under PostgreSQL advisory lock |
 
 ---
 
@@ -139,8 +139,8 @@ The system strictly enforces a three-tier architecture:
 
 ```
 EduBranch-AI/
-├── backend/                         ← NestJS 10 Backend Gateway (Node.js 20, raw SQL pg)
-│   ├── migrations/                  ← Active SQL migrations (V1__init_schema.sql .. V15__case_deadlines_and_notifications.sql)
+├── backend/                         ← NestJS 11 Backend Gateway (Node.js 20, raw SQL pg)
+│   ├── migrations/                  ← Active SQL migrations (V1__init_schema.sql .. V29__subject_programs.sql)
 │   ├── src/
 │   │   ├── app.module.ts            ← Main application module
 │   │   ├── main.ts                  ← Bootstrap entry point (Port 8080, /api/v1)
@@ -217,6 +217,14 @@ EduBranch-AI/
 ---
 
 ## 🚀 Local Development
+
+### Local API documentation
+
+Run the development Compose overlay with `NODE_ENV=development`, `SWAGGER_ENABLED=true`, `SERVER_PORT=127.0.0.1:8080` and `DEBUG=true`. Rebuild the application images after dependencies change. Keep these flags off in production.
+
+- [NestJS gateway](http://127.0.0.1:8080/api/v1/docs) lists application endpoints. Its [OpenAPI document](http://127.0.0.1:8080/api/v1/docs-json) describes the routes and DTOs. The viewer disables interactive requests. Guards on the underlying routes still enforce authentication and role checks.
+- [Internal FastAPI](http://127.0.0.1:8000/docs) describes ingestion, retrieval and generation. Its [schema](http://127.0.0.1:8000/openapi.json) is available only in debug mode. Keep the internal key out of screenshots and client applications.
+
 
 ### Prerequisites
 

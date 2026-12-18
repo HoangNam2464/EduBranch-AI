@@ -116,7 +116,13 @@ def inspect_and_enforce_lecture_scope(
         raise DocumentParsingException(
             "SCOPE_TOO_BROAD: Tài liệu chứa nhiều bài học. Vui lòng chỉ gửi một bài giảng."
         )
-    if len(distinct_chapters) == 1 and not lessons and chapter_matches[0].start() < 200:
+    # A chapter number is often the title of a single lecture slide deck.
+    lecture_markers = re.search(
+        r"(?im)^[ \t#]*(?:mục tiêu (?:bài|học)|bài giảng|slide bài giảng|learning objectives|lecture\b)",
+        cleaned[:2500],
+    )
+    if (len(distinct_chapters) == 1 and not lessons and not lecture_markers
+            and chapter_matches[0].start() < 200):
         raise DocumentParsingException(
             "SCOPE_TOO_BROAD: Tài liệu mở đầu bằng tiêu đề chương. Hãy tách riêng bài giảng cần dùng."
         )
@@ -224,7 +230,7 @@ async def check_semantic_scope(text: str, provider: Any, *, timeout_seconds: flo
             "alternative representations, worked examples, and applications of one method belong "
             "to a SINGLE lesson. Changes in slide titles, code, figures, or gaps between excerpts "
             "are not independent lessons. Require separate unrelated teaching objectives or "
-            "explicit chapter or book structure for BROAD. For ambiguous evidence return SINGLE. "
+            "explicit evidence of a full book or chapter for BROAD. A chapter number alone is not sufficient. For ambiguous evidence return SINGLE. "
             "Sibling subsections, related indicators, or several formulas under one parent section "
             "are a SINGLE lesson unless the excerpt clearly includes separate lessons. "
             "In objective, describe the common skill in one sentence before deciding scope. "

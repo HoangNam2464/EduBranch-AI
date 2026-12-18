@@ -32,6 +32,20 @@ async function bootstrap() {
     credentials: true,
   });
 
+  // Documentation is opt-in and must never expose the internal service on the VPS.
+  if (process.env.SWAGGER_ENABLED === "true" && process.env.NODE_ENV === "development") {
+    const { SwaggerModule, DocumentBuilder } = await import("@nestjs/swagger");
+    const config = new DocumentBuilder()
+      .setTitle("EduBranch AI — Backend Gateway")
+      .setDescription("Authentication, courses, cases and learning workflows. Access depends on the signed-in role.")
+      .setVersion("1")
+      .addBearerAuth()
+      .build();
+    SwaggerModule.setup("api/v1/docs", app, SwaggerModule.createDocument(app, config), {
+      swaggerOptions: { supportedSubmitMethods: [] },
+    });
+  }
+
   const port = process.env.SERVER_PORT || 8080;
   await app.listen(port);
   console.log(`EduBranch AI Backend Gateway listening on port ${port} (prefix: /api/v1)`);

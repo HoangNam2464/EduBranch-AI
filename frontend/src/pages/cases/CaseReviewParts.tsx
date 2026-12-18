@@ -12,7 +12,7 @@ import { optionAnchorX } from "./caseTree";
 import type { CaseNode } from "@/types";
 import { cx, FOCUS_RING } from "@/components/ds";
 import { stripDuplicateOutcomePrefix } from "@/pages/cases/caseEdits";
-import { computeTreeFitScale } from "./CaseReviewParts.helpers";
+import { computeTreeFitScale, layoutDecisionRows, routeLongEdges } from "./CaseReviewParts.helpers";
 
 export function EditorCard({ className, children, labelledBy }: { className?: string; children: ReactNode; labelledBy?: string }) {
   return (
@@ -51,15 +51,11 @@ export function Row({ icon, children, className }: { icon?: ReactNode; children:
 }
 
 const CANVAS_WIDTH = 438;
-const NODE_WIDTH = 128;
-const EDGE_PAD = 8;
+const NODE_WIDTH = 156;
+const LANE_WIDTH = 8;
 const MAX_SPACING = 230;
 const MIN_SPACING = NODE_WIDTH + 8;
 const DEFAULT_NODE_HEIGHT = 78;
-
-function rowTop(depth: number): number {
-  return depth === 0 ? 16 : 150 + (depth - 1) * 140;
-}
 
 export interface TreeCanvasProps {
   order: CaseNode[];
@@ -132,27 +128,23 @@ export function DecisionTreeCanvas({
     return () => observer.disconnect();
   }, []);
 
-  const maxDepth = Math.max(-1, ...[...depth.values()]);
-  const rows = new Map<number, CaseNode[]>();
-  for (const node of order) {
-    const d = depth.get(node.id) ?? maxDepth + 1;
-    rows.set(d, [...(rows.get(d) ?? []), node]);
-  }
-  const widest = Math.max(1, ...[...rows.values()].map((r) => r.length));
-  const spacingFor = (n: number) => (n > 1 ? Math.min(MAX_SPACING, (CANVAS_WIDTH - 2 * EDGE_PAD - NODE_WIDTH) / (n - 1)) : 0);
-  const contentWidth =
-    widest > 1 && spacingFor(widest) < MIN_SPACING ? 2 * EDGE_PAD + NODE_WIDTH + (widest - 1) * MIN_SPACING : CANVAS_WIDTH;
+  const heightOf = (id: string) => heights[id] ?? DEFAULT_NODE_HEIGHT;
+  const rows = layoutDecisionRows(order, depth, heightOf);
+  const widest = Math.max(1, ...rows.map(row => row.nodes.length));
+  const { routes, count } = routeLongEdges(rows);
+  const gutter = (count + 1) * LANE_WIDTH;
+  const contentWidth = Math.max(CANVAS_WIDTH, 2 * gutter + NODE_WIDTH + (widest - 1) * MIN_SPACING);
+  const spacingFor = (n: number) => n > 1 ? Math.min(MAX_SPACING, (contentWidth - 2 * gutter - NODE_WIDTH) / (n - 1)) : 0;
 
-  const pos = new Map<string, { left: number; top: number }>();
-  rows.forEach((nodes, d) => {
+  const pos = new Map<string, { left: number; top: number; bottom: number }>();
+  rows.forEach(({ nodes, top, bottom }) => {
     const n = nodes.length;
-    const s = Math.max(spacingFor(n), contentWidth > CANVAS_WIDTH ? MIN_SPACING : 0);
+    const s = spacingFor(n);
     nodes.forEach((node, i) => {
       const center = contentWidth / 2 + (i - (n - 1) / 2) * s;
-      pos.set(node.id, { left: Math.round(center - NODE_WIDTH / 2), top: rowTop(d) });
+      pos.set(node.id, { left: Math.round(center - NODE_WIDTH / 2), top, bottom });
     });
   });
-  const heightOf = (id: string) => heights[id] ?? DEFAULT_NODE_HEIGHT;
   const bottom = Math.max(0, ...order.map((n) => (pos.get(n.id)?.top ?? 0) + heightOf(n.id)));
   const canvasHeight = Math.max(420, bottom + 52);
 
@@ -174,10 +166,19 @@ export function DecisionTreeCanvas({
       const x2 = to.left + NODE_WIDTH / 2;
       const y2 = to.top;
       const labelY = y1 + Math.min(20, Math.max(12, (y2 - y1) / 2));
-      const ym = (labelY + y2) / 2;
+      const exit = from.bottom + 38;
+      const entry = y2 - 16;
+      // Bypass intervening cards for long edges. Keep the label at the option.
+      let path = `C ${x1} ${exit}, ${x2} ${entry}, ${x2} ${y2}`;
+      const route = routes.get(option.id);
+      if (route) {
+        const lane = (route.slot + 1) * LANE_WIDTH;
+        const side = route.left ? lane : contentWidth - lane;
+        path = `V ${exit + index * 5} H ${side} V ${entry} H ${x2} V ${y2}`;
+      }
       edges.push({
         key: option.id,
-        d: `M ${x1} ${y1} V ${labelY} C ${x1} ${ym}, ${x2} ${ym}, ${x2} ${y2}`,
+        d: `M ${x1} ${y1} V ${labelY} ${path}`,
         mx: x1,
         my: labelY,
         letter: optionLetter(index),
