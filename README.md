@@ -46,23 +46,19 @@
 
 2. **Review Study** — Students receive real-world case context and data, analyze the situation, propose a solution with reasoning, receive qualitative lecturer feedback, and complete a reflection.
 
-### Why EduBranch-AI, not just reading a textbook or doing a quiz?
+### Why we chose this project
 
-Because students see the direct consequences of **their own** decisions — not generic outcomes from a textbook — and they revisit every choice in the REVIEW phase to understand *why* it led to that result. This turns passive knowledge into active decision-making experience.
+A lecturer can explain a decision in a lecture, but writing several plausible alternatives, their consequences and a debrief for every topic takes time. Students also need a way to explain their reasoning after seeing where a choice leads. EduBranch takes the lecturer’s own material as the starting point, links drafts to source excerpts and keeps publication and evaluation in the lecturer’s hands.
 
-The platform includes embedded **AI Reasoning & Challenge Support** (1–2 rounds maximum, Socratic counter-questions only, strictly no grading). Every case follows the mandatory Human-in-the-Loop gate: `DRAFT → REVIEWED → APPROVED → PUBLISHED`.
+**Windows quick start** · [Hướng dẫn chạy local](readme.txt) · [API documentation](#local-api-documentation)
 
 ---
 
 ## 📌 Current Status
 
-> **Release-Ready MVP Baseline on `develop` (`V1`–`V29`)** — All 14 Backend modules, Internal FastAPI AI/RAG pipelines, and Bilingual (`VI`/`EN`) React 19 UI screens are integrated end-to-end:
-> - ✅ **Frontend (`frontend/`)**: React 19 + TypeScript 6 + TailwindCSS v4 SPA with local `@fontsource/plus-jakarta-sans` + `@fontsource/inter` typography (`Spec 026`), Light-only academic palette (`#2A4E7F` / `#00A5F5`), reviewed `VI/EN` localization keys, responsive `390px–1920px` layouts, global `ErrorBoundary` (`/500`), and React + SVG tree editor.
-> - ✅ **Backend Gateway (`backend/`)**: Sequential SQL migrations `V1`–`V29` (`28` domain tables + `schema_migrations`), stateful JWT + `auth_sessions` (`8h`/`30d` Remember Me & instant lock revocation), Lecturer Admin Verification Gate (`V11`), OIDC OAuth & SHA-256 Password Recovery, Course Archive/Restore (`V12`), Immutable Case Versioning `v1 → v2` (`V13`), Pivotal Decision Nodes & Attempt Caps (`V14`), and Case Deadlines + `24H`/`2H` Deduplicated In-App/Email Reminders (`V15`) across all **14/14** domain modules.
-> - ✅ **AI Service (`ai-service/`)**: Internal FastAPI microservice (`X-Internal-API-Key`) using `google-generativeai` (`gemini-3.5-flash` + `gemini-embedding-001` `768d`) and `openai` fallback via `providers/factory.py`, supporting PDF/DOCX ingestion, course-scoped `pgvector` HNSW retrieval with `<sources>` isolation, grounded `BRANCHING_STUDY` & `REVIEW_STUDY` generation (`V10` DB idempotency), 2-round Socratic Challenge Support, and Zero-Grading Lecturer Feedback Draft Suggest.
-> - ⏳ **Honest External & Human Gates**: Verify OAuth providers and transactional email in the target environment. **Human UAT (`QA-017` / `EBA-82`)** remains `PENDING HUMAN EXECUTION` by **Ngọc Đức** and real university lecturers/students ([`docs/qa/HUMAN-UAT-READINESS-PACK.md`](docs/qa/HUMAN-UAT-READINESS-PACK.md)).
->
-> See [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) for full implementation details, and [`docs/README.md`](docs/README.md) as the single master entry point for all rules, architecture, design specs, and QA verification reports.
+The application includes the three role journeys and migrations V1–V29. Lecturer invitations last 1, 2, 24, 48 or 72 hours. The default is 2 hours. Replacing or disabling a code blocks future use and preserves existing enrolments. The gateway checks the deadline in PostgreSQL when a student joins.
+
+Release checks include CI, review and environment-specific verification. See [the QA guide](docs/qa/HUMAN-UAT-READINESS-PACK.md) and [deployment procedure](deploy/README.md).
 
 ---
 
@@ -99,16 +95,39 @@ flowchart LR
 
 The system strictly enforces a three-tier architecture:
 - **Client (Frontend)**: React 19 SPA running in the browser.
-- **Backend Gateway**: Node.js 20 LTS + NestJS 11 acting as the single public REST API entry point.
+- **Backend Gateway**: Node.js 20 + NestJS 11 acting as the single public REST API entry point.
 - **AI Service**: Python 3.12 + FastAPI operating strictly as an **internal** microservice on the private container network.
 
 > Canonical component topology diagram & service contracts: [`docs/architecture/SYSTEM-ARCHITECTURE.md`](docs/architecture/SYSTEM-ARCHITECTURE.md) and [`docs/architecture/SERVICE-BOUNDARIES.md`](docs/architecture/SERVICE-BOUNDARIES.md).
 
+```mermaid
+flowchart LR
+    UI["React · browser"] -->|/api/v1| API["NestJS · gateway"]
+    API -->|Users, roles, courses, cases| DB[("PostgreSQL + pgvector")]
+    API -->|Uploads| S3[("S3 object storage")]
+    API -->|Internal requests| AI["FastAPI · AI service"]
+    AI -->|Read files| S3
+    AI -->|Chunks and vectors| DB
+    AI -->|Embeddings and generation| Model["Configured AI provider"]
+    API -->|Email| Mail["SMTP / local Mailpit"]
+```
+
+### Why TypeScript and Python
+
+TypeScript models React forms and API payloads across the browser and NestJS. The gateway validates incoming data, checks ownership and commits business transactions. Python has the PDF, DOCX, OCR, tokenization and model libraries that the ingestion pipeline needs. Keeping those dependencies in FastAPI lets us update OCR or adjust worker resources independently. NestJS still decides which materials a user may access and whether a case can be published.
+
+### How retrieval grounds a draft
+
+1. A lecturer uploads a file to a course. NestJS checks access, stores the file and sends the ingestion request to FastAPI.
+2. FastAPI extracts text, splits it into passages and stores each passage with its material, course, location and embedding. The embedding is a numeric representation of meaning. PostgreSQL stores it in a pgvector column alongside the text.
+3. For semantic retrieval, the service embeds the query with a compatible model, filters to eligible materials in the course and ranks passages by cosine similarity. A high score means semantic proximity, not factual certainty.
+4. The generation prompt carries the selected excerpts as evidence. The lecturer can compare the draft with its sources, edit it and decide whether to publish. Students see published cases. Grading remains with the lecturer.
+
 ### Architectural Principles
 
-1. **Frontend → Backend Gateway Only**: The React client communicates exclusively with the NestJS gateway. The AI Service is completely hidden from the browser.
+1. **Frontend → Backend Gateway Only**: The React client communicates exclusively with the NestJS gateway. The development overlay binds the internal API to loopback for diagnostics.
 2. **AI Service is Internal**: FastAPI requires the `X-Internal-API-Key` header and does not expose Swagger documentation or endpoints to the public internet.
-3. **Untrusted Data Boundary**: Teaching materials and RAG chunks are treated as untrusted data. Content passed to the LLM must be wrapped in `<sources>...</sources>` to prevent prompt injection.
+3. **Untrusted Data Boundary**: Teaching materials and RAG chunks are treated as untrusted data. Content passed to the LLM must be wrapped in `<sources>...</sources>` to separate reference material from instructions.
 4. **Mandatory Human-in-the-Loop**: Cases automatically generate in `DRAFT` status. Students can never view or access unapproved cases (`PUBLISHED` status enforced at the query level).
 5. **AI Challenge Support Does Not Grade**: AI Challenge Support provides Socratic counter-questions capped at 2 rounds. It does not grade, assign scores, or evaluate pass/fail criteria.
 6. **No Fixed Decision Count**: Each case has a unique structure determined by the teaching material and learning objective. The branching depth and breadth are authored by the lecturer, not prescribed by the system.
@@ -124,7 +143,7 @@ The system strictly enforces a three-tier architecture:
 | **Tree Visualizer** | React + SVG | Decision tree canvas in Lecturer's Case Review editor |
 | **State Management**| Zustand | Lightweight client stores (Auth, UI state) |
 | **HTTP Client** | Axios | Centralized client with JWT auth interceptors |
-| **Backend Gateway** | Node.js 20 LTS, NestJS 11, TypeScript, raw SQL (`pg`) | REST API Gateway, Auth (`auth_sessions`), RBAC (`LECTURER`, `STUDENT`, `ADMIN`), Business State |
+| **Backend Gateway** | Node.js 20, NestJS 11, TypeScript, raw SQL (`pg`) | REST API Gateway, Auth (`auth_sessions`), RBAC (`LECTURER`, `STUDENT`, `ADMIN`), Business State |
 | **AI / RAG Service** | Python 3.12, FastAPI, Pydantic v2, LangChain | Internal AI microservice, PDF/DOCX parsing, recursive chunking, RAG |
 | **LLM Providers** | Gemini 3.5 Flash (`google-generativeai`) / OpenAI GPT-4o-mini (`openai`) | Unified via Provider Abstraction (`providers/factory.py`) |
 | **Relational & Vector**| PostgreSQL 16 + pgvector | `28` domain tables (`V1..V29`) & HNSW `vector(768)` embeddings (`local_e5` on VPS) |
@@ -220,19 +239,26 @@ EduBranch-AI/
 
 ### Local API documentation
 
-Run the development Compose overlay with `NODE_ENV=development`, `SWAGGER_ENABLED=true`, `SERVER_PORT=127.0.0.1:8080` and `DEBUG=true`. Rebuild the application images after dependencies change. Keep these flags off in production.
+The Windows setup in [readme.txt](readme.txt) enables both viewers. For manual setup, use the development Compose overlay with `NODE_ENV=development`, `APP_ENV=development`, `SWAGGER_ENABLED=true`, `SERVER_PORT=8080` and `DEBUG=false`. Rebuild the application images after dependencies change. Keep these flags off in production.
 
 - [NestJS gateway](http://127.0.0.1:8080/api/v1/docs) lists application endpoints. Its [OpenAPI document](http://127.0.0.1:8080/api/v1/docs-json) describes the routes and DTOs. The viewer disables interactive requests. Guards on the underlying routes still enforce authentication and role checks.
-- [Internal FastAPI](http://127.0.0.1:8000/docs) describes ingestion, retrieval and generation. Its [schema](http://127.0.0.1:8000/openapi.json) is available only in debug mode. Keep the internal key out of screenshots and client applications.
+- [Internal FastAPI](http://127.0.0.1:8000/docs) describes ingestion, retrieval and generation. Its [schema](http://127.0.0.1:8000/openapi.json) is available in development when Swagger or debug mode is enabled. Keep the internal key out of screenshots and client applications.
 
+
+| Interface | Caller and authentication | Example |
+| --- | --- | --- |
+| NestJS · `/api/v1` | React sends a bearer token for protected routes. Public login and registration require no token. | `POST /api/v1/courses/{courseId}/invite-code` with `{"hours":24}` returns a new code and expiry. Invalid durations return 400. Expired or disabled codes return 410 on enrolment. |
+| FastAPI · `/internal/v1` | Only the gateway sends `X-Internal-API-Key`. | See the Ingestion, Retrieval, Generation, Challenge Support and Feedback Assist groups in the internal schema. |
+
+Passwords are stored as salted bcrypt hashes. Registration, changes and recovery write hashes. Login verifies a candidate with bcrypt. The admin provisioning command reads passwords from a hidden prompt.
 
 ### Prerequisites
 
 | Dependency | Minimum Version | Note |
 | :--- | :--- | :--- |
-| **Node.js** | 20 LTS (`v20.x`) | For Backend Gateway & Frontend |
+| **Node.js** | 20 (`v20.x`) | For Backend Gateway & Frontend |
 | **Python** | 3.12+ | For FastAPI AI Service |
-| **Docker & Compose** | Latest | For PostgreSQL, Redis, and MinIO |
+| **Docker & Compose** | Compose 2.24.4+ | For PostgreSQL, Redis, and MinIO |
 
 ### Local Docker Compose
 

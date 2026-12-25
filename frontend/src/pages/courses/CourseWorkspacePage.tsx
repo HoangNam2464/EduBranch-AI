@@ -91,6 +91,12 @@ function InPlaceInviteCodeCard({
   const [code, setCode] = useState<string | null>(null);
   const [isActive, setIsActive] = useState<boolean>(false);
   const [hours, setHours] = useState(2);
+  const formatDuration = (duration: number) => {
+    const inDays = duration % 24 === 0;
+    return new Intl.NumberFormat(i18n.language, {
+      style: "unit", unit: inDays ? "day" : "hour", unitDisplay: "long",
+    }).format(inDays ? duration / 24 : duration);
+  };
   const [expires, setExpires] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
   useEffect(() => {
@@ -204,7 +210,7 @@ function InPlaceInviteCodeCard({
             {t("g2.inviteDuration")}
             <select value={hours} onChange={e => setHours(Number(e.target.value))} disabled={actionLoading}
               className="h-11 w-full rounded-eb-md border border-line-strong bg-surface px-3 font-normal focus-visible:outline-2 focus-visible:outline-primary">
-              {[1, 2, 48, 72].map(value => <option value={value} key={value}>{t(`g2.hour${value}`)}</option>)}
+              {[1, 2, 24, 48, 72].map(value => <option value={value} key={value}>{formatDuration(value)}</option>)}
             </select>
           </label>
         )}
@@ -294,7 +300,7 @@ function InPlaceInviteCodeCard({
         open={confirmRotateOpen}
         onClose={() => !actionLoading && setConfirmRotateOpen(false)}
         title={t("g2.courses.details.rotateCode")}
-        description={t("g2.inviteDuration") + " · " + t(`g2.hour${hours}`)}
+        description={t("g2.inviteDuration") + " · " + formatDuration(hours)}
         cancelLabel={t("g2.common.cancel")}
         confirmLabel={t("g2.courses.details.rotateCode")}
         onConfirm={() => void executeRotate()}

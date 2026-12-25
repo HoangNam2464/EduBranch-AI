@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     app_version: str = "0.0.1"
     app_env: str = "development"
     debug: bool = False
+    swagger_enabled: bool = False
 
     # AI Service is INTERNAL ONLY. Never expose to the internet.
     ai_service_api_key: str = "changeme_internal_ai_service_api_key"
@@ -35,6 +36,10 @@ class Settings(BaseSettings):
     postgres_password: str = "changeme_db_password"
     db_pool_min_size: int = 1
     db_pool_max_size: int = 10
+
+    @property
+    def docs_enabled(self) -> bool:
+        return self.app_env.strip().lower() == "development" and (self.swagger_enabled or self.debug)
 
     @property
     def database_url(self) -> str:

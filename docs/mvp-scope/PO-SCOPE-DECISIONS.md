@@ -72,7 +72,7 @@ Ngày 16/12, PO đã xác nhận qua tin nhắn các phương án GĐ0 trong b�
 | GĐ0 D1–D3 | Dùng bản sao DBS304 local với bài 40P01 có sẵn và ZIP ngoại tuyến. GĐ0 không phát sinh phí API. Chưa cấp ngân sách gọi AI trả phí. |
 | GĐ0 D4 | Chỉ dùng những đoạn học liệu demo đã loại định danh cho tác vụ được phép chuyển sang OpenAI. Loại trừ tệp đầy đủ, hồ sơ, bài làm và phản hồi của sinh viên. |
 | GĐ0 D5 | Admin quản lý danh mục môn chính thức của khoa. Giảng viên tìm và chọn theo mã hoặc tên. Mã hiển thị in hoa. |
-| GĐ0 D6 | Mã mời mới có hạn 1, 2, 48 hoặc 72 giờ, mặc định 2 giờ. Báo trước cho giảng viên. Mã đang hoạt động hết hạn sau 72 giờ từ khi áp dụng, mã tắt giữ nguyên và người đã ghi danh giữ quyền học. |
+| GĐ0 D6 | Mã mời mới có hạn 1, 2, 24, 48 hoặc 72 giờ, mặc định 2 giờ. Báo trước cho giảng viên. Mã đang hoạt động hết hạn sau 72 giờ từ khi áp dụng, mã tắt giữ nguyên và người đã ghi danh giữ quyền học. |
 | GĐ0 D7 | Gắn mã phiên bản tài liệu, vị trí đoạn và mã kiểm tra với phiên bản bài. Giữ trích đoạn khi còn quyền sử dụng. Khi có yêu cầu xóa, gỡ văn bản và đánh dấu nguồn không còn khả dụng. Không ấn định số ngày hoặc mở rộng quyền xem. |
 | GĐ0 D8 | Mục tiêu 10 nút quyết định trên toàn cây, loại trừ nút kết thúc. Báo số bước ngắn nhất và dài nhất. |
 | GĐ0 D9 | Duyệt đúng hai cặp VI/EN trong [sổ dịch](../l10n/shared-copy-review.md) cho thao tác tải tệp gốc và thông báo khi tải lỗi. |
