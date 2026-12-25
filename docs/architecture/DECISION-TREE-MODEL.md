@@ -1,53 +1,66 @@
 # EduBranch AI — Decision Tree Domain Model
 
-**Status**: Scaffolded | **Source of Truth**: Proposal V1.2 (C1SE_65-EduBranch-AI-Proposal_V1.2.docx)
+> **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
+
+> - **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]` — **SSOT for Decision Tree Data Structure, Structural Invariants & AI JSON Contract**
+> - **Related Feature Spec**: [`docs/features/FEATURE-DECISION-TREE.md`](../features/FEATURE-DECISION-TREE.md) (functional requirements & permissions)
+> - **Implementation Status**: Implemented in `backend/src/modules/case/` (`CaseTreeValidator`) and `ai-service/app/generation/schemas/` (3-color DFS)
+> - **Source of Truth**: Proposal V1.2 (`docs/C1SE_65-EduBranch-AI-Proposal_V1.2.docx`)
 
 ---
 
 ## 1. Overview
 
-The decision tree is the core data structure of EduBranch AI for `BRANCHING_STUDY` mode.
-A Case is composed of CaseNodes connected by CaseOptions.
+The decision tree is the domain structure powering `BRANCHING_STUDY` mode in EduBranch AI (`learning_mode = 'REVIEW_STUDY'` cases use `context_text` and `problem_text` with `root_node_id = NULL`). A Branching Study `Case` is composed of `CaseNode` situations connected by directed `CaseOption` branches.
 
 ## 2. Entity Model
 
-```
-Case
-├── id: UUID
-├── title: String
-├── description: String
-├── course_id: UUID → Course
-├── created_by: UUID → User (LECTURER)
-├── learning_mode: CaseLearningMode (BRANCHING_STUDY | REVIEW_STUDY)
-├── context_text: TEXT?     ← Review Study background data
-├── problem_text: TEXT?     ← Review Study problem statement
-├── status: CaseStatus (DRAFT | REVIEWED | APPROVED | PUBLISHED)
-├── version: int
-├── root_node_id: UUID? → CaseNode (Branching Study only)
-└── nodes: List<CaseNode>
+```mermaid
+erDiagram
+    CASE ||--o{ CASE_NODE : "contains"
+    CASE }o--|| CASE_NODE : "root_node_id (Branching only)"
+    CASE_NODE ||--o{ CASE_OPTION : "offers (2-4 unless terminal)"
+    CASE_OPTION }o--o| CASE_NODE : "next_node_id (required in a valid graph)"
 
-CaseNode
-├── id: UUID
-├── case_id: UUID → Case
-├── situation: TEXT          ← The scenario shown to the student
-├── is_terminal: boolean     ← True = leaf node, no options
-├── node_index: int
-└── options: List<CaseOption>
+    CASE {
+        uuid id PK
+        string title
+        text description
+        uuid course_id FK
+        uuid created_by FK
+        string learning_mode "BRANCHING_STUDY | REVIEW_STUDY"
+        text context_text "Review Study background"
+        text problem_text "Review Study prompt"
+        string status "DRAFT | REVIEWED | APPROVED | PUBLISHED"
+        int version
+        uuid root_node_id FK
+    }
 
-CaseOption
-├── id: UUID
-├── node_id: UUID → CaseNode
-├── text: TEXT               ← The decision choice text
-├── consequence: TEXT        ← The immediate outcome shown after selection
-└── next_node_id: UUID?      ← NULL = terminal path; FK → CaseNode (same Case)
+    CASE_NODE {
+        uuid id PK
+        uuid case_id FK
+        text situation "Scenario presented to student"
+        boolean is_terminal "True = leaf outcome node"
+        int node_index
+    }
+
+    CASE_OPTION {
+        uuid id PK
+        uuid node_id FK
+        text text "Decision option label"
+        text consequence "Lecturer-authored outcome; revealed ONLY in Phase 2 Journey Review"
+        uuid next_node_id FK "Same-case target; nullable storage for compatibility only"
+    }
 ```
+
+> **CRITICAL PEDAGOGICAL RULE (`FND §6.2`, `INV-02`, `INV-03`)**: `CaseOption.consequence` MUST NEVER be displayed immediately after selecting an option during **Phase 1 Experience**. All selected consequences are revealed exclusively during **Phase 2 Journey Review** after reaching a terminal node.
 
 ## 3. Structural Invariants
 
 1. **No orphan nodes**: Every node (except root) must be reachable from rootNode
 2. **No invalid references**: next_node_id must refer to a CaseNode in the same Case
 3. **No cycles**: DFS 3-color cycle detection must pass before case can be saved
-4. **At least one terminal**: Every decision tree must have at least one terminal path
+4. **At least one terminal**: Every valid decision graph must contain at least two nodes (root plus child) and a reachable explicit terminal node with zero options; each decision has 2–4 options with non-null same-case targets
 5. **Root node is valid**: root_node_id must point to an existing CaseNode in the Case
 
 ## 4. JSON Representation (AI Output Format)
@@ -59,39 +72,27 @@ CaseOption
   "root_node_index": 0,
   "nodes": [
     {
-      "situation": "Your company discovers a key supplier uses unethical labor practices. What do you do?",
+      "situation": "Your company discovers unethical supplier practices. Which documented alternative do you choose?",
       "options": [
         {
           "text": "Immediately terminate the contract",
-          "consequence": "Immediate supply disruption but strong ethical signal.",
+          "consequence": "Immediate supply disruption but a clear ethical commitment.",
           "next_node_index": 1
         },
         {
-          "text": "Issue a warning and request an audit",
-          "consequence": "Supplier relations maintained but risk of public backlash if leaked.",
+          "text": "Require a documented independent supplier audit",
+          "consequence": "Supplier relations continue during a closely monitored audit.",
           "next_node_index": 2
         }
       ]
     },
     {
-      "situation": "The termination caused a 3-month production delay. How do you handle customer communication?",
-      "options": [
-        {
-          "text": "Be fully transparent with customers",
-          "consequence": "Loss of some orders but enhanced long-term brand trust.",
-          "next_node_index": null
-        }
-      ]
+      "situation": "The contract ends and the company manages a transparent transition to another supplier.",
+      "options": []
     },
     {
-      "situation": "The audit reveals systemic issues. Do you continue or terminate?",
-      "options": [
-        {
-          "text": "Terminate after the audit period",
-          "consequence": "Clean conscience, but faces same supply disruption as Option A.",
-          "next_node_index": null
-        }
-      ]
+      "situation": "The independent audit establishes a monitored corrective action plan with the supplier.",
+      "options": []
     }
   ]
 }
@@ -99,20 +100,18 @@ CaseOption
 
 ## 5. Case Lifecycle Flow
 
+```mermaid
+stateDiagram-v2
+    [*] --> DRAFT: AI Generator or Manual Draft
+    DRAFT --> REVIEWED: Lecturer inspects & saves edits
+    REVIEWED --> DRAFT: Revert for rework
+    REVIEWED --> APPROVED: Lecturer approves content & DAG
+    DRAFT --> APPROVED: Direct approve if valid
+    APPROVED --> DRAFT: Unapprove / revert for rework
+    APPROVED --> PUBLISHED: Lecturer publishes (INV-01 gate opens)
+    PUBLISHED --> [*]
 ```
-AI Generator produces DRAFT case
-          ↓
-Lecturer reviews (DRAFT)
-          ↓
-Lecturer edits nodes/options (DRAFT)
-          ↓
-Lecturer marks as REVIEWED
-          ↓
-Lecturer approves (APPROVED)
-          ↓
-Lecturer publishes (PUBLISHED)
-          ↓
-Students access Branching Case Player
-```
+
+> **Post-Publish Editing (`OPD-007`, decided 2026-11-27)**: case versioning is **Post-MVP**. In the MVP a `PUBLISHED` case that has at least one attempt cannot return to `DRAFT` (D5), so its tree cannot be edited; a case without attempts can still be reverted and edited. See [`PO-SCOPE-DECISIONS.md`](../mvp-scope/PO-SCOPE-DECISIONS.md) PSD-11.
 
 Students can ONLY see cases in PUBLISHED status.

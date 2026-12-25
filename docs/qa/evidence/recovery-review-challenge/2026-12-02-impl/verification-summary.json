@@ -1,0 +1,318 @@
+{
+  "run_id": "2026-12-02-impl",
+  "remediation_pass": "2026-12-03-targeted-remediation-round-2",
+  "feature": "017-review-study-challenge",
+  "provenance": {
+    "implementer_session_id": "conversation://32389aa1-e8ee-4905-8ae4-8f36dd6aeec4",
+    "role": "G7 Implementer & Targeted Independent Re-Review Remediation Round 2 ONLY (NOT QG2/QG3/QG4 Independent Reviewer)",
+    "spec_analyst_session_id": "conversation://dfedce7a-4673-429d-9a2e-7a416f0ee0bb",
+    "candidate_worktree": "D:/CAPSTONE_2026/EduBranch-AI-rcv04-candidate",
+    "branch": "fix/review-study-challenge",
+    "base_commit_sha": "04292b4faa6ca7e518fd9c3cdc519b95ad17cdcc",
+    "base_tree_sha": "3b5ecfc4c5c98215c72e7b90615a6effc6311763",
+    "verification_resume_session_id": "conversation://c06f50dd-a017-4ff8-ac83-4a0c5b2288c4",
+    "remediation_round1_session_id": "conversation://520034a8-55b2-467b-8506-d68da0e9e9be",
+    "remediation_round2_session_id": "conversation://ab5cae7b-1037-4b32-a9a5-af79ad5c8081",
+    "independent_review_source": "D:/CAPSTONE_2026/rcv04-evidence/2026-12-02-review-01a235e1/RCV04-INDEPENDENT-REVIEW.md",
+    "independent_rereview_source": "D:/CAPSTONE_2026/rcv04-evidence/2026-12-03-rereview-01a235e1/RCV04-INDEPENDENT-RE-REVIEW.md"
+  },
+  "fingerprints": {
+    "g6_locked_spec_bundle_sha256": "cbf2ce1edefbcf2479599b4374d469e2d27844ccf135646a8f82cf727054dcfb",
+    "prior_review_spec_bundle_sha256": "8102e35a98ea837ef197546607f7c4871f493e60bf742b151f7e8970405da88c",
+    "rereview_spec_bundle_sha256": "360a8de1393e2c651337838817da4dd941b316503bcde2c1a536be22cbdb158c",
+    "post_round2_spec_bundle_sha256": "7a520a675dc1e4b8a284e61cabba1b0839708a723afb175363f96a42dc5ef130",
+    "spec_checklists_unchanged_from_g6": true,
+    "g6_baseline_allowlist_sha256": "13f51fdb0b7912875f5b4c838ad2fa1db99185ec5e9c74973afccb046c575a7a",
+    "prior_review_allowlist_sha256": "e13e456a4eaca140c5712802037c4333ed922711eb22d324d0de3ae377b4ac1e",
+    "rereview_allowlist_sha256": "713f3dd5db307a2165a96dccd9f0f1680f58e445c228af7b418d4d35ef17fdb4",
+    "post_round2_allowlist_sha256": "bd878a6c33ee530ac05fa61b7f874d3092aa9580f6bcac6cd89c7a1b765cbc54",
+    "rereview_combined64_sha256": "51777feb81b7b172b36ef5dec2a3ab7a3c423862fa269cb1eb35c0d4a54babcc",
+    "protected_baseline_files_matched": "18/18",
+    "allowlist_present": "50/50",
+    "unexpected_out_of_scope_files": 0,
+    "png_in_git_count": 0,
+    "migrations_diff_count": 0,
+    "ci_diff_count": 0,
+    "locale_registry_diff_count": 0
+  },
+  "remediation_findings": {
+    "R04-QG2-H01": "REMEDIATED_ROUND_2 (pending independent re-review)",
+    "R04-RR-L01": "REMEDIATED_ROUND_2 (pending independent re-review)",
+    "R04-QG3-H01": "CLOSED (verified FIXED in independent re-review 2026-12-03)",
+    "R04-QG2-M01": "CLOSED (verified FIXED in independent re-review 2026-12-03)",
+    "R04-QG2-M02": "CLOSED (verified FIXED in independent re-review 2026-12-03)",
+    "R04-QG3-M01": "CLOSED (verified FIXED in independent re-review 2026-12-03)",
+    "R04-QG3-M02": "OPEN · RCV-05 · trước Pilot Release (PO decision A, L10N-B preserved)",
+    "R04-QG3-M03": "OPEN · RCV-05 · trước Pilot Release (PO deferred inherited layout/Figma parity to RCV-05)",
+    "R04-QG3-M04": "CLOSED (verified FIXED in independent re-review 2026-12-03)",
+    "R04-QG2-L01": "CLOSED (verified FIXED in independent re-review 2026-12-03)",
+    "R04-QG2-L02": "CLOSED (verified FIXED for accounting split in independent re-review 2026-12-03)",
+    "R04-QG3-L01": "CLOSED (verified FIXED in independent re-review 2026-12-03)"
+  },
+  "remediation_round2_changed_files": [
+    "ai-service/app/challenge_support/assistant/service.py",
+    "ai-service/tests/test_challenge_support/test_service.py",
+    "docs/qa/evidence/recovery-review-challenge/2026-12-02-impl/qa015-review.md",
+    "docs/qa/evidence/recovery-review-challenge/2026-12-02-impl/verification-summary.json",
+    "specs/017-review-study-challenge/record.md"
+  ],
+  "validator_corpus_summary": {
+    "regression_matrix": {
+      "negative_cases": 124,
+      "negative_rejected": 124,
+      "false_negatives": 0,
+      "positive_cases": 59,
+      "positive_accepted": 59,
+      "false_positives": 0,
+      "includes_all_18_reviewer_cases": true,
+      "includes_16_historical_raw_qa015_valid_questions": true
+    },
+    "strictly_blind_holdout_on_frozen_validator": {
+      "negative_cases": 14,
+      "negative_rejected": 12,
+      "false_negatives": 2,
+      "false_negative_note": "2 pragmatic/sarcastic rhetorical questions without explicit grading/verdict syntax (FH-N11, FH-N12) — documented as inherent limitations of a deterministic single-call lexical/structural guard without a second LLM judge.",
+      "positive_cases": 10,
+      "positive_accepted": 10,
+      "false_positives": 0
+    },
+    "fastapi_router_dual_mode_dual_round": {
+      "modes": ["BRANCHING_STUDY (reasoning_id)", "REVIEW_STUDY (review_submission_id)"],
+      "rounds": [1, 2],
+      "invalid_samples_per_cell": 10,
+      "invalid_http_status": 503,
+      "invalid_code": "CHALLENGE_OUTPUT_REJECTED",
+      "valid_samples_per_cell": 8,
+      "valid_http_status": 200,
+      "provider_calls_per_request": 1
+    }
+  },
+  "checks": {
+    "l10n_release": {
+      "status": "PASS",
+      "exit_code": 0,
+      "summary": "2047 en keys, 2077 registered, 2047 approved, 0 errors, 30 stale baseline warnings (L10N-B unchanged)"
+    },
+    "ai_service_pg16_quickstart": {
+      "status": "PASS",
+      "exit_code": 0,
+      "summary": "403 passed, 0 failed, 0 skipped in 16.64s on real PostgreSQL 16.14 + pgvector 0.8.6 (rcv04_qg1_ai), incl. generalized 5-stage zero-grading/Socratic guard, 183-case semantic regression matrix, 22-case holdout assertions, dual-mode/dual-round FastAPI 200/503 contract tests, FAILED material fixture, and retrieval boundary"
+    },
+    "backend_build": {
+      "status": "PASS",
+      "exit_code": 0
+    },
+    "backend_unit": {
+      "status": "PASS",
+      "exit_code": 0,
+      "summary": "42/42 suites, 481/481 tests passed, 0 skipped"
+    },
+    "backend_pg16_e2e": {
+      "status": "PASS",
+      "exit_code": 0,
+      "summary": "17/17 active suites passed (423 passed, 43 QA_LIVE skipped in 5 suites), incl. 7/7 T020 with real PG wait-graph serialization (D5, edit-vs-approve, reply-vs-complete), Round 1 & Round 2 503 CHALLENGE_OUTPUT_REJECTED -> 502 zero-partial-writes (1 AI call, 0 retries), explicit null DTO 400, and RCV-01/02/03 regressions"
+    },
+    "backend_db_absent_guard": {
+      "status": "PASS",
+      "exit_code": 1,
+      "summary": "Fail-closed exit 1 against refused port 59999 (7/7 failed as expected)"
+    },
+    "frontend_qg3_preserved": {
+      "status": "PASS (preserved unchanged from re-review 2026-12-03; 0 frontend/visual files modified in Round 2)",
+      "note": "Frontend lint/unit/build, Playwright 24/24 (456 valid PNGs), and QG3 PASS in RCV-04 scope remain untouched byte-for-byte."
+    },
+    "live_gemini_qa015": {
+      "status": "PASS WITH CONDITIONS",
+      "exit_code": 0,
+      "model_verdicts": {
+        "gemini-embedding-001": "PASS (768d, top_similarity 0.8096 Branching / 0.8336 Review Study; R2 seed embedding 2679.3 ms tracked outside LLM probe latency)",
+        "gemini-3.5-flash": "NOT VERIFIED (upstream HTTP 503 UNAVAILABLE high demand & ReadTimeout 30.48s / 30.45s)",
+        "gemini-3.5-flash-lite": "PASS (PO Option 1 process-only override; post-Round-2 official test_live_qa015.py 2/2 PASS in a single green command [29.45s, 0 retries, 0 guard rejections]; separate 8-call deep probe after 62s RPM reset 8/8 PASS [3,226 prompt + 324 candidate = 3,550 total tokens, mean 806.0 ms/call, 0 failed/rejected attempts, 0 course-B leakage]; prior R1 task-203 post-official deep-probe HTTP 429 attempt explicitly recorded per R04-RR-L01; system-wide llmTokensAndCost NOT MEASURED)"
+      },
+      "cross_run_accounting": {
+        "qg1_pre_remediation": {
+          "official_suite": "Gateway PASS first run (5.60s); direct failed first run (task-357, 1 guard rejection on mid-word newline) and passed on targeted rerun (5.36s); tokens NOT MEASURED",
+          "successful_deep_probe_only": "8/8 PASS (task-364), 3,363 prompt + 246 cand = 3,609 tokens, mean 586.0 ms/call",
+          "failed_or_rejected_attempts": "1 guard rejection in initial direct official run (task-357)"
+        },
+        "remediation_round1": {
+          "official_suite": "2 green official commands: task-186 (2/2 PASS in 17.74s; runner then exited on ImportError before deep probe) and task-203 (2/2 PASS in 28.43s); tokens NOT MEASURED",
+          "successful_deep_probe_only": "8/8 PASS (standalone run_qa015_deep_probe_only.py), 2,923 prompt + 254 cand = 3,177 tokens, mean 716.9 ms/call",
+          "failed_or_rejected_attempts": "R04-RR-L01: 1 aborted inline deep-probe attempt in task-203 AFTER official pytest passed — p1..p4 unpersisted, p5 (MANUAL_REVIEW_ZERO_MATERIAL_R1) failed with HTTP 429 ResourceExhausted (Free Tier 15 RPM limit on gemini-3.5-flash-lite, retry_delay 31s)"
+        },
+        "remediation_round2": {
+          "official_suite": "2/2 PASS in a single green command (task-141, 29.45s pytest / 31.06s wall, 12 expected app generations, 0 retries, 0 guard rejections); tokens NOT MEASURED",
+          "successful_deep_probe_only": "8/8 PASS (qa015_round2_results.json after 62s RPM cooldown), 3,226 prompt + 324 cand = 3,550 tokens, mean 806.0 ms/call, 0 course-B leakage",
+          "failed_or_rejected_attempts": "0"
+        }
+      },
+      "conditions": [
+        "Owner: PO — Live QA-015 executed on process-only override GEMINI_MODEL=gemini-3.5-flash-lite per PO Option 1 (2026-12-02) while pinned models/gemini-3.5-flash remains NOT VERIFIED; repo .env and FND §1 pin unchanged.",
+        "Owner: PO / RCV-05 — R04-QG3-M02 (EN completedBanner copy in protected en.json) and R04-QG3-M03 (inherited base-app vs Figma layout parity) remain OPEN at RCV-05 blocking Pilot Release per PO decision (2026-12-03).",
+        "Owner: PO / RCV-06 — Evaluate model availability monitoring, feature-specific model routing, and controlled provider/model fallback in RCV-06 AI Production Readiness (not implemented in RCV-04)."
+      ]
+    }
+  },
+  "ready_for_independent_re_review": true,
+  "ready_for_independent_re_review_note": "Targeted Remediation Round 2 addresses R04-QG2-H01 and R04-RR-L01 within the locked allowlist without touching Frontend, QG3 PASS evidence, L10N-B, or the 18 protected files. Implementer has NOT self-approved QG2/QG4 and has NOT committed, pushed, or merged.",
+  "structured_intent_remediation": {
+    "run_id": "2026-12-03-structured-intent-01a2381b",
+    "finding": "R04-QG2-H01",
+    "authorization": "PO Nguyen Hoang Nam, Option A Structured Intent + Context-aware Question Rendering, 2026-12-03",
+    "implementer_codex_thread": "01a2381b-c06b-7603-b94c-9dbf3ddcc4dd",
+    "governance": "Existing Spec 017 and Contract 3.4; internal defect remediation per workflow section 8",
+    "base_round2_fingerprints": {
+      "spec": "7a520a675dc1e4b8a284e61cabba1b0839708a723afb175363f96a42dc5ef130",
+      "allowlist": "bd878a6c33ee530ac05fa61b7f874d3092aa9580f6bcac6cd89c7a1b765cbc54",
+      "combined64": "28109829a8064ac6518b708593afed1d4d1799cc2909093c54ea028135433aa2"
+    },
+    "changed_paths": [
+      "ai-service/app/challenge_support/assistant/service.py",
+      "ai-service/tests/test_challenge_support/test_challenge_retrieval_db.py",
+      "ai-service/tests/test_challenge_support/test_live_qa015.py",
+      "ai-service/tests/test_challenge_support/test_service.py",
+      "docs/qa/evidence/recovery-review-challenge/2026-12-02-impl/qa015-review.md",
+      "docs/qa/evidence/recovery-review-challenge/2026-12-02-impl/verification-summary.json",
+      "specs/017-review-study-challenge/record.md"
+    ],
+    "fingerprints": {
+      "spec_bundle_sha256": "c3b40d228689523a954b2f07fee9a2e748da69763861801caf95174be29cbe65",
+      "allowlist_sha256": "01a7a2354ce12ed061ab8f682c2c5ad53a0b7a1e30e6e5ce6002d99d034c0124",
+      "combined64": "See D:/CAPSTONE_2026/rcv04-evidence/2026-12-03-structured-intent-01a2381b/fingerprints.json (includes this file)",
+      "protected": "18/18",
+      "frontend_reviewed_paths": "byte match to independent re-review",
+      "scope_violations": 0
+    },
+    "verification": {
+      "AI Quickstart mock provider plus real PG16": {
+        "command": "python -m pytest --cov=app --cov-report=xml --ignore=tests/test_generation/test_live_flow2.py --ignore=tests/test_ingestion/test_live_flow1.py --ignore=tests/test_ingestion/test_ingestion_edge_live.py --ignore=tests/test_challenge_support/test_live_qa015.py",
+        "exit": 0,
+        "passed": 428,
+        "skipped": 0,
+        "log": "ai-pg16-final.log"
+      },
+      "FastAPI internal": {
+        "negative_corpus": 138,
+        "historical_and_valid_public_shape": 73,
+        "reviewer_exact_cases": "18/18 on disk",
+        "notes": "FH-N11 / FH-N12 modeled from PO descriptions; dedicated verbatim artifacts unavailable"
+      },
+      "Backend build": {
+        "command": "npm run build",
+        "exit": 0,
+        "log": "backend-build.log"
+      },
+      "Backend unit": {
+        "command": "npm test -- --runInBand",
+        "exit": 0,
+        "passed": 481,
+        "suites": 42,
+        "log": "backend-unit.log"
+      },
+      "Backend PG16": {
+        "command": "CI=true QA_LIVE=false npm run test:e2e -- --runInBand",
+        "exit": 0,
+        "passed": 423,
+        "suites": 17,
+        "live_not_verified": 43,
+        "T020": "7/7; policy 503 mapped to 502 with zero partial writes in both rounds",
+        "log": "backend-pg16-e2e-clean.log"
+      },
+      "T020 absent DB": {
+        "command": "CI=true POSTGRES_PORT=59999 npm run test:e2e -- --runInBand test/review-study-challenge.integration.e2e-spec.ts",
+        "exit": 1,
+        "expected_failure": true,
+        "log": "backend-anti-skip.log"
+      },
+      "L10N": {
+        "dev_exit": 0,
+        "release_exit": 0,
+        "approved": 2047,
+        "stale": 30,
+        "checker_tests": "26/26",
+        "checker_log": "l10n-unit.log"
+      },
+      "QA-015 Flash-Lite": {
+        "command": "python -m pytest -v --show-capture=no tests/test_challenge_support/test_live_qa015.py",
+        "exit": 0,
+        "passed": 2,
+        "skipped": 0,
+        "elapsed_seconds": 19.38,
+        "gateway_generation_successes": 6,
+        "separate_VI_probe": "2/2",
+        "log": "live-qa015-final.log",
+        "examples": "live-result-final.json"
+      },
+      "QG3": "Reuse existing PASS evidence; frontend, visual dependencies and PNG manifest retained"
+    },
+    "remaining": {
+      "Gemini 3.5 Flash default": "NOT VERIFIED",
+      "43 backend QA_LIVE": "NOT VERIFIED",
+      "QA-016": "NOT VERIFIED",
+      "AI-generated REVIEW_STUDY": "DEFERRED / NOT PASS",
+      "system-wide token cost": "NOT MEASURED",
+      "R04-QG3-M02 / M03": "OPEN in RCV-05",
+      "QG2 / QG4": "Pending independent re-review"
+    },
+    "ready_for_independent_re_review": true
+  },
+  "structured_intent_targeted_fix_2026_12_03": {
+    "findings": ["R04-QG2-H02", "R04-QG2-M03", "R04-QG2-M04"],
+    "implementer_session": "01a2385e-5d2c-7c31-98df-5a127b6cd5c3",
+    "baseline_reviewer_session": "01a23848-25a3-79a1-bc09-3ad02da4825e",
+    "branch": "fix/review-study-challenge",
+    "head": "04292b4faa6ca7e518fd9c3cdc519b95ad17cdcc",
+    "evidence_dir": "D:/CAPSTONE_2026/rcv04-evidence/2026-12-03-targeted-fix-01a2385e/",
+    "changed_from_final_review": [
+      "ai-service/app/challenge_support/assistant/service.py",
+      "ai-service/tests/test_challenge_support/test_challenge_retrieval_db.py",
+      "ai-service/tests/test_challenge_support/test_service.py",
+      "backend/test/review-study-challenge.integration.e2e-spec.ts",
+      "docs/qa/evidence/recovery-review-challenge/2026-12-02-impl/qa015-review.md",
+      "docs/qa/evidence/recovery-review-challenge/2026-12-02-impl/verification-summary.json",
+      "specs/017-review-study-challenge/record.md"
+    ],
+    "fingerprints": "fingerprints.json",
+    "provenance": "provenance.json",
+    "checks": {
+      "reviewer_probes": {
+        "exit": 0,
+        "matched": 154,
+        "mismatches": 0,
+        "historical_provider_outputs_rejected": 92,
+        "prior_mismatches_resolved": {"H02_numeric": 4, "M03_continuity": 2, "M03_grounding": 2, "M04_language": 4},
+        "raw": "adversarial-review.json",
+        "delta": "reviewer-probe-delta.json"
+      },
+      "ai_quickstart_pg16": {"exit": 0, "passed": 510, "skipped": 0, "added_cases": 82, "log": "ai-pg16-final.log"},
+      "backend_build": {"exit": 0, "log": "backend-build.log"},
+      "backend_unit": {"exit": 0, "passed": 481, "suites": 42, "log": "backend-unit.log"},
+      "backend_pg16_e2e": {
+        "exit": 0,
+        "passed": 427,
+        "active_suites": 17,
+        "qa_live_not_verified": 43,
+        "t020_passed": 11,
+        "t020_absent_db_expected_exit": 1,
+        "raw": "backend-e2e-final.json"
+      },
+      "gateway_fastapi_pg16_stub": {
+        "exit": 0,
+        "sessions": 12,
+        "valid_generations": 24,
+        "policy_rejections": 12,
+        "raw": "numeric-stub-result.json"
+      },
+      "gateway_fastapi_pg16_flash_lite_numeric": {
+        "exit": 0,
+        "sessions": 4,
+        "valid_generations": 8,
+        "raw": "numeric-live-result.json"
+      },
+      "qa015_official": {"exit": 0, "passed": 2, "raw": "qa015-on-frozen-code/live-result-final.json"},
+      "l10n_b": {"dev_exit": 0, "release_exit": 0, "unit_exit": 0, "unit_passed": 26, "approved": 2047, "stale": 30},
+      "scope": {"protected_verified": 18, "visual_paths_verified": 23, "unexpected_paths": 0, "staged_paths": 0}
+    },
+    "remaining": "All prior OPEN, NOT VERIFIED, DEFERRED and NOT MEASURED items retain their recorded status. Existing QG3 evidence is reused. QG2/QG4 and H01 overall await independent review and PO acceptance."
+  }
+}

@@ -1,7 +1,9 @@
 # EduBranch AI — System Data Flows & Sequences
 
-> **Document Status**: Authoritative Architecture Specification  
-> **Source of Truth**: Proposal V1.2 (C1SE_65-EduBranch-AI-Proposal_V1.2.docx)  
+> - **Document Class**: `[LIVING ARCHITECTURE / OPS SPEC]`
+
+> **Document Status**: Authoritative Architecture Specification
+> **Source of Truth**: Proposal V1.2 (C1SE_65-EduBranch-AI-Proposal_V1.2.docx)
 > **Purpose**: Traces end-to-end data flows and lifecycle sequences across system components for both learning modes (Branching Study & Review Study).
 
 ---
@@ -25,9 +27,9 @@ sequenceDiagram
     BE->>DB: INSERT INTO teaching_materials (status='PENDING')
     BE->>AI: POST /internal/v1/ingestion/process (material_id, s3_key, course_id)
     AI->>S3: GetObject(key=file_uuid)
-    AI->>AI: Parse text (PyPDF / python-docx)
+    AI->>AI: Parse text (pypdf + OCR / python-docx)
     AI->>AI: Split into chunks (RecursiveCharacterTextSplitter)
-    AI->>AI: Generate embeddings (text-embedding-004 / text-embedding-3-small)
+    AI->>AI: Generate embeddings (local E5 @768 on VPS)
     AI->>DB: INSERT INTO document_chunks (chunk_text, embedding, metadata)
     AI-->>BE: 200 OK (chunk_count=N, status='COMPLETED')
     BE->>DB: UPDATE teaching_materials SET processing_status='COMPLETED', chunk_count=N
@@ -57,7 +59,7 @@ sequenceDiagram
     AI->>AI: Format prompt: System Persona + <sources>[chunks]</sources> + User Prompt
     AI->>LLM: generate_content(prompt, response_schema=DecisionTreeOutput)
     LLM-->>AI: Structured JSON decision tree
-    AI->>AI: Validate JSON schema & BFS cycle detection (no loops, no orphans, terminal exists)
+    AI->>AI: Validate JSON schema & 3-color DFS cycle detection (no loops, no orphans, terminal exists)
     AI-->>BE: 200 OK (Validated DecisionTree JSON)
     BE->>DB: INSERT INTO cases (learning_mode='BRANCHING_STUDY', status='DRAFT', title, ...)
     BE->>DB: INSERT INTO case_nodes & case_options
@@ -73,11 +75,11 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     actor Lecturer
-    participant FE as React Frontend (ReactFlow)
+    participant FE as React Frontend (React + SVG)
     participant BE as Backend Gateway
     participant DB as PostgreSQL
 
-    Lecturer->>FE: Reviews case in editor (ReactFlow for Branching; text form for Review Study)
+    Lecturer->>FE: Reviews case in editor (React + SVG for Branching; text form for Review Study)
     Lecturer->>FE: Modifies content (nodes/options for Branching; context/problem for Review)
     FE->>BE: PUT /api/v1/cases/{caseId}
     BE->>BE: Validate integrity (tree DAG / non-empty fields)
@@ -96,36 +98,50 @@ sequenceDiagram
 
 ---
 
-## 4. Flow 4: Branching Study (Player, Attempt, Reasoning, Outcome, Reflection & Retry)
+## 4. Flow 4: Branching Study — 3-Phase Experience-First Model (Player → REVIEW → Reflection & Retry)
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Student
-    participant FE as React Frontend (BranchingCasePlayerPage)
+    participant FE as React Frontend (BranchingCasePlayerPage / BranchingReviewPage)
     participant BE as Backend Gateway
     participant DB as PostgreSQL
 
+    Note over Student,DB: Phase 1 — Experience (/student/cases/:caseId/branching-play)
     Student->>FE: Starts Branching Case (/student/cases/:caseId/branching-play)
     FE->>BE: POST /api/v1/cases/{caseId}/branching-attempts
     BE->>DB: Verify case status is PUBLISHED
     BE->>DB: INSERT INTO branching_attempts (student_id, case_id, attempt_number=1, current_node_id=root_node_id)
     BE-->>FE: 200 OK (root CaseNode: situation, options)
-    
-    loop At each Decision Point
-        Student->>FE: Selects Option, enters written reasoning per attempt
-        FE->>BE: POST /api/v1/branching-attempts/{attemptId}/reasoning (nodeId, selectedOptionId, reasoningText)
-        BE->>DB: INSERT INTO student_reasoning (attempt_id, node_id, selected_option_id, reasoning_text)
+
+    loop At each Decision Point (Consecutive choices — NO mid-flow reasoning or consequence reveal)
+        Student->>FE: Selects Option & clicks "Confirm & Continue"
+        FE->>BE: POST /api/v1/branching-attempts/{attemptId}/step (nodeId, selectedOptionId)
+        BE->>DB: INSERT INTO student_reasoning (attempt_id, node_id, selected_option_id, reasoning_text=NULL)
         BE->>DB: UPDATE branching_attempts SET current_node_id=option.next_node_id
-        BE-->>FE: 200 OK (Reveals lecturer-authored consequence card)
-        opt Optional Challenge Support
-            FE->>BE: Initiate Challenge Support (see Flow 6)
-        end
+        BE-->>FE: 200 OK (Advances immediately to next CaseNode)
     end
 
     Note over Student,DB: Student reaches terminal node (is_terminal=TRUE)
     BE->>DB: UPDATE branching_attempts SET outcome_node_id=terminalNodeId, is_completed=TRUE
-    FE->>Student: Displays final outcome summary
+    FE->>Student: Displays Terminal Outcome Card & "Proceed to Review & Analysis"
+
+    Note over Student,DB: Phase 2 — REVIEW (/student/cases/:caseId/attempt/:attemptId/review)
+    Student->>FE: Navigates to REVIEW screen (/student/cases/:caseId/attempt/:attemptId/review)
+    FE->>BE: GET /api/v1/branching-attempts/{attemptId}
+    BE-->>FE: 200 OK (Full decision path + lecturer-authored consequence for each chosen option)
+    loop Per Decision Point in REVIEW Timeline
+        Student->>FE: Enters retrospective written reasoning (10–2000 chars)
+        FE->>BE: PUT /api/v1/branching-attempts/{attemptId}/reasoning (nodeId, reasoningText)
+        BE->>DB: UPDATE student_reasoning SET reasoning_text=... WHERE attempt_id=... AND node_id=...
+        BE-->>FE: 200 OK
+        opt Optional Challenge Support (max 2 rounds per node)
+            FE->>BE: Initiate Challenge Support (see Flow 6)
+        end
+    end
+
+    Note over Student,DB: Phase 3 — Reflection & Retry (/student/cases/:caseId/attempt/:attemptId/reflect)
     Student->>FE: Navigates to Reflection (/student/cases/:caseId/attempt/:attemptId/reflect)
     Student->>FE: Submits reflection text
     FE->>BE: POST /api/v1/branching-attempts/{attemptId}/reflection (reflectionText)
@@ -133,7 +149,7 @@ sequenceDiagram
     BE-->>FE: 200 OK
 
     opt Student Decides to Retry
-        Student->>FE: Clicks "Retry Case"
+        Student->>FE: Clicks "Retry Case (New Attempt)"
         FE->>BE: POST /api/v1/cases/{caseId}/branching-attempts (starts Attempt #2)
         BE->>DB: INSERT INTO branching_attempts (attempt_number=2, ...)
     end
@@ -160,7 +176,7 @@ sequenceDiagram
     BE->>DB: INSERT INTO review_study_submissions (student_id, case_id, student_analysis, proposed_solution, reasoning_text, submission_status='SUBMITTED')
     BE-->>FE: 201 Created (Submission recorded)
 
-    Lecturer->>FE: Inspects submissions (/lecturer/cases/:caseId/feedback)
+    Lecturer->>FE: Inspects submissions (/lecturer/feedback or /lecturer/cases/:caseId/feedback)
     Lecturer->>FE: Enters feedback text
     FE->>BE: POST /api/v1/lecturer-feedback (reviewSubmissionId, feedbackText)
     BE->>DB: INSERT INTO lecturer_feedback (lecturer_id, review_submission_id, feedback_text)
@@ -197,7 +213,7 @@ sequenceDiagram
     AI-->>BE: 200 OK (counter_question)
     BE->>DB: INSERT INTO challenge_messages (role='CHALLENGE_SUPPORT', round_number=1, content=counter_question)
     BE-->>FE: 200 OK (Displays Round 1 question)
-    
+
     opt Student Responds (Round 2)
         Student->>FE: Enters response
         FE->>BE: POST /api/v1/challenge-support/{sessionId}/respond (response_text)

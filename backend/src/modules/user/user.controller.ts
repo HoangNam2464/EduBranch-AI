@@ -1,12 +1,8 @@
-import { Controller, Get } from "@nestjs/common";
+import { Body, Controller, Get, Patch } from "@nestjs/common";
 import { UserService } from "./user.service";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
+import { UpdateProfileDto } from "./dto/update-profile.dto";
 
-/**
- * UserController — User profile endpoints.
- *
- * GET /api/v1/users/me  — Get current authenticated user profile
- */
 @Controller("users")
 export class UserController {
   constructor(private readonly userService: UserService) {}
@@ -14,6 +10,15 @@ export class UserController {
   @Get("me")
   async getMyProfile(@CurrentUser() user: { id: string; email: string; role: string }) {
     const profile = await this.userService.getProfile(user.id);
+    return { status: "SUCCESS", data: profile };
+  }
+
+  @Patch("me")
+  async updateMyProfile(
+    @CurrentUser() user: { id: string },
+    @Body() dto: UpdateProfileDto,
+  ) {
+    const profile = await this.userService.updateProfile(user.id, dto);
     return { status: "SUCCESS", data: profile };
   }
 }

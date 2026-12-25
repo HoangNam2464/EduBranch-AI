@@ -7,8 +7,13 @@
 # ------------------------------------------------------------------------------
 .env
 .env.*
+*.env
+*.env.*
 !.env.example
-!.env.example.*
+client_secret*.json
+id_rsa
+id_ed25519
+*.ppk
 *.pem
 *.key
 *.crt
@@ -105,3 +110,19 @@ scratch_*
 docker-compose.override.yml
 .data/
 data/
+
+# ------------------------------------------------------------------------------
+# 8. Local AI Agent Skills & Assistant Tooling
+# ------------------------------------------------------------------------------
+.agents/skills/*
+!.agents/skills/edubranch-feature-workflow/
+!.agents/skills/edubranch-product-design/
+# Claude Code: keep personal settings and synced skill mirrors local; share project rules and subagents.
+.claude/*
+!.claude/rules/
+!.claude/agents/
+scripts/*.py
+scripts/figma-mcp-bridge/
+*.zip
+*.tar.gz
+

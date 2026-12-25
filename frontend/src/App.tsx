@@ -1,7 +1,10 @@
-/**
- * EduBranch AI — Root App Component
- * The actual routing is handled by RouterProvider in main.tsx.
- */
+import { ErrorBoundary } from "@/components/feedback";
+import { AppRoutes } from "@/routes/AppRoutes";
+
 export function App() {
-  return null;
+  return (
+    <ErrorBoundary>
+      <AppRoutes />
+    </ErrorBoundary>
+  );
 }

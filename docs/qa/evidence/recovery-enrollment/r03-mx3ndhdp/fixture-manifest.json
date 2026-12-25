@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "isolated": true,
+  "runId": "r03-mx3ndhdp",
+  "apiBaseUrl": "http://127.0.0.1:18086/api/v1",
+  "frontendBaseUrl": "http://127.0.0.1:15179",
+  "databaseName": "rcv03_cand_mx3ndhdp",
+  "fixture": {
+    "courseId": "01ed803e-e03f-430e-b59e-a3b08ca0975a",
+    "courseCode": "RCV03-r03-mx3ndhdp",
+    "publishedCaseId": "03025e96-1e56-4979-b5fb-d8b2f1b6d529",
+    "reviewStudyCaseId": "76378a36-07b6-43b1-aa44-6abb17cbf9ad",
+    "draftCaseId": "7366940b-f676-4942-8033-9fc380066cc1",
+    "attemptId": "3bdb9280-e874-42db-b1d1-c37cf21284e4",
+    "reasoningId": "9b7a0852-7283-48bd-8a7a-c487e4cb2b0a"
+  },
+  "accounts": {
+    "admin": {
+      "id": "db19eabb-9886-4961-ad86-59fbe5abac71",
+      "email": "admin.r03-mx3ndhdp@isolated.edubranch.test"
+    },
+    "lecturer": {
+      "id": "22d96e02-3525-4f69-943a-c643b04fb684",
+      "email": "lecturer.r03-mx3ndhdp@isolated.edubranch.test"
+    },
+    "student": {
+      "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+      "email": "student.r03-mx3ndhdp@isolated.edubranch.test"
+    },
+    "outsider": {
+      "id": "2512c766-5eb3-4c4c-a36f-2e751813b4e2",
+      "email": "outsider.r03-mx3ndhdp@isolated.edubranch.test"
+    },
+    "foreignLecturer": {
+      "id": "d83ba7fa-ae2b-4e14-a85a-2f806803e605",
+      "email": "foreignLecturer.r03-mx3ndhdp@isolated.edubranch.test"
+    }
+  }
+}

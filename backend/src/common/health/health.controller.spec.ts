@@ -44,7 +44,6 @@ describe('HealthController', () => {
 
   it('should return 200 UP when DB and Redis are reachable', async () => {
     mockDbService.query.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] });
-    // Mock checkTcpConnection internal
     jest.spyOn(controller as any, 'checkTcpConnection').mockResolvedValueOnce(true);
 
     const res = mockResponse();
@@ -94,6 +93,25 @@ describe('HealthController', () => {
         status: 'DEGRADED',
         services: {
           database: 'UP',
+          redis: 'DOWN',
+        },
+      }),
+    );
+  });
+
+  it('should return 503 DEGRADED when both database and redis fail', async () => {
+    mockDbService.query.mockRejectedValueOnce(new Error('PostgreSQL connection refused'));
+    jest.spyOn(controller as any, 'checkTcpConnection').mockResolvedValueOnce(false);
+
+    const res = mockResponse();
+    await controller.getHealth(res);
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'DEGRADED',
+        services: {
+          database: 'DOWN',
           redis: 'DOWN',
         },
       }),

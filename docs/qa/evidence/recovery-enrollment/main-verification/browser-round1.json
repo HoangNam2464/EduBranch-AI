@@ -1,0 +1,658 @@
+{
+  "config": {
+    "argv": [
+      "D:\\UngDung\\nodejs\\node.exe",
+      "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "-c",
+      "tests/e2e/playwright.config.ts",
+      "enrollment-role-isolation.spec.ts",
+      "--reporter=json",
+      "--output=D:/CAPSTONE_2026/EduBranch-AI-enrollment-recovery/docs/qa/evidence/recovery-enrollment/r03-mx2wftzt/playwright-round1"
+    ],
+    "configFile": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\playwright.config.ts",
+    "rootDir": "D:/CAPSTONE_2026/EduBranch-AI-enrollment-recovery/frontend/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/CAPSTONE_2026/EduBranch-AI-enrollment-recovery/docs/qa/evidence/recovery-enrollment/r03-mx2wftzt/playwright-round1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/CAPSTONE_2026/EduBranch-AI-enrollment-recovery/frontend/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wftzt\\playwright-round1",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e",
+        "snapshotDir": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:15173",
+          "channel": "chrome",
+          "viewport": {
+            "width": 1440,
+            "height": 1024
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "enrollment-role-isolation.spec.ts",
+      "file": "enrollment-role-isolation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "manifest guard rejects wrong targets before transport mutations",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T06:44:40.703Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "915f2e034292cbf27155-1a0ef461a81167f53a12",
+          "file": "enrollment-role-isolation.spec.ts",
+          "line": 98,
+          "column": 1
+        },
+        {
+          "title": "real enrollment/profile/admin states 1024px vi",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 13131,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79",
+                    "location": {
+                      "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                      "column": 79,
+                      "line": 158
+                    },
+                    "snippet": "  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                        "column": 79,
+                        "line": 158
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n\n  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T06:44:40.777Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wftzt\\playwright-round1\\enrollment-role-isolation--71061-file-admin-states-1024px-vi\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                    "column": 79,
+                    "line": 158
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "915f2e034292cbf27155-179343a0a14ab6d4a2e5",
+          "file": "enrollment-role-isolation.spec.ts",
+          "line": 111,
+          "column": 3
+        },
+        {
+          "title": "real enrollment/profile/admin states 1024px en",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 11491,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79",
+                    "location": {
+                      "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                      "column": 79,
+                      "line": 158
+                    },
+                    "snippet": "  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                        "column": 79,
+                        "line": 158
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n\n  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T06:44:55.856Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wftzt\\playwright-round1\\enrollment-role-isolation--c6085-file-admin-states-1024px-en\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                    "column": 79,
+                    "line": 158
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "915f2e034292cbf27155-c41d12ff52fa28c69cc2",
+          "file": "enrollment-role-isolation.spec.ts",
+          "line": 111,
+          "column": 3
+        },
+        {
+          "title": "real enrollment/profile/admin states 1280px vi",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 12235,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    13 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    13 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79",
+                    "location": {
+                      "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                      "column": 79,
+                      "line": 158
+                    },
+                    "snippet": "  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                        "column": 79,
+                        "line": 158
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    13 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n\n  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T06:45:09.108Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wftzt\\playwright-round1\\enrollment-role-isolation--7dae4-file-admin-states-1280px-vi\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                    "column": 79,
+                    "line": 158
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "915f2e034292cbf27155-90dd7435af2d70ad8fec",
+          "file": "enrollment-role-isolation.spec.ts",
+          "line": 111,
+          "column": 3
+        },
+        {
+          "title": "real enrollment/profile/admin states 1280px en",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 13212,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79",
+                    "location": {
+                      "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                      "column": 79,
+                      "line": 158
+                    },
+                    "snippet": "  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                        "column": 79,
+                        "line": 158
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n\n  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T06:45:23.042Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wftzt\\playwright-round1\\enrollment-role-isolation--dd88c-file-admin-states-1280px-en\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                    "column": 79,
+                    "line": 158
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "915f2e034292cbf27155-2895532f20bb1319d04f",
+          "file": "enrollment-role-isolation.spec.ts",
+          "line": 111,
+          "column": 3
+        },
+        {
+          "title": "real enrollment/profile/admin states 1440px vi",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 12124,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79",
+                    "location": {
+                      "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                      "column": 79,
+                      "line": 158
+                    },
+                    "snippet": "  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                        "column": 79,
+                        "line": 158
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n\n  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T06:45:38.578Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wftzt\\playwright-round1\\enrollment-role-isolation--be204-file-admin-states-1440px-vi\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                    "column": 79,
+                    "line": 158
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "915f2e034292cbf27155-0feb867b45166f2fff31",
+          "file": "enrollment-role-isolation.spec.ts",
+          "line": 111,
+          "column": 3
+        },
+        {
+          "title": "real enrollment/profile/admin states 1440px en",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 12473,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79",
+                    "location": {
+                      "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                      "column": 79,
+                      "line": 158
+                    },
+                    "snippet": "  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                        "column": 79,
+                        "line": 158
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n\n  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T06:45:52.172Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wftzt\\playwright-round1\\enrollment-role-isolation--e3f91-file-admin-states-1440px-en\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                    "column": 79,
+                    "line": 158
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "915f2e034292cbf27155-466ab5424c373b1bdc9f",
+          "file": "enrollment-role-isolation.spec.ts",
+          "line": 111,
+          "column": 3
+        },
+        {
+          "title": "real enrollment/profile/admin states 1920px vi",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 12441,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    13 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    13 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79",
+                    "location": {
+                      "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                      "column": 79,
+                      "line": 158
+                    },
+                    "snippet": "  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                        "column": 79,
+                        "line": 158
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    13 × locator resolved to <html lang=\"vi\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n\n  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T06:46:06.593Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wftzt\\playwright-round1\\enrollment-role-isolation--d21aa-file-admin-states-1920px-vi\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                    "column": 79,
+                    "line": 158
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "915f2e034292cbf27155-7e31de3c0bd5977e575e",
+          "file": "enrollment-role-isolation.spec.ts",
+          "line": 111,
+          "column": 3
+        },
+        {
+          "title": "real enrollment/profile/admin states 1920px en",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 13431,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79",
+                    "location": {
+                      "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                      "column": 79,
+                      "line": 158
+                    },
+                    "snippet": "  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                        "column": 79,
+                        "line": 158
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mpage\u001b[39m\u001b[2m).\u001b[22mtoHaveURL\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nExpected pattern: \u001b[32m/\\/student\\/403$/\u001b[39m\nReceived string:  \u001b[31m\"http://127.0.0.1:15173/admin/users\"\u001b[39m\nTimeout: 5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveURL\" with timeout 5000ms\u001b[22m\n\u001b[2m    14 × locator resolved to <html lang=\"en\">…</html>\u001b[22m\n\u001b[2m       - unexpected value \"http://127.0.0.1:15173/admin/users\"\u001b[22m\n\n\n  156 |       await edit.getByRole(\"button\", { name: copy(lang, \"g4.profile.saveChanges\"), exact: true }).click(); expect((await saved).status()).toBe(200); await expect(edit).not.toBeVisible();\n  157 |       const updated = await call(request, m, student.accessToken, \"GET\", \"/users/me\"); expect(updated.fullName).toBe(`RCV03 ${lang} ${width}`); await shot(page, \"profile-saved\");\n> 158 |       await page.goto(`${m.frontendBaseUrl}/admin/users`); await expect(page).toHaveURL(/\\/student\\/403$/); await shot(page, \"student-admin-forbidden\");\n      |                                                                               ^\n  159 |       await adminPage.goto(`${m.frontendBaseUrl}/admin/users`); await expect(adminPage.getByRole(\"main\")).toBeVisible();\n  160 |       await adminPage.getByPlaceholder(copy(lang, \"g6.users.searchPlaceholder\")).fill(m.accounts.student.email);\n  161 |       const row = adminPage.getByRole(\"row\").filter({ hasText: m.accounts.student.email }); await expect(row).toHaveCount(1); await shot(adminPage, \"admin-filtered\");\n    at D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts:158:79"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T06:46:20.492Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\docs\\qa\\evidence\\recovery-enrollment\\r03-mx2wftzt\\playwright-round1\\enrollment-role-isolation--cba9f-file-admin-states-1920px-en\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\CAPSTONE_2026\\EduBranch-AI-enrollment-recovery\\frontend\\tests\\e2e\\enrollment-role-isolation.spec.ts",
+                    "column": 79,
+                    "line": 158
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "915f2e034292cbf27155-4abce4588fe3e5282fee",
+          "file": "enrollment-role-isolation.spec.ts",
+          "line": 111,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-30T06:44:39.830Z",
+    "duration": 114621.742,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 8,
+    "flaky": 0
+  }
+}

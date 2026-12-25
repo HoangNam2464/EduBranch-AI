@@ -1,0 +1,2 @@
+# RW-QA-014 · Upload dialog ignores processing failures
+P2. On DBS304 four accepted files all returned FAILED and zero chunks after ingestion 422. The dialog and toast still reported all four uploaded. MaterialsPage counted HTTP 201 without inspecting the returned processing status. A replacement could also claim removal when cleanup failed. Respect existing material statuses and reuse translated strings without exposing provider errors.

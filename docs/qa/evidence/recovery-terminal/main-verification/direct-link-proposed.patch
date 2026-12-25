@@ -1,0 +1,126 @@
+--- a/frontend/src/pages/branching/components/useStudentCase.ts
++++ b/frontend/src/pages/branching/components/useStudentCase.ts
+@@ -51,12 +51,17 @@
+ /** Published case (student projection) and the course it belongs to. */
+ export interface StudentCaseContext {
+   caseData: Case;
+-  course: Course;
++  course?: Course;
+ }
+ 
+ export async function loadStudentCase(caseId: string): Promise<StudentCaseContext> {
+   const caseData = await caseService.getCaseById(caseId);
+-  const course = await courseService.getCourseById(caseData.courseId);
++  let course: Course | undefined;
++  try {
++    course = await courseService.getCourseById(caseData.courseId);
++  } catch (error) {
++    if (errorCode(error) !== 403) throw error;
++  }
+   return { caseData, course };
+ }
+ 
+--- a/frontend/src/pages/branching/BranchingCasePlayerPage.tsx
++++ b/frontend/src/pages/branching/BranchingCasePlayerPage.tsx
+@@ -144,7 +144,7 @@
+   const [dialogOpen, setDialogOpen] = useState(false);
+   const [starting, setStarting] = useState(false);
+   const [error, setError] = useState<string | null>(null);
+-  const courseLabel = course.courseCode ? `${course.name} (${course.courseCode})` : course.name;
++  const courseLabel = course?.courseCode ? `${(course?.name ?? "—")} (${course?.courseCode})` : (course?.name ?? "—");
+ 
+   async function start() {
+     setStarting(true);
+@@ -169,7 +169,7 @@
+           <h2 className="text-[16px] leading-6 font-normal text-ink">{caseData.title}</h2>
+           <div className="flex flex-wrap items-center gap-2">
+             <StatusPill tone="success">{t("g5.player.open")}</StatusPill>
+-            {course.courseCode && <StatusPill tone="info">{course.courseCode}</StatusPill>}
++            {course?.courseCode && <StatusPill tone="info">{course?.courseCode}</StatusPill>}
+           </div>
+           <InfoPanel
+             tone="selected"
+@@ -621,7 +621,7 @@
+           <ListRow
+             tile={<GitBranch aria-hidden="true" size={18} absoluteStrokeWidth strokeWidth={1.5} />}
+             title={caseData.title}
+-            subtitle={[course.name, course.courseCode].filter(Boolean).join(" · ")}
++            subtitle={[(course?.name ?? "—"), course?.courseCode].filter(Boolean).join(" · ")}
+           />
+           <div className="flex flex-wrap items-center gap-2">
+             <LearningModeBadge mode="branching">{t("g5.common.modeBranching")}</LearningModeBadge>
+--- a/frontend/src/pages/branching/ReflectionPage.tsx
++++ b/frontend/src/pages/branching/ReflectionPage.tsx
+@@ -145,7 +145,7 @@
+             <CardTitle>{t("g5.reflection.attemptCard")}</CardTitle>
+             <KeyValueList
+               rows={[
+-                { label: t("g5.common.course"), value: course.name },
++                { label: t("g5.common.course"), value: (course?.name ?? "—") },
+                 { label: t("g5.reflection.attempt"), value: `#${attempt.attemptNumber}` },
+                 { label: t("g5.reflection.decisions"), value: t("g5.common.stepsCount", { count: attempt.steps.length }) },
+                 { label: t("g5.reflection.status"), value: t("g5.reflection.awaiting") },
+@@ -223,12 +223,12 @@
+           </span>
+           <span className="mt-[18px] text-[20px] leading-7 text-ink-inverse">{user?.fullName}</span>
+           <span className="mt-2 text-[14px] leading-5 text-ink-inverse">
+-            {course.name} {"  •  "} {t("g5.common.attemptN", { n: attempt.attemptNumber })}
++            {(course?.name ?? "—")} {"  •  "} {t("g5.common.attemptN", { n: attempt.attemptNumber })}
+           </span>
+         </div>
+         <dl className="flex flex-col gap-4 rounded-eb-lg bg-surface p-4">
+           <Contact icon={<BookOpen aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.7} />} label={t("g5.common.course")}>
+-            {course.name}
++            {(course?.name ?? "—")}
+           </Contact>
+           <Contact icon={<GitBranch aria-hidden="true" size={16} absoluteStrokeWidth strokeWidth={1.5} />} label={t("g5.reflection.attempt")}>
+             {`#${attempt.attemptNumber} · ${attempt.caseTitle}`}
+--- a/frontend/src/pages/branching/BranchingReviewPage.tsx
++++ b/frontend/src/pages/branching/BranchingReviewPage.tsx
+@@ -63,7 +63,7 @@
+       />
+     );
+   }
+-  return <ReviewContent caseId={caseId} attempt={attempt} courseCode={course.courseCode} onSaved={reload} />;
++  return <ReviewContent caseId={caseId} attempt={attempt} courseCode={course?.courseCode} onSaved={reload} />;
+ }
+ 
+ function ReviewSkeleton() {
+--- a/frontend/src/pages/review-study/ReviewStudyPage.tsx
++++ b/frontend/src/pages/review-study/ReviewStudyPage.tsx
+@@ -29,9 +29,7 @@
+ import { ActionBar, Card, CardTitle, KeyValueList } from "@/pages/branching/components/parts";
+ import { BarButton } from "@/pages/branching/ReflectionPage";
+ import { PlayerError } from "@/pages/branching/BranchingCasePlayerPage";
+-import { errorMessage, useLoad } from "@/pages/branching/components/useStudentCase";
+-import { caseService } from "@/services/caseService";
+-import { courseService } from "@/services/courseService";
++import { errorMessage, loadStudentCase, useLoad } from "@/pages/branching/components/useStudentCase";
+ import {
+   reviewStudyService,
+   PROPOSED_SOLUTION_MIN_LENGTH,
+@@ -44,13 +42,12 @@
+ 
+ export interface ReviewStudyWorkspaceContext {
+   caseData: Case;
+-  course: Course;
++  course?: Course;
+   initialSubmission: ReviewStudySubmission | null;
+ }
+ 
+ async function loadReviewStudyWorkspace(caseId: string): Promise<ReviewStudyWorkspaceContext> {
+-  const caseData = await caseService.getCaseById(caseId);
+-  const course = await courseService.getCourseById(caseData.courseId);
++  const { caseData, course } = await loadStudentCase(caseId);
+   const initialSubmission = await reviewStudyService.getMySubmission(caseId);
+   return { caseData, course, initialSubmission };
+ }
+@@ -360,7 +357,7 @@
+             <KeyValueList
+               rows={[
+                 { label: t("g5.reviewStudy.mode"), value: t("g5.common.modeReview") },
+-                { label: t("g5.common.course"), value: course.name },
++                { label: t("g5.common.course"), value: (course?.name ?? "—") },
+                 { label: t("g5.reviewStudy.format"), value: t("g5.reviewStudy.formatValue") },
+                 { label: t("g5.common.grading"), value: t("g5.common.notGraded") },
+                 ...(isSubmitted

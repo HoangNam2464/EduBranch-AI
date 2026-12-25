@@ -1,6 +1,8 @@
 # Feature: Document Processing & RAG Retrieval
 
-> **Authoritative Traceability**: Items 7, 8 (Proposal Section 4 p. 7, Section 6 p. 10, Section 7 p. 11)  
+> - **Document Class**: `[LIVING FEATURE SPEC]`
+
+> **Authoritative Traceability**: Items 7, 8 (Proposal Section 4 p. 7, Section 6 p. 10, Section 7 p. 11)
 > **Target Package / Module**: AI Service `ingestion/`, `retrieval/` · Database `document_chunks` (pgvector)
 
 ---
@@ -14,7 +16,7 @@ Extracts, chunks, embeds, and indexes university teaching materials to power Ret
 - **Backend Gateway**: Triggers ingestion after material upload; requests relevant context chunks during case generation.
 - **FastAPI AI Service**: Coordinates document parsing, chunking, embedding generation, and vector retrieval.
 - **PostgreSQL + pgvector**: Stores text chunks with vector embeddings and executes cosine similarity queries.
-- **LLM Embedding Provider**: Generates dense vector representations (e.g. Gemini `text-embedding-004` or OpenAI `text-embedding-3-small`).
+- **LLM Embedding Provider**: Generates dense vector representations (e.g. Gemini `gemini-embedding-001` (768 dims; `text-embedding-004` retired) or OpenAI `text-embedding-3-small`).
 
 ---
 
@@ -22,7 +24,7 @@ Extracts, chunks, embeds, and indexes university teaching materials to power Ret
 - Parsing raw text from PDF and DOCX documents stored in MinIO.
 - Splitting extracted text into semantic chunks with configurable overlap.
 - Generating vector embeddings for each chunk via provider abstraction.
-- Storing chunks and vectors in PostgreSQL with `vector(1536)` / `vector(768)` type.
+- Storing chunks and vectors in PostgreSQL with `vector(768)` type (`V4__document_chunks.sql`).
 - Top-K cosine similarity semantic retrieval filtered by course and material IDs.
 - Enforcing the mandatory `<sources>...</sources>` untrusted data boundary.
 
@@ -104,7 +106,7 @@ Extracts, chunks, embeds, and indexes university teaching materials to power Ret
   - `course_id`: UUID NOT NULL REFERENCES courses(id)
   - `chunk_index`: INTEGER NOT NULL
   - `chunk_text`: TEXT NOT NULL
-  - `embedding`: vector(1536) / vector(768) NOT NULL
+  - `embedding`: vector(768) NOT NULL (`V4__document_chunks.sql`)
   - `page_number`: INTEGER
   - `created_at`: TIMESTAMPTZ
 
@@ -133,5 +135,5 @@ Extracts, chunks, embeds, and indexes university teaching materials to power Ret
 ---
 
 ## 15. Implementation Status
-**Structurally Scaffolded**  
-*(FastAPI parser and chunker stubs in `ai-service/app/ingestion/`, provider abstraction in `app/providers/`, and database pgvector extension config exist; active ingestion routes and retrieval endpoints remain unimplemented.)*
+**Implemented** *(PR `#100` `62821c4` đã **MERGED** trên `develop`)*
+*(FastAPI PDF/DOCX parser, chunker, `gemini-embedding-001` @768 embeddings via `app/providers/factory.py`, pgvector `vector(768)` storage, course-scoped cosine similarity retrieval with `<sources>` boundary wrapping & injection sanitization in `app/retrieval/service.py`, và `/internal/v1/ingestion/*` đã hợp nhất trên `develop`. Bản sửa `QA-005` xóa chunk cũ khi re-ingest thất bại theo PO Option 1 — `_mark_failed` (`ai-service`) và `MaterialService` (`backend`) xóa `document_chunks` + reset `chunk_count = 0` trong cùng transaction — đã merge qua PR `#100` (`62821c4`, `69/69` ingestion tests PG16); riêng kiểm thử Gemini live (`QA_LIVE=1` / `test_live_flow2`) vẫn `NOT VERIFIED` (`QA-005` `EBA-29` ở trạng thái `review`), và `BE-009` (`EBA-22` — token vs ký tự `DEC-03`) vẫn `WAITING PO`.)*

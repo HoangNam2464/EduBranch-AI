@@ -1,0 +1,190 @@
+{
+    "task":  "QA-021 Test Suite for Enrollment, Student Desk \u0026 Profile",
+    "generatedAt":  "2026-11-28T03:39:44+07:00",
+    "baseUrl":  "http://localhost:8080/api/v1",
+    "fixture":  {
+
+                },
+    "checks":  [
+                   {
+                       "id":  "INV-INVALID",
+                       "method":  "POST",
+                       "path":  "/courses/enroll",
+                       "actualStatus":  404,
+                       "expectedStatuses":  [
+                                                404
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Mã không tồn tại bị từ chối."
+                   },
+                   {
+                       "id":  "INV-EXPIRED-DISABLED",
+                       "method":  "POST",
+                       "path":  "/courses/enroll",
+                       "actualStatus":  410,
+                       "expectedStatuses":  [
+                                                410
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Schema hiện chỉ có cờ invite_code_active; mã đã vô hiệu hóa trả 410, không có timestamp để mô phỏng expiry theo thời gian."
+                   },
+                   {
+                       "id":  "LIST-BEFORE-ENROLL",
+                       "method":  "GET",
+                       "path":  "/student/courses",
+                       "actualStatus":  200,
+                       "expectedStatuses":  [
+                                                200
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Initial list status 200; enrolled course count 0."
+                   },
+                   {
+                       "id":  "COURSE-ID-UNENROLLED",
+                       "method":  "GET",
+                       "path":  "/courses/20000000-0000-4000-8000-000000000001",
+                       "actualStatus":  200,
+                       "expectedStatuses":  [
+                                                403
+                                            ],
+                       "result":  "FAIL",
+                       "note":  "Before fix, a non-enrolled Student received course details because the course contained a PUBLISHED Case."
+                   },
+                   {
+                       "id":  "COURSE-CASE-LIST-UNENROLLED",
+                       "method":  "GET",
+                       "path":  "/courses/20000000-0000-4000-8000-000000000001/cases",
+                       "actualStatus":  403,
+                       "expectedStatuses":  [
+                                                403
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Student not enrolled is denied the course case-list endpoint."
+                   },
+                   {
+                       "id":  "PUBLISHED-CASE-DIRECT",
+                       "method":  "GET",
+                       "path":  "/cases/30000000-0000-4000-8000-000000000001",
+                       "actualStatus":  200,
+                       "expectedStatuses":  [
+                                                200
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Repo docs cho phép truy cập trực tiếp Case PUBLISHED không cần enrollment."
+                   },
+                   {
+                       "id":  "DRAFT-CASE-DIRECT",
+                       "method":  "GET",
+                       "path":  "/cases/30000000-0000-4000-8000-000000000003",
+                       "actualStatus":  403,
+                       "expectedStatuses":  [
+                                                403
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Student cannot access a DRAFT case by direct case ID."
+                   },
+                   {
+                       "id":  "INV-VALID",
+                       "method":  "POST",
+                       "path":  "/courses/enroll",
+                       "actualStatus":  200,
+                       "expectedStatuses":  [
+                                                200
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Mã hợp lệ được trim và chuẩn hóa chữ hoa; Student được ghi danh."
+                   },
+                   {
+                       "id":  "INV-DUPLICATE",
+                       "method":  "POST",
+                       "path":  "/courses/enroll",
+                       "actualStatus":  409,
+                       "expectedStatuses":  [
+                                                409
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Ghi danh lần hai vào cùng Course bị từ chối."
+                   },
+                   {
+                       "id":  "LIST-ENROLLED-COURSE",
+                       "method":  "GET",
+                       "path":  "/student/courses",
+                       "actualStatus":  200,
+                       "expectedStatuses":  [
+                                                200
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Sau join, khóa học xuất hiện đúng một lần trong danh sách."
+                   },
+                   {
+                       "id":  "DESK-PUBLISHED-CASES",
+                       "method":  "GET",
+                       "path":  "/student/dashboard",
+                       "actualStatus":  200,
+                       "expectedStatuses":  [
+                                                200
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Danh sách dashboard sau enrollment chỉ chứa case PUBLISHED."
+                   },
+                   {
+                       "id":  "DESK-UNENROLLED-COURSE-HIDDEN",
+                       "method":  "GET",
+                       "path":  "/student/dashboard",
+                       "actualStatus":  200,
+                       "expectedStatuses":  [
+                                                200
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Trước enrollment, published case của khóa học demo không xuất hiện trên Desk."
+                   },
+                   {
+                       "id":  "PROFILE-SELF-UPDATE",
+                       "method":  "PATCH",
+                       "path":  "/users/me",
+                       "actualStatus":  200,
+                       "expectedStatuses":  [
+                                                200
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Student cập nhật fullName/language cho chính mình."
+                   },
+                   {
+                       "id":  "PROFILE-OTHER-USER-ID-BODY",
+                       "method":  "PATCH",
+                       "path":  "/users/me",
+                       "actualStatus":  400,
+                       "expectedStatuses":  [
+                                                400
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Payload thêm id người khác bị ValidationPipe từ chối."
+                   },
+                   {
+                       "id":  "PROFILE-OTHER-UNCHANGED",
+                       "method":  "GET",
+                       "path":  "/users/me",
+                       "actualStatus":  200,
+                       "expectedStatuses":  [
+                                                200
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Sau request giả mạo, profile tài khoản khác không đổi."
+                   },
+                   {
+                       "id":  "PROFILE-RESTORE",
+                       "method":  "PATCH",
+                       "path":  "/users/me",
+                       "actualStatus":  200,
+                       "expectedStatuses":  [
+                                                200
+                                            ],
+                       "result":  "PASS",
+                       "note":  "Khôi phục hồ sơ QA student sau kiểm thử."
+                   }
+               ],
+    "totals":  {
+                   "passed":  15,
+                   "failed":  1
+               }
+}

@@ -1,0 +1,21 @@
+# Merge into the host-managed production override before rendering a DTU release.
+# Mount verified artifacts independently of the application image and Git checkout.
+services:
+  ai-service:
+    environment:
+      EMBEDDING_PROVIDER: local_e5
+      E5_V24_INDEX: /opt/e5/legacy.json
+      TOKENIZERS_PARALLELISM: "false"
+      RAG_TOP_K: "5"
+      EDU_PDF_OCR: "1"
+      AI_INGESTION_INTERNAL_TIMEOUT_SECONDS: "300"
+    volumes:
+      - type: bind
+        source: ${DTU_E5_DIR:?Set DTU_E5_DIR to the verified E5 directory}
+        target: /opt/e5
+        read_only: true
+        bind:
+          create_host_path: false
+  backend:
+    environment:
+      AI_INGESTION_TIMEOUT_MS: "310000"

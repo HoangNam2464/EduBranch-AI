@@ -1,5 +1,7 @@
 # EduBranch AI — Jira-Ready Backlog (Corrected)
 
+> - **Document Class**: `[IMMUTABLE BASELINE]` (84-task Jira import reference snapshot; live status & 21 added tasks in `JIRA-KEY-MAP.md`)
+
 **Source:** `SPRINT-BACKLOG.md`
 
 **Description rule:** Source has no separate Description field. For every task: `Description: Không có trường Description riêng trong source.` Acceptance Criteria remains a separate field.
@@ -559,7 +561,7 @@ Description:
 Không có trường Description riêng trong source.
 
 Acceptance Criteria:
-1. Sinh vector embeddings qua Gemini text-embedding-004 (768-dim) hoặc OpenAI (1536-dim).
+1. Sinh vector embeddings qua Gemini gemini-embedding-001 (768-dim; text-embedding-004 đã ngừng, cập nhật 2026-11-17) hoặc OpenAI (1536-dim).
 2. Gọi mô hình thông qua Provider Abstraction Interface.
 3. Xử lý batching embeddings để tối ưu hóa thời gian và tránh rate limit.
 
@@ -675,7 +677,7 @@ Không có trường Description riêng trong source.
 Acceptance Criteria:
 1. Kiểm thử Lecturer B không thể đọc, tải hoặc xóa tài liệu của Lecturer A.
 2. Kiểm thử không thể đoán được URL/key tài liệu trên MinIO.
-3. Kiểm thử tính toàn vẹn khi xóa khóa học thì tài liệu liên quan bị xóa an toàn.
+3. Kiểm thử tính toàn vẹn khi lưu trữ khóa học (lưu trữ mềm, OPD-014 / C1-B): khóa học rời danh sách đang hoạt động; tài liệu, chunks pgvector, object MinIO và case được giữ nguyên; khóa học đã lưu trữ không nhận tài liệu hoặc case mới; không còn API xóa cứng khóa học. *(AC-3 cũ "xóa khóa học thì tài liệu bị xóa an toàn" được PO thay ngày 2026-11-16 khi chọn lưu trữ mềm C1-B.)*
 
 Status: TO DO
 

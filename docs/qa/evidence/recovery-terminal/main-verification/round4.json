@@ -1,0 +1,787 @@
+{
+  "config": {
+    "argv": [
+      "D:\\UngDung\\nodejs\\node.exe",
+      "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "-c",
+      "tests/e2e/playwright.config.ts",
+      "branching-terminal-consistency.spec.ts",
+      "--max-failures=1",
+      "--reporter=json",
+      "--output=D:/CAPSTONE_2026/EduBranch-AI-terminal-recovery/docs/qa/evidence/recovery-terminal/r02-mx3bid0k/round4"
+    ],
+    "configFile": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\frontend\\tests\\e2e\\playwright.config.ts",
+    "rootDir": "D:/CAPSTONE_2026/EduBranch-AI-terminal-recovery/frontend/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 1,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/CAPSTONE_2026/EduBranch-AI-terminal-recovery/docs/qa/evidence/recovery-terminal/r02-mx3bid0k/round4",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/CAPSTONE_2026/EduBranch-AI-terminal-recovery/frontend/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\r02-mx3bid0k\\round4",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\frontend\\tests\\e2e",
+        "snapshotDir": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\frontend\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:15175",
+          "channel": "chrome",
+          "viewport": {
+            "width": 1440,
+            "height": 1024
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "branching-terminal-consistency.spec.ts",
+      "file": "branching-terminal-consistency.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "outbound target guard blocks a wrong backend before any mutation reaches transport",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 384,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:00:25.122Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-1a84f6a3a78684fefae0",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 103,
+          "column": 1
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1024",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11396,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:00:25.828Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot1.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot2.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot3.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot4.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot5.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot6.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot7.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot8.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot9.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-fcfd3bfdb7aa51e24a48",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1280",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11169,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:00:37.249Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot10.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot11.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot12.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot13.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot14.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot15.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot16.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot17.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot18.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-338a443feddefb444b6e",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1440",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11003,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:00:48.440Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot19.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot20.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot21.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot22.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot23.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot24.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot25.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot26.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot27.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-a8cb187c3776227c7c2a",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1920",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13866,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:00:59.469Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot28.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot29.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot30.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot31.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot32.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot33.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot34.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot35.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot36.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-329fe7869d6c84dc2db2",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1024",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8886,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:01:13.359Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot37.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot38.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot39.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot40.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot41.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot42.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot43.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot44.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot45.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-fd3bc62b34636f5dc841",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1280",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10396,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:01:22.262Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot46.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot47.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot48.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot49.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot50.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot51.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot52.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot53.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot54.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-5ff2e90ccd616f136959",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1440",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11426,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:01:32.691Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot55.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot56.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot57.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot58.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot59.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot60.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot61.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot62.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot63.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-238a76c94b043f88739c",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1920",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13098,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:01:44.149Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot64.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot65.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot66.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot67.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot68.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot69.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot70.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot71.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "D:\\CAPSTONE_2026\\EduBranch-AI-terminal-recovery\\docs\\qa\\evidence\\recovery-terminal\\main-verification\\round4-screenshot72.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-aacb45cf05f07cc9fe4b",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 132,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-30T14:00:24.133Z",
+    "duration": 93382.762,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

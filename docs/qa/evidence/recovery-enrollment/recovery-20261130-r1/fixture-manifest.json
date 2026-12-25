@@ -1,0 +1,161 @@
+{
+  "schemaVersion": "1.0.0",
+  "runId": "recovery-20261130-r1",
+  "purpose": "Isolated fixture manifest for RCV-03 / QA-021 / QA-022 / QA-016 recovery verification",
+  "createdAt": "2026-11-30T12:44:00+07:00",
+  "credentialsPolicy": "NO_SECRETS_ON_DISK — passwords and tokens must be supplied via runtime environment variables and held in memory only.",
+  "target": {
+    "apiBaseUrl": "http://127.0.0.1:18080/api/v1",
+    "frontendBaseUrl": "http://127.0.0.1:15173",
+    "postgresHost": "127.0.0.1",
+    "postgresPort": 5432,
+    "postgresDatabase": "edubranch_recovery_qa_20261130_r1",
+    "isolatedOnly": true
+  },
+  "forbiddenTargets": {
+    "databases": [
+      "edubranch_ai",
+      "postgres",
+      "edubranch_spec007_it"
+    ],
+    "demoEmails": [
+      "admin.demo@edubranch.test",
+      "lecturer.demo@edubranch.test",
+      "student.demo@edubranch.test"
+    ],
+    "demoIds": [
+      "10000000-0000-4000-8000-000000000001",
+      "10000000-0000-4000-8000-000000000002",
+      "10000000-0000-4000-8000-000000000003",
+      "20000000-0000-4000-8000-000000000001",
+      "30000000-0000-4000-8000-000000000001",
+      "30000000-0000-4000-8000-000000000003"
+    ]
+  },
+  "fixtures": {
+    "actors": {
+      "admin": {
+        "id": "91000000-0000-4000-8000-000000000001",
+        "email": "rcv03.r1.admin@isolated.edubranch.test",
+        "fullName": "RCV03 R1 Admin",
+        "role": "ADMIN",
+        "initialStatus": "ACTIVE",
+        "passwordEnv": "QA_RECOVERY_ADMIN_PASSWORD"
+      },
+      "lecturerOwner": {
+        "id": "91000000-0000-4000-8000-000000000002",
+        "email": "rcv03.r1.lecturer.owner@isolated.edubranch.test",
+        "fullName": "RCV03 R1 Lecturer Owner",
+        "role": "LECTURER",
+        "initialStatus": "ACTIVE",
+        "passwordEnv": "QA_RECOVERY_LECTURER_PASSWORD"
+      },
+      "lecturerForeign": {
+        "id": "91000000-0000-4000-8000-000000000003",
+        "email": "rcv03.r1.lecturer.foreign@isolated.edubranch.test",
+        "fullName": "RCV03 R1 Lecturer Foreign",
+        "role": "LECTURER",
+        "initialStatus": "ACTIVE",
+        "passwordEnv": "QA_RECOVERY_FOREIGN_LECTURER_PASSWORD"
+      },
+      "studentPrimary": {
+        "id": "91000000-0000-4000-8000-000000000004",
+        "email": "rcv03.r1.student.primary@isolated.edubranch.test",
+        "fullName": "RCV03 R1 Student Primary",
+        "role": "STUDENT",
+        "initialStatus": "ACTIVE",
+        "initialLanguage": "vi",
+        "passwordEnv": "QA_RECOVERY_STUDENT_PASSWORD"
+      },
+      "studentOutsider": {
+        "id": "91000000-0000-4000-8000-000000000005",
+        "email": "rcv03.r1.student.outsider@isolated.edubranch.test",
+        "fullName": "RCV03 R1 Student Outsider",
+        "role": "STUDENT",
+        "initialStatus": "ACTIVE",
+        "initialLanguage": "vi",
+        "passwordEnv": "QA_RECOVERY_OUTSIDER_PASSWORD"
+      },
+      "qa022Subject": {
+        "id": "91000000-0000-4000-8000-000000000006",
+        "email": "rcv03.r1.qa022.subject@isolated.edubranch.test",
+        "fullName": "RCV03 R1 QA022 Subject",
+        "role": "STUDENT",
+        "initialStatus": "ACTIVE",
+        "passwordEnv": "QA_RECOVERY_QA022_PASSWORD"
+      }
+    },
+    "courses": {
+      "enrolledTarget": {
+        "id": "92000000-0000-4000-8000-000000000001",
+        "name": "RCV03 R1 Enrolled Target Course",
+        "courseCode": "RCV03-R1-A",
+        "lecturerId": "91000000-0000-4000-8000-000000000002",
+        "inviteCode": "RCV03R1A",
+        "inviteCodeActive": true
+      },
+      "unenrolledWithPublished": {
+        "id": "92000000-0000-4000-8000-000000000002",
+        "name": "RCV03 R1 Unenrolled Published Course",
+        "courseCode": "RCV03-R1-B",
+        "lecturerId": "91000000-0000-4000-8000-000000000003",
+        "inviteCode": "RCV03R1B",
+        "inviteCodeActive": true
+      },
+      "disabledInviteCourse": {
+        "id": "92000000-0000-4000-8000-000000000003",
+        "name": "RCV03 R1 Disabled Invite Course",
+        "courseCode": "RCV03-R1-C",
+        "lecturerId": "91000000-0000-4000-8000-000000000002",
+        "inviteCode": "RCV03DIS",
+        "inviteCodeActive": false
+      }
+    },
+    "cases": {
+      "publishedInCourseA": {
+        "id": "93000000-0000-4000-8000-000000000001",
+        "courseId": "92000000-0000-4000-8000-000000000001",
+        "status": "PUBLISHED",
+        "learningMode": "BRANCHING_STUDY",
+        "rootNodeId": "94000000-0000-4000-8000-000000000001",
+        "decisionNodeId": "94000000-0000-4000-8000-000000000002",
+        "terminalNodeId": "94000000-0000-4000-8000-000000000003",
+        "rootOptionId": "95000000-0000-4000-8000-000000000001",
+        "terminalOptionId": "95000000-0000-4000-8000-000000000002"
+      },
+      "draftInCourseA": {
+        "id": "93000000-0000-4000-8000-000000000002",
+        "courseId": "92000000-0000-4000-8000-000000000001",
+        "status": "DRAFT",
+        "learningMode": "BRANCHING_STUDY"
+      },
+      "publishedInCourseB": {
+        "id": "93000000-0000-4000-8000-000000000003",
+        "courseId": "92000000-0000-4000-8000-000000000002",
+        "status": "PUBLISHED",
+        "learningMode": "BRANCHING_STUDY"
+      }
+    },
+    "qa022Probe": {
+      "nonOwnedAttemptId": "96000000-0000-4000-8000-000000000001",
+      "nonOwnedReasoningId": "97000000-0000-4000-8000-000000000001",
+      "expectedActorRestore": {
+        "id": "91000000-0000-4000-8000-000000000006",
+        "role": "STUDENT",
+        "status": "ACTIVE"
+      }
+    },
+    "qa016": {
+      "studentCount": 50,
+      "studentIdPrefix": "98000000-0000-4000-8000-",
+      "studentEmailDomain": "r1.load.isolated.edubranch.test",
+      "enrollmentIdPrefix": "99000000-0000-4000-8000-",
+      "foreignLecturerId": "91000000-0000-4000-8000-000000000003",
+      "courseId": "92000000-0000-4000-8000-000000000001",
+      "branchingCaseId": "93000000-0000-4000-8000-000000000001",
+      "draftCaseId": "93000000-0000-4000-8000-000000000002"
+    }
+  },
+  "template": true,
+  "executionStatus": "NOT EXECUTED: AGY template before quota429, not seeded proof; superseded by explicit schemaVersion1 run manifest"
+}

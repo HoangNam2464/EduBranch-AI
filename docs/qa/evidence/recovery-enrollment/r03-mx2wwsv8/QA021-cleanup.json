@@ -1,0 +1,16 @@
+{
+  "profileSnapshot": {
+    "language": "vi",
+    "fullName": "RCV03 student"
+  },
+  "studentId": "8bce290c-0df4-4000-bcf2-ed6ddce113ae",
+  "lecturerId": "944e3805-3aad-4f7b-bb08-26cf2d2d3110",
+  "enrollmentIds": [
+    "c21f77fa-ce4d-4bcc-9e77-64d82e5d0859"
+  ],
+  "createdCourseCode": "QA021-3E3E2DB54C7F",
+  "courseIds": [
+    "473ee04d-7e56-404d-b9e5-ef227277ec9d"
+  ],
+  "runId": "r03-mx2wwsv8"
+}

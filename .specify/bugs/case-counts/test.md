@@ -1,0 +1,1 @@
+Chrome DevTools MCP at 1440 and 390 px showed 3 published (100%), no additional percentages and the reviewed version reachable via its tab. See counts-final-390.png, counts-final-1440.png and tab-final-390.json. Regression added to AiStudioPage.spec.ts.

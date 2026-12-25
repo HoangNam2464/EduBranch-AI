@@ -8,34 +8,24 @@ import {
   HttpCode,
   HttpStatus,
   ForbiddenException,
+  ParseUUIDPipe,
 } from "@nestjs/common";
-import {
-  BranchingAttemptService,
-  ChooseOptionDto,
-  SaveReasoningDto,
-  SubmitReflectionDto,
-} from "./branching-attempt.service";
+import { BranchingAttemptService } from "./branching-attempt.service";
+import { ChooseOptionDto } from "./dto/choose-option.dto";
+import { SaveReasoningDto } from "./dto/save-reasoning.dto";
+import { SubmitReflectionDto } from "./dto/submit-reflection.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
+import { Roles } from "../auth/decorators/roles.decorator";
 
-/**
- * BranchingAttemptController — Flow 4: Branching Study Lifecycle
- *
- * Routes (prefixed with /api/v1):
- *   POST /api/v1/cases/:caseId/branching-attempts   (Start or retry attempt - Student only)
- *   GET  /api/v1/cases/:caseId/attempts             (List student attempts for case)
- *   GET  /api/v1/branching-attempts/:id             (Get attempt details & steps - Owner only)
- *   POST /api/v1/branching-attempts/:id/step        (Experience phase: pick option - Owner only)
- *   PUT  /api/v1/branching-attempts/:id/reasoning   (Review phase: save retrospective reasoning)
- *   POST /api/v1/branching-attempts/:id/reflection  (Reflection submission - Owner only)
- */
 @Controller()
 export class BranchingAttemptController {
   constructor(private readonly attemptService: BranchingAttemptService) {}
 
+  @Roles("STUDENT")
   @Post("cases/:caseId/branching-attempts")
   @HttpCode(HttpStatus.CREATED)
   async startAttempt(
-    @Param("caseId") caseId: string,
+    @Param("caseId", ParseUUIDPipe) caseId: string,
     @CurrentUser() user: { id: string; role: string },
   ) {
     if (user.role !== "STUDENT") {
@@ -50,7 +40,7 @@ export class BranchingAttemptController {
 
   @Get("cases/:caseId/attempts")
   async getAttemptsByCase(
-    @Param("caseId") caseId: string,
+    @Param("caseId", ParseUUIDPipe) caseId: string,
     @CurrentUser() user: { id: string; role: string },
   ) {
     const attempts = await this.attemptService.getAttemptsByCase(caseId, user.id);
@@ -62,7 +52,7 @@ export class BranchingAttemptController {
 
   @Get("branching-attempts/:id")
   async getAttempt(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: { id: string; role: string },
   ) {
     const result = await this.attemptService.getAttempt(id, user.id);
@@ -72,9 +62,10 @@ export class BranchingAttemptController {
     };
   }
 
+  @Roles("STUDENT")
   @Post("branching-attempts/:id/step")
   async chooseOption(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() body: ChooseOptionDto,
     @CurrentUser() user: { id: string; role: string },
   ) {
@@ -88,9 +79,10 @@ export class BranchingAttemptController {
     };
   }
 
+  @Roles("STUDENT")
   @Put("branching-attempts/:id/reasoning")
   async saveRetrospectiveReasoning(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() body: SaveReasoningDto,
     @CurrentUser() user: { id: string; role: string },
   ) {
@@ -104,9 +96,10 @@ export class BranchingAttemptController {
     };
   }
 
+  @Roles("STUDENT")
   @Post("branching-attempts/:id/reflection")
   async submitReflection(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() body: SubmitReflectionDto,
     @CurrentUser() user: { id: string; role: string },
   ) {

@@ -1,0 +1,1 @@
+The status chart counted published families and their working versions together against a family denominator. Three published families with two working versions produced 100% + 33% + 33%. Reproduced in Chrome on DBS304 (gray-lecturer3.png).

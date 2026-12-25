@@ -1,7 +1,9 @@
 # Feature: Course Context & Teaching Materials
 
-> **Authoritative Traceability**: Items 4, 5, 6 (Proposal Section 2 p. 6, Section 4 p. 7, Section 11 p. 16)  
-> **Target Package / Module**: Backend `course/`, `material/` · Frontend `features/courses/`, `features/materials/` · Storage MinIO
+> - **Document Class**: `[LIVING FEATURE SPEC]`
+
+> **Authoritative Traceability**: Items 4, 5, 6 (Proposal Section 2 p. 6, Section 4 p. 7, Section 11 p. 16)
+> **Target Package / Module**: Backend `course/`, `material/` · Frontend `pages/courses/`, `pages/materials/` · Storage MinIO (`edubranch-materials`)
 
 ---
 
@@ -51,7 +53,8 @@ Enables university lecturers to organize their teaching domains by establishing 
 ---
 
 ## 6. Inputs
-- Course creation: `name` (string, required), `courseCode` (string, optional), `description` (text, optional).
+- Course creation requires `name` and `courseCode`. The description is optional.
+- Course creation and editing accept `academicYear`, the integer starting year (1900–9998). For example, 2026 displays as 2026–2027. Omit it on update to keep the existing year or send null to clear it. Course responses expose `academic_year`. Older courses remain unassigned until edited.
 - Material upload: `file` (binary, required), `courseId` (UUID, path parameter).
 
 ---
@@ -65,14 +68,14 @@ Enables university lecturers to organize their teaching domains by establishing 
 ## 8. Business Rules
 - **BR-MAT-01**: Only PDF and DOCX file types are allowed; executable, archive, image, or generic text formats must be rejected.
 - **BR-MAT-02**: Teaching materials belong strictly to the course they were uploaded to; cross-course material sharing is not permitted in MVP.
-- **BR-MAT-03**: Deleting a course cascades deletion or archiving of associated materials and generated cases.
+- **BR-MAT-03**: Courses are archived, never hard-deleted (OPD-014, PO decision 2026-11-16, C1-B). Archiving sets `courses.is_active = false` through `PATCH /courses/:courseId/archive` (owner lecturer only); associated materials, pgvector chunks, MinIO objects and cases are kept. An archived course leaves the lecturer's active course list and rejects new material uploads and case generation (HTTP 409). There is no `DELETE /courses/:courseId`. Restore has no task (PO Q4, 2026-11-15: no restore flow without a source).
 - **BR-MAT-04**: If document processing in the AI Service fails, `processing_status` must be set to `FAILED` and `processing_error` populated.
 
 ---
 
 ## 9. Permissions
 - Role `LECTURER`: Full CRUD on courses and materials owned by the lecturer.
-- Role `STUDENT`: Read-only access to published cases within enrolled courses (no direct access to raw teaching materials).
+- Role `STUDENT`: Course details and course case lists require enrollment; student lists include joined courses and PUBLISHED cases only. A direct link to a PUBLISHED case remains accessible without enrollment (OPD-001 → A; FND §1). No direct access to raw teaching materials.
 
 ---
 
@@ -100,7 +103,7 @@ Enables university lecturers to organize their teaching domains by establishing 
   - `course_id`: UUID NOT NULL REFERENCES courses(id)
   - `uploaded_by`: UUID NOT NULL REFERENCES users(id)
   - `processing_status`: VARCHAR(50) DEFAULT 'PENDING' (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`)
-  - `chunk_count`: INTEGER
+  - `chunk_count`: INTEGER — current number of rows in `document_chunks` for this material; reset atomically to `0` together with chunk cleanup on any `FAILED` transition (PO Option 1, 2026-11-28)
   - `processing_error`: TEXT
 
 ---
@@ -129,5 +132,5 @@ Enables university lecturers to organize their teaching domains by establishing 
 ---
 
 ## 15. Implementation Status
-**Structurally Scaffolded**  
-*(Modules `backend/src/modules/course/` and `material/`, database tables `courses` and `teaching_materials`, MinIO Docker container configuration, and frontend page shells exist; upload controller logic and streaming service remain unimplemented.)*
+**Implemented** *(PR `#100` `62821c4` và PR `#101` `832daba` đã **MERGED** trên `develop`)*
+*(Course CRUD, soft archive `PATCH /courses/:courseId/archive` (`OPD-014`), invite-code student enrollment (`V5__course_enrollments.sql`, `BE-029`), material PDF/DOCX validation, MinIO object upload, RAG source inspector UI, và async AI ingestion trigger đã có trên `develop`. `FE-003`/`FE-004`/`FE-005`/`FE-026` PASS Visual QA Round 4 và đã merge qua PR `#101` (`832daba`), còn chờ `npm run test:visual`, duyệt copy EN `APPROVED` (`QA-024`), và chốt `C1–C3` với PO. Riêng `FE-006` (`EBA-17` — sửa responsive `1024px`) đang **OPEN** tại PR `#104`, và đề xuất backend `BE-PROP-1` (`GET /materials/:id/chunks`) vẫn `WAITING PO`; xem [`FE-QUALITY-REPORT.md`](../qa/FE-QUALITY-REPORT.md).)*

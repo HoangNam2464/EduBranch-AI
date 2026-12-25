@@ -1,0 +1,15 @@
+{
+  "generatedAtUtc": "2026-11-30T06:42:45.821720+00:00",
+  "head": "1c7f735e5bf011b015a34836f75d98c9dafe6aa8",
+  "sha256": {
+    "scripts/qa-021/run-qa021.ps1": "5aadf59d3696c071274d708169488dead1ab7737b1c413cfcf11d412de443ae8",
+    "scripts/qa-021/cleanup-fixtures.ps1": "8106856cbf7fb09ff7efefd80a5df5fa878481ca3d50659031322abc236a8574",
+    "scripts/qa-022/run-qa022.ps1": "cb5a8570d3db4279a85bb08ce863c5bad10b919a8a1588549a309371ba4ba247",
+    "scripts/qa-016/load-test.mjs": "945e02b0814999b48091c668e7241fc0303b30985a477267427892be7aebf0bf",
+    "scripts/qa-016/seed-load-users.sql": "2bb1481f8a9857bf2b31a67fc5348496b44f11563e05e192a1e6f9740d781e82",
+    "scripts/qa-016/cleanup-load-users.sql": "b1668dc266197aa2eb8ea8c9e1e988562ab1f0b5bdd9e854493ccfbe9a73b77d",
+    "scripts/qa-016/summarize-results.mjs": "bd201f88164894d81956927d187a5287886b8d1c1c568f185caa50d611a3f764",
+    "frontend/tests/e2e/enrollment-role-isolation.spec.ts": "4fb7e0751936ea4dcc355b4e616eb8a64fe5a6804b74bad6e0dc518c8a6c8b3e"
+  },
+  "purpose": "Writer handoff fingerprint, not independent review"
+}

@@ -1,7 +1,9 @@
 # Feature: Account, Authentication & Roles
 
-> **Authoritative Traceability**: Items 1, 2, 3 (Proposal Section 2 p. 6, Section 4 p. 7, Section 6 p. 10)  
-> **Target Package / Module**: Backend `auth/`, `user/` · Frontend `features/auth/`
+> - **Document Class**: `[LIVING FEATURE SPEC]`
+
+> **Authoritative Traceability**: Items 1, 2, 3 (Proposal Section 2 p. 6, Section 4 p. 7, Section 6 p. 10)
+> **Target Package / Module**: Backend `auth/`, `user/` · Frontend `pages/auth/`, `stores/authStore.ts`
 
 ---
 
@@ -20,8 +22,9 @@ Provides secure identity management, authentication, and role-based access contr
 ## 3. Scope
 - User registration and login via email and password.
 - Secure password hashing using BCrypt.
-- Stateless session management using JSON Web Tokens (JWT).
-- Role segregation (`LECTURER`, `STUDENT`).
+- Signed JWTs identify revocable sessions through the `sid` claim.
+- Role segregation (`LECTURER`, `STUDENT`, `ADMIN`).
+- Password recovery via `POST /api/v1/auth/forgot-password` and `POST /api/v1/auth/reset-password`. See [Spec 021](../../specs/021-auth-oauth-recovery-verification/spec.md).
 - Protected API routes and client-side route guarding.
 
 ---
@@ -41,23 +44,24 @@ Provides secure identity management, authentication, and role-based access contr
 2. User enters credentials (email, password).
 3. Frontend sends `POST /api/v1/auth/login` to the Backend Gateway.
 4. Backend verifies credentials against `users` table via BCrypt hash comparison.
-5. Backend issues a JWT access token containing `userId`, `email`, and `role`.
+5. The JWT carries `sub` (user ID), `email`, `role` and `sid` (session ID).
 6. Frontend stores the token in memory / Zustand store and configures the Axios Bearer interceptor.
-7. User is routed to `/lecturer/courses` (if Lecturer) or `/student` dashboard (if Student).
+7. The login handler resolves the destination from the role and the lecturer verification status. See [LoginPage](../../frontend/src/pages/auth/LoginPage.tsx).
 
 ---
 
 ## 6. Inputs
 - `email`: Valid university/standard email string (required, unique).
 - `password`: String with minimum security constraints (required).
+- `rememberMe` selects 8 hours with `sessionStorage` when unchecked or 30 days with `localStorage` when checked. Both sessions support server-side revocation.
 - `fullName`: Human-readable name string (required for registration).
 - `role`: Enum string (`LECTURER` or `STUDENT`).
 
 ---
 
 ## 7. Outputs
-- Success: HTTP 200/201 with `{ success: true, data: { token, user: { id, email, fullName, role } } }`.
-- Failure: HTTP 401 Unauthorized or 400 Bad Request with standardized error message.
+- Success: HTTP 200/201 with `{ status: "SUCCESS", data: { accessToken, user: { id, email, fullName, role } } }`.
+- Failure: HTTP 401 Unauthorized or 400 Bad Request.
 
 ---
 
@@ -90,7 +94,7 @@ Provides secure identity management, authentication, and role-based access contr
   - `email`: VARCHAR(255) UNIQUE NOT NULL
   - `password_hash`: VARCHAR(255) NOT NULL
   - `full_name`: VARCHAR(255) NOT NULL
-  - `role`: VARCHAR(50) NOT NULL (`LECTURER` | `STUDENT`)
+  - `role`: VARCHAR(50) NOT NULL (`LECTURER` | `STUDENT` | `ADMIN` per `V3__add_admin_role.sql`)
   - `is_active`: BOOLEAN DEFAULT TRUE
   - `created_at`, `updated_at`: TIMESTAMPTZ
 
@@ -105,7 +109,7 @@ Provides secure identity management, authentication, and role-based access contr
 ---
 
 ## 13. Out of Scope
-- Social OAuth / OpenID login (Google, Facebook, GitHub) — strictly excluded.
+- Social OAuth / OpenID login with providers other than Google and Microsoft (e.g. Facebook, GitHub). *Updated 2026-11-12 (PO decision): sign-in / sign-up with Google and Microsoft is now in MVP on the public login and register pages; see `docs/mvp-scope/PO-SCOPE-DECISIONS.md` PSD-09.*
 - Single Sign-On (SSO) with university campus LDAP/SAML.
 - Multi-factor authentication (MFA / SMS OTP).
 - Multi-tenant university administration dashboards.
@@ -119,6 +123,6 @@ Provides secure identity management, authentication, and role-based access contr
 
 ---
 
-## 15. Implementation Status
-**Structurally Scaffolded**  
-*(Domain entities/types `User`, `Role` in `backend/src/modules/user/`, database table `users`, and frontend layout shells exist; production authentication workflows and controllers remain unimplemented.)*
+## 15. Verification
+
+Check [session issuance](../../backend/src/modules/auth/auth.service.ts), [browser persistence](../../frontend/src/stores/authStore.ts) and the [authentication rules](../../.agents/rules/feature-authentication.md). Live OAuth requires separate provider verification.

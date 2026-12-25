@@ -1,0 +1,947 @@
+{
+  "config": {
+    "argv": [
+      "D:\\UngDung\\nodejs\\node.exe",
+      "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "-c",
+      "tests/e2e/playwright.config.ts",
+      "branching-terminal-consistency.spec.ts",
+      "--max-failures=1",
+      "--reporter=json",
+      "--output=D:/CAPSTONE_2026/EduBranch-AI-recovery-integration/docs/qa/evidence/recovery-terminal/r03d-mx3conoe/round3"
+    ],
+    "configFile": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\tests\\e2e\\playwright.config.ts",
+    "rootDir": "D:/CAPSTONE_2026/EduBranch-AI-recovery-integration/frontend/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 1,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/CAPSTONE_2026/EduBranch-AI-recovery-integration/docs/qa/evidence/recovery-terminal/r03d-mx3conoe/round3",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/CAPSTONE_2026/EduBranch-AI-recovery-integration/frontend/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\docs\\qa\\evidence\\recovery-terminal\\r03d-mx3conoe\\round3",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\tests\\e2e",
+        "snapshotDir": "D:\\CAPSTONE_2026\\EduBranch-AI-recovery-integration\\frontend\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:15177",
+          "channel": "chrome",
+          "viewport": {
+            "width": 1440,
+            "height": 1024
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "branching-terminal-consistency.spec.ts",
+      "file": "branching-terminal-consistency.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "outbound target guard blocks a wrong backend before any mutation reaches transport",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 283,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:20:09.141Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-1a84f6a3a78684fefae0",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 110,
+          "column": 1
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1024",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12725,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:20:09.674Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "round3-19-editor-loading.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "round3-20-editor-save-reload.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "round3-21-publish-dialog.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "round3-22-invalid-graph.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "round3-23-player-decision.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "round3-24-terminal-outcome.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "round3-25-journey-review.png"
+                    },
+                    {
+                      "name": "reflection-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-26-reflection-with-optional-course.png"
+                    },
+                    {
+                      "name": "attempt-history",
+                      "contentType": "image/png",
+                      "path": "round3-27-attempt-history.png"
+                    },
+                    {
+                      "name": "review-study-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-28-review-study-with-optional-course.png"
+                    },
+                    {
+                      "name": "draft-case-still-forbidden",
+                      "contentType": "image/png",
+                      "path": "round3-29-draft-case-still-forbidden.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "round3-30-student-inline-403.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "round3-31-statistics.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-fcfd3bfdb7aa51e24a48",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 139,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1280",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12461,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:20:22.426Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "round3-35-editor-loading.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "round3-36-editor-save-reload.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "round3-37-publish-dialog.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "round3-38-invalid-graph.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "round3-39-player-decision.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "round3-40-terminal-outcome.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "round3-41-journey-review.png"
+                    },
+                    {
+                      "name": "reflection-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-42-reflection-with-optional-course.png"
+                    },
+                    {
+                      "name": "attempt-history",
+                      "contentType": "image/png",
+                      "path": "round3-43-attempt-history.png"
+                    },
+                    {
+                      "name": "review-study-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-44-review-study-with-optional-course.png"
+                    },
+                    {
+                      "name": "draft-case-still-forbidden",
+                      "contentType": "image/png",
+                      "path": "round3-45-draft-case-still-forbidden.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "round3-46-student-inline-403.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "round3-47-statistics.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-338a443feddefb444b6e",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 139,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1440",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10894,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:20:34.906Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "round3-51-editor-loading.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "round3-52-editor-save-reload.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "round3-53-publish-dialog.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "round3-54-invalid-graph.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "round3-55-player-decision.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "round3-56-terminal-outcome.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "round3-57-journey-review.png"
+                    },
+                    {
+                      "name": "reflection-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-58-reflection-with-optional-course.png"
+                    },
+                    {
+                      "name": "attempt-history",
+                      "contentType": "image/png",
+                      "path": "round3-59-attempt-history.png"
+                    },
+                    {
+                      "name": "review-study-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-60-review-study-with-optional-course.png"
+                    },
+                    {
+                      "name": "draft-case-still-forbidden",
+                      "contentType": "image/png",
+                      "path": "round3-61-draft-case-still-forbidden.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "round3-62-student-inline-403.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "round3-63-statistics.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-a8cb187c3776227c7c2a",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 139,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics vi 1920",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11159,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:20:45.819Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "round3-67-editor-loading.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "round3-68-editor-save-reload.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "round3-69-publish-dialog.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "round3-70-invalid-graph.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "round3-71-player-decision.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "round3-72-terminal-outcome.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "round3-73-journey-review.png"
+                    },
+                    {
+                      "name": "reflection-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-74-reflection-with-optional-course.png"
+                    },
+                    {
+                      "name": "attempt-history",
+                      "contentType": "image/png",
+                      "path": "round3-75-attempt-history.png"
+                    },
+                    {
+                      "name": "review-study-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-76-review-study-with-optional-course.png"
+                    },
+                    {
+                      "name": "draft-case-still-forbidden",
+                      "contentType": "image/png",
+                      "path": "round3-77-draft-case-still-forbidden.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "round3-78-student-inline-403.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "round3-79-statistics.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-329fe7869d6c84dc2db2",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 139,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1024",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10763,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:20:56.994Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "round3-83-editor-loading.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "round3-84-editor-save-reload.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "round3-85-publish-dialog.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "round3-86-invalid-graph.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "round3-87-player-decision.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "round3-88-terminal-outcome.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "round3-89-journey-review.png"
+                    },
+                    {
+                      "name": "reflection-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-90-reflection-with-optional-course.png"
+                    },
+                    {
+                      "name": "attempt-history",
+                      "contentType": "image/png",
+                      "path": "round3-91-attempt-history.png"
+                    },
+                    {
+                      "name": "review-study-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-92-review-study-with-optional-course.png"
+                    },
+                    {
+                      "name": "draft-case-still-forbidden",
+                      "contentType": "image/png",
+                      "path": "round3-93-draft-case-still-forbidden.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "round3-94-student-inline-403.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "round3-95-statistics.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-fd3bc62b34636f5dc841",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 139,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1280",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10714,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:21:07.775Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "round3-99-editor-loading.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "round3-100-editor-save-reload.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "round3-101-publish-dialog.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "round3-102-invalid-graph.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "round3-103-player-decision.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "round3-104-terminal-outcome.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "round3-105-journey-review.png"
+                    },
+                    {
+                      "name": "reflection-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-106-reflection-with-optional-course.png"
+                    },
+                    {
+                      "name": "attempt-history",
+                      "contentType": "image/png",
+                      "path": "round3-107-attempt-history.png"
+                    },
+                    {
+                      "name": "review-study-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-108-review-study-with-optional-course.png"
+                    },
+                    {
+                      "name": "draft-case-still-forbidden",
+                      "contentType": "image/png",
+                      "path": "round3-109-draft-case-still-forbidden.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "round3-110-student-inline-403.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "round3-111-statistics.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-5ff2e90ccd616f136959",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 139,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1440",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10570,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:21:18.509Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "round3-115-editor-loading.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "round3-116-editor-save-reload.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "round3-117-publish-dialog.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "round3-118-invalid-graph.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "round3-119-player-decision.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "round3-120-terminal-outcome.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "round3-121-journey-review.png"
+                    },
+                    {
+                      "name": "reflection-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-122-reflection-with-optional-course.png"
+                    },
+                    {
+                      "name": "attempt-history",
+                      "contentType": "image/png",
+                      "path": "round3-123-attempt-history.png"
+                    },
+                    {
+                      "name": "review-study-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-124-review-study-with-optional-course.png"
+                    },
+                    {
+                      "name": "draft-case-still-forbidden",
+                      "contentType": "image/png",
+                      "path": "round3-125-draft-case-still-forbidden.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "round3-126-student-inline-403.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "round3-127-statistics.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-238a76c94b043f88739c",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 139,
+          "column": 3
+        },
+        {
+          "title": "Terminal A real editor/player/review/statistics en 1920",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10999,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-30T14:21:29.095Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "editor-loading",
+                      "contentType": "image/png",
+                      "path": "round3-131-editor-loading.png"
+                    },
+                    {
+                      "name": "editor-save-reload",
+                      "contentType": "image/png",
+                      "path": "round3-132-editor-save-reload.png"
+                    },
+                    {
+                      "name": "publish-dialog",
+                      "contentType": "image/png",
+                      "path": "round3-133-publish-dialog.png"
+                    },
+                    {
+                      "name": "invalid-graph",
+                      "contentType": "image/png",
+                      "path": "round3-134-invalid-graph.png"
+                    },
+                    {
+                      "name": "player-decision",
+                      "contentType": "image/png",
+                      "path": "round3-135-player-decision.png"
+                    },
+                    {
+                      "name": "terminal-outcome",
+                      "contentType": "image/png",
+                      "path": "round3-136-terminal-outcome.png"
+                    },
+                    {
+                      "name": "journey-review",
+                      "contentType": "image/png",
+                      "path": "round3-137-journey-review.png"
+                    },
+                    {
+                      "name": "reflection-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-138-reflection-with-optional-course.png"
+                    },
+                    {
+                      "name": "attempt-history",
+                      "contentType": "image/png",
+                      "path": "round3-139-attempt-history.png"
+                    },
+                    {
+                      "name": "review-study-with-optional-course",
+                      "contentType": "image/png",
+                      "path": "round3-140-review-study-with-optional-course.png"
+                    },
+                    {
+                      "name": "draft-case-still-forbidden",
+                      "contentType": "image/png",
+                      "path": "round3-141-draft-case-still-forbidden.png"
+                    },
+                    {
+                      "name": "student-inline-403",
+                      "contentType": "image/png",
+                      "path": "round3-142-student-inline-403.png"
+                    },
+                    {
+                      "name": "statistics",
+                      "contentType": "image/png",
+                      "path": "round3-143-statistics.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "75354b0b395f28d0d904-aacb45cf05f07cc9fe4b",
+          "file": "branching-terminal-consistency.spec.ts",
+          "line": 139,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-30T14:20:08.331Z",
+    "duration": 91960.58300000001,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

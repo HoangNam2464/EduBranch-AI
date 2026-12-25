@@ -1,7 +1,12 @@
 # Feature: Basic Learning-Flow Statistics
 
-> **Authoritative Traceability**: Proposal V1.2 (C1SE_65-EduBranch-AI-Proposal_V1.2.docx)  
-> **Target Package / Module**: Backend `statistics/` · Frontend `pages/lecturer/StatisticsPage.tsx`
+> **Final Acceptance · 2026-12-13 · PO-03** — Use aggregate statistics only (Spec 002 §E8). Keep individual submissions and names in the authorized feedback queue. For a successful response with no activity, show zero counts, explain the empty state and link to the selected case. Keep version counts distinct from the combined total. Missing or failed responses are not zero counts.
+
+
+> - **Document Class**: `[LIVING FEATURE SPEC]`
+> - **Authoritative Traceability**: Proposal V1.2 (lines 65, 87)
+> - **Target Package / Module**: Backend `statistics/` (`BE-028`) · Frontend `pages/statistics/StatisticsPage.tsx`, `components/stats/BranchStatsChart.tsx`
+> - **MVP Scope Status**: **MVP Scope** (`(LATER)` label removed per PO `2026-11-25`, Figma `04.3` synchronized in [`P3-SUPPORT-AND-STATISTICS.md`](../design/screens/P3-SUPPORT-AND-STATISTICS.md)). *(Scope inclusion is distinct from full implementation completion: core `statistics/` `BE-028` / `StatisticsPage.tsx` are implemented on `develop`, whereas anonymized CSV export `BE-033` `OPD-011` and final UI/Visual acceptance remain in progress).*
 
 ---
 
@@ -46,3 +51,9 @@ Provides university lecturers with clear, foundational **Learning-Flow Statistic
    - `review_study_submissions` (`submission_status`, `reflection_status` if Review Study)
 4. Backend returns clean statistics DTO.
 5. Frontend renders summary cards and branch choice breakdowns.
+
+---
+
+## 6. Implementation Status
+**Implemented** *(PR `#76` `BE-028`, PR `#70` `FE-022`, PR `#99` `d03e369` stats E2E, và PR `#101` `832daba` VQA Round 4 đã **MERGED** trên `develop`)*
+*(Backend `statistics/` `BE-028` và real-HTTP aggregation tests `statistics-aggregation.integration` `3/3` PASS PG16 đã hợp nhất trên `develop` tại `d03e369`; frontend `FE-022` PASS Visual QA Round 4 ở `PR #101` `832daba` — bỏ emoji ở select, sửa % làm lại, xếp cột lịch dưới 1280px, KPI 2×2 dưới 1920px, tiêu đề điểm quyết định không cắt ellipsis, trạng thái 403/500/empty — còn chờ `npm run test:visual` và duyệt copy EN `APPROVED` cho `FE-022` `EBA-66`.)*

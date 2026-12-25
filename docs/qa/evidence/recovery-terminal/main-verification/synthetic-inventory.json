@@ -1,0 +1,30 @@
+{
+  "environment": "Isolated RCV02 QA fixture, includes deliberate invalid graph",
+  "host": "127.0.0.1",
+  "port": 5432,
+  "database": "rcv02_887b9e1d3fb74be2",
+  "readOnly": "on",
+  "version": "PostgreSQL 16.14 (Debian 16.14-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+  "revision": "1c7f735+uncommitted-terminal-correction",
+  "date": "2026-11-30T13:50:35.890Z",
+  "counts": {
+    "cases": 17,
+    "nodes": 34,
+    "options": 34,
+    "attempts": 12
+  },
+  "statuses": {
+    "DRAFT": 4,
+    "PUBLISHED": 12,
+    "APPROVED": 1
+  },
+  "violations": {
+    "null_target": {
+      "count": 1,
+      "ids": [
+        "5723846f-59a6-44a1-9a8f-a3b9be3eaf4c"
+      ]
+    }
+  },
+  "otherEnvironments": "UNKNOWN; only this explicit target was inspected"
+}

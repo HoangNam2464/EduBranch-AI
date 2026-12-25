@@ -1,0 +1,145 @@
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { isAxiosError } from "axios";
+import { CheckCircle2 } from "lucide-react";
+import { Button, cx, FOCUS_RING } from "@/components/ds";
+import { authService } from "@/services/authService";
+import { PATHS } from "@/routes/paths";
+import { FormMessage } from "@/pages/auth/components/FormMessage";
+import {
+  AuthFormHeading,
+  AuthSplitLayout,
+  AuthSubmitButton,
+  AuthTextField,
+} from "@/pages/auth/components/AuthLayout";
+import showcaseImage from "@/pages/auth/assets/showcase-recovery.webp";
+
+export function RecoveryBackToLogin() {
+  const { t } = useTranslation();
+  return (
+    <Link
+      to={PATHS.AUTH.LOGIN}
+      className={cx(
+        "rounded-eb-sm text-[15px] leading-[22px] font-normal text-ink-secondary hover:text-ink hover:underline",
+        FOCUS_RING,
+      )}
+    >
+      {t("authRecovery.backToLogin")}
+    </Link>
+  );
+}
+
+export function ForgotPasswordPage() {
+  const { t, i18n } = useTranslation();
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setError(t("g1.errors.emailRequired"));
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError(t("g1.errors.invalidData"));
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const locale = i18n.resolvedLanguage === "en" ? "en" : "vi";
+      await authService.forgotPassword(trimmed, locale);
+      setSubmittedEmail(trimmed);
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 429) {
+        setError(t("g1.errors.tooManyAttempts"));
+      } else if (isAxiosError(err) && !err.response) {
+        setError(t("g1.errors.network"));
+      } else {
+        setError(t("g1.errors.generic"));
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthSplitLayout showcaseImage={showcaseImage} compactShowcase>
+      {submittedEmail ? (
+        <div className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-5">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-eb-lg bg-selected text-primary">
+              <CheckCircle2 size={22} aria-hidden="true" />
+            </span>
+            <h1 className="font-display text-[24px] leading-8 font-semibold tracking-[-0.015em] text-ink">
+              {t("authRecovery.forgot.sentTitle")}
+            </h1>
+          </div>
+
+          <p role="status" className="wrap-anywhere text-[14px] leading-6 text-ink-secondary">
+            {t("authRecovery.forgot.sentDescription", { email: submittedEmail })}
+          </p>
+
+          <div className="rounded-eb-lg bg-canvas p-4 text-[13px] leading-5 text-ink-secondary">
+            {t("authRecovery.forgot.sentHint")}
+          </div>
+
+          <div className="flex w-full flex-col items-center gap-5 pt-2">
+            <Button
+              variant="secondary"
+              size="md"
+              className="w-full"
+              onClick={() => {
+                setSubmittedEmail(null);
+                setError(null);
+              }}
+            >
+              {t("authRecovery.forgot.tryAnotherEmail")}
+            </Button>
+            <RecoveryBackToLogin />
+          </div>
+        </div>
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex w-full max-w-[420px] sm:max-w-[440px] flex-col gap-3.5"
+        >
+          <AuthFormHeading
+            title={t("authRecovery.forgot.title")}
+            subtitle={t("authRecovery.forgot.subtitle")}
+          />
+
+          {error && <FormMessage tone="error">{error}</FormMessage>}
+
+          <AuthTextField
+            id="forgot-email"
+            label={t("authRecovery.forgot.emailLabel")}
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder={t("authRecovery.forgot.emailPlaceholder")}
+          />
+
+          <div className="flex w-full flex-col items-center gap-8">
+            <AuthSubmitButton disabled={loading}>
+              {loading ? t("authRecovery.forgot.submitting") : t("authRecovery.forgot.submit")}
+            </AuthSubmitButton>
+            <RecoveryBackToLogin />
+          </div>
+        </form>
+      )}
+    </AuthSplitLayout>
+  );
+}

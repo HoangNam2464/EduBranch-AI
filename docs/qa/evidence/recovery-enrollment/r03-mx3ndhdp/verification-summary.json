@@ -1,0 +1,180 @@
+{
+  "runId": "r03-mx3ndhdp",
+  "databaseName": "rcv03_cand_mx3ndhdp",
+  "candidateWorktree": "D:/CAPSTONE_2026/EduBranch-AI-rcv03-candidate",
+  "baseSha": "4e5911eec14c4c4ff11e111f4b0290942d41c0f2",
+  "timestamp": "2026-11-30T19:14:46.819Z",
+  "qa016": {
+    "exitCode": 0,
+    "output": "docs/qa/evidence/recovery-enrollment/r03-mx3ndhdp/qa016-review.json",
+    "campaignExecuted": false,
+    "networkRequests": 0,
+    "databaseMutations": 0,
+    "note": "Re-run from candidate root cwd after initial relative-path cwd check exit 1"
+  },
+  "qa021": {
+    "exitCode": 0,
+    "checkCount": 55,
+    "requestCount": 28,
+    "stderr": ""
+  },
+  "qa021Deliberate": {
+    "exitCode": 1,
+    "expected": 1
+  },
+  "qa022": {
+    "exitCode": 0,
+    "checkCount": 101,
+    "requestCount": 58,
+    "stderr": ""
+  },
+  "qa022Deliberate": {
+    "exitCode": 1,
+    "expected": 1
+  },
+  "playwrightRounds": [
+    {
+      "round": 1,
+      "exitCode": 0,
+      "stats": {
+        "startTime": "2026-11-30T19:15:11.505Z",
+        "duration": 57992.376000000004,
+        "expected": 9,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "stderrTail": ""
+    },
+    {
+      "round": 2,
+      "exitCode": 0,
+      "stats": {
+        "startTime": "2026-11-30T19:16:10.449Z",
+        "duration": 56560.724,
+        "expected": 9,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "stderrTail": ""
+    },
+    {
+      "round": 3,
+      "exitCode": 0,
+      "stats": {
+        "startTime": "2026-11-30T19:17:07.936Z",
+        "duration": 58790.297,
+        "expected": 9,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "stderrTail": ""
+    }
+  ],
+  "directLinkVisual": {
+    "unenrolledChecks": [
+      {
+        "width": 1024,
+        "lang": "vi",
+        "ok": true
+      },
+      {
+        "width": 1024,
+        "lang": "en",
+        "ok": true
+      },
+      {
+        "width": 1280,
+        "lang": "vi",
+        "ok": true
+      },
+      {
+        "width": 1280,
+        "lang": "en",
+        "ok": true
+      },
+      {
+        "width": 1440,
+        "lang": "vi",
+        "ok": true
+      },
+      {
+        "width": 1440,
+        "lang": "en",
+        "ok": true
+      },
+      {
+        "width": 1920,
+        "lang": "vi",
+        "ok": true
+      },
+      {
+        "width": 1920,
+        "lang": "en",
+        "ok": true
+      }
+    ],
+    "enrolledChecks": [
+      {
+        "width": 1024,
+        "lang": "vi",
+        "ok": true
+      },
+      {
+        "width": 1024,
+        "lang": "en",
+        "ok": true
+      },
+      {
+        "width": 1440,
+        "lang": "vi",
+        "ok": true
+      },
+      {
+        "width": 1440,
+        "lang": "en",
+        "ok": true
+      }
+    ],
+    "dbEnrollmentAfterUnenrolled": 0,
+    "dbEnrollmentAfterEnrolled": 1,
+    "dbEnrollmentAfterCleanup": 0,
+    "pageErrors": [],
+    "unexpectedConsoleErrors": [
+      "1024-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1024-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1024-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1024-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1280-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1280-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1280-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1280-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1440-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1440-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1440-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1440-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1920-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1920-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1920-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1920-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1024-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1024-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1024-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1024-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1440-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1440-vi: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1440-en: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "1440-en: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "overflowViolations": [
+      "unenrolled-1024-vi-player",
+      "unenrolled-1024-en-player",
+      "enrolled-1024-vi-player",
+      "enrolled-1024-en-player"
+    ],
+    "screenshotsCount": 40
+  },
+  "pngMovedOutOfGitCount": 240
+}

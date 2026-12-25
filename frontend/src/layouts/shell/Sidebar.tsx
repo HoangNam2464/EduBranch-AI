@@ -1,0 +1,224 @@
+import { useId, type MouseEvent } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { LogoMark } from "@/components/brand/LogoMark";
+import { SHELL_ICONS } from "@/layouts/shell/icons";
+import type { ShellNav, ShellNavItem } from "@/layouts/shell/shellRoutes";
+import { authService } from "@/services/authService";
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
+export interface SidebarProps {
+  nav: ShellNav;
+  collapsed: boolean;
+  compact: boolean;
+  onToggleCollapsed: () => void;
+  homePath: string;
+  showAccount?: boolean;
+  userName?: string;
+  userEmail?: string;
+  initials?: string;
+  onSignOut: () => void;
+  onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}
+
+function NavItem({ item, collapsed, onNavigate }: {
+  item: ShellNavItem;
+  collapsed: boolean;
+  onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const { t } = useTranslation();
+  const Icon = SHELL_ICONS[item.icon];
+  const label = t(item.labelKey);
+  const shape = `relative flex h-10 items-center rounded-r-eb-md ${collapsed ? "w-12 pl-4" : "w-[204px] gap-[14px] px-4"}`;
+  const tone = item.active
+    ? "bg-primary text-ink-inverse font-medium"
+    : "bg-surface text-ink-secondary font-normal hover:bg-canvas hover:text-ink";
+  const content = (
+    <>
+      <Icon size={16} strokeWidth={item.active ? 2.4 : 1.95} aria-hidden="true" className="relative z-10 shrink-0" />
+      {!collapsed && <span className="relative z-10 truncate text-[13.5px] leading-5">{label}</span>}
+    </>
+  );
+
+  if (!item.to) {
+    const hint = item.disabledHintKey ? t(item.disabledHintKey) : undefined;
+    return (
+      <span
+        role="link"
+        aria-disabled="true"
+        aria-label={collapsed ? label : undefined}
+        title={hint ?? (collapsed ? label : undefined)}
+        className={`${shape} cursor-not-allowed bg-surface font-normal text-ink-muted`}
+      >
+        {content}
+      </span>
+    );
+  }
+
+  return (
+    <Link
+      to={item.to}
+      onClick={onNavigate}
+      aria-current={item.active ? "page" : undefined}
+      aria-label={collapsed ? label : undefined}
+      title={label}
+      className={`${shape} ${tone} ${FOCUS}`}
+    >
+      {content}
+    </Link>
+  );
+}
+
+export function Sidebar({
+  nav,
+  collapsed,
+  compact,
+  onToggleCollapsed,
+  homePath,
+  showAccount,
+  userName,
+  userEmail,
+  initials,
+  onSignOut,
+  onNavigate,
+}: SidebarProps) {
+  const { t } = useTranslation();
+  const navigationId = useId();
+
+  const handleSignOut = async () => {
+    try {
+      await authService.logout();
+    } catch {
+    }
+    onSignOut();
+  };
+
+  const handleBrandClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    onNavigate?.(e);
+    if (window.location.pathname === homePath) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
+  };
+
+  return (
+    <aside
+      aria-label={t("shell.sidebar")}
+      className={`sticky top-0 flex h-dvh max-h-dvh shrink-0 flex-col overflow-hidden border-r border-line-soft bg-surface transition-[width] duration-200 motion-reduce:transition-none ${
+        collapsed ? "w-[72px]" : "w-56"
+      }`}
+    >
+      {collapsed ? (
+        <div className="flex h-20 shrink-0 flex-col items-center pt-7 pb-6">
+          <Link
+            to={homePath}
+            onClick={handleBrandClick}
+            aria-label={t("common.backHome")}
+            title={`${t("common.appName")}: ${t("common.backHome")}`}
+            className={`rounded-eb-md transition-opacity hover:opacity-85 ${FOCUS}`}
+          >
+            <LogoMark />
+          </Link>
+        </div>
+      ) : (
+        <div className="flex h-[102px] shrink-0 flex-col gap-1.5 pt-7 pr-5 pb-6 pl-8">
+          <Link
+            to={homePath}
+            onClick={handleBrandClick}
+            title={`${t("common.appName")}: ${t("common.backHome")}`}
+            className={`flex h-7 items-center gap-2.5 rounded-eb-md transition-opacity hover:opacity-85 ${FOCUS}`}
+          >
+            <LogoMark />
+            <span className="text-xl leading-7 font-semibold tracking-[-0.015em] text-ink">{t("common.appName")}</span>
+          </Link>
+          <span className="text-[11px] leading-4 font-semibold tracking-[0.04em] text-ink-secondary uppercase">
+            {t(nav.workspaceKey)}
+          </span>
+        </div>
+      )}
+
+      <nav
+        id={navigationId}
+        aria-label={t("shell.mainNav")}
+        className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line ${
+          collapsed ? "px-3" : "pr-5"
+        }`}
+      >
+        <ul className="flex flex-col gap-1.5 py-1">
+          {nav.items.map((item) => (
+            <li key={item.id}>
+              <NavItem
+                item={item}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+              />
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {collapsed ? (
+        <div className="mt-auto flex shrink-0 flex-col items-center gap-1.5 border-t border-line-soft pt-3 pb-4">
+          {!compact && (
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-controls={navigationId}
+              aria-label={t("shell.expand")}
+              aria-expanded="false"
+              title={t("shell.expand")}
+              className={`flex h-9 w-12 items-center justify-center rounded-eb-md text-ink-secondary hover:bg-canvas hover:text-ink ${FOCUS}`}
+            >
+              <ChevronRight size={16} strokeWidth={1.71} aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void handleSignOut()}
+            aria-label={t("common.logout")}
+            title={t("common.logout")}
+            className={`flex h-9 w-12 items-center justify-center rounded-eb-md text-ink-secondary hover:bg-canvas hover:text-ink ${FOCUS}`}
+          >
+            <LogOut size={16} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <div className="mt-auto flex shrink-0 flex-col gap-1.5 border-t border-line-soft px-4 pt-3 pb-4">
+          {!compact && (
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-controls={navigationId}
+              aria-expanded="true"
+              className={`flex h-9 w-full items-center gap-[14px] rounded-eb-md px-3 text-left text-xs leading-4 font-normal text-ink-secondary hover:bg-canvas hover:text-ink ${FOCUS}`}
+            >
+              <ChevronLeft size={16} strokeWidth={1.71} aria-hidden="true" className="shrink-0" />
+              {t("shell.collapse")}
+            </button>
+          )}
+          {showAccount && userName && (
+            <div className="flex items-center gap-3 px-2 py-2">
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-eb-md bg-selected text-sm font-medium text-primary">
+                {initials}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-ink" title={userName}>{userName}</p>
+                <p className="wrap-anywhere text-xs text-ink-secondary" title={userEmail}>{userEmail}</p>
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => void handleSignOut()}
+            className={`flex h-9 w-full items-center gap-[14px] rounded-eb-md px-3 text-left text-sm leading-5 font-normal text-ink-secondary hover:bg-canvas hover:text-ink ${FOCUS}`}
+          >
+            <LogOut size={16} strokeWidth={2} aria-hidden="true" />
+            {t("common.logout")}
+          </button>
+        </div>
+      )}
+    </aside>
+  );
+}

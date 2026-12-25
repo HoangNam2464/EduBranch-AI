@@ -1,0 +1,1497 @@
+{
+  "runId": "r03-mx3ndhdp",
+  "requests": [
+    {
+      "name": "preflight",
+      "method": "GET",
+      "path": "/courses/01ed803e-e03f-430e-b59e-a3b08ca0975a",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "01ed803e-e03f-430e-b59e-a3b08ca0975a",
+          "name": "RCV03 Candidate Verification r03-mx3ndhdp",
+          "description": "Isolated verification course on develop post PR #107",
+          "course_code": "RCV03-r03-mx3ndhdp",
+          "lecturer_id": "22d96e02-3525-4f69-943a-c643b04fb684",
+          "active": true,
+          "is_active": true,
+          "created_at": "2026-11-30T19:14:51.119Z",
+          "updated_at": "2026-11-30T19:14:51.135Z"
+        }
+      }
+    },
+    {
+      "name": "login-admin",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "accessToken": "[REDACTED]",
+          "tokenType": "[REDACTED]",
+          "expiresIn": 28800,
+          "user": {
+            "id": "db19eabb-9886-4961-ad86-59fbe5abac71",
+            "email": "admin.r03-mx3ndhdp@isolated.edubranch.test",
+            "fullName": "RCV03 admin",
+            "role": "ADMIN"
+          }
+        }
+      }
+    },
+    {
+      "name": "login-lecturer",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "accessToken": "[REDACTED]",
+          "tokenType": "[REDACTED]",
+          "expiresIn": 28800,
+          "user": {
+            "id": "22d96e02-3525-4f69-943a-c643b04fb684",
+            "email": "lecturer.r03-mx3ndhdp@isolated.edubranch.test",
+            "fullName": "RCV03 lecturer",
+            "role": "LECTURER"
+          }
+        }
+      }
+    },
+    {
+      "name": "login-student",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "accessToken": "[REDACTED]",
+          "tokenType": "[REDACTED]",
+          "expiresIn": 28800,
+          "user": {
+            "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+            "email": "student.r03-mx3ndhdp@isolated.edubranch.test",
+            "fullName": "RCV03 student",
+            "role": "STUDENT"
+          }
+        }
+      }
+    },
+    {
+      "name": "baseline-users",
+      "method": "GET",
+      "path": "/admin/users?role=STUDENT&page=1&size=100",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "users": [
+            {
+              "id": "2512c766-5eb3-4c4c-a36f-2e751813b4e2",
+              "name": "RCV03 outsider",
+              "email": "outsider.r03-mx3ndhdp@isolated.edubranch.test",
+              "role": "STUDENT",
+              "status": "ACTIVE",
+              "createdAt": "2026-11-30T19:14:50.376Z",
+              "coursesInfo": "0",
+              "attemptCount": 0
+            },
+            {
+              "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+              "name": "RCV03 student",
+              "email": "student.r03-mx3ndhdp@isolated.edubranch.test",
+              "role": "STUDENT",
+              "status": "ACTIVE",
+              "createdAt": "2026-11-30T19:14:50.136Z",
+              "coursesInfo": "0",
+              "attemptCount": 1
+            }
+          ],
+          "metrics": {
+            "totalUsers": 5,
+            "lecturers": 2,
+            "students": 2,
+            "lockedUsers": 0
+          },
+          "total": 2,
+          "page": 1,
+          "size": 100
+        }
+      }
+    },
+    {
+      "name": "settings-before",
+      "method": "GET",
+      "path": "/admin/settings",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "platformName": "EduBranch AI",
+          "operatorUnit": "",
+          "loginNotice": "",
+          "supportEmail": "",
+          "aiPolicyNote": "",
+          "limits": {
+            "fileFormats": "PDF, DOCX",
+            "maxFileSize": "50 MB",
+            "registration": "OPEN_LECTURER_STUDENT",
+            "version": "1.0.0",
+            "timezone": "Asia/Ho_Chi_Minh"
+          }
+        }
+      }
+    },
+    {
+      "name": "rbac-lecturer-overview",
+      "method": "GET",
+      "path": "/admin/overview",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-lecturer-users",
+      "method": "GET",
+      "path": "/admin/users?page=1&size=5",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-lecturer-lock",
+      "method": "PATCH",
+      "path": "/admin/users/ad2d9bd4-a855-4f33-bced-0d87a163716d/status",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-lecturer-role",
+      "method": "PATCH",
+      "path": "/admin/users/ad2d9bd4-a855-4f33-bced-0d87a163716d/role",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-lecturer-courses",
+      "method": "GET",
+      "path": "/admin/courses?page=1&size=5",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-lecturer-cases",
+      "method": "GET",
+      "path": "/admin/cases?page=1&size=5",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-lecturer-ai-service",
+      "method": "GET",
+      "path": "/admin/ai-service",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-lecturer-logs",
+      "method": "GET",
+      "path": "/admin/logs?page=1&size=5",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-lecturer-settings",
+      "method": "GET",
+      "path": "/admin/settings",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-lecturer-settings-write",
+      "method": "PUT",
+      "path": "/admin/settings",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-student-overview",
+      "method": "GET",
+      "path": "/admin/overview",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-student-users",
+      "method": "GET",
+      "path": "/admin/users?page=1&size=5",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-student-lock",
+      "method": "PATCH",
+      "path": "/admin/users/ad2d9bd4-a855-4f33-bced-0d87a163716d/status",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-student-role",
+      "method": "PATCH",
+      "path": "/admin/users/ad2d9bd4-a855-4f33-bced-0d87a163716d/role",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-student-courses",
+      "method": "GET",
+      "path": "/admin/courses?page=1&size=5",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-student-cases",
+      "method": "GET",
+      "path": "/admin/cases?page=1&size=5",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-student-ai-service",
+      "method": "GET",
+      "path": "/admin/ai-service",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-student-logs",
+      "method": "GET",
+      "path": "/admin/logs?page=1&size=5",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-student-settings",
+      "method": "GET",
+      "path": "/admin/settings",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "rbac-student-settings-write",
+      "method": "PUT",
+      "path": "/admin/settings",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "valid-filter",
+      "method": "GET",
+      "path": "/admin/users?role=STUDENT&status=ACTIVE&page=1&size=5",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "users": [
+            {
+              "id": "2512c766-5eb3-4c4c-a36f-2e751813b4e2",
+              "name": "RCV03 outsider",
+              "email": "outsider.r03-mx3ndhdp@isolated.edubranch.test",
+              "role": "STUDENT",
+              "status": "ACTIVE",
+              "createdAt": "2026-11-30T19:14:50.376Z",
+              "coursesInfo": "0",
+              "attemptCount": 0
+            },
+            {
+              "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+              "name": "RCV03 student",
+              "email": "student.r03-mx3ndhdp@isolated.edubranch.test",
+              "role": "STUDENT",
+              "status": "ACTIVE",
+              "createdAt": "2026-11-30T19:14:50.136Z",
+              "coursesInfo": "0",
+              "attemptCount": 1
+            }
+          ],
+          "metrics": {
+            "totalUsers": 5,
+            "lecturers": 2,
+            "students": 2,
+            "lockedUsers": 0
+          },
+          "total": 2,
+          "page": 1,
+          "size": 5
+        }
+      }
+    },
+    {
+      "name": "valid-filter",
+      "method": "GET",
+      "path": "/admin/courses?status=ACTIVE&page=1&size=5",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "courses": [
+            {
+              "id": "01ed803e-e03f-430e-b59e-a3b08ca0975a",
+              "name": "RCV03 Candidate Verification r03-mx3ndhdp",
+              "courseCode": "RCV03-r03-mx3ndhdp",
+              "lecturerName": "RCV03 lecturer",
+              "status": "ACTIVE",
+              "materialsCount": 0,
+              "materialsReady": 0,
+              "errorCount": 0,
+              "casesCount": 3,
+              "attemptsCount": 1,
+              "description": "Isolated verification course on develop post PR #107",
+              "createdAt": "2026-11-30T19:14:51.119Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "size": 5
+        }
+      }
+    },
+    {
+      "name": "valid-filter",
+      "method": "GET",
+      "path": "/admin/cases?status=PUBLISHED&page=1&size=5",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "cases": [
+            {
+              "id": "76378a36-07b6-43b1-aa44-6abb17cbf9ad",
+              "title": "RCV03 Direct-Link Review Study",
+              "courseId": "01ed803e-e03f-430e-b59e-a3b08ca0975a",
+              "courseName": "RCV03 Candidate Verification r03-mx3ndhdp",
+              "courseCode": "RCV03-r03-mx3ndhdp",
+              "learningMode": "REVIEW_STUDY",
+              "status": "PUBLISHED",
+              "nodesCount": 0,
+              "updatedAt": "2026-11-30T19:14:51.161Z"
+            },
+            {
+              "id": "03025e96-1e56-4979-b5fb-d8b2f1b6d529",
+              "title": "RCV03 Direct-Link Branching Case",
+              "courseId": "01ed803e-e03f-430e-b59e-a3b08ca0975a",
+              "courseName": "RCV03 Candidate Verification r03-mx3ndhdp",
+              "courseCode": "RCV03-r03-mx3ndhdp",
+              "learningMode": "BRANCHING_STUDY",
+              "status": "PUBLISHED",
+              "nodesCount": 4,
+              "updatedAt": "2026-11-30T19:14:51.141Z"
+            }
+          ],
+          "analytics": {
+            "totalCases": 3,
+            "byStatus": {
+              "draft": 1,
+              "reviewed": 0,
+              "approved": 0,
+              "published": 2
+            },
+            "byMode": {
+              "branching": 2,
+              "review": 1
+            },
+            "recentUpdates": [
+              {
+                "id": "7366940b-f676-4942-8033-9fc380066cc1",
+                "title": "RCV03 Draft Case",
+                "updatedAt": "2026-11-30T19:14:51.165Z",
+                "learningMode": "BRANCHING_STUDY"
+              },
+              {
+                "id": "76378a36-07b6-43b1-aa44-6abb17cbf9ad",
+                "title": "RCV03 Direct-Link Review Study",
+                "updatedAt": "2026-11-30T19:14:51.161Z",
+                "learningMode": "REVIEW_STUDY"
+              },
+              {
+                "id": "03025e96-1e56-4979-b5fb-d8b2f1b6d529",
+                "title": "RCV03 Direct-Link Branching Case",
+                "updatedAt": "2026-11-30T19:14:51.141Z",
+                "learningMode": "BRANCHING_STUDY"
+              }
+            ]
+          },
+          "total": 2,
+          "page": 1,
+          "size": 5
+        }
+      }
+    },
+    {
+      "name": "valid-filter",
+      "method": "GET",
+      "path": "/admin/logs?timeRange=7d&order=newest&page=1&size=5",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "logs": [
+            {
+              "id": "676a1123-2022-47e8-abe0-8403e45b8158",
+              "code": "EV-676A1123",
+              "actorName": "RCV03 student",
+              "actorEmail": "student.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:06.804Z",
+              "eventTitle": "LOGIN_SUCCEEDED",
+              "eventMeta": "",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "4feda3e8-c660-4b20-9084-52a38f257972",
+              "code": "EV-4FEDA3E8",
+              "actorName": "RCV03 lecturer",
+              "actorEmail": "lecturer.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:06.568Z",
+              "eventTitle": "LOGIN_SUCCEEDED",
+              "eventMeta": "",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "f595592b-a334-49c5-82a5-a1f1784f91c1",
+              "code": "EV-F595592B",
+              "actorName": "RCV03 admin",
+              "actorEmail": "admin.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:06.312Z",
+              "eventTitle": "LOGIN_SUCCEEDED",
+              "eventMeta": "",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "7c2936a6-6004-4280-9227-b918d8bd2300",
+              "code": "EV-7C2936A6",
+              "actorName": "RCV03 student",
+              "actorEmail": "student.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:04.781Z",
+              "eventTitle": "LOGIN_SUCCEEDED",
+              "eventMeta": "",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "4fe256cf-aa0e-4acd-891e-1e5f5675a606",
+              "code": "EV-4FE256CF",
+              "actorName": "RCV03 outsider",
+              "actorEmail": "outsider.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:04.457Z",
+              "eventTitle": "LOGIN_SUCCEEDED",
+              "eventMeta": "",
+              "status": "SUCCESS"
+            }
+          ],
+          "metrics": {
+            "eventsToday": 23,
+            "loginCount": 18,
+            "aiGenerationsCount": 0,
+            "errorsCount": 0
+          },
+          "total": 23,
+          "page": 1,
+          "size": 5
+        }
+      }
+    },
+    {
+      "name": "empty-page",
+      "method": "GET",
+      "path": "/admin/users?page=999999&size=5",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "users": [],
+          "metrics": {
+            "totalUsers": 5,
+            "lecturers": 2,
+            "students": 2,
+            "lockedUsers": 0
+          },
+          "total": 5,
+          "page": 999999,
+          "size": 5
+        }
+      }
+    },
+    {
+      "name": "empty-page",
+      "method": "GET",
+      "path": "/admin/logs?page=999999&size=5",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "logs": [],
+          "metrics": {
+            "eventsToday": 23,
+            "loginCount": 18,
+            "aiGenerationsCount": 0,
+            "errorsCount": 0
+          },
+          "total": 23,
+          "page": 999999,
+          "size": 5
+        }
+      }
+    },
+    {
+      "name": "invalid-filter",
+      "method": "GET",
+      "path": "/admin/users?role=ROOT",
+      "status": 400,
+      "response": {
+        "message": [
+          "role must be one of the following values: STUDENT, LECTURER, ADMIN"
+        ],
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    {
+      "name": "lock",
+      "method": "PATCH",
+      "path": "/admin/users/ad2d9bd4-a855-4f33-bced-0d87a163716d/status",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+          "status": "LOCKED"
+        }
+      }
+    },
+    {
+      "name": "locked-login",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 401,
+      "response": {
+        "message": "Invalid email or password",
+        "error": "Unauthorized",
+        "statusCode": 401
+      }
+    },
+    {
+      "name": "locked-issued-token",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 401,
+      "response": {
+        "message": "Account is locked",
+        "error": "Unauthorized",
+        "statusCode": 401
+      }
+    },
+    {
+      "name": "unlock",
+      "method": "PATCH",
+      "path": "/admin/users/ad2d9bd4-a855-4f33-bced-0d87a163716d/status",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+          "status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "name": "login-student",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "accessToken": "[REDACTED]",
+          "tokenType": "[REDACTED]",
+          "expiresIn": 28800,
+          "user": {
+            "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+            "email": "student.r03-mx3ndhdp@isolated.edubranch.test",
+            "fullName": "RCV03 student",
+            "role": "STUDENT"
+          }
+        }
+      }
+    },
+    {
+      "name": "role-change",
+      "method": "PATCH",
+      "path": "/admin/users/ad2d9bd4-a855-4f33-bced-0d87a163716d/role",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+          "role": "LECTURER"
+        }
+      }
+    },
+    {
+      "name": "changed-role-admin",
+      "method": "GET",
+      "path": "/admin/overview",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "restore-student",
+      "method": "PATCH",
+      "path": "/admin/users/ad2d9bd4-a855-4f33-bced-0d87a163716d/role",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+          "role": "STUDENT"
+        }
+      }
+    },
+    {
+      "name": "login-student",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "accessToken": "[REDACTED]",
+          "tokenType": "[REDACTED]",
+          "expiresIn": 28800,
+          "user": {
+            "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+            "email": "student.r03-mx3ndhdp@isolated.edubranch.test",
+            "fullName": "RCV03 student",
+            "role": "STUDENT"
+          }
+        }
+      }
+    },
+    {
+      "name": "audit",
+      "method": "GET",
+      "path": "/admin/logs?eventType=USER_LOCKED,USER_UNLOCKED,USER_ROLE_CHANGED&timeRange=today&page=1&size=100",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "logs": [
+            {
+              "id": "84eae176-0869-4db0-be50-24dd35d78c72",
+              "code": "EV-84EAE176",
+              "actorName": "RCV03 admin",
+              "actorEmail": "admin.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:07.796Z",
+              "eventTitle": "USER_ROLE_CHANGED",
+              "eventMeta": "LECTURER → STUDENT · RCV03 student",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "45068a09-e3e9-4d8c-aa2e-4290610c5b9b",
+              "code": "EV-45068A09",
+              "actorName": "RCV03 admin",
+              "actorEmail": "admin.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:07.775Z",
+              "eventTitle": "USER_ROLE_CHANGED",
+              "eventMeta": "STUDENT → LECTURER · RCV03 student",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "b8aa3cda-7b62-4e2a-a226-bd25186d1758",
+              "code": "EV-B8AA3CDA",
+              "actorName": "RCV03 admin",
+              "actorEmail": "admin.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:07.521Z",
+              "eventTitle": "USER_UNLOCKED",
+              "eventMeta": "RCV03 student",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "ac9eaeac-cdea-451e-965e-ed24fd3494be",
+              "code": "EV-AC9EAEAC",
+              "actorName": "RCV03 admin",
+              "actorEmail": "admin.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:07.248Z",
+              "eventTitle": "USER_LOCKED",
+              "eventMeta": "RCV03 student",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "25ef1bba-9dfb-4a2b-987c-6a1dee4c3d67",
+              "code": "EV-25EF1BBA",
+              "actorName": "RCV03 admin",
+              "actorEmail": "admin.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:03.752Z",
+              "eventTitle": "USER_ROLE_CHANGED",
+              "eventMeta": "LECTURER → STUDENT · RCV03 student",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "e8e1a75d-1069-4ce5-a5a6-32b947e02e99",
+              "code": "EV-E8E1A75D",
+              "actorName": "RCV03 admin",
+              "actorEmail": "admin.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:03.729Z",
+              "eventTitle": "USER_ROLE_CHANGED",
+              "eventMeta": "STUDENT → LECTURER · RCV03 student",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "2288b0b2-405c-45be-8a41-96238b947bf1",
+              "code": "EV-2288B0B2",
+              "actorName": "RCV03 admin",
+              "actorEmail": "admin.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:03.45Z",
+              "eventTitle": "USER_UNLOCKED",
+              "eventMeta": "RCV03 student",
+              "status": "SUCCESS"
+            },
+            {
+              "id": "e1349d90-1cea-4253-b59a-fb642da85d77",
+              "code": "EV-E1349D90",
+              "actorName": "RCV03 admin",
+              "actorEmail": "admin.r03-mx3ndhdp@isolated.edubranch.test",
+              "timestamp": "2026-11-30T19:15:03.164Z",
+              "eventTitle": "USER_LOCKED",
+              "eventMeta": "RCV03 student",
+              "status": "SUCCESS"
+            }
+          ],
+          "metrics": {
+            "eventsToday": 30,
+            "loginCount": 20,
+            "aiGenerationsCount": 0,
+            "errorsCount": 0
+          },
+          "total": 8,
+          "page": 1,
+          "size": 100
+        }
+      }
+    },
+    {
+      "name": "admin-direct-student-work",
+      "method": "GET",
+      "path": "/branching-attempts/3bdb9280-e874-42db-b1d1-c37cf21284e4",
+      "status": 403,
+      "response": {
+        "message": "You do not have permission to view this attempt",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "admin-direct-student-work",
+      "method": "GET",
+      "path": "/branching-attempts/3bdb9280-e874-42db-b1d1-c37cf21284e4/reasonings",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role STUDENT",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "admin-direct-student-work",
+      "method": "GET",
+      "path": "/reasoning/9b7a0852-7283-48bd-8a7a-c487e4cb2b0a",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role STUDENT",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "student-own-attempt-list",
+      "method": "GET",
+      "path": "/cases/03025e96-1e56-4979-b5fb-d8b2f1b6d529/attempts",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": [
+          {
+            "id": "3bdb9280-e874-42db-b1d1-c37cf21284e4",
+            "attempt_number": 1,
+            "is_completed": true,
+            "reflection_status": "NOT_STARTED",
+            "started_at": "2026-11-30T19:14:51.168Z",
+            "completed_at": "2026-11-30T19:14:51.168Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "login-outsider",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "accessToken": "[REDACTED]",
+          "tokenType": "[REDACTED]",
+          "expiresIn": 28800,
+          "user": {
+            "id": "2512c766-5eb3-4c4c-a36f-2e751813b4e2",
+            "email": "outsider.r03-mx3ndhdp@isolated.edubranch.test",
+            "fullName": "RCV03 outsider",
+            "role": "STUDENT"
+          }
+        }
+      }
+    },
+    {
+      "name": "outsider-own-attempt-list",
+      "method": "GET",
+      "path": "/cases/03025e96-1e56-4979-b5fb-d8b2f1b6d529/attempts",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": []
+      }
+    },
+    {
+      "name": "admin-student-attempt-list",
+      "method": "GET",
+      "path": "/cases/03025e96-1e56-4979-b5fb-d8b2f1b6d529/attempts",
+      "status": 403,
+      "response": {
+        "message": "Invalid student identity",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "shared-rubric-admin",
+      "method": "GET",
+      "path": "/evaluation/rubrics?caseId=03025e96-1e56-4979-b5fb-d8b2f1b6d529",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": []
+      }
+    },
+    {
+      "name": "shared-rubric-lecturer",
+      "method": "GET",
+      "path": "/evaluation/rubrics?caseId=03025e96-1e56-4979-b5fb-d8b2f1b6d529",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": []
+      }
+    },
+    {
+      "name": "shared-rubric-student",
+      "method": "GET",
+      "path": "/evaluation/rubrics?caseId=03025e96-1e56-4979-b5fb-d8b2f1b6d529",
+      "status": 403,
+      "response": {
+        "message": "Forbidden resource: requires role LECTURER or ADMIN",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "name": "finally-unlock",
+      "method": "PATCH",
+      "path": "/admin/users/ad2d9bd4-a855-4f33-bced-0d87a163716d/status",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+          "status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "name": "finally-role",
+      "method": "PATCH",
+      "path": "/admin/users/ad2d9bd4-a855-4f33-bced-0d87a163716d/role",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+          "role": "STUDENT"
+        }
+      }
+    },
+    {
+      "name": "login-student",
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "accessToken": "[REDACTED]",
+          "tokenType": "[REDACTED]",
+          "expiresIn": 28800,
+          "user": {
+            "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+            "email": "student.r03-mx3ndhdp@isolated.edubranch.test",
+            "fullName": "RCV03 student",
+            "role": "STUDENT"
+          }
+        }
+      }
+    },
+    {
+      "name": "restored-profile",
+      "method": "GET",
+      "path": "/users/me",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "id": "ad2d9bd4-a855-4f33-bced-0d87a163716d",
+          "email": "student.r03-mx3ndhdp@isolated.edubranch.test",
+          "fullName": "RCV03 student",
+          "role": "STUDENT",
+          "createdAt": "2026-11-30T19:14:50.136Z",
+          "language": "vi"
+        }
+      }
+    },
+    {
+      "name": "settings-after",
+      "method": "GET",
+      "path": "/admin/settings",
+      "status": 200,
+      "response": {
+        "status": "SUCCESS",
+        "data": {
+          "platformName": "EduBranch AI",
+          "operatorUnit": "",
+          "loginNotice": "",
+          "supportEmail": "",
+          "aiPolicyNote": "",
+          "limits": {
+            "fileFormats": "PDF, DOCX",
+            "maxFileSize": "50 MB",
+            "registration": "OPEN_LECTURER_STUDENT",
+            "version": "1.0.0",
+            "timezone": "Asia/Ho_Chi_Minh"
+          }
+        }
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "DB sentinel exact target",
+      "passed": true
+    },
+    {
+      "name": "preflight status 200",
+      "passed": true
+    },
+    {
+      "name": "API sentinel exact DB marker",
+      "passed": true
+    },
+    {
+      "name": "login-admin status 200",
+      "passed": true
+    },
+    {
+      "name": "login-admin identity",
+      "passed": true
+    },
+    {
+      "name": "login-admin token usable",
+      "passed": true
+    },
+    {
+      "name": "login-lecturer status 200",
+      "passed": true
+    },
+    {
+      "name": "login-lecturer identity",
+      "passed": true
+    },
+    {
+      "name": "login-lecturer token usable",
+      "passed": true
+    },
+    {
+      "name": "login-student status 200",
+      "passed": true
+    },
+    {
+      "name": "login-student identity",
+      "passed": true
+    },
+    {
+      "name": "login-student token usable",
+      "passed": true
+    },
+    {
+      "name": "baseline-users status 200",
+      "passed": true
+    },
+    {
+      "name": "fixture snapshot object",
+      "passed": true
+    },
+    {
+      "name": "fixture starts active student",
+      "passed": true
+    },
+    {
+      "name": "settings-before status 200",
+      "passed": true
+    },
+    {
+      "name": "rbac-lecturer-overview status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-lecturer-users status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-lecturer-lock status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-lecturer-role status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-lecturer-courses status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-lecturer-cases status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-lecturer-ai-service status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-lecturer-logs status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-lecturer-settings status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-lecturer-settings-write status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-student-overview status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-student-users status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-student-lock status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-student-role status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-student-courses status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-student-cases status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-student-ai-service status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-student-logs status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-student-settings status 403",
+      "passed": true
+    },
+    {
+      "name": "rbac-student-settings-write status 403",
+      "passed": true
+    },
+    {
+      "name": "valid-filter status 200",
+      "passed": true
+    },
+    {
+      "name": "filter-data object",
+      "passed": true
+    },
+    {
+      "name": "read models exclude detailed student work",
+      "passed": true
+    },
+    {
+      "name": "valid-filter status 200",
+      "passed": true
+    },
+    {
+      "name": "filter-data object",
+      "passed": true
+    },
+    {
+      "name": "read models exclude detailed student work",
+      "passed": true
+    },
+    {
+      "name": "valid-filter status 200",
+      "passed": true
+    },
+    {
+      "name": "filter-data object",
+      "passed": true
+    },
+    {
+      "name": "read models exclude detailed student work",
+      "passed": true
+    },
+    {
+      "name": "valid-filter status 200",
+      "passed": true
+    },
+    {
+      "name": "filter-data object",
+      "passed": true
+    },
+    {
+      "name": "read models exclude detailed student work",
+      "passed": true
+    },
+    {
+      "name": "empty-page status 200",
+      "passed": true
+    },
+    {
+      "name": "empty-data object",
+      "passed": true
+    },
+    {
+      "name": "empty users page is actual array",
+      "passed": true
+    },
+    {
+      "name": "empty-page status 200",
+      "passed": true
+    },
+    {
+      "name": "empty-data object",
+      "passed": true
+    },
+    {
+      "name": "empty logs page is actual array",
+      "passed": true
+    },
+    {
+      "name": "invalid-filter status 400",
+      "passed": true
+    },
+    {
+      "name": "lock status 200",
+      "passed": true
+    },
+    {
+      "name": "locked-login status 401",
+      "passed": true
+    },
+    {
+      "name": "locked-issued-token status 401",
+      "passed": true
+    },
+    {
+      "name": "unlock status 200",
+      "passed": true
+    },
+    {
+      "name": "login-student status 200",
+      "passed": true
+    },
+    {
+      "name": "login-student identity",
+      "passed": true
+    },
+    {
+      "name": "login-student token usable",
+      "passed": true
+    },
+    {
+      "name": "role-change status 200",
+      "passed": true
+    },
+    {
+      "name": "changed-role-admin status 403",
+      "passed": true
+    },
+    {
+      "name": "restore-student status 200",
+      "passed": true
+    },
+    {
+      "name": "login-student status 200",
+      "passed": true
+    },
+    {
+      "name": "login-student identity",
+      "passed": true
+    },
+    {
+      "name": "login-student token usable",
+      "passed": true
+    },
+    {
+      "name": "audit status 200",
+      "passed": true
+    },
+    {
+      "name": "audit list array",
+      "passed": true
+    },
+    {
+      "name": "audit USER_LOCKED for fixture",
+      "passed": true
+    },
+    {
+      "name": "audit USER_UNLOCKED for fixture",
+      "passed": true
+    },
+    {
+      "name": "audit USER_ROLE_CHANGED for fixture",
+      "passed": true
+    },
+    {
+      "name": "seeded attemptId required",
+      "passed": true
+    },
+    {
+      "name": "seeded reasoningId required",
+      "passed": true
+    },
+    {
+      "name": "admin-direct-student-work status 403",
+      "passed": true
+    },
+    {
+      "name": "admin-direct-student-work status 403",
+      "passed": true
+    },
+    {
+      "name": "admin-direct-student-work status 403",
+      "passed": true
+    },
+    {
+      "name": "student-own-attempt-list status 200",
+      "passed": true
+    },
+    {
+      "name": "student attempt list is actual array",
+      "passed": true
+    },
+    {
+      "name": "exact seeded student attempt exists",
+      "passed": true
+    },
+    {
+      "name": "login-outsider status 200",
+      "passed": true
+    },
+    {
+      "name": "login-outsider identity",
+      "passed": true
+    },
+    {
+      "name": "login-outsider token usable",
+      "passed": true
+    },
+    {
+      "name": "outsider-own-attempt-list status 200",
+      "passed": true
+    },
+    {
+      "name": "outsider own-scoped attempt list is empty array",
+      "passed": true
+    },
+    {
+      "name": "admin-student-attempt-list status 403",
+      "passed": true
+    },
+    {
+      "name": "admin denial response object",
+      "passed": true
+    },
+    {
+      "name": "admin denial has no data payload",
+      "passed": true
+    },
+    {
+      "name": "admin denial leaks no seeded attempt ID",
+      "passed": true
+    },
+    {
+      "name": "shared-rubric status 200",
+      "passed": true
+    },
+    {
+      "name": "shared-rubric status 200",
+      "passed": true
+    },
+    {
+      "name": "shared-rubric status 403",
+      "passed": true
+    },
+    {
+      "name": "deliberate-wrong-oracle status 403",
+      "passed": false
+    },
+    {
+      "name": "finally-unlock status 200",
+      "passed": true
+    },
+    {
+      "name": "finally-role status 200",
+      "passed": true
+    },
+    {
+      "name": "login-student status 200",
+      "passed": true
+    },
+    {
+      "name": "login-student identity",
+      "passed": true
+    },
+    {
+      "name": "login-student token usable",
+      "passed": true
+    },
+    {
+      "name": "restored-profile status 200",
+      "passed": true
+    },
+    {
+      "name": "exact fixture identity restored",
+      "passed": true
+    },
+    {
+      "name": "settings-after status 200",
+      "passed": true
+    }
+  ],
+  "task": "QA022-deliberate",
+  "limits": [
+    "API proof only; UI needs separate browser evidence",
+    "Disabled invite is not time expiry",
+    "QGs and whole QA tasks are not approved by this runner"
+  ],
+  "completed": false,
+  "generatedAtUtc": "2026-11-30T19:15:08.9380725+00:00",
+  "head": "4e5911eec14c4c4ff11e111f4b0290942d41c0f2",
+  "failure": "QA022 assertion or infrastructure failed; inspect named checks"
+}

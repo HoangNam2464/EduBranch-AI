@@ -1,5 +1,11 @@
 # Feature: Branching Study Attempt & Retry Model
 
+> **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
+
+> - **Document Class**: `[LIVING FEATURE SPEC]` · **Authoritative Traceability**: Proposal V1.2 (lines 35, 59, 76)
+> - **Target Package / Module**: Backend `branching-attempt/`, `reasoning/` · Frontend `pages/branching/`
+> - **Related Spec**: [`FEATURE-BRANCHING-STUDY.md`](FEATURE-BRANCHING-STUDY.md) (3-phase end-to-end UX)
+
 ## 1. Overview & Source of Truth
 
 - **Source of Truth**: Proposal V1.2 (C1SE_65-EduBranch-AI-Proposal_V1.2.docx).
@@ -52,3 +58,9 @@ CONSTRAINT uq_branching_attempt_number
 1. **No Comparison Engine**: The platform does NOT run automated semantic diffs, ranking algorithms, or auto-comparison across attempts.
 2. **No Attempt Scoring**: There are no scoring columns on `branching_attempts`.
 3. **Immutability**: Completed attempts cannot have their historical node choices or reasoning modified.
+
+---
+
+## 5. Implementation Status
+**Implemented**
+*(`branching_attempts` `V2` table, attempt initialization/step/terminal/retry APIs, `UNIQUE (student_id, case_id, attempt_number)`, and `UNIQUE (attempt_id, node_id)` are implemented on `develop`. `OPD-003` decided 2026-11-27: an in-progress attempt continues to terminal. D5 (2026-11-27): a `PUBLISHED` case with at least one attempt cannot return to `DRAFT`, and students act on attempts only while the case is `PUBLISHED` (`specs/013-attempt-publish-lock/`). `OPD-004` retry limit remains `OPEN PO DECISION`.)*

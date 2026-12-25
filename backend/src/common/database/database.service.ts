@@ -1,6 +1,6 @@
 import { Injectable, OnModuleDestroy, OnModuleInit, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Pool, QueryResult, QueryResultRow } from "pg";
+import { Pool, PoolClient, QueryResult, QueryResultRow } from "pg";
 import { MigrationRunner } from "./migration-runner";
 
 @Injectable()
@@ -48,12 +48,15 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       max: Number(this.configService.get<number>("DB_POOL_MAX_SIZE", 10)),
     });
 
+    this.pool.on("error", (error) => {
+      this.logger.error(`PostgreSQL idle connection lost: ${error.message}`);
+    });
+
     try {
       const client = await this.pool.connect();
       client.release();
       this.logger.log("Connected to PostgreSQL successfully");
 
-      // Run database migrations if enabled or by default
       const autoMigrate = this.configService.get<string>("AUTO_MIGRATE", "true") === "true";
       if (autoMigrate) {
         const runner = new MigrationRunner(this.pool);
@@ -61,9 +64,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       }
     } catch (error) {
       this.logger.error("Failed to connect or migrate PostgreSQL:", error);
-      if (this.configService.get<string>("NODE_ENV") === "production") {
-        throw error;
-      }
+      throw error;
     }
   }
 
@@ -81,8 +82,18 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     return this.pool.query<T>(text, params);
   }
 
-  async getClient() {
-    return this.pool.connect();
+  async getClient(): Promise<PoolClient> {
+    const client = await this.pool.connect();
+    const onError = (error: Error) => {
+      this.logger.error(`PostgreSQL connection lost during a transaction: ${error.message}`);
+    };
+    client.on("error", onError);
+    const release = client.release.bind(client);
+    client.release = (destroy?: Error | boolean) => {
+      client.removeListener("error", onError);
+      return release(destroy);
+    };
+    return client;
   }
 
   getPool(): Pool {

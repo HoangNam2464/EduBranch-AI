@@ -1,20 +1,20 @@
 name: edubranch-ai
 
-
 # ==============================================================================
-# EduBranch-AI — Local Development Infrastructure
+# EduBranch-AI — Development & Integration Stack
 # ==============================================================================
-# Starts infrastructure services only:
+# Services:
 #   - PostgreSQL 16 + pgvector   (business data + vector embeddings)
 #   - Redis 7                    (caching, session store)
 #   - MinIO                      (object storage for PDF/DOCX materials)
-#
-# Application services (NestJS Gateway, FastAPI AI Service, React Frontend) are run locally
-# during development for hot-reload convenience.
+#   - AI Service                 (Python 3.12 + FastAPI internal RAG/LLM)
+#   - Backend Gateway            (NestJS 10 + Node.js 20 LTS)
+#   - Frontend Web App           (React 19 + Vite + TailwindCSS v4 + Nginx)
 #
 # Usage:
-#   docker compose up -d          # start all infrastructure
-#   docker compose down           # stop all infrastructure
+#   docker compose up -d          # start all services in background
+#   docker compose up --build     # rebuild and start all services
+#   docker compose down           # stop all services
 #   docker compose down -v        # stop and remove volumes (data loss!)
 # ==============================================================================
 
@@ -25,7 +25,7 @@ services:
   # ============================================================================
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: edubranch_postgres
+    container_name: ${POSTGRES_CONTAINER_NAME:-edubranch_postgres}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-edubranch_ai}
@@ -50,7 +50,7 @@ services:
   # ============================================================================
   redis:
     image: redis:7-alpine
-    container_name: edubranch_redis
+    container_name: ${REDIS_CONTAINER_NAME:-edubranch_redis}
     restart: unless-stopped
     command: redis-server --requirepass ${REDIS_PASSWORD:-changeme_redis_password}
     ports:
@@ -70,8 +70,9 @@ services:
   # MinIO — Object Storage for Teaching Materials (PDF/DOCX)
   # ============================================================================
   minio:
-    image: minio/minio:latest
-    container_name: edubranch_minio
+    image: cgr.dev/chainguard/minio:latest
+    user: "0:0"
+    container_name: ${MINIO_CONTAINER_NAME:-edubranch_minio}
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -83,11 +84,176 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ["CMD", "/usr/bin/minio", "--version"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks:
+      - edubranch_network
+
+  # ============================================================================
+  # AI Service (Python 3.12 + FastAPI — Internal Docker Network Only, Q19-3 -> A)
+  # ============================================================================
+  # Use `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`
+  # when host-side loopback access (127.0.0.1:8000) is needed during development.
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: ${AI_SERVICE_CONTAINER_NAME:-edubranch_ai_service}
+    restart: unless-stopped
+    expose:
+      - "8000"
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-edubranch_ai}
+      POSTGRES_USER: ${POSTGRES_USER:-edubranch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_db_password}
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-changeme_internal_ai_service_api_key}
+      LLM_PROVIDER: ${LLM_PROVIDER:-${AI_PROVIDER:-gemini}}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-}
+      AI_CASE_GEN_MODEL: ${AI_CASE_GEN_MODEL:-}
+      AI_CHALLENGE_MODEL: ${AI_CHALLENGE_MODEL:-}
+      AI_FEEDBACK_SUGGEST_MODEL: ${AI_FEEDBACK_SUGGEST_MODEL:-}
+      AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS: ${AI_CASE_GEN_TOTAL_TIMEOUT_SECONDS:-190.0}
+      AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS: ${AI_CASE_GEN_ATTEMPT_TIMEOUT_SECONDS:-180.0}
+      AI_INGESTION_INTERNAL_TIMEOUT_SECONDS: ${AI_INGESTION_INTERNAL_TIMEOUT_SECONDS:-110.0}
+      AI_CHALLENGE_LLM_TIMEOUT_SECONDS: ${AI_CHALLENGE_LLM_TIMEOUT_SECONDS:-42.0}
+      AI_FEEDBACK_SUGGEST_TIMEOUT_SECONDS: ${AI_FEEDBACK_SUGGEST_TIMEOUT_SECONDS:-42.0}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      PARALLEL_CASE_GENERATION: ${PARALLEL_CASE_GENERATION:-false}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_APPROVED_CHUNK_SHA256: ${OPENAI_APPROVED_CHUNK_SHA256:-}
+      OPENAI_APPROVED_TOPIC_SHA256: ${OPENAI_APPROVED_TOPIC_SHA256:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-changeme_minio_password}
+      MINIO_BUCKET_MATERIALS: ${MINIO_BUCKET_MATERIALS:-edubranch-materials}
+      RAG_CHUNK_SIZE: ${RAG_CHUNK_SIZE:-600}
+      RAG_CHUNK_OVERLAP: ${RAG_CHUNK_OVERLAP:-100}
+      LECTURE_SCOPE_AI: ${LECTURE_SCOPE_AI:-true}
+      RAG_TOP_K: ${RAG_TOP_K:-12}
+      CHALLENGE_SUPPORT_MAX_ROUNDS: 2
+      DEBUG: ${DEBUG:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - edubranch_network
+
+  # ============================================================================
+  # Backend Gateway (NestJS 10 + Node.js 20 LTS)
+  # ============================================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ${BACKEND_CONTAINER_NAME:-edubranch_backend}
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      SERVER_PORT: 8080
+      NODE_ENV: ${NODE_ENV:-development}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-edubranch_ai}
+      POSTGRES_USER: ${POSTGRES_USER:-edubranch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_db_password}
+      DB_POOL_MIN_SIZE: 5
+      DB_POOL_MAX_SIZE: 20
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme_redis_password}
+      JWT_SECRET: ${JWT_SECRET:-changeme_generate_a_strong_random_jwt_secret_min_64_chars}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:5173/auth/oauth/callback}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-common}
+      MICROSOFT_REDIRECT_URI: ${MICROSOFT_REDIRECT_URI:-http://localhost:5173/auth/oauth/callback}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-EduBranch AI <no-reply@edubranch.local>}
+      NOTIFICATION_REMINDER_INTERVAL_MS: ${NOTIFICATION_REMINDER_INTERVAL_MS:-60000}
+      AUTH_RATE_LIMIT_MAX_REQUESTS: ${AUTH_RATE_LIMIT_MAX_REQUESTS:-100}
+      AUTH_RATE_LIMIT_TTL_MS: ${AUTH_RATE_LIMIT_TTL_MS:-60000}
+      AI_SERVICE_BASE_URL: ${AI_SERVICE_BASE_URL:-http://ai-service:8000}
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-changeme_internal_ai_service_api_key}
+      MINIO_HOST: minio
+      MINIO_PORT: 9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-changeme_minio_password}
+      MINIO_BUCKET_MATERIALS: ${MINIO_BUCKET_MATERIALS:-edubranch-materials}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:80,http://localhost}
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      TRUSTED_PROXY_HOST: ${TRUSTED_PROXY_HOST:-frontend}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-50}
+      AI_SERVICE_TIMEOUT_MS: ${AI_SERVICE_TIMEOUT_MS:-200000}
+      AI_CHALLENGE_TIMEOUT_MS: ${AI_CHALLENGE_TIMEOUT_MS:-65000}
+      AI_FEEDBACK_SUGGEST_TIMEOUT_MS: ${AI_FEEDBACK_SUGGEST_TIMEOUT_MS:-65000}
+      AI_INGESTION_TIMEOUT_MS: ${AI_INGESTION_TIMEOUT_MS:-120000}
+      CHALLENGE_SUPPORT_MAX_ROUNDS: 2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v1/health"]
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 25s
+    networks:
+      - edubranch_network
+
+  # ============================================================================
+  # Frontend Web App (React 19 + Vite + TailwindCSS v4 + Nginx)
+  # ============================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+    container_name: ${FRONTEND_CONTAINER_NAME:-edubranch_frontend}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:80/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
       - edubranch_network
 
@@ -97,9 +263,8 @@ services:
 volumes:
   postgres_data:
     driver: local
-    # Preserve the existing PostgreSQL data volume while the service identity
-    # moves to EduBranch-AI. Do not let Compose create a fresh empty database.
-    name: casetree-ai_postgres_data
+    # Preserve the existing PostgreSQL data volume while allowing isolated QA/CI overrides.
+    name: ${POSTGRES_VOLUME_NAME:-casetree-ai_postgres_data}
   redis_data:
     driver: local
   minio_data:
@@ -111,4 +276,4 @@ volumes:
 networks:
   edubranch_network:
     driver: bridge
-    name: edubranch_network
+    name: ${EDUBRANCH_NETWORK_NAME:-edubranch_network}

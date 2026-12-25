@@ -18,13 +18,22 @@ import { StatisticsModule } from "./modules/statistics/statistics.module";
 import { NotificationModule } from "./modules/notification/notification.module";
 import { EvaluationModule } from "./modules/evaluation/evaluation.module";
 
+import { AuditModule } from "./common/audit/audit.module";
+import { MailModule } from "./common/mail/mail.module";
+import { AdminModule } from "./modules/admin/admin.module";
+
+import { validateEnvironment } from "./common/config/env.validation";
+
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: [".env.local", ".env"],
+      validate: validateEnvironment,
     }),
     DatabaseModule,
+    AuditModule,
+    MailModule,
     MinioModule,
     AiClientModule,
     HealthModule,
@@ -41,6 +50,7 @@ import { EvaluationModule } from "./modules/evaluation/evaluation.module";
     StatisticsModule,
     NotificationModule,
     EvaluationModule,
+    AdminModule,
   ],
 })
 export class AppModule {}

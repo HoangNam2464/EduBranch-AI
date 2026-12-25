@@ -1,0 +1,113 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from "@nestjs/common";
+import { Roles } from "../auth/decorators/roles.decorator";
+import { CurrentUser } from "../auth/decorators/current-user.decorator";
+import { AdminService } from "./admin.service";
+import {
+  AcknowledgeAdminAlertsDto,
+  AdminCasesQueryDto,
+  AdminCoursesQueryDto,
+  AdminLogsQueryDto,
+  AdminOverviewQueryDto,
+  AdminUsersQueryDto,
+  UpdateLecturerVerificationDto,
+  UpdateSettingsDto,
+  UpdateUserRoleDto,
+  UpdateUserStatusDto,
+} from "./dto/admin-query.dto";
+
+@Roles("ADMIN")
+@Controller("admin")
+export class AdminController {
+  constructor(private readonly admin: AdminService) {}
+
+  @Get("overview")
+  async overview(@Query() query?: AdminOverviewQueryDto, @CurrentUser() user?: { id: string }) {
+    return { status: "SUCCESS", data: await this.admin.getOverview(query?.range ?? "7d", user?.id) };
+  }
+
+  @Post("alerts/acknowledge")
+  async acknowledgeAlerts(@CurrentUser() user: { id: string }, @Body() dto: AcknowledgeAdminAlertsDto) {
+    return { status: "SUCCESS", data: await this.admin.acknowledgeAlerts(user.id, dto) };
+  }
+
+  @Get("users")
+  async users(@Query() query: AdminUsersQueryDto) {
+    return { status: "SUCCESS", data: await this.admin.listUsers(query) };
+  }
+
+  @Patch("users/:id/status")
+  async setStatus(
+    @CurrentUser() user: { id: string },
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateUserStatusDto,
+  ) {
+    return { status: "SUCCESS", data: await this.admin.setUserStatus(user.id, id, dto.status) };
+  }
+
+  @Patch("users/:id/role")
+  async setRole(
+    @CurrentUser() user: { id: string },
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateUserRoleDto,
+  ) {
+    return { status: "SUCCESS", data: await this.admin.setUserRole(user.id, id, dto.role) };
+  }
+
+  @Patch("users/:id/lecturer-verification")
+  async verifyLecturer(
+    @CurrentUser() user: { id: string },
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateLecturerVerificationDto,
+  ) {
+    return {
+      status: "SUCCESS",
+      data: await this.admin.setLecturerVerification(user.id, id, dto.status, dto.note),
+    };
+  }
+
+  @Get("courses")
+  async courses(@Query() query: AdminCoursesQueryDto) {
+    return { status: "SUCCESS", data: await this.admin.listCourses(query) };
+  }
+
+  @Patch("courses/:courseId/archive")
+  async archiveCourse(
+    @CurrentUser() user: { id: string },
+    @Param("courseId", ParseUUIDPipe) courseId: string,
+  ) {
+    return { status: "SUCCESS", data: await this.admin.archiveCourse(user.id, courseId) };
+  }
+
+  @Patch("courses/:courseId/restore")
+  async restoreCourse(
+    @CurrentUser() user: { id: string },
+    @Param("courseId", ParseUUIDPipe) courseId: string,
+  ) {
+    return { status: "SUCCESS", data: await this.admin.restoreCourse(user.id, courseId) };
+  }
+
+  @Get("cases")
+  async cases(@Query() query: AdminCasesQueryDto) {
+    return { status: "SUCCESS", data: await this.admin.listCases(query) };
+  }
+
+  @Get("ai-service")
+  async aiService() {
+    return { status: "SUCCESS", data: await this.admin.getAiService() };
+  }
+
+  @Get("logs")
+  async logs(@Query() query: AdminLogsQueryDto) {
+    return { status: "SUCCESS", data: await this.admin.listLogs(query) };
+  }
+
+  @Get("settings")
+  async settings() {
+    return { status: "SUCCESS", data: await this.admin.getSettings() };
+  }
+
+  @Put("settings")
+  async updateSettings(@CurrentUser() user: { id: string }, @Body() dto: UpdateSettingsDto) {
+    return { status: "SUCCESS", data: await this.admin.updateSettings(user.id, dto) };
+  }
+}

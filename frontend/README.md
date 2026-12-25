@@ -1,65 +1,73 @@
 # EduBranch AI — Frontend
 
-React 19 + Vite + TypeScript + TailwindCSS v4 UI for the EduBranch AI platform.
+> **Document Class**: `[SUPPORTING GUIDE]` · **Visual & UI Governance SSOT**: [`.agents/rules/01-ui-design-standards.md`](../.agents/rules/01-ui-design-standards.md) (`R01`) & [`.agents/rules/03-engineering-and-task-standards.md`](../.agents/rules/03-engineering-and-task-standards.md)
 
-The current student learning screens are an interactive prototype: they use
-sample case data and a local Zustand store. Persistent attempts, lecturer
-feedback, and published-case access will be connected through the NestJS
-Backend Gateway as the domain APIs are implemented.
+React 19 + Vite + TypeScript + TailwindCSS v4 SPA for the **EduBranch AI** platform. Connects to the NestJS Backend Gateway (`/api/v1/*`) across Lecturer, Student, Admin, and Public flows.
+
+---
 
 ## Responsibilities
 
-- Lecturer UI: courses, material upload, case generation, review/edit/publish, statistics
-- Student UI: Branching Case Player (experience-first), Journey Review (retrospective reasoning), Reflection, Review Study, Challenge Support
-- Authentication: login, registration
-- Decision tree visualization via ReactFlow
+- **Public & Auth (`PublicLayout`)**: Scrolling landing page (`/`), Login (`/login` with `rememberMe`), Register (`/register`), Forgot & Reset Password (`/forgot-password`, `/reset-password`).
+- **Lecturer (`LecturerLayout`)**: Dashboard, Courses (create/edit/soft-archive + invite code), Materials (PDF/DOCX upload + RAG source inspector), 3-step AI Studio, Case Library, interactive Branching / Review Study Case Review & Publishing, Feedback (overview & case-scoped), Statistics, Case Quality Rubric, and Profile.
+- **Student (`StudentLayout`)**: Student Desk, My Courses & Join Class by Invite Code, Branching Study (Experience-first Player → Journey Review + retrospective reasoning → Reflection & Retry), Review Study (Context/Problem → Submission → Feedback/Reflection), AI Challenge Support (1–2 Socratic rounds, zero grading), Attempt History, Profile.
+- **Admin (`AdminLayout`)**: Admin Login, Dashboard, Users, Courses, Cases, AI Service (view-only), Research & Rubric, Logs, Settings.
+
+---
 
 ## Technology
 
-- **Framework**: React 19 + Vite
-- **Language**: TypeScript (strict mode)
-- **Styling**: TailwindCSS v4
-- **State**: Zustand
-- **HTTP**: Axios (centralized client with JWT interceptors)
-- **Routing**: React Router v7
-- **Decision Tree Visualization**: ReactFlow
+- **Framework**: React 19 + Vite 8 + TypeScript 6 (strict mode)
+- **Styling & Typography**: TailwindCSS v4 (`@theme` tokens); Light-only theme (`#2A4E7F` Navy / `#00A5F5` Sky); typography target `Plus Jakarta Sans` + `Inter` (PO 2026-11-25; `@fontsource/roboto` legacy dependency queued for removal)
+- **State & Routing**: Zustand (`stores/authStore.ts`) · React Router v7 (`routes/paths.ts`)
+- **HTTP & i18n**: Axios (`services/apiClient.ts` + domain services/mappers) · `i18next` + `react-i18next` (`vi.json` Vietnamese default, `en.json` English)
+- **Visualization & Motion**: Custom SVG/DAG Case Tree Canvas (`pages/cases/caseTree.ts`) · Framer Motion (`ADR-002`, respects `prefers-reduced-motion`) · `lucide-react`
 
-## Architecture Rules
+---
 
-- **Frontend → Backend Gateway only** — Never call internal FastAPI AI Service directly
-- **API calls via apiClient** — Never call axios directly in components
-- **Business logic in services** — Keep UI components presentation-only
-- **Centralized state** — Zustand stores in `src/stores/`
-- **Never store secrets** — No API keys in frontend environment variables
+## Architecture & Directory Map
 
-## Feature Structure
+> See [UI conventions](../.agents/rules/01-ui-design-standards.md) and [service boundaries](../docs/architecture/SERVICE-BOUNDARIES.md).
 
-```
-src/features/
-├── auth/              ← Login, registration, password reset
-├── courses/           ← Lecturer course management
-├── materials/         ← Teaching material upload
-├── cases/             ← Case generation trigger
-├── case-review/       ← Decision tree review, edit, approve, publish
-├── branching-study/   ← Branching Case Player & Journey Review
-├── review-study/      ← Review Study case analysis & solution submission
-├── challenge-support/ ← AI Reasoning / Challenge Support (max 2 rounds)
-├── reflection/        ← Post-journey / post-feedback reflection
-├── statistics/        ← Lecturer statistics view
-└── evaluation/        ← Research evaluation boundary
+```text
+frontend/src/
+├── main.tsx / App.tsx      ← Entry & root route mount
+├── routes/                 ← paths.ts (route SSOT), AppRoutes.tsx, PrivateRoute.tsx, guards.ts
+├── layouts/                ← Public, Lecturer, Student, Admin + shared layouts/shell/ (AppShell, Sidebar, HeaderActions)
+├── pages/<domain>/         ← Route containers by domain
+├── components/
+│   ├── ds/                 ← Shared UI primitives
+│   ├── feedback/           ← Shared UI states (Skeleton, Empty, Error, NoResults, 403/404/500, 401 dialog)
+│   └── <domain>/           ← Cross-page domain widgets (brand/, cases/, stats/)
+├── services/               ← apiClient.ts (sole Axios instance) + domain services & mappers/
+├── stores/                 ← Zustand stores (authStore, caseStudyStore)
+├── utils/                 ← Domain utilities
+├── locales/                ← vi.json / en.json (parity + scripts/l10n-approval-check.mjs)
+├── config/ · providers/    ← api.ts · AppProviders.tsx
+├── lib/ · types/           ← i18n.ts · shared types
+└── index.css               ← Tailwind v4 @theme tokens & base typography/surface rules
 ```
 
-## Local Setup
+### Mandatory Conventions
+- Import via `@/` alias (`@/routes/paths`); never hardcode URL strings (`PATHS` / `buildPath`).
+- All UI text MUST reside in both `locales/vi.json` and `locales/en.json`; register English strings as `PROPOSED` in `docs/l10n/shared-copy-review.md` (`node scripts/l10n-approval-check.mjs`).
+- Use the shared light theme and design tokens.
+- Never call `ai-service` directly from the browser; all requests route through `apiClient.ts` → Backend Gateway.
+
+---
+
+## Local Setup & Verification
 
 ```bash
 npm install
 cp .env.example .env.local
 npm run dev
-# Frontend at http://localhost:5173
 ```
 
-## Build
+Open http://localhost:5173.
 
 ```bash
+npm run lint
+npm test
 npm run build
 ```

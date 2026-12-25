@@ -1,0 +1,43 @@
+{
+  "checkedAt": "2026-11-29",
+  "fix": "Student GET /courses/:courseId now requires enrollment",
+  "checks": [
+    {
+      "name": "course-service-unit",
+      "command": "npm.cmd test -- --runInBand src/modules/course/course.service.spec.ts",
+      "result": "PASS",
+      "passed": 38
+    },
+    {
+      "name": "case-service-regression",
+      "command": "npm.cmd test -- --runInBand src/modules/case/case.service.spec.ts",
+      "result": "PASS",
+      "passed": 44,
+      "note": "Direct PUBLISHED Case access remains allowed."
+    },
+    {
+      "name": "backend-build",
+      "command": "npm.cmd run build",
+      "result": "PASS"
+    },
+    {
+      "name": "http-regression",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\qa-021\\run-qa021.ps1",
+      "result": "PASS",
+      "passed": 16,
+      "failed": 0,
+      "note": "GET /courses/:courseId returned 403 for an unenrolled Student; after enrollment it returned 200. Direct PUBLISHED Case returned 200 and DRAFT Case returned 403."
+    },
+    {
+      "name": "local-compose-health",
+      "command": "docker compose ps",
+      "result": "PASS",
+      "note": "All six services reported healthy after startup and backend rebuild."
+    },
+    {
+      "name": "independent-review",
+      "result": "PASS",
+      "note": "No code issue found in the Student enrollment predicate or regression tests."
+    }
+  ]
+}

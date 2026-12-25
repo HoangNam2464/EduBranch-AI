@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-30",
+  "baseline": "1c7f735e5bf011b015a34836f75d98c9dafe6aa8",
+  "source_files_sha256": {
+    "frontend/src/pages/branching/components/useStudentCase.ts": "15f9084833e3f5ab7be4de859b391160a93115ff16baeff316c8ce55361e0a0f",
+    "frontend/src/pages/branching/BranchingCasePlayerPage.tsx": "65b2fbdb404d6149314722086ef71ca38e27e410529aa3ebebc002036081d9d3",
+    "frontend/src/pages/branching/BranchingReviewPage.tsx": "01afd96d44a463c2db0d08aa8130935974e1cef09528336bb75a61336db59ff9",
+    "frontend/src/pages/branching/ReflectionPage.tsx": "f57932de26d2d90df396748c7b74ce046813cca5b361d2e70dafe25d2c57d2a4",
+    "frontend/src/pages/review-study/ReviewStudyPage.tsx": "0a926dc0af1652281b015209c04f38a1b24828dae1f73fd39dbf986af3ea0ef8",
+    "frontend/src/pages/branching/components/useStudentCase.spec.ts": "9bfa8ce38aef2ec2b08ef8b90849baf9afc78d38de757f4a0ecdbfacca9814d3",
+    "frontend/package.json": "955699f9918b03d7dd104a98321e2972126521e8cd3a0cd37c75dbedecf5bb2b"
+  },
+  "source_fingerprint": "fbd4c90acdd2b452086a8c49574654207fae91b34b0dec35e18fa048aea5c66a",
+  "browser_sha256": "eb24e348472f4090e15b4ac622ac014faf582e82d1e1d730855a3176256fe8b3",
+  "browser": {
+    "1": {
+      "startTime": "2026-11-30T14:15:59.448Z",
+      "duration": 120026.873,
+      "expected": 9,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0,
+      "studentEnrolled": false
+    },
+    "2": {
+      "startTime": "2026-11-30T14:18:13.482Z",
+      "duration": 96860.049,
+      "expected": 9,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0,
+      "studentEnrolled": false
+    },
+    "3": {
+      "startTime": "2026-11-30T14:20:08.331Z",
+      "duration": 91960.58300000001,
+      "expected": 9,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0,
+      "studentEnrolled": false
+    },
+    "4": {
+      "startTime": "2026-11-30T14:22:06.120Z",
+      "duration": 94610.17599999999,
+      "expected": 9,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0,
+      "studentEnrolled": true
+    }
+  },
+  "gate_status": {
+    "QG1": "BLOCKED dev l10n",
+    "QG2": "scoped review passed; overall not passed",
+    "QG3": "functional matrix evidence; full Figma visual signoff NOT VERIFIED",
+    "QG4": "BLOCKED release l10n",
+    "QG5-7": "NOT VERIFIED; no PR/merge"
+  },
+  "independent_reviewer_compact_json_fingerprint": "09972f6be123b2b5cb401a431f66421e9ace87219facc1a8794bb01e7f05536c",
+  "run": {
+    "runId": "r03d-mx3conoe",
+    "database": {
+      "host": "127.0.0.1",
+      "port": 5432,
+      "name": "rcv02_c8022e59d3fec465",
+      "user": "edubranch"
+    },
+    "frontendURL": "http://127.0.0.1:15177",
+    "apiURL": "http://127.0.0.1:18084/api/v1",
+    "studentEnrolled": true
+  }
+}

@@ -14,19 +14,16 @@ import pytest
 from httpx import AsyncClient, ASGITransport
 
 from app.main import app
+from app.core.config import settings
 
 
-INTERNAL_API_KEY = "changeme_internal_ai_service_api_key"
-HEADERS = {"X-Internal-API-Key": INTERNAL_API_KEY}
+HEADERS = {"X-Internal-API-Key": settings.ai_service_api_key}
 
 FAKE_COURSE_ID = str(uuid.uuid4())
 FAKE_MATERIAL_ID = str(uuid.uuid4())
-FAKE_EMBEDDING = [0.1] * 768  # Matches Gemini text-embedding-004 dimensions
+FAKE_EMBEDDING = [0.1] * 768
 
 
-# ===========================================================================
-# Ingestion endpoint tests
-# ===========================================================================
 class TestIngestionEndpoint:
     """Tests for POST /internal/v1/ingestion/process"""
 
@@ -45,9 +42,23 @@ class TestIngestionEndpoint:
             )
         assert response.status_code == 403
 
+    async def test_ingestion_reports_quota_with_retry_after(self):
+        from app.core.exceptions import ProviderRateLimitError
+
+        with patch("app.ingestion.router.ingest_document", side_effect=ProviderRateLimitError(42)):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                response = await client.post(
+                    "/internal/v1/ingestion/process",
+                    json={"material_id": FAKE_MATERIAL_ID, "s3_object_key": "materials/test.pdf",
+                          "course_id": FAKE_COURSE_ID, "mime_type": "application/pdf"},
+                    headers=HEADERS,
+                )
+        assert response.status_code == 429
+        assert response.headers["retry-after"] == "42"
+        assert response.json()["detail"] == "INGESTION_RATE_LIMITED"
+
     async def test_ingestion_success_docx(self):
         """Valid DOCX ingestion request should return 200 with chunk_count."""
-        # Mock at the router level so we bypass lru_cache on get_provider
         with patch(
             "app.ingestion.router.ingest_document",
             new_callable=AsyncMock,
@@ -81,8 +92,12 @@ class TestIngestionEndpoint:
             patch("app.ingestion.service._get_db_connection") as mock_conn_factory,
         ):
             mock_conn = AsyncMock()
-            mock_conn.execute = AsyncMock()
+            mock_conn.execute = AsyncMock(return_value="DELETE 0")
             mock_conn.close = AsyncMock()
+            tx = MagicMock()
+            tx.__aenter__ = AsyncMock(return_value=None)
+            tx.__aexit__ = AsyncMock(return_value=False)
+            mock_conn.transaction = MagicMock(return_value=tx)
             mock_conn_factory.return_value = mock_conn
 
             transport = ASGITransport(app=app)
@@ -101,9 +116,6 @@ class TestIngestionEndpoint:
         assert response.status_code == 422
 
 
-# ===========================================================================
-# Retrieval endpoint tests
-# ===========================================================================
 class TestRetrievalEndpoint:
     """Tests for POST /internal/v1/retrieval/query"""
 
@@ -171,7 +183,7 @@ class TestRetrievalEndpoint:
             response = await client.post(
                 "/internal/v1/retrieval/query",
                 json={
-                    "query": "",  # min_length=1 should reject this
+                    "query": "",
                     "course_id": FAKE_COURSE_ID,
                 },
                 headers=HEADERS,
@@ -196,13 +208,9 @@ class TestRetrievalEndpoint:
         data = response.json()
         assert data["total_chunks"] == 0
         assert data["chunks"] == []
-        # rag_context should be empty string (no chunks → build_rag_context returns "")
         assert data["rag_context"] == "" or data["rag_context"] is None
 
 
-# ===========================================================================
-# RAG context security test
-# ===========================================================================
 class TestRagContextSecurity:
     """Verify <sources> boundary wrapping (BR-RAG-01)."""
 

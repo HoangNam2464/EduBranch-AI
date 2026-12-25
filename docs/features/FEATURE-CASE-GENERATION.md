@@ -1,6 +1,12 @@
 # Feature: AI Case Generator & Structured Output
 
-> **Authoritative Traceability**: Items 9, 10, 11 (Proposal Section 2 p. 6, Section 4 p. 7, Section 6 p. 10, Section 10 p. 14)  
+> **Terminal A — PO 2026-11-30, spec016 G1–G6/G7 approved.** Valid Branching Study graphs contain a root and at least one child, reachable explicit outcome nodes (`is_terminal = TRUE`, zero outgoing options), and 2–4 choices per decision. Every choice targets a node in the same case; NULL/omitted targets do not complete an attempt. SQL nullable columns remain unchanged for compatibility; no automatic legacy-data repair is authorized. This correction does not approve unrelated scope or claim merged/verified release status.
+>
+> **Grounded AI Generation (`DEC-01 → A`) — PO 2026-11-30, spec014 G6/G7 approved 2026-12-01.** Case generation MUST select at least one `COMPLETED` teaching material owned by the course with non-blank indexed `document_chunks`. Empty retrieval, retrieval errors, unavailable LLM provider, invalid tree output, or missing/unverified `source_chunks` fail closed (`400`/`409`/`422`/`502`/`503`/`504`) with zero canned fallback and zero external web/search grounding. See [`specs/014-grounded-generation/spec.md`](../../specs/014-grounded-generation/spec.md).
+
+> - **Document Class**: `[LIVING FEATURE SPEC]`
+
+> **Authoritative Traceability**: Items 9, 10, 11 (Proposal Section 2 p. 6, Section 4 p. 7, Section 6 p. 10, Section 10 p. 14)
 > **Target Package / Module**: AI Service `generation/case_generator/`, `generation/schemas/` · Backend `case/`
 
 ---
@@ -16,7 +22,7 @@ Empowers university lecturers to automatically transform static teaching materia
 - **Lecturer**: Triggers generation, specifies topic hints and material context, reviews generated case.
 - **Backend Gateway**: Coordinates generation request between Frontend and AI Service; persists generated case in `DRAFT` status.
 - **FastAPI AI Service**: Retrieves course chunks, formats prompt with JSON Schema, validates response via Pydantic v2.
-- **LLM Provider**: Generates structured JSON matching the decision tree schema (Gemini 2.0 Flash / OpenAI GPT-4o-mini).
+- **LLM Provider**: Generates structured JSON matching the decision tree schema (Gemini 3.5 Flash `gemini-3.5-flash`, pinned 2026-11-17 / OpenAI GPT-4o-mini).
 
 ---
 
@@ -30,25 +36,25 @@ Empowers university lecturers to automatically transform static teaching materia
 ---
 
 ## 4. Functional Requirements
-- **FR-GEN-01**: The system shall allow a lecturer to trigger AI case generation for a selected course with optional topic keywords and material selections.
-- **FR-GEN-02**: The AI Service shall assemble a prompt including:
-  1. System persona (expert case study author for higher education).
-  2. Retrieved course context chunks inside `<sources>...</sources>`.
-  3. Strict structural instructions (situation, options, consequences, next node references).
+- **FR-GEN-01**: The system shall allow a lecturer to trigger AI case generation for a selected active course with a topic hint and **at least one** `COMPLETED` teaching material with indexed non-blank chunks (`DEC-01 → A`).
+- **FR-GEN-02**: The AI Service shall retrieve chunks strictly scoped to `(course_id, selected material_ids, tm.processing_status = 'COMPLETED')`, fail closed before calling any LLM if retrieval fails (`503`) or yields zero non-blank chunks (`422`), and assemble a prompt including:
+  1. System persona (expert case study author for higher education, strict `<sources>`-only factual grounding, no external web/search tools).
+  2. Retrieved course context chunks sanitized via `sanitize_sources_boundary` inside `<sources>...</sources>`.
+  3. Strict structural instructions (situation, options, consequences, next node references under Terminal A).
 - **FR-GEN-03**: The AI Service shall enforce Structured Output using Pydantic v2 schemas (`CaseGenerationOutput`).
 - **FR-GEN-04**: The system shall validate the generated decision tree for structural integrity:
-  - Root node must exist at index 0.
+  - Root node must reference a valid index in the generated nodes array (spec016); no extra universal root-index-zero rule is introduced.
   - Every non-terminal option must reference a valid node index within the case.
-  - Cycle detection (BFS/DFS) must verify that the tree is an acyclic directed graph (DAG).
+  - Cycle detection (3-color DFS) must verify that the tree is an acyclic directed graph (DAG).
   - All non-root nodes must be reachable from the root node (no orphan nodes).
-  - At least one terminal path must exist.
+  - At least one reachable explicit terminal node with `options: []` must exist. Every node requires an explicit options array; each decision has 2–4 options with valid non-null targets. A singleton terminal root is invalid.
 - **FR-GEN-05**: If validation fails, the AI Service shall re-prompt the LLM with the error detail up to 2 times before failing.
 - **FR-GEN-06**: All successfully generated cases shall be saved with status `DRAFT`.
 
 ---
 
 ## 5. Main Flow
-1. Lecturer navigates to `/lecturer/courses/:courseId/cases` and clicks "Generate Case".
+1. Lecturer opens the 3-step **AI Studio** wizard at `/lecturer/ai-studio` (reachable from `/lecturer/dashboard`, `/lecturer/cases`, or `/lecturer/courses/:courseId/cases`; `OPD-006`).
 2. Lecturer enters a topic prompt (e.g., "Ethical dilemmas in international supply chains") and selects source materials.
 3. Frontend sends `POST /api/v1/cases/generate` to Backend Gateway.
 4. Backend verifies ownership and forwards request to FastAPI AI Service: `POST /internal/v1/generation/generate-case`.
@@ -63,10 +69,11 @@ Empowers university lecturers to automatically transform static teaching materia
 ---
 
 ## 6. Inputs
-- `courseId`: UUID (required).
-- `topic`: String describing the desired theme or learning objective (required, e.g., 10–500 chars).
-- `materialIds`: Optional list of UUIDs to constrain retrieval to specific uploaded documents.
-- `targetNodeCount`: Optional target size for the tree (default: 3–7 nodes).
+- `courseId`: UUID (required; must belong to the authenticated lecturer and be active).
+- `materialIds`: **Required** non-empty array of UUIDs (`>= 1` `COMPLETED` teaching materials belonging to `courseId` with non-blank `document_chunks`, per `DEC-01 → A`).
+- `topicHint`: Optional string describing the desired theme or learning objective (AI Studio UI requires non-blank topic at Step 2).
+- `numNodes`: Optional target size for the tree (`2–10`, default `5`).
+- `idempotencyKey`: Optional client correlation key (durable persistence across restarts remains `OPEN` under `DEC-02`).
 
 ---
 
@@ -150,10 +157,10 @@ Empowers university lecturers to automatically transform static teaching materia
 - [`docs/requirements/REQUIREMENT-TRACEABILITY.md`](../requirements/REQUIREMENT-TRACEABILITY.md) (Items 9, 10, 11)
 - [`docs/architecture/DECISION-TREE-MODEL.md`](../architecture/DECISION-TREE-MODEL.md)
 - [`docs/features/FEATURE-DECISION-TREE.md`](FEATURE-DECISION-TREE.md)
-- [`docs/features/FEATURE-CASE-REVIEW-AND-PUBLISHING.md`](FEATURE-CASE-REVIEW-AND-PUBLISHING.md)
+- [`docs/features/FEATURE-CASE-REVIEW.md`](FEATURE-CASE-REVIEW.md)
 
 ---
 
 ## 15. Implementation Status
-**Structurally Scaffolded**  
-*(Pydantic schema `CaseGenerationOutput`, `CaseNodeSchema`, `CaseOptionSchema`, and BFS cycle detection method in `ai-service/app/generation/schemas/decision_tree.py` exist; active LLM prompt chain and generation route remain unimplemented.)*
+**Implemented**
+*(Pydantic schema `CaseGenerationOutput`, `CaseNode`, `CaseOption`, 3-color DFS DAG validator in `ai-service/app/generation/`, LLM generation route, and `POST /api/v1/cases/generate` + 3-step AI Studio wizard `AiStudioPage.tsx` are implemented on `develop`.)*

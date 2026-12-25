@@ -1,0 +1,613 @@
+{
+  "task": "QA-016 / EBA-81 (EBA-432)",
+  "generatedAt": "2026-12-06T23:07:30.195Z",
+  "apiBase": "http://127.0.0.1:58082/api/v1",
+  "configuration": {
+    "plannedConcurrency": [
+      1,
+      10,
+      25,
+      50
+    ],
+    "maxStudentVirtualUsers": 50,
+    "testPassword": "[redacted]",
+    "phases": [
+      "login",
+      "published case read",
+      "attempt initialization",
+      "two option selections",
+      "Journey Review",
+      "controlled live Gemini AI feedback draft x3"
+    ],
+    "steadyStateSeconds": 60,
+    "lecturerReadSessionsDuringSteadyState": 5,
+    "aiCalls": "3 concurrent POST /lecturer-feedback/suggest calls"
+  },
+  "stages": [
+    {
+      "concurrency": 1,
+      "start": "2026-12-06T23:06:12.393Z",
+      "durationMs": 291.48,
+      "requests": 10,
+      "successfulFlowRequests": {
+        "requests": 10,
+        "failedRequests": 0,
+        "errorRatePct": 0,
+        "latencyMs": {
+          "min": 5.29,
+          "p50": 10.07,
+          "p95": 230.96,
+          "p99": 230.96,
+          "max": 230.96,
+          "mean": 32.04
+        }
+      },
+      "expectedSecurityChecks": {
+        "requests": 0,
+        "failedRequests": 0,
+        "errorRatePct": 0,
+        "latencyMs": {
+          "min": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "mean": null
+        }
+      },
+      "throughputRequestsPerSecond": 34.31,
+      "failedVirtualUsers": 0
+    },
+    {
+      "concurrency": 10,
+      "start": "2026-12-06T23:06:12.686Z",
+      "durationMs": 897.75,
+      "requests": 72,
+      "successfulFlowRequests": {
+        "requests": 72,
+        "failedRequests": 0,
+        "errorRatePct": 0,
+        "latencyMs": {
+          "min": 6.57,
+          "p50": 28.8,
+          "p95": 671.66,
+          "p99": 829.34,
+          "max": 829.34,
+          "mean": 92.79
+        }
+      },
+      "expectedSecurityChecks": {
+        "requests": 0,
+        "failedRequests": 0,
+        "errorRatePct": 0,
+        "latencyMs": {
+          "min": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "mean": null
+        }
+      },
+      "throughputRequestsPerSecond": 80.2,
+      "failedVirtualUsers": 0
+    },
+    {
+      "concurrency": 25,
+      "start": "2026-12-06T23:06:13.584Z",
+      "durationMs": 1133.27,
+      "requests": 174,
+      "successfulFlowRequests": {
+        "requests": 174,
+        "failedRequests": 0,
+        "errorRatePct": 0,
+        "latencyMs": {
+          "min": 8.32,
+          "p50": 38.71,
+          "p95": 790.02,
+          "p99": 1021.32,
+          "max": 1032.52,
+          "mean": 111.4
+        }
+      },
+      "expectedSecurityChecks": {
+        "requests": 0,
+        "failedRequests": 0,
+        "errorRatePct": 0,
+        "latencyMs": {
+          "min": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "mean": null
+        }
+      },
+      "throughputRequestsPerSecond": 153.54,
+      "failedVirtualUsers": 0
+    },
+    {
+      "concurrency": 50,
+      "start": "2026-12-06T23:06:14.717Z",
+      "durationMs": 2081.39,
+      "requests": 362,
+      "successfulFlowRequests": {
+        "requests": 340,
+        "failedRequests": 0,
+        "errorRatePct": 0,
+        "latencyMs": {
+          "min": 7.66,
+          "p50": 139.5,
+          "p95": 815.89,
+          "p99": 1726.19,
+          "max": 1923.96,
+          "mean": 252.87
+        }
+      },
+      "expectedSecurityChecks": {
+        "requests": 22,
+        "failedRequests": 0,
+        "errorRatePct": 0,
+        "latencyMs": {
+          "min": 2.93,
+          "p50": 17.43,
+          "p95": 122.6,
+          "p99": 130.89,
+          "max": 130.89,
+          "mean": 28.23
+        }
+      },
+      "throughputRequestsPerSecond": 173.92,
+      "failedVirtualUsers": 0
+    },
+    {
+      "concurrency": 50,
+      "stage": "vu-50-soak",
+      "start": "2026-12-06T23:06:16.799Z",
+      "durationMs": 61115,
+      "requests": 9894,
+      "successfulFlowRequests": {
+        "requests": 9894,
+        "failedRequests": 0,
+        "errorRatePct": 0,
+        "latencyMs": {
+          "min": 3.57,
+          "p50": 117.78,
+          "p95": 341.25,
+          "p99": 432.54,
+          "max": 647.09,
+          "mean": 146.01
+        }
+      },
+      "expectedSecurityChecks": {
+        "requests": 0,
+        "failedRequests": 0,
+        "errorRatePct": 0,
+        "latencyMs": {
+          "min": null,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "mean": null
+        }
+      },
+      "throughputRequestsPerSecond": 161.89,
+      "failedVirtualUsers": 0,
+      "completedStudentFlows": 1579,
+      "lecturerReadCycles": 140
+    }
+  ],
+  "functionalOverall": {
+    "requests": 10498,
+    "failedRequests": 0,
+    "errorRatePct": 0,
+    "latencyMs": {
+      "min": 3.57,
+      "p50": 115.43,
+      "p95": 351.15,
+      "p99": 497.14,
+      "max": 1923.96,
+      "mean": 148.37
+    }
+  },
+  "securityChecks": {
+    "checks": 22,
+    "passed": 22,
+    "failed": 0,
+    "results": [
+      {
+        "stage": "vu-50",
+        "name": "security.foreign-lecturer-case-denied",
+        "status": 403,
+        "durationMs": 122.6,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.foreign-lecturer-course-cases-denied",
+        "status": 403,
+        "durationMs": 130.89,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-list-lecturer-courses",
+        "status": 403,
+        "durationMs": 17.43,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-read-draft-case",
+        "status": 403,
+        "durationMs": 46.5,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.missing-token-rejected",
+        "status": 401,
+        "durationMs": 7.26,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-generate-case",
+        "status": 403,
+        "durationMs": 19.9,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-list-lecturer-courses",
+        "status": 403,
+        "durationMs": 43.12,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-read-draft-case",
+        "status": 403,
+        "durationMs": 39.76,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.missing-token-rejected",
+        "status": 401,
+        "durationMs": 9.63,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-list-lecturer-courses",
+        "status": 403,
+        "durationMs": 20.34,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-list-lecturer-courses",
+        "status": 403,
+        "durationMs": 21.33,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-generate-case",
+        "status": 403,
+        "durationMs": 17.81,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-read-draft-case",
+        "status": 403,
+        "durationMs": 25.62,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.missing-token-rejected",
+        "status": 401,
+        "durationMs": 6.07,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-read-draft-case",
+        "status": 403,
+        "durationMs": 27.47,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.missing-token-rejected",
+        "status": 401,
+        "durationMs": 7.79,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-generate-case",
+        "status": 403,
+        "durationMs": 11.73,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-generate-case",
+        "status": 403,
+        "durationMs": 13.56,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-list-lecturer-courses",
+        "status": 403,
+        "durationMs": 8.39,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-read-draft-case",
+        "status": 403,
+        "durationMs": 12.91,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.missing-token-rejected",
+        "status": 401,
+        "durationMs": 2.93,
+        "passed": true
+      },
+      {
+        "stage": "vu-50",
+        "name": "security.student-cannot-generate-case",
+        "status": 403,
+        "durationMs": 7.92,
+        "passed": true
+      }
+    ]
+  },
+  "liveAiBenchmark": {
+    "enabled": true,
+    "stage": "stage-4-live-ai",
+    "start": "2026-12-06T23:07:17.976Z",
+    "concurrentRequests": 3,
+    "wallClockDurationMs": 11899.08,
+    "summary": {
+      "requests": 3,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 4349.46,
+        "p50": 5645.82,
+        "p95": 11898.81,
+        "p99": 11898.81,
+        "max": 11898.81,
+        "mean": 7298.03
+      }
+    },
+    "modelsObserved": [
+      "gemini-3.1-flash-lite"
+    ],
+    "tokenTelemetryEstimate": {
+      "note": "Estimated at ~4 chars/token over prompt envelope + measured completion characters (application HTTP response exposes model + suggestedText without raw provider usage_metadata).",
+      "totalEstimatedInputTokens": 900,
+      "totalEstimatedOutputTokens": 916,
+      "totalEstimatedTokens": 1816
+    },
+    "samples": [
+      {
+        "callIndex": 2,
+        "branchingAttemptId": "54ad1ba2-46ba-4802-9b5c-cb2516f3f804",
+        "status": 200,
+        "durationMs": 4349.46,
+        "model": "gemini-3.1-flash-lite",
+        "completionChars": 1302,
+        "estimatedInputTokens": 300,
+        "estimatedOutputTokens": 326,
+        "estimatedTotalTokens": 626
+      },
+      {
+        "callIndex": 3,
+        "branchingAttemptId": "02ae818d-755f-4231-a181-28fad26a06e9",
+        "status": 200,
+        "durationMs": 5645.82,
+        "model": "gemini-3.1-flash-lite",
+        "completionChars": 1059,
+        "estimatedInputTokens": 300,
+        "estimatedOutputTokens": 265,
+        "estimatedTotalTokens": 565
+      },
+      {
+        "callIndex": 1,
+        "branchingAttemptId": "c216bf6d-a5c9-4714-81d6-ea728e7631b2",
+        "status": 200,
+        "durationMs": 11898.81,
+        "model": "gemini-3.1-flash-lite",
+        "completionChars": 1299,
+        "estimatedInputTokens": 300,
+        "estimatedOutputTokens": 325,
+        "estimatedTotalTokens": 625
+      }
+    ]
+  },
+  "endpointMetrics": {
+    "auth.login.lecturer": {
+      "requests": 2,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 233.82,
+        "p50": 233.82,
+        "p95": 309.24,
+        "p99": 309.24,
+        "max": 309.24,
+        "mean": 271.53
+      }
+    },
+    "lecturer.list-own-courses": {
+      "requests": 150,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 5.86,
+        "p50": 45.57,
+        "p95": 110.77,
+        "p99": 114.15,
+        "max": 114.16,
+        "mean": 46.62
+      }
+    },
+    "lecturer.list-own-course-cases": {
+      "requests": 150,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 5.02,
+        "p50": 52.84,
+        "p95": 156.23,
+        "p99": 637.71,
+        "max": 651.96,
+        "mean": 66.28
+      }
+    },
+    "lecturer.read-own-case": {
+      "requests": 150,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 6.37,
+        "p50": 58.22,
+        "p95": 177.46,
+        "p99": 236.56,
+        "max": 236.8,
+        "mean": 69.66
+      }
+    },
+    "auth.login.student": {
+      "requests": 50,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 230.96,
+        "p50": 810.22,
+        "p95": 1834.73,
+        "p99": 1923.96,
+        "max": 1923.96,
+        "mean": 916.35
+      }
+    },
+    "student.list-course-cases": {
+      "requests": 1665,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 5.04,
+        "p50": 69.14,
+        "p95": 166.9,
+        "p99": 249.43,
+        "max": 789.73,
+        "mean": 74.34
+      }
+    },
+    "student.read-published-case": {
+      "requests": 1665,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 3.57,
+        "p50": 58.67,
+        "p95": 116.83,
+        "p99": 168.13,
+        "max": 184.09,
+        "mean": 59.29
+      }
+    },
+    "student.start-attempt": {
+      "requests": 1665,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 8.78,
+        "p50": 288.95,
+        "p95": 441.7,
+        "p99": 566.82,
+        "max": 647.09,
+        "mean": 273.69
+      }
+    },
+    "student.choose-root-option": {
+      "requests": 1665,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 9.71,
+        "p50": 191.6,
+        "p95": 361.7,
+        "p99": 476.5,
+        "max": 633.45,
+        "mean": 194.69
+      }
+    },
+    "student.choose-terminal-option": {
+      "requests": 1665,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 9.67,
+        "p50": 207.26,
+        "p95": 317.16,
+        "p99": 369.3,
+        "max": 563.18,
+        "mean": 193.4
+      }
+    },
+    "student.read-completed-journey-review": {
+      "requests": 1665,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 5.11,
+        "p50": 96.75,
+        "p95": 202.28,
+        "p99": 250.87,
+        "max": 273.15,
+        "mean": 95.78
+      }
+    },
+    "student.list-attempt-reasonings": {
+      "requests": 3,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 5.18,
+        "p50": 6.47,
+        "p95": 6.82,
+        "p99": 6.82,
+        "max": 6.82,
+        "mean": 6.16
+      }
+    },
+    "student.write-retrospective-reasoning": {
+      "requests": 3,
+      "failedRequests": 0,
+      "errorRatePct": 0,
+      "latencyMs": {
+        "min": 8.56,
+        "p50": 10.32,
+        "p95": 11.2,
+        "p99": 11.2,
+        "max": 11.2,
+        "mean": 10.03
+      }
+    }
+  },
+  "dockerResourceSampleCount": 918,
+  "dockerResourceSamplingError": null,
+  "virtualUserFailures": []
+}

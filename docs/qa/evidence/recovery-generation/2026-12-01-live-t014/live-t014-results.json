@@ -1,0 +1,219 @@
+{
+  "runTimestamp": "2026-12-01T07:26:12.585Z",
+  "environment": {
+    "database": "rcv01_live_20261201",
+    "aiProvider": "gemini",
+    "geminiModel": "gemini-3.5-flash",
+    "geminiEmbeddingModel": "gemini-embedding-001",
+    "embeddingDimensions": 768,
+    "mockUsed": false
+  },
+  "tests": {
+    "realIngestion": {
+      "status": "PASS",
+      "httpStatus": 201,
+      "elapsedMs": 5317,
+      "materialId": "9c033186-e55b-4051-9f7c-8f7b4d61dc1a",
+      "processingStatus": "COMPLETED",
+      "chunkCountColumn": 3,
+      "dbChunksCount": 3,
+      "embeddingDims": {
+        "min": 768,
+        "max": 768
+      }
+    },
+    "negativeReadinessZeroChunks": {
+      "status": "PASS",
+      "httpStatus": 422,
+      "responseMessage": "Selected teaching materials have no indexed chunks available for retrieval",
+      "casesPersisted": 0
+    },
+    "negativeAiEmptyRetrieval": {
+      "status": "PASS",
+      "httpStatus": 422,
+      "detail": {
+        "code": "INSUFFICIENT_SOURCE_CONTEXT",
+        "message": "No usable course material was found for this request."
+      }
+    },
+    "liveApiGeneration": {
+      "status": "PASS",
+      "httpStatus": 201,
+      "elapsedMs": 31730,
+      "caseId": "4c192c2d-3003-4ed5-9526-a8df4a368862",
+      "caseStatus": "DRAFT",
+      "title": "Điều phối Container Tồn đọng tại Cảng Tiên Sa Phân khu B4 và SLA 72 Giờ CMT-42",
+      "description": "Kịch bản mô phỏng quản trị rủi ro chuỗi cung ứng tại Cảng Tiên Sa Phân khu B4 sau bão số 7 tháng 10/2026, xử lý 240 TEU hàng dệt may tồn đọng cho khách hàng CMT-42 nhằm tuân thủ SLA 72 giờ.",
+      "nodeCount": 8,
+      "terminalCount": 4,
+      "terminalAValid": true,
+      "auditMeta": {
+        "courseId": "805913c6-af39-44ac-b1f8-79f5fa7386ca",
+        "caseTitle": "Điều phối Container Tồn đọng tại Cảng Tiên Sa Phân khu B4 và SLA 72 Giờ CMT-42",
+        "durationMs": 31690,
+        "learningMode": "BRANCHING_STUDY",
+        "decisionsCount": 4,
+        "materialsCount": 1,
+        "sourceChunksCount": 3
+      },
+      "indexedChunks": [
+        {
+          "id": "29461b87-3a87-4143-a4b5-3a4d6daf6246",
+          "chunk_index": 0,
+          "preview": "# Tai lieu hoc phan: Quan tri Rui ro Chuoi cung ung - Cang Tien Sa Phan khu B4 (2026)\n\n1. Boi canh van hanh: Cang Tien Sa Phan khu B4 tiep nhan trung binh 620 TEU moi ngay. Sau dot"
+        },
+        {
+          "id": "8098d175-0279-4dc8-8953-7a73e1c31ca0",
+          "chunk_index": 1,
+          "preview": "3. Phuong an trung chuyen duong sat Lien Chieu: Tuyen trung chuyen duong sat Lien Chieu co cong suat toi da 180 TEU/ngay voi chi phi bo sung 115 USD/TEU. Phuong an nay giam 70% ngu"
+        },
+        {
+          "id": "08ffd96a-e36e-4769-9cbf-1d6b9351c3fd",
+          "chunk_index": 2,
+          "preview": "5. Chinh sach uu tien va an toan lao dong: Bo phan van hanh khong duoc phep tang ca lien tuc qua 12 gio/ca theo Quy dinh An toan Cang bien noi bo. Viec ep cong suat cau gian so 1 l"
+        }
+      ],
+      "matchedSourceFacts": [
+        "tiên sa",
+        "b4",
+        "cmt-42",
+        "72",
+        "420",
+        "liên chiểu",
+        "180",
+        "chân mây",
+        "140",
+        "3.4",
+        "19/2026",
+        "620",
+        "240",
+        "45%",
+        "115",
+        "18 tỷ",
+        "hải vân"
+      ],
+      "generatedCaseExcerpt": {
+        "title": "Điều phối Container Tồn đọng tại Cảng Tiên Sa Phân khu B4 và SLA 72 Giờ CMT-42",
+        "description": "Kịch bản mô phỏng quản trị rủi ro chuỗi cung ứng tại Cảng Tiên Sa Phân khu B4 sau bão số 7 tháng 10/2026, xử lý 240 TEU hàng dệt may tồn đọng cho khách hàng CMT-42 nhằm tuân thủ SLA 72 giờ.",
+        "nodes": [
+          {
+            "node_index": 0,
+            "is_terminal": false,
+            "situation": "Sau bão số 7 tháng 10/2026, hệ thống cẩu giàn số 2 và số 3 tại Phân khu B4 Cảng Tiên Sa bị gián đoạn 5 ngày, làm giảm 45% công suất bốc xếp container xuất khẩu (mức tiếp nhận trung bình 620 TEU/ngày). Khách hàng trọng điểm CMT-42 có 240 TEU hàng dệt may mùa đông cần thông quan trong vòng 72 giờ. Nếu trễ hạn SLA, cảng chịu phạt 420 USD/TEU/ngày lưu bãi và nguy cơ mất hợp đồng năm 2027 trị giá 18 tỷ VND. Bạn cần chọn phương án xử lý ban đầu.",
+            "options": [
+              {
+                "option_text": "Kích hoạt phương án trung chuyển đường sắt Liên Chiểu.",
+                "consequence": "Tuyến đường sắt Liên Chiểu có công suất tối đa 180 TEU/ngày, giúp giảm 70% nguy cơ phạt SLA cho CMT-42 nhưng làm tăng chi phí vận hành ngay lập tức với 115 USD/TEU và phải điều chuyển 12 xe đầu kéo từ bãi nội địa.",
+                "has_next_node_id": true
+              },
+              {
+                "option_text": "Thuê ngoài cảng phụ Chân Mây để giải tỏa container.",
+                "consequence": "Phương án thuê cảng phụ Chân Mây có thể giải tỏa 140 TEU/ngày nhưng mất thêm 14 giờ vận chuyển đường bộ qua đèo Hải Vân và phải làm thủ tục chuyển cửa khẩu theo Quy chuẩn Hải quan số 19/2026-HQDN. Quỹ dự phòng Q4 hiện có 3.4 tỷ VND.",
+                "has_next_node_id": true
+              },
+              {
+                "option_text": "Ép công suất cẩu giàn số 1 lên 130% để bốc xếp tại chỗ.",
+                "consequence": "Thời tiết hiện tại có gió giật cấp 7. Việc ép công suất cẩu giàn số 1 lên 130% có xác suất sự cố kỹ thuật cao, nguy cơ gây đình trệ toàn tuyến thêm 48 giờ. Bộ phận vận hành cũng không được tăng ca quá 12 giờ/ca theo Quy định An toàn Cảng biển nội bộ.",
+                "has_next_node_id": true
+              }
+            ]
+          },
+          {
+            "node_index": 1,
+            "is_terminal": false,
+            "situation": "Phương án đường sắt Liên Chiểu được kích hoạt với công suất 180 TEU/ngày và chi phí bổ sung 115 USD/TEU. Tuy nhiên, việc điều động 12 xe đầu kéo từ bãi nội địa làm phát sinh bài toán phân bổ vốn từ quỹ dự phòng 3.4 tỷ VND của Q4 và xử lý số container còn lại của CMT-42.",
+            "options": [
+              {
+                "option_text": "Điều chuyển đủ 12 xe đầu kéo và trích quỹ dự phòng 3.4 tỷ VND chi trả 115 USD/TEU để vận chuyển 180 TEU qua đường sắt.",
+                "consequence": "Toàn bộ 180 TEU được trung chuyển qua đường sắt Liên Chiểu an toàn, giảm 70% nguy cơ phạt SLA 420 USD/TEU/ngày và bảo vệ thành công hợp đồng 18 tỷ VND.",
+                "has_next_node_id": true
+              },
+              {
+                "option_text": "Kết hợp trung chuyển đường sắt Liên Chiểu (180 TEU) và thuê cảng phụ Chân Mây giải tỏa nấc 60 TEU còn lại.",
+                "consequence": "Việc kết hợp đường sắt Liên Chiểu và cảng Chân Mây giải tỏa toàn bộ 240 TEU đúng hạn 72 giờ nhưng phải thực hiện thêm thủ tục chuyển cửa khẩu theo Quy chuẩn Hải quan số 19/2026-HQDN.",
+                "has_next_node_id": true
+              }
+            ]
+          },
+          {
+            "node_index": 2,
+            "is_terminal": false,
+            "situation": "Lựa chọn thuê ngoài cảng phụ Chân Mây giải tỏa được 140 TEU/ngày. Tuy nhiên, tuyến đường bộ qua đèo Hải Vân tốn thêm 14 giờ và yêu cầu thực hiện thủ tục chuyển cửa khẩu theo Quy chuẩn Hải quan số 19/2026-HQDN trong bối cảnh quỹ dự phòng Q4 chỉ còn 3.4 tỷ VND.",
+            "options": [
+              {
+                "option_text": "Thực hiện đầy đủ thủ tục theo Quy chuẩn Hải quan số 19/2026-HQDN và vận chuyển 140 TEU qua đèo Hải Vân.",
+                "consequence": "Container được giải tỏa sang Chân Mây nhưng thời gian di chuyển 14 giờ qua đèo Hải Vân khiến tiến độ bị kéo sát mốc 72 giờ SLA.",
+                "has_next_node_id": true
+              },
+              {
+                "option_text": "Nhận thấy rủi ro chậm 14 giờ qua đèo Hải Vân, hủy thuê Chân Mây và chuyển hướng toàn bộ sang tuyến đường sắt Liên Chiểu.",
+                "consequence": "Tập trung lại nguồn lực sang tuyến đường sắt Liên Chiểu đạt công suất 180 TEU/ngày, giúp giảm 70% nguy cơ phạt SLA.",
+                "has_next_node_id": true
+              }
+            ]
+          },
+          {
+            "node_index": 3,
+            "is_terminal": false,
+            "situation": "Trong điều kiện gió giật cấp 7, cẩu giàn số 1 đang hoạt động ở mức 130%. Quy định An toàn Cảng biển nội bộ nghiêm cấm tăng ca quá 12 giờ/ca. Rủi ro sự cố kỹ thuật có thể khiến toàn tuyến đình trệ thêm 48 giờ.",
+            "options": [
+              {
+                "option_text": "Dừng ép công suất cẩu giàn số 1, tuân thủ ca làm việc tối đa 12 giờ/ca và chuyển sang tuyến đường sắt Liên Chiểu.",
+                "consequence": "Tránh được nguy cơ sự cố kỹ thuật 48 giờ và đưa công tác điều phối về phương án đường sắt an toàn.",
+                "has_next_node_id": true
+              },
+              {
+                "option_text": "Tiếp tục duy trì cẩu giàn số 1 ở mức 130% công suất trong ca làm việc 12 giờ.",
+                "consequence": "Gió giật cấp 7 kết hợp vận hành 130% đã gây ra sự cố kỹ thuật nghiêm trọng tại cẩu giàn số 1, làm đình trệ toàn tuyến thêm 48 giờ. 240 TEU của CMT-42 trễ hạn SLA 72 giờ.",
+                "has_next_node_id": true
+              }
+            ]
+          },
+          {
+            "node_index": 4,
+            "is_terminal": true,
+            "situation": "Kết quả: Tuyến đường sắt Liên Chiểu giải tỏa thành công 180 TEU với chi phí 115 USD/TEU trích từ quỹ dự phòng 3.4 tỷ VND, sử dụng 12 xe đầu kéo từ bãi nội địa. Phân khu B4 giảm được 70% nguy cơ phạt SLA 420 USD/TEU/ngày và duy trì được hợp đồng 18 tỷ VND cho năm 2027 với CMT-42.",
+            "options": []
+          },
+          {
+            "node_index": 5,
+            "is_terminal": true,
+            "situation": "Kết quả: Phân khu B4 phối hợp thành công giữa đường sắt Liên Chiểu (180 TEU) và cảng phụ Chân Mây (60 TEU, tuân thủ Quy chuẩn Hải quan số 19/2026-HQDN qua đèo Hải Vân), giải tỏa trọn vẹn 240 TEU cho CMT-42 trong mốc thời gian SLA 72 giờ.",
+            "options": []
+          },
+          {
+            "node_index": 6,
+            "is_terminal": true,
+            "situation": "Kết quả: 140 TEU được hoàn tất thủ tục chuyển cửa khẩu theo Quy chuẩn Hải quan số 19/2026-HQDN và vận chuyển sang cảng Chân Mây. Dù chịu ảnh hưởng bởi 14 giờ di chuyển qua đèo Hải Vân, Phân khu B4 đã giảm thiểu được một phần tải trọng tồn đọng.",
+            "options": []
+          },
+          {
+            "node_index": 7,
+            "is_terminal": true,
+            "situation": "Kết quả: Sự cố kỹ thuật xảy ra đúng như cảnh báo khi ép cẩu giàn số 1 lên 130% trong thời tiết gió giật cấp 7. Phân khu B4 bị đình trệ thêm 48 giờ, 240 TEU của CMT-42 vi phạm cam kết SLA 72 giờ, chịu phạt 420 USD/TEU/ngày và đối mặt nguy cơ mất hợp đồng 18 tỷ VND năm 2027.",
+            "options": []
+          }
+        ]
+      }
+    },
+    "liveUiGeneration": {
+      "status": "PASS",
+      "httpStatus": 201,
+      "elapsedMs": 24971,
+      "dialogCaptured": true,
+      "dialogContainsStepRetrieveCount1": true,
+      "dialogContainsStepRetrieveNone": false,
+      "finalUrl": "http://127.0.0.1:15182/lecturer/cases/9aa33422-86a5-4695-96de-dea97e271323/review"
+    },
+    "liveApiGenerationRetry1": {
+      "status": "BLOCKED",
+      "httpStatus": 504,
+      "elapsedMs": 90040,
+      "error": {
+        "message": "The AI service did not answer in time",
+        "error": "Gateway Timeout",
+        "statusCode": 504
+      }
+    }
+  }
+}

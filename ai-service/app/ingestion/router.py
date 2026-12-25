@@ -15,16 +15,13 @@ from pydantic import BaseModel, Field
 
 from app.core.logging import logger
 from app.core.security import verify_internal_api_key
-from app.core.exceptions import DocumentParsingException, EmbeddingException
+from app.core.exceptions import DocumentParsingException, EmbeddingException, ProviderCooldownError, ProviderRateLimitError
 from app.ingestion.service import ingest_document
 
 
 router = APIRouter()
 
 
-# ---------------------------------------------------------------------------
-# Request / Response schemas
-# ---------------------------------------------------------------------------
 class IngestionRequest(BaseModel):
     """Request body for the document ingestion endpoint."""
     material_id: str = Field(..., description="UUID of the teaching_material record")
@@ -43,9 +40,6 @@ class IngestionResponse(BaseModel):
     material_id: str
 
 
-# ---------------------------------------------------------------------------
-# Endpoint
-# ---------------------------------------------------------------------------
 @router.post(
     "/process",
     response_model=IngestionResponse,
@@ -85,19 +79,28 @@ async def process_document(
         )
 
     except DocumentParsingException as e:
-        logger.error("ingestion_parse_failure", material_id=body.material_id, error=str(e))
+        logger.error("ingestion_parse_failure", material_id=body.material_id, error=type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(e),
         )
+    except ProviderCooldownError as exc:
+        limited = isinstance(exc, ProviderRateLimitError)
+        raise HTTPException(
+            status_code=429 if limited else 503,
+            detail="INGESTION_RATE_LIMITED" if limited else "INGESTION_UNAVAILABLE",
+            headers={"Retry-After": str(exc.retry_after)},
+        ) from exc
+    except TimeoutError as e:
+        raise HTTPException(status_code=504, detail="Ingestion timed out") from e
     except EmbeddingException as e:
-        logger.error("ingestion_embedding_failure", material_id=body.material_id, error=str(e))
+        logger.error("ingestion_embedding_failure", material_id=body.material_id, error=type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Embedding generation failed: {e}",
+            detail="Embedding generation failed",
         )
     except Exception as e:
-        logger.error("ingestion_unexpected_error", material_id=body.material_id, error=str(e))
+        logger.error("ingestion_unexpected_error", material_id=body.material_id, error=type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Internal ingestion error",

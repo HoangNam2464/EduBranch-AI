@@ -1,49 +1,32 @@
-import { Role } from "../types";
+import type { Role } from "@/types";
+import { PATHS, ROLE_HOME, ROLE_ROOT } from "@/routes/paths";
+
+export const DEFAULT_ROLE_REDIRECT: Record<Role, string> = ROLE_HOME;
+
+function isInsideRoleTree(pathname: string, role: Role): boolean {
+  const root = ROLE_ROOT[role];
+  return pathname === root || pathname.startsWith(`${root}/`);
+}
+
+const PROHIBITED_RETURN_PATHS = new Set([`${PATHS.STUDENT.ROOT}/cases`, `${PATHS.STUDENT.ROOT}/cases/`]);
 
 /**
- * Default fallback landing pages by user role.
+ * Rejects user-private attempt, submission feedback, and Socratic challenge instance sub-paths
+ * so shared-browser sign-in never routes a newly signed-in user into another user's private UUID,
+ * while preserving direct case entry links (`/student/cases/:caseId/branching-play` & `/review-study`).
  */
-export const DEFAULT_ROLE_REDIRECT: Record<Role, string> = {
-  LECTURER: "/lecturer/courses",
-  STUDENT: "/student",
-  ADMIN: "/lecturer/courses",
-};
+function isUserPrivateInstancePath(pathname: string): boolean {
+  if (pathname.includes("/attempt/")) return true;
+  if (pathname.includes("/challenge/")) return true;
+  if (/^\/student\/cases\/[^/]+\/review-study\/.+/.test(pathname)) return true;
+  return false;
+}
 
-/**
- * Whitelist route prefix patterns permitted for each user role.
- * Ensures cross-role returnUrl injection (e.g., student navigating to lecturer management or vice-versa) is rejected.
- */
-const ROLE_ALLOWED_ROUTE_PATTERNS: Record<Role, RegExp[]> = {
-  LECTURER: [
-    /^\/lecturer(?:\/|$)/,
-  ],
-  STUDENT: [
-    /^\/student(?:\/|$)/,
-  ],
-  ADMIN: [
-    /^\/lecturer(?:\/|$)/,
-    /^\/student(?:\/|$)/,
-  ],
-};
-
-/**
- * Validates and resolves a safe internal destination URL based on the authenticated user's role.
- *
- * Strict Security Rules:
- * 1. Must be a non-empty string.
- * 2. Must begin with exactly one leading slash '/' and NOT '//' or '/\'.
- * 3. Must not contain backslashes '\' anywhere in the string.
- * 4. Must not contain URI schemes (e.g., http:, https:, javascript:, data:, file:, etc.).
- * 5. Must parse cleanly via URL parser with origin matching the dummy local base.
- * 6. Pathname must match the role-allowed route tree (Lecturers cannot use student direct-links, students cannot access lecturer routes).
- * 7. Pathname must NOT be a prohibited/unregistered route (such as /student/cases).
- * 8. Preserves valid pathname, search parameters, and URL hash fragment.
- */
 export function resolveSafeReturnUrl(
   rawReturnUrl: unknown,
   role: Role,
 ): string {
-  const fallback = DEFAULT_ROLE_REDIRECT[role] || "/student";
+  const fallback = ROLE_HOME[role] || PATHS.STUDENT.ROOT;
 
   if (!rawReturnUrl || typeof rawReturnUrl !== "string") {
     return fallback;
@@ -54,31 +37,25 @@ export function resolveSafeReturnUrl(
     return fallback;
   }
 
-  // Reject scheme/protocol (http:, https:, javascript:, data:, etc.)
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
     return fallback;
   }
 
-  // Reject protocol-relative URLs (e.g., //evil.example, //google.com)
   if (trimmed.startsWith("//")) {
     return fallback;
   }
 
-  // Reject backslashes anywhere in the URL (browsers normalize \ to / in unexpected ways)
   if (trimmed.includes("\\")) {
     return fallback;
   }
 
-  // Must start with exactly one forward slash
   if (!trimmed.startsWith("/")) {
     return fallback;
   }
 
-  // Parse via standard URL with dummy base to safely extract pathname, search, and hash
   let parsed: URL;
   try {
     parsed = new URL(trimmed, "http://localhost");
-    // Ensure origin was not spoofed
     if (parsed.origin !== "http://localhost") {
       return fallback;
     }
@@ -88,22 +65,13 @@ export function resolveSafeReturnUrl(
 
   const pathname = parsed.pathname;
 
-  // Prohibited routes check: e.g. /student/cases (removed from MVP scope in Phase 3.3)
-  if (pathname === "/student/cases" || pathname === "/student/cases/") {
+  if (PROHIBITED_RETURN_PATHS.has(pathname) || isUserPrivateInstancePath(pathname)) {
     return fallback;
   }
 
-  // Role-aware authorization check
-  const allowedPatterns = ROLE_ALLOWED_ROUTE_PATTERNS[role];
-  if (!allowedPatterns) {
+  if (!ROLE_ROOT[role] || !isInsideRoleTree(pathname, role)) {
     return fallback;
   }
 
-  const isRoleAllowed = allowedPatterns.some((pattern) => pattern.test(pathname));
-  if (!isRoleAllowed) {
-    return fallback;
-  }
-
-  // Safely rebuild return URL preserving pathname, search, and hash
   return `${pathname}${parsed.search}${parsed.hash}`;
 }
