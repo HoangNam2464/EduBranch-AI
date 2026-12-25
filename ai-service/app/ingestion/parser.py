@@ -138,6 +138,7 @@ class DocumentParser:
         """
         try:
             from docx import Document
+            from docx.oxml.ns import qn
             from docx.opc.exceptions import PackageNotFoundError, OpcError
             from docx.text.paragraph import Paragraph
             from docx.table import Table
@@ -170,13 +171,25 @@ class DocumentParser:
                                 sections.append(text)
                     elif child.tag.endswith("tbl"):
                         t = Table(child, doc)
-                        table_lines: list[str] = []
+                        from app.ingestion.layout import table_text
+                        rows = []
+                        seen = set()
+                        marked = False
                         for row in t.rows:
-                            row_cells = [cell.text.strip() for cell in row.cells]
-                            if any(row_cells):
-                                table_lines.append(" | ".join(row_cells))
-                        if table_lines:
-                            sections.append("\n".join(table_lines))
+                            values = [None] * row.grid_cols_before
+                            for cell in row.cells:
+                                values.append(None if cell._tc in seen else cell.text)
+                                seen.add(cell._tc)
+                            values.extend([None] * row.grid_cols_after)
+                            if not rows:
+                                flag = row._tr.find(f"{qn('w:trPr')}/{qn('w:tblHeader')}")
+                                marked = (
+                                    flag is not None
+                                    and flag.get(qn("w:val"), "true").lower() in {"1", "true", "on"}
+                                    and all(values)
+                                )
+                            rows.append(values)
+                        sections.append(table_text(rows, header=marked))
             else:
                 for para in doc.paragraphs:
                     text = para.text.strip()

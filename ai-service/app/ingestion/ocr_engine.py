@@ -148,6 +148,8 @@ def extract_pdf_with_ocr_fallback(
     if not content or len(content.strip()) == 0:
         raise DocumentParsingException("PDF file is empty")
 
+    from app.ingestion.layout import PDFLayout
+    layout = PDFLayout(content)
     try:
         reader = PdfReader(io.BytesIO(content))
         if reader.is_encrypted:
@@ -171,6 +173,7 @@ def extract_pdf_with_ocr_fallback(
         for idx, page in enumerate(reader.pages, start=1):
             try:
                 raw_native = page.extract_text() or ""
+                raw_native = layout.extract(idx - 1, raw_native)
             except FileNotDecryptedError as e:
                 raise DocumentParsingException("Password-protected or encrypted PDF is not supported") from e
             except Exception as extract_err:
@@ -209,7 +212,7 @@ def extract_pdf_with_ocr_fallback(
                     bitmap.close()
                     page_obj.close()
                 raw_ocr, engine_name = ocr_pil_image(pil_img)
-                ocr_text = clean_fn(raw_ocr)
+                ocr_text = clean_lecture_text(clean_fn(raw_ocr))
             except Exception as render_err:
                 logger.warning("pdf_ocr_render_warning", page=idx, error=str(render_err))
 
@@ -277,3 +280,5 @@ def extract_pdf_with_ocr_fallback(
         raise DocumentParsingException(f"Corrupted or invalid PDF file: {e}") from e
     except Exception as e:
         raise DocumentParsingException(f"PDF parsing failed: {e}") from e
+    finally:
+        layout.close()

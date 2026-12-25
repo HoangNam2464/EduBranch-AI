@@ -16,8 +16,10 @@ google-generativeai==0.8.3
 
 # Document parsing & Pre-configured CPU OCR (Tesseract vie+eng LSTM + RapidOCR ONNX fallback)
 pypdf==7.3.1
+pdfplumber==0.11.9
 python-docx==1.1.2
 pypdfium2==5.15.2
+Pillow>=10.1.0
 pytesseract==0.3.13
 rapidocr==3.10.1
 onnxruntime==1.32.0
