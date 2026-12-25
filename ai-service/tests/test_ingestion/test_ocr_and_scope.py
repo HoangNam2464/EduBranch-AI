@@ -22,10 +22,7 @@ def _make_scanned_pdf_with_raster_text(lines: list[str], num_pages: int = 1) -> 
 
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=A4)
-    try:
-        font = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", 26)
-    except Exception:
-        font = ImageFont.load_default()
+    font = ImageFont.load_default(size=30)
 
     for p in range(num_pages):
         img = Image.new("RGB", (1200, 1600), "white")
