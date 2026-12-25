@@ -27,7 +27,6 @@ serviceAccountKey*.json
 # 2. Local IDE & OS Files
 # ------------------------------------------------------------------------------
 .vscode/*
-!.vscode/extensions.json
 !.vscode/settings.json
 .idea/*
 *.iml
@@ -121,8 +120,29 @@ data/
 .claude/*
 !.claude/rules/
 !.claude/agents/
+/.claude/agents/impeccable-*.md
+/.codex/hooks.json
+/.github/agents/impeccable-*.agent.md
+/.github/hooks/impeccable.json
+/.github/skills/impeccable/
 scripts/*.py
 scripts/figma-mcp-bridge/
 *.zip
 *.tar.gz
+
+# Machine-specific launchers and demo checks
+/HANDOVER.md
+/MO-EDUBRANCH.cmd
+/scripts/gd0/compose.yaml
+/scripts/gd0/demo.mjs
+/scripts/gd0/journey.mjs
+/scripts/local/check-dbs304.sql
+/scripts/local/check-pages.mjs
+/scripts/local/check-sources.mjs
+/scripts/local/check-storage.cjs
+/scripts/local/check.mjs
+/scripts/local/compose.yaml
+/scripts/local/main.yaml
+/scripts/local/run.mjs
+/scripts/local/test-retrieval.mjs
 

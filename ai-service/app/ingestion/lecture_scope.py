@@ -65,6 +65,27 @@ def resolve_sla_target_seconds(extraction_mode: str) -> int:
     return SLA_NATIVE_SECONDS
 
 
+_CONTENTS_TITLE = re.compile(
+    r"^[# \t]*(?:mục\s+lục|muc\s+luc|table\s+of\s+contents)\b"
+    r"(?:(?:\s*[:–-]\s*|\s+(?:chương|chuong|chapter|phần|part)\b).{0,80})?$", re.I
+)
+_CONTENTS_ENTRY = re.compile(r"(?:\.\.|…|··|(?:\.\s+){3})\s*(?:\d+|[ivxlcdm]+)$", re.I)
+_SECTION = re.compile(r"^(?:[IVX]+\.|[a-z][.)]|\d{1,3}(?:\.\d{1,3})*[.)])\s*[^\W\d_]")
+
+
+def _contents_only(lines: list[str]) -> bool:
+    has_title = any(_CONTENTS_TITLE.match(line) for line in lines[:12])
+    entries = sum(bool(_CONTENTS_ENTRY.search(line)) for line in lines)
+    if not has_title and not (entries >= 3 and entries * 2 >= len(lines)):
+        return False
+    prose_words = sum(
+        len(line.split()) for line in lines
+        if not _CONTENTS_ENTRY.search(line) and not _CONTENTS_TITLE.match(line)
+        and not _SECTION.match(line) and not _CHAPTER_HEADING_RE.match(line)
+    )
+    return prose_words < 40
+
+
 def inspect_and_enforce_lecture_scope(
     text: str,
     filename: str = "",
@@ -96,6 +117,12 @@ def inspect_and_enforce_lecture_scope(
             "Hệ thống chỉ nhận tài liệu gói gọn trong 1 bài giảng để đảm bảo cây tình huống chuyên sâu."
         )
 
+    lines = [line.strip() for line in cleaned.splitlines() if line.strip()]
+    if _contents_only(lines):
+        raise DocumentParsingException(
+            "SCOPE_TOO_BROAD: Tài liệu chỉ có mục lục. Vui lòng tải lên nội dung một bài giảng."
+        )
+
     # Detect multiple distinct top-level chapters ("Chương 1", "Chương 2", "Chương 3"...)
     chapter_matches = list(_CHAPTER_HEADING_RE.finditer(cleaned))
     distinct_chapters: list[str] = []
@@ -121,7 +148,14 @@ def inspect_and_enforce_lecture_scope(
         r"(?im)^[ \t#]*(?:mục tiêu (?:bài|học)|bài giảng|slide bài giảng|learning objectives|lecture\b)",
         cleaned[:2500],
     )
-    if (len(distinct_chapters) == 1 and not lessons and not lecture_markers
+    # A short excerpt often starts with the chapter title. Require a real body
+    # and internal section structure, not just a cover or a table of contents.
+    focused_excerpt = (
+        1 < total_pages <= 14 and char_count <= 35_000 and word_count >= 250
+        and sum(bool(_SECTION.match(line)) and not _CONTENTS_ENTRY.search(line) for line in lines) >= 2
+        and not any(_CONTENTS_TITLE.match(line) for line in lines)
+    )
+    if (len(distinct_chapters) == 1 and not lessons and not lecture_markers and not focused_excerpt
             and chapter_matches[0].start() < 200):
         raise DocumentParsingException(
             "SCOPE_TOO_BROAD: Tài liệu mở đầu bằng tiêu đề chương. Hãy tách riêng bài giảng cần dùng."

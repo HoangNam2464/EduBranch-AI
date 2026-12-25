@@ -11,11 +11,31 @@ INVISIBLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u00ad\u200b\u202a-
 BULLET = re.compile(r"(?m)^[ \t]*[◼▪●◆◦■►▶•]+[ \t]+(?=\S)")
 LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "\xa0": " "})
 PAGE = re.compile(r"(?i)^(?:page|trang|slide)\s+\d+(?:\s*(?:/|of)\s*\d+)?$")
+_PLATFORM = r"(?:studeersnel|studocu)"
+_DOWNLOADED = r"download(?:e[ \t]*)?d[ \t]+by[ \t]+"
+_STAMP = re.compile(
+    rf"^[ \t©®|]*(?:{_PLATFORM}[^\w\n]*"
+    r"|[li1][o0]m[o0]arcpsd[ \t]*[|il1:][ \t]*\d+[ \t]*"
+    rf"|(?:{_PLATFORM}[ \t-]+)?{_DOWNLOADED}[^@\n]{{0,160}}"
+    r"(?:\n[ \t]*\(?)?[\w.+-]+@[\w.-]+[ \t)]*)(?:\n|\Z)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_SCAN_SUFFIX = re.compile(
+    rf"\bscan[ \t]+to[ \t]+open[ \t]+on[ \t]+{_PLATFORM}[^\w\n]*$",
+    re.IGNORECASE | re.MULTILINE,
+)
 
 
 def clean_lecture_text(text: str) -> str:
     text = unicodedata.normalize("NFC", text).translate(LIGATURES)
+    # Legacy Vietnamese fonts map the horned U to Latin OI.
+    if re.search(r"[ạ-ỹĂăĐđƠơƯư]", text):
+        text = text.translate(str.maketrans("Ƣƣ", "Ưư"))
     text = INVISIBLE.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
+    text = _STAMP.sub("", _SCAN_SUFFIX.sub("", text))
+    text = re.sub(r"(?i)\b(?:e-?mail|e)\s*:\s*[\w.+-]+@[\w.-]+", "", text)
+    text = re.sub(r"(?i)\b(?:tel[l]?|cell|phone|mobile|điện thoại|sđt)\s*:\s*"
+                  r"\+?\d[\d .()-]{6,}\d(?:[ \t]*\(ext\.? *\d+\))?", "", text)
     # A private-use glyph in the middle of a formula might be an operator.
     # Never silently convert an unknown relationship into a different one.
     text = re.sub(r"(?m)^[ \t]*[\uf0b7\uf0a7\uf0d8][ \t]+(?=\S)", "• ", text)
