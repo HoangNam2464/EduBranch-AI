@@ -1,3 +1,4 @@
+import { INVITE_HOURS } from "./dto/rotate-invite.dto";
 import { SubjectDto } from "./dto/subject.dto";
 import { handleOfferingConflict } from "./course-conflict";
 import {
@@ -341,7 +342,7 @@ export class CourseService {
   }
 
   async rotateInviteCode(courseId: string, lecturerId: string, hours = 2) {
-    if (![1, 2, 48, 72].includes(hours)) throw new BadRequestException("Invalid invite duration");
+    if (!INVITE_HOURS.includes(hours)) throw new BadRequestException("Invalid invite duration");
     const course = await this.getCourseById(courseId);
     if (course.lecturer_id !== lecturerId) {
       throw new ForbiddenException("You can only rotate invite codes for your own courses");

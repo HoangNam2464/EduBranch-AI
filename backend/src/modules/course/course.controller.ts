@@ -1,3 +1,4 @@
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { SubjectDto } from "./dto/subject.dto";
 import { RotateInviteDto } from "./dto/rotate-invite.dto";
 import {
@@ -21,6 +22,8 @@ import { EnrollCourseDto } from "./dto/enroll-course.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 
+@ApiTags("Courses")
+@ApiBearerAuth()
 @Controller("courses")
 export class CourseController {
   constructor(private readonly courseService: CourseService) {}
@@ -50,6 +53,9 @@ export class CourseController {
   }
 
   @Roles("STUDENT")
+  @ApiOperation({ summary: "Join a course as a student" })
+  @ApiResponse({ status: 410, description: "Invite expired or disabled" })
+  @ApiResponse({ status: 409, description: "Already enrolled or course archived" })
   @Post("enroll")
   @HttpCode(HttpStatus.OK)
   async enrollCourse(
@@ -128,6 +134,11 @@ export class CourseController {
   }
 
   @Roles("LECTURER")
+  @ApiOperation({ summary: "Replace the invite code for a course you teach" })
+  @ApiResponse({ status: 201, description: "New inviteCode, isActive and expiresAt in data. Previous code invalidated." })
+  @ApiResponse({ status: 400, description: "Unsupported duration or invalid course ID" })
+  @ApiResponse({ status: 403, description: "Only the course lecturer may issue codes" })
+  @ApiResponse({ status: 409, description: "Course archived or code collision" })
   @Post(":courseId/invite-code")
   async rotateInviteCode(
     @Param("courseId", ParseUUIDPipe) courseId: string,

@@ -416,16 +416,25 @@ describe("CourseService (EBA-107 / BE-003)", () => {
       );
     });
 
-    it("rotateInviteCode generates a new code and activates it", async () => {
+    it.each([1, 2, 24, 48, 72, undefined])("sets the invite lifetime to %s hours", async hours => {
       mockDbService.query
         .mockResolvedValueOnce({
           rows: [{ id: "c-1", lecturer_id: "lecturer-1", is_active: true }],
         })
         .mockResolvedValueOnce({ rows: [{ invite_expires_at: new Date() }] });
 
-      const result = await service.rotateInviteCode("c-1", "lecturer-1");
+      const result = await service.rotateInviteCode("c-1", "lecturer-1", hours);
       expect(result.inviteCode).toBeDefined();
       expect(result.isActive).toBe(true);
+      expect(mockDbService.query).toHaveBeenLastCalledWith(
+        expect.stringContaining("invite_expires_at"),
+        [result.inviteCode, "c-1", hours ?? 2, "lecturer-1"],
+      );
+    });
+
+    it.each([0, 1.5, 3, 23, 25, 73])("rejects unsupported duration %s", async hours => {
+      await expect(service.rotateInviteCode("c-1", "lecturer-1", hours)).rejects.toThrow(BadRequestException);
+      expect(mockDbService.query).not.toHaveBeenCalled();
     });
 
     it("rotateInviteCode retries on 23505 collision and succeeds (Fix 3)", async () => {

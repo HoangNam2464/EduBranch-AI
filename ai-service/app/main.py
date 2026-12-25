@@ -5,7 +5,7 @@ IMPORTANT: This service is INTERNAL ONLY.
 It is called exclusively by the NestJS Backend Gateway.
 It must NEVER be exposed directly to the internet.
 
-All routes require X-Internal-API-Key header authentication.
+Internal business routes require X-Internal-API-Key header authentication.
 """
 
 from fastapi import FastAPI, Request, status
@@ -40,15 +40,15 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="EduBranch AI — Internal AI and RAG Service",
-    openapi_url="/openapi.json" if settings.debug else None,
+    openapi_url="/openapi.json" if settings.docs_enabled else None,
     version=settings.app_version,
     description=(
         "EduBranch AI - Internal FastAPI AI Service. "
         "Responsible for: document ingestion, RAG retrieval, "
         "case generation, and AI reasoning/challenge support."
     ),
-    docs_url="/docs" if settings.debug else None,
-    redoc_url="/redoc" if settings.debug else None,
+    docs_url="/docs" if settings.docs_enabled else None,
+    redoc_url="/redoc" if settings.docs_enabled else None,
     lifespan=lifespan,
 )
 
